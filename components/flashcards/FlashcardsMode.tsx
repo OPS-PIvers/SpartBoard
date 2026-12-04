@@ -15,6 +15,7 @@ import { RoundSummary, type RoundSummaryMissed } from './PlayerPrimitives';
 import { answerDisplayLines } from '@/utils/flashcardAnswerRows';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
+import { useFitCardText } from './useFitCardText';
 
 interface FlashcardsModeProps {
   /** Missed-card pile for the round summary; absent hides it. */
@@ -25,6 +26,8 @@ interface FlashcardsModeProps {
   starred: string[];
   showMarks: boolean;
   dark: boolean;
+  /** Present mode text size step; 1 is the fitted size. */
+  textZoom?: number;
   onRecord: (cardId: string, correct: boolean) => void;
   onStar: (cardId: string) => void;
   onNextRound: () => void;
@@ -59,6 +62,7 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
   starred,
   showMarks,
   dark,
+  textZoom = 1,
   onRecord,
   onStar,
   onNextRound,
@@ -74,6 +78,18 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
   const card = cards[index];
+  // Present mode on the board grows the card text to fill the card.
+  const cardSides = card ? getFlashcardSides(card, showFirst) : null;
+  const { faceRef: promptFaceRef, textRef: promptTextRef } = useFitCardText(
+    dark && !summary,
+    `${card?.id}:${index}:${cardSides?.prompt}:${cardSides?.promptImage}`,
+    textZoom
+  );
+  const { faceRef: answerFaceRef, textRef: answerTextRef } = useFitCardText(
+    dark && !summary,
+    `${card?.id}:${index}:${cardSides?.answer}:${cardSides?.answerImage}`,
+    textZoom
+  );
 
   const move = useCallback(
     (direction: -1 | 1): void => {
@@ -156,8 +172,8 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
     );
   }
 
-  if (!card) return null;
-  const sides = getFlashcardSides(card, showFirst);
+  if (!card || !cardSides) return null;
+  const sides = cardSides;
   const canFlip = sides.answer !== '';
   const shown = flipped && canFlip;
   const isStarred = starred.includes(card.id);
@@ -167,6 +183,19 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
   };
 
   const answerSide = showFirst === 'term' ? 'definition' : 'term';
+  const labelSize = dark
+    ? 'calc(clamp(11px, 2.6cqmin, 22px) * var(--widget-text-scale, 1))'
+    : 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))';
+  const hintSize = dark
+    ? 'calc(clamp(11px, 2.4cqmin, 20px) * var(--widget-text-scale, 1))'
+    : 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))';
+  const edge = dark ? 'clamp(10px, 3cqmin, 26px)' : undefined;
+  const facePadding = dark
+    ? `calc(${labelSize} * 1.6 + ${edge} * 1.5) ${edge}`
+    : 'min(38px, 8cqmin)';
+  const labelPosition = dark
+    ? { top: edge, left: edge }
+    : { top: 'min(18px, 4cqmin)', left: 'min(22px, 5cqmin)' };
 
   return (
     <div
@@ -177,7 +206,8 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
       <div
         key={`${card.id}:${index}`}
         className={cx(
-          'relative min-h-0 w-full max-w-3xl flex-1 perspective-1000 animate-in fade-in duration-200',
+          'relative min-h-0 w-full flex-1 perspective-1000 animate-in fade-in duration-200',
+          !dark && 'max-w-3xl',
           slideDirection === 1
             ? 'motion-safe:slide-in-from-right-8'
             : 'motion-safe:slide-in-from-left-8'
@@ -214,26 +244,34 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
                 ? 'border-white/15 bg-slate-950/65 text-white'
                 : 'border-slate-200 bg-white text-slate-900'
             )}
-            style={{ padding: 'min(38px, 8cqmin)' }}
+            ref={promptFaceRef}
+            style={{ padding: facePadding }}
           >
             <span
               className={cx(
                 'absolute font-black uppercase tracking-widest',
                 dark ? 'text-cyan-200' : 'text-rose-700'
               )}
-              style={{
-                top: 'min(18px, 4cqmin)',
-                left: 'min(22px, 5cqmin)',
-                fontSize: 'min(11px, 2.8cqmin)',
-              }}
+              style={{ ...labelPosition, fontSize: labelSize }}
             >
               {t(`flashcards.cards.${canFlip ? showFirst : 'term'}`)}
             </span>
             <div className="my-auto flex w-full flex-col items-center">
               <CardPicture url={sides.promptImage} />
               <span
-                className="max-w-[22ch] text-center font-black leading-tight text-balance"
-                style={{ fontSize: 'clamp(22px, 10cqmin, 58px)' }}
+                ref={promptTextRef}
+                className={cx(
+                  'text-center font-black leading-tight text-balance',
+                  dark ? 'block w-full' : 'max-w-[22ch]'
+                )}
+                style={
+                  dark
+                    ? undefined
+                    : {
+                        fontSize:
+                          'calc(clamp(22px, 10cqmin, 58px) * var(--widget-text-scale, 1))',
+                      }
+                }
               >
                 <CardLines text={sides.prompt} />
               </span>
@@ -245,8 +283,8 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
                   dark ? 'text-white/65' : 'text-slate-500'
                 )}
                 style={{
-                  bottom: 'min(18px, 4cqmin)',
-                  fontSize: 'min(11px, 3cqmin)',
+                  bottom: edge ?? 'min(18px, 4cqmin)',
+                  fontSize: hintSize,
                 }}
               >
                 {t('flashcards.cards.flipHint')}
@@ -262,18 +300,15 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
                 ? 'border-cyan-200/20 bg-cyan-950/65 text-white'
                 : 'border-sky-200 bg-sky-50 text-sky-950'
             )}
-            style={{ padding: 'min(38px, 8cqmin)' }}
+            ref={answerFaceRef}
+            style={{ padding: facePadding }}
           >
             <span
               className={cx(
                 'absolute font-black uppercase tracking-widest',
                 dark ? 'text-cyan-200' : 'text-sky-700'
               )}
-              style={{
-                top: 'min(18px, 4cqmin)',
-                left: 'min(22px, 5cqmin)',
-                fontSize: 'min(11px, 2.8cqmin)',
-              }}
+              style={{ ...labelPosition, fontSize: labelSize }}
             >
               {t(
                 showFirst === 'term'
@@ -284,8 +319,19 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
             <div className="my-auto flex w-full flex-col items-center">
               <CardPicture url={sides.answerImage} />
               <span
-                className="max-w-[26ch] text-center font-black leading-tight text-balance"
-                style={{ fontSize: 'clamp(20px, 8cqmin, 48px)' }}
+                ref={answerTextRef}
+                className={cx(
+                  'text-center font-black leading-tight text-balance',
+                  dark ? 'block w-full' : 'max-w-[26ch]'
+                )}
+                style={
+                  dark
+                    ? undefined
+                    : {
+                        fontSize:
+                          'calc(clamp(20px, 8cqmin, 48px) * var(--widget-text-scale, 1))',
+                      }
+                }
               >
                 <CardLines text={sides.answer} />
               </span>
@@ -362,7 +408,8 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
             style={{
               gap: 'min(5px, 1.2cqmin)',
               padding: 'min(10px, 2.3cqmin) min(14px, 3.5cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <ThumbsDown aria-hidden="true" style={iconSize} />
@@ -376,7 +423,9 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
             'min-w-[5.5em] text-center font-black tabular-nums',
             dark ? 'text-white' : 'text-slate-700'
           )}
-          style={{ fontSize: 'min(13px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {index + 1}/{cards.length}
         </div>
@@ -396,7 +445,8 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
             style={{
               gap: 'min(5px, 1.2cqmin)',
               padding: 'min(10px, 2.3cqmin) min(14px, 3.5cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <ThumbsUp aria-hidden="true" style={iconSize} />

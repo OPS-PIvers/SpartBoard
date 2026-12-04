@@ -725,6 +725,32 @@ describe('createChromeEnforcer navigated', () => {
     expect(c.removed).toEqual([]);
   });
 
+  it('exempts only the restore itself while a session blocks', async () => {
+    const tabs: FakeTab[] = [
+      {
+        id: 1,
+        windowId: 1,
+        url: parkedUrl(BASE, 'https://desmos.com/x'),
+        active: true,
+        lastAccessed: 1,
+      },
+    ];
+    const c = fakeChrome(tabs, [{ id: 1, type: 'normal', state: 'normal' }]);
+    const e = enforcer();
+    current = local(session());
+    await e.sync(current);
+    expect(tabs[0].url).toBe('https://desmos.com/x');
+    expect(await e.navigated(1, 'https://desmos.com/x', undefined, false)).toBe(
+      false
+    );
+    // Another address inside the restore window is sent back and counted.
+    expect(
+      await e.navigated(1, 'https://games.example/', undefined, true)
+    ).toBe(true);
+    expect(tabs[0].url).not.toBe('https://games.example/');
+    expect(c.updates.length).toBeGreaterThan(1);
+  });
+
   it('never makes a redirecting address the way back', async () => {
     const tabs: FakeTab[] = [
       {

@@ -49,7 +49,6 @@ const roster = {
 
 const view = (over: Partial<RosterView> = {}): RosterView => ({
   rosters: [roster],
-  activeRosterId: 'r',
   groupsEnabled: false,
   groupsReady: false,
   ...over,
@@ -66,6 +65,22 @@ describe('engineWidgets', () => {
       's1',
       's2',
     ]);
+  });
+
+  it("reads the Checklist's own class", () => {
+    const other = {
+      ...roster,
+      id: 'r2',
+      students: [{ id: 'x1', firstName: 'Cy', lastName: 'C' }],
+    } as unknown as ClassRoster;
+    expect(
+      orderOf(
+        engineWidgets(
+          board(checklist({ rosterId: 'r2' })),
+          view({ rosters: [roster, other] })
+        )
+      )
+    ).toEqual(['x1']);
   });
 
   it('waits while the class has not loaded', () => {

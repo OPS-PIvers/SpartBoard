@@ -272,7 +272,9 @@ describe('writePlcRubricEntry', () => {
       'criteria',
       'deletedAt',
       'description',
+      'scale',
       'title',
+      'totalPoints',
       'updatedAt',
     ]);
     expect(payload.title).toBe('Lab Report');
@@ -319,7 +321,9 @@ describe('writePlcRubricEntry', () => {
       'criteria',
       'deletedAt',
       'description',
+      'scale',
       'title',
+      'totalPoints',
       'updatedAt',
     ]);
   });

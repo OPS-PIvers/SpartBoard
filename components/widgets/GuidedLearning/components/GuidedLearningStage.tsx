@@ -1266,7 +1266,10 @@ const StageBody: React.FC<
                 />
                 <span
                   className="relative text-white font-bold select-none"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {idx + 1}
                 </span>
@@ -1307,7 +1310,8 @@ const StageBody: React.FC<
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-                  fontSize: 'var(--gl-text-body, min(14px, 3.6cqmin))',
+                  fontSize:
+                    'var(--gl-text-body, calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1)))',
                 }}
               >
                 <RotateCcw

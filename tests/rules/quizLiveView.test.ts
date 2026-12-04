@@ -130,6 +130,25 @@ describe('quiz Live view: live/state', () => {
     expect(snap.data()).toMatchObject({ activeAt: 7, warning: true });
   });
 
+  it('lets the student report the shuffle their device latched', async () => {
+    await assertSucceeds(
+      setDoc(doc(student(STUDENT_UID), STATE), {
+        questionId: 'q1',
+        at: 5,
+        shuffle: true,
+      })
+    );
+    const snap = await assertSucceeds(getDoc(doc(staff(TEACHER_UID), STATE)));
+    expect(snap.data()).toMatchObject({ shuffle: true });
+    await assertFails(
+      setDoc(doc(student(STUDENT_UID), STATE), {
+        questionId: 'q1',
+        at: 5,
+        shuffle: 'yes',
+      })
+    );
+  });
+
   it('rejects a non-number activeAt or a non-boolean warning', async () => {
     await assertFails(
       setDoc(doc(student(STUDENT_UID), STATE), {

@@ -192,6 +192,34 @@ describe('wakeFocusStudents', () => {
     log.mockRestore();
   });
 
+  it('drops a subscription only after 400 or 403 on separate days, and a success resets the count', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const db = await seed({ a: { endpoint: FCM } });
+    const day = 24 * 3600_000;
+    const at = (n: number, status: number) => ({
+      ...deps(() => new Response(null, { status })),
+      now: () => NOW + n * day,
+    });
+    await wakeFocusStudents(db, ['a'], at(0, 403));
+    await wakeFocusStudents(db, ['a'], at(0, 403));
+    expect(db.dump().get('focus_push_subscriptions/a')?.authFail).toEqual({
+      days: 1,
+      lastDay: Math.floor(NOW / day),
+    });
+    await wakeFocusStudents(db, ['a'], at(1, 400));
+    expect(db.dump().get('focus_push_subscriptions/a')?.authFail).toMatchObject(
+      { days: 2 }
+    );
+    await wakeFocusStudents(db, ['a'], at(2, 201));
+    expect(db.dump().get('focus_push_subscriptions/a')?.authFail).toBeNull();
+    await wakeFocusStudents(db, ['a'], at(3, 403));
+    await wakeFocusStudents(db, ['a'], at(4, 403));
+    expect(db.dump().has('focus_push_subscriptions/a')).toBe(true);
+    await wakeFocusStudents(db, ['a'], at(5, 403));
+    expect(db.dump().has('focus_push_subscriptions/a')).toBe(false);
+    log.mockRestore();
+  });
+
   it('sends nothing without a VAPID key', async () => {
     const db = await seed({ a: { endpoint: FCM } });
     const d = deps(() => new Response(null, { status: 201 }), null);

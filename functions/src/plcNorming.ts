@@ -19,8 +19,10 @@ import {
   refreshGoogleAccessTokenForUid,
 } from './googleOAuth';
 import {
+  MAX_TRANSCODE_AUDIO_SECONDS,
   QUIZ_MEDIA_GOOGLE_SECRETS,
   QUIZ_MEDIA_STORAGE_ROOT,
+  lastTranscodedSeconds,
 } from './quizMediaArchive';
 import { downloadDriveFileById } from './getQuizArtifactPlaybackUrl';
 import { withQuizSessionContent } from './quizSessionContent';
@@ -470,7 +472,7 @@ export async function setPlcNormingFlag(
     updatedAt: now,
   };
 
-  let winner: string | null = null;
+  let winner: string | null;
   try {
     winner = await db.runTransaction(async (tx) => {
       const [plcNow, assessmentNow, sourceNow] = await Promise.all([
@@ -636,7 +638,14 @@ export async function cleanupNormingSourcesForSession(
 
 // ── Default deps + entry points ─────────────────────────────────────────────
 
-async function stripAudioMetadata(input: Buffer): Promise<Buffer> {
+// Same caps as the archive transcode; the wall clock stays under the 60 s callable timeout.
+const NORMING_AUDIO_OUTPUT_BYTES = 8 * 1024 * 1024;
+const NORMING_TRANSCODE_MS = 40_000;
+
+export async function stripAudioMetadata(
+  input: Buffer,
+  wallClockMs = NORMING_TRANSCODE_MS
+): Promise<Buffer> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'norming-'));
   const inputPath = path.join(dir, 'in.bin');
   const outputPath = path.join(dir, 'out.m4a');
@@ -645,7 +654,15 @@ async function stripAudioMetadata(input: Buffer): Promise<Buffer> {
     if (!ffmpegStatic) throw new Error('ffmpeg-static binary missing');
     ffmpeg.setFfmpegPath(ffmpegStatic);
     await new Promise<void>((resolve, reject) => {
-      ffmpeg(inputPath)
+      let settled = false;
+      const settle = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (err) reject(err);
+        else resolve();
+      };
+      const command = ffmpeg(inputPath)
         .noVideo()
         .audioCodec('aac')
         .audioBitrate('64k')
@@ -656,11 +673,25 @@ async function stripAudioMetadata(input: Buffer): Promise<Buffer> {
           '-map_chapters',
           '-1',
           '-movflags',
-          '+faststart'
+          '+faststart',
+          '-t',
+          String(MAX_TRANSCODE_AUDIO_SECONDS + 1),
+          '-fs',
+          String(NORMING_AUDIO_OUTPUT_BYTES)
         )
-        .on('error', (err: Error) => reject(err))
-        .on('end', () => resolve())
-        .save(outputPath);
+        .on('error', (err: Error) => settle(err))
+        .on('end', (_stdout: string | null, stderr: string | null) =>
+          settle(
+            lastTranscodedSeconds(stderr ?? '') > MAX_TRANSCODE_AUDIO_SECONDS
+              ? notAvailable('This recording is too long to share.')
+              : undefined
+          )
+        );
+      const timer = setTimeout(() => {
+        settle(new HttpsError('unavailable', 'Could not load this recording.'));
+        command.kill('SIGKILL');
+      }, wallClockMs);
+      command.save(outputPath);
     });
     return await fs.readFile(outputPath);
   } finally {

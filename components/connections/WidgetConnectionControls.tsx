@@ -23,7 +23,8 @@ import {
   startConnectMode,
   useConnectionsUi,
 } from '@/context/connectionsUiStore';
-import { isConnectable } from '@/config/widgetConnections';
+import { isConnectableFor } from '@/config/widgetConnections';
+import { useAuth } from '@/context/useAuth';
 import { liveConnections } from '@/utils/connectionEngine';
 import { summaryKey } from './connectionSummary';
 import { publishConnectionTabSize } from './connectionTabInset';
@@ -273,8 +274,9 @@ const ConnectPickOverlayInner: React.FC<{ widget: WidgetData }> = ({
           .join(' · ') || '-'
       : ''
   );
+  const { canAccessFeature } = useAuth();
   if (!picksKey) return null;
-  const eligible = isConnectable(widget.type);
+  const eligible = isConnectableFor(widget.type, canAccessFeature);
   const picked = picksKey !== '-';
   return (
     <button
@@ -341,7 +343,8 @@ const ConnectToolbarButtonInner: React.FC<{
   );
   const getCanvasState = useDashboardCanvasStateGetter();
   const [menuAt, setMenuAt] = useState<DOMRect | null>(null);
-  if (!boardId || !isConnectable(widget.type)) return null;
+  const { canAccessFeature } = useAuth();
+  if (!boardId || !isConnectableFor(widget.type, canAccessFeature)) return null;
   const ids = mine ? mine.split(',') : [];
 
   const startNew = () => {

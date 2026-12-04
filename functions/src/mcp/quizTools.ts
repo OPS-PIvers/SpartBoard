@@ -58,7 +58,7 @@ import {
 import {
   readRubric,
   rubricDoc,
-  rubricMaxPoints,
+  rubricTotalPoints,
   type Rubric,
 } from './rubricShape';
 
@@ -437,7 +437,7 @@ async function attachRubrics(
     }
     const snapshot = q.rubricSnapshot as Rubric | undefined;
     if (q.type === 'free-response' && Array.isArray(snapshot?.criteria)) {
-      q.points = rubricMaxPoints(snapshot.criteria);
+      q.points = rubricTotalPoints(snapshot);
     }
     // The modified rubric must total the same points, as the editor requires.
     const modified = q.modifiedRubricSnapshot as Rubric | undefined;
@@ -445,7 +445,7 @@ async function attachRubrics(
       q.modifiedRubricSnapshot &&
       (!Array.isArray(snapshot?.criteria) ||
         !Array.isArray(modified?.criteria) ||
-        rubricMaxPoints(modified.criteria) !== q.points)
+        rubricTotalPoints(modified) !== q.points)
     ) {
       delete q.modifiedRubricId;
       delete q.modifiedRubricSnapshot;

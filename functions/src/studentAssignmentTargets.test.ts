@@ -1623,6 +1623,107 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
       },
     });
   });
+
+  it('never mirrors a uid for a forged stored ref the caller does not teach', async () => {
+    const foreignKey = `classlink:${SOURCED_FOREIGN}`;
+    const foreignUid = computeStudentUid(SOURCED_FOREIGN, HMAC);
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
+    });
+    await run(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: {
+          [foreignKey]: { closeAt: 9_999, language: 'es', readAloud: true },
+        },
+      })
+    );
+    const doc = state.docs.get(assignmentPath()) ?? {};
+    const keysOf = (v: unknown) =>
+      typeof v === 'object' && v !== null ? Object.keys(v) : [];
+    expect(keysOf(doc.overridesByStudentUid)).not.toContain(foreignUid);
+    expect(keysOf(doc.servedLanguageByStudentUid)).not.toContain(foreignUid);
+    expect(
+      state.docs.get(`quiz_sessions/${ASSIGNMENT_ID}`)?.closeAt
+    ).toBeUndefined();
+  });
+
+  it('lets an unbacked stored ref clear a mirror entry it already has', async () => {
+    const key = `classlink:${SOURCED_B}`;
+    const uidB = computeStudentUid(SOURCED_B, HMAC);
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_B }],
+      overridesByStudentUid: { [uidB]: { closeAt: 9_999 } },
+    });
+    state.docs.set(`quiz_sessions/${ASSIGNMENT_ID}`, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      closeAt: 9_999,
+    });
+    const result = await run(
+      baseInput({ add: [], window: {}, overridesBySourcedId: { [key]: null } })
+    );
+    const mirror = state.docs.get(assignmentPath())?.overridesByStudentUid;
+    expect(
+      typeof mirror === 'object' && mirror !== null ? Object.keys(mirror) : []
+    ).not.toContain(uidB);
+    expect(
+      state.docs.get(`quiz_sessions/${ASSIGNMENT_ID}`)?.closeAt
+    ).toBeUndefined();
+    expect(result.skipped).toEqual([]);
+  });
+
+  it('reports an unbacked stored ref override as skipped', async () => {
+    const key = `classlink:${SOURCED_FOREIGN}`;
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
+    });
+    for (const override of [{ timeMultiplier: 2 as const }, null]) {
+      const result = await run(
+        baseInput({
+          add: [],
+          window: {},
+          overridesBySourcedId: { [key]: override },
+        })
+      );
+      expect(result.skipped).toEqual([
+        {
+          ref: { kind: 'classlink', sourcedId: SOURCED_FOREIGN },
+          reason: 'not-in-teacher-classes',
+        },
+      ]);
+    }
+  });
+
+  it('never mirrors a uid for a stored ref backed by another teacher pointer', async () => {
+    const foreignKey = `classlink:${SOURCED_FOREIGN}`;
+    const foreignUid = computeStudentUid(SOURCED_FOREIGN, HMAC);
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
+    });
+    state.docs.set(pointerPath(foreignUid), {
+      kind: 'quiz',
+      sessionId: ASSIGNMENT_ID,
+      teacherUid: OTHER_TEACHER_UID,
+    });
+    await run(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: { [foreignKey]: { language: 'es' } },
+      })
+    );
+    const doc = state.docs.get(assignmentPath()) ?? {};
+    const keysOf = (v: unknown) =>
+      typeof v === 'object' && v !== null ? Object.keys(v) : [];
+    expect(keysOf(doc.overridesByStudentUid)).not.toContain(foreignUid);
+    expect(keysOf(doc.servedLanguageByStudentUid)).not.toContain(foreignUid);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1824,16 +1925,14 @@ describe('handleSetAssignmentTargets — session close bound', () => {
 
 describe('handleSetAssignmentTargets — class close beside the widened bound', () => {
   const session = () => state.docs.get(`quiz_sessions/${ASSIGNMENT_ID}`);
-  const runFlagged = (input: SetAssignmentTargetsInput, flag = true) =>
+  const runFlagged = (input: SetAssignmentTargetsInput) =>
     handleSetAssignmentTargets(
       makeDb(state) as never,
       TEACHER_UID,
       HMAC,
       input,
       () => Promise.resolve(ctx()),
-      [],
-      undefined,
-      { studentWindows: flag }
+      []
     );
   const extended = baseInput({
     window: { openAt: null, closeAt: 200, dueAt: null },
@@ -1847,12 +1946,6 @@ describe('handleSetAssignmentTargets — class close beside the widened bound', 
       classCloseAt: 200,
       closeAt: 500,
     });
-  });
-
-  it('writes nothing new with the flag off', async () => {
-    await runFlagged(extended, false);
-    expect(session()?.closeAt).toBe(500);
-    expect(session()?.studentWindows).toBeUndefined();
   });
 
   it('matches the class close once the extension is cleared', async () => {
@@ -3439,5 +3532,95 @@ describe('loadClassLinkMembership', () => {
       'https://tenant.example/ims/oneroster/v1p1/users/T1/classes',
       expect.anything()
     );
+  });
+});
+
+describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated quiz', () => {
+  const sessionPath = `quiz_sessions/${ASSIGNMENT_ID}`;
+  const uidA = () => computeStudentUid(SOURCED_A, HMAC);
+  const runPasses = (input: SetAssignmentTargetsInput) =>
+    handleSetAssignmentTargets(
+      makeDb(state) as never,
+      TEACHER_UID,
+      HMAC,
+      input,
+      () => Promise.resolve(ctx()),
+      []
+    );
+  const windowed = baseInput({
+    overridesBySourcedId: {
+      [`classlink:${SOURCED_A}`]: { openAt: 4e12, closeAt: 5e12 },
+    },
+  });
+  const gate = (studentTimes = true) =>
+    state.docs.set(sessionPath, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      ...(studentTimes ? { studentTimes: true } : {}),
+      periodAccess: { [CLASS_A]: { state: 'closed', closedAt: 1 } },
+      studentAccess: { other: 5_000 },
+      studentAccessFrom: { other: 1_000 },
+    });
+
+  it('lets the student in on their own time and holds the run', async () => {
+    gate();
+    await runPasses(windowed);
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(session.studentAccess).toEqual({ other: 5_000, [uidA()]: 5e12 });
+    expect(session.studentAccessFrom).toEqual({
+      other: 1_000,
+      [uidA()]: 4e12,
+    });
+    const hold = {
+      until: 5e12,
+      students: { [uidA()]: { from: 4e12, until: 5e12 } },
+    };
+    expect(session.passHold).toEqual(hold);
+    expect(state.docs.get(assignmentPath())?.passHold).toEqual(hold);
+  });
+
+  it('removes the pass when the time is cleared', async () => {
+    gate();
+    await runPasses(windowed);
+    await runPasses(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: { [`classlink:${SOURCED_A}`]: null },
+      })
+    );
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(session.studentAccess).toEqual({ other: 5_000 });
+    expect(session.studentAccessFrom).toEqual({ other: 1_000 });
+    expect((session.passHold as { students: object }).students).toEqual({});
+  });
+
+  it('rewrites a pass a failed call left missing', async () => {
+    gate();
+    await runPasses(windowed);
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    state.docs.set(sessionPath, {
+      ...session,
+      studentAccess: { other: 5_000 },
+      studentAccessFrom: { other: 1_000 },
+    });
+    await runPasses(windowed);
+    expect(
+      (state.docs.get(sessionPath) as Record<string, unknown>).studentAccess
+    ).toEqual({ other: 5_000, [uidA()]: 5e12 });
+  });
+
+  it('writes no pass without the student-times mark or the class rows', async () => {
+    gate(false);
+    await runPasses(windowed);
+    expect(
+      (state.docs.get(sessionPath) as Record<string, unknown>).passHold
+    ).toBeUndefined();
+
+    state.docs.set(sessionPath, { teacherUid: TEACHER_UID, status: 'active' });
+    await runPasses(windowed);
+    expect(
+      (state.docs.get(sessionPath) as Record<string, unknown>).studentAccess
+    ).toBeUndefined();
   });
 });

@@ -107,7 +107,7 @@ function parseLock(text) {
     } else if (current) sections.get(current).push(line);
   }
   const roots = new Map();
-  let importer = null;
+  let importer;
   let group = null;
   let name = null;
   for (const line of sections.get('importers') ?? []) {

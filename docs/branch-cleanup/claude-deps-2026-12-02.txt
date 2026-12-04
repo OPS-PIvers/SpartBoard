@@ -1,0 +1,3 @@
+claude/deps-security-2026-12-02 (security overrides, #7120)
+claude/deps-safe-2026-12-02 (minor and patch updates, #7126)
+claude/deps-cleanup-2026-12-02 (this branch cleanup entry)

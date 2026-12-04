@@ -114,7 +114,7 @@ interface GlRow extends GlMonitorRow {
   qCorrect: number;
 }
 
-export const GuidedLearningResults: React.FC<Props> = ({
+const GuidedLearningResultsBody: React.FC<Props> = ({
   set,
   sessionId,
   onClose,
@@ -537,7 +537,9 @@ export const GuidedLearningResults: React.FC<Props> = ({
           playerV2={playerV2}
           stepCount={sessionSteps?.length ?? set.steps.length}
           className="text-brand-gray-primary"
-          style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          }}
         />
       ) : null;
     const classControls =
@@ -614,7 +616,10 @@ export const GuidedLearningResults: React.FC<Props> = ({
                     {r.resultsLockedOut && (
                       <span
                         className="font-bold text-amber-700"
-                        style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         Locked
                       </span>
@@ -635,7 +640,10 @@ export const GuidedLearningResults: React.FC<Props> = ({
               {questionSteps.length > 0 && (
                 <span
                   className="text-brand-gray-primary tabular-nums"
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {row.qCorrect}/{questionSteps.length} correct
                 </span>
@@ -644,7 +652,8 @@ export const GuidedLearningResults: React.FC<Props> = ({
                 <span
                   className="rounded-full bg-brand-blue-lighter text-brand-blue-dark font-sans font-semibold tabular-nums"
                   style={{
-                    fontSize: 'min(11px, 3.8cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                   }}
                 >
@@ -720,7 +729,9 @@ export const GuidedLearningResults: React.FC<Props> = ({
         />
         <span
           className="text-slate-900 font-semibold flex-1 truncate"
-          style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Results: {set.title}
         </span>
@@ -756,14 +767,18 @@ export const GuidedLearningResults: React.FC<Props> = ({
           >
             <div
               className="font-bold text-slate-900"
-              style={{ fontSize: 'min(24px, 12cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(24px, 12cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {viewCount ?? '—'}
             </div>
             <div
               className="text-slate-500 flex items-center justify-center"
               style={{
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 0.5cqmin)',
                 gap: 'min(4px, 1cqmin)',
               }}
@@ -784,3 +799,8 @@ export const GuidedLearningResults: React.FC<Props> = ({
     </div>
   );
 };
+
+// Keyed by session so a new session never shows old targets.
+export const GuidedLearningResults: React.FC<Props> = (props) => (
+  <GuidedLearningResultsBody key={props.sessionId} {...props} />
+);

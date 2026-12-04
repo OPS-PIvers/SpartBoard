@@ -14,7 +14,7 @@ import {
 
 export type SharedSet = Pick<
   SupportAccommodationsDoc,
-  'override' | 'cleared' | 'changes' | 'carriedIn'
+  'override' | 'cleared' | 'changes' | 'carriedIn' | 'startHold'
 >;
 export interface SharedPair {
   wide: SharedSet | null;
@@ -147,10 +147,70 @@ export interface SaveSharedInput {
   carryIn?: boolean;
 }
 
+const savedListeners = new Set<() => void>();
+
+/** Called after any shared set saves, from Caseload, Student supports or Edit Class. */
+export function onSharedAccommodationsSaved(listener: () => void): () => void {
+  savedListeners.add(listener);
+  return () => savedListeners.delete(listener);
+}
+
+const notifySaved = () => savedListeners.forEach((l) => l());
+
 export async function saveSharedAccommodations(
   input: SaveSharedInput
 ): Promise<void> {
   await httpsCallable(functions, 'saveSupportAccommodationsV1')(input);
+  notifySaved();
+}
+
+/** C25: switch "Takes tests with Support staff" for one student in one Class. */
+export interface SetStartHoldInput {
+  studentSourcedId: string;
+  classlinkClassId: string;
+  /** The Class's teacher; null when the caller is that teacher. */
+  teacherUid: string | null;
+  on: boolean;
+}
+
+export async function setStartHold(input: SetStartHoldInput): Promise<void> {
+  await httpsCallable(functions, 'setCaseloadStartHoldV1')(input);
+  notifySaved();
+}
+
+/** C25: keys of the not-joined monitor rows whose student waits for an adult's Start in that roster's Class. */
+export function heldStudentKeys(
+  notJoined: ReadonlyArray<{
+    key: string;
+    studentUid: string | null;
+    rosterId: string | null;
+    studentId: string | null;
+  }>,
+  rosters: readonly ClassRoster[],
+  sets: TeacherSharedSets | null,
+  startedUids: ReadonlySet<string>
+): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (!sets) return out;
+  for (const row of notJoined) {
+    if (!row.studentUid || startedUids.has(row.studentUid)) continue;
+    const roster = rosters.find((r) => r.id === row.rosterId);
+    const student = roster?.students.find((s) => s.id === row.studentId);
+    const classId = roster ? rosterSupportClassId(roster) : null;
+    const key = roster && student ? studentSupportKey(student, roster) : null;
+    if (classId && key && sets[classId]?.[key]?.cls?.startHold === true)
+      out.add(row.key);
+  }
+  return out;
+}
+
+/** C25: the teacher's own Start for one student on their own quiz. */
+export async function startHeldStudent(input: {
+  sessionId: string;
+  /** The student's pseudonymous uid, as the monitor row holds it. */
+  studentUid: string;
+}): Promise<void> {
+  await httpsCallable(functions, 'startHeldStudentV1')(input);
 }
 
 export async function fetchTeacherSharedSets(): Promise<TeacherSharedSets> {

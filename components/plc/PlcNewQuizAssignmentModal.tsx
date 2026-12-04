@@ -93,7 +93,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
   PlcNewQuizAssignmentModalProps
 > = ({ plc, assignmentMode = 'submissions', onClose, onCreated }) => {
   const { t } = useTranslation();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   // D21: the stepper uses the Quiz steps, prefilled from and saving to last-used rules.
   const { lastUsed: lastAssignSettings, save: saveLastAssignSettings } =
     useLastQuizAssignSettings(user?.uid, true);
@@ -160,7 +160,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       if (!meta) {
         addToast(
           t('plcDashboard.newAssignment.quiz.missingFromLibrary', {
-            defaultValue: 'That quiz is no longer in your library.',
+            defaultValue: 'That assessment is no longer in your library.',
           }),
           'error'
         );
@@ -174,9 +174,9 @@ export const PlcNewQuizAssignmentModal: React.FC<
           t('plcDashboard.newAssignment.quiz.needsAnswers', {
             count: unanswered,
             defaultValue:
-              '{{count}} question still needs an answer. Open the quiz and fill it in before you share it.',
+              '{{count}} question still needs an answer. Open the assessment and fill it in before you share it.',
             defaultValue_other:
-              '{{count}} questions still need an answer. Open the quiz and fill them in before you share it.',
+              '{{count}} questions still need an answer. Open the assessment and fill them in before you share it.',
           }),
           'error'
         );
@@ -230,7 +230,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
           rosters,
           bellWindow: periodAccess?.bellWindow,
           questions: content.questions,
-          everyClass: canAccessFeature('student-set-time'),
         });
         // PLC link only, no sheet step: results pool server-side.
         const {
@@ -343,7 +342,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
     },
     [
       addToast,
-      canAccessFeature,
       outward,
       assignmentMode,
       attachSyncLinkage,
@@ -377,7 +375,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       <PlcSharePickerModal
         widgetType="quiz"
         title={t('plcDashboard.newAssignment.quiz.groupPickTitle', {
-          defaultValue: 'New Team Quiz Assignment',
+          defaultValue: 'New Team Assessment Assignment',
         })}
         subtitle={t('plcDashboard.newAssignment.quiz.pickSubtitle', {
           name: plc.name,
@@ -389,7 +387,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
                 defaultValue: 'It starts paused.',
               })
             : t('plcDashboard.newAssignment.quiz.pickPromptNoDrive', {
-                defaultValue: 'Connect Google Drive to pick a quiz.',
+                defaultValue: 'Connect Google Drive to pick an assessment.',
               })
         }
         emptyMessage={t('plcDashboard.newAssignment.quiz.pickEmpty', {

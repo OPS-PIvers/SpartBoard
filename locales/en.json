@@ -99,6 +99,7 @@
       "assignments": "Assignments",
       "gradebook": "Gradebook",
       "caseload": "Caseload",
+      "studentSupports": "Student supports",
       "classes": "My Classes",
       "plcs": "My Teams",
       "widgets": "Widgets",
@@ -130,8 +131,6 @@
       "emptyTitle": "No classes yet",
       "emptySubtitle": "Create a class or import from ClassLink to get started.",
       "createNewClass": "Create New Class",
-      "activeClass": "Active Class",
-      "setActive": "Set as Active",
       "edit": "Edit Class",
       "syncClassLink": "Sync with ClassLink",
       "delete": "Delete Class",
@@ -152,6 +151,7 @@
       "classLinkMerge": "Merge",
       "duplicatePins": "Duplicate PINs: {{pins}}",
       "saveFailed": "Could not save this class. Your changes are still here — check your Google Drive connection and try again.",
+      "changedElsewhere": "This class changed while it was open. Close and reopen it to keep editing.",
       "saveViewOnly": "Read-only in View as, so this class was not saved.",
       "namesOnePerLine": "Names (One per line)",
       "firstNames": "First Names",
@@ -178,12 +178,6 @@
       "removeStudent": "Remove student",
       "emptyRosterTitle": "No students yet",
       "emptyRosterSubtitle": "Paste a list of names to add several at once.",
-      "manageClasses": "Manage Classes",
-      "switchTo": "Switch To",
-      "noClassSelected": "No Class Selected",
-      "pickClass": "Pick a class below",
-      "clearActive": "Clear active class",
-      "noActive": "No active class",
       "addRestrictions": "+ Restrictions",
       "hideRestrictions": "− Restrictions",
       "restrictionsHeader": "Restricted from working with",
@@ -220,7 +214,9 @@
       "actionsMenu": "Class actions",
       "linkedGoogleClassroom": "Linked to Google Classroom",
       "actionsMenuFor": "Class actions for {{name}}",
-      "changeGoogleClassroomLink": "Change Google Classroom link"
+      "changeGoogleClassroomLink": "Change Google Classroom link",
+      "movedToSidebar": "Classes moved to the sidebar",
+      "openSidebar": "Open sidebar"
     },
     "plcs": {
       "title": "My Teams",
@@ -359,7 +355,7 @@
         }
       },
       "quickCreate": {
-        "quiz": "Assign quiz",
+        "quiz": "Assign assessment",
         "video": "Assign video activity",
         "doc": "Add a doc",
         "docModal": {
@@ -376,7 +372,7 @@
     },
     "newAssignment": {
       "quiz": {
-        "ctaDisabledDrive": "Connect Google Drive to assign a quiz.",
+        "ctaDisabledDrive": "Connect Google Drive to assign an assessment.",
         "ctaDisabledEmpty": "You have no quizzes in your personal library yet. Create one in the Quiz widget first."
       },
       "video": {
@@ -388,7 +384,7 @@
     "close": "Close",
     "tabs": {
       "overview": "Overview",
-      "quizzes": "Quizzes",
+      "quizzes": "Assessments",
       "videoActivities": "Video Activities",
       "assessments": "Assessments",
       "notes": "Notes",
@@ -415,7 +411,7 @@
       "completed": "Completed"
     },
     "quizzesSubTabs": {
-      "label": "Quiz views",
+      "label": "Assessment views",
       "library": "Library",
       "inProgress": "In-progress",
       "completed": "Completed"
@@ -514,7 +510,7 @@
       "description": "Choose which sections appear in this PLC's dashboard. Any PLC member can update these.",
       "saveFailed": "Failed to save settings",
       "quizzes": {
-        "title": "Quiz Library"
+        "title": "Assessment Library"
       },
       "videoActivities": {
         "title": "Video Activities"
@@ -563,7 +559,7 @@
         "completedAssignments": {
           "heading": "Recent results",
           "empty": "No assignments run yet",
-          "emptySubtitle": "Quizzes you run with PLC mode appear here.",
+          "emptySubtitle": "Assessments you run with PLC mode appear here.",
           "viewAll": "View all"
         },
         "notes": {
@@ -601,9 +597,9 @@
           "addTodo": "Add to-do"
         },
         "quizLibrary": {
-          "title": "Quiz library",
-          "teaser": "Share quizzes with your PLC.",
-          "heading": "Quiz Library",
+          "title": "Assessment library",
+          "teaser": "Share assessments with your PLC.",
+          "heading": "Assessment Library",
           "questionCount_one": "{{count}} q",
           "questionCount_other": "{{count}} q",
           "bySharer": "shared by {{name}}",
@@ -729,23 +725,23 @@
       "inLibrary": "In your library",
       "alreadySynced": "\"{{title}}\" is already synced to your library.",
       "unshareAction": "Unshare",
-      "unshareTitle": "Unshare quiz",
+      "unshareTitle": "Unshare assessment",
       "unshareConfirm": "Remove \"{{title}}\" from this PLC? Other teammates will lose access to the shared library entry. Their personal copies (if any) keep working.",
       "unshared": "\"{{title}}\" removed from this PLC.",
-      "unshareFailed": "Failed to unshare quiz.",
+      "unshareFailed": "Failed to unshare assessment.",
       "importedSync": "\"{{title}}\" added to your library (synced).",
       "importedCopy": "\"{{title}}\" copied to your library.",
-      "importFailed": "Failed to import quiz.",
+      "importFailed": "Failed to import assessment.",
       "editAction": "Edit",
       "editAutoImported": "\"{{title}}\" added to your library — opening editor.",
-      "editSaved": "Quiz saved — teammates will sync automatically.",
-      "editConflict": "Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.",
+      "editSaved": "Assessment saved — teammates will sync automatically.",
+      "editConflict": "Another teacher published an update to this assessment. We pulled their changes; your unsaved edits were not saved. Reopen the assessment to re-apply.",
       "editFailed": "Failed to open editor.",
-      "driveRequired": "Connect Google Drive in your account to import PLC quizzes.",
-      "driveRequiredForEdit": "Connect Google Drive in your account to edit PLC quizzes.",
+      "driveRequired": "Connect Google Drive in your account to import PLC assessments.",
+      "driveRequiredForEdit": "Connect Google Drive in your account to edit PLC assessments.",
       "shareCta": {
-        "driveDisconnected": "Connect Google Drive to share a quiz.",
-        "tooltip": "Pick a quiz from your personal library to share with this PLC."
+        "driveDisconnected": "Connect Google Drive to share an assessment.",
+        "tooltip": "Pick an assessment from your personal library to share with this PLC."
       }
     },
     "rubricLibrary": {
@@ -803,7 +799,7 @@
       "unshareLabel": "Stop sharing {{title}}",
       "unshareTitle": "Stop sharing bank",
       "unshareAction": "Stop sharing",
-      "unshareConfirm": "Stop sharing \"{{title}}\" with this PLC? Teammates’ quizzes that draw from it will stop resolving; copies in their libraries keep working.",
+      "unshareConfirm": "Stop sharing \"{{title}}\" with this PLC? Teammates’ assessments that draw from it will stop resolving; copies in their libraries keep working.",
       "unshareFailed": "Failed to stop sharing question bank.",
       "sharePickerTitle": "Share a question bank with this PLC",
       "sharePickerEmpty": "You don’t have any question banks yet. Build one in the Quiz widget’s Banks tab.",
@@ -1167,7 +1163,7 @@
       "archived": "Archived",
       "noResultsYet": "No results yet",
       "assign": "Assign to my classes",
-      "shareQuiz": "Share a quiz",
+      "shareQuiz": "Share an assessment",
       "moreActions": "More actions for {{title}}",
       "rename": "Rename",
       "archive": "Archive",
@@ -1184,9 +1180,9 @@
       "loading": "Loading assessments…",
       "loadError": "Couldn’t load assessments.",
       "emptyTitle": "No assessments yet",
-      "emptySubtitle": "Share a quiz to get started.",
+      "emptySubtitle": "Share an assessment to get started.",
       "noMatches": "No assessments match this filter.",
-      "noArchived": "No archived quizzes.",
+      "noArchived": "No archived assessments.",
       "folders": {
         "sidebarLabel": "Folders",
         "moveToFolder": "Move to folder",
@@ -1223,7 +1219,7 @@
       "choiceDistribution": "Answer distribution",
       "choiceCount": "{{count}} · {{percent}}%",
       "sortQuestions": "Sort questions",
-      "sortQuizOrder": "Quiz order",
+      "sortQuizOrder": "Assessment order",
       "sortMostMissed": "Most missed",
       "summaryHeading": "How the team did",
       "scoreDistribution": "Score distribution",
@@ -1445,19 +1441,6 @@
       "none": "None",
       "switchDocument": "Switch to another PDF"
     },
-    "quiz": {
-      "management": "Quiz management",
-      "widgetLabel": "Widget label",
-      "widgetLabelPlaceholder": "Quiz",
-      "assignmentArchive": "View assignment archive",
-      "managerView": "Reset to manager view"
-    },
-    "review": {
-      "management": "Review management",
-      "widgetLabel": "Widget label",
-      "assignmentArchive": "View archive",
-      "managerView": "Reset to manager view"
-    },
     "arts-letters-agenda": {
       "version": "Version",
       "simple": "Simple",
@@ -1535,7 +1518,6 @@
       "endDeleteTitle": "End & delete session",
       "endAndKeep": "End & keep",
       "endAndDelete": "End & delete",
-      "noActiveClass": "No active class is selected in the Classes widget.",
       "emptyClass": "The active class is empty or could not be found.",
       "noActiveDriveFile": "No active Drive file was found for this session.",
       "emptyGroup": "That class group has no students.",
@@ -1969,6 +1951,10 @@
       "dokAlignment": "DOK alignment"
     },
     "need-do-put-then": {
+      "materialsLink": "Materials",
+      "useMaterials": "Use the Materials widget",
+      "materialsFrom": "Materials come from {{title}}",
+      "editConnection": "Edit connection",
       "needItems": "What you need",
       "doItems": "What you do",
       "putItems": "Where it goes",
@@ -1989,7 +1975,19 @@
       "addItem": "Add item",
       "stepPlaceholder": "Step {{number}}",
       "removeLine": "Remove line",
-      "addLine": "Add line"
+      "addLine": "Add line",
+      "columns": "Columns",
+      "sectionTitleLabel": "{{column}} title",
+      "showTitle": "Show title",
+      "showTitleLabel": "Show the {{column}} title",
+      "sectionColor": "Color",
+      "sectionColorLabel": "{{column}} color",
+      "defaultColor": "Default",
+      "starterItems": "Starting items",
+      "starterItemsHint": "Board changes stay on this board. New widgets start with your starting items.",
+      "saveStarterItems": "Save as starting items",
+      "starterItemsSaved": "Saved",
+      "useStarterItems": "Use starting items"
     },
     "stations": {
       "stations": "Stations",
@@ -2101,6 +2099,12 @@
       "showSeconds": "Show Seconds",
       "showTime": "Show Time",
       "showDate": "Show Date",
+      "clockFace": "Clock Face",
+      "faces": {
+        "digital": "Digital",
+        "analog": "Analog",
+        "both": "Both"
+      },
       "clockStyle": "Display Style",
       "styles": {
         "modern": "Default",
@@ -2186,10 +2190,6 @@
       "imageUploadFailed": "Failed to upload image.",
       "rosterAuto": "Auto",
       "rosterCustom": "Custom",
-      "rosterActive": "Active class",
-      "rosterNone": "No active class",
-      "rosterStudentCount_one": "{{count}} student",
-      "rosterStudentCount_other": "{{count}} students",
       "partner": {
         "add": "Add {{name}} widget"
       },
@@ -2445,7 +2445,13 @@
       "rowCards": "Cards",
       "rowLines": "Lines",
       "avoidRecentPartners": "Avoid recent partners",
-      "avoidRecentPartnersHelp": "Keeps students apart from the classmates they were grouped with in the last 3 rounds."
+      "avoidRecentPartnersHelp": "Keeps students apart from the classmates they were grouped with in the last 3 rounds.",
+      "nameFormat": "Display name",
+      "nameFirstLast": "First Last",
+      "nameLastFirst": "Last, First",
+      "nameFirstInitial": "First L.",
+      "nameLastInitial": "Last, F.",
+      "nameFirst": "First"
     },
     "url": {
       "links": "Links",
@@ -2615,7 +2621,8 @@
       "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group",
       "dailyLunchCount": "Daily Lunch Count",
       "submitReport": "Submit Report",
-      "assignMore": "Assign {{count}} More Students",
+      "assignMore_one": "Assign {{count}} More Student",
+      "assignMore_other": "Assign {{count}} More Students",
       "bentoBox": "Bento Box",
       "homeOther": "Home / Other",
       "fieldTripsAbsent": "Field Trips / Absent",
@@ -3338,6 +3345,7 @@
       "windowShifted": "Window shifted",
       "readAloud": "Read aloud",
       "spellingHelp": "Spelling help",
+      "anyBrowser": "Any browser",
       "language": "{{language}}",
       "copyPastePrintBlocked": "No copy, paste or print",
       "copyPastePrintAllowed": "Copy, paste and print allowed",
@@ -3345,6 +3353,7 @@
     },
     "language": "Language",
     "spellingHelp": "Spelling help",
+    "anyBrowser": "Allow any browser",
     "noChanges": "No changes",
     "copyPastePrint": "Copy, paste and print",
     "copyPastePrintBlock": "Block",
@@ -3546,6 +3555,10 @@
     "submitted": "Time's up. Your answers were submitted."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Waiting for your teacher to start your quiz.",
+      "body": "Keep this tab open."
+    },
     "common": {
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
@@ -3668,6 +3681,9 @@
       "lockedBody": "You left the results page too many times, so it’s locked. Ask your teacher to unlock your results.",
       "title": "Your Results",
       "attempt": "Attempt",
+      "finalScore": "Final score: {{score}}%",
+      "finalHighest": "Your highest attempt counts.",
+      "finalAverage": "The average of your attempts counts.",
       "fullyCorrect": "{{correct}} of {{total}} fully correct",
       "pointsOf": "{{earned}} out of {{possible}} points",
       "writtenPending": "Your written response is still being graded. Check back soon.",
@@ -3680,15 +3696,19 @@
     },
     "rubric": {
       "fallbackTitle": "Scoring rubric",
+      "scale": "Scale",
+      "percent": "Percent",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Rubric",
       "stale": "Scored with an earlier version of this rubric.",
-      "notScored": "not yet scored"
+      "notScored": "not yet scored",
+      "view": "View rubric"
     },
     "written": {
       "teacherComment": "Teacher Comment",
       "score": "Score",
+      "rubricScore": "Rubric score",
       "notGraded": "Not yet graded",
       "notGradedByTeacher": "Not yet graded by your teacher."
     },
@@ -3724,7 +3744,14 @@
     "confirmBlank_one": "{{count}} question has no answer. You can't change your answers after this.",
     "confirmBlank_other": "{{count}} questions have no answer. You can't change your answers after this.",
     "confirmSubmit": "Submit",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "recordingSavingTitle": "Your recording is still saving",
+    "recordingSavingBody": "Wait a few seconds. Then select Submit again.",
+    "recordingSlowBody": "If you submit now, your teacher might not get your recording.",
+    "recordingFailedTitle": "A recording wasn't saved",
+    "recordingFailedBody_one": "Question {{numbers}} has no saved recording. Go back and record it again.",
+    "recordingFailedBody_other": "Questions {{numbers}} have no saved recordings. Go back and record them again.",
+    "submitAnyway": "Submit anyway"
   },
   "quizParts": {
     "confirmTitle": "Submit Part {{part}}?",
@@ -4072,6 +4099,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Attempt",
+      "attemptNoAnswers": "{{n}} · No answers",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -4141,6 +4170,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "No response",
+        "noResponseBody": "This student submitted without answering. Select how this question counts.",
         "deviceGatedTitle": "This student could not draw",
         "deviceGatedBody": "Their device was held upright, so the whiteboard never opened. Choose how this question counts before the grade is final.",
         "substituteHelpWhiteboard": "You saw the work another way. A note is required."
@@ -4198,6 +4229,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Attach rubric",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
         "body": "Manual grading is only available for Free Response questions."
@@ -5030,6 +5062,11 @@
       "clearAll": "Clear",
       "remove": "Remove {{setting}} from {{name}}",
       "clearLabel": "Clear {{name}} default"
+    },
+    "previews": {
+      "title": "Previews",
+      "hint": "Try new features before everyone else. Turn a preview off at any time.",
+      "failed": "Couldn't change this preview. Try again."
     }
   },
   "quizHandRaise": {
@@ -5090,7 +5127,9 @@
       "settings": "Study settings",
       "emptyTitle": "No cards in this view",
       "emptyBody": "Try showing all cards, including mastered cards, in Settings.",
-      "openSettings": "Open settings"
+      "openSettings": "Open settings",
+      "textSmaller": "Smaller text",
+      "textLarger": "Larger text"
     },
     "settings": {
       "title": "Study settings",
@@ -5518,7 +5557,6 @@
     "noBuildings": "No buildings available",
     "buildingRequired": "Pick the building your sub signs in at.",
     "endsAt": "Ends",
-    "endsAtHint": "Up to 14 days.",
     "subs": "Who is covering",
     "subsHint": "Listed subs get your class lists until the share ends. Others in the building see the boards without names.",
     "noBoards": "There are no boards in this folder to share.",
@@ -5632,6 +5670,7 @@
     "reviewUpload": "Upload and open",
     "reviewDiscard": "Discard recording",
     "reviewDiscardConfirm": "Discard this recording? Its frames are deleted and can't be recovered.",
+    "reviewStudentNameCheck": "Student names can show in these frames. Check that every name is blurred before you save.",
     "untaggedTitle": "Not tagged in code yet",
     "untaggedBody": "Found by name. Tag this id in code so renames don't break it.",
     "untaggedNoId": "No suggested id",
@@ -6625,5 +6664,24 @@
   },
   "studentOffline": {
     "banner": "You're offline. Keep this tab open until you reconnect."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} reopened an assignment for {{student}}.",
+      "runUnlock": "{{actor}} unlocked an attempt for {{student}}.",
+      "runPause": "{{actor}} paused an attempt for {{student}}.",
+      "runResume": "{{actor}} resumed an attempt for {{student}}.",
+      "runEnd": "{{actor}} submitted an assignment for {{student}}.",
+      "runAddTime": "{{actor}} added time for {{student}}.",
+      "runPaperCopy": "{{actor}} printed a paper copy for {{student}}.",
+      "runStart": "{{actor}} started a quiz for {{student}}.",
+      "startHoldOn": "{{actor}} set {{student}} to take tests with Support staff.",
+      "startHoldOff": "{{actor}} turned off tests with Support staff for {{student}}."
+    },
+    "startHold": {
+      "label": "Takes tests with Support staff",
+      "hint": "This student's quizzes in this class wait until an adult starts them.",
+      "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
+    }
   }
 }

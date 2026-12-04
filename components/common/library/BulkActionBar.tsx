@@ -89,7 +89,9 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
     >
       <span
         className="font-bold text-brand-blue-dark"
-        style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {count} selected
       </span>
@@ -107,14 +109,13 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           const disabled = Boolean(busy) || Boolean(action.disabled);
           return (
             <button
-              {...action.anchor}
               key={action.id}
               type="button"
               onClick={() => {
                 if (!disabled) void action.onClick();
               }}
               disabled={disabled}
-              {...tourAttr('library-shell.bulk-action')}
+              {...(action.anchor ?? tourAttr('library-shell.bulk-action'))}
               className={`inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 action.destructive
                   ? 'text-brand-red-dark ring-1 ring-brand-red-primary/20 hover:bg-brand-red-lighter/30 hover:ring-brand-red-primary/40'
@@ -124,7 +125,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(12px, 3cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {Icon && (
@@ -154,7 +156,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(12px, 3cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-haspopup="dialog"
               {...tourAttr('library-shell.bulk-move')}
@@ -198,7 +201,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               gap: 'min(6px, 1.5cqmin)',
               paddingInline: 'min(12px, 3cqmin)',
               paddingBlock: 'min(6px, 1.5cqmin)',
-              fontSize: 'min(12px, 4.5cqmin)',
+              fontSize:
+                'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Trash2
@@ -221,7 +225,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             gap: 'min(6px, 1.5cqmin)',
             paddingInline: 'min(8px, 2cqmin)',
             paddingBlock: 'min(6px, 1.5cqmin)',
-            fontSize: 'min(12px, 4.5cqmin)',
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
           aria-label="Clear selection"
           {...tourAttr('library-shell.bulk-clear')}

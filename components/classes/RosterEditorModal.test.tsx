@@ -321,6 +321,103 @@ describe('RosterEditorModal', () => {
     });
   });
 
+  it('keeps a group changed elsewhere when it saves other group edits', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const existing: ClassRoster = {
+      id: 'r1',
+      name: 'Existing Class',
+      students: [
+        { id: 's1', firstName: 'Alice', lastName: 'Smith', pin: '01' },
+        { id: 's2', firstName: 'Bob', lastName: 'Jones', pin: '02' },
+      ],
+      groups: [{ id: 'g1', name: 'Reading Group A', studentIds: ['s1'] }],
+      driveFileId: null,
+      studentCount: 2,
+      createdAt: Date.now(),
+    };
+    const props = { isOpen: true, onClose: vi.fn(), onSave };
+    const { rerender } = render(
+      <RosterEditorModal roster={existing} {...props} />
+    );
+    // Changed elsewhere while this modal is open.
+    rerender(
+      <RosterEditorModal
+        roster={{
+          ...existing,
+          groups: [
+            { id: 'g1', name: 'Reading Group A', studentIds: ['s1', 's2'] },
+          ],
+        }}
+        {...props}
+      />
+    );
+    await user.click(screen.getByRole('tab', { name: /groups/i }));
+    await user.click(screen.getByRole('button', { name: /split class/i }));
+    await user.click(screen.getByRole('button', { name: /create groups/i }));
+    await user.click(saveClassButton());
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+
+    const groups = onSave.mock.calls[0][2] as ClassRoster['groups'];
+    expect(groups?.[0]).toEqual({
+      id: 'g1',
+      name: 'Reading Group A',
+      studentIds: ['s1', 's2'],
+    });
+    expect(groups).toHaveLength(3);
+  });
+
+  it('shows accommodations changed elsewhere once its own save has merged them', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const existing: ClassRoster = {
+      id: 'r1',
+      name: 'Existing Class',
+      students: [
+        { id: 's1', firstName: 'Alice', lastName: 'Smith', pin: '01' },
+        { id: 's2', firstName: 'Bo', lastName: 'Jones', pin: '02' },
+      ],
+      defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+      driveFileId: null,
+      studentCount: 2,
+      createdAt: Date.now(),
+    };
+    const props = { isOpen: true, onClose: vi.fn(), onSave };
+    const { rerender } = render(
+      <RosterEditorModal roster={existing} {...props} />
+    );
+    rerender(
+      <RosterEditorModal
+        roster={{
+          ...existing,
+          defaultOverridesByStudentId: {
+            s1: { timeMultiplier: 2 },
+            s2: { readAloud: true },
+          },
+        }}
+        {...props}
+      />
+    );
+    await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Edit accommodations for Smith, Alice',
+      })
+    );
+    await user.click(
+      within(screen.getByRole('radiogroup', { name: 'Time limit' })).getByRole(
+        'radio',
+        { name: 'Same as class' }
+      )
+    );
+    await user.click(saveClassButton());
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    // Alice's setting is cleared, so the one left is Bo's, saved elsewhere.
+    expect(
+      await screen.findByRole('tab', { name: /accommodations \(1\)/i })
+    ).toBeInTheDocument();
+  });
+
   it('calls onSave exactly once on a plain student edit (no groups touched)', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
@@ -787,6 +884,173 @@ describe('RosterEditorModal', () => {
     consoleError.mockRestore();
   });
 
+  describe('Accommodations set elsewhere', () => {
+    const base: ClassRoster = {
+      id: 'r1',
+      name: 'Existing Class',
+      students: [
+        { id: 's1', firstName: 'Alice', lastName: 'Smith', pin: '01' },
+        { id: 's2', firstName: 'Bo', lastName: 'Diddley', pin: '02' },
+      ],
+      driveFileId: null,
+      studentCount: 2,
+      createdAt: Date.now(),
+    };
+    it('shows a support staff change that arrives while Edit Class is open', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={base}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      expect(screen.queryByText(/2x time/)).toBeNull();
+      // The roster hook hands back the class merged with the newer shared set.
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...base,
+            defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      expect(screen.getByText(/2x time/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('tab', { name: /accommodations \(1\)/i })
+      ).toBeInTheDocument();
+    });
+
+    it("keeps the teacher's unsaved edit for one student and takes the arrival for another", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const roster: ClassRoster = {
+        ...base,
+        defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+      };
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={roster}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Edit accommodations for Smith, Alice',
+        })
+      );
+      await user.click(
+        within(
+          screen.getByRole('radiogroup', { name: 'Time limit' })
+        ).getByRole('radio', { name: 'Same as class' })
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...roster,
+            defaultOverridesByStudentId: {
+              s1: { timeMultiplier: 2 },
+              s2: { timeMultiplier: 'unlimited' },
+            },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(saveClassButton());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      const overrides = onSave.mock.calls.at(-1)?.[3] as Record<
+        string,
+        unknown
+      >;
+      expect(overrides).toEqual({ s2: { timeMultiplier: 'unlimited' } });
+    });
+
+    it("takes an arriving setting while keeping the teacher's edit to another", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const roster: ClassRoster = {
+        ...base,
+        defaultOverridesByStudentId: {
+          s1: { timeMultiplier: 2, language: 'es' },
+        },
+      };
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={roster}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Edit accommodations for Smith, Alice',
+        })
+      );
+      await user.click(
+        within(
+          screen.getByRole('radiogroup', { name: 'Time limit' })
+        ).getByRole('radio', { name: 'Same as class' })
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...roster,
+            defaultOverridesByStudentId: {
+              s1: { timeMultiplier: 2, language: 'fr' },
+            },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(saveClassButton());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave.mock.calls.at(-1)?.[3]).toEqual({ s1: { language: 'fr' } });
+    });
+
+    it("does not save an arrival back as the teacher's own change", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={base}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...base,
+            defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.type(screen.getByDisplayValue('Existing Class'), 'x');
+      await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 4000 });
+      // Name only: no overrides argument means nothing was written for accommodations.
+      expect(onSave.mock.calls.at(-1)).toHaveLength(2);
+    });
+  });
+
   describe('Bell period', () => {
     const existing: ClassRoster = {
       id: 'r1',
@@ -1017,6 +1281,142 @@ describe('RosterEditorModal', () => {
       await user.click(screen.getByRole('button', { name: /^close$/i }));
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('keeps a linked PIN as saved while it is typed, and replaces a short one after', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const linked: ClassRoster = {
+        ...existing,
+        students: [
+          {
+            id: 's1',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            pin: '654321',
+            classLinkSourcedId: 'cl-1',
+          },
+        ],
+      };
+      render(
+        <RosterEditorModal
+          isOpen
+          roster={linked}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await toggleColumn(user, /quiz pin/i);
+      const pinInput = screen.getByDisplayValue('654321');
+      await user.clear(pinInput);
+      await user.type(pinInput, '12');
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1), {
+        timeout: 4000,
+      });
+      const [, first] = onSave.mock.calls[0] as [string, Student[]];
+      expect(first[0].pin).toBe('654321');
+      expect(pinInput).toHaveValue('12');
+      await user.tab();
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2), {
+        timeout: 4000,
+      });
+      const [, second] = onSave.mock.calls[1] as [string, Student[]];
+      expect(second[0].pin).toMatch(/^\d{6}$/);
+      expect(second[0].pin).not.toBe('654321');
+    });
+
+    it('saves a PIN typed in a focused field when the modal closes', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const onClose = vi.fn();
+      render(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...existing,
+            students: [
+              { id: 's1', firstName: 'Ada', lastName: 'Lovelace', pin: '07' },
+            ],
+          }}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      );
+      await toggleColumn(user, /quiz pin/i);
+      const pinInput = screen.getByDisplayValue('07');
+      await user.clear(pinInput);
+      await user.type(pinInput, '42');
+      expect(pinInput).toHaveFocus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const last = onSave.mock.calls.at(-1) as [string, Student[]];
+      expect(last[1][0].pin).toBe('42');
+    });
+
+    it('stops saving and says so when the class changes under the open editor', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const onClose = vi.fn();
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={existing}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...existing,
+            students: [
+              ...existing.students,
+              { id: 's2', firstName: 'Bo', lastName: 'Diddley', pin: '02' },
+            ],
+          }}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /class changed while it was open/i
+      );
+      await user.type(screen.getByDisplayValue('Period 2'), 'x');
+      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      expect(onClose).toHaveBeenCalled();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('does not mistake its own save for a change elsewhere', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={existing}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.type(screen.getByDisplayValue('Ada'), 'm');
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1), {
+        timeout: 4000,
+      });
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...existing,
+            students: [
+              { id: 's1', firstName: 'Adam', lastName: 'Lovelace', pin: '01' },
+            ],
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      expect(screen.queryByText(/changed while it was open/i)).toBeNull();
     });
 
     it('does not resend groups after a grouped student is deleted', async () => {

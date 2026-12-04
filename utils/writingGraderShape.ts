@@ -12,6 +12,7 @@ import type {
   WritingResultRow,
 } from '@/utils/writingGrading';
 import { writingMaxPoints } from '@/utils/writingGrading';
+import { withRubricExamples } from '@/utils/rubricExamples';
 
 const PREFIX = 'draft-back-';
 
@@ -38,13 +39,14 @@ export const draftAtStep = (
   return back === null ? undefined : newestFirst(drafts ?? [])[back];
 };
 
-/** One free-response step per copy depth any student has, each carrying the prompt and the score or rubric. */
+/** One free-response step per copy depth any student has, each carrying the prompt and the score or rubric with the record's examples. */
 export function writingGraderQuiz(
   session: Pick<
     WritingAssignmentSession,
     'id' | 'title' | 'prompt' | 'grading'
   >,
-  draftsByStudent: ReadonlyMap<string, WritingDraftWithId[]>
+  draftsByStudent: ReadonlyMap<string, WritingDraftWithId[]>,
+  rubricExamples?: Record<string, string[]>
 ): QuizData {
   let top = 0;
   for (const drafts of draftsByStudent.values())
@@ -52,7 +54,7 @@ export function writingGraderQuiz(
   const max = writingMaxPoints(session.grading);
   const rubric =
     session.grading.mode === 'rubric'
-      ? session.grading.rubricSnapshot
+      ? withRubricExamples(session.grading.rubricSnapshot, rubricExamples)
       : undefined;
   return {
     id: session.id,
@@ -102,6 +104,8 @@ export function writingGraderResponses(
         pin: '',
         joinedAt: 0,
         status: 'completed' as const,
+        // Only the student's own copies are owed a grade, never another student's deeper steps.
+        servedQuestionIds: ordered.map((_, back) => draftQuestionId(back)),
         answers: ordered.map((d, back) => ({
           questionId: draftQuestionId(back),
           answer: d.html,

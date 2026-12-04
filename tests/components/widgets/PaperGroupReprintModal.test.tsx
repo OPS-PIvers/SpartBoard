@@ -106,6 +106,30 @@ describe('PaperGroupReprintModal', () => {
     ]);
   });
 
+  it('names a lone group only when it has a recorded language', () => {
+    const render1 = (withLanguage: boolean) =>
+      render(
+        <PaperGroupReprintModal
+          groups={[
+            {
+              ...GROUPS[0],
+              label: withLanguage ? 'Group 1 · Spanish' : 'Group 1',
+              ...(withLanguage ? { language: 'es' } : {}),
+            },
+          ]}
+          rosters={[ROSTER]}
+          onClose={vi.fn()}
+          onError={vi.fn()}
+          print={vi.fn()}
+        />
+      );
+    const plain = render1(false);
+    expect(screen.queryByLabelText(/Group 1/)).toBeNull();
+    plain.unmount();
+    render1(true);
+    expect(screen.getByLabelText(/Group 1 · Spanish/)).toBeInTheDocument();
+  });
+
   it('a group checkbox picks its students', () => {
     setup();
     fireEvent.click(screen.getByLabelText(/Group 1/));
@@ -205,5 +229,40 @@ describe('PaperGroupReprintModal', () => {
       choices: ['una', 'b', 'c', 'd'],
     });
     expect(texts?.[1].text).toBe('Question q2');
+  });
+
+  it('prints plain math text and answer pictures in question text', () => {
+    const print = vi.fn<(job: PaperPrintJob) => void>();
+    const quiz: QuizData = {
+      ...QUIZ,
+      questions: [
+        {
+          ...mc('q1'),
+          text: 'Solve ⟦x^2⟧ now',
+          answerImages: [{ text: 'a', url: 'https://example.com/a.png' }],
+        },
+        mc('q2'),
+      ],
+    };
+    render(
+      <PaperGroupReprintModal
+        groups={[
+          {
+            ...GROUPS[0],
+            quiz,
+            batch: { ...GROUPS[0].batch, sheetLayout: 'questions' },
+          },
+        ]}
+        rosters={[ROSTER]}
+        onClose={vi.fn()}
+        onError={vi.fn()}
+        print={print}
+      />
+    );
+    fireEvent.click(screen.getByLabelText('Baker, Jo'));
+    fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+    const first = print.mock.calls[0][0].questionTexts?.[0];
+    expect(first?.text).not.toContain('⟦');
+    expect(first?.choicePictures?.[0]?.url).toBe('https://example.com/a.png');
   });
 });

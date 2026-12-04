@@ -13,6 +13,10 @@ export interface PeriodPlanRow {
 export interface PeriodPlan {
   mode: AccessMode;
   rows?: Record<string, PeriodPlanRow>;
+  /** Each student has their own time; rows span the class's students. */
+  studentTimes?: boolean;
+  /** Each class has its own Opens and Closes, so its rows gate it even without bell periods. */
+  eachClass?: boolean;
 }
 
 export type PeriodRoster = Pick<
@@ -119,14 +123,15 @@ export function buildPeriodGate({
   | { accessMode: AccessMode; periodAccess: Record<string, PeriodAccess> }
   | undefined {
   const minPeriods = manualStart || everyClass ? 1 : 2;
+  const eachClass = !manualStart && plan?.eachClass === true;
   if (
-    (!bellWindow && !manualStart && !everyClass) ||
+    (!bellWindow && !manualStart && !everyClass && !eachClass) ||
     rosters.length < minPeriods
   )
     return undefined;
   const resolved: PeriodPlan = manualStart
     ? { mode: 'assessment' }
-    : everyClass
+    : everyClass || eachClass
       ? { mode: plan?.mode ?? 'assignment', rows: plan?.rows }
       : (plan ?? DEFAULT_PERIOD_PLAN);
   const built = buildPeriodAccess({

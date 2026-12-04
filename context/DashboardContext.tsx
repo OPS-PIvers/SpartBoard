@@ -226,6 +226,8 @@ import {
   addCarriesContent,
   cleanSavedSettingsDefault,
   readSavedSettingsDefault,
+  readStarterItems,
+  withoutNdptItems,
 } from '@/utils/widgetSettingsDefaults';
 import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/adminBuildingConfig';
 import { seedMaterialsConfig } from '@/utils/materialsPreferences';
@@ -521,6 +523,16 @@ const serializeForShare = (d: Dashboard): string => {
     ...d,
     connections: connections.length > 0 ? connections : undefined,
   });
+};
+
+/** A teacher's own background change ends the app's claim on it. */
+const withoutAppBackground = (
+  settings: Dashboard['settings']
+): Dashboard['settings'] => {
+  if (!settings?.backgroundFromApp) return settings;
+  const rest = { ...settings };
+  delete rest.backgroundFromApp;
+  return rest;
 };
 
 // Key-stable: a merged snapshot echo carries Firestore's key order, and a plain JSON.stringify would read it as an unsaved change and save again, forever.
@@ -1252,6 +1264,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const migrationStartedForUidRef = useRef<string | null>(null);
   // Per-uid guard so repeated empty snapshots or effect re-runs create only one default board.
   const defaultBoardStartedForUidRef = useRef<string | null>(null);
+  const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
+  const userUidRef = useRef<string | undefined>(undefined);
 
   // Cross-device dock sync. `dockItems`, `libraryOrder`, and `isDockInitialized`
   // are mirrored to `/users/{uid}/userProfile/profile`. Hydration tracks two
@@ -1939,11 +1953,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   // --- ROSTER LOGIC ---
   const {
     rosters,
-    activeRosterId,
+    viewerRosterId,
     addRoster,
     updateRoster,
     deleteRoster,
-    setActiveRoster,
+    setViewerRoster,
     setAbsentStudents,
     appendRosterGroups,
   } = useRosters(user);
@@ -2144,7 +2158,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (onlyQuizTeams) return keepQuizTeamsLocal();
         // Rejecting stops callers' success toasts/ref updates/localStorage removal from firing.
         throw new Error(
-          '[PII] Aborted dashboard save because PII supplement could not be saved to Drive'
+          '[PII] Aborted dashboard save because PII supplement could not be saved to Drive',
+          { cause: e }
         );
       }
     },
@@ -2193,10 +2208,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Teardown flushes pass this: the page is already going away, so the two
       // Drive round-trips below would run out the clock before Firestore is
       // even reached. The PII backup still fires, just unawaited.
-      options?: { skipDrive?: boolean; createOnly?: boolean }
+      options?: {
+        skipDrive?: boolean;
+        createOnly?: boolean;
+        shouldWrite?: () => boolean;
+      }
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
+      // An abandoned flush must not touch Drive or Firestore.
+      if (options?.shouldWrite && !options.shouldWrite()) return 0;
       const dashboard = withoutTransient(withTourWidgets);
       // Always save to Firestore for real-time sync
       let driveFileId = dashboard.driveFileId;
@@ -2214,6 +2235,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
 
+      if (options?.shouldWrite && !options.shouldWrite()) return 0;
       // Teardown skips the awaits, not the backup itself: scrubbing PII into
       // Firestore without refreshing the Drive copy resurrects stale rosters.
       // A create-only write may lose to another tab; background sync exports once the board exists.
@@ -2253,8 +2275,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           },
           scrubbedBaseline,
           handleDeferredWriteFailed,
-          createOnly
+          createOnly,
+          options?.shouldWrite
         );
+        if (options?.shouldWrite && !options.shouldWrite()) return 0;
         if (updatedAt > 0) rememberSelfWrite(updatedAt);
         return updatedAt;
       } finally {
@@ -2672,8 +2696,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Load dashboards on mount and subscribe to changes
   useEffect(() => {
+    userUidRef.current = user?.uid;
     if (!user) {
       defaultBoardStartedForUidRef.current = null;
+      firstBoardOnlineRetryRef.current?.();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setLoading(false);
       return;
@@ -2981,7 +3007,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               // server config for widgets untouched locally so remote controls
               // (checklist toggles, remote timer start/stop, etc.) take effect
               // even while other widgets are actively updating.
-              let lastSavedWidgets: WidgetData[] = [];
+              let lastSavedWidgets: WidgetData[];
               try {
                 lastSavedWidgets = JSON.parse(
                   lastSavedFieldsRef.current.widgets || '[]'
@@ -3255,6 +3281,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             id: `first-board-${user.uid}`,
             name: 'My First Board',
             background: DEFAULT_BOARD_BACKGROUND,
+            settings: { backgroundFromApp: true },
             widgets: [],
             createdAt: Date.now(),
           };
@@ -3270,27 +3297,50 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             setLoading(false);
             return;
           }
-          defaultBoardStartedForUidRef.current = user.uid;
           // A fixed id plus create-only makes a second tab or device's first board a no-op.
-          void saveDashboardRef
-            .current(defaultDb, undefined, { createOnly: true })
-            .then((savedAt) => {
-              if (savedAt === 0) return;
-              const created = user.metadata.creationTime;
-              void markFirstRun(user.uid, created ? Date.parse(created) : null);
-              setToasts((prev) => [
-                ...prev,
-                {
-                  id: crypto.randomUUID(),
-                  message: 'Welcome! Board created',
-                  type: 'info' as const,
-                },
-              ]);
-            })
-            .catch((err) => {
-              defaultBoardStartedForUidRef.current = null;
-              console.error(err);
-            });
+          const createFirstBoard = () => {
+            defaultBoardStartedForUidRef.current = user.uid;
+            void saveDashboardRef
+              .current(defaultDb, undefined, { createOnly: true })
+              .then((savedAt) => {
+                if (savedAt === 0) return;
+                const created = user.metadata.creationTime;
+                void markFirstRun(
+                  user.uid,
+                  created ? Date.parse(created) : null
+                );
+                setToasts((prev) => [
+                  ...prev,
+                  {
+                    id: crypto.randomUUID(),
+                    message: 'Welcome! Board created',
+                    type: 'info' as const,
+                  },
+                ]);
+              })
+              .catch((err) => {
+                defaultBoardStartedForUidRef.current = null;
+                console.error(err);
+                // An offline first sign-in retries once the connection is back.
+                if (!navigator.onLine) {
+                  firstBoardOnlineRetryRef.current?.();
+                  const retry = () => {
+                    firstBoardOnlineRetryRef.current = null;
+                    if (
+                      defaultBoardStartedForUidRef.current === null &&
+                      userUidRef.current === user.uid
+                    )
+                      createFirstBoard();
+                  };
+                  window.addEventListener('online', retry, { once: true });
+                  firstBoardOnlineRetryRef.current = () => {
+                    window.removeEventListener('online', retry);
+                    firstBoardOnlineRetryRef.current = null;
+                  };
+                }
+              });
+          };
+          createFirstBoard();
         }
 
         setLoading(false);
@@ -3343,6 +3393,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
     return () => {
       unsubscribe();
+      firstBoardOnlineRetryRef.current?.();
     };
   }, [
     user,
@@ -3603,16 +3654,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const state = getDashboardSaveState(board);
           if (state.serializedData === entry.data) return null;
           let timer: ReturnType<typeof setTimeout> | undefined;
+          let abandoned = false;
           const writtenAt = await Promise.race([
             saveDashboardRef.current(
               board,
-              saveBaselineFromFields(entry.fields)
+              saveBaselineFromFields(entry.fields),
+              { shouldWrite: () => !abandoned }
             ),
             new Promise<never>((_, reject) => {
-              timer = setTimeout(
-                () => reject(new Error('Switch flush timed out')),
-                PARKED_FLUSH_TIMEOUT_MS
-              );
+              timer = setTimeout(() => {
+                // The late write must not land after its retry.
+                abandoned = true;
+                reject(new Error('Switch flush timed out'));
+              }, PARKED_FLUSH_TIMEOUT_MS);
             }),
           ]).finally(() => clearTimeout(timer));
           return { ...state, writtenAt };
@@ -5654,6 +5708,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               await loadBoardBackgroundDefaults(),
               selectedBuildings
             ),
+            settings: { backgroundFromApp: true },
             widgets: [],
             createdAt: Date.now(),
             order: maxOrder + 1,
@@ -5883,7 +5938,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         hostUid: user.uid,
         hostDisplayName: user.displayName,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
-        sharedRosters: grantedRosters(input.sharedRosters, driveGrants),
+        // Kept as chosen so a failed grant never drops a class; a share with no named sub carries none.
+        sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
         names: {
           write: async (id, names) => {
             namesOutcome.attempted = true;
@@ -5989,10 +6045,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // grants those subs hold are revoked by the sweep, not dropped here.
       const clearedEverySub =
         input.subEmails !== undefined && subEmails.length === 0;
-      // Narrows the caller's list to the rosters a grant actually landed for.
-      // Undefined when none did, which leaves the caller's list to stand via
-      // the spread below — a Drive outage should not rewrite the share.
-      const rostersGranted = grantedRosters(input.sharedRosters, driveGrants);
 
       const namesOutcome = {
         attempted: false,
@@ -6005,8 +6057,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...(driveGrants.length > 0 ? { driveGrants } : {}),
         ...(clearedEverySub
           ? { sharedRosters: [] }
-          : rostersGranted
-            ? { sharedRosters: rostersGranted }
+          : input.sharedRosters
+            ? { sharedRosters: input.sharedRosters }
             : {}),
         names: {
           write: async (id, names, existingFileId) => {
@@ -7438,18 +7490,36 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       withMyDefault = false
     ): Record<string, unknown> | undefined => {
       const building = getAdminBuildingConfig(type);
-      const mine = withMyDefault
+      const saved = withMyDefault
         ? cleanSavedSettingsDefault(
             type,
             readSavedSettingsDefault(savedWidgetPresets, type)
           )
         : undefined;
-      const layer = mine ? { ...building, ...mine } : building;
+      const ndptRedesign =
+        withMyDefault &&
+        type === 'need-do-put-then' &&
+        !!canAccessFeature?.('need-do-put-then-redesign');
+      // Under the redesign, starting items replace any items an older saved default carried.
+      const mine = ndptRedesign && saved ? withoutNdptItems(saved) : saved;
+      const starter = ndptRedesign
+        ? {
+            visibleSections: ['need', 'do'],
+            ...readStarterItems(savedWidgetPresets),
+          }
+        : undefined;
+      const layer =
+        mine || starter ? { ...building, ...starter, ...mine } : building;
       return type === 'time-tool'
         ? fitTimeToolClock(withTimerStartSeconds(layer, timerStartSeconds))
         : layer;
     },
-    [getAdminBuildingConfig, timerStartSeconds, savedWidgetPresets]
+    [
+      getAdminBuildingConfig,
+      timerStartSeconds,
+      savedWidgetPresets,
+      canAccessFeature,
+    ]
   );
 
   // Board-level undo/redo of widget mutations, keyed by dashboard id.
@@ -8898,7 +8968,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     lastUpdateWasSettingsOnly.current = false;
     setDashboards((prev) =>
       prev.map((d) =>
-        d.id === activeIdRef.current ? { ...d, background: bg } : d
+        d.id === activeIdRef.current
+          ? { ...d, background: bg, settings: withoutAppBackground(d.settings) }
+          : d
       )
     );
     // Recording the choice as a "recent" is intentionally NOT done here.
@@ -8955,7 +9027,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     setDashboards((prev) =>
-      prev.map((d) => (d.id === activeIdRef.current ? { ...d, ...updates } : d))
+      prev.map((d) =>
+        d.id === activeIdRef.current
+          ? {
+              ...d,
+              ...updates,
+              ...('background' in updates && updates.settings === undefined
+                ? { settings: withoutAppBackground(d.settings) }
+                : {}),
+            }
+          : d
+      )
     );
   }, []);
 
@@ -9252,7 +9334,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Flag the upcoming addAnnotationObject so it doesn't also clear our
       // redo branch — without this, `redo` would always leave the stack at 0.
       isRedoingAnnotationRef.current = true;
-      let added = false;
+      let added: boolean;
       try {
         // Re-emit through the canonical add path so the live-share mirror,
         // author-uid stamping, and listener semantics all stay consistent.
@@ -9528,11 +9610,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       canUndo,
       canRedo,
       rosters,
-      activeRosterId,
+      viewerRosterId,
       addRoster,
       updateRoster,
       deleteRoster,
-      setActiveRoster,
+      setViewerRoster,
       setAbsentStudents,
       appendRosterGroups,
       shareDashboard: handleShareDashboard,
@@ -9660,11 +9742,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       canUndo,
       canRedo,
       rosters,
-      activeRosterId,
+      viewerRosterId,
       addRoster,
       updateRoster,
       deleteRoster,
-      setActiveRoster,
+      setViewerRoster,
       setAbsentStudents,
       appendRosterGroups,
       handleShareDashboard,

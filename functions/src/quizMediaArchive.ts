@@ -798,7 +798,7 @@ export async function resolveStudentRealName(
 ): Promise<StudentNameParts | null> {
   const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
   if (!hmacSecret) return null;
-  let teacherEmail = '';
+  let teacherEmail: string;
   try {
     teacherEmail = (await admin.auth().getUser(teacherUid)).email ?? '';
   } catch {
@@ -881,7 +881,7 @@ export function buildDefaultArchiveDeps(): ArchiveDeps {
     resolveStudentName: (teacherUid, studentUid) =>
       resolveStudentRealName(db, teacherUid, studentUid),
     isFeatureGranted: async (teacherUid) => {
-      let email: string | null = null;
+      let email: string | null;
       try {
         email = (await admin.auth().getUser(teacherUid)).email ?? null;
       } catch {
@@ -890,7 +890,7 @@ export function buildDefaultArchiveDeps(): ArchiveDeps {
       return isQuizMediaResponseGranted(db, email, teacherUid);
     },
     isWhiteboardGranted: async (teacherUid) => {
-      let email: string | null = null;
+      let email: string | null;
       try {
         email = (await admin.auth().getUser(teacherUid)).email ?? null;
       } catch {
@@ -1787,8 +1787,17 @@ export async function retryStorageCleanup(
   const snap = await responseRef.get();
   if (!snap.exists) return;
   const data = snap.data() ?? {};
+  const current = readArchiveMap(data)[input.artifactId];
   // A compliance delete already swept this artifact; nothing is owed.
-  if (isDeleteTombstoned(readArchiveMap(data)[input.artifactId] ?? {})) return;
+  if (isDeleteTombstoned(current ?? {})) return;
+  // Only an entry whose Drive copy exists may lose its transit object.
+  if (
+    current?.archiveStatus !== 'archived' ||
+    typeof current.driveFileId !== 'string' ||
+    !current.driveFileId
+  ) {
+    return;
+  }
   const studentUid = typeof data.studentUid === 'string' ? data.studentUid : '';
   const answers: StoredAnswer[] = Array.isArray(data.answers)
     ? (data.answers as StoredAnswer[])

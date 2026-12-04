@@ -90,7 +90,18 @@ describe('tour anchor registry', () => {
 
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
+      'quiz-library.archive-share-menu',
+      'quiz-library.card-share-menu',
+      'quiz-library.archive-published-menu',
       'library-shell.assigned-classes',
+      'library-shell.assigned-view',
+      'library-shell.assigned-rail-item',
+      'library-shell.assigned-rail-select',
+      'library-shell.assigned-quiz-menu',
+      'library-shell.assigned-held-toggle',
+      'library-shell.assigned-library-link',
+      'assignment-page.view',
+      'assignment-page.menu',
       'library-shell.assigned-done-section',
       'library-shell.assigned-select',
       'library-shell.assigned-results',
@@ -117,7 +128,6 @@ describe('tour anchor registry', () => {
       'sub-share.calendar',
       'sub-share.class',
       'sub-share.done',
-      'quiz-settings.assignment-archive',
       'activity-wall-editor.allow-delete',
       'activity-wall.edit-shared',
       'assign-stepper.cancel',

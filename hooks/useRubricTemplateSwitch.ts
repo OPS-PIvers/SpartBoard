@@ -38,9 +38,16 @@ export const useRubricTemplateSwitch = (
         if (!ok) return;
       }
     }
-    if (!toGuide && draft.criteria.some((c) => c.guide?.examples?.length)) {
+    const hasExamples = draft.criteria.some((c) => c.guide?.examples?.length);
+    if (!toGuide && (hasExamples || draft.scale)) {
       const ok = await showConfirm(
-        'Levels rubrics have no example responses, so the examples are removed.',
+        [
+          hasExamples &&
+            'Levels rubrics have no example responses, so the examples are removed.',
+          draft.scale && 'This change will remove the scale.',
+        ]
+          .filter(Boolean)
+          .join(' '),
         {
           title: 'Switch to levels?',
           variant: 'warning',

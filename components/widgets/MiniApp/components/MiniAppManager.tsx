@@ -26,6 +26,7 @@
  * session lifecycle lives in the parent Widget.tsx.
  */
 
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
@@ -37,6 +38,7 @@ import {
   Pencil,
   Trash2,
   Link2,
+  Share2,
   BarChart3,
   BookDown,
   Loader2,
@@ -149,6 +151,8 @@ export interface MiniAppManagerProps {
    * in-flight. Prevents rapid double-click → two identical copies.
    */
   isDuplicating?: (appId: string) => boolean;
+  /** Copies a share link a colleague opens to import the app. Omitted when the flag is off. */
+  onShare?: (app: MiniAppItem) => void;
   onRun: (app: MiniAppItem) => void;
   onAssign: (app: MiniAppItem) => void;
   onShowAssignments: (app: MiniAppItem) => void;
@@ -412,6 +416,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   folderDeleteActions,
   onDuplicate,
   isDuplicating,
+  onShare,
   onRun,
   onAssign,
   onShowAssignments,
@@ -441,8 +446,12 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   // Some hosts mount the manager outside AuthProvider, so read the context softly.
   const auth = React.useContext(AuthContext);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn =
+    classLifecycle !== undefined && !!auth?.canAccessFeature('assignment-page');
   const assignedOn =
-    classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab');
+    pageOn ||
+    (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabProp === 'archive' ? 'active' : tabProp;
   // The host wires the monitor only behind the Mini App submissions flag.
@@ -776,6 +785,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       icon: BarChart3,
       onClick: () => onShowAssignments(app),
     };
+    const shareAction: LibraryMenuAction[] = onShare
+      ? [
+          {
+            id: 'share-copy',
+            label: 'Share',
+            icon: Share2,
+            onClick: () => onShare(app),
+            anchor: tourTypeAttr('mini-app.card-share', 'miniApp'),
+          },
+        ]
+      : [];
     const secondary: LibraryMenuAction[] = isViewOnly
       ? [
           ...(appsWithSubmissions.has(app.id) ? [viewAssignments] : []),
@@ -796,6 +816,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                 }),
               ]
             : []),
+          ...shareAction,
           buildMoveToFolderAction({
             onOpenPicker: () =>
               setFolderPickerTarget({
@@ -841,6 +862,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                 }),
               ]
             : []),
+          ...shareAction,
           buildMoveToFolderAction({
             onOpenPicker: () =>
               setFolderPickerTarget({
@@ -883,7 +905,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
-            style={{ fontSize: 'min(10px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(10px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             HTML
           </div>
@@ -1033,7 +1057,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-violet-50 font-black uppercase tracking-widest text-violet-600"
-            style={{ fontSize: 'min(10px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(10px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             HTML
           </div>
@@ -1127,13 +1153,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     >
       <p
         className="font-black uppercase tracking-widest text-slate-500"
-        style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly ? 'No active shares' : 'No active assignments'}
       </p>
       <p
         className="font-medium text-slate-400"
-        style={{ fontSize: 'min(11px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly
           ? 'Share a mini-app to create a viewable link for students.'
@@ -1153,13 +1183,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     >
       <p
         className="font-black uppercase tracking-widest text-slate-500"
-        style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly ? 'No ended shares' : 'No completed assignments'}
       </p>
       <p
         className="font-medium text-slate-400"
-        style={{ fontSize: 'min(11px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly
           ? 'Ended share links will appear here.'
@@ -1307,6 +1341,16 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   if (tab === 'active' && assignedOn) {
     tabContent = (
       <RunAssignedTab<MiniAppAssignment>
+        split={
+          pageOn
+            ? { kindLabel: 'App', searchPlaceholder: 'Search mini-apps' }
+            : undefined
+        }
+        makeUp={
+          pageOn
+            ? { kind: 'mini-app', accent: LIBRARY_HEADER_ACCENTS.miniApp }
+            : undefined
+        }
         assignments={assignments}
         loading={assignmentsLoading}
         rosters={rosters}
@@ -1556,7 +1600,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
-            style={{ fontSize: 'min(10px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(10px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             HTML
           </div>
@@ -1610,7 +1656,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                 paddingRight: 'min(10px, 2.5cqmin)',
                 paddingTop: 'min(6px, 1.5cqmin)',
                 paddingBottom: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(11px, 4cqmin)',
+                fontSize:
+                  'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-pressed={selectionMode}
               {...tourTypeAttr('mini-app.select-mode', 'miniApp')}

@@ -47,6 +47,7 @@ import {
   PanelLeftOpen,
   Pencil,
   PenTool,
+  Plus,
   ShieldAlert,
   Undo2,
 } from 'lucide-react';
@@ -82,13 +83,14 @@ import { countWordsCached } from '@/utils/wordCount';
 import { wordCounterLabel, wordLimitStatus } from '@/utils/wordLimit';
 import { highlightClass, htmlToPlainText } from '@/utils/writtenAnnotations';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { sumRubricScorePoints } from '@/utils/rubricPoints';
+import { rubricScoresToScore } from '@/utils/rubricPoints';
 import {
   resolveRubricForResponse,
   stimulusIdsForResponse,
 } from '@/utils/rubricOverrideResolution';
 import {
   collectMediaSlots,
+  gradingKey,
   isSlotExcused,
   resolveSlotState,
   selectGradedTake,
@@ -131,6 +133,7 @@ import { BackTranslationPanel } from './BackTranslationPanel';
 import { AudioAnnotatedResponseView } from './AudioAnnotatedResponseView';
 import { WhiteboardAnnotatedResponseView } from './WhiteboardAnnotatedResponseView';
 import { RubricScoringPanel } from './RubricScoringPanel';
+import { RubricBuilderPanel } from './RubricBuilderPanel';
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
@@ -178,14 +181,23 @@ export const REEDIT_DEBOUNCE_MS = 800;
 const ALL_GRADED_PILL_MS = 2000;
 
 /** One gradeable thing for one student on the active question. */
+/** `blank`: a submitted student who left this question unanswered; listed so the teacher can score it. */
 type GradeTarget =
   | {
       kind: 'text';
       key: string;
       entry: QuizResponseAnswer;
       grade?: WrittenAnswerGrade;
+      blank?: boolean;
     }
-  | { kind: 'media'; key: string; slot: MediaGradingSlot };
+  | { kind: 'media'; key: string; slot: MediaGradingSlot; blank?: boolean };
+
+/** A submitted student was served this question, so an empty answer is theirs to be scored on. */
+const owesAnswer = (response: QuizResponse, question: QuizQuestion) =>
+  response.status === 'completed' &&
+  isFreeResponseType(question.type) &&
+  (!response.servedQuestionIds ||
+    response.servedQuestionIds.includes(question.id));
 
 interface QueueRow {
   response: QuizResponse;
@@ -213,14 +225,19 @@ export interface FreeResponseGraderProps {
   teacherUid: string;
   /** Plays archived takes; when omitted, spoken questions stay out of the queue. */
   resolveTakeUrl?: TakeUrlResolver;
-  /** Persists one slot's grade; `key` is already composite. */
+  /** Persists one slot's grade; `key` is already composite. `attempt` names an earlier attempt's saved copy. */
   onSaveGrade: (
     responseKey: string,
     key: string,
-    grade: WrittenAnswerGrade
+    grade: WrittenAnswerGrade,
+    attempt?: number
   ) => Promise<void>;
   /** Removes one slot's grade entirely; backs the "Undo excuse" control. */
-  onClearGrade?: (responseKey: string, key: string) => Promise<void>;
+  onClearGrade?: (
+    responseKey: string,
+    key: string,
+    attempt?: number
+  ) => Promise<void>;
   /** Caches one back-translation on the response; omit to hide the control. */
   onSaveBackTranslation?: (
     responseKey: string,
@@ -239,14 +256,23 @@ export interface FreeResponseGraderProps {
   onAutoAdvanceChange?: (enabled: boolean) => void;
   /** Saves a rubric edited from the full rubric table; omitted keeps the table read-only. */
   onSaveRubric?: (rubric: Rubric) => Promise<void>;
+  /** Attaches a rubric to a written question that has none; omitted hides Attach rubric. */
+  onAttachRubric?: (questionId: string, rubric: Rubric) => Promise<void>;
   /** Open on this student's answer to this question instead of the first in the queue. */
-  initialTarget?: { questionId: string; responseKey: string };
+  initialTarget?: { questionId: string; responseKey: string; attempt?: number };
+  /** Every attempt of each student who has more than one, oldest first, the last being the live response. */
+  attemptsByResponseKey?: ReadonlyMap<string, readonly QuizResponse[]>;
   /** PLC norming flag under the answer; omitted when the quiz isn't PLC-shared or the flag is off. */
   renderNormingFlag?: (answer: {
     responseKey: string;
     questionId: string;
     slot: ArtifactSlot;
     isAudio: boolean;
+  }) => React.ReactNode;
+  /** An Upload audio button for a recording answer; omit to hide it. */
+  renderUploadAudio?: (answer: {
+    responseKey: string;
+    questionId: string;
   }) => React.ReactNode;
   /** Extra notes under the answer, such as Writing's partner comments. */
   renderAnswerNotes?: (answer: {
@@ -327,6 +353,30 @@ interface UnsavedMarkup {
 
 const responseKeyOf = (r: QuizResponse) => r._responseKey ?? r.studentUid;
 
+/** One attempt a student can be graded on; `earlier` means its saved copy, not the live response. */
+interface GradableAttempt {
+  n: number;
+  earlier: boolean;
+  hasWork: boolean;
+}
+
+// A doc id never holds a slash, so an earlier attempt's queue key can't collide with a live one.
+const ATTEMPT_WRITE_SEP = '/attempt/';
+const attemptWriteKey = (responseKey: string, attempt: number | undefined) =>
+  attempt === undefined
+    ? responseKey
+    : `${responseKey}${ATTEMPT_WRITE_SEP}${attempt}`;
+const parseAttemptWriteKey = (
+  writeKey: string
+): { responseKey: string; attempt: number | undefined } => {
+  const at = writeKey.lastIndexOf(ATTEMPT_WRITE_SEP);
+  if (at < 0) return { responseKey: writeKey, attempt: undefined };
+  return {
+    responseKey: writeKey.slice(0, at),
+    attempt: Number(writeKey.slice(at + ATTEMPT_WRITE_SEP.length)),
+  };
+};
+
 const targetSlot = (target: GradeTarget): ArtifactSlot =>
   target.kind === 'media' ? target.slot.slot : 'primary';
 
@@ -347,6 +397,8 @@ const targetIsGraded = (question: QuizQuestion, target: GradeTarget) => {
   // An auto score is already a grade; an override only replaces it.
   if (isOverrideTarget(question, target)) return true;
   const grade = targetGrade(target);
+  // Nothing to grade on a blank answer until the teacher chooses to score it.
+  if (target.blank && !grade) return true;
   if (!grade)
     return target.kind === 'text' && target.entry.paperTranscript === 'blank';
   return !isWrittenAnswerAwaitingGrade(question, '', grade);
@@ -424,6 +476,12 @@ const targetVocabulary = (
           key: 'quizMediaResponse.grading.state.auto-scored',
           chip: 'bg-slate-200 text-slate-600',
         };
+  }
+  if (target?.blank && !targetGrade(target)) {
+    return {
+      key: 'quizMediaResponse.grading.state.not-attempted',
+      chip: 'bg-slate-200 text-slate-600',
+    };
   }
   if (target?.kind === 'media' && isSlotExcused(target.slot)) {
     return {
@@ -571,11 +629,36 @@ function buildQueue(
     }
     let targets: GradeTarget[];
     if (question.recording) {
-      targets = collectMediaSlots(question, response).map((slot) => ({
-        kind: 'media',
-        key: slot.key,
-        slot,
-      }));
+      const slots = collectMediaSlots(question, response);
+      const answered = slots.some(
+        (s) => s.takes.length > 0 || s.captureUnavailable
+      );
+      if (!answered && owesAnswer(response, question)) {
+        // Nothing recorded: the teacher decides how it counts, as with a failed capture.
+        const key = gradingKey(question.id, 'primary');
+        targets = [
+          {
+            kind: 'media',
+            key,
+            blank: true,
+            slot: {
+              questionId: question.id,
+              slot: 'primary',
+              key,
+              takes: [],
+              captureUnavailable: true,
+              unavailableReason: 'no-response',
+              grade: slots.find((s) => s.slot === 'primary')?.grade,
+            },
+          },
+        ];
+      } else {
+        targets = slots.map((slot) => ({
+          kind: 'media',
+          key: slot.key,
+          slot,
+        }));
+      }
     } else {
       const entry = response.answers.find(
         (a) => a.questionId === question.id && !a.unresponded
@@ -592,7 +675,7 @@ function buildQueue(
           ? entry && (isPaperFibOwed(entry) || (overrideAuto && answered))
             ? [{ kind: 'text', key: question.id, entry, grade }]
             : []
-          : answered || grade
+          : answered || grade || owesAnswer(response, question)
             ? [
                 {
                   kind: 'text',
@@ -603,6 +686,7 @@ function buildQueue(
                     answeredAt: 0,
                   },
                   grade,
+                  ...(answered ? {} : { blank: true }),
                 },
               ]
             : [];
@@ -663,7 +747,8 @@ function initialIndexes(
 
 export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   quiz,
-  responses: allResponses,
+  responses: liveResponses,
+  attemptsByResponseKey,
   displayNameByResponseKey,
   teacherUid,
   resolveTakeUrl,
@@ -677,19 +762,21 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   autoAdvance = true,
   onAutoAdvanceChange,
   onSaveRubric,
+  onAttachRubric,
   initialTarget,
   renderNormingFlag,
   renderAnswerNotes,
-  paperPrivate,
-  resolvePaperCrop,
-  paperActions,
+  paperPrivate: paperPrivateProp,
+  resolvePaperCrop: resolvePaperCropProp,
+  paperActions: paperActionsProp,
+  renderUploadAudio,
   onConnectDrive,
   sessionId,
   loadPaperBatch,
   classFilter = 'all',
   classOptions = [],
   onClassFilterChange,
-  countedChoices,
+  countedChoices: countedChoicesProp,
   attemptNumber,
   title,
   labels,
@@ -809,6 +896,102 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   // A class whose last response is gone falls back to every class.
   const activeClass =
     showClassFilter && classOptions.includes(classFilter) ? classFilter : 'all';
+  const mediaEnabled = !!resolveTakeUrl;
+  const questions = useMemo(
+    () =>
+      quiz.questions.filter(
+        (q) =>
+          (isFreeResponseType(q.type) ||
+            (q.type === 'FIB' &&
+              liveResponses.some((r) =>
+                r.answers.some(
+                  (a) => a.questionId === q.id && isPaperFibOwed(a)
+                )
+              )) ||
+            (overrideAuto && !q.recording)) &&
+          (mediaEnabled || !q.recording) &&
+          (q.recording?.mode !== 'whiteboard' || whiteboardEnabled)
+      ),
+    [
+      quiz.questions,
+      liveResponses,
+      mediaEnabled,
+      whiteboardEnabled,
+      overrideAuto,
+    ]
+  );
+
+  const [pickedAttempts, setPickedAttempts] = useState<
+    ReadonlyMap<string, number>
+  >(() =>
+    initialTarget?.attempt !== undefined
+      ? new Map([[initialTarget.responseKey, initialTarget.attempt]])
+      : new Map()
+  );
+  // Each retaking student is shown on one attempt: the picked one, else the latest with something to grade.
+  const { allResponses, attemptsOf } = useMemo(() => {
+    const byKey = new Map<
+      string,
+      { shown: GradableAttempt; options: GradableAttempt[] }
+    >();
+    if (!attemptsByResponseKey || attemptNumber !== undefined) {
+      return { allResponses: liveResponses, attemptsOf: byKey };
+    }
+    const withWork = (r: QuizResponse) =>
+      questions.some((q) =>
+        buildQueue(q, [r], undefined, overrideAuto).some((row) =>
+          row.targets.some((x) => !x.blank)
+        )
+      );
+    const shownResponses = liveResponses.map((live) => {
+      const key = responseKeyOf(live);
+      const list = key ? attemptsByResponseKey.get(key) : undefined;
+      if (!key || !list || list.length < 2) return live;
+      const earlier = list.slice(0, -1);
+      const lastEarlierN = earlier.reduce(
+        (top, r) => Math.max(top, r.completedAttempts ?? 0),
+        0
+      );
+      const done = live.completedAttempts ?? 0;
+      const liveN = Math.max(
+        live.status === 'completed' ? Math.max(done, 1) : done + 1,
+        lastEarlierN + 1
+      );
+      const entries = [
+        ...earlier.map((r, i) => ({
+          response: r,
+          option: {
+            n: r.completedAttempts ?? i + 1,
+            earlier: true,
+            hasWork: withWork(r),
+          },
+        })),
+        {
+          response: live,
+          option: { n: liveN, earlier: false, hasWork: withWork(live) },
+        },
+      ];
+      const picked = pickedAttempts.get(key);
+      const chosen =
+        entries.find((e) => e.option.n === picked) ??
+        [...entries].reverse().find((e) => e.option.hasWork) ??
+        entries[entries.length - 1];
+      byKey.set(key, {
+        shown: chosen.option,
+        options: entries.map((e) => e.option),
+      });
+      return chosen.response;
+    });
+    return { allResponses: shownResponses, attemptsOf: byKey };
+  }, [
+    attemptsByResponseKey,
+    attemptNumber,
+    liveResponses,
+    questions,
+    overrideAuto,
+    pickedAttempts,
+  ]);
+
   // The rail and Next both walk students in name order (callers pass "Last, First").
   const responses = useMemo(() => {
     const inClass =
@@ -823,31 +1006,6 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       RAIL_NAME_COLLATOR.compare(nameOf(a), nameOf(b))
     );
   }, [allResponses, activeClass, displayNameByResponseKey]);
-
-  const mediaEnabled = !!resolveTakeUrl;
-  const questions = useMemo(
-    () =>
-      quiz.questions.filter(
-        (q) =>
-          (isFreeResponseType(q.type) ||
-            (q.type === 'FIB' &&
-              allResponses.some((r) =>
-                r.answers.some(
-                  (a) => a.questionId === q.id && isPaperFibOwed(a)
-                )
-              )) ||
-            (overrideAuto && !q.recording)) &&
-          (mediaEnabled || !q.recording) &&
-          (q.recording?.mode !== 'whiteboard' || whiteboardEnabled)
-      ),
-    [
-      quiz.questions,
-      allResponses,
-      mediaEnabled,
-      whiteboardEnabled,
-      overrideAuto,
-    ]
-  );
 
   // Option counts match the rail: students with something to grade, per class.
   const classCounts = useMemo(() => {
@@ -890,7 +1048,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   }
   const question = questions[questionIdx];
 
-  const extraSections = countedChoices?.sections;
+  const extraSections = countedChoicesProp?.sections;
   const queuesByQuestion = useMemo(
     () =>
       questions.map((q) =>
@@ -941,7 +1099,69 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     response: QuizResponse;
     responseKey: string | undefined;
   }[] = mode === 'question' ? queue : allStudents;
-  if (studentIdx >= students.length && students.length > 0) setStudentIdx(0);
+  // Rows shift when earlier attempts load or a student retakes; stay on the same student.
+  const railKeys = students.map((s) => s.responseKey ?? '');
+  const railSig = railKeys.join('\n');
+  const [rail, setRail] = useState(() => ({
+    sig: railSig,
+    keys: railKeys,
+    questionIdx,
+    studentIdx,
+    mode,
+    pending:
+      initialTarget &&
+      railKeys[studentIdx] !== initialTarget.responseKey &&
+      questions[questionIdx]?.id === initialTarget.questionId
+        ? initialTarget.responseKey
+        : undefined,
+  }));
+  // After an attempt switch, stay on that student; jump to a question their attempt answered if this one has none.
+  const [followKey, setFollowKey] = useState<string | null>(null);
+  if (rail.sig !== railSig) {
+    // An attempt switch re-anchors itself below.
+    const sameView =
+      followKey === null &&
+      rail.questionIdx === questionIdx &&
+      rail.mode === mode;
+    const untouched = sameView && rail.studentIdx === studentIdx;
+    const want = untouched
+      ? (rail.pending ?? rail.keys[studentIdx])
+      : sameView
+        ? rail.keys[studentIdx]
+        : undefined;
+    const idx = want === undefined ? -1 : railKeys.indexOf(want);
+    const next = idx >= 0 ? idx : studentIdx;
+    setRail({
+      sig: railSig,
+      keys: railKeys,
+      questionIdx,
+      studentIdx: next,
+      mode,
+      pending: untouched && idx < 0 ? rail.pending : undefined,
+    });
+    if (next !== studentIdx) setStudentIdx(next);
+  }
+  if (followKey !== null) {
+    setFollowKey(null);
+    const idx = students.findIndex((s) => s.responseKey === followKey);
+    if (idx >= 0) {
+      if (idx !== studentIdx) setStudentIdx(idx);
+    } else {
+      const qi = queuesByQuestion.findIndex((rows) =>
+        rows.some((r) => r.responseKey === followKey)
+      );
+      if (qi >= 0) {
+        setQuestionIdx(qi);
+        if (mode === 'question') {
+          setStudentIdx(
+            queuesByQuestion[qi].findIndex((r) => r.responseKey === followKey)
+          );
+        }
+      }
+    }
+  } else if (studentIdx >= students.length && students.length > 0) {
+    setStudentIdx(0);
+  }
   const student = students[studentIdx];
   const row: QueueRow | undefined =
     mode === 'question'
@@ -949,6 +1169,21 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       : queue.find((r) => r.responseKey === student?.responseKey);
   const response = row?.response ?? student?.response;
   const responseKey = row?.responseKey ?? student?.responseKey;
+  const attemptInfo = useMemo(
+    () => (responseKey ? attemptsOf.get(responseKey) : undefined),
+    [attemptsOf, responseKey]
+  );
+  // Grades on an earlier attempt go to its saved copy.
+  const writeAttempt = attemptInfo?.shown.earlier
+    ? attemptInfo.shown.n
+    : undefined;
+  const earlierAttempt = attemptNumber ?? writeAttempt;
+  // Paper tools and counted answers edit the live attempt only.
+  const onLive = earlierAttempt === undefined;
+  const paperPrivate = onLive ? paperPrivateProp : undefined;
+  const resolvePaperCrop = onLive ? resolvePaperCropProp : undefined;
+  const paperActions = onLive ? paperActionsProp : undefined;
+  const countedChoices = onLive ? countedChoicesProp : undefined;
   const targets = row?.targets ?? [];
   const target: GradeTarget | undefined =
     targets.find((x) => x.kind === 'media' && x.slot.slot === slotName) ??
@@ -957,8 +1192,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const textEntry = target?.kind === 'text' ? target.entry : undefined;
   // Signals are keyed by completed attempts before the one graded; a submit has already bumped the count.
   const signalsAttempt =
-    attemptNumber !== undefined
-      ? attemptNumber - 1
+    earlierAttempt !== undefined
+      ? earlierAttempt - 1
       : Math.max(
           0,
           (response?.completedAttempts ?? 0) -
@@ -1026,6 +1261,15 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     ]
   );
   const effectiveRubric = resolvedRubric.rubric;
+  const [attachingRubric, setAttachingRubric] = useState(false);
+  const canAttachRubric =
+    !!onAttachRubric &&
+    !!question &&
+    isFreeResponseType(question.type) &&
+    !question.rubricSnapshot &&
+    resolvedRubric.overrideMode === null &&
+    Number.isInteger(maxPoints) &&
+    maxPoints >= 1;
   const rubricCriteriaCount = effectiveRubric?.criteria.length ?? 0;
 
   const [pointsInput, setPointsInput] = useState('');
@@ -1106,6 +1350,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         captureUnavailable: isUnavailable,
         maxPoints,
         rubricCriteriaCount: scoreless ? 0 : rubricCriteriaCount,
+        rubric: scoreless ? undefined : effectiveRubric,
         teacherUid,
         answerText: textEntry?.answer ?? '',
         existingSnapshot: savedGrade?.gradingSnapshot,
@@ -1126,7 +1371,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       }
     : null;
 
-  const targetKey = `${responseKey ?? ''}::${target?.key ?? ''}`;
+  const writeKey = attemptWriteKey(responseKey ?? '', writeAttempt);
+  const targetKey = `${writeKey}::${target?.key ?? ''}`;
   const recordView =
     writingRecord && responseKey
       ? writingRecord.render({ responseKey, questionId: question?.id })
@@ -1164,11 +1410,12 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       : false;
     // eslint-disable-next-line react-hooks/refs -- reset alongside the hydrate state adjust
     lastAutoFilledPointsRef.current =
+      effectiveRubric &&
       rubricCriteriaCount > 0 &&
       savedGrade?.rubricScores?.length === rubricCriteriaCount
         ? String(
             clampPoints(
-              sumRubricScorePoints(savedGrade.rubricScores),
+              rubricScoresToScore(effectiveRubric, savedGrade.rubricScores),
               maxPoints
             )
           )
@@ -1414,6 +1661,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     ctx: draftCtx,
     targetKey,
     responseKey,
+    writeKey,
     key: target?.key,
     studentLabel,
     isDirty,
@@ -1426,6 +1674,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     ctx: draftCtx,
     targetKey,
     responseKey,
+    writeKey,
     key: target?.key,
     studentLabel,
     isDirty,
@@ -1433,7 +1682,16 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     markupKey,
   };
 
-  const writeQueue = useGradeWriteQueue(onSaveGrade);
+  const writeToAttempt = useCallback(
+    (key: string, gradeKey: string, grade: WrittenAnswerGrade) => {
+      const { responseKey: rk, attempt } = parseAttemptWriteKey(key);
+      return attempt === undefined
+        ? onSaveGrade(rk, gradeKey, grade)
+        : onSaveGrade(rk, gradeKey, grade, attempt);
+    },
+    [onSaveGrade]
+  );
+  const writeQueue = useGradeWriteQueue(writeToAttempt);
   const { enqueue, flushAll, failed: failedWrites } = writeQueue;
 
   const commitDraft = useCallback(
@@ -1460,7 +1718,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         return false;
       lastWrittenRef.current.set(info.targetKey, signature);
       setSaveError(null);
-      enqueue(info.responseKey, info.key, grade, info.studentLabel);
+      enqueue(info.writeKey, info.key, grade, info.studentLabel);
       if (unsavedRef.current.has(info.markupKey))
         editUnsaved((m) => m.delete(info.markupKey));
       return true;
@@ -1709,7 +1967,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     setSaveError(null);
     setAdvanceArmed(false);
     try {
-      await onClearGrade(responseKey, target.key);
+      await (writeAttempt === undefined
+        ? onClearGrade(responseKey, target.key)
+        : onClearGrade(responseKey, target.key, writeAttempt));
       lastWrittenRef.current.delete(targetKey);
       setHydrationKey('');
     } catch (err) {
@@ -1719,7 +1979,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     } finally {
       setClearing(false);
     }
-  }, [onClearGrade, target, responseKey, targetKey, tg]);
+  }, [onClearGrade, target, responseKey, writeAttempt, targetKey, tg]);
 
   const onCloseRef = useRef(onClose);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -1767,7 +2027,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     editSourceRef.current = 'none';
     setPointsInput('');
     enqueue(
-      info.responseKey,
+      info.writeKey,
       info.key,
       {
         pointsAwarded: 0,
@@ -1846,7 +2106,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         draftRubricScores
       );
       const total = String(
-        clampPoints(sumRubricScorePoints(scores), maxPoints)
+        clampPoints(rubricScoresToScore(effectiveRubric, scores), maxPoints)
       );
       editSourceRef.current = 'rubric';
       setDraftRubricScores(scores);
@@ -1962,9 +2222,54 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     !headerScored && !headerVocabulary.key.endsWith('.awaiting-grade');
   const showTabChip = railCollapsed && tabSwitches > 0;
   const statusRowChip = !responseRowShown && gradedChip;
+  const pickAttempt = (n: number) => {
+    if (!responseKey || attemptInfo?.shown.n === n) return;
+    leaveTarget();
+    setPickedAttempts((prev) => new Map(prev).set(responseKey, n));
+    setFollowKey(responseKey);
+  };
+  const attemptPicker = attemptInfo && attemptInfo.options.length > 1 && (
+    <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+      <span>{tg('attemptLabel')}</span>
+      <div
+        role="group"
+        aria-label={tg('attemptLabel')}
+        className="flex items-center rounded-lg bg-slate-200/70 p-0.5"
+      >
+        {attemptInfo.options.map((o) => {
+          const on = o.n === attemptInfo.shown.n;
+          return (
+            <button
+              key={o.n}
+              type="button"
+              onClick={() => pickAttempt(o.n)}
+              disabled={!o.hasWork && !on}
+              aria-pressed={on}
+              {...tourTypeAttr('quiz-grading.attempt', 'quiz')}
+              className={`touch-target-expand relative rounded-md px-2.5 py-1 transition-colors ${
+                on
+                  ? 'bg-white text-brand-blue-dark shadow-sm'
+                  : o.hasWork
+                    ? 'text-slate-700 hover:text-slate-900'
+                    : 'cursor-default text-slate-500'
+              }`}
+            >
+              {o.hasWork ? o.n : tg('attemptNoAnswers', { n: o.n })}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   const studentStatusRow = response &&
-    (showStateChip || isPaperAnswer || showTabChip || statusRowChip) && (
+    (showStateChip ||
+      isPaperAnswer ||
+      showTabChip ||
+      statusRowChip ||
+      attemptPicker) && (
       <div className="flex flex-wrap items-center gap-2">
+        {attemptPicker}
         {showStateChip && (
           <span
             className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xxs uppercase tracking-wider ${headerVocabulary.chip}`}
@@ -2175,6 +2480,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       vocabulary.key.endsWith('.auto-scored') ||
       vocabulary.key.endsWith('.excused') ||
       vocabulary.key.endsWith('.not-counted') ||
+      vocabulary.key.endsWith('.not-attempted') ||
       vocabulary.key.endsWith('.paper-blank')
   ).length;
   const gradedCountLabel = tg('gradedCountLabel', {
@@ -2639,7 +2945,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                         {tg('timedOutUnderMinimum')}
                       </span>
                     )}
-                    {attemptNumber === undefined &&
+                    {onLive &&
                       !!textEntry &&
                       (response?.dictated ?? []).includes(
                         textEntry.questionId
@@ -2757,17 +3063,36 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
               </>
             )}
 
+            {isMedia &&
+              onLive &&
+              target &&
+              targetSlot(target) === 'primary' &&
+              response &&
+              question &&
+              renderUploadAudio && (
+                <div className="flex justify-end empty:hidden">
+                  {renderUploadAudio({
+                    responseKey: responseKeyOf(response),
+                    questionId: question.id,
+                  })}
+                </div>
+              )}
+
             {isMedia && isUnavailable && (
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 <h3 className="text-sm font-bold text-slate-900">
                   {slot?.unavailableReason === 'device-gated'
                     ? tg('unavailable.deviceGatedTitle')
-                    : tg('unavailable.title')}
+                    : slot?.unavailableReason === 'no-response'
+                      ? tg('unavailable.noResponseTitle')
+                      : tg('unavailable.title')}
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
                   {slot?.unavailableReason === 'device-gated'
                     ? tg('unavailable.deviceGatedBody')
-                    : tg('unavailable.body')}
+                    : slot?.unavailableReason === 'no-response'
+                      ? tg('unavailable.noResponseBody')
+                      : tg('unavailable.body')}
                 </p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-3">
                   {(['excuse', 'blank', 'substitute'] as const).map(
@@ -3043,6 +3368,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 )}
               {target &&
                 showPoints &&
+                canAttachRubric &&
+                slot?.slot !== 'addendum' && (
+                  <button
+                    type="button"
+                    onClick={() => setAttachingRubric(true)}
+                    {...tourTypeAttr('quiz-grading.attach-rubric', 'quiz')}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    <Plus aria-hidden className="h-4 w-4" />
+                    {tg('attachRubric')}
+                  </button>
+                )}
+              {target &&
+                showPoints &&
                 resolvedRubric.overrideMode === 'points' && (
                   <p className="-mb-2 text-xs italic text-slate-500">
                     {tg('pointsOverrideNote')}
@@ -3138,6 +3477,19 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           )}
         </aside>
       </div>
+      {attachingRubric && onAttachRubric && question && (
+        <RubricBuilderPanel
+          questionId={question.id}
+          teacherUid={teacherUid}
+          fitTotal={maxPoints}
+          onAttach={async (rubric) => {
+            await onAttachRubric(question.id, rubric);
+            setAttachingRubric(false);
+          }}
+          onDetach={() => setAttachingRubric(false)}
+          onClose={() => setAttachingRubric(false)}
+        />
+      )}
     </EditorModalShell>
   );
 };

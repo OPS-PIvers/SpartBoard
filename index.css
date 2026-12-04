@@ -28,6 +28,26 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Window text size: DraggableWindow sets --widget-text-scale; inline cq sizes multiply by it and Tailwind text-* sizes follow here. */
+.widget-text-scope {
+  font-size: calc(1rem * var(--widget-text-scale, 1));
+  --text-xxxs: calc(8px * var(--widget-text-scale, 1));
+  --text-xxs: calc(10px * var(--widget-text-scale, 1));
+  --text-xs: calc(0.75rem * var(--widget-text-scale, 1));
+  --text-sm: calc(0.875rem * var(--widget-text-scale, 1));
+  --text-base: calc(1rem * var(--widget-text-scale, 1));
+  --text-lg: calc(1.125rem * var(--widget-text-scale, 1));
+  --text-xl: calc(1.25rem * var(--widget-text-scale, 1));
+  --text-2xl: calc(1.5rem * var(--widget-text-scale, 1));
+  --text-3xl: calc(1.875rem * var(--widget-text-scale, 1));
+  --text-4xl: calc(2.25rem * var(--widget-text-scale, 1));
+  --text-5xl: calc(3rem * var(--widget-text-scale, 1));
+  --text-6xl: calc(3.75rem * var(--widget-text-scale, 1));
+  --text-7xl: calc(4.5rem * var(--widget-text-scale, 1));
+  --text-8xl: calc(6rem * var(--widget-text-scale, 1));
+  --text-9xl: calc(8rem * var(--widget-text-scale, 1));
+}
+
 @layer base {
   /* A vertical scroller never grows a sideways bar from stray overflow. Utilities win, so overflow-x-auto still opts in. */
   .overflow-y-auto,

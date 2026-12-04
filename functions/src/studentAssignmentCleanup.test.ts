@@ -307,7 +307,9 @@ describe('cleanupMiniAppAssignmentPointers', () => {
     params: Record<string, string>;
     data?: { data: () => Record<string, unknown> };
   }) => Promise<void>;
-  const RECEIPTS = 'mini_app_sessions/session-1/receipts/*';
+  const STUDENT_DATA = ['receipts', 'submissions', 'published'].map(
+    (name) => `mini_app_sessions/session-1/${name}/*`
+  );
   const run = (userId: string, data: Record<string, unknown>) =>
     (cleanupMiniAppAssignmentPointers as unknown as Handler)({
       params: { userId, assignmentId: ASSIGNMENT_ID },
@@ -320,10 +322,10 @@ describe('cleanupMiniAppAssignmentPointers', () => {
     );
   });
 
-  it("deletes the session's receipts with the owner's assignment, even with no targets", async () => {
+  it("deletes the session's receipts, submissions and published results with the owner's assignment, even with no targets", async () => {
     docs.set('mini_app_sessions/session-1', { teacherUid: OWNER });
     await run(OWNER, { sessionId: 'session-1' });
-    expect(deleted).toEqual([RECEIPTS]);
+    expect(deleted).toEqual(STUDENT_DATA);
   });
 
   it('deletes receipts and pointers together', async () => {
@@ -336,7 +338,7 @@ describe('cleanupMiniAppAssignmentPointers', () => {
       sessionId: 'session-1',
       targetStudents: [{ kind: 'classlink', sourcedId: 'sid-1' }],
     });
-    expect(deleted).toEqual([RECEIPTS, pointerPath(uidOf('sid-1'))]);
+    expect(deleted).toEqual([...STUDENT_DATA, pointerPath(uidOf('sid-1'))]);
   });
 
   it('still deletes the pointers when the receipt sweep fails', async () => {

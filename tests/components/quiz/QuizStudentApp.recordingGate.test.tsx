@@ -295,10 +295,53 @@ describe('QuizStudentApp — recording gate', () => {
     );
     await waitFor(() => expect(spies.showConfirm).toHaveBeenCalledTimes(1));
     expect(String(spies.showConfirm.mock.calls[0][0])).toMatch(
-      /1 question has no answer/
+      /Question 1 has no saved recording/
     );
     expect(spies.completeQuiz).not.toHaveBeenCalled();
     window.sessionStorage.clear();
+  });
+
+  it('treats a take left pending by an earlier page as not saved', async () => {
+    spies.showConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    hookState.session = buildSession({ mediaResponseEnabled: true });
+    hookState.myResponse = buildResponse({
+      recordingNoticeAckedAt: 1700000000000,
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '',
+          answeredAt: 1700000001000,
+          status: 'submitted',
+          takeIndex: 1,
+          artifacts: [
+            {
+              id: 'art-1',
+              slot: 'primary',
+              kind: 'audio',
+              storagePath: 'p',
+              uploadState: 'pending',
+              durationMs: 1000,
+              mimeType: 'audio/webm',
+            },
+          ],
+        },
+      ],
+    });
+    render(<QuizStudentApp />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit quiz' }));
+    await waitFor(() => expect(spies.showConfirm).toHaveBeenCalledTimes(1));
+    expect(String(spies.showConfirm.mock.calls[0][0])).toMatch(
+      /Question 1 has no saved recording/
+    );
+    expect(spies.showConfirm.mock.calls[0][1]).toMatchObject({
+      confirmLabel: 'Submit anyway',
+    });
+    expect(spies.completeQuiz).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit quiz' }));
+    await waitFor(() => expect(spies.completeQuiz).toHaveBeenCalledTimes(1));
+    expect(spies.showConfirm).toHaveBeenCalledTimes(2);
   });
 
   it('does not block when a dead microphone already resolved the slot', async () => {

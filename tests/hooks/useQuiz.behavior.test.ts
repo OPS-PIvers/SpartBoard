@@ -73,6 +73,7 @@ vi.mock('@/components/common/library/libraryDuplicate', () => ({
 
 import {
   publishSyncedQuiz,
+  SyncedGroupNotParticipantError,
   pullSyncedQuizContent,
 } from '@/hooks/useSyncedQuizGroups';
 
@@ -248,6 +249,46 @@ describe('saveQuiz — forwards behavior to publishSyncedQuiz', () => {
       import('@/hooks/useSyncedQuizGroups').PublishSyncedQuizInput,
     ];
     expect(input).not.toHaveProperty('behavior');
+  });
+});
+
+describe('saveQuiz — removed from the synced group', () => {
+  it('saves the edit as a standalone copy', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => SYNCED_QUIZ_META,
+    });
+    (publishSyncedQuiz as unknown as Mock).mockRejectedValue(
+      new SyncedGroupNotParticipantError()
+    );
+    const payloads = captureSetDocPayloads();
+
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(async () => {
+      await result.current.saveQuiz(QUIZ_DATA, 'drive-file-001');
+    });
+
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]).not.toHaveProperty('sync');
+  });
+
+  it('still surfaces other publish errors', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => SYNCED_QUIZ_META,
+    });
+    (publishSyncedQuiz as unknown as Mock).mockRejectedValue(
+      new Error('network')
+    );
+    const payloads = captureSetDocPayloads();
+
+    const { result } = renderHook(() => useQuiz(UID));
+    await expect(
+      act(async () => {
+        await result.current.saveQuiz(QUIZ_DATA, 'drive-file-001');
+      })
+    ).rejects.toThrow('network');
+    expect(payloads).toHaveLength(0);
   });
 });
 

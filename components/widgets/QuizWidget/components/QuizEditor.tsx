@@ -109,7 +109,7 @@ import {
 } from './QuestionFields';
 import { questionTypeChangeUpdates } from './questionFieldUpdates';
 import { MetaInlineContext } from './questionFieldContexts';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
 import {
   countQuestionsNeedingKey,
@@ -940,10 +940,10 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           selectedQuestion?.points ?? 1
         );
       }
-      const points = rubricMaxPoints(rubric);
+      const points = rubricTotalPoints(rubric);
       const modified = selectedQuestion?.modifiedRubricSnapshot;
       // The modified rubric has to keep the same total as the main one.
-      const dropModified = !!modified && rubricMaxPoints(modified) !== points;
+      const dropModified = !!modified && rubricTotalPoints(modified) !== points;
       updateQuestion(selectedQuestionId, {
         rubricId: rubricId ?? rubric.id,
         rubricSnapshot: rubric,
@@ -1057,66 +1057,60 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       key={q.id}
       question={q}
       onChange={(modifiedText) => updateQuestion(q.id, { modifiedText })}
-      parts={
-        canAccessFeature('quiz-modified-stimuli')
-          ? {
-              prompt: (
-                <QuestionPromptField
-                  key={`${q.id}:modified`}
-                  question={{
-                    ...q,
-                    text: q.modifiedText ?? '',
-                    promptAudio: q.modifiedPromptAudio,
-                  }}
-                  onChange={(updates) =>
-                    updateQuestion(q.id, {
-                      ...('text' in updates
-                        ? {
-                            modifiedText: updates.text?.length
-                              ? updates.text
-                              : undefined,
-                          }
-                        : {}),
-                      ...('promptAudio' in updates
-                        ? { modifiedPromptAudio: updates.promptAudio }
-                        : {}),
-                    })
-                  }
-                  textareaRef={modifiedPromptRef}
-                  allowBlanks={false}
-                  anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
-                  label={null}
-                  placeholder="The question in simpler words"
-                  promptAccents={defaultAccents}
-                  promptMath
-                  promptFormat
-                  toolbarTools
-                  promptAudio={canAccessFeature('quiz-question-audio')}
-                />
-              ),
-              stimuli: (
-                <ModifiedStimulusSection
-                  state={state}
-                  questionId={q.id}
-                  calculatorAvailable={canAccessFeature(
-                    'quiz-calculator-stimulus'
-                  )}
-                  wordBankAvailable={canAccessFeature('quiz-word-bank')}
-                  paperPlacement={paperSheetsOn}
-                />
-              ),
-              hasPrompt: !!q.modifiedText || !!q.modifiedPromptAudio,
-              hasStimuli: (q.modifiedStimulusIds?.length ?? 0) > 0,
-              onClearPrompt: () =>
-                updateQuestion(q.id, {
-                  modifiedText: undefined,
-                  modifiedPromptAudio: undefined,
-                }),
-              onClearStimuli: () =>
-                updateQuestion(q.id, { modifiedStimulusIds: undefined }),
+      parts={{
+        prompt: (
+          <QuestionPromptField
+            key={`${q.id}:modified`}
+            question={{
+              ...q,
+              text: q.modifiedText ?? '',
+              promptAudio: q.modifiedPromptAudio,
+            }}
+            onChange={(updates) =>
+              updateQuestion(q.id, {
+                ...('text' in updates
+                  ? {
+                      modifiedText: updates.text?.length
+                        ? updates.text
+                        : undefined,
+                    }
+                  : {}),
+                ...('promptAudio' in updates
+                  ? { modifiedPromptAudio: updates.promptAudio }
+                  : {}),
+              })
             }
-          : undefined
-      }
+            textareaRef={modifiedPromptRef}
+            allowBlanks={false}
+            anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
+            label={null}
+            placeholder="The question in simpler words"
+            promptAccents={defaultAccents}
+            promptMath
+            promptFormat
+            toolbarTools
+            promptAudio={canAccessFeature('quiz-question-audio')}
+          />
+        ),
+        stimuli: (
+          <ModifiedStimulusSection
+            state={state}
+            questionId={q.id}
+            calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
+            wordBankAvailable={canAccessFeature('quiz-word-bank')}
+            paperPlacement={paperSheetsOn}
+          />
+        ),
+        hasPrompt: !!q.modifiedText || !!q.modifiedPromptAudio,
+        hasStimuli: (q.modifiedStimulusIds?.length ?? 0) > 0,
+        onClearPrompt: () =>
+          updateQuestion(q.id, {
+            modifiedText: undefined,
+            modifiedPromptAudio: undefined,
+          }),
+        onClearStimuli: () =>
+          updateQuestion(q.id, { modifiedStimulusIds: undefined }),
+      }}
     />
   );
 
@@ -1609,7 +1603,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           }
           requiredTotal={
             rubricBuilder === 'modified' && q.rubricSnapshot
-              ? rubricMaxPoints(q.rubricSnapshot)
+              ? rubricTotalPoints(q.rubricSnapshot)
               : undefined
           }
           onClose={() => setRubricBuilder(null)}

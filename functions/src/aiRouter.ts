@@ -84,7 +84,7 @@ const CLAUDE_MEDIA = new Set([
 
 /** The real key, or '' for a missing or placeholder value. */
 export function claudeApiKey(): string {
-  let key = '';
+  let key: string;
   try {
     key = ANTHROPIC_API_KEY.value() ?? '';
   } catch {

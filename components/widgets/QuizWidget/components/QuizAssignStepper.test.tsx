@@ -71,13 +71,13 @@ describe('QuizAssignStepper Assign on paper', () => {
 });
 
 describe('QuizAssignStepper When step without bell periods', () => {
-  it('offers a due date per class with one shared Opens', () => {
+  it('gives each class its own Opens and Closes', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: /^\dWhen/ }));
     fireEvent.click(
       screen.getByRole('button', { name: 'Different time for each class' })
     );
-    expect(screen.getAllByText('Opens')).toHaveLength(1);
+    expect(screen.getAllByText('Opens')).toHaveLength(2);
     expect(screen.getAllByText('Closes')).toHaveLength(2);
   });
 });
@@ -187,6 +187,22 @@ describe('QuizAssignStepper Written answers step', () => {
     expect(
       screen.queryByRole('option', { name: 'Custom image' })
     ).not.toBeInTheDocument();
+  });
+
+  it('tags the written box selects with the stepper’s own tour ids', () => {
+    render(<WrittenHarness offered />);
+    fireEvent.click(
+      screen.getByRole('button', { name: /^\dAdditional settings/ })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'On paper' }));
+    expect(screen.getByLabelText('Question 5 box size')).toHaveAttribute(
+      'data-tour',
+      'assign-rule.written-box-size'
+    );
+    expect(screen.getByLabelText('Question 5 answer style')).toHaveAttribute(
+      'data-tour',
+      'assign-rule.written-box-style'
+    );
   });
 });
 

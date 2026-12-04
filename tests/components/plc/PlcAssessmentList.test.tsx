@@ -64,13 +64,7 @@ vi.mock('@/components/plc/PlcNewQuizAssignmentModal', () => ({
   },
 }));
 
-let mockDelegatedPrintingOn = true;
 let mockPaperSheetsOn = true;
-vi.mock('@/hooks/usePlcDelegatedPrintingSettings', () => ({
-  usePlcDelegatedPrintingSettings: () => ({
-    enabled: mockDelegatedPrintingOn,
-  }),
-}));
 vi.mock('@/hooks/usePaperAnswerSheetsSettings', () => ({
   usePaperAnswerSheetsSettings: () => ({ enabled: mockPaperSheetsOn }),
 }));
@@ -283,7 +277,6 @@ function setDefaults() {
   updateWidget.mockClear();
   bringToFront.mockClear();
   setPendingQuizReveal.mockClear();
-  mockDelegatedPrintingOn = true;
   mockPaperSheetsOn = true;
   teammatePrintProps.mockClear();
   promptResult = 'Renamed CFA';
@@ -494,7 +487,7 @@ describe('PlcAssessmentList', () => {
   it('shows the archived empty state when nothing is archived', () => {
     render(<PlcAssessmentList plc={plc} onCloseDashboard={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
-    expect(screen.getByText('No archived quizzes.')).toBeInTheDocument();
+    expect(screen.getByText('No archived assessments.')).toBeInTheDocument();
   });
 
   it('navigates to the detail route when an assessment row is clicked', () => {
@@ -583,10 +576,6 @@ describe('PlcAssessmentList', () => {
       return item === null;
     };
 
-    mockDelegatedPrintingOn = false;
-    expect(hidden()).toBe(true);
-    setDefaults();
-
     mockPaperSheetsOn = false;
     expect(hidden()).toBe(true);
     setDefaults();
@@ -668,7 +657,9 @@ describe('PlcAssessmentList', () => {
 
   it('opens the share picker from the primary button', () => {
     render(<PlcAssessmentList plc={plc} onCloseDashboard={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Share a quiz' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Share an assessment' })
+    );
     expect(openSharePicker).toHaveBeenCalled();
   });
 
@@ -690,7 +681,9 @@ describe('PlcAssessmentList', () => {
     expect(
       screen.queryByRole('button', { name: /More actions for/ })
     ).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Share a quiz' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Share an assessment' })
+    ).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Assign from my library' })
     ).toBeNull();

@@ -76,6 +76,8 @@ interface UseQuizEditorStateProps {
   quiz: QuizData | null;
   /** Bank-level tags stamped onto AI-drafted questions (bank editor only). */
   inheritedTargets?: QuestionTargetTag[];
+  /** Review games keep the AI's per-question time limits; a Quiz draft gets none. */
+  aiTimeLimits?: boolean;
 }
 
 export interface QuizEditorController {
@@ -180,6 +182,7 @@ export interface QuizEditorController {
 export function useQuizEditorState({
   quiz,
   inheritedTargets,
+  aiTimeLimits = false,
 }: UseQuizEditorStateProps): QuizEditorController {
   const originalQuestions = useMemo(
     () => (quiz ? quiz.questions.map((q) => ({ ...q })) : []),
@@ -731,7 +734,7 @@ export function useQuizEditorState({
           return {
             id: crypto.randomUUID(),
             text: q.text,
-            timeLimit: q.timeLimit ?? 30,
+            timeLimit: aiTimeLimits ? (q.timeLimit ?? 30) : 0,
             type,
             correctAnswer: q.correctAnswer ?? '',
             incorrectAnswers:
@@ -768,6 +771,7 @@ export function useQuizEditorState({
     aiTotalCount,
     title,
     inheritedTargets,
+    aiTimeLimits,
   ]);
 
   return {

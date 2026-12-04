@@ -90,7 +90,7 @@ export const PollSettings: React.FC<{
   section?: 'all' | 'content' | 'behavior';
 }> = ({ widget, section = 'all' }) => {
   const { t } = useTranslation();
-  const { updateWidget, addToast, rosters, activeRosterId } = useDashboard();
+  const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const { canAccessFeature, user } = useAuth();
   const boardShareId = useBoardLinkedShareId();
@@ -264,13 +264,15 @@ export const PollSettings: React.FC<{
       mintAppliedRef.current = false;
     }
     if (mintPromiseRef.current) return;
-    const pending = ensurePollJoinCode(config, user.uid).catch((err) => {
-      logError('PollSettings.ensureJoinCode', err);
-      // Clear so a later render can retry, and resolve rather than reject so
-      // an awaiting beginSession isn't taken down with it.
-      mintPromiseRef.current = null;
-      return null;
-    });
+    const pending = ensurePollJoinCode(config, user.uid, boardShareId).catch(
+      (err) => {
+        logError('PollSettings.ensureJoinCode', err);
+        // Clear so a later render can retry, and resolve rather than reject so
+        // an awaiting beginSession isn't taken down with it.
+        mintPromiseRef.current = null;
+        return null;
+      }
+    );
     mintPromiseRef.current = pending;
     void pending.then((code) => {
       // Patch ONLY the minted keys. `updateWidget` merges config shallowly, so
@@ -280,7 +282,14 @@ export const PollSettings: React.FC<{
       mintAppliedRef.current = true;
       applyConfig({ joinCode: code, joinCodeOwnerUid: user.uid });
     });
-  }, [showBehavior, canOfferAnonymousJoin, user, config, applyConfig]);
+  }, [
+    showBehavior,
+    canOfferAnonymousJoin,
+    user,
+    config,
+    applyConfig,
+    boardShareId,
+  ]);
 
   // A copied board's link is another teacher's until Start mints this teacher's own.
   const shownJoinCode = isForeignPollCode(config, user?.uid, boardShareId)
@@ -300,13 +309,7 @@ export const PollSettings: React.FC<{
   const options = editing.options;
 
   const importClass = useImportClass();
-  const starRoster = useMemo(
-    () => rosters.find((r) => r.id === activeRosterId),
-    [rosters, activeRosterId]
-  );
-  const activeRoster = importClass.perWidget
-    ? (importClass.roster ?? undefined)
-    : starRoster;
+  const activeRoster = importClass.roster ?? undefined;
 
   // Group-scoped import (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21). The
   // scope is a one-shot import choice, not saved config — the list stays a
@@ -628,21 +631,19 @@ export const PollSettings: React.FC<{
                 {t('widgetSettings.poll.importClass')}
               </Button>
             </div>
-            {importClass.perWidget && (
-              <ImportClassSelect
-                value={importClass.rosterId}
-                onChange={(id) => {
-                  importClass.setRosterId(id);
-                  setImportGroupId(null);
-                }}
-                disabled={isLive}
-                anchor={tourAttr(
-                  'widget-settings.poll.import-class',
-                  widget.id,
-                  widget.type
-                )}
-              />
-            )}
+            <ImportClassSelect
+              value={importClass.rosterId}
+              onChange={(id) => {
+                importClass.setRosterId(id);
+                setImportGroupId(null);
+              }}
+              disabled={isLive}
+              anchor={tourAttr(
+                'widget-settings.poll.import-class',
+                widget.id,
+                widget.type
+              )}
+            />
             {rosterGroupsEnabled && activeRoster && (
               <RosterGroupSelect
                 roster={activeRoster}

@@ -18,6 +18,7 @@ const mockAddToast = vi.fn();
 const mockStorage = {
   uploadAdminWorkSymbol: vi.fn(),
   deleteFile: vi.fn(),
+  deleteAdminAsset: vi.fn(),
 };
 // More than one building so the per-symbol building-toggle UI renders.
 const mockBuildings = [

@@ -23,7 +23,9 @@ import { lastFirst } from '@/utils/studentName';
 export const WritingResults: React.FC<{
   sessionId: string;
   onBack: () => void;
-}> = ({ sessionId, onBack }) => {
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
+}> = ({ sessionId, onBack, pageViews }) => {
   const { user, orgId } = useAuth();
   const record = useWritingRecord(user?.uid, sessionId);
   const { session, responses, loading, error } = useWritingResults(sessionId);
@@ -78,6 +80,7 @@ export const WritingResults: React.FC<{
         onGrade={setGrading}
         sheet={sheet}
         canExport={responses.length > 0}
+        pageViews={pageViews}
       />
       {opened && session && (
         <WritingGrader
@@ -86,6 +89,7 @@ export const WritingResults: React.FC<{
           initialUid={opened}
           draftsByStudent={drafts.byStudent}
           teacherUid={user?.uid ?? ''}
+          rubricExamples={record?.rubricExamples}
           onSaveFeedback={saveWritingFeedback}
           onReturn={(studentUid, revise, studentCanViewRecord) =>
             returnWriting(

@@ -1,29 +1,16 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  GraduationCap,
-  HandHeart,
-  MoreVertical,
-  Pencil,
-  RefreshCw,
-  ScanEye,
-  Star,
-  Trash2,
-} from 'lucide-react';
+import { GraduationCap, MoreVertical, Pencil } from 'lucide-react';
 
 import type { ClassRoster } from '@/types';
-import {
-  OverflowMenu,
-  type OverflowMenuItem,
-} from '@/components/common/OverflowMenu';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { classActionItems, classNeedsBackfill } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface SidebarClassRowProps {
   roster: ClassRoster;
-  isActive: boolean;
   classLinkEnabled: boolean;
   rowKey: string;
-  onToggleActive: () => void;
   onEdit: () => void;
   onSyncClassLink: () => void;
   onLinkClassroom: () => void;
@@ -41,10 +28,8 @@ interface SidebarClassRowProps {
 // Divider-row layout for My Classes: the name wraps instead of truncating.
 export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   roster: r,
-  isActive,
   classLinkEnabled,
   rowKey,
-  onToggleActive,
   onEdit,
   onSyncClassLink,
   onLinkClassroom,
@@ -55,99 +40,22 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   inCourse = false,
 }) => {
   const { t } = useTranslation();
-  const activeLabel = isActive
-    ? t('sidebar.classes.activeClass', { defaultValue: 'Active Class' })
-    : t('sidebar.classes.setActive', { defaultValue: 'Set as Active' });
   // Pre-metadata ClassLink rosters need a re-sync before student SSO sees them.
-  const needsBackfill =
-    !r.classlinkClassId && r.students.some((s) => s.classLinkSourcedId);
-
-  // A Course section only needs the picker until it has its own ClassLink class.
-  const showClassLink = !inCourse || !r.classlinkClassId;
-  const items: OverflowMenuItem[] = [];
-  if (classLinkEnabled && showClassLink) {
-    items.push({
-      id: 'sync-classlink',
-      label:
-        needsBackfill || inCourse
-          ? t('sidebar.classes.linkClassLink', {
-              defaultValue: 'Link to ClassLink class',
-            })
-          : t('sidebar.classes.syncClassLink', {
-              defaultValue: 'Sync with ClassLink',
-            }),
-      icon: RefreshCw,
-      onClick: onSyncClassLink,
-      anchor: tourFieldAttr('classes.sync-classlink', 'classes', rowKey),
-    });
-  }
-  if (classLinkEnabled) {
-    items.push({
-      id: 'link-classroom',
-      label: r.googleClassroomCourseId
-        ? t('sidebar.classes.changeGoogleClassroomLink', {
-            defaultValue: 'Change Google Classroom link',
-          })
-        : t('sidebar.classes.linkGoogleClassroom.button', {
-            defaultValue: 'Link to Google Classroom',
-          }),
-      icon: GraduationCap,
-      onClick: onLinkClassroom,
-      anchor: tourFieldAttr('classes.link-classroom', 'classes', rowKey),
-    });
-  }
-  if (onViewStudentPage && !inCourse) {
-    items.push({
-      id: 'view-student-page',
-      label: t('sidebar.classes.viewStudentPage', {
-        defaultValue: 'View Student Page',
-      }),
-      icon: ScanEye,
-      onClick: onViewStudentPage,
-      anchor: tourFieldAttr('classes.view-student-page', 'classes', rowKey),
-    });
-  }
-  if (onSupportStaff) {
-    items.push({
-      id: 'support-staff',
-      label: t('sidebar.classes.supportStaff', {
-        defaultValue: 'Support staff',
-      }),
-      icon: HandHeart,
-      onClick: onSupportStaff,
-      anchor: tourFieldAttr('classes.support-staff', 'classes', rowKey),
-    });
-  }
-  items.push({
-    id: 'delete',
-    label: t('sidebar.classes.delete', { defaultValue: 'Delete Class' }),
-    icon: Trash2,
-    destructive: true,
-    onClick: onDelete,
-    anchor: tourFieldAttr('classes.delete-roster', 'classes', rowKey),
+  const needsBackfill = classNeedsBackfill(r);
+  const items = classActionItems(t, {
+    roster: r,
+    classLinkEnabled,
+    rowKey,
+    onSyncClassLink,
+    onLinkClassroom,
+    onViewStudentPage,
+    onDelete,
+    onSupportStaff,
+    inCourse,
   });
 
   return (
-    <li
-      className={`flex items-center gap-1 py-2 px-1 transition-colors ${
-        isActive ? 'bg-brand-blue-lighter/40' : 'hover:bg-slate-50'
-      }`}
-    >
-      <button
-        type="button"
-        onClick={onToggleActive}
-        {...tourFieldAttr('classes.set-active', 'classes', rowKey)}
-        className={`shrink-0 p-1.5 rounded-lg transition-colors ${
-          isActive
-            ? 'text-amber-500 hover:bg-amber-50'
-            : 'text-slate-300 hover:text-amber-400 hover:bg-amber-50'
-        }`}
-        title={activeLabel}
-        aria-label={activeLabel}
-        aria-pressed={isActive}
-      >
-        <Star className="w-4 h-4" fill={isActive ? 'currentColor' : 'none'} />
-      </button>
+    <li className="flex items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
       <div className="flex-1 min-w-0 py-1">
         <div className="text-sm font-bold leading-snug text-slate-800 wrap-anywhere">
           {r.name}

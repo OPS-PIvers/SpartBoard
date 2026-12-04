@@ -74,6 +74,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
       'sidebar.profile-settings': MENU,
@@ -219,14 +220,59 @@ export const SURFACES: TourSurfaceMap = {
       'components/supportStaff/SharedAccommodationsEditor.tsx',
     ],
     inner: {
+      'caseload.note-connect': 'caseload.tab:caseload#notes',
+      'caseload.note-text': 'caseload.tab:caseload#notes',
+      'caseload.note-readers': 'caseload.tab:caseload#notes',
+      'caseload.note-reader': 'caseload.tab:caseload#notes',
+      'caseload.note-save': 'caseload.tab:caseload#notes',
+      'caseload.note-reply': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-text': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-save': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-cancel': 'caseload.tab:caseload#notes',
       'caseload.back': 'caseload.work-row:caseload#row-0',
       'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
       'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
       'caseload.student-version': 'caseload.work-row:caseload#row-0',
-      'caseload.accommodations-scope': 'caseload.student-row:caseload#row-0',
-      'caseload.accommodations-save': 'caseload.student-row:caseload#row-0',
-      'caseload.accommodations-retry': 'caseload.student-row:caseload#row-0',
+      'caseload.run-menu': 'caseload.work-row:caseload#row-0',
+      'caseload.run-action': 'caseload.run-menu',
+      'caseload.run-minutes': 'caseload.run-action:caseload#add-time',
+      'caseload.run-add-time': 'caseload.run-action:caseload#add-time',
+      'caseload.run-cancel': 'caseload.run-action:caseload#add-time',
+      'caseload.run-start': 'caseload.work-row:caseload#row-0',
+      'caseload.accommodations-start-hold':
+        'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-save': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-retry': 'caseload.tab:caseload#accommodations',
+    },
+  },
+  'board.student-supports': {
+    label:
+      'Student supports page for classroom teachers (sidebar Student supports; URL /student-supports)',
+    kind: 'page',
+    opensWith: 'sidebar.student-supports',
+    needs: ['student-data'],
+    files: ['components/supportStaff/studentSupports/'],
+    inner: {
+      'student-supports.note-connect':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-text':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-readers':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reader':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-save':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-text':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-save':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-cancel':
+        'student-supports.tab:student-supports#notes',
     },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.
@@ -342,6 +388,14 @@ export const SURFACES: TourSurfaceMap = {
       'web-tours.share-html-file': 'web-tours.copy-link:web-tours',
       'web-tours.share-freshservice': 'web-tours.copy-link:web-tours',
     },
+  },
+  'board.playground-page': {
+    label:
+      'Playground sketch page (canvas, frames, layers and inspector; opened from Admin Settings > Playground)',
+    kind: 'page',
+    url: '/playground/',
+    needs: ['admin'],
+    files: ['components/playground/'],
   },
   'board.web-tour-editor': {
     label:
@@ -466,13 +520,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'modal',
     files: ['components/layout/dock/MagicLayoutModal.tsx'],
     opensWith: 'dock.item:magic',
-    parent: 'board.dock',
-  },
-  'board.class-roster-menu': {
-    label: 'Dock classes menu',
-    kind: 'menu',
-    files: ['components/layout/ClassRosterMenu.tsx'],
-    opensWith: 'dock.item:classes',
     parent: 'board.dock',
   },
   'board.remote-control-menu': {
@@ -783,6 +830,18 @@ export const SURFACES: TourSurfaceMap = {
       'components/settingsModal/sections/GoogleTasksSettings.tsx',
     ],
     opensWith: 'profile.tab-connected-apps',
+  },
+  'board.profile-previews': {
+    label: 'Profile & Settings Previews',
+    kind: 'panel',
+    files: ['components/settingsModal/sections/PreviewsSection.tsx'],
+    opensWith: 'profile.tab-previews',
+  },
+  'board.shared.preview-opt-ins': {
+    label:
+      'Switches to join a preview, in widget settings and Profile & Settings',
+    kind: 'shared',
+    files: ['components/common/PreviewOptInList.tsx'],
   },
 
   'board.quick-access-modal': {

@@ -15,7 +15,17 @@ import {
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { setDoc, getDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import {
+  setDoc,
+  getDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  doc,
+  collection,
+  query,
+  where,
+} from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-help-center';
 const ORG_A = 'orono';
@@ -29,7 +39,7 @@ const MEMBER_ONLY_SUPER_EMAIL = 'member-only-super@example.com';
 const ORG_ADMIN_UID = 'org-admin-uid';
 const ORG_ADMIN_EMAIL = 'org-admin@example.com';
 const TEACHER_UID = 'teacher-uid';
-const TEACHER_EMAIL = 'teacher@example.com';
+const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
 const TEACHER_B_UID = 'teacher-b-uid';
 const TEACHER_B_EMAIL = 'teacher-b@example.com';
 const ANON_STUDENT_UID = 'anon-pin-student-uid';
@@ -357,6 +367,33 @@ describe('help_resources — read', () => {
     await assertSucceeds(getDoc(doc(asTeacher(), 'help_resources/global-1')));
   });
 
+  // Students share the district domain, so a global item needs a staff member doc.
+  it('a district Google account with no staff member doc cannot read or list global items', async () => {
+    const student = testEnv
+      .authenticatedContext('domain-student-uid', {
+        email: 'kid@orono.k12.mn.us',
+        email_verified: true,
+      })
+      .firestore();
+    await assertFails(getDoc(doc(student, 'help_resources/global-1')));
+    await assertFails(
+      getDocs(
+        query(collection(student, 'help_resources'), where('orgId', '==', null))
+      )
+    );
+  });
+
+  it('a district teacher lists global items', async () => {
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(asTeacher(), 'help_resources'),
+          where('orgId', '==', null)
+        )
+      )
+    );
+  });
+
   it('a teacher reads items scoped to their own org', async () => {
     await assertSucceeds(getDoc(doc(asTeacher(), 'help_resources/org-a-1')));
   });
@@ -372,6 +409,18 @@ describe('help_resources — read', () => {
 
   it('a super admin can read any org-scoped item', async () => {
     await assertSucceeds(getDoc(doc(asSuper(), 'help_resources/org-b-1')));
+  });
+
+  // Regression: prod denied the Help Center manager's unfiltered listener once the reader checked staff before isSuperAdmin().
+  it('a super admin lists the whole collection with no filter', async () => {
+    await assertSucceeds(getDocs(collection(asSuper(), 'help_resources')));
+    await assertSucceeds(
+      getDocs(collection(asMemberOnlySuper(), 'help_resources'))
+    );
+  });
+
+  it('a teacher cannot list the whole collection with no filter', async () => {
+    await assertFails(getDocs(collection(asTeacher(), 'help_resources')));
   });
 
   it('an anonymous PIN student cannot read a global item', async () => {
@@ -476,7 +525,7 @@ describe('help_resources — update', () => {
     );
   });
 
-  it('any authed teacher can increment openCount on a global item', async () => {
+  it('a district teacher can increment openCount on a global item', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(ctx.firestore(), 'help_resources/global-1'),
@@ -484,7 +533,7 @@ describe('help_resources — update', () => {
       );
     });
     await assertSucceeds(
-      updateDoc(doc(asTeacherB(), 'help_resources/global-1'), { openCount: 1 })
+      updateDoc(doc(asTeacher(), 'help_resources/global-1'), { openCount: 1 })
     );
   });
 

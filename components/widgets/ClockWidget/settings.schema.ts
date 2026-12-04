@@ -53,6 +53,21 @@ const renderDateColorField = (ctx: CustomRenderCtx): React.ReactNode => {
   });
 };
 
+const FACE_FLAG = 'clock-analog-face';
+
+// Analog only: the dial is the time, so Show time does nothing and the date can go.
+const isAnalog = (ctx: FieldCtx): boolean =>
+  ctx.canAccessFeature(FACE_FLAG) && ctx.config.clockFace === 'analog';
+
+const hasDial = (ctx: FieldCtx): boolean =>
+  ctx.canAccessFeature(FACE_FLAG) &&
+  (ctx.config.clockFace === 'analog' || ctx.config.clockFace === 'both');
+
+// Mirrors the widget: beside a dial, time shows when the date is off.
+const timeShown = (ctx: FieldCtx): boolean =>
+  ctx.config.showTime !== false ||
+  (hasDial(ctx) && !isAnalog(ctx) && ctx.config.showDate === false);
+
 export default defineSettings<ClockConfig>({
   groups: [
     {
@@ -62,21 +77,22 @@ export default defineSettings<ClockConfig>({
           key: 'format24',
           type: 'toggle',
           label: 'format24',
+          disabledWhen: isAnalog,
         },
         {
           key: 'showSeconds',
           type: 'toggle',
           label: 'showSeconds',
-          disabledWhen: (ctx) => ctx.config.showTime === false,
+          disabledWhen: (ctx) => !hasDial(ctx) && !timeShown(ctx),
         },
         {
           key: 'showTime',
           type: 'toggle',
           label: 'showTime',
-          readValue: (ctx) => ctx.config.showTime !== false,
+          readValue: (ctx) => timeShown(ctx),
           // The last one on stays on so the clock is never blank.
           disabledWhen: (ctx) =>
-            ctx.config.showTime !== false && ctx.config.showDate === false,
+            isAnalog(ctx) || (timeShown(ctx) && ctx.config.showDate === false),
         },
         {
           key: 'showDate',
@@ -84,7 +100,9 @@ export default defineSettings<ClockConfig>({
           label: 'showDate',
           readValue: (ctx) => ctx.config.showDate !== false,
           disabledWhen: (ctx) =>
-            ctx.config.showDate !== false && ctx.config.showTime === false,
+            !isAnalog(ctx) &&
+            ctx.config.showDate !== false &&
+            ctx.config.showTime === false,
         },
       ],
     },
@@ -92,9 +110,22 @@ export default defineSettings<ClockConfig>({
       id: 'display',
       fields: [
         {
+          key: 'clockFace',
+          type: 'segmented',
+          label: 'clockFace',
+          visibleWhen: (ctx) => ctx.canAccessFeature(FACE_FLAG),
+          readValue: (ctx) => ctx.config.clockFace ?? 'digital',
+          options: [
+            { value: 'digital', label: 'faces.digital' },
+            { value: 'analog', label: 'faces.analog' },
+            { value: 'both', label: 'faces.both' },
+          ],
+        },
+        {
           key: 'clockStyle',
           type: 'segmented',
           label: 'clockStyle',
+          visibleWhen: (ctx) => !isAnalog(ctx),
           options: [
             { value: 'modern', label: 'styles.modern' },
             { value: 'lcd', label: 'styles.lcd' },

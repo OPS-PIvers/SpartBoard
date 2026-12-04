@@ -1,6 +1,200 @@
 {
   "entries": [
     {
+      "version": "2026.12.02.2",
+      "date": "2026-12-02",
+      "title": "Open and close times for each class",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Assigning",
+          "items": [
+            {
+              "text": "When you assign to more than one class, each class can have its own Opens and Closes time. This works for every assignment type, with or without bell periods."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Writing",
+          "items": [
+            {
+              "text": "Writing closes at each class's own Closes time. After that time, students in that class see Closed."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
+      "version": "2026.12.02.1",
+      "date": "2026-12-02",
+      "title": "Rubric scores in quiz results and timed questions",
+      "overview": [
+        {
+          "type": "feature",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "When you release results that show responses, students can open the full rubric for each written question. The levels you picked are highlighted."
+            },
+            {
+              "text": "When a question's timer runs out, the answer is saved and the student moves to the next question. Going back shows that answer, but it can't be changed."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Writing",
+          "items": [
+            {
+              "text": "Students can open the full rubric from the feedback you return. The levels you picked are highlighted."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Flashcards",
+          "items": [
+            {
+              "text": "In the Flashcards widget, the card fills the widget and the words grow to fit. Use Smaller text and Larger text to adjust the size."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
+      "version": "2026.12.01.2",
+      "date": "2026-12-01",
+      "title": "One image picker and sub shares for later days",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Images",
+          "items": [
+            {
+              "text": "Every place you add an image has the same choices. Upload a file, paste it, drop it in, pick it from Google Drive or add an image link. Each image is saved in your Google Drive."
+            }
+          ]
+        },
+        {
+          "type": "feature",
+          "subtitle": "Sharing",
+          "items": [
+            {
+              "text": "Share a board with a sub for a later day or for more than one day. The sub sees the board starting on the first day."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Classes",
+          "items": [
+            {
+              "text": "Each widget that uses a class keeps its own class. Select the class on the widget."
+            },
+            {
+              "text": "A new widget starts on the class you used last on that board."
+            },
+            {
+              "text": "Your classes are in the sidebar. The Classes widget is no longer in the widget list."
+            },
+            {
+              "text": "Import from ClassLink shows short class names, like English I A (P2). The full name is listed under each one. Classes are imported with the short name."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Video Activity",
+          "items": [
+            {
+              "text": "A student's own tab warnings and away limit from your class list now apply in Video Activity."
+            }
+          ]
+        },
+        {
+          "type": "feature",
+          "subtitle": "PLC",
+          "items": [
+            {
+              "text": "After you edit a flashcard set or rubric you shared with a group, select Update in the group share list. Your group sees the new version."
+            }
+          ]
+        },
+        {
+          "type": "feature",
+          "subtitle": "Library",
+          "items": [
+            {
+              "text": "Duplicate a flashcard set or a rubric. Changes to the copy don't change the original."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Activity Wall",
+          "items": [
+            {
+              "text": "The Activity Wall library shows on the widget with folders, like Quiz. Select Open wall library to go back to it."
+            }
+          ]
+        },
+        {
+          "type": "feature",
+          "subtitle": "Claude",
+          "items": [
+            {
+              "text": "When you use SpartBoard in Claude, paste a picture into the chat. Claude can add it to a quiz question or a Guided Learning slide. The picture is saved in your Google Drive."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
+      "version": "2026.12.01.1",
+      "date": "2026-12-01",
+      "title": "Random numbers, student schedules and clearer assigning",
+      "overview": [
+        {
+          "type": "feature",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "Fill in the Blank questions can use random numbers. Each student gets their own numbers and is graded on them."
+            },
+            {
+              "text": "A question's modified version can use its own passage or image. Students in a modified-questions group see that version."
+            },
+            {
+              "text": "Schedule one student for later from their row in the quiz monitor. That student can start only at their own time."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Assignments",
+          "items": [
+            {
+              "text": "An assignment given to a few students names them on its Assigned row. The row shows how many of them submitted."
+            },
+            {
+              "text": "A class that already has an assignment open is locked when you assign it again. You can add new classes to the open assignment instead."
+            },
+            {
+              "text": "Give one student their own open and close times in Modifications. The rest of the class keeps the class times."
+            },
+            {
+              "text": "Student work is submitted when a quiz, video activity or Guided Learning activity ends. This works even if you close your tab right away."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.11.30.1",
       "date": "2026-11-30",
       "title": "Paste images into stimuli and a clearer Weather widget",
@@ -3054,6 +3248,178 @@
     }
   ],
   "widgetNotes": [
+    {
+      "id": "quiz-released-rubric-2026-12-02",
+      "widget": "quiz",
+      "date": "2026-12-02",
+      "text": "When you release results that show responses, students can open the full rubric for each written question. The levels you picked are highlighted."
+    },
+    {
+      "id": "quiz-question-timer-2026-12-02",
+      "widget": "quiz",
+      "date": "2026-12-02",
+      "text": "When a question's timer runs out, the answer is saved and the student moves to the next question. Going back shows that answer, but it can't be changed."
+    },
+    {
+      "id": "writing-released-rubric-2026-12-02",
+      "widget": "writing",
+      "date": "2026-12-02",
+      "text": "Students can open the full rubric from the feedback you return. The levels you picked are highlighted."
+    },
+    {
+      "id": "flashcards-present-text-2026-12-02",
+      "widget": "flashcards",
+      "date": "2026-12-02",
+      "text": "The card fills the widget and the words grow to fit. Use Smaller text and Larger text to adjust the size."
+    },
+    {
+      "id": "random-shuffle-names-fit-2026-12-02",
+      "widget": "random",
+      "date": "2026-12-02",
+      "text": "Shuffled names fit the widget at every size."
+    },
+    {
+      "id": "calendar-all-day-events-2026-12-02",
+      "widget": "calendar",
+      "date": "2026-12-02",
+      "text": "All-day events no longer show on the day after they end."
+    },
+    {
+      "id": "clock-analog-face-2026-12-01",
+      "widget": "clock",
+      "date": "2026-12-01",
+      "feature": "clock-analog-face",
+      "text": "The Clock can now show a face with hands. Select Analog under Clock Face in the Clock settings."
+    },
+    {
+      "id": "need-do-put-then-redesign-2026-12-01",
+      "widget": "need-do-put-then",
+      "date": "2026-12-01",
+      "feature": "need-do-put-then-redesign",
+      "text": "Turn each column on or off. Add and edit tiles right on the board. The Need column can also show the items selected in your Materials widget."
+    },
+    {
+      "id": "miniApp-share-link-2026-12-01",
+      "widget": "miniApp",
+      "date": "2026-12-01",
+      "feature": "mini-app-share-link",
+      "text": "Select Share on a mini app to send it to a colleague. They get their own copy in their library."
+    },
+    {
+      "id": "quiz-student-times-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
+    },
+    {
+      "id": "writing-student-times-2026-12-01",
+      "widget": "writing",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
+    },
+    {
+      "id": "flashcards-student-times-2026-12-01",
+      "widget": "flashcards",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
+    },
+    {
+      "id": "guided-learning-student-times-2026-12-01",
+      "widget": "guided-learning",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
+    },
+    {
+      "id": "miniApp-student-times-2026-12-01",
+      "widget": "miniApp",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
+    },
+    {
+      "id": "quiz-rubric-total-points-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "rubric-score-scaling",
+      "text": "You can now set how many points a rubric is worth. For example, a student who earns 12 of 16 on the rubric gets 15 out of 20."
+    },
+    {
+      "id": "writing-rubric-total-points-2026-12-01",
+      "widget": "writing",
+      "date": "2026-12-01",
+      "feature": "rubric-score-scaling",
+      "text": "You can now set how many points a rubric is worth. For example, a student who earns 12 of 16 on the rubric gets 15 out of 20."
+    },
+    {
+      "id": "projects-rubric-total-points-2026-12-01",
+      "widget": "projects",
+      "date": "2026-12-01",
+      "feature": "rubric-score-scaling",
+      "text": "You can now set how many points a rubric is worth. For example, a student who earns 12 of 16 on the rubric gets 15 out of 20."
+    },
+    {
+      "id": "quiz-random-numbers-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Fill in the Blank questions can use random numbers. Each student gets their own numbers and is graded on them."
+    },
+    {
+      "id": "quiz-modified-stimuli-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "A question's modified version can use its own passage or image. Students in a modified-questions group see that version."
+    },
+    {
+      "id": "quiz-student-schedule-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Schedule one student for later from their row in the quiz monitor. That student can start only at their own time."
+    },
+    {
+      "id": "quiz-paper-kept-pages-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-answer-sheets",
+      "text": "Import responses can keep a copy of each student's scanned pages. Printed results then show your marks on each student's own page."
+    },
+    {
+      "id": "quiz-paper-pages-student-view-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-handwritten-responses",
+      "text": "Students see their own scanned pages with their results when you return written answers as handwriting."
+    },
+    {
+      "id": "quiz-paper-print-preview-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-answer-sheets",
+      "text": "Assign on paper and Print response sheets show each printed page beside your choices."
+    },
+    {
+      "id": "quiz-paper-multi-page-answers-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-handwritten-responses",
+      "text": "A written answer on a response sheet can take up to four pages. Select Pages as the box size."
+    },
+    {
+      "id": "quiz-paper-student-copy-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-answer-sheets",
+      "text": "Print a paper copy of a live quiz for one student. Select Print paper copy in the student's row menu in the monitor."
+    },
+    {
+      "id": "quiz-modification-fewer-questions-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "A modification group can answer fewer questions. Scores count only those questions."
+    },
     {
       "id": "quiz-stimuli-paste-rename-2026-11-30",
       "widget": "quiz",

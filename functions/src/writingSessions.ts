@@ -19,6 +19,11 @@ import {
   type StudentTargetRef,
 } from './studentAssignmentTargets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
+import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
+import {
+  rubricExamplesByCriterion,
+  stripRubricExamples,
+} from './rubricExamples';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
   refusedClassTargets,
@@ -59,20 +64,59 @@ function numberMap(v: unknown): Record<string, number> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** The library fields a session snapshots (title, prompt, stimuli, word limits, grading with its rubric). */
+const isObj = (v: unknown): v is Data => typeof v === 'object' && v !== null;
+
+/** The library rubric with its criteria kept to objects and each guide row's examples to strings. */
+function libraryRubric(
+  item: Data
+):
+  | (Data & { criteria: { id: string; guide?: { examples?: string[] } }[] })
+  | null {
+  const grading = isObj(item.grading) ? item.grading : {};
+  const raw = grading.rubricSnapshot;
+  if (
+    grading.mode !== 'rubric' ||
+    typeof grading.rubricId !== 'string' ||
+    !isObj(raw)
+  )
+    return null;
+  const criteria = (Array.isArray(raw.criteria) ? raw.criteria : [])
+    .filter(isObj)
+    .map((c) => {
+      const id = typeof c.id === 'string' ? c.id : '';
+      if (c.guide === undefined) return { ...c, id };
+      const ex = isObj(c.guide) ? c.guide.examples : undefined;
+      const examples = Array.isArray(ex)
+        ? ex.filter((e): e is string => typeof e === 'string')
+        : [];
+      return { ...c, id, guide: { examples } };
+    });
+  return { ...raw, criteria };
+}
+
+/** Teacher-only scoring-guide examples by criterion, kept on the record; null when there are none. */
+export function libraryRubricExamples(
+  item: Data
+): Record<string, string[]> | null {
+  const rubric = libraryRubric(item);
+  if (!rubric) return null;
+  const examples = rubricExamplesByCriterion(rubric);
+  return Object.keys(examples).length > 0 ? examples : null;
+}
+
+/** The library fields a session snapshots (title, prompt, stimuli, word limits, grading with its rubric minus example responses). */
 export function snapshotLibraryItem(item: Data): Data {
   const grading = (item.grading ?? {}) as Data;
   const mode = grading.mode;
+  const rubric = libraryRubric(item);
   const snapGrading =
     mode === 'points' && isNum(grading.points)
       ? { mode, points: grading.points }
-      : mode === 'rubric' &&
-          typeof grading.rubricId === 'string' &&
-          typeof grading.rubricSnapshot === 'object'
+      : rubric
         ? {
             mode,
             rubricId: grading.rubricId,
-            rubricSnapshot: grading.rubricSnapshot,
+            rubricSnapshot: stripRubricExamples(rubric),
           }
         : { mode: 'ungraded' };
   return {
@@ -114,6 +158,7 @@ export function sessionSettings(d: Data): Data {
     ...(away !== undefined ? { tabAwayLimitSeconds: away } : {}),
     ...(d.blockPrint === true ? { blockPrint: true } : {}),
     ...(d.focusLevel === 'lock' ? { focusLevel: 'lock' } : {}),
+    ...(d.requireSchoolProfile === true ? { requireSchoolProfile: true } : {}),
   };
 }
 
@@ -201,6 +246,7 @@ export async function handleAssignWriting(
   if (!itemSnap.exists)
     throw new HttpsError('not-found', 'Writing assignment not found.');
   const snapshot = snapshotLibraryItem(itemSnap.data() ?? {});
+  const rubricExamples = libraryRubricExamples(itemSnap.data() ?? {});
   const settings = sessionSettings(d);
   const classIds = strings(d.classIds);
   // Same class targeting check firestore.rules applies to client-written sessions.
@@ -262,6 +308,7 @@ export async function handleAssignWriting(
       : {}),
     ...(targetGroupIds.length > 0 ? { targetGroupIds } : {}),
     ...(overridesBySourcedId ? { overridesBySourcedId } : {}),
+    ...(rubricExamples ? { rubricExamples } : {}),
   };
   const batch = db.batch();
   batch.create(db.collection(WRITING_SESSIONS).doc(sessionId), session);
@@ -321,7 +368,12 @@ export async function handleEndWritingSession(
   if (snap.get('teacherUid') !== caller.uid)
     throw new HttpsError('permission-denied', 'Not your assignment.');
   if (snap.get('status') === 'ended') return { ended: false };
-  const patch = { status: 'ended', endedAt: now, updatedAt: now };
+  const patch = {
+    status: 'ended',
+    endedAt: now,
+    updatedAt: now,
+    passHold: FieldValue.delete(),
+  };
   const batch = db.batch();
   batch.update(ref, patch);
   batch.set(
@@ -380,13 +432,60 @@ function classFinished(row: unknown, now: number): boolean {
   return isNum(p.closeAt) && p.closeAt <= now;
 }
 
-/** Teacher edits from the hub and Start/Pause/Let in; no client writes a Writing session. */
+const passUid = (uid: string) =>
+  uid.length > 0 && !uid.includes('/') && !uid.includes('.');
+
+/** The session's passes after this request's Let in and Schedule times; null when it changes none. */
+export function applyPasses(
+  session: Data,
+  d: Data
+): { studentAccess: Data; studentAccessFrom: Data } | null {
+  const access: Data = { ...((session.studentAccess ?? {}) as Data) };
+  const from: Data = { ...((session.studentAccessFrom ?? {}) as Data) };
+  const fromPatch = isObj(d.studentAccessFrom) ? d.studentAccessFrom : {};
+  let changed = false;
+  if (isObj(d.studentAccess))
+    for (const [uid, until] of Object.entries(d.studentAccess).slice(
+      0,
+      MAX_REFS
+    )) {
+      if (!passUid(uid)) continue;
+      if (isNum(until)) {
+        access[uid] = until;
+        // A Let in now replaces any time set for later; a Schedule sets its start below.
+        delete from[uid];
+        changed = true;
+      } else if (until === null) {
+        delete access[uid];
+        delete from[uid];
+        changed = true;
+      }
+    }
+  for (const [uid, at] of Object.entries(fromPatch).slice(0, MAX_REFS)) {
+    if (!passUid(uid)) continue;
+    if (isNum(at)) {
+      if (!isNum(access[uid]) || at >= access[uid])
+        throw new HttpsError(
+          'invalid-argument',
+          'A scheduled start must come before its end.'
+        );
+      from[uid] = at;
+      changed = true;
+    } else if (at === null && uid in from) {
+      delete from[uid];
+      changed = true;
+    }
+  }
+  return changed ? { studentAccess: access, studentAccessFrom: from } : null;
+}
+
+/** Teacher edits from the hub and Start/Pause/Let in/Schedule; no client writes a Writing session. */
 export async function handleUpdateWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
   data: unknown,
   now: number
-): Promise<{ updated: boolean; assignedTab?: true }> {
+): Promise<{ updated: boolean; assignedTab?: true; held?: PassHold }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (!caller.staff)
     throw new HttpsError('permission-denied', 'Teacher account required.');
@@ -418,17 +517,10 @@ export async function handleUpdateWritingSession(
     const periods = patchPeriods(session.periodAccess, d.periodAccess);
     if (periods) shared.periodAccess = periods;
     const sessionOnly: Data = {};
-    if (typeof d.studentAccess === 'object' && d.studentAccess !== null) {
-      const passes: Data = {
-        ...((session.studentAccess ?? {}) as Data),
-      };
-      for (const [uid, until] of Object.entries(d.studentAccess as Data).slice(
-        0,
-        MAX_REFS
-      ))
-        if (isNum(until) && !uid.includes('/') && !uid.includes('.'))
-          passes[uid] = until;
-      sessionOnly.studentAccess = passes;
+    const passes = applyPasses(session, d);
+    if (passes) {
+      sessionOnly.studentAccess = passes.studentAccess;
+      sessionOnly.studentAccessFrom = passes.studentAccessFrom;
     }
     const recordOnly: Data = {};
     const r = (d.record ?? {}) as Data;
@@ -473,17 +565,43 @@ export async function handleUpdateWritingSession(
       rows !== null &&
       Object.keys(rows).length > 0 &&
       Object.values(rows as Data).every((row) => classFinished(row, now));
+    // Make-up passes: a Close of every class can keep the run live until the last pass ends (endHeldRuns).
+    const passView = passes ?? session;
+    const held = session.passHold != null;
+    const allShut = allClassesClosed(rows, now);
+    let hold: PassHold | null = null;
     if (d.reopen === true && ended) {
       shared.status = 'active';
       shared.endedAt = FieldValue.delete();
       recordOnly.closedAt = null;
       recordOnly.doneAt = null;
+      if (held) shared.passHold = FieldValue.delete();
     } else if (
       !ended &&
       (d.end === true || (d.endIfAllClosed === true && allClosed))
     ) {
-      shared.status = 'ended';
-      shared.endedAt = now;
+      hold =
+        d.holdForPasses === true && allShut
+          ? pendingPasses(passView, now)
+          : null;
+      if (hold) shared.passHold = hold;
+      else {
+        shared.status = 'ended';
+        shared.endedAt = now;
+        if (held) shared.passHold = FieldValue.delete();
+      }
+    } else if (held && !ended) {
+      // A class opened again drops the hold; a changed pass moves it, and with none left the run ends.
+      if (!allShut) shared.passHold = FieldValue.delete();
+      else if (passes) {
+        const next = pendingPasses(passView, now);
+        if (next) shared.passHold = next;
+        else {
+          shared.status = 'ended';
+          shared.endedAt = now;
+          shared.passHold = FieldValue.delete();
+        }
+      }
     }
     const marks =
       typeof d.marks === 'object' && d.marks !== null ? (d.marks as Data) : {};
@@ -500,8 +618,12 @@ export async function handleUpdateWritingSession(
       tx.update(ref, { ...sessionPatch, updatedAt: now });
     if (recordSnap.exists)
       tx.update(recordRef, { ...recordPatch, updatedAt: now });
-    // Tells a newer client this server applied reopen, end and marks.
-    return { updated: true, assignedTab: true };
+    // Tells a newer client this server applied reopen, end and marks, and which passes kept the run live.
+    return {
+      updated: true,
+      assignedTab: true,
+      ...(hold ? { held: hold } : {}),
+    };
   });
 }
 

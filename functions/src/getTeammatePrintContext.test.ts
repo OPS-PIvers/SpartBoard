@@ -96,6 +96,7 @@ function makeDb(state: State): Db {
       Promise.resolve({
         exists: state.docs[path] !== undefined,
         data: () => state.docs[path],
+        get: (field: string) => state.docs[path]?.[field],
         createTime: at(state.times?.[path]?.create ?? 100),
         updateTime: at(state.times?.[path]?.update ?? 100),
       }),
@@ -113,12 +114,11 @@ const member = (role: string, displayName: string) => ({
   displayName,
 });
 
-/** Both switches on, both teachers active members, the quiz shared. */
+/** Paper sheets on, both teachers active members, the quiz shared. */
 function baseState(overrides: Partial<State> = {}): State {
   return {
     docs: {
       'admin_settings/paper_answer_sheets': { enabled: true },
-      'admin_settings/plc_delegated_printing': { enabled: true },
       // The target started this PLC, which counts as joining it themselves.
       [`plcCreators/${PLC_ID}`]: { creatorUid: TARGET_UID, rootCreateMs: 100 },
       [`plcs/${PLC_ID}`]: {
@@ -245,6 +245,26 @@ describe('authorization ladder', () => {
     );
   });
 
+  it('rejects a deactivated caller before any cross-user read', async () => {
+    const state = baseState();
+    state.docs['organizations/orono/members/helper@x.org'] = {
+      status: 'inactive',
+    };
+    const getAccessToken = vi.fn(() => Promise.resolve('token'));
+    for (const claims of [
+      { email: 'helper@x.org' },
+      { email: 'live@x.org', deactivated: true },
+    ]) {
+      expect(
+        await codeOf(run(state, { ...caller, claims }, { getAccessToken }))
+      ).toBe('permission-denied');
+    }
+    expect(getAccessToken).not.toHaveBeenCalled();
+    expect(
+      await codeOf(run(state, { ...caller, claims: { email: 'live@x.org' } }))
+    ).toBe('resolved');
+  });
+
   it('rejects printing for yourself through this door', async () => {
     expect(await codeOf(run(baseState(), { ...caller, uid: TARGET_UID }))).toBe(
       'invalid-argument'
@@ -260,18 +280,6 @@ describe('authorization ladder', () => {
   it('refuses when the paper answer-sheets switch is off', async () => {
     const state = baseState();
     state.docs['admin_settings/paper_answer_sheets'] = { enabled: false };
-    expect(await codeOf(run(state))).toBe('failed-precondition');
-  });
-
-  it('refuses when the delegated-printing switch is off', async () => {
-    const state = baseState();
-    state.docs['admin_settings/plc_delegated_printing'] = { enabled: false };
-    expect(await codeOf(run(state))).toBe('failed-precondition');
-  });
-
-  it('refuses when the delegated-printing switch doc is absent', async () => {
-    const state = baseState();
-    delete state.docs['admin_settings/plc_delegated_printing'];
     expect(await codeOf(run(state))).toBe('failed-precondition');
   });
 

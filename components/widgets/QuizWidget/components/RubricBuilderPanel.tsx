@@ -1,7 +1,7 @@
 // Rubric library + criteria/levels builder in the rubric modal (M12 spec §6.1).
 
 import { copyText } from '@/utils/copyText';
-import React, { useContext, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -20,14 +20,13 @@ import {
   RUBRIC_TEMPLATE_SHEET_URL,
 } from '@/config/rubricTemplate';
 import { useDialog } from '@/context/useDialog';
-import { AuthContext } from '@/context/AuthContextValue';
 import {
   suggestDuplicateTitle,
   useLibraryDuplicate,
 } from '@/components/common/library';
 import { useRubrics } from '@/hooks/useRubrics';
 import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints, withFittedScale } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
 import { isScoringGuide } from '@/utils/rubricGuide';
@@ -38,13 +37,16 @@ import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
 export interface RubricBuilderPanelProps {
   questionId: string;
   existingSnapshot?: Rubric;
-  onAttach: (rubric: Rubric, rubricId?: string) => void;
+  /** A promise keeps Attach busy until it settles; a rejection shows its message. */
+  onAttach: (rubric: Rubric, rubricId?: string) => void | Promise<void>;
   onDetach: () => void;
   onClose: () => void;
   teacherUid: string;
   attachLabel?: string;
   /** Attaching needs this total, so a modified rubric scores out of the same points. */
   requiredTotal?: number;
+  /** Attaching scores the rubric out of these points, the question's worth on an assigned quiz. */
+  fitTotal?: number;
 }
 
 const labelClass =
@@ -58,6 +60,8 @@ const rubricSignature = (r: Rubric): string =>
   JSON.stringify([
     r.title.trim(),
     r.description?.trim() ?? '',
+    r.totalPoints ?? null,
+    r.scale ?? null,
     r.criteria.map((c) => [
       c.name.trim(),
       c.description?.trim() ?? '',
@@ -110,12 +114,11 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   teacherUid,
   attachLabel = 'Attach to question',
   requiredTotal,
+  fitTotal,
 }) => {
   const { rubrics, saveRubric, shareRubric, importSharedRubric } =
     useRubrics(teacherUid);
   const { showConfirm } = useDialog();
-  const auth = useContext(AuthContext);
-  const duplicateOn = auth?.canAccessFeature('library-duplicate-more') ?? false;
   const [duplicateStatus, setDuplicateStatus] = useState<{
     message: string;
     tone: 'success' | 'error';
@@ -184,8 +187,11 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const errors = useMemo(() => validateRubric(draft), [draft]);
   const guide = isScoringGuide(draft);
 
-  const maxSum = rubricMaxPoints(draft);
+  const maxSum = rubricTotalPoints(draft);
   const totalMismatch = requiredTotal !== undefined && maxSum !== requiredTotal;
+  const refits = fitTotal !== undefined && maxSum !== fitTotal;
+  const [attaching, setAttaching] = useState(false);
+  const [attachError, setAttachError] = useState<string | null>(null);
 
   // Risk 2: attached snapshot older than the library copy it came from.
   const libraryCopy = rubrics.find((r) => r.id === existingSnapshot?.id);
@@ -229,7 +235,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const handleSaveToLibrary = async () => {
     setSaveError(null);
     try {
-      await saveRubric({ ...draft, updatedAt: Date.now() });
+      await saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() });
       loadedSignatureRef.current = rubricSignature(draft);
     } catch (err) {
       setSaveError(
@@ -240,16 +246,33 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
 
   const savedInLibrary = rubrics.find((r) => r.id === draft.id);
 
-  const handleAttach = () => {
-    if (errors.length > 0 || totalMismatch) return;
+  const handleAttach = async () => {
+    if (errors.length > 0 || totalMismatch || attaching) return;
     // A new rubric joins the library so other widgets can reuse it; saving first keeps the snapshot from reading as stale.
     if (!savedInLibrary) {
-      saveRubric({ ...draft, updatedAt: Date.now() }).catch((err: unknown) =>
-        console.error('[RubricBuilderPanel] library save failed:', err)
+      saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() }).catch(
+        (err: unknown) =>
+          console.error('[RubricBuilderPanel] library save failed:', err)
       );
     }
-    const attached: Rubric = { ...draft, updatedAt: Date.now() };
-    onAttach(attached, attached.id);
+    const attached: Rubric = {
+      ...withFittedScale(draft),
+      ...(refits ? { totalPoints: fitTotal } : {}),
+      updatedAt: Date.now(),
+    };
+    setAttachError(null);
+    setAttaching(true);
+    try {
+      await onAttach(attached, attached.id);
+    } catch (err) {
+      setAttachError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't attach this rubric. Try again."
+      );
+    } finally {
+      setAttaching(false);
+    }
   };
   // Sharing copies the saved library doc, so a draft that has diverged from it
   // would silently share the stale version.
@@ -259,9 +282,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const canShare = !!savedInLibrary && !draftDivergedFromLibrary;
   const shareBlockedReason = canShare
     ? null
-    : duplicateOn
-      ? 'Save to library before sharing or duplicating.'
-      : 'Save to library before sharing.';
+    : 'Save to library before sharing or duplicating.';
 
   const handleShare = async () => {
     if (!savedInLibrary || draftDivergedFromLibrary) return;
@@ -446,25 +467,23 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
           )}
           Share
         </button>
-        {duplicateOn && (
-          <button
-            onClick={() => {
-              if (!savedInLibrary) return;
-              setDuplicateStatus(null);
-              void rubricDuplicate.duplicate(savedInLibrary);
-            }}
-            disabled={
-              !canShare ||
-              (!!savedInLibrary &&
-                rubricDuplicate.isDuplicating(savedInLibrary.id))
-            }
-            {...tourTypeAttr('quiz-rubric.duplicate', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
-          >
-            <CopyPlus className="w-3.5 h-3.5" />
-            Duplicate
-          </button>
-        )}
+        <button
+          onClick={() => {
+            if (!savedInLibrary) return;
+            setDuplicateStatus(null);
+            void rubricDuplicate.duplicate(savedInLibrary);
+          }}
+          disabled={
+            !canShare ||
+            (!!savedInLibrary &&
+              rubricDuplicate.isDuplicating(savedInLibrary.id))
+          }
+          {...tourTypeAttr('quiz-rubric.duplicate', 'quiz')}
+          className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
+        >
+          <CopyPlus className="w-3.5 h-3.5" />
+          Duplicate
+        </button>
       </div>
     </>
   );
@@ -682,6 +701,16 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                   {`Total must be ${requiredTotal} points to match the main rubric.`}
                 </p>
               )}
+              {refits && (
+                <p className="text-sm font-semibold text-slate-700">
+                  {`This question is worth ${fitTotal} ${fitTotal === 1 ? 'point' : 'points'}. The rubric will be scored out of ${fitTotal}.`}
+                </p>
+              )}
+              {attachError && (
+                <p className="text-sm font-bold text-rose-700" role="alert">
+                  {attachError}
+                </p>
+              )}
               <div className="flex flex-wrap justify-center gap-3">
                 {existingSnapshot && (
                   <button
@@ -704,8 +733,8 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleAttach}
-                  disabled={errors.length > 0 || totalMismatch}
+                  onClick={() => void handleAttach()}
+                  disabled={errors.length > 0 || totalMismatch || attaching}
                   {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
                   className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
                 >

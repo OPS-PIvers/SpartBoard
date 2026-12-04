@@ -57,8 +57,6 @@ const TourEditorSessionView: React.FC = () => {
   const email = user?.email ?? '';
   const { addToast } = useDashboardActions();
   const connector = canAccessFeature('claude-connector');
-  const canCopyForClaude =
-    connector && canAccessFeature('claude-connector-guided-learning');
   useEditorThumbnails(session);
   // Each step's latest result while the admin plays, saved as the tour's playtest for Claude (C9).
   const playLog = useRef(newPlayLog());
@@ -156,7 +154,7 @@ const TourEditorSessionView: React.FC = () => {
       onClose={() => void close()}
       settings={<TourEditorSettings session={session} />}
       onCopyForClaude={
-        canCopyForClaude ? (stepId) => void copyForClaude(stepId) : undefined
+        connector ? (stepId) => void copyForClaude(stepId) : undefined
       }
     />
   );

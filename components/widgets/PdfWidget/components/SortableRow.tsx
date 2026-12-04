@@ -69,13 +69,19 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
         <div className="flex-1 min-w-0">
           <h4
             className="text-slate-700 font-bold truncate"
-            style={{ fontSize: 'min(13px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {pdf.name}
           </h4>
           <div
             className="text-slate-400 font-mono"
-            style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {Number(sizeKb) >= 1024
               ? `${(Number(sizeKb) / 1024).toFixed(1)} MB`
@@ -93,7 +99,8 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
             className="bg-red-600 hover:bg-red-700 text-white rounded-lg font-black uppercase tracking-wider transition-colors"
             style={{
               padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(10px, 2.5cqmin)',
+              fontSize:
+                'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
             }}
             title="Open PDF"
             {...tourFieldAttr('pdf.open', 'pdf', `row-${index + 1}`)}

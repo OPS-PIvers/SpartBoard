@@ -44,8 +44,14 @@ import {
   targetingKey,
   targetsFromKey,
 } from '@/utils/sessionClassFilter';
-import { dropPinLoginFromOtherSession } from '@/utils/pinLoginScope';
-import { PAGE_PROTECTIONS_FEATURE } from '@/utils/pageProtections';
+import {
+  dropPinLoginFromOtherSession,
+  markPinLoginInThisTab,
+} from '@/utils/pinLoginScope';
+import {
+  PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
+} from '@/utils/pageProtections';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
   ANONYMOUS_JOIN_BLOCKED_MESSAGE,
@@ -249,10 +255,10 @@ export const useVideoActivitySessionTeacher =
     const authContext = useContext(AuthContext);
     const tabAwayTimerOn =
       authContext?.canAccessFeature?.('tab-away-timer') === true;
-    const studentTabRulesOn =
-      authContext?.canAccessFeature?.('va-student-tab-rules') === true;
     const pageProtectionsOn =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+    const schoolProfileOn =
+      authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
     // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
     const allowAnonymousJoin =
       authContext?.canAccessFeature?.('anonymous-join') !== false;
@@ -295,9 +301,9 @@ export const useVideoActivitySessionTeacher =
           now: Date.now(),
           gates: {
             tabAwayTimerOn,
-            studentTabRulesOn,
             pageProtectionsOn,
             allowAnonymousJoin,
+            schoolProfileOn,
           },
           mode,
           sessionMode,
@@ -317,7 +323,7 @@ export const useVideoActivitySessionTeacher =
 
         return sessionId;
       },
-      [tabAwayTimerOn, studentTabRulesOn, pageProtectionsOn, allowAnonymousJoin]
+      [tabAwayTimerOn, pageProtectionsOn, allowAnonymousJoin, schoolProfileOn]
     );
 
     const subscribeToActivitySessions = useCallback(
@@ -781,12 +787,18 @@ export const useVideoActivitySessionStudent =
       ? JSON.stringify([
           periodKeys.map((k) => session?.periodAccess?.[k] ?? null),
           gateUid ? (session?.studentAccess?.[gateUid] ?? null) : null,
+          gateUid ? (session?.studentAccessFrom?.[gateUid] ?? null) : null,
           session?.status === 'ended',
         ])
       : '';
     useEffect(() => {
       if (!session || !hasPeriodAccess(session)) return;
-      const nextOpen = nextScheduledOpen(session, periodKeys, getServerNow());
+      const nextOpen = nextScheduledOpen(
+        session,
+        periodKeys,
+        getServerNow(),
+        gateUid
+      );
       if (nextOpen == null) return;
       const id = setTimeout(
         () => {
@@ -796,7 +808,7 @@ export const useVideoActivitySessionStudent =
         Math.max(0, nextOpen - getServerNow()) + 1000
       );
       return () => clearTimeout(id);
-    }, [session, periodKeys, runDeferredReset]);
+    }, [session, periodKeys, runDeferredReset, gateUid]);
     useEffect(() => {
       if (!inContent || !sessionId || !responseDocId) return;
       return onSnapshot(
@@ -961,6 +973,8 @@ export const useVideoActivitySessionStudent =
           const sessionHasRosters =
             Array.isArray(sessionData.rosterIds) &&
             sessionData.rosterIds.length > 0;
+          // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
+          let pinProven = false;
           if (
             isAnonymous &&
             studentPin &&
@@ -985,6 +999,9 @@ export const useVideoActivitySessionStudent =
               });
               if (res.data.matched && res.data.customToken) {
                 await signInWithCustomToken(auth, res.data.customToken);
+                if (auth.currentUser)
+                  markPinLoginInThisTab(auth.currentUser.uid);
+                pinProven = true;
                 const refreshed = auth.currentUser;
                 if (refreshed) {
                   currentUser = refreshed;
@@ -1304,7 +1321,9 @@ export const useVideoActivitySessionStudent =
               completedAttempts: 0,
               tabSwitchWarnings: 0,
               ...staffResponseFields(staffIdentity),
-              ...(studentPin ? { pin: studentPin } : {}),
+              ...(studentPin && (isAnonymous || pinProven)
+                ? { pin: studentPin }
+                : {}),
               ...(effectiveClassPeriod
                 ? { classPeriod: effectiveClassPeriod }
                 : {}),

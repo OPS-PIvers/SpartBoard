@@ -99,6 +99,7 @@
       "assignments": "Tareas",
       "gradebook": "Libro de calificaciones",
       "caseload": "Estudiantes a cargo",
+      "studentSupports": "Apoyos para estudiantes",
       "classes": "Mis Clases",
       "plcs": "Mis Comunidades",
       "widgets": "Widgets",
@@ -130,8 +131,6 @@
       "emptyTitle": "Aún no hay clases",
       "emptySubtitle": "Crea una clase o impórtala desde ClassLink para comenzar.",
       "createNewClass": "Crear Nueva Clase",
-      "activeClass": "Clase Activa",
-      "setActive": "Marcar como Activa",
       "edit": "Editar Clase",
       "syncClassLink": "Sincronizar con ClassLink",
       "delete": "Eliminar Clase",
@@ -152,6 +151,7 @@
       "classLinkMerge": "Fusionar",
       "duplicatePins": "PIN duplicados: {{pins}}",
       "saveFailed": "No se pudo guardar esta clase. Tus cambios siguen aquí: comprueba tu conexión con Google Drive e inténtalo de nuevo.",
+      "changedElsewhere": "Esta clase cambió mientras estaba abierta. Ciérrala y ábrela de nuevo para seguir editando.",
       "saveViewOnly": "Solo lectura en Ver como, así que esta clase no se guardó.",
       "namesOnePerLine": "Nombres (uno por línea)",
       "firstNames": "Nombres",
@@ -178,12 +178,6 @@
       "removeStudent": "Quitar estudiante",
       "emptyRosterTitle": "Aún no hay estudiantes",
       "emptyRosterSubtitle": "Pega una lista de nombres para añadir varios a la vez.",
-      "manageClasses": "Gestionar clases",
-      "switchTo": "Cambiar a",
-      "noClassSelected": "Sin clase seleccionada",
-      "pickClass": "Elige una clase abajo",
-      "clearActive": "Quitar clase activa",
-      "noActive": "Sin clase activa",
       "addRestrictions": "+ Restricciones",
       "hideRestrictions": "− Restricciones",
       "restrictionsHeader": "No puede trabajar con",
@@ -216,7 +210,9 @@
       "accommodationsTab": "Adaptaciones ({{count}})",
       "accommodationsHelp": "Se aplican a cada nueva tarea.",
       "emptyAccommodationsTitle": "Todavía no hay estudiantes",
-      "emptyAccommodationsSubtitle": "Agrega estudiantes primero y luego define sus adaptaciones permanentes."
+      "emptyAccommodationsSubtitle": "Agrega estudiantes primero y luego define sus adaptaciones permanentes.",
+      "movedToSidebar": "Las clases ahora están en la barra lateral",
+      "openSidebar": "Abrir barra lateral"
     },
     "plcs": {
       "title": "Mis Comunidades",
@@ -355,7 +351,7 @@
         }
       },
       "quickCreate": {
-        "quiz": "Asignar cuestionario",
+        "quiz": "Asignar evaluación",
         "video": "Asignar actividad de video",
         "doc": "Agregar un documento",
         "docModal": {
@@ -372,7 +368,7 @@
     },
     "newAssignment": {
       "quiz": {
-        "ctaDisabledDrive": "Conecta Google Drive para asignar un cuestionario.",
+        "ctaDisabledDrive": "Conecta Google Drive para asignar una evaluación.",
         "ctaDisabledEmpty": "Aún no tienes cuestionarios en tu biblioteca personal. Crea uno primero en el widget de Cuestionario."
       },
       "video": {
@@ -384,7 +380,7 @@
     "close": "Cerrar",
     "tabs": {
       "overview": "Resumen",
-      "quizzes": "Cuestionarios",
+      "quizzes": "Evaluaciones",
       "videoActivities": "Actividades de Video",
       "assessments": "Evaluaciones",
       "notes": "Notas",
@@ -411,7 +407,7 @@
       "completed": "Completado"
     },
     "quizzesSubTabs": {
-      "label": "Vistas de cuestionarios",
+      "label": "Vistas de evaluaciones",
       "library": "Biblioteca",
       "inProgress": "En progreso",
       "completed": "Completado"
@@ -510,7 +506,7 @@
       "description": "Elige qué secciones aparecen en el panel de esta Comunidad. Cualquier miembro puede actualizar estas opciones.",
       "saveFailed": "No se pudo guardar la configuración",
       "quizzes": {
-        "title": "Biblioteca de Cuestionarios"
+        "title": "Biblioteca de Evaluaciones"
       },
       "videoActivities": {
         "title": "Actividades de Video"
@@ -559,7 +555,7 @@
         "completedAssignments": {
           "heading": "Resultados recientes",
           "empty": "Aún no se han ejecutado tareas",
-          "emptySubtitle": "Los cuestionarios que ejecutas en modo Comunidad aparecen aquí.",
+          "emptySubtitle": "Las evaluaciones que ejecutas en modo Comunidad aparecen aquí.",
           "viewAll": "Ver todos"
         },
         "notes": {
@@ -597,9 +593,9 @@
           "addTodo": "Agregar tarea"
         },
         "quizLibrary": {
-          "title": "Biblioteca de cuestionarios",
-          "teaser": "Comparte cuestionarios con tu Comunidad.",
-          "heading": "Biblioteca de Cuestionarios",
+          "title": "Biblioteca de evaluaciones",
+          "teaser": "Comparte evaluaciones con tu Comunidad.",
+          "heading": "Biblioteca de Evaluaciones",
           "questionCount_one": "{{count}} preg.",
           "questionCount_other": "{{count}} preg.",
           "bySharer": "compartido por {{name}}",
@@ -725,23 +721,23 @@
       "inLibrary": "En tu biblioteca",
       "alreadySynced": "\"{{title}}\" ya está sincronizado con tu biblioteca.",
       "unshareAction": "Dejar de compartir",
-      "unshareTitle": "Dejar de compartir cuestionario",
+      "unshareTitle": "Dejar de compartir evaluación",
       "unshareConfirm": "¿Eliminar \"{{title}}\" de esta Comunidad? Los demás compañeros perderán acceso a la entrada de biblioteca compartida. Las copias personales (si las hay) seguirán funcionando.",
       "unshared": "\"{{title}}\" eliminado de esta Comunidad.",
-      "unshareFailed": "No se pudo dejar de compartir el cuestionario.",
+      "unshareFailed": "No se pudo dejar de compartir la evaluación.",
       "importedSync": "\"{{title}}\" agregado a tu biblioteca (sincronizado).",
       "importedCopy": "\"{{title}}\" copiado a tu biblioteca.",
-      "importFailed": "No se pudo importar el cuestionario.",
+      "importFailed": "No se pudo importar la evaluación.",
       "editAction": "Editar",
       "editAutoImported": "\"{{title}}\" agregado a tu biblioteca — abriendo editor.",
-      "editSaved": "Cuestionario guardado — los compañeros se sincronizarán automáticamente.",
-      "editConflict": "Otro profesor publicó una actualización de este cuestionario. Incorporamos sus cambios; tus ediciones no guardadas no se guardaron. Vuelve a abrir el cuestionario para volver a aplicarlas.",
+      "editSaved": "Evaluación guardada — los compañeros se sincronizarán automáticamente.",
+      "editConflict": "Otro profesor publicó una actualización de esta evaluación. Incorporamos sus cambios; tus ediciones no guardadas no se guardaron. Vuelve a abrir la evaluación para volver a aplicarlas.",
       "editFailed": "No se pudo abrir el editor.",
-      "driveRequired": "Conecta Google Drive en tu cuenta para importar cuestionarios de la Comunidad.",
-      "driveRequiredForEdit": "Conecta Google Drive en tu cuenta para editar cuestionarios de la Comunidad.",
+      "driveRequired": "Conecta Google Drive en tu cuenta para importar evaluaciones de la Comunidad.",
+      "driveRequiredForEdit": "Conecta Google Drive en tu cuenta para editar evaluaciones de la Comunidad.",
       "shareCta": {
-        "driveDisconnected": "Conecta Google Drive para compartir un cuestionario.",
-        "tooltip": "Elige un cuestionario de tu biblioteca personal para compartirlo con esta Comunidad."
+        "driveDisconnected": "Conecta Google Drive para compartir una evaluación.",
+        "tooltip": "Elige una evaluación de tu biblioteca personal para compartirla con esta Comunidad."
       }
     },
     "rubricLibrary": {
@@ -799,7 +795,7 @@
       "unshareLabel": "Dejar de compartir {{title}}",
       "unshareTitle": "Dejar de compartir el banco",
       "unshareAction": "Dejar de compartir",
-      "unshareConfirm": "¿Dejar de compartir \"{{title}}\" con esta Comunidad? Los cuestionarios de tus colegas que usan este banco dejarán de funcionar; las copias en sus bibliotecas se conservan.",
+      "unshareConfirm": "¿Dejar de compartir \"{{title}}\" con esta Comunidad? Las evaluaciones de tus colegas que usan este banco dejarán de funcionar; las copias en sus bibliotecas se conservan.",
       "unshareFailed": "No se pudo dejar de compartir el banco.",
       "sharePickerTitle": "Compartir un banco de preguntas con esta Comunidad",
       "sharePickerEmpty": "Aún no tienes bancos de preguntas. Crea uno en la pestaña Bancos del widget de cuestionarios.",
@@ -1163,7 +1159,7 @@
       "archived": "Archivada",
       "noResultsYet": "Aún sin resultados",
       "assign": "Asignar a mis clases",
-      "shareQuiz": "Compartir un cuestionario",
+      "shareQuiz": "Compartir una evaluación",
       "moreActions": "Más acciones para {{title}}",
       "rename": "Renombrar",
       "archive": "Archivar",
@@ -1180,9 +1176,9 @@
       "loading": "Cargando evaluaciones…",
       "loadError": "No se pudieron cargar las evaluaciones.",
       "emptyTitle": "Aún no hay evaluaciones",
-      "emptySubtitle": "Comparte un cuestionario para empezar.",
+      "emptySubtitle": "Comparte una evaluación para empezar.",
       "noMatches": "Ninguna evaluación coincide con este filtro.",
-      "noArchived": "No hay cuestionarios archivados.",
+      "noArchived": "No hay evaluaciones archivadas.",
       "folders": {
         "sidebarLabel": "Carpetas",
         "moveToFolder": "Mover a carpeta",
@@ -1219,7 +1215,7 @@
       "choiceDistribution": "Distribución de respuestas",
       "choiceCount": "{{count}} · {{percent}} %",
       "sortQuestions": "Ordenar preguntas",
-      "sortQuizOrder": "Orden del cuestionario",
+      "sortQuizOrder": "Orden de la evaluación",
       "sortMostMissed": "Más falladas",
       "summaryHeading": "Cómo le fue al equipo",
       "scoreDistribution": "Distribución de puntuaciones",
@@ -1424,13 +1420,15 @@
       "emptyCustomBody": "Añade nombres en la configuración de este widget.",
       "emptyClassTitle": "Esta clase no tiene estudiantes",
       "menuUnavailable": "Menú no disponible",
-      "left": "Faltan {{count}}",
+      "left_one": "Falta {{count}}",
+      "left_other": "Faltan {{count}}",
       "refreshMenu": "Actualizar menú",
       "clearAll": "Borrar todas las asignaciones",
       "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo",
       "dailyLunchCount": "Conteo diario de almuerzo",
       "submitReport": "Enviar informe",
-      "assignMore": "Asigna {{count}} estudiantes más",
+      "assignMore_one": "Asigna {{count}} estudiante más",
+      "assignMore_other": "Asigna {{count}} estudiantes más",
       "bentoBox": "Bento Box",
       "homeOther": "Casa / Otro",
       "fieldTripsAbsent": "Excursiones / Ausente",
@@ -2040,6 +2038,7 @@
       "windowShifted": "Horario ajustado",
       "readAloud": "Lectura en voz alta",
       "spellingHelp": "Ayuda ortográfica",
+      "anyBrowser": "Cualquier navegador",
       "language": "{{language}}",
       "copyPastePrintBlocked": "Sin copiar, pegar ni imprimir",
       "copyPastePrintAllowed": "Copiar, pegar e imprimir permitido",
@@ -2047,6 +2046,7 @@
     },
     "language": "Idioma",
     "spellingHelp": "Ayuda ortográfica",
+    "anyBrowser": "Permitir cualquier navegador",
     "noChanges": "Sin cambios",
     "copyPastePrint": "Copiar, pegar e imprimir",
     "copyPastePrintBlock": "Bloquear",
@@ -2289,6 +2289,10 @@
     "submitted": "Se acabó el tiempo. Tus respuestas se entregaron."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Espera a que tu docente inicie tu cuestionario.",
+      "body": "Deja esta pestaña abierta."
+    },
     "common": {
       "loading": "Cargando…",
       "loadingQuestions": "Cargando preguntas",
@@ -2411,6 +2415,9 @@
       "lockedBody": "Saliste de la página de resultados demasiadas veces, así que se bloqueó. Pide a tu maestro que desbloquee tus resultados.",
       "title": "Tus resultados",
       "attempt": "Intento",
+      "finalScore": "Calificación final: {{score}} %",
+      "finalHighest": "Cuenta tu intento más alto.",
+      "finalAverage": "Cuenta el promedio de tus intentos.",
       "fullyCorrect": "{{correct}} de {{total}} totalmente correctas",
       "pointsOf": "{{earned}} de {{possible}} puntos",
       "writtenPending": "Tu respuesta escrita aún se está calificando. Vuelve a mirar pronto.",
@@ -2423,15 +2430,19 @@
     },
     "rubric": {
       "fallbackTitle": "Rúbrica de calificación",
+      "scale": "Escala",
+      "percent": "Porcentaje",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Rúbrica",
       "stale": "Calificado con una versión anterior de esta rúbrica.",
-      "notScored": "sin calificar aún"
+      "notScored": "sin calificar aún",
+      "view": "Ver rúbrica"
     },
     "written": {
       "teacherComment": "Comentario del maestro",
       "score": "Puntuación",
+      "rubricScore": "Puntuación de la rúbrica",
       "notGraded": "Sin calificar aún",
       "notGradedByTeacher": "Tu maestro todavía no lo ha calificado."
     },
@@ -2467,7 +2478,14 @@
     "confirmBlank_one": "{{count}} pregunta no tiene respuesta. Después de esto no podrás cambiar tus respuestas.",
     "confirmBlank_other": "{{count}} preguntas no tienen respuesta. Después de esto no podrás cambiar tus respuestas.",
     "confirmSubmit": "Entregar",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "recordingSavingTitle": "Tu grabación todavía se está guardando",
+    "recordingSavingBody": "Espera unos segundos. Luego selecciona Entregar otra vez.",
+    "recordingSlowBody": "Si entregas ahora, es posible que tu maestro no reciba tu grabación.",
+    "recordingFailedTitle": "No se guardó una grabación",
+    "recordingFailedBody_one": "La pregunta {{numbers}} no tiene una grabación guardada. Vuelve y grábala otra vez.",
+    "recordingFailedBody_other": "Las preguntas {{numbers}} no tienen grabaciones guardadas. Vuelve y grábalas otra vez.",
+    "submitAnyway": "Entregar de todos modos"
   },
   "quizParts": {
     "confirmTitle": "¿Entregar la Parte {{part}}?",
@@ -2764,6 +2782,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Intento",
+      "attemptNoAnswers": "{{n}} · Sin respuestas",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -2833,6 +2853,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "Sin respuesta",
+        "noResponseBody": "Este estudiante entregó sin responder. Selecciona cómo cuenta esta pregunta.",
         "deviceGatedTitle": "Este estudiante no pudo dibujar",
         "deviceGatedBody": "Su dispositivo estaba en vertical, así que la pizarra nunca se abrió. Elija cómo cuenta esta pregunta antes de que la calificación sea final.",
         "substituteHelpWhiteboard": "Vio el trabajo de otra manera. Se requiere una nota."
@@ -2890,6 +2912,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Adjuntar rúbrica",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
         "body": "La calificación manual solo está disponible para preguntas de respuesta libre."
@@ -3711,6 +3734,11 @@
       "resetGrades": "Restablecer al valor del edificio",
       "noGrades": "Se muestran todos los grados.",
       "subjectsTaught": "Áreas de contenido que enseñas (opcional)"
+    },
+    "previews": {
+      "title": "Vistas previas",
+      "hint": "Prueba funciones nuevas antes que nadie. Puedes desactivar una vista previa cuando quieras.",
+      "failed": "No se pudo cambiar esta vista previa. Inténtalo de nuevo."
     }
   },
   "quizHandRaise": {
@@ -3771,7 +3799,9 @@
       "settings": "Configuración de estudio",
       "emptyTitle": "No hay tarjetas en esta vista",
       "emptyBody": "Prueba mostrar todas las tarjetas, incluidas las dominadas, en Configuración.",
-      "openSettings": "Abrir configuración"
+      "openSettings": "Abrir configuración",
+      "textSmaller": "Texto más pequeño",
+      "textLarger": "Texto más grande"
     },
     "settings": {
       "title": "Configuración de estudio",
@@ -4342,10 +4372,6 @@
       "imageUploadFailed": "No se pudo subir la imagen.",
       "rosterAuto": "Automático",
       "rosterCustom": "Personalizado",
-      "rosterActive": "Clase activa",
-      "rosterNone": "Sin clase activa",
-      "rosterStudentCount_one": "{{count}} estudiante",
-      "rosterStudentCount_other": "{{count}} estudiantes",
       "partner": {
         "add": "Añadir widget {{name}}"
       },
@@ -4395,6 +4421,7 @@
     "reviewUpload": "Subir y abrir",
     "reviewDiscard": "Descartar grabación",
     "reviewDiscardConfirm": "¿Descartar esta grabación? Sus imágenes se eliminan y no se pueden recuperar.",
+    "reviewStudentNameCheck": "Los nombres de los estudiantes pueden aparecer en estas imágenes. Comprueba que cada nombre esté desenfocado antes de guardar.",
     "untaggedTitle": "Aún sin etiquetar en el código",
     "untaggedBody": "Encontrado por nombre. Etiqueta este id en el código para que los cambios de nombre no lo rompan.",
     "untaggedNoId": "Sin id sugerido",
@@ -5163,5 +5190,24 @@
   },
   "studentOffline": {
     "banner": "No tienes conexión. Deja esta pestaña abierta hasta que vuelvas a conectarte."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} reabrió una tarea para {{student}}.",
+      "runUnlock": "{{actor}} desbloqueó un intento para {{student}}.",
+      "runPause": "{{actor}} pausó un intento para {{student}}.",
+      "runResume": "{{actor}} reanudó un intento para {{student}}.",
+      "runEnd": "{{actor}} entregó una tarea para {{student}}.",
+      "runAddTime": "{{actor}} añadió tiempo para {{student}}.",
+      "runPaperCopy": "{{actor}} imprimió una copia en papel para {{student}}.",
+      "runStart": "{{actor}} inició un cuestionario para {{student}}.",
+      "startHoldOn": "{{actor}} indicó que {{student}} hace los exámenes con el personal de apoyo.",
+      "startHoldOff": "{{actor}} desactivó los exámenes con el personal de apoyo para {{student}}."
+    },
+    "startHold": {
+      "label": "Hace los exámenes con el personal de apoyo",
+      "hint": "Los cuestionarios de este estudiante en esta clase esperan hasta que un adulto los inicie.",
+      "title": "El inicio muestra que un adulto estaba presente cuando empezó el cuestionario. No muestra que el adulto se quedó."
+    }
   }
 }

@@ -112,7 +112,13 @@ vi.mock('firebase/firestore', () => {
     writeBatch: () => {
       const ops: Array<[string, Record<string, unknown>]> = [];
       return {
-        update: (p: string, f: Record<string, unknown>) => ops.push([p, f]),
+        update: (p: string, ...args: unknown[]) =>
+          ops.push([
+            p,
+            args[0] instanceof FieldPath
+              ? flatten(args)
+              : (args[0] as Record<string, unknown>),
+          ]),
         commit: () => {
           for (const [p, f] of ops) apply(p, f);
           return Promise.resolve();
@@ -152,12 +158,11 @@ const setTargets = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
 vi.mock('@/hooks/useSetAssignmentTargets', () => ({
   useSetAssignmentTargets: () => ({ setAssignmentTargets: setTargets }),
 }));
-const authUid = vi.hoisted(() => ({ uid: 't1', scheduleFlag: false }));
+const authUid = vi.hoisted(() => ({ uid: 't1' }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: authUid.uid },
-    canAccessFeature: (id: string) =>
-      id === 'student-set-time' && authUid.scheduleFlag,
+    canAccessFeature: () => false,
   }),
 }));
 
@@ -218,7 +223,6 @@ beforeEach(() => {
   store.version = 0;
   store.session = null;
   authUid.uid = 't1';
-  authUid.scheduleFlag = false;
   periods.startPeriod.mockImplementation((k: string) => {
     store.calls.push(`start:${k}`);
     setRow(k, { state: 'open' });
@@ -444,7 +448,6 @@ describe('scheduled students keep a closed quiz live', () => {
   const later = () => Date.now() + 86_400_000;
 
   it('closing the last class holds the run for a scheduled student and lists them', async () => {
-    authUid.scheduleFlag = true;
     const from = later();
     store.session = {
       studentAccess: { s1: from + 3_600_000, gone: 1 },
@@ -468,20 +471,7 @@ describe('scheduled students keep a closed quiz live', () => {
     ).toEqual([SESSION, ASSIGNMENT]);
   });
 
-  it('without the Schedule for later flag the last Close still ends the run', async () => {
-    store.session = { studentAccess: { s1: later() } };
-    const x = setup(
-      assignment({
-        periodAccess: { c1: row({ state: 'open' }), c2: row({ closedAt: 5 }) },
-      })
-    );
-    await act(() => x.current.closeClass('c1'));
-    expect(store.calls).toEqual(['status:end:a1']);
-    expect(onHeld).not.toHaveBeenCalled();
-  });
-
   it('with no pass left the last Close ends the run', async () => {
-    authUid.scheduleFlag = true;
     store.session = { studentAccess: { s1: 1 } };
     const x = setup(
       assignment({
@@ -494,7 +484,6 @@ describe('scheduled students keep a closed quiz live', () => {
 
   it('Close for all classes holds the run and turns each class in itself', async () => {
     vi.useFakeTimers();
-    authUid.scheduleFlag = true;
     const until = later();
     store.session = { studentAccess: { s1: until } };
     periods.closeAllPeriods.mockImplementation(() => {

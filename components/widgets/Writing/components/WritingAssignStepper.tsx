@@ -25,6 +25,7 @@ import {
   ModificationsView,
 } from '@/components/common/library/assignStepper/ModificationsView';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   defaultWhenValue,
   formatWhenValue,
@@ -116,11 +117,12 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
     rosters.filter((r) => !r.loadError),
     classes
   );
+  const timedStudents = useStudentsToTime(classes, rosters);
   const disabledReason = openCheck.pickedOpen
     ? ALREADY_ASSIGNED_REASON
     : !picked.some(rosterHasSsoClass)
       ? 'Select at least one ClassLink class.'
-      : whenBackwards(when, picked, undefined, 'work')
+      : whenBackwards(when, picked, undefined, 'work', undefined, timedStudents)
         ? t('assignAvailability.closesBeforeOpens', 'Closes before it opens.')
         : undefined;
 
@@ -171,6 +173,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
         variant: 'when',
         rosterCount: picked.length,
         manualAvailable: true,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -181,7 +184,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
           rosters={picked}
           manualAvailable
           perClass
-          sharedOpens
+          students={timedStudents}
         />
       ),
     },
@@ -213,6 +216,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
         rosters: picked,
         bellWindow: undefined,
         workKind: { default: 'work', locked: true },
+        students: timedStudents,
       }
     );
     const periodGate = buildPeriodGate({
@@ -237,6 +241,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
           ...(gates.pageProtectionsOn
             ? {}
             : { focusLevel: undefined, blockPrint: false }),
+          ...(gates.schoolProfileOn ? { requireSchoolProfile: true } : {}),
         },
       })
     );

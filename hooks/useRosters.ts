@@ -340,6 +340,7 @@ function parseStudentOverride(raw: unknown): StudentOverride | null {
   if (supports) override.supports = supports;
   if (typeof o.blockCopyPaste === 'boolean')
     override.blockCopyPaste = o.blockCopyPaste;
+  if (o.skipSchoolProfile === true) override.skipSchoolProfile = true;
   if (typeof o.openAt === 'number') override.openAt = o.openAt;
   if (typeof o.closeAt === 'number') override.closeAt = o.closeAt;
   // Shape only, mirroring the server sanitizer; membership is enforced downstream.
@@ -735,9 +736,8 @@ export const useRosters = (user: User | null) => {
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers
   rostersRef.current = rosters;
   const { driveService } = useGoogleDrive();
-  const [activeRosterId, setActiveRosterIdState] = useState<string | null>(() =>
-    localStorage.getItem('spart_active_roster_id')
-  );
+  // A view-only board's or sub's class pick; never saved.
+  const [viewerRosterId, setViewerRoster] = useState<string | null>(null);
 
   // Cache of rosterId → roster file content already loaded from Drive (avoids re-fetching)
   const studentsCacheRef = useRef<Map<string, RosterFileContent>>(new Map());
@@ -1278,7 +1278,9 @@ export const useRosters = (user: User | null) => {
                   : r
               )
             );
-            throw new Error('Failed to save roster changes to Drive');
+            throw new Error('Failed to save roster changes to Drive', {
+              cause: err,
+            });
           }
         } else {
           // Drive unavailable — update count in Firestore at least
@@ -1403,7 +1405,7 @@ export const useRosters = (user: User | null) => {
               : r
           )
         );
-        throw new Error('Failed to save groups to Drive');
+        throw new Error('Failed to save groups to Drive', { cause: err });
       }
     },
     [user, driveService, uploadRosterFileToDrive, loadRosterFileFromDrive]
@@ -1456,19 +1458,13 @@ export const useRosters = (user: User | null) => {
     [user]
   );
 
-  const setActiveRoster = useCallback((id: string | null) => {
-    setActiveRosterIdState(id);
-    if (id) localStorage.setItem('spart_active_roster_id', id);
-    else localStorage.removeItem('spart_active_roster_id');
-  }, []);
-
   const deleteRoster = useCallback(
     async (id: string) => {
       if (!user) return;
 
       if (isAuthBypass) {
         mockRosterStore.deleteRoster(id);
-        if (activeRosterId === id) setActiveRoster(null);
+        if (viewerRosterId === id) setViewerRoster(null);
         return;
       }
 
@@ -1487,9 +1483,9 @@ export const useRosters = (user: User | null) => {
         console.error('Failed to clear group email alerts:', err)
       );
       studentsCacheRef.current.delete(id);
-      if (activeRosterId === id) setActiveRoster(null);
+      if (viewerRosterId === id) setViewerRoster(null);
     },
-    [user, activeRosterId, setActiveRoster, driveService]
+    [user, viewerRosterId, setViewerRoster, driveService]
   );
 
   // S14/S15: attached students' defaults come from the shared sets support staff also edit.
@@ -1506,21 +1502,21 @@ export const useRosters = (user: User | null) => {
   return useMemo(
     () => ({
       rosters: visibleRosters,
-      activeRosterId,
+      viewerRosterId,
       addRoster,
       updateRoster,
       deleteRoster,
-      setActiveRoster,
+      setViewerRoster,
       setAbsentStudents,
       appendRosterGroups,
     }),
     [
       visibleRosters,
-      activeRosterId,
+      viewerRosterId,
       addRoster,
       updateRoster,
       deleteRoster,
-      setActiveRoster,
+      setViewerRoster,
       setAbsentStudents,
       appendRosterGroups,
     ]

@@ -5,6 +5,7 @@ vi.mock('@/config/firebase', () => ({ functions: {} }));
 import type { ClassRoster } from '@/types';
 import {
   diffStanding,
+  heldStudentKeys,
   sharedStudentOverride,
   withSharedAccommodations,
 } from './sharedAccommodations';
@@ -90,5 +91,37 @@ describe('shared accommodations on the teacher side', () => {
       set: { timeMultiplier: 1.5, language: 'es' },
       clear: ['readAloud'],
     });
+  });
+});
+
+describe('heldStudentKeys (C25)', () => {
+  const rows = [
+    { key: 'ka', studentUid: 'ua', rosterId: 'r1', studentId: 'a' },
+    { key: 'kb', studentUid: 'ub', rosterId: 'r1', studentId: 'b' },
+    { key: 'kc', studentUid: null, rosterId: 'r1', studentId: 'a' },
+  ];
+  const set = (startHold: boolean) => ({
+    wide: null,
+    cls: {
+      override: {},
+      cleared: [],
+      changes: {},
+      carriedIn: false,
+      startHold,
+    },
+  });
+  const sets = { c1: { s1: set(true), s2: set(false) } };
+
+  it('names only marked students who have not been started', () => {
+    expect([...heldStudentKeys(rows, [roster], sets, new Set())]).toEqual([
+      'ka',
+    ]);
+    expect([...heldStudentKeys(rows, [roster], sets, new Set(['ua']))]).toEqual(
+      []
+    );
+  });
+
+  it('holds nobody without the sets', () => {
+    expect(heldStudentKeys(rows, [roster], null, new Set()).size).toBe(0);
   });
 });

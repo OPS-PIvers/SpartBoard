@@ -35,6 +35,7 @@ import {
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isLiveCaller } from './authz';
 import { isGroupLinkedToPlc, type LinkSnap } from './plcSyncJoinGuards';
 
 /** Server-only creator records (written by mirrorPlcIndex) and the backfill's done marker. */
@@ -48,10 +49,8 @@ const OFFLINE_GRANT_SECRETS = [
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 ];
 
-/** Admin kill switches; both must be on. Mirrors `config/*` on the client. */
+/** Admin kill switch for paper sheets. Mirrors `config/*` on the client. */
 export { PAPER_SETTINGS_PATH };
-export const DELEGATED_PRINTING_SETTINGS_PATH =
-  'admin_settings/plc_delegated_printing';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_TIMEOUT_MS = 20000;
@@ -72,6 +71,8 @@ export interface DelegatedPrintCaller {
   anonymous: boolean;
   /** For `global_permissions` gates; absent where no gate is checked. */
   email?: string | null;
+  /** ID-token claims, so a deactivated account is refused even on a claim-free token. */
+  claims?: unknown;
 }
 
 export interface GetTeammatePrintContextInput {
@@ -329,7 +330,7 @@ export async function targetJoinedPlc(
     return true;
   }
 
-  let email: string | null = null;
+  let email: string | null;
   try {
     const user = await admin.auth().getUser(input.targetUid);
     email = user.emailVerified && user.email ? user.email.toLowerCase() : null;
@@ -372,23 +373,20 @@ export async function authorizeDelegatedPrint(
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.studentRole || caller.anonymous)
     throw new HttpsError('permission-denied', 'Teacher account required.');
+  if (!(await isLiveCaller(db, caller.claims ?? { email: caller.email })))
+    throw new HttpsError(
+      'permission-denied',
+      'This account has been deactivated.'
+    );
   if (caller.uid === input.targetUid)
     throw new HttpsError(
       'invalid-argument',
       'Use the quiz menu to print for your own classes.'
     );
 
-  // 2. Both kill switches, re-read server-side (D6).
-  const [paperSettings, delegatedSettings] = await Promise.all([
-    db.doc(PAPER_SETTINGS_PATH).get(),
-    db.doc(DELEGATED_PRINTING_SETTINGS_PATH).get(),
-  ]);
+  // 2. The paper kill switch, re-read server-side (D6).
+  const paperSettings = await db.doc(PAPER_SETTINGS_PATH).get();
   if (!isPaperSheetsEnabled(paperSettings)) throw paperSheetsOff();
-  if (delegatedSettings.data()?.enabled !== true)
-    throw new HttpsError(
-      'failed-precondition',
-      'Printing for a teammate is not enabled.'
-    );
 
   const plcRef = db.collection('plcs').doc(input.plcId);
   const [plcSnap, plcQuizSnap] = await Promise.all([
@@ -698,6 +696,7 @@ export const getTeammatePrintContextV1 = onCall(
           studentRole: request.auth.token.studentRole === true,
           anonymous:
             request.auth.token.firebase?.sign_in_provider === 'anonymous',
+          claims: request.auth.token,
         }
       : null;
     return handleGetTeammatePrintContext(

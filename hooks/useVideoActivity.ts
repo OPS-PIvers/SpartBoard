@@ -40,6 +40,7 @@ import {
   pullSyncedVideoActivityContent,
   SyncedVideoActivityVersionConflictError,
 } from './useSyncedVideoActivityGroups';
+import { SyncedGroupNotParticipantError } from './useSyncedQuizGroups';
 import { logError } from '@/utils/logError';
 import { noDriveMessage } from '@/utils/viewAsDrive';
 import { viewAsDirectSave } from '@/utils/viewAsAudit';
@@ -197,7 +198,7 @@ export const useVideoActivity = (
       const existingMeta = existingMetaSnap.exists()
         ? (existingMetaSnap.data() as VideoActivityMetadata)
         : null;
-      const existingSync = existingMeta?.sync;
+      let existingSync = existingMeta?.sync;
 
       // Preserve-on-omit: when the caller doesn't pass `behavior`, fall back
       // to whatever is already on the metadata doc so we never silently drop
@@ -212,19 +213,28 @@ export const useVideoActivity = (
       // guarantees no peer can land between us and the Drive write.
       let nextSyncedVersion: number | undefined = undefined;
       if (existingSync) {
-        const result = await publishSyncedVideoActivity(existingSync.groupId, {
-          title: updated.title,
-          youtubeUrl: updated.youtubeUrl,
-          questions: updated.questions,
-          ...(updated.clip ? { clip: updated.clip } : {}),
-          ...(updated.notes ? { notes: updated.notes } : {}),
-          expectedVersion: existingSync.lastSyncedVersion,
-          uid: userId,
-          ...(effectiveBehavior !== undefined
-            ? { behavior: effectiveBehavior }
-            : {}),
-        });
-        nextSyncedVersion = result.version;
+        try {
+          const result = await publishSyncedVideoActivity(
+            existingSync.groupId,
+            {
+              title: updated.title,
+              youtubeUrl: updated.youtubeUrl,
+              questions: updated.questions,
+              ...(updated.clip ? { clip: updated.clip } : {}),
+              ...(updated.notes ? { notes: updated.notes } : {}),
+              expectedVersion: existingSync.lastSyncedVersion,
+              uid: userId,
+              ...(effectiveBehavior !== undefined
+                ? { behavior: effectiveBehavior }
+                : {}),
+            }
+          );
+          nextSyncedVersion = result.version;
+        } catch (err) {
+          // Removed from the group (e.g. left the PLC): keep the edit as a standalone copy.
+          if (!(err instanceof SyncedGroupNotParticipantError)) throw err;
+          existingSync = undefined;
+        }
       }
 
       // Reuse the quiz drive service — saves JSON to the same Drive folder.

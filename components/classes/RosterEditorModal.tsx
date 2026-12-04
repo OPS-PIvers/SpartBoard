@@ -6,7 +6,23 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Save, AlertTriangle, X, Plus, Users, Loader2 } from 'lucide-react';
+import {
+  Save,
+  AlertTriangle,
+  X,
+  Plus,
+  Users,
+  Loader2,
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Columns3,
+  MoreVertical,
+} from 'lucide-react';
+import {
+  OverflowMenu,
+  type OverflowMenuItem,
+} from '@/components/common/OverflowMenu';
 import {
   Student,
   ClassRoster,
@@ -23,16 +39,24 @@ import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import { useAutosave } from '@/hooks/useAutosave';
 import { DialogContext } from '@/context/DialogContextValue';
 import { assignPins } from '@/utils/rosterPins';
-import { mergeOverrideEdits } from '@/utils/rosterDefaultOverrides';
+import {
+  mergeOverrideEdits,
+  rebaseOverrides,
+} from '@/utils/rosterDefaultOverrides';
+import { mergeGroupEdits } from '@/utils/rosterGroups';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
+import { BadgePopover } from '@/components/common/BadgePopover';
+import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
+import {
+  useRosterSupportContacts,
+  type SupportContact,
+} from './useRosterSupportContacts';
+import { SupportContactButton } from './SupportContactButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useViewAs } from '@/context/useViewAs';
 import { AuthContext } from '@/context/AuthContextValue';
-import {
-  refreshTeacherSharedSets,
-  useTeacherSharedAccommodations,
-} from '@/hooks/useTeacherSharedAccommodations';
+import { useTeacherSharedAccommodations } from '@/hooks/useTeacherSharedAccommodations';
 import {
   pushTeacherEdits,
   rosterSupportClassId,
@@ -75,7 +99,38 @@ interface RosterEditorModalProps {
   groupReminderEmailsEnabled?: boolean;
   /** Host-resolved per-step gates for the group editor. */
   groupSteps?: GroupEditorSteps;
+  /** `page` (flag class-editor-page) fills the screen with a back arrow and class switching. */
+  variant?: 'modal' | 'page';
+  /** Page only: the teacher's classes, to switch without closing. */
+  classNav?: {
+    rosters: readonly ClassRoster[];
+    onSwitch: (rosterId: string) => void;
+    /** `rail` lists classes down the left; `menu` opens them from the header title. */
+    style: 'rail' | 'menu';
+  };
+  /** Page only: the open class's actions menu (the My Classes row menu). */
+  classActions?: OverflowMenuItem[];
+  /** Page only: shown beside Bell period, such as the class's Agenda. */
+  classExtras?: React.ReactNode;
+  /** Page only: show each student's support staff (flag support-staff, on a class that can have them). */
+  supportStaffEnabled?: boolean;
+  /** Dev harness only: support staff served without the backend. */
+  supportStaffFixture?: {
+    staff: SupportStaffListEntry[];
+    names: Record<string, string>;
+  };
 }
+
+const rosterFingerprint = (students: Student[]): string =>
+  JSON.stringify(
+    students.map((st) => [
+      st.id,
+      st.firstName,
+      st.lastName,
+      st.classLinkSourcedId ?? '',
+      st.email ?? '',
+    ])
+  );
 
 const bellKey = (b: RosterBellPeriod | null | undefined): string =>
   b ? `${b.buildingId}|${b.periodId}` : '';
@@ -98,8 +153,20 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   groupRemindersEnabled = false,
   groupReminderEmailsEnabled = false,
   groupSteps = ALL_GROUP_STEPS,
+  variant = 'modal',
+  classNav,
+  supportStaffEnabled = false,
+  supportStaffFixture,
+  classActions,
+  classExtras,
 }) => {
   const { t } = useTranslation();
+  const isPage = variant === 'page';
+  const supportContacts = useRosterSupportContacts(
+    roster,
+    isPage && supportStaffEnabled,
+    isPage ? supportStaffFixture : undefined
+  );
   const {
     name,
     setName,
@@ -164,18 +231,40 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   >('students');
   const initialGroups = useMemo(() => roster?.groups ?? [], [roster]);
   const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
+  // What the groups tab last matched in the saved class; only edits since then are written.
+  const savedGroupsRef = useRef(initialGroups);
+  const latestGroupsRef = useRef(initialGroups);
   const initialOverrides = useMemo(
     () => roster?.defaultOverridesByStudentId ?? {},
     [roster]
   );
   const [defaultOverrides, setDefaultOverrides] =
     useState<Record<string, StudentOverride>>(initialOverrides);
+  // A newer class or shared set replaces each student's row the draft hasn't changed.
+  const [seenOverrides, setSeenOverrides] = useState(initialOverrides);
+  if (seenOverrides !== initialOverrides) {
+    setSeenOverrides(initialOverrides);
+    setDefaultOverrides((cur) =>
+      rebaseOverrides(initialOverrides, seenOverrides, cur)
+    );
+  }
   // What the overrides tab last matched in the saved class; only edits since then are written.
   const savedOverridesRef = useRef(initialOverrides);
   const latestOverridesRef = useRef(initialOverrides);
+  const prevInitialOverridesRef = useRef(initialOverrides);
   useLayoutEffect(() => {
     latestOverridesRef.current = initialOverrides;
+    // Arrivals count as saved, so they are never written back as this teacher's edits.
+    savedOverridesRef.current = rebaseOverrides(
+      initialOverrides,
+      prevInitialOverridesRef.current,
+      savedOverridesRef.current
+    );
+    prevInitialOverridesRef.current = initialOverrides;
   }, [initialOverrides]);
+  useLayoutEffect(() => {
+    latestGroupsRef.current = initialGroups;
+  }, [initialGroups]);
 
   const initialBell = roster?.bellPeriod ?? null;
   const [bellPeriod, setBellPeriod] = useState<RosterBellPeriod | null>(
@@ -194,12 +283,20 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The row whose PIN is being typed keeps its saved PIN until focus leaves, so a half-typed one is never replaced.
+  const pinEditingRef = useRef<string | null>(null);
+  const [pinBlurs, setPinBlurs] = useState(0);
+  // Fingerprints of every roster this editor opened on or wrote, to spot a change from somewhere else.
+  const [knownRosters, setKnownRosters] = useState(
+    () => new Set([rosterFingerprint(roster?.students ?? [])])
+  );
   // Count of Drive shares in flight, so Save and close wait for every one of them.
   const [sharesInFlight, setSharesInFlight] = useState(0);
   const viewAs = useViewAs();
   const dialog = useContext(DialogContext);
   const authUid = useContext(AuthContext)?.user?.uid ?? null;
-  const sharedSets = useTeacherSharedAccommodations(authUid);
+  // Fresh on open, so edits support staff made since the board loaded show here.
+  const sharedSets = useTeacherSharedAccommodations(authUid, { fresh: true });
   const sharedChangesByStudent = useMemo(() => {
     const classId = roster ? rosterSupportClassId(roster) : null;
     const byStudent = classId ? sharedSets?.[classId] : undefined;
@@ -224,6 +321,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   // One write with only the tabs that differ from the saved class.
   const writeRoster = async (rosterName: string, students: Student[]) => {
+    const savedBefore = savedOverridesRef.current;
     // Drop deleted students first, as the saved copy does, so they don't read as a change.
     const ids = new Set(students.map((st) => st.id));
     const keptGroups = groups.map((g) =>
@@ -235,21 +333,34 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       Object.entries(defaultOverrides).filter(([id]) => ids.has(id))
     );
     const groupsChanged =
-      JSON.stringify(keptGroups) !== JSON.stringify(initialGroups);
+      JSON.stringify(keptGroups) !== JSON.stringify(savedGroupsRef.current);
+    const mergedGroups = mergeGroupEdits(
+      latestGroupsRef.current,
+      savedGroupsRef.current,
+      keptGroups
+    ).map((g) =>
+      g.studentIds.every((id) => ids.has(id))
+        ? g
+        : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
+    );
     const overridesChanged =
       JSON.stringify(keptOverrides) !==
       JSON.stringify(savedOverridesRef.current);
-    const mergedOverrides = mergeOverrideEdits(
-      latestOverridesRef.current,
-      savedOverridesRef.current,
-      keptOverrides
+    const mergedOverrides = Object.fromEntries(
+      Object.entries(
+        mergeOverrideEdits(
+          latestOverridesRef.current,
+          savedOverridesRef.current,
+          keptOverrides
+        )
+      ).filter(([id]) => ids.has(id))
     );
     const bellChanged = bellKey(bellPeriod) !== bellKey(initialBell);
     if (bellChanged) {
       await onSave(
         rosterName,
         students,
-        groupsChanged ? keptGroups : undefined,
+        groupsChanged ? mergedGroups : undefined,
         overridesChanged ? mergedOverrides : undefined,
         bellPeriod
       );
@@ -257,23 +368,22 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       await onSave(
         rosterName,
         students,
-        groupsChanged ? keptGroups : undefined,
+        groupsChanged ? mergedGroups : undefined,
         mergedOverrides
       );
     } else if (groupsChanged) {
-      await onSave(rosterName, students, keptGroups);
+      await onSave(rosterName, students, mergedGroups);
     } else {
       await onSave(rosterName, students);
     }
     // S15: an attached student's settings are shared with support staff, so they save there too.
     if (overridesChanged && roster && authUid && sharedSets) {
-      const { sent, failed } = await pushTeacherEdits(
+      const { failed } = await pushTeacherEdits(
         roster,
         sharedSets,
         savedOverridesRef.current,
         keptOverrides
       );
-      if (sent > 0) void refreshTeacherSharedSets(authUid);
       if (failed > 0)
         setSaveError(
           t('supportStaff.accommodations.shareFailed', {
@@ -282,7 +392,26 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
           })
         );
     }
-    if (overridesChanged) savedOverridesRef.current = keptOverrides;
+    if (groupsChanged) {
+      savedGroupsRef.current = mergedGroups;
+      // Show what was merged in, keeping any edit made while this save ran.
+      setGroups((cur) => {
+        const next = mergeGroupEdits(mergedGroups, keptGroups, cur);
+        return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
+      });
+    }
+    if (overridesChanged) {
+      // Keep any arrival that landed during the save; add only what this save wrote.
+      savedOverridesRef.current = rebaseOverrides(
+        mergedOverrides,
+        savedBefore,
+        savedOverridesRef.current
+      );
+      setDefaultOverrides((cur) => {
+        const next = mergeOverrideEdits(mergedOverrides, keptOverrides, cur);
+        return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
+      });
+    }
   };
 
   // New Class only: an existing class saves on its own below.
@@ -306,8 +435,19 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   // Autosave for an existing class. PINs are filled in here so the rows show what was saved.
   const persist = async () => {
-    const sent = validStudents;
+    const editing = pinEditingRef.current;
+    const sent = editing
+      ? validStudents.map((st) =>
+          st.id === editing
+            ? {
+                ...st,
+                pin: roster?.students.find((r) => r.id === editing)?.pin ?? '',
+              }
+            : st
+        )
+      : validStudents;
     const withPins = assignPins(sent);
+    setKnownRosters((k) => new Set(k).add(rosterFingerprint(withPins)));
     try {
       await writeRoster(name.trim() || (roster?.name ?? ''), withPins);
       setSaveError(null);
@@ -325,6 +465,10 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     sharesRef.current = sharesInFlight;
   });
 
+  // A sync or another tab rewrote the class under this draft; saving now would overwrite it.
+  const changedElsewhere =
+    roster !== null && !knownRosters.has(rosterFingerprint(roster.students));
+
   const draftToken = useMemo(
     () => [
       name.trim(),
@@ -332,32 +476,62 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       JSON.stringify(groups),
       JSON.stringify(defaultOverrides),
       bellKey(bellPeriod),
+      pinBlurs,
     ],
-    [name, validStudents, groups, defaultOverrides, bellPeriod]
+    [name, validStudents, groups, defaultOverrides, bellPeriod, pinBlurs]
   );
   const autosave = useAutosave({
     draftToken,
     resetKey: roster?.id,
     // A class whose file failed to load opens empty, so saving it would wipe the real one.
-    enabled: roster !== null && !loadFailed,
+    enabled: roster !== null && !loadFailed && !changedElsewhere,
     delayMs: 1500,
     onSave: () => persistRef.current(),
   });
 
-  // Waits for the last autosave before closing, and asks only if it failed.
-  const requestClose = async () => {
+  // Waits for the last autosave before leaving this class, and asks only if it failed.
+  const leavingRef = useRef(false);
+  const requestLeave = async (leave: () => void) => {
     if (roster === null || loadFailed) {
-      onClose();
+      leave();
       return;
     }
+    // A second Back or class click while this one waits would land on the next class.
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    try {
+      await leaveAfterSave(leave);
+    } finally {
+      leavingRef.current = false;
+    }
+  };
+  const leaveAfterSave = async (leave: () => void) => {
     // A Drive share adds its support when it finishes, so let it land first.
     const giveUpAt = Date.now() + 60_000;
     while (sharesRef.current > 0 && Date.now() < giveUpAt) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    const saved = sharesRef.current === 0 && (await autosave.flush());
+    // Closing from inside a PIN field never blurs it, so save that PIN now.
+    const editing = pinEditingRef.current;
+    pinEditingRef.current = null;
+    const typedPin = editing
+      ? validStudents.find((st) => st.id === editing)?.pin
+      : undefined;
+    const pinUnsaved =
+      editing !== null &&
+      typedPin !== undefined &&
+      typedPin !==
+        (roster?.students.find((st) => st.id === editing)?.pin ?? '');
+    let saved = sharesRef.current === 0 && (await autosave.flush());
+    if (saved && pinUnsaved) {
+      try {
+        await persistRef.current();
+      } catch {
+        saved = false;
+      }
+    }
     if (!saved && dialog) {
-      const leave = await dialog.showConfirm(
+      const ok = await dialog.showConfirm(
         t('sidebar.classes.closeUnsaved', {
           defaultValue:
             'Your latest changes could not be saved. Closing now will lose them.',
@@ -375,9 +549,14 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
           }),
         }
       );
-      if (!leave) return;
+      if (!ok) return;
     }
-    onClose();
+    leave();
+  };
+  const requestClose = () => requestLeave(onClose);
+  const switchTo = (id: string) => {
+    if (!classNav || id === roster?.id) return;
+    void requestLeave(() => classNav.onSwitch(id));
   };
 
   const sharingChange = (sharing: boolean) =>
@@ -387,351 +566,488 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     ? t('sidebar.classes.editClassTitle', { defaultValue: 'Edit Class' })
     : t('sidebar.classes.newClassTitle', { defaultValue: 'New Class' });
 
+  const statusSlot = loadFailed ? (
+    <div
+      role="alert"
+      title={roster?.loadError}
+      className={`min-h-[38px] flex items-center gap-1.5 px-2 text-sm font-bold ${isPage ? 'text-white' : 'text-red-600'}`}
+    >
+      <AlertTriangle size={16} aria-hidden="true" />
+      {t('sidebar.classes.loadFailed', {
+        defaultValue: 'Failed to load',
+      })}
+    </div>
+  ) : roster ? (
+    <div
+      className="min-h-[38px] flex items-center px-2"
+      {...tourAttr('roster-editor.save')}
+    >
+      <AutosaveIndicator
+        status={autosave.status === 'idle' ? 'saved' : autosave.status}
+        onRetry={() => void autosave.flush({ force: true })}
+        onAccent={isPage}
+      />
+    </div>
+  ) : (
+    <button
+      onClick={handleSave}
+      disabled={!name.trim() || saving || sharesInFlight > 0}
+      {...tourAttr('roster-editor.save')}
+      className={`${isPage ? 'bg-white text-brand-blue-primary hover:bg-brand-blue-lighter' : 'bg-brand-blue-primary text-white hover:bg-brand-blue-dark shadow-xs'} px-5 py-2 rounded-xl flex gap-1.5 items-center text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+    >
+      {saving ? (
+        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+      ) : (
+        <Save size={16} />
+      )}{' '}
+      {saving
+        ? t('common.saving', { defaultValue: 'Saving…' })
+        : t('common.save', { defaultValue: 'Save' })}
+    </button>
+  );
+
+  const body = (
+    <div
+      className={`flex flex-col gap-3 min-h-0 ${isPage ? 'flex-1 min-w-0 px-4 pt-4 pb-6 md:px-6 md:pt-5' : 'h-full'}`}
+    >
+      <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <input
+          className="flex-1 min-w-[240px] px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold"
+          placeholder={t('sidebar.classes.classNamePlaceholder', {
+            defaultValue: 'Class Name',
+          })}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus
+          {...tourAttr('roster-editor.name')}
+        />
+        {bellPeriodOptions && bellChoices.length > 0 && (
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-600">
+            {t('sidebar.classes.bellPeriod', {
+              defaultValue: 'Bell period',
+            })}
+            <select
+              className="px-2 py-2 text-sm border border-slate-200 rounded-xl bg-white font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+              value={bellKey(bellPeriod)}
+              {...tourAttr('roster-editor.bell-period')}
+              onChange={(e) => {
+                const pick = bellChoices.find(
+                  (o) => bellKey(o) === e.target.value
+                );
+                setBellPeriod(
+                  pick
+                    ? { buildingId: pick.buildingId, periodId: pick.periodId }
+                    : null
+                );
+              }}
+            >
+              <option value="">
+                {t('sidebar.classes.bellPeriodNone', {
+                  defaultValue: 'Not set',
+                })}
+              </option>
+              {bellChoices.map((o) => (
+                <option key={bellKey(o)} value={bellKey(o)}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isPage && classExtras}
+        {!isPage && statusSlot}
+      </div>
+
+      {changedElsewhere && !loadFailed && (
+        <div
+          role="alert"
+          className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold shrink-0"
+        >
+          <AlertTriangle size={14} className="text-amber-600 shrink-0" />
+          {t('sidebar.classes.changedElsewhere', {
+            defaultValue:
+              'This class changed while it was open. Close and reopen it to keep editing.',
+          })}
+        </div>
+      )}
+
+      {saveError && (
+        <div
+          role="alert"
+          className="flex items-center gap-1.5 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-red-800 text-xs font-semibold shrink-0"
+        >
+          <AlertTriangle size={14} className="text-red-600 shrink-0" />
+          {saveError}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+        {roster ? (
+          <SegmentedControl
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel={t('sidebar.classes.editorTabsLabel', {
+              defaultValue: 'Roster editor tabs',
+            })}
+            options={[
+              {
+                value: 'students',
+                anchor: tourFieldAttr(
+                  'roster-editor.tab',
+                  'roster-editor',
+                  'students'
+                ),
+                label: t('sidebar.classes.studentsTabCount', {
+                  defaultValue: 'Students ({{count}})',
+                  count: validStudents.length,
+                }),
+              },
+              {
+                value: 'groups',
+                anchor: tourFieldAttr(
+                  'roster-editor.tab',
+                  'roster-editor',
+                  'groups'
+                ),
+                label: t('sidebar.classes.groupsTab', {
+                  defaultValue: 'Groups ({{count}})',
+                  count: groups.length,
+                }),
+              },
+              {
+                value: 'accommodations',
+                anchor: tourFieldAttr(
+                  'roster-editor.tab',
+                  'roster-editor',
+                  'accommodations'
+                ),
+                label: t('sidebar.classes.accommodationsTab', {
+                  defaultValue: 'Accommodations ({{count}})',
+                  count: Object.keys(defaultOverrides).length,
+                }),
+              },
+            ]}
+          />
+        ) : (
+          <span />
+        )}
+        {activeTab === 'students' && (
+          <ChecklistSelect
+            label={t('sidebar.classes.columns', {
+              defaultValue: 'Columns',
+            })}
+            emptyText={t('sidebar.classes.columns', {
+              defaultValue: 'Columns',
+            })}
+            className={isPage ? '' : 'w-64'}
+            summary={
+              isPage
+                ? t('sidebar.classes.columns', { defaultValue: 'Columns' })
+                : undefined
+            }
+            icon={
+              isPage ? (
+                <Columns3
+                  size={16}
+                  className="shrink-0 text-slate-500"
+                  aria-hidden="true"
+                />
+              ) : undefined
+            }
+            options={columnOptions}
+            anchor={tourAttr('roster-editor.columns')}
+            selected={selectedColumns}
+            onToggle={toggleColumn}
+          />
+        )}
+      </div>
+
+      {activeTab === 'groups' && roster ? (
+        <RosterGroupsPanel
+          groups={groups}
+          students={validStudents}
+          onChange={setGroups}
+          overrides={defaultOverrides}
+          onOverridesChange={setDefaultOverrides}
+          readAloudAvailable={readAloudAvailable}
+          speechToTextAvailable={speechToTextAvailable}
+          onSharingChange={sharingChange}
+          reminders={
+            groupRemindersEnabled
+              ? {
+                  rosterName: name.trim(),
+                  emailAlertsEnabled: groupReminderEmailsEnabled,
+                  steps: groupSteps,
+                }
+              : undefined
+          }
+        />
+      ) : activeTab === 'accommodations' && roster ? (
+        <RosterAccommodationsByStudent
+          students={validStudents}
+          groups={groups}
+          overrides={defaultOverrides}
+          readAloudAvailable={readAloudAvailable}
+          speechToTextAvailable={speechToTextAvailable}
+          onChange={setDefaultOverrides}
+          onAddStudents={() => setActiveTab('students')}
+          onSharingChange={sharingChange}
+          changesByStudent={sharedChangesByStudent ?? undefined}
+        />
+      ) : (
+        <>
+          {duplicatePins.size > 0 && (
+            <div className="flex items-center gap-1.5 px-3 py-2 bg-yellow-50 border border-yellow-300 rounded-lg text-yellow-800 text-xs font-semibold shrink-0">
+              <AlertTriangle size={14} className="text-yellow-600 shrink-0" />
+              {t('sidebar.classes.duplicatePins', {
+                defaultValue: 'Duplicate PINs: {{pins}}',
+                pins: [...duplicatePins].join(', '),
+              })}
+              {!showPins && (
+                <button
+                  type="button"
+                  onClick={() => setShowPins(true)}
+                  {...tourAttr('roster-editor.show-pins')}
+                  className="ml-auto underline hover:text-yellow-900"
+                >
+                  {t('sidebar.classes.showPins', {
+                    defaultValue: 'Show PINs',
+                  })}
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex-1 min-h-0 border border-slate-200 rounded-xl bg-white overflow-y-auto scroll-inset">
+            {rows.length === 0 ? (
+              <RosterEmptyState
+                title={t('sidebar.classes.emptyRosterTitle', {
+                  defaultValue: 'No students yet',
+                })}
+                subtitle={t('sidebar.classes.emptyRosterSubtitle', {
+                  defaultValue: 'Paste a list of names to add several at once.',
+                })}
+                addLabel={t('sidebar.classes.addStudent', {
+                  defaultValue: 'Add Student',
+                })}
+                onAdd={addRow}
+                anchorProps={tourAttr('roster-editor.add-student')}
+              />
+            ) : (
+              <>
+                <RosterHeader
+                  showLastNames={showLastNames}
+                  showPins={showPins}
+                  showEmails={showEmails}
+                  showRestrictions={showRestrictions}
+                  firstLabel={
+                    showLastNames
+                      ? t('sidebar.classes.firstName', {
+                          defaultValue: 'First Name',
+                        })
+                      : t('sidebar.classes.fullName', {
+                          defaultValue: 'Name',
+                        })
+                  }
+                  lastLabel={t('sidebar.classes.lastName', {
+                    defaultValue: 'Last Name',
+                  })}
+                  pinLabel={t('sidebar.classes.quizPin', {
+                    defaultValue: 'Quiz PIN',
+                  })}
+                  emailLabel={t('sidebar.classes.email', {
+                    defaultValue: 'Email',
+                  })}
+                  restrictionsLabel={t('sidebar.classes.groupRestrictions', {
+                    defaultValue: 'Group Restrictions',
+                  })}
+                />
+                <ul className="flex flex-col divide-y divide-slate-100">
+                  {rows.map((row, idx) => (
+                    <RosterRow
+                      key={row.id}
+                      row={row}
+                      index={idx}
+                      showLastNames={showLastNames}
+                      showPins={showPins}
+                      showEmails={showEmails}
+                      showRestrictions={showRestrictions}
+                      allRows={rows}
+                      isDuplicatePin={
+                        !!row.pin.trim() && duplicatePins.has(row.pin.trim())
+                      }
+                      firstNamePlaceholder={
+                        showLastNames
+                          ? t('sidebar.classes.firstNamePlaceholder', {
+                              defaultValue: 'First name',
+                            })
+                          : t('sidebar.classes.fullNamePlaceholder', {
+                              defaultValue: 'Full name',
+                            })
+                      }
+                      lastNamePlaceholder={t(
+                        'sidebar.classes.lastNamePlaceholder',
+                        { defaultValue: 'Last name' }
+                      )}
+                      pinPlaceholder={t('sidebar.classes.pinPlaceholder', {
+                        defaultValue: '01',
+                      })}
+                      emailPlaceholder={t('sidebar.classes.emailPlaceholder', {
+                        defaultValue: 'student@school.org',
+                      })}
+                      removeLabel={t('sidebar.classes.removeStudent', {
+                        defaultValue: 'Remove student',
+                      })}
+                      onChange={(patch) => updateRow(row.id, patch)}
+                      onPinFocus={() => {
+                        pinEditingRef.current = row.id;
+                      }}
+                      onPinBlur={() => {
+                        if (pinEditingRef.current === row.id)
+                          pinEditingRef.current = null;
+                        const savedPin = roster?.students.find(
+                          (st) => st.id === row.id
+                        )?.pin;
+                        if ((savedPin ?? '') !== row.pin.trim())
+                          setPinBlurs((n) => n + 1);
+                      }}
+                      onDelete={() => deleteRow(row.id)}
+                      onBulkPaste={(text) =>
+                        bulkPasteInto(row.id, text, showLastNames)
+                      }
+                      supportContacts={supportContacts.get(row.id)}
+                      onToggleRestriction={(otherId) =>
+                        toggleRestriction(row.id, otherId)
+                      }
+                    />
+                  ))}
+                </ul>
+                <div className="p-3 sticky bottom-0 bg-slate-50/80 backdrop-blur-xs border-t border-slate-200">
+                  <button
+                    onClick={addRow}
+                    {...tourAttr('roster-editor.add-student')}
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+                  >
+                    <Plus size={16} />
+                    {t('sidebar.classes.addStudent', {
+                      defaultValue: 'Add Student',
+                    })}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  if (!isPage) {
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={() => void requestClose()}
+        allowFullscreen
+        maxWidth="max-w-5xl"
+        className="h-[85vh]"
+        contentClassName="px-6 pb-6 flex flex-col"
+        title={baseTitle}
+      >
+        {body}
+      </Modal>
+    );
+  }
+
+  const navRosters = roster && classNav ? classNav.rosters : [];
+  const classMenu =
+    navRosters.length > 1 && roster ? (
+      <ClassSwitcher
+        rosters={navRosters}
+        currentId={roster.id}
+        currentName={name.trim() || roster.name}
+        onSwitch={switchTo}
+      />
+    ) : null;
+  const showRail = !!classMenu && classNav?.style === 'rail';
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={() => void requestClose()}
-      allowFullscreen
-      maxWidth="max-w-5xl"
-      className="h-[85vh]"
-      contentClassName="px-6 pb-6 flex flex-col"
-      title={baseTitle}
-    >
-      <div className="flex flex-col h-full gap-3 min-h-0">
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <input
-            className="flex-1 min-w-[240px] px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold"
-            placeholder={t('sidebar.classes.classNamePlaceholder', {
-              defaultValue: 'Class Name',
+      fullscreen
+      onFullscreenChange={(next) => {
+        if (!next) void requestClose();
+      }}
+      closeOnBackdrop={false}
+      maxWidth="max-w-none"
+      contentClassName="flex min-h-0"
+      ariaLabel={baseTitle}
+      customHeader={
+        <div className="flex h-14 shrink-0 items-center gap-2 bg-brand-blue-primary px-3 text-white md:h-16 md:px-4">
+          <button
+            type="button"
+            onClick={() => void requestClose()}
+            aria-label={t('sidebar.classes.backToClasses', {
+              defaultValue: 'Back to My Classes',
             })}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-            {...tourAttr('roster-editor.name')}
-          />
-          {bellPeriodOptions && bellChoices.length > 0 && (
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-600">
-              {t('sidebar.classes.bellPeriod', {
-                defaultValue: 'Bell period',
-              })}
-              <select
-                className="px-2 py-2 text-sm border border-slate-200 rounded-xl bg-white font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-                value={bellKey(bellPeriod)}
-                {...tourAttr('roster-editor.bell-period')}
-                onChange={(e) => {
-                  const pick = bellChoices.find(
-                    (o) => bellKey(o) === e.target.value
-                  );
-                  setBellPeriod(
-                    pick
-                      ? { buildingId: pick.buildingId, periodId: pick.periodId }
-                      : null
-                  );
-                }}
-              >
-                <option value="">
-                  {t('sidebar.classes.bellPeriodNone', {
-                    defaultValue: 'Not set',
-                  })}
-                </option>
-                {bellChoices.map((o) => (
-                  <option key={bellKey(o)} value={bellKey(o)}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {loadFailed ? (
-            <div
-              role="alert"
-              title={roster?.loadError}
-              className="min-h-[38px] flex items-center gap-1.5 px-2 text-sm font-bold text-red-600"
-            >
-              <AlertTriangle size={16} aria-hidden="true" />
-              {t('sidebar.classes.loadFailed', {
-                defaultValue: 'Failed to load',
-              })}
-            </div>
-          ) : roster ? (
-            <div
-              className="min-h-[38px] flex items-center px-2"
-              {...tourAttr('roster-editor.save')}
-            >
-              <AutosaveIndicator
-                status={autosave.status === 'idle' ? 'saved' : autosave.status}
-                onRetry={() => void autosave.flush({ force: true })}
-              />
-            </div>
-          ) : (
-            <button
-              onClick={handleSave}
-              disabled={!name.trim() || saving || sharesInFlight > 0}
-              {...tourAttr('roster-editor.save')}
-              className="bg-brand-blue-primary text-white px-5 py-2 rounded-xl flex gap-1.5 items-center text-sm font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {saving ? (
-                <Loader2
-                  size={16}
-                  className="animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Save size={16} />
-              )}{' '}
-              {saving
-                ? t('common.saving', { defaultValue: 'Saving…' })
-                : t('common.save', { defaultValue: 'Save' })}
-            </button>
-          )}
-        </div>
-
-        {saveError && (
-          <div
-            role="alert"
-            className="flex items-center gap-1.5 px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-red-800 text-xs font-semibold shrink-0"
+            title={t('sidebar.classes.backToClasses', {
+              defaultValue: 'Back to My Classes',
+            })}
+            {...tourAttr('roster-editor.back')}
+            className="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
           >
-            <AlertTriangle size={14} className="text-red-600 shrink-0" />
-            {saveError}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-          {roster ? (
-            <SegmentedControl
-              value={activeTab}
-              onChange={setActiveTab}
-              ariaLabel={t('sidebar.classes.editorTabsLabel', {
-                defaultValue: 'Roster editor tabs',
-              })}
-              options={[
-                {
-                  value: 'students',
-                  anchor: tourFieldAttr(
-                    'roster-editor.tab',
-                    'roster-editor',
-                    'students'
-                  ),
-                  label: t('sidebar.classes.studentsTabCount', {
-                    defaultValue: 'Students ({{count}})',
-                    count: validStudents.length,
-                  }),
-                },
-                {
-                  value: 'groups',
-                  anchor: tourFieldAttr(
-                    'roster-editor.tab',
-                    'roster-editor',
-                    'groups'
-                  ),
-                  label: t('sidebar.classes.groupsTab', {
-                    defaultValue: 'Groups ({{count}})',
-                    count: groups.length,
-                  }),
-                },
-                {
-                  value: 'accommodations',
-                  anchor: tourFieldAttr(
-                    'roster-editor.tab',
-                    'roster-editor',
-                    'accommodations'
-                  ),
-                  label: t('sidebar.classes.accommodationsTab', {
-                    defaultValue: 'Accommodations ({{count}})',
-                    count: Object.keys(defaultOverrides).length,
-                  }),
-                },
-              ]}
-            />
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          {classMenu && classNav?.style === 'menu' ? (
+            classMenu
           ) : (
-            <span />
+            <>
+              <h2
+                className={`truncate text-base font-bold md:text-lg ${showRail ? 'hidden md:block' : ''}`}
+              >
+                {baseTitle}
+              </h2>
+              {showRail && <div className="min-w-0 md:hidden">{classMenu}</div>}
+            </>
           )}
-          {activeTab === 'students' && (
-            <ChecklistSelect
-              label={t('sidebar.classes.columns', {
-                defaultValue: 'Columns',
+          <span className="flex-1" />
+          <div className="flex shrink-0 items-center">{statusSlot}</div>
+          {classActions && classActions.length > 0 && (
+            <OverflowMenu
+              items={classActions.map((item) => ({
+                ...item,
+                anchor: undefined,
+                // Saves the open class first, as leaving it does.
+                onClick: () => void requestLeave(item.onClick),
+              }))}
+              ariaLabel={t('sidebar.classes.actionsMenuFor', {
+                defaultValue: 'Class actions for {{name}}',
+                name: name.trim() || (roster?.name ?? ''),
               })}
-              emptyText={t('sidebar.classes.columns', {
-                defaultValue: 'Columns',
+              triggerTitle={t('sidebar.classes.actionsMenu', {
+                defaultValue: 'Class actions',
               })}
-              className="w-64"
-              options={columnOptions}
-              anchor={tourAttr('roster-editor.columns')}
-              selected={selectedColumns}
-              onToggle={toggleColumn}
+              triggerAnchor={tourAttr('roster-editor.class-actions')}
+              tourId="roster-editor.class-action"
+              tourScope="roster-editor"
+              triggerClassName="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+              triggerContent={
+                <MoreVertical className="h-5 w-5" aria-hidden="true" />
+              }
             />
           )}
         </div>
-
-        {activeTab === 'groups' && roster ? (
-          <RosterGroupsPanel
-            groups={groups}
-            students={validStudents}
-            onChange={setGroups}
-            overrides={defaultOverrides}
-            onOverridesChange={setDefaultOverrides}
-            readAloudAvailable={readAloudAvailable}
-            speechToTextAvailable={speechToTextAvailable}
-            onSharingChange={sharingChange}
-            reminders={
-              groupRemindersEnabled
-                ? {
-                    rosterName: name.trim(),
-                    emailAlertsEnabled: groupReminderEmailsEnabled,
-                    steps: groupSteps,
-                  }
-                : undefined
-            }
-          />
-        ) : activeTab === 'accommodations' && roster ? (
-          <RosterAccommodationsByStudent
-            students={validStudents}
-            groups={groups}
-            overrides={defaultOverrides}
-            readAloudAvailable={readAloudAvailable}
-            speechToTextAvailable={speechToTextAvailable}
-            onChange={setDefaultOverrides}
-            onAddStudents={() => setActiveTab('students')}
-            onSharingChange={sharingChange}
-            changesByStudent={sharedChangesByStudent ?? undefined}
-          />
-        ) : (
-          <>
-            {duplicatePins.size > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-2 bg-yellow-50 border border-yellow-300 rounded-lg text-yellow-800 text-xs font-semibold shrink-0">
-                <AlertTriangle size={14} className="text-yellow-600 shrink-0" />
-                {t('sidebar.classes.duplicatePins', {
-                  defaultValue: 'Duplicate PINs: {{pins}}',
-                  pins: [...duplicatePins].join(', '),
-                })}
-                {!showPins && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPins(true)}
-                    {...tourAttr('roster-editor.show-pins')}
-                    className="ml-auto underline hover:text-yellow-900"
-                  >
-                    {t('sidebar.classes.showPins', {
-                      defaultValue: 'Show PINs',
-                    })}
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="flex-1 min-h-0 border border-slate-200 rounded-xl bg-white overflow-y-auto scroll-inset">
-              {rows.length === 0 ? (
-                <RosterEmptyState
-                  title={t('sidebar.classes.emptyRosterTitle', {
-                    defaultValue: 'No students yet',
-                  })}
-                  subtitle={t('sidebar.classes.emptyRosterSubtitle', {
-                    defaultValue:
-                      'Paste a list of names to add several at once.',
-                  })}
-                  addLabel={t('sidebar.classes.addStudent', {
-                    defaultValue: 'Add Student',
-                  })}
-                  onAdd={addRow}
-                  anchorProps={tourAttr('roster-editor.add-student')}
-                />
-              ) : (
-                <>
-                  <RosterHeader
-                    showLastNames={showLastNames}
-                    showPins={showPins}
-                    showEmails={showEmails}
-                    showRestrictions={showRestrictions}
-                    firstLabel={
-                      showLastNames
-                        ? t('sidebar.classes.firstName', {
-                            defaultValue: 'First Name',
-                          })
-                        : t('sidebar.classes.fullName', {
-                            defaultValue: 'Name',
-                          })
-                    }
-                    lastLabel={t('sidebar.classes.lastName', {
-                      defaultValue: 'Last Name',
-                    })}
-                    pinLabel={t('sidebar.classes.quizPin', {
-                      defaultValue: 'Quiz PIN',
-                    })}
-                    emailLabel={t('sidebar.classes.email', {
-                      defaultValue: 'Email',
-                    })}
-                    restrictionsLabel={t('sidebar.classes.groupRestrictions', {
-                      defaultValue: 'Group Restrictions',
-                    })}
-                  />
-                  <ul className="flex flex-col divide-y divide-slate-100">
-                    {rows.map((row, idx) => (
-                      <RosterRow
-                        key={row.id}
-                        row={row}
-                        index={idx}
-                        showLastNames={showLastNames}
-                        showPins={showPins}
-                        showEmails={showEmails}
-                        showRestrictions={showRestrictions}
-                        allRows={rows}
-                        isDuplicatePin={
-                          !!row.pin.trim() && duplicatePins.has(row.pin.trim())
-                        }
-                        firstNamePlaceholder={
-                          showLastNames
-                            ? t('sidebar.classes.firstNamePlaceholder', {
-                                defaultValue: 'First name',
-                              })
-                            : t('sidebar.classes.fullNamePlaceholder', {
-                                defaultValue: 'Full name',
-                              })
-                        }
-                        lastNamePlaceholder={t(
-                          'sidebar.classes.lastNamePlaceholder',
-                          { defaultValue: 'Last name' }
-                        )}
-                        pinPlaceholder={t('sidebar.classes.pinPlaceholder', {
-                          defaultValue: '01',
-                        })}
-                        emailPlaceholder={t(
-                          'sidebar.classes.emailPlaceholder',
-                          {
-                            defaultValue: 'student@school.org',
-                          }
-                        )}
-                        removeLabel={t('sidebar.classes.removeStudent', {
-                          defaultValue: 'Remove student',
-                        })}
-                        onChange={(patch) => updateRow(row.id, patch)}
-                        onDelete={() => deleteRow(row.id)}
-                        onBulkPaste={(text) =>
-                          bulkPasteInto(row.id, text, showLastNames)
-                        }
-                        onToggleRestriction={(otherId) =>
-                          toggleRestriction(row.id, otherId)
-                        }
-                      />
-                    ))}
-                  </ul>
-                  <div className="p-3 sticky bottom-0 bg-slate-50/80 backdrop-blur-xs border-t border-slate-200">
-                    <button
-                      onClick={addRow}
-                      {...tourAttr('roster-editor.add-student')}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
-                    >
-                      <Plus size={16} />
-                      {t('sidebar.classes.addStudent', {
-                        defaultValue: 'Add Student',
-                      })}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+      }
+    >
+      {showRail && roster && (
+        <ClassRail
+          rosters={navRosters}
+          currentId={roster.id}
+          currentName={name.trim() || roster.name}
+          onSwitch={switchTo}
+        />
+      )}
+      {body}
     </Modal>
   );
 };
@@ -797,9 +1113,13 @@ interface RosterRowProps {
   emailPlaceholder: string;
   removeLabel: string;
   onChange: (patch: Partial<DraftRow>) => void;
+  onPinFocus: () => void;
+  onPinBlur: () => void;
   onDelete: () => void;
   onBulkPaste: (text: string) => void;
   onToggleRestriction: (otherId: string) => void;
+  /** Support staff on this student; shows an icon beside the name. */
+  supportContacts?: SupportContact[];
 }
 
 const RosterRow: React.FC<RosterRowProps> = ({
@@ -817,9 +1137,12 @@ const RosterRow: React.FC<RosterRowProps> = ({
   emailPlaceholder,
   removeLabel,
   onChange,
+  onPinFocus,
+  onPinBlur,
   onDelete,
   onBulkPaste,
   onToggleRestriction,
+  supportContacts,
 }) => {
   const handleFirstNamePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
@@ -871,6 +1194,8 @@ const RosterRow: React.FC<RosterRowProps> = ({
           }`}
           value={row.pin}
           onChange={(e) => onChange({ pin: e.target.value })}
+          onFocus={onPinFocus}
+          onBlur={onPinBlur}
           {...tourFieldAttr(
             'roster-editor.pin',
             'roster-editor',
@@ -881,18 +1206,26 @@ const RosterRow: React.FC<RosterRowProps> = ({
           inputMode="numeric"
         />
       )}
-      <input
-        className="px-2 py-1.5 text-sm rounded-md border border-transparent bg-transparent hover:border-slate-200 focus:bg-white outline-hidden focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 transition-colors"
-        value={row.firstName}
-        onChange={(e) => onChange({ firstName: e.target.value })}
-        onPaste={handleFirstNamePaste}
-        {...tourFieldAttr(
-          'roster-editor.first-name',
-          'roster-editor',
-          `row-${index + 1}`
+      <div className="flex min-w-0 items-center gap-1">
+        <input
+          className={`${supportContacts?.length ? 'field-sizing-content min-w-12 max-w-full' : 'min-w-0 flex-1'} px-2 py-1.5 text-sm rounded-md border border-transparent bg-transparent hover:border-slate-200 focus:bg-white outline-hidden focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 transition-colors`}
+          value={row.firstName}
+          onChange={(e) => onChange({ firstName: e.target.value })}
+          onPaste={handleFirstNamePaste}
+          {...tourFieldAttr(
+            'roster-editor.first-name',
+            'roster-editor',
+            `row-${index + 1}`
+          )}
+          placeholder={firstNamePlaceholder}
+        />
+        {supportContacts && supportContacts.length > 0 && (
+          <SupportContactButton
+            studentName={`${row.firstName} ${row.lastName}`.trim()}
+            contacts={supportContacts}
+          />
         )}
-        placeholder={firstNamePlaceholder}
-      />
+      </div>
       {showLastNames && (
         <input
           className="px-2 py-1.5 text-sm rounded-md border border-transparent bg-transparent hover:border-slate-200 focus:bg-white outline-hidden focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 transition-colors"
@@ -1000,3 +1333,133 @@ function buildGridTemplate(
   parts.push('2rem');
   return parts.join(' ');
 }
+
+interface ClassNavProps {
+  rosters: readonly ClassRoster[];
+  currentId: string;
+  /** The open class's name as typed, so a rename shows at once. */
+  currentName: string;
+  onSwitch: (rosterId: string) => void;
+}
+
+const useClassNavLabels = () => {
+  const { t } = useTranslation();
+  return {
+    listLabel: t('sidebar.classes.yourClasses', {
+      defaultValue: 'Your Classes',
+    }),
+    count: (n: number) =>
+      t('sidebar.classes.studentCount', {
+        defaultValue: '{{count}} student',
+        defaultValue_other: '{{count}} students',
+        count: n,
+      }),
+  };
+};
+
+const classLabel = (r: ClassRoster, props: ClassNavProps) =>
+  r.id === props.currentId ? props.currentName : r.name;
+
+/** Option A: the teacher's classes down the left of the Edit Class page, styled like the team page rail. */
+const ClassRail: React.FC<ClassNavProps> = (props) => {
+  const { listLabel, count } = useClassNavLabels();
+  return (
+    <nav
+      aria-label={listLabel}
+      className="hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
+    >
+      <p className="px-3 pt-2 pb-1.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
+        {listLabel}
+      </p>
+      {props.rosters.map((r, i) => {
+        const on = r.id === props.currentId;
+        return (
+          <button
+            key={r.id}
+            type="button"
+            aria-current={on ? 'page' : undefined}
+            onClick={() => props.onSwitch(r.id)}
+            {...tourFieldAttr(
+              'roster-editor.class',
+              'roster-editor',
+              `class-${i + 1}`
+            )}
+            className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${on ? 'bg-brand-blue-primary font-semibold text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'}`}
+          >
+            <Users className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {classLabel(r, props)}
+            </span>
+            <span
+              className={`mt-0.5 shrink-0 text-xs tabular-nums ${on ? 'opacity-80' : 'text-slate-400'}`}
+              title={count(r.studentCount)}
+            >
+              {r.studentCount}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+};
+
+/** Option B (and Option A on a phone): the class name in the header opens a list of classes. */
+const ClassSwitcher: React.FC<ClassNavProps> = (props) => {
+  const { listLabel, count } = useClassNavLabels();
+  return (
+    <BadgePopover
+      triggerLabel={listLabel}
+      dialogLabel={listLabel}
+      triggerClassName="min-w-0 rounded-lg! hover:bg-white/15 focus-visible:ring-white!"
+      panel={
+        <ul className="-my-1 divide-y divide-slate-200/70">
+          {props.rosters.map((r, i) => {
+            const on = r.id === props.currentId;
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  aria-current={on ? 'page' : undefined}
+                  onClick={() => props.onSwitch(r.id)}
+                  {...tourFieldAttr(
+                    'roster-editor.class',
+                    'roster-editor',
+                    `class-${i + 1}`
+                  )}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-hidden"
+                >
+                  <span className="w-4 shrink-0 text-brand-blue-primary">
+                    {on && <Check size={16} aria-hidden="true" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block text-sm [overflow-wrap:anywhere] ${on ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}
+                    >
+                      {classLabel(r, props)}
+                    </span>
+                    <span className="block text-xs text-slate-500">
+                      {count(r.studentCount)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      }
+    >
+      <span
+        className="flex min-w-0 items-center gap-1.5 px-2 py-1 text-white"
+        {...tourAttr('roster-editor.switch-class')}
+      >
+        <span className="truncate text-base font-bold md:text-lg">
+          {props.currentName}
+        </span>
+        <ChevronDown
+          className="h-4 w-4 shrink-0 text-white/80"
+          aria-hidden="true"
+        />
+      </span>
+    </BadgePopover>
+  );
+};

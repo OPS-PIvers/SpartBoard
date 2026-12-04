@@ -172,7 +172,7 @@ export async function guardPublicShare(
   // A revoke deletes the snapshot first, so a missing one must not be re-created from a stale read.
   if (!snap.exists)
     throw new ToolError(
-      'Sharing for this set changed in SpartBoard while Claude was saving. Fetch the set again and redo the change; if it still fails, turn sharing off or share it again in SpartBoard.'
+      "This set's share link is broken. Turn sharing off or share the set again. Then try again."
     );
   if (snap.get('teacherUid') !== uid)
     throw new ToolError(
@@ -430,14 +430,20 @@ export async function rewriteOpenCheckSessions(
       sessionDoc.get('speak') !== undefined
     );
     const retitled = sessionDoc.get('title') !== set.title;
-    if (!cards && !retitled) continue;
-    updated += 1;
-    if (cards) cardsChanged.push(sessionDoc.id);
-    batch.update(sessionDoc.ref, {
-      ...(retitled ? { title: set.title } : {}),
-      ...(cards && !inContent ? { cards } : {}),
-    });
-    if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    const mode: unknown = sessionDoc.get('checkMode');
+    const graded = mode === 'write' || mode === 'test';
+    const retry = graded && Boolean(sessionDoc.get('rescorePending'));
+    if (!cards && !retitled && !retry) continue;
+    if (cards || retitled) {
+      updated += 1;
+      batch.update(sessionDoc.ref, {
+        ...(retitled ? { title: set.title } : {}),
+        ...(cards && !inContent ? { cards } : {}),
+        ...(cards && graded ? { rescorePending: randomUUID() } : {}),
+      });
+      if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    }
+    if (cards || retry) cardsChanged.push(sessionDoc.id);
   }
   if (updated > 0) await batch.commit();
   return { updated, cardsChanged };

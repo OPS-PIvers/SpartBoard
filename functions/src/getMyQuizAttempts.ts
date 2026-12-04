@@ -3,7 +3,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { loadSessionContext } from './gradebook/gradeIndex';
+import { GRADE_INDEX, loadSessionContext } from './gradebook/gradeIndex';
 import {
   calcAttemptKey,
   formatCalcAnswer,
@@ -20,7 +20,18 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
+import { parseCountedChoices } from './quizSectionsChosen';
 import { assertViewAsAllowed } from './viewAsGuard';
+import {
+  GRADEBOOK_COLUMNS,
+  GRADEBOOK_MARKS,
+  loadClassSettings,
+  parseColumn,
+  parseMark,
+} from './gradebook/gradeProjection';
+import { legacyRowId, rowId } from './gradebook/gradeRowMath';
+import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
+import type { IndexRow } from './gradebook/types';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -45,8 +56,21 @@ export interface MyAttempt {
   answers?: MyAttemptAnswer[];
   grading?: Doc;
   servedQuestionIds?: string[];
+  /** The teacher's choose-N pick for this attempt, when it has one. */
+  countedChoices?: {
+    attempt: number;
+    bySection: Record<string, string[]>;
+    revived?: string[];
+  };
   /** Random-number answers from this attempt's own numbers, when answers are shown. */
   calcAnswers?: Record<string, string>;
+}
+
+/** The score that counts when the teacher picked Highest or Average; absent for Latest. */
+export interface MyFinalScore {
+  policy: 'highest' | 'average';
+  /** Whole percent across the scored attempts, as the gradebook figures it. */
+  score: number;
 }
 
 /** Auth token claims that limit which classes a student caller proved. */
@@ -60,7 +84,11 @@ export interface MyAttemptsClaims {
 export interface MyAttemptsDeps {
   db: Firestore;
   now: () => number;
+  /** True when the session's teacher has the results-final-score preview. */
+  finalScoreOn: (teacherUid: string) => Promise<boolean>;
 }
+
+export const RESULTS_FINAL_SCORE_FEATURE = 'results-final-score';
 
 const isId = (v: unknown): v is string =>
   typeof v === 'string' &&
@@ -122,12 +150,99 @@ function listPoints(
   return { earned, possible };
 }
 
+/** The gradebook's own final score for one student, or null unless it is a computed Highest or Average over two or more scored attempts, the newest being the live one. */
+export async function studentFinalScore(
+  db: Firestore,
+  input: {
+    sessionId: string;
+    teacherUid: string;
+    studentUid: string;
+    /** The live response's finished attempt count; the row must already include that attempt. */
+    liveAttempt: number;
+    column: GradebookColumnConfig | null;
+    now: number;
+  }
+): Promise<MyFinalScore | null> {
+  const { column } = input;
+  if (!column || column.ownerUid !== input.teacherUid) return null;
+  const policy = column.attemptPolicy;
+  if (policy !== 'highest' && policy !== 'average') return null;
+  // Index rows sit at the kind-keyed id (a row not yet migrated keeps the old one); marks keep the old id.
+  const id = legacyRowId(input.sessionId, input.studentUid);
+  const [rowSnap, legacySnap, markSnap] = await Promise.all([
+    db
+      .collection(GRADE_INDEX)
+      .doc(rowId('quiz', input.sessionId, input.studentUid))
+      .get(),
+    db.collection(GRADE_INDEX).doc(id).get(),
+    db.collection(GRADEBOOK_MARKS).doc(id).get(),
+  ]);
+  const row = (rowSnap.data() ?? legacySnap.data()) as IndexRow | undefined;
+  if (
+    !row ||
+    row.ownerUid !== input.teacherUid ||
+    row.studentUid !== input.studentUid ||
+    !Array.isArray(row.attempts)
+  )
+    return null;
+  const scored = row.attempts.filter(
+    (a) => a.state === 'scored' && a.max !== null && a.max > 0
+  );
+  const newest = row.attempts.reduce<number>(
+    (m, a) => (typeof a.n === 'number' && a.n > m ? a.n : m),
+    0
+  );
+  // A just-finished attempt the row doesn't hold yet would leave it out of the score.
+  if (scored.length < 2 || newest !== input.liveAttempt) return null;
+  const parsedMark = parseMark(markSnap.data());
+  const mark =
+    parsedMark &&
+    parsedMark.ownerUid === input.teacherUid &&
+    parsedMark.studentUid === input.studentUid
+      ? parsedMark
+      : null;
+  const { settings } = await loadClassSettings(
+    db,
+    input.teacherUid,
+    row.rosterId ?? null
+  );
+  const final = resolveFinalScore(row, mark, column, {
+    flagDefs: settings.flags,
+    autoFlags: settings.autoFlags,
+    now: input.now,
+  });
+  // A typed override or a value flag is the teacher's own grade, not the policy's.
+  if (final.status !== 'scored' || final.source !== 'raw' || final.pct === null)
+    return null;
+  return { policy, score: Math.round(final.pct) };
+}
+
+/** The copy's own choose-N pick, only when it was made for this attempt. */
+function copyCountedChoices(
+  c: Doc,
+  n: number
+): MyAttempt['countedChoices'] | undefined {
+  const bySection = parseCountedChoices({
+    ...c,
+    status: 'completed',
+    completedAttempts: n,
+  });
+  if (!bySection) return undefined;
+  const raw = asRecord(c.countedChoices);
+  const revived = nonEmptyIds(raw.revived);
+  return {
+    attempt: n,
+    bySection,
+    ...(revived.length > 0 ? { revived } : {}),
+  };
+}
+
 export async function handleGetMyQuizAttempts(
   deps: MyAttemptsDeps,
   callerUid: string | null,
   raw: unknown,
   claims: MyAttemptsClaims = {}
-): Promise<{ attempts: MyAttempt[] }> {
+): Promise<{ attempts: MyAttempt[]; finalScore?: MyFinalScore }> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in first.');
   const data = asRecord(raw);
   if (!isId(data.sessionId) || !isId(data.responseKey))
@@ -162,12 +277,13 @@ export async function handleGetMyQuizAttempts(
   );
   if (visibility === 'none') return none;
 
-  const [copiesSnap, listSnap] = await Promise.all([
+  const [copiesSnap, listSnap, columnSnap] = await Promise.all([
     responseRef.collection(QUIZ_ATTEMPTS_SUBCOLLECTION).get(),
     sessionRef
       .collection(QUIZ_ATTEMPT_SCORES_COLLECTION)
       .doc(data.responseKey)
       .get(),
+    deps.db.collection(GRADEBOOK_COLUMNS).doc(data.sessionId).get(),
   ]);
   const copies = copiesSnap.docs
     .map((d) => asRecord(d.data()))
@@ -187,6 +303,21 @@ export async function handleGetMyQuizAttempts(
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
   const modified = ctx?.quiz?.modifiedStudent?.(callerUid) === true;
   const list = listSnap.data();
+  const column = parseColumn(columnSnap.data());
+  const policyCounts =
+    column?.ownerUid === session.teacherUid &&
+    (column.attemptPolicy === 'highest' || column.attemptPolicy === 'average');
+  const finalScore =
+    policyCounts && (await deps.finalScoreOn(session.teacherUid))
+      ? await studentFinalScore(deps.db, {
+          sessionId: data.sessionId,
+          teacherUid: session.teacherUid,
+          studentUid: callerUid,
+          liveAttempt: num(response.completedAttempts) ?? 0,
+          column,
+          now: deps.now(),
+        })
+      : null;
 
   const attempts = copies.map((c): MyAttempt => {
     const n = Number(c.n);
@@ -243,9 +374,11 @@ export async function handleGetMyQuizAttempts(
         ...(a.takeIndex !== undefined ? { takeIndex: a.takeIndex } : {}),
       };
     });
+    const countedChoices = copyCountedChoices(c, n);
     return {
       ...base,
       answers,
+      ...(countedChoices ? { countedChoices } : {}),
       grading: asRecord(c.grading),
       ...(parsed.servedQuestionIds
         ? { servedQuestionIds: parsed.servedQuestionIds }
@@ -253,7 +386,7 @@ export async function handleGetMyQuizAttempts(
       ...(Object.keys(calcAnswers).length > 0 ? { calcAnswers } : {}),
     };
   });
-  return { attempts };
+  return { attempts, ...(finalScore ? { finalScore } : {}) };
 }
 
 export const getMyQuizAttemptsV1 = onCall(
@@ -269,6 +402,20 @@ export const getMyQuizAttemptsV1 = onCall(
       {
         db: admin.firestore(),
         now: () => Date.now(),
+        finalScoreOn: async (teacherUid) => {
+          const { isGlobalFeatureGranted } = await import('./featureGrant');
+          const email = await admin
+            .auth()
+            .getUser(teacherUid)
+            .then((u) => u.email ?? null)
+            .catch(() => null);
+          return isGlobalFeatureGranted(
+            admin.firestore(),
+            RESULTS_FINAL_SCORE_FEATURE,
+            email,
+            teacherUid
+          );
+        },
       },
       request.auth?.uid ?? null,
       request.data,

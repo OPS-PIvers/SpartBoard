@@ -129,7 +129,7 @@ export const HotspotImageWidget: React.FC<{ widget: WidgetData }> = ({
                 const isActive = activePinId === spot.id;
 
                 let popoverPositionClass = '';
-                let popoverMarginStyle: React.CSSProperties = {};
+                let popoverMarginStyle: React.CSSProperties;
 
                 if (spot.xPct < 25) {
                   popoverPositionClass += ' left-0';
@@ -204,7 +204,10 @@ export const HotspotImageWidget: React.FC<{ widget: WidgetData }> = ({
                         >
                           <h4
                             className="font-bold leading-tight"
-                            style={{ fontSize: 'min(18px, 4.5cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(18px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             {spot.title}
                           </h4>
@@ -233,7 +236,10 @@ export const HotspotImageWidget: React.FC<{ widget: WidgetData }> = ({
                         </div>
                         <p
                           className="opacity-90 leading-relaxed whitespace-pre-wrap"
-                          style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {spot.detailText}
                         </p>

@@ -1,9 +1,12 @@
 // Printable rubric: one table per rubric, letter size, black-and-white friendly.
+import { formatScore } from '@/utils/formatScore';
 import type { Rubric, RubricLevel, RubricLevelOrder } from '@/types';
 import {
   criterionMaxPoints,
   orderRubricLevels,
   rubricMaxPoints,
+  rubricTotalPoints,
+  scaleRows,
 } from './rubricPoints';
 import { isScoringGuide } from './rubricGuide';
 import {
@@ -22,7 +25,7 @@ export interface RubricPrintDocument {
   body: string;
 }
 
-const pts = (n: number) => `${n} pt${n === 1 ? '' : 's'}`;
+const pts = (n: number) => `${escapeHtml(String(n))} pt${n === 1 ? '' : 's'}`;
 
 const text = (value: string | undefined): string =>
   escapeHtml((value ?? '').trim());
@@ -74,6 +77,7 @@ const styles = (orientation: RubricPrintOrientation, footerTitle: string) => `
   .fields .total .line { flex: 1; }
   .fields .total .of { white-space: nowrap; font-weight: 700; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  table.scale { width: 90mm; margin-top: 5mm; break-inside: avoid; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; page-break-inside: avoid; }
   th, td { border: 0.75pt solid #222; padding: 2mm 2.2mm; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
@@ -178,6 +182,23 @@ const guideTable = (rubric: Rubric): string => {
   </table>`;
 };
 
+const scaleTable = (rubric: Rubric): string => {
+  const rows = scaleRows(rubric);
+  if (!rows) return '';
+  const max = rubricMaxPoints(rubric);
+  const total = rubricTotalPoints(rubric);
+  const body = rows
+    .map(
+      (percent, n) =>
+        `<tr><td>${n} / ${max}</td><td>${formatScore(percent)}%</td><td>${formatScore((percent / 100) * total)} / ${total}</td></tr>`
+    )
+    .join('');
+  return `<table class="scale">
+    <thead><tr><th scope="col" class="criteria-col">Rubric score</th><th scope="col" class="criteria-col">Percent</th><th scope="col" class="criteria-col">Score</th></tr></thead>
+    <tbody>${body}</tbody>
+  </table>`;
+};
+
 export function buildRubricPrintDocument(
   rubric: Rubric,
   order: RubricLevelOrder
@@ -210,7 +231,7 @@ export function buildRubricPrintDocument(
     title,
     orientation,
     styles: styles(orientation, footerTitle),
-    body: `${header}${guide ? guideTable(rubric) : levelsTable(rubric, order)}`,
+    body: `${header}${guide ? guideTable(rubric) + scaleTable(rubric) : levelsTable(rubric, order)}`,
   };
 }
 

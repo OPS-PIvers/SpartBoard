@@ -4,6 +4,7 @@
  * Allows exporting to Google Sheets.
  */
 
+import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { plainMathText } from '@/utils/promptMath';
@@ -112,6 +113,7 @@ import {
   buildScoreboardTeams,
   canScoreResponse,
   getResponseScore,
+  getResponseScoreBreakdown,
   getScoreSuffix,
   getEarnedPoints,
   isResponseAwaitingGrade,
@@ -152,6 +154,12 @@ import {
   ScoreDistributionBars,
 } from './results/ResultsHome';
 import { SegmentedToggle } from './results/SegmentedToggle';
+import { FinalScoreRow } from './results/FinalScoreRow';
+import { saveAttemptPolicy } from '@/hooks/gradebook/useGradebookColumnWrites';
+import {
+  DEFAULT_ATTEMPT_POLICY,
+  type AttemptPolicy,
+} from '@/utils/gradebook/gradebookCore';
 import { useFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
 import {
   applyFinalScoresToEntries,
@@ -166,6 +174,7 @@ import {
   hasEarlierAttempts,
   loadEveryAttempt,
   QuizAttemptSourceContext,
+  useEveryQuizAttempt,
   useQuizResponseAttempts,
 } from '@/hooks/useQuizResponseAttempts';
 import { FinalScoreNote } from '@/components/gradebook/FinalScoreNote';
@@ -180,6 +189,15 @@ import {
   type SaveCountedChoices,
 } from '@/utils/quizCountedChoices';
 import { StudentAnswerLine } from './results/StudentAnswerLine';
+import {
+  UploadStudentAudioButton,
+  type RenderUploadAudio,
+} from './results/UploadStudentAudioButton';
+import {
+  questionTakesTeacherAudio,
+  responseTakesTeacherAudio,
+  TEACHER_AUDIO_UPLOAD_FEATURE,
+} from '@/utils/teacherAudioUpload';
 import {
   computeQuestionStats,
   makeQuestionGradeFn,
@@ -197,6 +215,9 @@ import {
 import { resolveRubricForResponse } from '@/utils/rubricOverrideResolution';
 import {
   applyRubricEdit,
+  rescoreRubricGrades,
+  rubricConversionChanged,
+  RubricSaveCancelled,
   RUBRIC_SCORES_FAILED,
   saveRubricThenRescore,
 } from '@/utils/rubricPoints';
@@ -322,6 +343,8 @@ function buildSchemaMismatchMessage(
 }
 
 interface QuizResultsProps {
+  /** Assignment page (flag `assignment-page`): the Students / Results switch and ⋯ under the header. */
+  pageViews?: React.ReactNode;
   quiz: QuizData;
   responses: QuizResponse[];
   config: QuizConfig;
@@ -360,6 +383,11 @@ interface QuizResultsProps {
   onPlcSheetUrlReplaced?: (newUrl: string) => Promise<void> | void;
   /** Saves a rubric edited from the grader's full rubric table. */
   onSaveRubric?: (rubric: import('@/types').Rubric) => Promise<void>;
+  /** Attaches a rubric to a written question that has none, after assigning. */
+  onAttachRubric?: (
+    questionId: string,
+    rubric: import('@/types').Rubric
+  ) => Promise<void>;
   /**
    * Previously saved export URL for this assignment, read from the
    * `quiz_assignments` doc. When present, the Export button is replaced by
@@ -371,9 +399,8 @@ interface QuizResultsProps {
    * from `assignment.plc.sheetUrl`. With per-assignment PLC sheets we can
    * no longer rely on `config.plcSheetUrl` (which used to mirror the
    * cached PLC-doc URL); each assignment has its own sheet and the
-   * authoritative copy lives on the assignment doc. Falls back to
-   * `config.plcSheetUrl` for legacy assignments saved before per-assignment
-   * sheets shipped.
+   * authoritative copy lives on the assignment doc. `config.plcSheetUrl`
+   * is a fallback only when it matches one of the teacher's own PLC sheets.
    */
   plcSheetUrl?: string | null;
   /**
@@ -494,6 +521,8 @@ const writeStudentView = (
   }
 };
 
+const responseDocKeyString = (r: QuizResponse): string => getResponseDocKey(r);
+
 type GraderTarget = {
   questionId: string;
   responseKey: string;
@@ -518,6 +547,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   responses: rawResponses,
   config,
   onBack,
+  pageViews,
   tabWarningsEnabled,
   session,
   onDeleteResponse,
@@ -527,6 +557,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   onSubmitStudent,
   onPlcSheetUrlReplaced,
   onSaveRubric,
+  onAttachRubric,
   initialExportUrl,
   plcSheetUrl: assignmentPlcSheetUrl,
   onExportUrlSaved,
@@ -609,6 +640,83 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     closeAt: session?.closeAt,
   });
   const [overlayNow] = useState(() => Date.now());
+  // The picked Final score shows at once; the column listener then confirms it.
+  const [pickedPolicy, setPickedPolicy] = useState<{
+    sessionId: string;
+    policy: AttemptPolicy;
+  } | null>(null);
+  const savedPolicy =
+    finalOverlay?.column?.attemptPolicy ?? DEFAULT_ATTEMPT_POLICY;
+  // Once the listener shows the pick, the saved value leads again (a Gradebook edit included).
+  if (
+    pickedPolicy &&
+    finalOverlay?.column?.attemptPolicy === pickedPolicy.policy
+  )
+    setPickedPolicy(null);
+  const shownPolicy =
+    pickedPolicy && pickedPolicy.sessionId === session?.id
+      ? pickedPolicy.policy
+      : savedPolicy;
+  const hasRetakes = useMemo(
+    () =>
+      [...(finalOverlay?.attempts?.values() ?? [])].some((a) => a.length > 1),
+    [finalOverlay]
+  );
+  const finalScoreOn = canAccessFeature('results-final-score');
+  const showFinalScoreRow =
+    finalScoreOn &&
+    !!finalOverlay &&
+    !!session &&
+    !isReview &&
+    !isGame &&
+    !plcView &&
+    ((session.attemptLimit ?? null) !== 1 || hasRetakes);
+  const changeFinalScore = async (policy: AttemptPolicy) => {
+    if (!user?.uid || !session?.id || policy === shownPolicy || outward.locked)
+      return;
+    const sessionId = session.id;
+    setPickedPolicy({ sessionId, policy });
+    try {
+      await saveAttemptPolicy(user.uid, sessionId, 'quiz', policy);
+    } catch (err) {
+      logError('QuizResults.finalScore', err, { sessionId });
+      setPickedPolicy((cur) => (cur?.policy === policy ? null : cur));
+      addToast("Couldn't save the final score. Try again.", 'error');
+    }
+  };
+  // The Final score percent for a student whose latest attempt doesn't count alone.
+  const finalPctFor = useCallback(
+    (r: QuizResponse): number | null => {
+      if (!finalScoreOn || !finalOverlay || !r.studentUid || isGame)
+        return null;
+      if (!attemptPolicyApplies(finalOverlay, r.studentUid)) return null;
+      const final = finalScoreFor(
+        finalOverlay,
+        r.studentUid,
+        quizLiveRaw(
+          r,
+          quiz.questions,
+          fibGrading,
+          session?.paperWrittenQuestionIds
+        ),
+        overlayNow
+      );
+      return final.status === 'scored' &&
+        final.source === 'raw' &&
+        final.pct !== null
+        ? Math.round(final.pct)
+        : null;
+    },
+    [
+      finalScoreOn,
+      finalOverlay,
+      isGame,
+      quiz.questions,
+      fibGrading,
+      session,
+      overlayNow,
+    ]
+  );
   const withFinalScores = (
     entries: ClassroomGradeEntry[],
     maxPoints: number
@@ -913,6 +1021,61 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return m;
   }, [responses, resolveTargetExportName]);
 
+  // Only the assigning teacher's Drive holds student audio, so only they upload for a student.
+  const canUploadStudentAudio =
+    canAccessFeature(TEACHER_AUDIO_UPLOAD_FEATURE) &&
+    showMediaGrading &&
+    !plcView &&
+    !isReview &&
+    !!session &&
+    !!user?.uid &&
+    user.uid === session.teacherUid;
+  const renderUploadAudio = useMemo<RenderUploadAudio | undefined>(() => {
+    if (!canUploadStudentAudio || !session) return undefined;
+    const byKey = new Map(
+      responses.map((r) => [getResponseDocKey(r) as string, r])
+    );
+    const questionById = new Map(quiz.questions.map((q) => [q.id, q]));
+    const RenderUpload: RenderUploadAudio = (args) => {
+      const response = byKey.get(args.responseKey);
+      const question = questionById.get(args.questionId);
+      if (
+        !response ||
+        !questionTakesTeacherAudio(question) ||
+        !responseTakesTeacherAudio(response, session.status)
+      )
+        return null;
+      return (
+        <UploadStudentAudioButton
+          key={`${args.responseKey}::${args.questionId}`}
+          sessionId={session.id}
+          quizTitle={quiz.title}
+          responseKey={args.responseKey}
+          questionId={args.questionId}
+          questionNumber={args.questionNumber}
+          studentName={graderNameByResponseKey.get(args.responseKey) ?? ''}
+          addToast={addToast}
+          expect={{
+            completedAttempts: response.completedAttempts ?? 0,
+            sessionEnded: session.status === 'ended',
+          }}
+          variant={args.variant}
+          style={args.style}
+          iconStyle={args.iconStyle}
+        />
+      );
+    };
+    return RenderUpload;
+  }, [
+    canUploadStudentAudio,
+    session,
+    responses,
+    quiz.questions,
+    quiz.title,
+    graderNameByResponseKey,
+    addToast,
+  ]);
+
   // Save a manual grade for a single response/question pair. Uses
   // Firestore's dotted-field-path syntax so concurrent grades on
   // different questions of the same response don't clobber each other
@@ -952,6 +1115,26 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           quiz.questions,
           rubric
         );
+        // A new Total points or Scale recalculates graded answers, so the teacher confirms first (D8).
+        if (before && rubricConversionChanged(before, rubric)) {
+          const count = responses.filter(
+            (r) =>
+              r.grading &&
+              rescoreRubricGrades(before, rubric, r.grading).length > 0
+          ).length;
+          if (
+            count > 0 &&
+            !(await showConfirm(
+              `This change will recalculate the score for ${count} student${count === 1 ? '' : 's'}. Send grades again if they were already sent.`,
+              {
+                title: 'Recalculate scores?',
+                variant: 'warning',
+                confirmLabel: 'Recalculate',
+              }
+            ))
+          )
+            throw new RubricSaveCancelled();
+        }
         await saveRubricThenRescore(
           () => onSaveRubric(rubric),
           async () => {
@@ -1060,38 +1243,16 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [session?.id]
   );
 
-  // Grading an earlier attempt reads and writes its saved copy instead of the live response.
-  const graderAttempt = graderTarget?.attempt ?? null;
-  const graderCopies = useQuizResponseAttempts(
+  // The grader lists every attempt; a grade on an earlier one goes to its saved copy.
+  const graderAttempts = useEveryQuizAttempt(
     session?.id,
-    graderAttempt !== null ? graderTarget?.responseKey : null,
-    graderAttempt !== null
+    responses,
+    responseDocKeyString,
+    showGrader,
+    session?.sections
   );
-  const graderCopy = graderCopies?.find((c) => c.n === graderAttempt) ?? null;
-  const graderLive =
-    graderAttempt !== null
-      ? (responses.find(
-          (r) => getResponseDocKey(r) === graderTarget?.responseKey
-        ) ?? null)
-      : null;
-  const graderResponses =
-    graderAttempt === null
-      ? responses
-      : graderLive && graderCopy
-        ? [attemptAsResponse(graderLive, graderCopy, session?.sections)]
-        : null;
-  // The attempt's copy is gone (student removed), so the grader has nothing to show.
-  if (
-    showGrader &&
-    graderAttempt !== null &&
-    graderCopies !== null &&
-    !graderCopy
-  ) {
-    setShowGrader(false);
-    setGraderTarget(undefined);
-  }
-  const attemptGradeRef = (responseKey: string) => {
-    if (!session?.id || graderAttempt === null) {
+  const attemptGradeRef = (responseKey: string, attempt: number) => {
+    if (!session?.id) {
       throw new Error('Cannot save grade: no attempt in scope.');
     }
     return doc(
@@ -1101,32 +1262,34 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       RESPONSES_COLLECTION,
       responseKey,
       'attempts',
-      String(graderAttempt)
+      String(attempt)
     );
   };
   const saveGraderGrade = async (
     responseKey: string,
     gradingKeyStr: string,
-    grade: import('@/types').WrittenAnswerGrade
+    grade: import('@/types').WrittenAnswerGrade,
+    attempt?: number
   ) => {
-    if (graderAttempt === null) {
+    if (attempt === undefined) {
       return saveWrittenGrade(responseKey, gradingKeyStr, grade);
     }
     await updateDoc(
-      attemptGradeRef(responseKey),
+      attemptGradeRef(responseKey, attempt),
       new FieldPath('grading', gradingKeyStr),
       grade
     );
   };
   const clearGraderGrade = async (
     responseKey: string,
-    gradingKeyStr: string
+    gradingKeyStr: string,
+    attempt?: number
   ) => {
-    if (graderAttempt === null) {
+    if (attempt === undefined) {
       return clearWrittenGrade(responseKey, gradingKeyStr);
     }
     await updateDoc(
-      attemptGradeRef(responseKey),
+      attemptGradeRef(responseKey, attempt),
       new FieldPath('grading', gradingKeyStr),
       deleteField()
     );
@@ -1164,8 +1327,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ),
     [filteredCompleted, quiz.questions, session]
   );
-  // With final scores on, students awaiting a grade sit out, like the gradebook and PLC (AB-389).
-  const skipAwaitingInStats = canAccessFeature('lms-push-final-scores');
+  // Ungraded answers leave each score; a student with nothing graded yet sits out.
   const {
     average: filteredAvgScore,
     provisional: avgIsProvisional,
@@ -1177,15 +1339,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         quiz.questions,
         session,
         fibGrading,
-        skipAwaitingInStats
+        finalPctFor
       ),
-    [
-      filteredScoreable,
-      quiz.questions,
-      session,
-      fibGrading,
-      skipAwaitingInStats,
-    ]
+    [filteredScoreable, quiz.questions, session, fibGrading, finalPctFor]
   );
   const firstTryAccuracy = useMemo(
     () => (isGame ? classFirstTryAccuracy(filteredCompleted) : null),
@@ -1730,8 +1886,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return { url, canonical };
   };
 
-  // PLC assignments made since pooled results (D2) carry no sheet, so they export to the teacher's own sheet.
-  const plcSheetCandidate = assignmentPlcSheetUrl ?? config.plcSheetUrl;
+  // Widget config can come from another teacher's board, so it counts only when it is one of this teacher's PLC sheets.
+  const configPlcSheetUrl =
+    config.plcSheetUrl &&
+    plcs.some((p) => p.sharedSheetUrl === config.plcSheetUrl)
+      ? config.plcSheetUrl
+      : null;
+  const plcSheetCandidate = assignmentPlcSheetUrl ?? configPlcSheetUrl;
   const sharedSheetUrl =
     config.plcMode && plcSheetCandidate ? plcSheetCandidate : null;
   const exportsToSharedSheet = !!sharedSheetUrl;
@@ -1808,6 +1969,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: exportsToSharedSheet,
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         attempts: await exportAttempts(),
       };
@@ -1950,6 +2112,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcMode: false,
           plcSheetUrl: undefined,
           fibGrading,
+          paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
       );
@@ -2053,6 +2216,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: true,
         plcSheetUrl: exportUrl,
         fibGrading,
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
       };
       let regeneratedSheet = false;
       try {
@@ -2199,10 +2363,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // userId. When the assignment is linked to multiple courses, the SAME payload
   // fans out to each (Item D multi-course).
   const classroomAttachments = getClassroomAttachments(session);
-  // AB-389: the server sends each student's gradebook final score.
-  const sendFinalScores =
-    canAccessFeature('lms-push-final-scores') && !!session?.id;
   const handlePushGrades = async () => {
+    const sessionId = session?.id;
+    if (!sessionId) return;
     // Guard the grade scale FIRST (a malformed/stale attachment could carry
     // NaN/0 maxPoints, scaling every grade to 0/NaN), then the eligible list —
     // completed responses with a resolvable pseudonym THAT CAN BE SCORED — so we
@@ -2262,19 +2425,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       })),
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? undefined),
-      finalScores:
-        sendFinalScores && session?.id
-          ? { sessionId: session.id, kind: 'quiz' }
-          : null,
-      buildGrades: () =>
-        finalGrades ??
-        buildQuizClassroomGradeEntries(
-          completed,
-          quiz.questions,
-          maxPoints,
-          fibGrading,
-          session?.paperWrittenQuestionIds
-        ),
+      // The server sends each student's gradebook final score (AB-389).
+      finalScores: { sessionId, kind: 'quiz' },
       confirm: () =>
         showConfirm(
           `Push ${pushCount} grade${pushCount === 1 ? '' : 's'} to Google ` +
@@ -2330,25 +2482,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   ]);
   const handlePushSchoologyGrades = async () => {
     if (!ltiAttachment || !session?.id) return;
-    const maxPoints = quizMaxPoints(
-      quiz.questions,
-      session?.sections,
-      session?.bankSlots
-    );
-    const grades = withFinalScores(
-      buildQuizClassroomGradeEntries(
-        completed,
-        quiz.questions,
-        maxPoints,
-        fibGrading,
-        session?.paperWrittenQuestionIds
-      ),
-      maxPoints
-    );
-    if (!sendFinalScores && grades.length === 0) {
-      addToast('No completed responses to push yet.', 'info');
-      return;
-    }
     setPushingSchoologyGrades(true);
     try {
       const push = httpsCallable<LtiPushGradesRequest, LtiPushGradesData>(
@@ -2356,11 +2489,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         'ltiPushGradesForAssignmentV1',
         LTI_PUSH_GRADES_CALL_OPTS
       );
-      const { data } = await push(
-        sendFinalScores
-          ? { sessionId: session.id, kind: 'quiz', source: 'final-scores' }
-          : { sessionId: session.id, kind: 'quiz', maxPoints, grades }
-      );
+      const { data } = await push({
+        sessionId: session.id,
+        kind: 'quiz',
+        source: 'final-scores',
+      });
       if (data.total === 0) {
         addToast(
           'No completed responses to push yet.' +
@@ -2409,7 +2542,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const footerButtonStyle = {
     gap: 'min(6px, 1.5cqmin)',
     padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-    fontSize: 'min(13px, 4.5cqmin)',
+    fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
   };
   const footerIconButtonStyle = { padding: 'min(8px, 2cqmin)' };
   const footerIcon = {
@@ -2458,7 +2591,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       if (!session?.id) return null;
       return {
         maxPoints,
-        ...(sendFinalScores ? { finalScores: { includeMissing: true } } : {}),
+        finalScores: { includeMissing: true },
         grades: await buildToolColumnGrades({
           kind: 'quiz',
           ownerUid: user?.uid,
@@ -2528,7 +2661,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         </button>
         <p
           className="font-sans font-semibold truncate flex-1"
-          style={{ fontSize: 'min(14px, 5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {headerTitle}
         </p>
@@ -2580,16 +2715,20 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-          style={{
-            fontSize: 'min(10px, 3.5cqmin)',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {effectiveScreen === 'home' && pageViews}
 
       {session?.launchedBy && (
         <div
@@ -2610,7 +2749,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         !(exportError.kind === 'schemaMismatch' && exportError.recoveryUrl) && (
           <div
             className="mx-4 mt-3 p-3 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl text-brand-red-dark"
-            style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <div className="font-bold text-center">{exportError.message}</div>
             {exportError.kind === 'schemaMismatch' && (
@@ -2637,7 +2779,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       {exportError?.kind === 'schemaMismatch' && exportError.recoveryUrl && (
         <div
           className="mx-4 mt-3 p-3 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-900"
-          style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <div className="font-bold text-center">
             Exported to your own sheet. Copy rows into the PLC sheet.
@@ -2702,7 +2846,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                             : 'bg-white border-brand-gray-lighter text-brand-gray-primary'
                         }`}
                         style={{
-                          fontSize: 'min(10px, 3.5cqmin)',
+                          fontSize:
+                            'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                         }}
                       >
@@ -2734,15 +2879,23 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   avgSkippedAwaiting > 0 ? (
                     <p
                       className="font-sans font-semibold text-amber-800"
-                      style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
-                      {avgIsProvisional
-                        ? 'Provisional. Written answers need grading.'
-                        : 'Written answers need grading.'}
+                      Written answers need grading.
                     </p>
                   ) : undefined
                 }
               />
+
+              {showFinalScoreRow && (
+                <FinalScoreRow
+                  value={shownPolicy}
+                  onChange={(p) => void changeFinalScore(p)}
+                />
+              )}
 
               {!isReview && (
                 <ScoreDistribution
@@ -2750,7 +2903,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   questions={quiz.questions}
                   session={session}
                   fibGrading={fibGrading}
-                  skipAwaiting={skipAwaitingInStats}
+                  finalPctFor={finalPctFor}
                 />
               )}
 
@@ -2857,11 +3010,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               expandedKey={expandedStudentKey}
               onExpandedKeyChange={setExpandedStudentKey}
               onSaveCountedChoices={saveCountedChoicesFor}
+              renderUploadAudio={renderUploadAudio}
               onAcceptFibAnswer={acceptFibAnswerFor}
               focusKey={focusStudentKey}
               onFocused={() => setFocusStudentKey(null)}
               finalOverlay={finalOverlay}
               overlayNow={overlayNow}
+              finalPctFor={finalPctFor}
               // Hidden names sort by the masked label so the order can't hint at real last names.
               sortNameFor={hideNames ? resolveShownName : printSortName}
               view={studentView}
@@ -2888,7 +3043,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <Pencil
@@ -2923,7 +3079,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {pushingGrades ? (
@@ -2963,7 +3120,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {pushingSchoologyGrades || toolColumnPush.busy ? (
@@ -3082,7 +3240,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 <p
                   className="font-black text-brand-blue-dark text-center uppercase tracking-wider"
                   style={{
-                    fontSize: 'min(11px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(12px, 3cqmin)',
                   }}
                 >
@@ -3099,7 +3258,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
-                      fontSize: 'min(12px, 3.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <User
@@ -3117,7 +3277,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
-                      fontSize: 'min(12px, 3.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <Hash
@@ -3167,13 +3328,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         />
       )}
 
-      {showGrader && session?.id && user?.uid && graderResponses && (
+      {showGrader && session?.id && user?.uid && (
         <FreeResponseGrader
           quiz={quiz}
-          responses={graderResponses}
-          attemptNumber={graderAttempt ?? undefined}
+          responses={responses}
+          attemptsByResponseKey={graderAttempts}
           countedChoices={
-            saveCountedChoicesFor && graderAttempt === null && session?.sections
+            saveCountedChoicesFor && session?.sections
               ? { sections: session.sections, onSave: saveCountedChoicesFor }
               : undefined
           }
@@ -3209,12 +3370,23 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           }
           teacherUid={user.uid}
           resolveTakeUrl={showMediaGrading ? resolveTakeUrl : undefined}
-          sessionId={session.id}
-          paperPrivate={graderAttempt === null ? paperPrivate : undefined}
-          resolvePaperCrop={
-            graderAttempt === null ? resolvePaperCrop : undefined
+          renderUploadAudio={
+            renderUploadAudio
+              ? (args) =>
+                  renderUploadAudio({
+                    ...args,
+                    questionNumber:
+                      quiz.questions.findIndex(
+                        (q) => q.id === args.questionId
+                      ) + 1,
+                    variant: 'button',
+                  })
+              : undefined
           }
-          paperActions={graderAttempt === null ? paperActions : undefined}
+          sessionId={session.id}
+          paperPrivate={paperPrivate}
+          resolvePaperCrop={resolvePaperCrop}
+          paperActions={paperActions}
           onConnectDrive={() => void connectDrive()}
           onSaveGrade={saveGraderGrade}
           onSaveBackTranslation={saveBackTranslation}
@@ -3236,13 +3408,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             }).catch(() => undefined)
           }
           onSaveRubric={saveRubricAndRescore}
-          {...(graderAttempt === null
-            ? {
-                classFilter: periodFilter,
-                classOptions: availablePeriods,
-                onClassFilterChange: setPeriodFilter,
-              }
-            : {})}
+          onAttachRubric={plcView || isReview ? undefined : onAttachRubric}
+          classFilter={periodFilter}
+          classOptions={availablePeriods}
+          onClassFilterChange={setPeriodFilter}
           onClose={() => {
             setShowGrader(false);
             setGraderTarget(undefined);
@@ -3262,7 +3431,9 @@ const ReviewRanking: React.FC<{
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
     <p
       className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
-      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       Final ranking
     </p>
@@ -3274,7 +3445,7 @@ const ReviewRanking: React.FC<{
           style={{
             gap: 'min(10px, 2.5cqmin)',
             padding: 'min(6px, 1.5cqmin) min(4px, 1cqmin)',
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <span
@@ -3300,9 +3471,9 @@ const ScoreDistribution: React.FC<{
   questions: QuizQuestion[];
   session?: import('@/types').QuizSession | null;
   fibGrading?: FibGradingContext | null;
-  /** Leave out students awaiting a grade, like the class average. */
-  skipAwaiting: boolean;
-}> = ({ completed, questions, session, fibGrading, skipAwaiting }) => {
+  /** The Final score percent where it differs from the latest attempt. */
+  finalPctFor?: (r: QuizResponse) => number | null;
+}> = ({ completed, questions, session, fibGrading, finalPctFor }) => {
   // ⚡ Bolt: Pre-calculate scores for all completed responses once
   // This avoids calculating `getResponseScore` inside the `buckets.map` filter
   // which was O(B*R*Q), changing it to O(R*Q + B*R).
@@ -3312,10 +3483,12 @@ const ScoreDistribution: React.FC<{
     return classStatResponses(
       completed.filter((r) => canScoreResponse(r, questions)),
       questions,
-      session,
-      skipAwaiting
-    ).map((r) => getResponseScore(r, questions, session, fibGrading));
-  }, [completed, questions, session, fibGrading, skipAwaiting]);
+      session
+    ).map(
+      (r) =>
+        finalPctFor?.(r) ?? getResponseScore(r, questions, session, fibGrading)
+    );
+  }, [completed, questions, session, fibGrading, finalPctFor]);
 
   // Denominator is the scoreable population, so unscoreable responses can't make the buckets under-sum.
   return <ScoreDistributionBars scores={completedScores} />;
@@ -3337,7 +3510,9 @@ type QuestionSort = 'order' | 'missed';
 const pctOf = (count: number, total: number): number =>
   total > 0 ? Math.round((count / total) * 100) : 0;
 
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',
@@ -3731,7 +3906,10 @@ const QuestionDrilldownPanel: React.FC<{
           <div className="font-sans text-brand-gray-dark" style={SMALL_TEXT}>
             <p
               className="font-semibold uppercase tracking-wider text-brand-gray-primary"
-              style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('quizExplanations.heading', 'Explanation')}
             </p>
@@ -3752,7 +3930,10 @@ const QuestionDrilldownPanel: React.FC<{
             <div>
               <p
                 className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Items in the correct order
               </p>
@@ -3781,7 +3962,10 @@ const QuestionDrilldownPanel: React.FC<{
             <div>
               <p
                 className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {distribution.kind === 'pairs'
                   ? 'Pairs matched correctly'
@@ -3999,7 +4183,8 @@ const QuestionsScreen: React.FC<{
                     : 'bg-white border-brand-gray-lighter text-brand-gray-primary'
                 }`}
                 style={{
-                  fontSize: 'min(10px, 3.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                 }}
               >
@@ -4058,7 +4243,8 @@ const QuestionsScreen: React.FC<{
                 <span
                   className="flex items-center font-sans font-semibold text-brand-blue-primary uppercase tracking-wider shrink-0"
                   style={{
-                    fontSize: 'min(10px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     gap: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -4091,7 +4277,10 @@ const QuestionsScreen: React.FC<{
                 {pct !== null && (
                   <span
                     className={`font-sans font-semibold tabular-nums shrink-0 ${scoreColorClasses(pct).text}`}
-                    style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {pct}%
                   </span>
@@ -4099,7 +4288,10 @@ const QuestionsScreen: React.FC<{
               </span>
               <span
                 className="block font-sans text-brand-gray-dark truncate"
-                style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 <MathText text={promptLabel(q)} format />
               </span>
@@ -4163,7 +4355,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <CheckCircle2
@@ -4179,7 +4372,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <XCircle
@@ -4199,7 +4393,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <CheckCircle2
@@ -4215,7 +4410,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <XCircle
@@ -4318,6 +4514,7 @@ const StudentDrilldownPanel: React.FC<{
   onSaveCountedChoices?: SaveCountedChoices;
   /** Accepts a typed fill-in-the-blank answer for this assignment; absent hides Accept. */
   onAcceptFibAnswer?: AcceptFibAnswer;
+  renderUploadAudio?: RenderUploadAudio;
 }> = ({
   rubricFor,
   drawOrder,
@@ -4338,6 +4535,7 @@ const StudentDrilldownPanel: React.FC<{
   paperWrittenQuestionIds,
   onSaveCountedChoices,
   onAcceptFibAnswer,
+  renderUploadAudio,
 }) => {
   const [includeAnswers, setIncludeAnswers] = useState(true);
   const liveKey = getResponseDocKey(liveResponse) as string;
@@ -4457,7 +4655,10 @@ const StudentDrilldownPanel: React.FC<{
       setAccepting(line.questionId);
       try {
         await onAcceptFibAnswer(line.questionId, raw);
-        addToast('Answer accepted for every student.', 'success');
+        addToast(
+          'Answer accepted. Earlier attempts keep their scores.',
+          'success'
+        );
       } catch (err) {
         addToast(
           err instanceof Error ? err.message : 'Could not accept.',
@@ -4574,6 +4775,18 @@ const StudentDrilldownPanel: React.FC<{
                     !picked &&
                     (liveResponse.dictated ?? []).includes(line.questionId)
                   }
+                  uploadAction={
+                    !picked && line.mark !== 'notChosen' && renderUploadAudio
+                      ? renderUploadAudio({
+                          responseKey,
+                          questionId: line.questionId,
+                          questionNumber: line.number,
+                          variant: 'link',
+                          style: SMALL_TEXT,
+                          iconStyle: SMALL_ICON,
+                        })
+                      : undefined
+                  }
                   onCountInstead={
                     line.mark === 'notChosen' && line.answerText
                       ? countInsteadFor(line.questionId)
@@ -4674,6 +4887,8 @@ const StudentsScreen: React.FC<{
   onFocused: () => void;
   finalOverlay?: FinalScoreOverlay | null;
   overlayNow?: number;
+  /** The Final score percent where it differs from the latest attempt; the score sort uses it. */
+  finalPctFor?: (r: QuizResponse) => number | null;
   /** Last-name-first key for the name sort. */
   sortNameFor: (response: QuizResponse) => string;
   view: { sort: StudentSort; display: ScoreDisplay };
@@ -4683,6 +4898,8 @@ const StudentsScreen: React.FC<{
   paperCopyBatchIds?: readonly string[];
   onSaveCountedChoices?: SaveCountedChoices;
   onAcceptFibAnswer?: AcceptFibAnswer;
+  /** Upload audio for a recording question; absent hides it. */
+  renderUploadAudio?: RenderUploadAudio;
 }> = ({
   rubricFor,
   liveLogByKey,
@@ -4713,11 +4930,13 @@ const StudentsScreen: React.FC<{
   onFocused,
   finalOverlay = null,
   overlayNow = 0,
+  finalPctFor,
   sortNameFor,
   view,
   onViewChange,
   onSaveCountedChoices,
   onAcceptFibAnswer,
+  renderUploadAudio,
 }) => {
   const questionOrder = useMemo(() => questions.map((q) => q.id), [questions]);
   const questionWords = useMemo(
@@ -4725,9 +4944,6 @@ const StudentsScreen: React.FC<{
     [questions]
   );
   const { t } = useTranslation();
-  const reducedLabelsOn = useAuth().canAccessFeature(
-    'modification-fewer-questions'
-  );
   const selection = useStudentResultsSelection();
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
@@ -4786,7 +5002,7 @@ const StudentsScreen: React.FC<{
         <p
           className="text-brand-gray-primary text-center"
           style={{
-            fontSize: 'min(12px, 4cqmin)',
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(8px, 2cqmin)',
           }}
         >
@@ -4820,7 +5036,8 @@ const StudentsScreen: React.FC<{
               className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
               style={{
                 gap: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(11px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <input
@@ -4885,12 +5102,14 @@ const StudentsScreen: React.FC<{
           const scoreA =
             (a.status === 'completed' || a.status === 'in-progress') &&
             canShowResultsScore(a, questions, session)
-              ? resultsDisplayScore(a, questions, session, fibGrading)
+              ? ((gamified ? null : finalPctFor?.(a)) ??
+                resultsDisplayScore(a, questions, session, fibGrading))
               : -1;
           const scoreB =
             (b.status === 'completed' || b.status === 'in-progress') &&
             canShowResultsScore(b, questions, session)
-              ? resultsDisplayScore(b, questions, session, fibGrading)
+              ? ((gamified ? null : finalPctFor?.(b)) ??
+                resultsDisplayScore(b, questions, session, fibGrading))
               : -1;
           const byName = collator.compare(sortNameFor(a), sortNameFor(b));
           if (view.sort === 'lastName') return byName || scoreB - scoreA;
@@ -4927,6 +5146,16 @@ const StudentsScreen: React.FC<{
               questions,
               session?.paperWrittenQuestionIds
             );
+          // Ungraded answers leave the score, so they leave the points shown too.
+          const breakdown =
+            scoreable && !isGame
+              ? getResponseScoreBreakdown(r, questions, session, fibGrading)
+              : null;
+          const rowMaxPoints =
+            breakdown && breakdown.awaitingPossible > 0
+              ? breakdown.possible
+              : maxPoints;
+          const nothingGraded = breakdown?.percent === null;
           const final =
             finalOverlay && r.studentUid && !isGame
               ? finalScoreFor(
@@ -4949,8 +5178,14 @@ const StudentsScreen: React.FC<{
             final?.source === 'override' &&
             final.points !== null &&
             final.max !== null
-              ? { points: Math.round(final.points * 10) / 10, max: final.max }
-              : null;
+              ? { points: roundScore(final.points), max: final.max }
+              : finalPct !== null &&
+                  !gamified &&
+                  final?.source === 'raw' &&
+                  final.points !== null &&
+                  final.max !== null
+                ? { points: roundScore(final.points), max: final.max }
+                : null;
           const warnings = r.tabSwitchWarnings ?? 0;
           const resultsLockedOut = r.resultsLockedOut === true;
           const resultsTabWarnings = r.resultsTabWarnings ?? 0;
@@ -4998,7 +5233,10 @@ const StudentsScreen: React.FC<{
               >
                 <span
                   className="text-red-700 font-sans font-semibold truncate"
-                  style={{ fontSize: 'min(12px, 4cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Delete {displayName}&rsquo;s submission?
                 </span>
@@ -5036,7 +5274,10 @@ const StudentsScreen: React.FC<{
                       'quiz'
                     )}
                     className="bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-sans font-semibold rounded-md px-3 py-1 shrink-0"
-                    style={{ fontSize: 'min(11px, 3cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Yes
                   </button>
@@ -5047,7 +5288,10 @@ const StudentsScreen: React.FC<{
                       'quiz'
                     )}
                     className="bg-white border border-brand-gray-lighter text-brand-gray-dark font-sans font-semibold rounded-md px-3 py-1 shrink-0"
-                    style={{ fontSize: 'min(11px, 3cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Cancel
                   </button>
@@ -5113,7 +5357,10 @@ const StudentsScreen: React.FC<{
                     />
                     <span
                       className={`font-sans font-medium text-brand-gray-dark truncate ${isResolved ? '' : 'font-mono'}`}
-                      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {displayName}
                     </span>
@@ -5121,19 +5368,18 @@ const StudentsScreen: React.FC<{
                   {resultsActions && (
                     <ResultsOverrideBadge override={r.resultsOverride} />
                   )}
-                  {reducedLabelsOn &&
-                    (() => {
-                      const label = reducedQuestionsLabel(
-                        r.servedQuestionIds,
-                        questions,
-                        (session?.bankSlots?.length ?? 0) > 0
-                      );
-                      return label ? (
-                        <span className="shrink-0">
-                          <SessionBadge tone="neutral" label={label} />
-                        </span>
-                      ) : null;
-                    })()}
+                  {(() => {
+                    const label = reducedQuestionsLabel(
+                      r.servedQuestionIds,
+                      questions,
+                      (session?.bankSlots?.length ?? 0) > 0
+                    );
+                    return label ? (
+                      <span className="shrink-0">
+                        <SessionBadge tone="neutral" label={label} />
+                      </span>
+                    ) : null;
+                  })()}
                   {servedVersionLabels(
                     session?.bankSlots,
                     r.servedQuestionIds
@@ -5297,33 +5543,48 @@ const StudentsScreen: React.FC<{
                           ) : (
                             <ScorePill score={finalPct} display="percent" />
                           )
+                        ) : nothingGraded ? (
+                          <p
+                            className="font-black text-brand-gray-primary"
+                            style={{
+                              fontSize:
+                                'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
+                          >
+                            &mdash;
+                          </p>
                         ) : (
                           <ScorePill
                             score={gamified ? 0 : score}
                             display={showPoints ? 'points' : 'percent'}
                             gamified={gamified}
                             points={earned}
-                            total={maxPoints}
+                            total={rowMaxPoints}
                           />
                         )}
                         <p
                           className="text-brand-gray-primary tabular-nums"
-                          style={{ fontSize: 'min(10px, 3cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {firstTry
                             ? `${firstTry.correct}/${firstTry.tried} first attempt`
-                            : showPoints && (finalPct === null || finalPoints)
-                              ? `${Math.round(finalPct ?? score)}%`
-                              : finalPoints
-                                ? `${finalPoints.points}/${finalPoints.max} pts`
-                                : `${earned}/${maxPoints} pts`}
+                            : nothingGraded && finalPct === null
+                              ? ''
+                              : showPoints && (finalPct === null || finalPoints)
+                                ? `${Math.round(finalPct ?? score)}%`
+                                : finalPoints
+                                  ? `${finalPoints.points}/${finalPoints.max} pts`
+                                  : `${earned}/${rowMaxPoints} pts`}
                           {r.status === 'in-progress' && ' (In Progress)'}
                         </p>
                         {awaitingGrade && (
                           <span
                             className="inline-flex"
                             style={{ marginTop: 'min(2px, 0.5cqmin)' }}
-                            title="Provisional. This total changes once you grade the written response."
+                            title="Ungraded written answers are left out of this score."
                           >
                             <SessionBadge tone="warn" label="Provisional" />
                           </span>
@@ -5363,7 +5624,10 @@ const StudentsScreen: React.FC<{
                       r.status === 'in-progress' ? (
                       <p
                         className="font-black text-brand-gray-primary"
-                        style={{ fontSize: 'min(15px, 5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(15px, 5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                         title="Scoring unavailable — the quiz answer key hasn't loaded yet, or this submission doesn't match the current quiz version."
                       >
                         &mdash;
@@ -5372,7 +5636,8 @@ const StudentsScreen: React.FC<{
                       <div
                         className="bg-brand-gray-lightest text-brand-gray-primary font-black uppercase rounded-sm tracking-tighter"
                         style={{
-                          fontSize: 'min(9px, 2.5cqmin)',
+                          fontSize:
+                            'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
                         }}
                       >
@@ -5417,7 +5682,8 @@ const StudentsScreen: React.FC<{
                         aria-label={`Unlock results for ${displayName}`}
                         className="shrink-0 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-900 font-sans font-semibold rounded-md transition-colors flex items-center gap-1"
                         style={{
-                          fontSize: 'min(11px, 3cqmin)',
+                          fontSize:
+                            'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
                         }}
                       >
@@ -5522,6 +5788,7 @@ const StudentsScreen: React.FC<{
                   paperWrittenQuestionIds={session?.paperWrittenQuestionIds}
                   onSaveCountedChoices={onSaveCountedChoices}
                   onAcceptFibAnswer={onAcceptFibAnswer}
+                  renderUploadAudio={renderUploadAudio}
                   resultsControl={
                     resultsActions ? (
                       <StudentResultsControl

@@ -193,7 +193,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
             style={{
-              fontSize: 'min(13px, 4.2cqmin)',
+              fontSize:
+                'calc(min(13px, 4.2cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(4px, 1cqmin) min(10px, 2.2cqmin)',
             }}
           >
@@ -230,7 +231,9 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
           <div
             className="font-black leading-tight"
             style={{
-              fontSize: big ? 'min(44px, 10cqmin)' : 'min(16px, 4.5cqmin)',
+              fontSize: big
+                ? 'calc(min(44px, 10cqmin) * var(--widget-text-scale, 1))'
+                : 'calc(min(16px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {level.title}
@@ -238,7 +241,9 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
           <div
             className="font-semibold leading-snug"
             style={{
-              fontSize: big ? 'min(18px, 4.8cqmin)' : 'min(11px, 3.2cqmin)',
+              fontSize: big
+                ? 'calc(min(18px, 4.8cqmin) * var(--widget-text-scale, 1))'
+                : 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {level.subtitle}
@@ -267,13 +272,19 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             <div>
               <div
                 className="font-black text-slate-800"
-                style={{ fontSize: 'min(22px, 6.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(22px, 6.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 No AI level set
               </div>
               <div
                 className="text-slate-600"
-                style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Select today&apos;s AI level.
               </div>
@@ -298,7 +309,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                     style={{
                       backgroundColor: level.headerColor,
                       gap: 'min(6px, 1.5cqmin)',
-                      fontSize: 'min(15px, 4.5cqmin)',
+                      fontSize:
+                        'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
                       padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
                       minHeight: 44,
                     }}
@@ -336,13 +348,17 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
               backgroundColor: activeLevel.bodyColor,
               gap: 'min(12px, 2.8cqmin)',
               padding: 'min(14px, 3cqmin) min(18px, 4cqmin)',
-              fontSize: 'min(20px, 5.2cqmin)',
+              fontSize:
+                'calc(min(20px, 5.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {config.activityLabel?.trim() ? (
               <div
                 className="font-bold"
-                style={{ fontSize: 'min(16px, 4.2cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(16px, 4.2cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 For: {config.activityLabel.trim()}
               </div>
@@ -358,14 +374,18 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                   <div>
                     <div
                       className="font-black uppercase tracking-wide"
-                      style={{ fontSize: 'min(13px, 3.6cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       What does this look like?
                     </div>
                     <ul
                       className="list-disc leading-snug"
                       style={{
-                        fontSize: 'min(16px, 4.3cqmin)',
+                        fontSize:
+                          'calc(min(16px, 4.3cqmin) * var(--widget-text-scale, 1))',
                         paddingLeft: 'min(20px, 5cqmin)',
                       }}
                     >
@@ -387,7 +407,10 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                   <div>
                     <div
                       className="font-black uppercase tracking-wide"
-                      style={{ fontSize: 'min(13px, 3.6cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Expectation
                     </div>
@@ -414,7 +437,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             className="flex items-center rounded-lg text-slate-600 hover:bg-slate-100"
             style={{
               gap: 'min(4px, 1cqmin)',
-              fontSize: 'min(12px, 3.6cqmin)',
+              fontSize:
+                'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
             }}
           >
@@ -479,7 +503,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                   style={{
                     gap: 'min(8px, 1.6cqmin)',
                     padding: 'min(8px, 1.8cqmin)',
-                    fontSize: 'min(12px, 3.2cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {isOms && level.when ? (
@@ -506,7 +531,10 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         {content.showPolicyLine ? (
           <p
             className="text-center text-slate-600 italic"
-            style={{ fontSize: 'min(12px, 3.2cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {AI_POLICY_LINE}
           </p>
@@ -526,7 +554,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
       <div
         className="text-center font-black uppercase tracking-wide text-slate-600"
         style={{
-          fontSize: 'min(13px, 3.6cqmin)',
+          fontSize: 'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
           marginBottom: 'min(10px, 2.2cqmin)',
         }}
       >
@@ -560,7 +588,10 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             >
               <div
                 className="font-black"
-                style={{ fontSize: 'min(16px, 4.4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(16px, 4.4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {term.term}
               </div>
@@ -568,7 +599,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 <div
                   className="leading-snug text-slate-700"
                   style={{
-                    fontSize: 'min(14px, 3.8cqmin)',
+                    fontSize:
+                      'calc(min(14px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     marginTop: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -598,7 +630,10 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <div
             className="font-black text-slate-800"
-            style={{ fontSize: 'min(16px, 4.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(16px, 4.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {AI_QUESTIONS_HEADING}
           </div>
@@ -615,7 +650,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
               }
               className="rounded-lg border border-slate-200 bg-white font-semibold text-slate-900"
               style={{
-                fontSize: 'min(13px, 3.8cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
               }}
             >
@@ -640,7 +676,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
               className="flex items-center rounded-lg border border-slate-200 bg-white font-bold text-slate-900 hover:bg-slate-50"
               style={{
                 gap: 'min(4px, 1cqmin)',
-                fontSize: 'min(13px, 3.8cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
               }}
             >
@@ -666,14 +703,18 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
           >
             <div
               className="font-black uppercase tracking-wide"
-              style={{ fontSize: 'min(12px, 3.4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {featured.phase.title} ({featured.phase.subtitle})
             </div>
             <p
               className="font-bold leading-snug"
               style={{
-                fontSize: 'min(26px, 6.5cqmin)',
+                fontSize:
+                  'calc(min(26px, 6.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(6px, 1.4cqmin)',
               }}
             >
@@ -714,7 +755,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 className="flex items-baseline font-black text-slate-800"
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
-                  fontSize: 'min(14px, 4cqmin)',
+                  fontSize:
+                    'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <span
@@ -750,7 +792,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                         borderLeft: `min(6px, 1.4cqmin) solid ${phase.color}`,
                         gap: 'min(8px, 1.8cqmin)',
                         padding: 'min(8px, 1.8cqmin)',
-                        fontSize: 'min(14px, 3.9cqmin)',
+                        fontSize:
+                          'calc(min(14px, 3.9cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       <p className="min-w-0 flex-1 break-words leading-snug">

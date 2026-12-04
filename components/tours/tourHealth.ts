@@ -51,7 +51,11 @@ export const tourHealthOf = (set: GuidedLearningSet): TourStepHealth[] =>
     return {
       step,
       number: index + 1,
-      problem: anchorProblem(step.tour.anchor),
+      // A step with no anchor yet is found by its recorded role and name.
+      problem:
+        !step.tour.anchor && step.tour.fallback?.name
+          ? null
+          : anchorProblem(step.tour.anchor),
       widgetSpawned: set.steps.slice(0, index).some((s) => s.tour?.spawns),
     };
   });

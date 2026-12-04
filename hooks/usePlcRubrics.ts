@@ -16,7 +16,8 @@ import {
   setPlcContentDoc,
   updatePlcContentDoc,
 } from '@/utils/plcContentWrites';
-import type { PlcRubricEntry, Rubric, RubricCriterion } from '@/types';
+import type { PlcRubricEntry, Rubric } from '@/types';
+import { parseRubricCriteria, parseRubricScoring } from '@/utils/rubricParse';
 import {
   isLivePlcLibraryEntry,
   usePlcLibraryEntries,
@@ -56,70 +57,11 @@ interface UsePlcRubricsResult {
   restoreRubricInPlc: (rubricId: string) => Promise<void>;
 }
 
-function parseLevels(raw: unknown): RubricCriterion['levels'] | null {
-  if (!Array.isArray(raw)) return null;
-  const levels: RubricCriterion['levels'] = [];
-  for (const l of raw) {
-    if (!l || typeof l !== 'object') return null;
-    const rec = l as Record<string, unknown>;
-    if (
-      typeof rec.id !== 'string' ||
-      typeof rec.label !== 'string' ||
-      typeof rec.points !== 'number'
-    ) {
-      return null;
-    }
-    levels.push({
-      id: rec.id,
-      label: rec.label,
-      points: rec.points,
-      ...(typeof rec.description === 'string'
-        ? { description: rec.description }
-        : {}),
-    });
-  }
-  return levels;
-}
-
-function parseCriteria(raw: unknown): RubricCriterion[] | null {
-  if (!Array.isArray(raw)) return null;
-  const criteria: RubricCriterion[] = [];
-  for (const c of raw) {
-    if (!c || typeof c !== 'object') return null;
-    const rec = c as Record<string, unknown>;
-    const levels = parseLevels(rec.levels);
-    if (typeof rec.id !== 'string' || typeof rec.name !== 'string' || !levels) {
-      return null;
-    }
-    const guide = rec.guide as { examples?: unknown } | null | undefined;
-    criteria.push({
-      id: rec.id,
-      name: rec.name,
-      levels,
-      ...(typeof rec.description === 'string'
-        ? { description: rec.description }
-        : {}),
-      ...(guide && typeof guide === 'object'
-        ? {
-            guide: {
-              examples: Array.isArray(guide.examples)
-                ? guide.examples.filter(
-                    (e): e is string => typeof e === 'string'
-                  )
-                : [],
-            },
-          }
-        : {}),
-    });
-  }
-  return criteria;
-}
-
 export function parsePlcRubricEntry(
   id: string,
   data: Record<string, unknown>
 ): PlcRubricEntry | null {
-  const criteria = parseCriteria(data.criteria);
+  const criteria = parseRubricCriteria(data.criteria);
   if (
     typeof data.title !== 'string' ||
     !criteria ||
@@ -145,6 +87,7 @@ export function parsePlcRubricEntry(
   };
   if (typeof data.description === 'string')
     entry.description = data.description;
+  Object.assign(entry, parseRubricScoring(data));
   if (typeof data.deletedAt === 'number') {
     entry.deletedAt = data.deletedAt;
   } else if (data.deletedAt === null) {
@@ -163,6 +106,8 @@ export function toPortableRubric(entry: PlcRubricEntry): Rubric {
     updatedAt: entry.updatedAt,
   };
   if (entry.description !== undefined) rubric.description = entry.description;
+  if (entry.totalPoints !== undefined) rubric.totalPoints = entry.totalPoints;
+  if (entry.scale !== undefined) rubric.scale = entry.scale;
   return rubric;
 }
 
@@ -222,6 +167,8 @@ export async function writePlcRubricEntry(
       title: rubric.title,
       criteria: rubric.criteria,
       description: rubric.description ?? PLC_DELETE_FIELD,
+      totalPoints: rubric.totalPoints ?? PLC_DELETE_FIELD,
+      scale: rubric.scale ?? PLC_DELETE_FIELD,
       updatedAt: now,
       deletedAt: PLC_DELETE_FIELD,
     });
@@ -241,6 +188,10 @@ export async function writePlcRubricEntry(
     ...(rubric.description !== undefined
       ? { description: rubric.description }
       : {}),
+    ...(rubric.totalPoints !== undefined
+      ? { totalPoints: rubric.totalPoints }
+      : {}),
+    ...(rubric.scale !== undefined ? { scale: rubric.scale } : {}),
   };
   await setPlcContentDoc(plcId, RUBRICS_SUBCOLLECTION, rubric.id, entry);
   return 'created';

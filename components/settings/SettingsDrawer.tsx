@@ -32,6 +32,7 @@ import type {
 } from './schema/types';
 import { WindowStyleTier } from './schema/windowStyle';
 import { StyleDefaultsFooter } from './StyleDefaultsFooter';
+import { WidgetPreviewOptIns } from './WidgetPreviewOptIns';
 import { computeStyleDefaults } from './styleDefaults';
 import {
   computeSettingsDefaults,
@@ -420,7 +421,11 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     if (!settingsDefaults || !schema) return null;
     const keys = settingsDefaultKeys(
       widget.type,
-      schema.groups.flatMap((group) => group.fields.map((field) => field.key))
+      schema.groups.flatMap((group) =>
+        group.fields
+          .filter((field) => field.savesDefault?.(ctx) !== false)
+          .map((field) => field.key)
+      )
     );
     return computeSettingsDefaults(
       widget.type,
@@ -431,7 +436,7 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       settingsDefaults.saved,
       settingsDefaults.budgetChars
     );
-  }, [config, schema, settingsDefaults, widget.type]);
+  }, [config, ctx, schema, settingsDefaults, widget.type]);
 
   let body: React.ReactNode;
   if (isFiltering) {
@@ -471,10 +476,19 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
         </div>
       );
     } else if (schema === null) {
-      body = legacySettingsContent ?? (
-        <p className="text-sm text-slate-700">
-          {t('widgetSettings.common.empty')}
-        </p>
+      body = (
+        <>
+          {legacySettingsContent ?? (
+            <p className="text-sm text-slate-700">
+              {t('widgetSettings.common.empty')}
+            </p>
+          )}
+          <WidgetPreviewOptIns
+            widget={widget}
+            headingClass={sectionHeading}
+            className="mt-5"
+          />
+        </>
       );
     } else {
       body = (
@@ -503,6 +517,7 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
               widget={widget}
             />
           )}
+          <WidgetPreviewOptIns widget={widget} headingClass={sectionHeading} />
         </div>
       );
     }

@@ -21,8 +21,8 @@ const isHost = (host: string, domain: string): boolean =>
 // Infers the display kind for an embed URL; unrecognized URLs are 'other'.
 export const inferHelpEmbedType = (url: string): HelpEmbedType => {
   const trimmed = url.trim();
-  let host = '';
-  let path = '';
+  let host: string;
+  let path: string;
   try {
     const parsed = new URL(trimmed);
     host = parsed.hostname;

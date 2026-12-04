@@ -1,6 +1,8 @@
 // Print response sheets again for a Paper assignment: the same seats, so a lost sheet still imports as its student.
 
 import { promptLabel } from '@/utils/quizPromptText';
+import { plainPromptText } from '@/utils/promptMath';
+import { choicePictureFields } from '@/utils/quizAnswerImages';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Printer } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -24,11 +26,16 @@ import { paperGridOf } from '@/utils/paperSheetLayout';
 import { printPaperSheets } from '@/utils/paperSheetPrint';
 import { stimulusLoadErrorMessage } from '@/utils/paperSheetStimulusImages';
 import {
+  groupTextsFor,
   promptAnalysis,
   promptPagesFor,
   promptQuestionIds,
+  sheetRowSlots,
 } from '@/utils/paperSheetVersions';
-import { PAPER_HANDWRITTEN_FEATURE } from '@/utils/paperWritten';
+import {
+  PAPER_HANDWRITTEN_FEATURE,
+  letteredBlanks,
+} from '@/utils/paperWritten';
 import type { PrintedTranslation } from '@/utils/paperPrintedVersions';
 import { writtenOnlyAnalysis } from '@/utils/paperWrittenHybrid';
 import { usePaperTestStimulusFiles } from '@/hooks/usePaperTestStimulusFiles';
@@ -44,6 +51,7 @@ import {
   type SheetStimuliSet,
 } from '@/utils/paperSheetStimuliLayout';
 import {
+  batchPrintedGroups,
   reprintBlocker,
   reprintClasses,
   reprintSheets,
@@ -160,12 +168,16 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
   const analyses = useMemo(
     () =>
-      stacks.map(({ quiz }) =>
+      stacks.map(({ quiz, batch }) =>
         writtenOnly
           ? writtenOnlyAnalysis(quiz)
           : promptAnalysis(
               quiz,
-              analyzePaperQuiz(quiz, { written: writtenOn, fib: true })
+              analyzePaperQuiz(quiz, {
+                written: writtenOn,
+                fib: true,
+                groups: batchPrintedGroups(batch),
+              })
             )
       ),
     [stacks, writtenOn, writtenOnly]
@@ -318,13 +330,11 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
       ...(stimuli?.layout.promptIds ?? []),
     ]);
     const versionQuestions = new Map(quiz.questions.map((q) => [q.id, q]));
-    const sheetQuestions = analysis.rows.flatMap((r) => {
-      const q = versionQuestions.get(r.questionId);
-      return q ? [q] : [];
-    });
+    const rowSlots = sheetRowSlots(analysis);
     const writtenTexts = Object.fromEntries(
       analysis.written.flatMap((w) => {
-        const text = versionQuestions.get(w.questionId)?.text;
+        const q = versionQuestions.get(w.questionId);
+        const text = q?.type === 'FIB' ? letteredBlanks(q.text) : q?.text;
         return text && !promptIds.has(w.questionId) && !batch.answersOnly
           ? [[w.questionId, text]]
           : [];
@@ -352,14 +362,18 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
           : {}),
         ...(batch.sheetLayout === 'questions'
           ? {
-              questionTexts: sheetQuestions.map((q) => {
+              questionTexts: rowSlots.map((id) => {
+                const q = id ? versionQuestions.get(id) : undefined;
+                if (!q) return { text: '', choices: [] };
                 const tr = translation?.questions[q.id];
                 const stimulus = forSet?.rows.get(q.id);
+                const english = batch.choiceOrder?.[q.id] ?? [];
                 return {
-                  text: tr?.text?.trim() ? tr.text : promptLabel(q),
-                  choices: (batch.choiceOrder?.[q.id] ?? []).map(
-                    (c) => tr?.choices?.[c] ?? c
+                  text: plainPromptText(
+                    tr?.text?.trim() ? tr.text : promptLabel(q)
                   ),
+                  choices: english.map((c) => tr?.choices?.[c] ?? c),
+                  ...choicePictureFields(q, english),
                   ...(stimulus ? { stimulus } : {}),
                 };
               }),
@@ -371,7 +385,45 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
             }
           : {}),
         ...(analysis.rows.some((r) => r.sourceLabel)
-          ? { rowLabels: analysis.rows.map((r) => r.sourceLabel) }
+          ? {
+              rowLabels: rowSlots.map((id) =>
+                id
+                  ? analysis.rows.find((r) => r.questionId === id)?.sourceLabel
+                  : undefined
+              ),
+            }
+          : {}),
+        ...(analysis.groups.length > 0
+          ? {
+              groupTexts: Object.fromEntries(
+                Object.entries(
+                  groupTextsFor(
+                    analysis,
+                    versionQuestions,
+                    batch.choiceOrder ?? {}
+                  )
+                ).map(([id, t]) => {
+                  const tr = translation?.questions[id];
+                  const stimulus = forSet?.rows.get(id);
+                  return [
+                    id,
+                    {
+                      ...t,
+                      ...(tr?.text?.trim() ? { text: tr.text } : {}),
+                      options: t.options.map((o) => tr?.choices?.[o] ?? o),
+                      ...(t.terms
+                        ? {
+                            terms: t.terms.map(
+                              (term) => tr?.terms?.[term] ?? term
+                            ),
+                          }
+                        : {}),
+                      ...(stimulus ? { stimulus } : {}),
+                    },
+                  ];
+                })
+              ),
+            }
           : {}),
         ...(batch.pageMaps
           ? {

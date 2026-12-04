@@ -57,11 +57,15 @@ import {
   withLeaderboardNames,
   type LeaderboardNames,
 } from '@/utils/quizLeaderboardNames';
-import { dropPinLoginFromOtherSession } from '@/utils/pinLoginScope';
+import {
+  dropPinLoginFromOtherSession,
+  markPinLoginInThisTab,
+} from '@/utils/pinLoginScope';
 import { db, auth, functions } from '@/config/firebase';
 import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
+import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
 import {
   QuizSession,
   QuizReadAloudManifest,
@@ -301,13 +305,17 @@ function carriesDelimiter(
   return !!labels && labels.some((s) => [...chars].some((c) => s.includes(c)));
 }
 
-/** Only what scored results render: criterion names, level labels and points. */
+/** Only what scored results render: criterion names, level labels, points, Total points and Scale. */
 function rubricForScoredResults(rubric: Rubric): Rubric {
   return {
     id: rubric.id,
     title: rubric.title,
     createdAt: rubric.createdAt,
     updatedAt: rubric.updatedAt,
+    ...(rubric.totalPoints !== undefined && {
+      totalPoints: rubric.totalPoints,
+    }),
+    ...(rubric.scale !== undefined && { scale: rubric.scale }),
     criteria: (rubric.criteria ?? []).map((c) => ({
       id: c.id,
       name: c.name,
@@ -316,6 +324,7 @@ function rubricForScoredResults(rubric: Rubric): Rubric {
         label: l.label,
         points: l.points,
       })),
+      ...(c.guide && { guide: {} }),
     })),
   };
 }
@@ -982,6 +991,7 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import { wellFormedAnswers } from '@/utils/quizResponseShape';
 
 // ─── Teacher hook ─────────────────────────────────────────────────────────────
 
@@ -1033,6 +1043,8 @@ export interface UseQuizSessionTeacherResult {
   unlockResultsForStudent: (responseKey: string) => Promise<void>;
   /** Clear a student's raised hand (writes handRaisedAt: null to their response doc). */
   clearHandForStudent: (responseKey: string) => Promise<void>;
+  /** Lets one student work outside a school Chrome profile for this quiz. */
+  allowAnyBrowserForStudent: (responseKey: string) => Promise<void>;
   /** Reveal the correct answer for a question (writes to session doc) */
   revealAnswer: (questionId: string, correctAnswer: string) => Promise<void>;
   /** Hide a previously revealed answer (removes from session doc) */
@@ -1175,10 +1187,15 @@ export const useQuizSessionTeacher = (
         // Carry the doc id through as `_responseKey` so the live monitor
         // can remove/delete by the actual Firestore key rather than the
         // `studentUid` field, which may differ for PIN-authed joiners.
-        const list = snap.docs.map((d) => ({
-          ...(d.data() as QuizResponse),
-          _responseKey: d.id,
-        }));
+        const list = snap.docs.map((d) => {
+          const data = d.data() as QuizResponse;
+          // One student's malformed answers must not break the monitor for the class.
+          return {
+            ...data,
+            answers: wellFormedAnswers(data.answers),
+            _responseKey: d.id,
+          };
+        });
         throttle.push(list);
       },
       (err) => {
@@ -1496,8 +1513,11 @@ export const useQuizSessionTeacher = (
             pauseSpans: rawSession?.pauseSpans,
             pausedAt: rawSession?.pausedAt,
             periodAccess: rawSession?.periodAccess,
+            studentAccess: rawSession?.studentAccess,
+            studentAccessFrom: rawSession?.studentAccessFrom,
           },
-          target.classId
+          target.classId,
+          { uid: target.studentUid, now: getServerNow() }
         ).pauseSpans
       );
       const currentAttempts = target.completedAttempts ?? 0;
@@ -1535,9 +1555,11 @@ export const useQuizSessionTeacher = (
         revealedAnswers: deleteField(),
         revealedRubricExamples: deleteField(),
         revealedExplanations: deleteField(),
+        revealedRubrics: deleteField(),
         'resultsOverride.revealedAnswers': deleteField(),
         'resultsOverride.revealedRubricExamples': deleteField(),
         'resultsOverride.revealedExplanations': deleteField(),
+        'resultsOverride.revealedRubrics': deleteField(),
         unlocked: true,
         unlockedAt: Date.now(),
         unlockKind: reopen ? 'reopen' : deleteField(),
@@ -1568,6 +1590,8 @@ export const useQuizSessionTeacher = (
       rawSession?.pauseSpans,
       rawSession?.pausedAt,
       rawSession?.periodAccess,
+      rawSession?.studentAccess,
+      rawSession?.studentAccessFrom,
     ]
   );
   const unlockStudentAttempt = useCallback(
@@ -1663,6 +1687,25 @@ export const useQuizSessionTeacher = (
         responseKey
       );
       await updateDoc(responseRef, { handRaisedAt: null });
+    },
+    [sessionId]
+  );
+
+  const allowAnyBrowserForStudent = useCallback(
+    async (responseKey: string) => {
+      if (!sessionId) {
+        throw new Error('No active session — cannot allow any browser.');
+      }
+      await updateDoc(
+        doc(
+          db,
+          QUIZ_SESSIONS_COLLECTION,
+          sessionId,
+          RESPONSES_COLLECTION,
+          responseKey
+        ),
+        { allowAnyBrowser: true, profileBlocked: null }
+      );
     },
     [sessionId]
   );
@@ -1783,6 +1826,7 @@ export const useQuizSessionTeacher = (
     submitForStudent,
     unlockResultsForStudent,
     clearHandForStudent,
+    allowAnyBrowserForStudent,
     revealAnswer,
     hideAnswer,
   };
@@ -1795,6 +1839,8 @@ export interface UseQuizSessionStudentResult {
   myResponse: QuizResponse | null;
   loading: boolean;
   error: string | null;
+  /** C25: the join is waiting for an adult to press Start. */
+  waitingForStart: boolean;
   /**
    * Ref holding the active session id (the Firestore doc ID under
    * `/quiz_sessions/{sessionId}`). Historically named `teacherUidRef` back
@@ -1865,6 +1911,8 @@ export interface UseQuizSessionStudentResult {
     opts?: {
       isDraft?: boolean;
       timedOutUnderMinimum?: boolean;
+      /** The question's countdown ran out; later saves to it are dropped. */
+      timedOut?: boolean;
       locale?: string;
       /** A revisit draft while Live view watches: a changed one saves over the submitted answer. */
       liveRevisit?: boolean;
@@ -1913,6 +1961,8 @@ export interface UseQuizSessionStudentResult {
    * Server-stamps `handRaisedAt` when raising; writes null when lowering.
    */
   setHandRaised: (raised: boolean) => Promise<void>;
+  /** Marks or clears this student's response as covered by the school Chrome profile cover. */
+  setProfileBlocked: (blocked: boolean) => Promise<void>;
   /** Stamps the attempt start for a response that has none (a time limit added mid-attempt). */
   startAttemptClock: () => Promise<void>;
   /** Locks parts 1..`part` at a Stop; `held` waits there until the teacher opens the next part. */
@@ -1947,6 +1997,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const [myResponse, setMyResponse] = useState<QuizResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // C25: true while this student's join waits for an adult's Start.
+  const [waitingForStart, setWaitingForStart] = useState(false);
+  const stopStartWaitRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopStartWaitRef.current?.(), []);
   const sessionIdRef = useRef<string | null>(null);
   // The Firestore doc key under /responses. For studentRole auth this equals
   // the auth uid; for PIN/anonymous auth it is derived from pin+classPeriod
@@ -2520,6 +2574,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         const sessionHasRosters =
           Array.isArray(sessionData.rosterIds) &&
           sessionData.rosterIds.length > 0;
+        // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
+        let pinProven = false;
         // The rejoin after a paper-row claim already ran the bridge once.
         if (
           isAnonymous &&
@@ -2578,6 +2634,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             }
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
+              if (auth.currentUser) markPinLoginInThisTab(auth.currentUser.uid);
+              pinProven = true;
               const refreshed = auth.currentUser;
               if (refreshed) {
                 currentUser = refreshed;
@@ -2775,7 +2833,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             );
           } else if (existing.status === 'completed') {
             const completed = Math.max(
-              existing.completedAttempts ?? 0,
+              (existing.completedAttempts ?? 0) +
+                (existing.discardedAttempts ?? 0),
               ledgerCompleted,
               1
             );
@@ -3050,7 +3109,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             // when the value is > 0.
             preSyncVersion: 0,
             ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-            ...(sanitizedPin ? { pin: sanitizedPin } : {}),
+            ...(sanitizedPin && (isAnonymous || pinProven)
+              ? { pin: sanitizedPin }
+              : {}),
             ...(finalClassPeriod ? { classPeriod: finalClassPeriod } : {}),
             ...(resolvedClassId ? { classId: resolvedClassId } : {}),
             ...staffResponseFields(staffIdentity),
@@ -3072,8 +3133,17 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             responseKey.startsWith('pin-') &&
             (sessionData.paperWrittenQuestionIds?.length ?? 0) > 0;
           let claimed = false;
+          let held = false;
           await retryWithFreshClock(studentUid, create).catch(
             async (err: unknown) => {
+              if (
+                !isAnonymous &&
+                getErrorCode(err) === 'permission-denied' &&
+                (await isWaitingForStart(sessionDoc.id))
+              ) {
+                held = true;
+                return;
+              }
               if (
                 canClaim &&
                 getErrorCode(err) === 'permission-denied' &&
@@ -3104,6 +3174,22 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               });
             }
           );
+          if (held) {
+            const wait = untilStarted(
+              studentUid,
+              sessionDoc.id,
+              Array.isArray(sessionData.classIds) ? sessionData.classIds : []
+            );
+            stopStartWaitRef.current = wait.stop;
+            setWaitingForStart(true);
+            try {
+              await wait.done;
+              await retryWithFreshClock(studentUid, create);
+            } finally {
+              stopStartWaitRef.current = null;
+              setWaitingForStart(false);
+            }
+          }
           // The row is ours now: join again so the existing-row path picks it up.
           if (claimed && joinAgainRef.current) {
             claimRejoinRef.current = true;
@@ -3243,6 +3329,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       opts?: {
         isDraft?: boolean;
         timedOutUnderMinimum?: boolean;
+        timedOut?: boolean;
         locale?: string;
         liveRevisit?: boolean;
         dictated?: boolean;
@@ -3314,6 +3401,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (isPaperAnswered(existing, questionId)) {
           return { skip: true, snapshot: null };
         }
+        // A timed-out answer is final: no later draft or Next may change it.
+        if (priorEntry?.timedOut === true) {
+          return { skip: true, snapshot: null };
+        }
 
         // #1 guard — see `isUnsafeBlankDraft` doc. Refuses a draft autosave
         // that would silently clobber a non-empty saved answer with ''.
@@ -3371,6 +3462,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         // response field, and a re-submit must not carry the stale marker.
         delete newAnswer.timedOutUnderMinimum;
         if (opts?.timedOutUnderMinimum) newAnswer.timedOutUnderMinimum = true;
+        if (opts?.timedOut) newAnswer.timedOut = true;
         // Per-call display hint (D18): a student who drafts in Somali, toggles to
         // English and retypes must not resurrect `locale` from the spread.
         delete newAnswer.locale;
@@ -3430,7 +3522,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       let historySnapshot: {
         priorEntry: QuizResponseAnswer;
         now: number;
-      } | null = null;
+      } | null;
 
       if (isDraft) {
         // Draft autosaves are the hot debounced-typing path (500ms per
@@ -3980,6 +4072,26 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     });
   }, []);
 
+  const setProfileBlocked = useCallback(
+    async (blocked: boolean): Promise<void> => {
+      const sessionId = sessionIdRef.current;
+      const responseKey = responseKeyRef.current;
+      if (!sessionId || !responseKey) return;
+      // No lastWriteAt stamp, as with a raised hand.
+      await updateDoc(
+        doc(
+          db,
+          QUIZ_SESSIONS_COLLECTION,
+          sessionId,
+          RESPONSES_COLLECTION,
+          responseKey
+        ),
+        { profileBlocked: blocked ? true : null }
+      );
+    },
+    []
+  );
+
   const startAttemptClock = useCallback(async (): Promise<void> => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
@@ -4295,6 +4407,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     myResponse,
     loading,
     error,
+    waitingForStart,
     sessionIdRef,
     lookupSession,
     joinQuizSession,
@@ -4311,6 +4424,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     saveInputSignals,
     reportLivePosition,
     setHandRaised,
+    setProfileBlocked,
     startAttemptClock,
     submitPart,
     resumePart,

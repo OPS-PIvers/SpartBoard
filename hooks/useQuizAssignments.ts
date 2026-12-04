@@ -56,7 +56,9 @@ import {
 import { tabAwaySessionFields } from '@/utils/tabAwayLimit';
 import {
   PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
   pageProtectionSessionFields,
+  schoolProfileSessionField,
 } from '@/utils/pageProtections';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import { INPUT_SIGNALS_FEATURE } from '@/utils/inputSignals';
@@ -94,7 +96,10 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
-import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
+import {
+  normalizeQuizQuestions,
+  normalizeSharedRubricSnapshots,
+} from '@/utils/quizQuestionNormalize';
 import { quizHasBankSlots } from '@/utils/questionBanks';
 import {
   buildSharedQuizContent,
@@ -175,6 +180,7 @@ import {
   type AssignmentLifecycleEvent,
 } from '@/utils/sessionLifecycle';
 import { reopenSessionPatch } from '@/utils/quizSessionPhase';
+import { liftExpiredQuizClose } from './quizAssignments/liftExpiredClose';
 import { isReviewGame } from '@/utils/quizWidgetKind';
 import {
   END_TURN_IN_DELAY_MS,
@@ -190,10 +196,12 @@ import {
   buildResponseGradingContext,
   buildRevealedAnswers,
   buildRevealedRubricExamples,
+  buildRevealedRubrics,
   classPublishPatch,
   gradeResponseForPublish,
   hiddenResultsPatch,
   limitKeyToServed,
+  revealedRubricsFor,
   publishScoreFields,
   selectQuestionTranslations,
   servedModified,
@@ -233,12 +241,16 @@ export {
   buildResponseGradingContext,
   buildRevealedAnswers,
   buildRevealedRubricExamples,
+  buildRevealedRubrics,
   classPublishPatch,
   gradeResponseForPublish,
   hiddenResultsPatch,
+  hasVerdicts,
   publishScoreFields,
   refreshedKeyFields,
+  rescoreReveals,
   selectQuestionTranslations,
+  verdictsPatch,
   withholdsPublishedResults,
 } from './quizAssignments/publishGrading';
 export {
@@ -333,6 +345,8 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.(INPUT_SIGNALS_FEATURE) === true;
   const pageProtectionsOn =
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+  const schoolProfileOn =
+    authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
   const allowAnonymousJoin =
     authContext?.canAccessFeature?.('anonymous-join') !== false;
@@ -493,6 +507,7 @@ export const useQuizAssignments = (
         paperBatchId,
         paperWritten,
         manualLate,
+        studentTimes,
       } = options ?? {};
       if (!userId) throw new Error('Not authenticated');
       const perPeriod =
@@ -513,6 +528,8 @@ export const useQuizAssignments = (
             manualLate === true
           ? { dueLocks: false }
           : {};
+      const studentTimesField =
+        perPeriod && studentTimes ? { studentTimes: true as const } : {};
       const hasBankSlots = !!bankSlots && bankSlots.length > 0;
       // Review games draw per student too (plan D17).
       if (
@@ -619,6 +636,7 @@ export const useQuizAssignments = (
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
+        ...studentTimesField,
         ...(settings.resolvedDriveFileId
           ? { resolvedDriveFileId: settings.resolvedDriveFileId }
           : {}),
@@ -775,6 +793,7 @@ export const useQuizAssignments = (
         ...(crossOutOn ? { allowCrossOut: true } : {}),
         recapAllOptions: true,
         ...(inputSignalsOn ? { inputSignals: true } : {}),
+        ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
         stimulusTabs: true,
         ...(mode === 'student' ? { reviewStep: true } : {}),
@@ -836,6 +855,7 @@ export const useQuizAssignments = (
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
+        ...studentTimesField,
         ...(workKind ? { workKind } : {}),
         ...(paperWritten && !paperBatchId
           ? { paperWrittenQuestionIds: paperWritten.questionIds }
@@ -1028,6 +1048,7 @@ export const useQuizAssignments = (
       crossOutOn,
       inputSignalsOn,
       pageProtectionsOn,
+      schoolProfileOn,
     ]
   );
 
@@ -1224,6 +1245,8 @@ export const useQuizAssignments = (
         (await convertQuizToPerClass(userId, assignmentId, rosters));
       // Without class rows a resume would open the quiz to everyone.
       if (!periodAccess) throw new Error('Could not reopen for these students');
+      // A quiz-wide close that has passed would still hold the chosen students out.
+      await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
       const now = Date.now();
       const until = now + REOPEN_PASS_MS;
       const rows: unknown[] = [];
@@ -1259,7 +1282,7 @@ export const useQuizAssignments = (
       await batch.commit();
       await resumeAssignment(assignmentId);
     },
-    [userId, resumeAssignment]
+    [userId, resumeAssignment, setAssignmentTargets]
   );
 
   const deleteAssignment = useCallback<
@@ -1870,8 +1893,10 @@ export const useQuizAssignments = (
         effectiveMode === 'copy'
           ? await restoreSharedQuizContent(shared, options?.saveBank)
           : null;
-      let initialQuestions = normalizeQuizQuestions(
-        restored?.content.questions ?? shared.questions ?? []
+      let initialQuestions = normalizeSharedRubricSnapshots(
+        normalizeQuizQuestions(
+          restored?.content.questions ?? shared.questions ?? []
+        )
       );
       let initialTitle = shared.title;
       let initialStimuli = restored?.content.stimuli ?? shared.stimuli;
@@ -1890,7 +1915,7 @@ export const useQuizAssignments = (
         // "Make a copy" in the picker.
         const canonical = await pullSyncedQuizContent(shared.syncGroupId);
         initialTitle = canonical.title;
-        initialQuestions = canonical.questions;
+        initialQuestions = normalizeSharedRubricSnapshots(canonical.questions);
         initialStimuli = canonical.stimuli;
         initialLanguage = canonical.language;
         canonicalVersion = canonical.version;
@@ -2716,7 +2741,8 @@ export const useQuizAssignments = (
           return (
             data.revealedAnswers != null ||
             data.revealedRubricExamples != null ||
-            data.revealedExplanations != null
+            data.revealedExplanations != null ||
+            data.revealedRubrics != null
           );
         })
         .map((d) => d.ref);
@@ -2730,6 +2756,7 @@ export const useQuizAssignments = (
               revealedAnswers: deleteField(),
               revealedRubricExamples: deleteField(),
               revealedExplanations: deleteField(),
+              revealedRubrics: deleteField(),
             },
           }))
         );
@@ -2817,6 +2844,9 @@ export const useQuizAssignments = (
         visibility === 'score-responses-and-answers'
           ? buildRevealedRubricExamples(quizData)
           : null;
+      const rubrics = visibilityShowsResponses(visibility)
+        ? buildRevealedRubrics(quizData)
+        : null;
       const explanations =
         visibility === 'score-responses-and-answers' &&
         (
@@ -2855,6 +2885,10 @@ export const useQuizAssignments = (
             ),
             rubricExamples,
             explanations,
+            rubrics: revealedRubricsFor(
+              rubrics,
+              servedModified(ctx, data.studentUid)
+            ),
           }
         );
       const updates: ResponsePatch[] = [];
@@ -2986,7 +3020,8 @@ export const useQuizAssignments = (
         });
         const cause = err instanceof Error ? err.message : String(err);
         throw new Error(
-          `Partial publish: ${responsesCommitted} of ${updates.length} student responses graded. Re-run "Publish scores" to finish. (${cause})`
+          `Partial publish: ${responsesCommitted} of ${updates.length} student responses graded. Re-run "Publish scores" to finish. (${cause})`,
+          { cause: err }
         );
       }
 
@@ -3041,6 +3076,9 @@ export const useQuizAssignments = (
         visibility === 'score-responses-and-answers'
           ? buildRevealedRubricExamples(quizData)
           : null;
+      const revealedRubrics = visibilityShowsResponses(visibility)
+        ? buildRevealedRubrics(quizData)
+        : null;
       const revealedExplanations =
         visibility === 'score-responses-and-answers' &&
         (
@@ -3082,6 +3120,13 @@ export const useQuizAssignments = (
           revealedExplanations,
           graded.servedIds
         );
+        const rubricsForStudent = limitKeyToServed(
+          revealedRubricsFor(
+            revealedRubrics,
+            servedModified(ctx, data.studentUid)
+          ),
+          graded.servedIds
+        );
         return {
           ...publishScoreFields(graded),
           answers: keepVerdicts
@@ -3100,6 +3145,9 @@ export const useQuizAssignments = (
               : {}),
             ...(explanationsForStudent
               ? { revealedExplanations: explanationsForStudent }
+              : {}),
+            ...(rubricsForStudent
+              ? { revealedRubrics: rubricsForStudent }
               : {}),
             ...(protection ? { protection } : {}),
           },
@@ -3267,6 +3315,9 @@ export const useQuizAssignments = (
         now: Date.now(),
         answerKey: withKey ? buildRevealedAnswers(quizData) : null,
         rubricExamples: withKey ? buildRevealedRubricExamples(quizData) : null,
+        rubrics: visibilityShowsResponses(visibility)
+          ? buildRevealedRubrics(quizData)
+          : null,
         explanations:
           withKey &&
           (
@@ -3292,6 +3343,10 @@ export const useQuizAssignments = (
                   ctx.questionsById.values(),
                   responseKey,
                   cleared,
+                  servedModified(ctx, cleared.studentUid)
+                ),
+                rubrics: revealedRubricsFor(
+                  opts.rubrics,
                   servedModified(ctx, cleared.studentUid)
                 ),
               }

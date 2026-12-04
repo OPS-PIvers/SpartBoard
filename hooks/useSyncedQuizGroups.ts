@@ -110,6 +110,14 @@ export interface PublishSyncedQuizResult {
   version: number;
 }
 
+/** The caller is no longer in the synced group's participants, so their copy should stop syncing. */
+export class SyncedGroupNotParticipantError extends Error {
+  constructor() {
+    super('You are not a participant of this synced group.');
+    this.name = 'SyncedGroupNotParticipantError';
+  }
+}
+
 export class SyncedQuizVersionConflictError extends Error {
   readonly currentVersion: number;
   readonly expectedVersion: number;
@@ -476,21 +484,18 @@ export async function publishSyncedQuiz(
     const current = snap.data() as SyncedQuizGroup;
     // District library canonicals change only through a package upload, admins included.
     if (current.districtItemId) throw new Error(DISTRICT_READ_ONLY_MESSAGE);
+    // Checked before the version: a teacher removed from the group (e.g. after leaving the PLC) saves standalone.
+    if (
+      !current.participants ||
+      !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
+    ) {
+      throw new SyncedGroupNotParticipantError();
+    }
     if (current.version !== input.expectedVersion) {
       throw new SyncedQuizVersionConflictError(
         input.expectedVersion,
         current.version
       );
-    }
-    if (
-      !current.participants ||
-      !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
-    ) {
-      // Should be impossible if the UI is wired correctly — a non-
-      // participant shouldn't see the publish path — but the rule will
-      // refuse the write either way; surface a friendlier error than the
-      // generic Firestore permission-denied.
-      throw new Error('You are not a participant of this synced group.');
     }
     const nextVersion = current.version + 1;
     const now = Date.now();

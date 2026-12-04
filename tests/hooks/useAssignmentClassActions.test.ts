@@ -74,7 +74,14 @@ vi.mock('firebase/firestore', () => {
     writeBatch: () => {
       const ops: Array<[string, Record<string, unknown>]> = [];
       return {
-        update: (p: string, f: Record<string, unknown>) => ops.push([p, f]),
+        update: (p: string, ...args: unknown[]) => {
+          if (!(args[0] instanceof FieldPath))
+            return ops.push([p, args[0] as Record<string, unknown>]);
+          const out: Record<string, unknown> = {};
+          for (let i = 0; i < args.length; i += 2)
+            out[(args[i] as FieldPath).segments.join('.')] = args[i + 1];
+          return ops.push([p, out]);
+        },
         commit: () => {
           for (const [p, f] of ops) apply(p, f);
           return Promise.resolve();
@@ -108,7 +115,7 @@ vi.mock('firebase/firestore', () => {
 });
 vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { uid: 't1' } }),
+  useAuth: () => ({ user: { uid: 't1' }, canAccessFeature: () => true }),
 }));
 
 const row = (over: Partial<PeriodAccess> = {}): PeriodAccess => ({
@@ -314,6 +321,43 @@ describe('useAssignmentClassActions', () => {
     expect(onWindowCleared).toHaveBeenCalledWith('a1', { closeAt: null });
   });
 
+  it('reopening one class clears a run-wide close that has passed', async () => {
+    const onWindowCleared = vi.fn(() => Promise.resolve());
+    const x = setup(
+      run({
+        closeAt: 10,
+        periodAccess: {
+          c1: row({ state: 'closed', closedAt: 9 }),
+          c2: row({ state: 'closed', closedAt: 9 }),
+        },
+      }),
+      lifecycleOf({ onWindowCleared })
+    );
+    await act(() => x.current.reopenClass('c1'));
+    expect(store.doc?.closeAt).toBeNull();
+    expect(onWindowCleared).toHaveBeenCalledWith('a1', { closeAt: null });
+  });
+
+  it('reopening one class keeps the passed close on other classes still open', async () => {
+    const x = setup(
+      run({
+        closeAt: 10,
+        periodAccess: {
+          c1: row({ state: 'closed', closedAt: 9 }),
+          c2: row({ state: 'open' }),
+          c3: row({ state: 'open', closeAt: 99 }),
+        },
+      }),
+      lifecycleOf({})
+    );
+    await act(() => x.current.reopenClass('c1'));
+    const pa = store.doc?.periodAccess as Record<string, PeriodAccess>;
+    expect(store.doc?.closeAt).toBeNull();
+    expect(pa.c2.closeAt).toBe(10);
+    expect(pa.c3.closeAt).toBe(99);
+    expect(pa.c1.closeAt).toBeNull();
+  });
+
   it('stamps when a single line is opened, so a class left open is measured from it', async () => {
     const x = setup(run({ status: 'inactive', closedAt: 5 }), lifecycleOf({}));
     await act(() => x.current.reopenClass(null));
@@ -340,7 +384,37 @@ describe('useAssignmentClassActions', () => {
   });
 });
 
+describe('restoreRun', () => {
+  it('resumes only after the reopen has finished, so a resume read sees it', async () => {
+    store.doc = { status: 'archived' };
+    const seen: string[] = [];
+    const lifecycle = lifecycleOf({
+      reopen: vi.fn(async () => {
+        await Promise.resolve();
+        if (store.doc) store.doc.status = 'active';
+        seen.push('reopen');
+      }),
+      resume: vi.fn(() => {
+        seen.push(`resume:${String(store.doc?.status)}`);
+        return Promise.resolve();
+      }),
+    });
+    await restoreRun(run({ status: 'active' }), 't1', COLLECTIONS, lifecycle);
+    expect(seen).toEqual(['reopen', 'resume:active']);
+  });
+
+  it('does not resume a run that was paused or ended', async () => {
+    store.doc = { status: 'archived' };
+    const resume = vi.fn(() => Promise.resolve());
+    const lifecycle = lifecycleOf({ resume });
+    await restoreRun(run({ status: 'paused' }), 't1', COLLECTIONS, lifecycle);
+    await restoreRun(run({ status: 'archived' }), 't1', COLLECTIONS, lifecycle);
+    expect(resume).not.toHaveBeenCalled();
+  });
+});
+
 describe('useAssignmentClassActions with a server writer (Writing)', () => {
+  const HELD = { until: 9e12, students: { s1: { from: null, until: 9e12 } } };
   const sent: Array<[string, unknown]> = [];
   const writer = {
     commit: vi.fn((id: string, patch: unknown) => {
@@ -355,9 +429,16 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
       sent.push(['clearWindow', patch]);
       return Promise.resolve();
     }),
-    closeClass: vi.fn((id: string, key: string) => {
-      sent.push(['closeClass', key]);
-      return Promise.resolve();
+    closeClass: vi.fn(
+      (id: string, key: string, closedAt: number, hold: boolean) => {
+        sent.push(['closeClass', { key, hold }]);
+        return Promise.resolve(hold ? HELD : null);
+      }
+    ),
+    passes: vi.fn(() => Promise.resolve()),
+    endOrHold: vi.fn((id: string) => {
+      sent.push(['endOrHold', id]);
+      return Promise.resolve(HELD);
     }),
     restore: vi.fn(() => Promise.resolve()),
   };
@@ -414,8 +495,24 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
       lifecycle
     );
     await act(() => x.current.closeClass('c1'));
-    expect(sent).toEqual([['closeClass', 'c1']]);
+    expect(sent).toEqual([['closeClass', { key: 'c1', hold: false }]]);
     expect(lifecycle.end).not.toHaveBeenCalled();
+    noDirectWrites();
+  });
+
+  it('asks the server to hold the run for passes, and reports the hold', async () => {
+    const onHeld = vi.fn();
+    const x = setupWriter(
+      run({ periodAccess: { c1: row(), c2: row({ state: 'closed' }) } }),
+      { ...writingLifecycle(), keepLiveForPasses: true, onHeld }
+    );
+    await act(() => x.current.closeClass('c1'));
+    expect(sent).toEqual([['closeClass', { key: 'c1', hold: true }]]);
+    expect(onHeld).toHaveBeenCalledWith(HELD, 'c1');
+    sent.length = 0;
+    await act(() => x.current.closeAll());
+    expect(sent).toEqual([['endOrHold', 'a1']]);
+    expect(onHeld).toHaveBeenLastCalledWith(HELD, null);
     noDirectWrites();
   });
 

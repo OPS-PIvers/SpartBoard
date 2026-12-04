@@ -6,6 +6,7 @@ import type {
   ResultsProtection,
   RevealedExplanations,
   RevealedRubricExamples,
+  RevealedRubrics,
 } from '@/types';
 
 export type ResultsOverrideState = 'follows' | 'shown' | 'hidden' | 'expired';
@@ -19,6 +20,8 @@ export interface EffectiveResultsVisibility {
   revealedAnswers?: Record<string, string>;
   /** Scoring-guide example responses, at the same level as `revealedAnswers`. */
   revealedRubricExamples?: RevealedRubricExamples;
+  /** Rubrics hidden while answering, at the levels that show responses. */
+  revealedRubrics?: RevealedRubrics;
   /** Explanations, at the same level as `revealedAnswers`; present only when the teacher published them. */
   revealedExplanations?: RevealedExplanations;
   /** Watermark and tab-away lockout for the results view; absent = none. */
@@ -39,6 +42,7 @@ type ResponsePublication = Pick<
   | 'resultsOverride'
   | 'revealedAnswers'
   | 'revealedRubricExamples'
+  | 'revealedRubrics'
   | 'revealedExplanations'
 > &
   Partial<Pick<QuizResponse, 'score' | 'status'>> & {
@@ -121,6 +125,9 @@ export const resolveResultsVisibility = (
         override.visibility === 'score-responses-and-answers'
           ? override.revealedRubricExamples
           : undefined,
+      revealedRubrics: visibilityShowsResponses(override.visibility)
+        ? override.revealedRubrics
+        : undefined,
       revealedExplanations:
         override.visibility === 'score-responses-and-answers'
           ? override.revealedExplanations
@@ -158,6 +165,9 @@ export const resolveResultsVisibility = (
       visibility === 'score-responses-and-answers'
         ? response?.revealedRubricExamples
         : undefined,
+    revealedRubrics: visibilityShowsResponses(visibility)
+      ? response?.revealedRubrics
+      : undefined,
     revealedExplanations:
       visibility === 'score-responses-and-answers'
         ? response?.revealedExplanations

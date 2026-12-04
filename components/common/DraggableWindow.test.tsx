@@ -21,6 +21,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { DraggableWindow } from './DraggableWindow';
+import { useWidgetPageAnnotation } from './widgetPageAnnotation';
 import { setTourRunning } from '@/components/tours/tourState';
 import { WidgetData, GlobalStyle } from '@/types';
 import {
@@ -438,6 +439,26 @@ describe('DraggableWindow', () => {
     }
   });
 
+  it('still shows the screenshot tip when localStorage writes throw', () => {
+    vi.useFakeTimers();
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+    try {
+      renderComponent({}, undefined, 'test-widget');
+      expect(() =>
+        fireEvent.click(screen.getByLabelText(/Take Screenshot/))
+      ).not.toThrow();
+      vi.advanceTimersByTime(1300);
+      expect(mockAddToast).toHaveBeenCalledWith(expect.any(String), 'info');
+    } finally {
+      setItem.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   // Regression: pointer capture can be silently dropped mid-gesture (browser-
   // specific — DOM mutations, focus changes, overlapping hit surfaces from a
   // sibling widget of the same type). When that happens, the user's pointerup
@@ -834,6 +855,33 @@ describe('DraggableWindow', () => {
       canvasWidth: 280,
       canvasHeight: 300,
     });
+  });
+
+  it('lets a widget that pins strokes to its pages take over Annotate', () => {
+    const host = { undo: vi.fn(), clearAll: vi.fn() };
+    const seen: Array<{ isAnnotating: boolean; color: string }> = [];
+    const PageHost = () => {
+      const ctx = useWidgetPageAnnotation();
+      const setHost = ctx?.setHost;
+      React.useLayoutEffect(() => {
+        setHost?.(host);
+        return () => setHost?.(null);
+      }, [setHost]);
+      if (ctx) seen.push({ isAnnotating: ctx.isAnnotating, color: ctx.color });
+      return <div>Pages</div>;
+    };
+    renderComponent({ w: 600, h: 500 }, <PageHost />, 'test-widget');
+
+    fireEvent.click(screen.getByTitle('Annotate (Alt+D)'));
+
+    expect(screen.queryByTestId('annotation-canvas')).not.toBeInTheDocument();
+    expect(seen.at(-1)?.isAnnotating).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(host.undo).toHaveBeenCalledTimes(1);
+    expect(mockUpdateWidget).not.toHaveBeenCalledWith(
+      'test-widget',
+      expect.objectContaining({ annotation: expect.anything() as unknown })
+    );
   });
 
   it('minimizes on Escape key press', () => {

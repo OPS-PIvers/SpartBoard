@@ -1,8 +1,6 @@
-import { useCallback, useContext, useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { ClassRoster, Dashboard, WidgetData, WidgetType } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
-import { AuthContext } from '@/context/AuthContextValue';
-import { randomRosterId } from '@/components/widgets/random/widgetRoster';
 import type { TourAnchorId } from '@/config/tourAnchors';
 import { getRunClassIds } from '@/components/widgets/Projects/runClassRegistry';
 import { projectClassIdFor } from '@/components/widgets/Projects/projectSteps';
@@ -35,50 +33,29 @@ export function usesClass(widget: Pick<WidgetData, 'type' | 'config'>) {
 /** The class a widget with no class of its own starts on (S3, S8). */
 export function startingRosterId(
   rosters: RosterIds,
-  defaultRosterId: string | null | undefined,
-  starId: string | null
+  defaultRosterId: string | null | undefined
 ): string | null {
   if (has(rosters, defaultRosterId)) return defaultRosterId;
-  if (has(rosters, starId)) return starId;
   return rosters.length === 1 ? rosters[0].id : null;
 }
 
-/** Resolves a widget's class with the flag on. */
+/** Resolves a widget's class; the viewer's pick counts only on a view-only board. */
 export function resolveWidgetRosterId(args: {
   own: string | null | undefined;
   rosters: RosterIds;
   defaultRosterId: string | null | undefined;
-  starId: string | null;
+  viewerId: string | null;
   readOnly: boolean;
 }): string | null {
-  const { own, rosters, defaultRosterId, starId, readOnly } = args;
+  const { own, rosters, defaultRosterId, viewerId, readOnly } = args;
   if (own) {
     // An empty list is still loading; a missing id after load is a deleted class.
     if (rosters.length === 0 || has(rosters, own)) return own;
     // A view-only board names the owner's class, which this viewer can't see.
     if (!readOnly) return null;
   }
-  if (readOnly && has(rosters, starId)) return starId;
-  return startingRosterId(rosters, defaultRosterId, starId);
-}
-
-/** Today's star behavior, per widget, with the flag off. */
-function legacyRosterId(
-  widget: Pick<WidgetData, 'type' | 'config'>,
-  rosters: RosterIds,
-  starId: string | null
-): string | null {
-  if (widget.type === 'random') {
-    return randomRosterId(
-      widget.config as { rosterId?: string },
-      rosters,
-      starId
-    );
-  }
-  if (widget.type === 'stations' || widget.type === 'lunchCount') {
-    return has(rosters, starId) ? starId : (rosters[0]?.id ?? null);
-  }
-  return starId;
+  if (readOnly && has(rosters, viewerId)) return viewerId;
+  return startingRosterId(rosters, defaultRosterId);
 }
 
 /** Everything a class switch clears, per widget type (S7). */
@@ -140,18 +117,10 @@ export function widgetsOnOtherClass(
   );
 }
 
-/** Star with the flag off; the board's class, star or only class with it on. */
+/** The board's class, else the teacher's only class. */
 export function useStartingRosterId(): string | null {
-  const { rosters, activeRosterId, activeDashboard } = useDashboard();
-  const perWidget =
-    useContext(AuthContext)?.canAccessFeature('per-widget-class') ?? false;
-  return perWidget
-    ? startingRosterId(
-        rosters,
-        activeDashboard?.defaultRosterId,
-        activeRosterId
-      )
-    : activeRosterId;
+  const { rosters, activeDashboard } = useDashboard();
+  return startingRosterId(rosters, activeDashboard?.defaultRosterId);
 }
 
 interface UseWidgetRosterOptions {
@@ -167,63 +136,53 @@ export function useWidgetRoster(
 ) {
   const {
     rosters,
-    activeRosterId,
-    setActiveRoster,
+    viewerRosterId,
+    setViewerRoster,
     activeDashboard,
     updateWidget,
     updateDashboard,
     addToast,
     isActiveBoardReadOnly,
   } = useDashboard();
-  const auth = useContext(AuthContext);
   const readOnly = isActiveBoardReadOnly === true;
-  const perWidget = auth?.canAccessFeature('per-widget-class') ?? false;
   const config = widget.config as { rosterId?: string };
   const own = config.rosterId;
   const defaultRosterId = activeDashboard?.defaultRosterId;
   const active = usesClass(widget);
 
-  // A view-only board keeps the class its owner saved, whatever the viewer's own flag.
-  const ownShared = readOnly && active && has(rosters, own);
-  const rosterId =
-    perWidget || ownShared
-      ? resolveWidgetRosterId({
-          own,
-          rosters,
-          defaultRosterId,
-          starId: activeRosterId,
-          readOnly,
-        })
-      : legacyRosterId(widget, rosters, activeRosterId);
+  const rosterId = resolveWidgetRosterId({
+    own,
+    rosters,
+    defaultRosterId,
+    viewerId: viewerRosterId,
+    readOnly,
+  });
   const roster = rosters.find((r) => r.id === rosterId) ?? null;
 
   // S8: an older widget keeps the class it shows today, and the board remembers it.
   const stampId =
-    perWidget && stamp && active && !readOnly && !own && rosters.length > 0
+    stamp && active && !readOnly && !own && rosters.length > 0
       ? has(rosters, preferredRosterId)
         ? preferredRosterId
-        : startingRosterId(rosters, defaultRosterId, activeRosterId)
+        : startingRosterId(rosters, defaultRosterId)
       : null;
   const seedDefault =
     stampId !== null && !has(rosters, defaultRosterId) ? stampId : null;
   useEffect(() => {
     if (!stampId) return;
-    updateWidget(widget.id, { config: { rosterId: stampId } });
+    updateWidget(
+      widget.id,
+      { config: { rosterId: stampId } },
+      { skipHistory: true }
+    );
     if (seedDefault) updateDashboard({ defaultRosterId: seedDefault });
   }, [stampId, seedDefault, widget.id, updateWidget, updateDashboard]);
 
   const selectRoster = useCallback(
     (nextId: string, extra: Record<string, unknown> = {}) => {
-      if (!perWidget) {
-        if (nextId !== activeRosterId) setActiveRoster(nextId);
-        if (Object.keys(extra).length > 0) {
-          updateWidget(widget.id, { config: extra });
-        }
-        return;
-      }
       // A view-only board can't save a widget's class, so switch the viewer's own instead.
       if (readOnly) {
-        if (nextId !== activeRosterId) setActiveRoster(nextId);
+        if (nextId !== viewerRosterId) setViewerRoster(nextId);
         return;
       }
       const changed = nextId !== rosterId;
@@ -260,11 +219,10 @@ export function useWidgetRoster(
       });
     },
     [
-      perWidget,
       readOnly,
       rosterId,
-      activeRosterId,
-      setActiveRoster,
+      viewerRosterId,
+      setViewerRoster,
       updateWidget,
       updateDashboard,
       addToast,
@@ -275,5 +233,5 @@ export function useWidgetRoster(
     ]
   );
 
-  return { perWidget, rosterId, roster, selectRoster };
+  return { rosterId, roster, selectRoster };
 }

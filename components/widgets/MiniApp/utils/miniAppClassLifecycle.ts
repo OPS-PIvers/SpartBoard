@@ -8,7 +8,6 @@ import type { UseSetAssignmentTargetsResult } from '@/hooks/useSetAssignmentTarg
 import {
   clearedWindowRule,
   syncPointerWindows,
-  type StudentWindowsOption,
 } from '@/utils/pointerWindowSync';
 
 const ASSIGNMENTS = 'miniapp_assignments';
@@ -39,10 +38,11 @@ export function miniAppLifecycle(
     UseMiniAppAssignmentsResult,
     'endAssignment' | 'reactivateAssignment'
   > &
-    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'> &
-    StudentWindowsOption
+    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
 ): MiniAppLifecycle {
   return {
+    // Scheduled students keep a fully closed run live; the server sweep ends it.
+    keepLiveForPasses: 'assignment-page',
     end: (id) => actions.endAssignment(id),
     reopen: (id) => actions.reactivateAssignment(id),
     isEnded: (a) => a.status === 'inactive',
@@ -57,7 +57,7 @@ export function miniAppLifecycle(
           sessionIdOnRow: true,
         },
         patch,
-        actions.studentWindows ? clearedWindowRule(patch) : null
+        clearedWindowRule(patch)
       ),
   };
 }

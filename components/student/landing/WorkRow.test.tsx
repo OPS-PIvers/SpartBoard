@@ -4,6 +4,7 @@ import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { LandingRow } from '@/utils/studentLanding';
 import { WorkRow } from './LandingRows';
 import { formatOpensLabel } from '@/utils/assignmentWindow';
+import { SchoolProfileBlockedContext } from './schoolProfileContext';
 
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showAlert: vi.fn() }),
@@ -67,7 +68,7 @@ describe('WorkRow', () => {
       assignment: manual('closed'),
       state: 'open',
     });
-    expect(screen.getByText('Not open yet')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming')).toBeInTheDocument();
     expect(screen.queryByText('Open')).toBeNull();
     expect(screen.queryByText('Live')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
@@ -109,9 +110,9 @@ describe('WorkRow', () => {
     expect(screen.getByText(formatOpensLabel(classOpen))).toBeInTheDocument();
   });
 
-  it('says Not open yet for a quiz assigned but not started', () => {
+  it('says Upcoming for a quiz assigned but not started', () => {
     renderRow({ assignment: { ...base, held: 'not-open' }, state: 'open' });
-    expect(screen.getByText('Not open yet')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming')).toBeInTheDocument();
     expect(screen.queryByText('Open')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -135,6 +136,58 @@ describe('WorkRow', () => {
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('Open')).toBeNull();
+  });
+
+  it("names the student's own class open on an upcoming row, not the earliest class", () => {
+    const early = NOW + 3_600_000;
+    const own = NOW + 7_200_000;
+    const row = (openAt: number, label: string) => ({
+      state: 'open' as const,
+      openAt,
+      closeAt: openAt + 3_600_000,
+      bellPeriodId: null,
+      verified: true,
+      label,
+    });
+    renderRow({
+      assignment: {
+        ...base,
+        openAt: early,
+        periodGate: {
+          accessMode: 'assignment',
+          periodAccess: { c1: row(early, 'P1'), c2: row(own, 'P2') },
+          periodKeys: ['c2'],
+        },
+      },
+      state: 'upcoming',
+    });
+    expect(screen.getByText(formatOpensLabel(own))).toBeInTheDocument();
+    expect(screen.queryByText(formatOpensLabel(early))).toBeNull();
+  });
+
+  it("says Closed once the student's own class has closed", () => {
+    renderRow({
+      assignment: {
+        ...base,
+        periodGate: {
+          accessMode: 'assignment',
+          periodAccess: {
+            c1: {
+              state: 'open',
+              openAt: NOW - 7_200_000,
+              closeAt: NOW - 3_600_000,
+              bellPeriodId: null,
+              verified: true,
+              label: 'P1',
+            },
+          },
+          periodKeys: ['c1'],
+        },
+      },
+      state: 'open',
+    });
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming')).toBeNull();
   });
 
   it('shows In progress and Open on a started attempt', () => {
@@ -222,5 +275,37 @@ describe('WorkRow', () => {
     });
     expect(screen.getByText('Missing · still open')).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
+  });
+});
+
+describe('WorkRow school Chrome profile', () => {
+  const show = (a: AssignmentSummary, blocked: boolean) =>
+    render(
+      <SchoolProfileBlockedContext.Provider value={blocked}>
+        <WorkRow
+          row={{ assignment: a, state: 'open' }}
+          nowMs={NOW}
+          pseudonymUid="u1"
+        />
+      </SchoolProfileBlockedContext.Provider>
+    );
+  const needs: AssignmentSummary = { ...base, needsSchoolProfile: true };
+
+  it('locks a row that needs it when the browser failed', () => {
+    show(needs, true);
+    expect(
+      screen.getByText('Requires your school-managed Chrome profile')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('opens it in a school profile', () => {
+    show(needs, false);
+    expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
+  });
+
+  it('opens it for a student allowed any browser', () => {
+    show({ ...needs, override: { skipSchoolProfile: true } }, true);
+    expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
   });
 });

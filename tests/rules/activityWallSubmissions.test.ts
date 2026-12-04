@@ -673,6 +673,65 @@ describe('activity wall submissions — student edit and delete toggles', () => 
     );
   });
 
+  describe('link preview on a self-edit', () => {
+    const linkPost = () =>
+      existing({
+        type: 'link',
+        content: 'https://trusted.example/',
+        linkPreview: { title: 'Trusted', domain: 'trusted.example' },
+      });
+
+    it('author can change the URL when the old preview is dropped', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertSucceeds(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          content: 'https://other.example/',
+          linkPreview: deleteField(),
+          editedAt: 1_800_000,
+        })
+      );
+    });
+
+    it('author cannot change the URL and keep the old preview', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          content: 'https://evil.example/',
+          editedAt: 1_800_000,
+        })
+      );
+    });
+
+    it('author cannot write a new preview', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          content: 'https://evil.example/',
+          linkPreview: { title: 'Trusted', domain: 'trusted.example' },
+        })
+      );
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          linkPreview: { title: 'Spoofed', domain: 'trusted.example' },
+        })
+      );
+    });
+
+    it('author can still edit only the title and keep the preview', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertSucceeds(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          title: 'My source',
+          editedAt: 1_800_000,
+        })
+      );
+    });
+  });
+
   it('author can delete when allowStudentDelete is true', async () => {
     await seedSession(padletSession({ allowStudentDelete: true }));
     await seedSubmission('sub-1', existing());
@@ -720,25 +779,29 @@ describe('activity wall submissions — owner update whitelist', () => {
     );
   });
 
-  it('teacher can write every archive-pipeline field', async () => {
-    await assertSucceeds(
-      updateDoc(doc(asTeacher(), submissionPath('sub-1')), {
-        archiveStatus: 'archived',
-        archiveStartedAt: 1_800_000,
-        archivedAt: 1_800_100,
-        attemptCount: 2,
-        lastAttemptAt: 1_800_050,
-        storageCleanupPending: true,
-        drivePermission: 'domain',
-        driveFileId: 'file-abc',
-        driveUrl: 'https://drive.google.com/file/d/file-abc/view',
-        archiveError: 'needs-consent',
-      })
-    );
+  // The archive bookkeeping is server-written (DQKHu): no client, owner or admin, sets it.
+  it('teacher never writes the archive bookkeeping', async () => {
+    for (const [field, value] of [
+      ['archivedAt', 1_800_100],
+      ['lastAttemptAt', 1_800_050],
+      ['storageCleanupPending', true],
+      ['archiveError', 'needs-consent'],
+      ['archiveStatus', 'archived'],
+      ['archiveStartedAt', 1_800_000],
+      ['attemptCount', 2],
+      ['drivePermission', 'domain'],
+      ['driveFileId', 'file-abc'],
+      ['driveUrl', 'https://drive.google.com/file/d/file-abc/view'],
+    ] as const) {
+      await assertFails(
+        updateDoc(doc(asTeacher(), submissionPath('sub-1')), { [field]: value })
+      );
+    }
+    await assertSucceeds(getDoc(doc(asTeacher(), submissionPath('sub-1'))));
   });
 
-  it('teacher can mark a submission lost', async () => {
-    await assertSucceeds(
+  it('teacher cannot mark a submission lost', async () => {
+    await assertFails(
       updateDoc(doc(asTeacher(), submissionPath('sub-1')), {
         archiveStatus: 'lost',
       })

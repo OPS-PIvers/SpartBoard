@@ -174,7 +174,8 @@ export function normalizeActivityWallSubmission(
   data: Partial<ActivityWallSubmission>,
   isModePhoto = false
 ): ActivityWallSubmission {
-  const { id: storedId, content, submittedAt, status, type, ...rest } = data;
+  // The document path is the identity; a stored `id` field could name another post.
+  const { id: _storedId, content, submittedAt, status, type, ...rest } = data;
   const resolvedContent = typeof content === 'string' ? content : '';
   const resolvedType =
     type ??
@@ -182,7 +183,7 @@ export function normalizeActivityWallSubmission(
 
   return {
     ...rest,
-    id: storedId ?? docId,
+    id: docId,
     content: resolvedContent,
     submittedAt: typeof submittedAt === 'number' ? submittedAt : 0,
     status: status === 'pending' ? 'pending' : 'approved',

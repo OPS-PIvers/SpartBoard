@@ -128,6 +128,7 @@ export function useTabStrikePolicy(
 
   const tracker = useTabAwayTracker({
     ...trackerArgs,
+    resetKey,
     onLeave: async () => {
       if (!warn) return false;
       let total: number;

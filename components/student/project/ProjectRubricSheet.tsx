@@ -2,6 +2,7 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { Rubric } from '@/types';
+import { RubricScaleTable } from '@/components/quiz/RubricScaleTable';
 
 /** D21 — the rubric is student-visible on demand from day one, not withheld until scoring. */
 export const ProjectRubricSheet: React.FC<{
@@ -73,5 +74,6 @@ export const ProjectRubricSheet: React.FC<{
         </ul>
       </section>
     ))}
+    <RubricScaleTable rubric={rubric} />
   </Modal>
 );

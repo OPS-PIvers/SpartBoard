@@ -6,6 +6,10 @@ import {
   computeSettingsDefaults,
   pickSettingsDefault,
   settingsDefaultKeys,
+  readStarterItems,
+  toStarterItems,
+  toStarterItemsWrite,
+  withoutNdptItems,
 } from './widgetSettingsDefaults';
 
 describe('settingsDefaultKeys', () => {
@@ -111,10 +115,13 @@ describe('student data and live state', () => {
     ).toEqual({ cards: [{ id: 'c', isRevealed: false }] });
     expect(
       pickSettingsDefault('need-do-put-then', ['needItems', 'doItems'], {
-        needItems: [{ id: 'n', checked: true }],
+        needItems: [
+          { id: 'n', checked: true },
+          { id: 'h', checked: false },
+        ],
         doItems: ['Read'],
       })
-    ).toEqual({ needItems: [{ id: 'n', checked: false }], doItems: ['Read'] });
+    ).toEqual({ needItems: [{ id: 'n' }], doItems: ['Read'] });
     expect(
       pickSettingsDefault('instructionalRoutines', ['customSteps'], {
         customSteps: [
@@ -197,5 +204,65 @@ describe('add paths and limits', () => {
       settingsDefaultBudget({ stations: { savedLibrary: big } }, 'schedule')
     ).toBeLessThan(100_000);
     expect(settingsDefaultBudget(undefined, 'schedule')).toBe(200_000);
+  });
+});
+
+describe('Need Do Put Then starting items', () => {
+  const tile = { id: 'a', label: 'Pencil', icon: 'Pencil', color: '#000' };
+
+  it('keeps only item lists and clears check marks', () => {
+    expect(
+      toStarterItems({
+        needItems: [{ ...tile, checked: true }],
+        doItems: ['Read', 3],
+        sections: { do: { title: 'Agenda' } },
+        fontColor: '#111',
+      })
+    ).toEqual({ needItems: [tile], doItems: ['Read'] });
+  });
+
+  it('drops hidden tiles and writes every list so a merge replaces old ones', () => {
+    expect(
+      toStarterItemsWrite({
+        needItems: [tile, { ...tile, id: 'h', checked: false }],
+      })
+    ).toEqual({
+      needItems: [tile],
+      doItems: null,
+      putItems: null,
+      thenItems: null,
+    });
+    expect(
+      readStarterItems({
+        'need-do-put-then': {
+          starterItems: { needItems: [tile], putItems: null },
+        },
+      })
+    ).toEqual({ needItems: [tile] });
+  });
+
+  it('strips item lists from an older saved default', () => {
+    expect(
+      withoutNdptItems({ needItems: [tile], visibleSections: ['need'] })
+    ).toEqual({ visibleSections: ['need'] });
+  });
+
+  it('reads saved starting items and ignores other types', () => {
+    expect(
+      readStarterItems({
+        'need-do-put-then': { starterItems: { putItems: [tile] } },
+      })
+    ).toEqual({ putItems: [tile] });
+    expect(readStarterItems({ checklist: {} })).toBeUndefined();
+    expect(
+      readStarterItems({ 'need-do-put-then': { starterItems: {} } })
+    ).toBeUndefined();
+  });
+
+  it('saves which columns are open with the default', () => {
+    expect(settingsDefaultKeys('need-do-put-then', ['sections'])).toEqual([
+      'sections',
+      'visibleSections',
+    ]);
   });
 });

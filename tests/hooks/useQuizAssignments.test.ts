@@ -2939,6 +2939,7 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
       revealedAnswers: DELETE_FIELD_SENTINEL,
       revealedRubricExamples: DELETE_FIELD_SENTINEL,
       revealedExplanations: DELETE_FIELD_SENTINEL,
+      revealedRubrics: DELETE_FIELD_SENTINEL,
     });
     expect(
       batchUpdate.mock.calls.find(([ref]) => ref === refPlain)

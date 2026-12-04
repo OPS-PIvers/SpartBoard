@@ -19,7 +19,7 @@ import { assertViewAsAllowed } from '../viewAsGuard';
 import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
 import { isDistrictStaffEmail } from '../districtStaff';
 import { readSyncSettings } from '../classlinkRosterSync';
-import { mapWithConcurrency } from '../adminActiveStudents';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 import { addLogEntry, assertSupportStaffFeature } from './grants';
 import { compareLastFirst, lastFirst } from '../studentName.gen';
 import {
@@ -89,7 +89,7 @@ function deps(): AdminRouteDeps {
       }
     }
   );
-  return IS_DEV_PROJECT ? withMockClasses(admin.firestore(), live) : live;
+  return withMockClasses(admin.firestore(), live, IS_DEV_PROJECT);
 }
 
 /** A verified staff caller who passes the `support-staff` flag. */
@@ -240,7 +240,7 @@ export const listSupportStaffCaseloadV1 = onCall(
     await mapWithConcurrency(entries.docs, 8, async (doc) => {
       if (rows.length >= MAX_LISTED) return;
       const e = doc.data() as SupportStaffCaseloadEntry;
-      let student: CaseloadStudent | null = null;
+      let student: CaseloadStudent | null;
       try {
         student = await d.fetchStudent(e.studentSourcedId);
       } catch {

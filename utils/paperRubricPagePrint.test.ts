@@ -82,6 +82,30 @@ describe('rubric page print', () => {
     expect(page.match(/class="reg"/g)).toHaveLength(4);
   });
 
+  it('prints stored bubble points as text, never markup', () => {
+    const evil = '<img src=x onerror=alert(1)>';
+    const pageMaps = plan.pageMaps.map((m) => ({
+      ...m,
+      items: m.items.map((item) =>
+        item.kind === 'rubric'
+          ? {
+              ...item,
+              criteria: item.criteria.map((c) => ({
+                ...c,
+                levels: c.levels.map((l) => ({
+                  ...l,
+                  points: evil as unknown as number,
+                })),
+              })),
+            }
+          : item
+      ),
+    }));
+    const html = buildPaperSheetsHtml({ ...job, pageMaps });
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+  });
+
   it('marks the page landscape for the preview', () => {
     const pages = buildPaperSheetsPreviewPages(job);
     expect(pages.map((p) => !!p.landscape)).toEqual([false, true]);
@@ -105,5 +129,35 @@ describe('rubric page print', () => {
     expect(page.match(/rb-bub filled/g)).toHaveLength(2);
     expect(page).not.toContain('class="reg"');
     expect(page).not.toContain('class="cell"');
+  });
+});
+
+describe('untrusted rubric data', () => {
+  it('prints string points as text, never markup', () => {
+    const evil = '<img src=x onerror=alert(1)>' as unknown as number;
+    const bad: Rubric = {
+      ...RUBRIC,
+      criteria: RUBRIC.criteria.map((c) => ({
+        ...c,
+        levels: c.levels.map((l, i) => (i === 3 ? { ...l, points: evil } : l)),
+      })),
+    };
+    const badPlan = planPaperPages({
+      entries: [{ kind: 'written', questionId: 'q1', label: '1', size: 'M' }],
+      grid: 2,
+      stems: true,
+      rubrics: [
+        { questionId: 'q1', label: '1', rubric: bad, order: 'high-first' },
+      ],
+    });
+    if (!badPlan.ok) throw new Error('plan failed');
+    const page = rubricPage(
+      buildPaperSheetsHtml({
+        ...job,
+        pageMaps: badPlan.pageMaps,
+        rubrics: { q1: bad },
+      })
+    );
+    expect(page).not.toContain('<img');
   });
 });

@@ -584,6 +584,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "checklist#rosterPoolGroupId",
       "checklist#rowStyle",
       "checklist#textSizePreset",
+      "clock#clockFace",
       "clock#clockStyle",
       "clock#dateColor",
       "clock#fontFamily",
@@ -659,6 +660,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "need-do-put-then#fontFamily",
       "need-do-put-then#needItems",
       "need-do-put-then#putItems",
+      "need-do-put-then#sections",
       "need-do-put-then#textSizePreset",
       "need-do-put-then#thenItems",
       "nextUp#activeDriveFileId",
@@ -682,7 +684,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "projects#view",
       "qr#syncWithTextWidget",
       "qr#url",
-      "quiz#view",
       "random#autoStartTimer",
       "random#cardColor",
       "random#firstNames",
@@ -693,6 +694,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "random#lastResult",
       "random#lockedRosterGroupIds",
       "random#mode",
+      "random#nameFormat",
       "random#numExpertGroups",
       "random#numGroups",
       "random#numHomeGroups",
@@ -708,7 +710,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "reveal-grid#fontFamily",
       "reveal-grid#revealMode",
       "reveal-grid#setName",
-      "review#view",
       "schedule#cardColor",
       "schedule#fontColor",
       "schedule#fontFamily",
@@ -921,7 +922,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "music#behavior",
       "music#content",
       "music#display",
+      "need-do-put-then#behavior",
       "need-do-put-then#content",
+      "need-do-put-then#display",
       "nextUp#behavior",
       "nextUp#content",
       "nextUp#display",
@@ -935,7 +938,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "qr#behavior",
       "qr#content",
       "qr#display",
-      "quiz#content",
       "random#behavior",
       "random#content",
       "random#display",
@@ -943,7 +945,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "reveal-grid#behavior",
       "reveal-grid#content",
       "reveal-grid#display",
-      "review#content",
       "schedule#behavior",
       "schedule#content",
       "schedule#display",
@@ -2069,6 +2070,86 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "pdf.page-prev",
+    "label": "Previous page button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.page-next",
+    "label": "Next page button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.zoom-out",
+    "label": "Zoom out button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.zoom-in",
+    "label": "Zoom in button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "pdf.upload",
     "label": "Upload button in PDF",
     "scope": "widget",
@@ -2293,6 +2374,72 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.profile-settings"
         ]
+      }
+    ]
+  },
+  {
+    "id": "profile.tab-previews",
+    "label": "Previews tab in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-settings",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "profile.previews-list",
+    "label": "List of preview switches in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-previews",
+        "kind": "panel",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings",
+          "profile.tab-previews"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "settings.previews",
+    "label": "Previews section at the foot of a widget Settings tab",
+    "scope": "field",
+    "panel": true,
+    "requires": "settings-open",
+    "routes": [
+      {
+        "surface": "board.settings-drawer",
+        "kind": "settings-drawer",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "previews.opt-in",
+    "label": "Switch to join a preview",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.shared.preview-opt-ins",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -6055,7 +6202,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6072,7 +6219,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "persists": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6100,7 +6247,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6525,6 +6672,71 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-rule.written-box-size",
+    "label": "Written box size select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-style",
+    "label": "Written answer style select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-image",
+    "label": "Written answer custom image select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-pages",
+    "label": "Written box page count in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-lines",
+    "label": "Written box custom line count in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "assign-rule.number",
     "label": "Setting number box in the Assign dialog quiz steps",
     "scope": "field",
@@ -6620,6 +6832,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "assign-when.scope",
     "label": "Same time or different time for each class button in the Assign dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.when"
+        ],
+        "reveal": "assign-step.when"
+      }
+    ]
+  },
+  {
+    "id": "assign-when.student-scope",
+    "label": "Same time or different time for each student button in the Assign dialog",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -6866,7 +7094,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-students.all",
-    "label": "All students button in the Assign dialog students menu",
+    "label": "Select all button in the Assign dialog students menu",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -6882,7 +7110,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-students.clear",
-    "label": "Clear button in the Assign dialog students menu",
+    "label": "Clear button in the Assign dialog students menu, shown once every student is checked",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-students.trigger:assign"
+        ],
+        "reveal": "assign-students.trigger:assign"
+      }
+    ]
+  },
+  {
+    "id": "assign-students.done",
+    "label": "Done button in the Assign dialog students menu",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -7482,6 +7726,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7502,6 +7747,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7518,6 +7764,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7534,6 +7781,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7566,6 +7814,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7582,6 +7831,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7598,6 +7848,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7618,6 +7869,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7634,6 +7886,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7650,6 +7903,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7666,6 +7920,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7686,6 +7941,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7862,6 +8118,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7878,6 +8135,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7894,6 +8152,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7910,6 +8169,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7926,6 +8186,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7942,6 +8203,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7958,6 +8221,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7974,6 +8239,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7990,6 +8257,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -18078,6 +18347,33 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.final-score",
+    "label": "Final score dropdown (latest, highest or average attempt) in Quiz results",
+    "scope": "widget type",
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "opened_by": [
+          "quiz-library.archive-results:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-results.drill-questions",
     "label": "Questions drill row in Quiz results",
     "scope": "widget type",
@@ -19209,6 +19505,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-results.accept-answer",
     "label": "Accept button beside a missed fill-in-the-blank answer in a student report in Quiz results, by question",
+    "scope": "field",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-results.upload-audio",
+    "label": "Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question",
     "scope": "field",
     "persists": true,
     "routes": [
@@ -20653,6 +20962,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.attempt",
+    "label": "Attempt picker for a student in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.auto-advance",
     "label": "Auto-advance switch in the Quiz grader",
     "scope": "widget type",
@@ -21052,6 +21386,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "destructive": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.attach-rubric",
+    "label": "Attach rubric in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
     "keys": [
       "quiz"
     ],
@@ -22180,6 +22539,33 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-start",
+    "label": "Start item in the Quiz monitor student menu, for a student who waits for an adult",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz"
+        ],
+        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-monitor.student-let-in",
     "label": "Let in now item in the Quiz monitor student menu",
     "scope": "widget type",
@@ -22377,6 +22763,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "quiz-monitor.roster-row-actions:quiz"
         ],
         "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-monitor.student-allow-any-browser",
+    "label": "Allow any browser item in the Quiz monitor student menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -23798,63 +24209,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-behavior",
         "kind": "shared",
         "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.widget-label",
-    "label": "Widget label input in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.assignment-archive",
-    "label": "Assignment archive button in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.manager-view",
-    "label": "Manager view button in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
       }
     ]
   },
@@ -26317,6 +26671,45 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "widget-settings.need-do-put-then.link-materials",
+    "label": "Use the Materials widget button in Need Do Put Then settings",
+    "scope": "widget",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.materials-connection",
+    "label": "Edit connection button where Need Do Put Then items come from Materials",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "widget-settings.random.names-connection",
     "label": "Edit connection button where Random Picker names come from Stations",
     "scope": "widget",
@@ -26417,7 +26810,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "roster-editor.save",
-    "label": "Save button in the roster editor",
+    "label": "Save button in the roster editor (an existing class shows its Saved status here instead)",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -28319,25 +28712,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "widget-settings.stations.replace-image",
-    "label": "Replace image button of a station in Stations settings",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.stations.settings",
-        "kind": "settings-drawer",
-        "widget_type": "stations",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "widget-settings.stations.remove-image",
     "label": "Remove image button of a station in Stations settings",
     "scope": "field",
@@ -29291,6 +29665,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29307,6 +29682,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29323,6 +29699,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29340,6 +29717,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29361,6 +29739,143 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-classes"
         ],
         "reveal": "library-shell.assigned-classes"
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-view",
+    "label": "Quiz or Class switch on the Assigned tab",
+    "scope": "field",
+    "key_pattern": "[a-z-]+#(quiz|class)",
+    "key_hint": "quiz#class is Class on the Quiz widget Assigned tab",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-rail-item",
+    "label": "A quiz or class in the list on the left of the Assigned tab",
+    "scope": "field",
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-rail-select",
+    "label": "Quiz or class picker on a narrow Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-class-main",
+    "label": "Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-quiz-menu",
+    "label": "More actions menu for the quiz picked on the Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-held-toggle",
+    "label": "Students scheduled count on an Assigned row; shows their times",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-library-link",
+    "label": "Link on an assigned Library item that opens its assignment page",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.view",
+    "label": "Students or Results switch on an assignment page",
+    "scope": "field",
+    "key_pattern": "[a-zA-Z-]+#(students|results)",
+    "key_hint": "quiz#results is Results on a quiz assignment page",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu",
+    "label": "More actions menu on an assignment page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu-item",
+    "label": "Item inside the More actions menu on an assignment page",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -29924,25 +30439,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ],
         "needs": [
           "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.set-active",
-    "label": "Set active class star in My Classes",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "classes",
-    "routes": [
-      {
-        "surface": "board.sidebar-classes",
-        "kind": "sidebar",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
         ]
       }
     ]
@@ -30607,11 +31103,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -30625,11 +31120,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -30643,11 +31137,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -30661,11 +31154,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -30699,7 +31191,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30719,7 +31210,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30739,7 +31229,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30759,7 +31248,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30779,7 +31267,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30801,7 +31288,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30822,7 +31308,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30842,7 +31327,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30864,7 +31348,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30886,7 +31369,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30909,7 +31391,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30932,7 +31413,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30952,7 +31432,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30973,7 +31452,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -30990,11 +31468,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "destructive": true,
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -40573,6 +41050,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -40592,6 +41070,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -40611,6 +41090,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -41979,6 +42459,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.help-center.send-freshservice",
+    "label": "FreshService button on the selected Live tour",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.help-center",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#help-center"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.help-center.copy-to-library",
     "label": "Copy to my library button on the selected Picture guide",
     "scope": "board",
@@ -42567,6 +43067,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets"
         ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.access.opt-in",
+    "label": "Let teachers opt in switch on a preview row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.shared.access-controls",
+        "kind": "shared",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.access.rollout",
+    "label": "Rollout percent picker on a public preview row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.shared.access-controls",
+        "kind": "shared",
+        "path": [],
         "needs": [
           "admin"
         ]
@@ -45420,49 +45952,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "admin.backgrounds.drive-picker-close",
-    "label": "Close button in the Google Drive picker",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.drive-picker-file",
-    "label": "Image option in the Google Drive picker",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
     "id": "admin.backgrounds.featured-toggle",
     "label": "Featured star button on a background",
     "scope": "field",
@@ -45872,26 +46361,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "admin.backgrounds.upload",
     "label": "Upload new button in Backgrounds",
-    "scope": "board",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds"
-        ],
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.upload-input",
-    "label": "File upload input in Backgrounds",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -49824,6 +50293,820 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#import-block-list"
         ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.playground.new",
+    "label": "New sketch button in Admin Settings > Playground",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.playground",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#playground"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.playground.filter",
+    "label": "Open or Built switch in Admin Settings > Playground",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.playground",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#playground"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.playground.open",
+    "label": "Open button on a Playground sketch row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.playground",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#playground"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.playground.duplicate",
+    "label": "Duplicate button on a Playground sketch row",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.playground",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#playground"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.title",
+    "label": "Sketch name field on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.undo",
+    "label": "Undo button on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.redo",
+    "label": "Redo button on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.add-frame",
+    "label": "Add frame menu on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.tell-claude",
+    "label": "Tell Claude menu on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.snap",
+    "label": "Smart guides switch on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.grid",
+    "label": "Grid switch on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.rulers",
+    "label": "Rulers switch on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.zoom-out",
+    "label": "Zoom out button on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.zoom-in",
+    "label": "Zoom in button on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.fit",
+    "label": "Fit button on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.add-piece",
+    "label": "Add box, text, line, divider or icon button on the Playground page",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-name",
+    "label": "Frame name field in the Playground inspector",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-shell",
+    "label": "Shell select for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-view",
+    "label": "Assignment view select for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-widget",
+    "label": "Widget select for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-fixture",
+    "label": "Sample data select for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-window",
+    "label": "Window toggle for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-settings",
+    "label": "Settings panel toggle for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-unpack",
+    "label": "Unpack button for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-chosen",
+    "label": "Mark as chosen button for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-preset",
+    "label": "Size preset select for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-size",
+    "label": "Width or height field for a Playground frame",
+    "scope": "field",
+    "panel": true,
+    "keys": [
+      "playground#h",
+      "playground#w"
+    ],
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-duplicate",
+    "label": "Duplicate button for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-delete",
+    "label": "Delete button for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-name",
+    "label": "Layer name field in the Playground inspector",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-text",
+    "label": "Text field for a Playground text layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-icon",
+    "label": "Change icon button for a Playground icon layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-rect",
+    "label": "Position or size field for a Playground layer",
+    "scope": "field",
+    "panel": true,
+    "keys": [
+      "playground#h",
+      "playground#w",
+      "playground#x",
+      "playground#y"
+    ],
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-pin",
+    "label": "Pin to edge button for a Playground layer",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.style",
+    "label": "Style select for a Playground layer",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-layout",
+    "label": "Free, Row or Column switch for a Playground box",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-gap",
+    "label": "Gap select for a Playground box",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-align-items",
+    "label": "Align select for a Playground box",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-justify",
+    "label": "Spread select for a Playground box",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.align",
+    "label": "Align button for Playground layers",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.distribute",
+    "label": "Space evenly button for Playground layers",
+    "scope": "field",
+    "panel": true,
+    "keys": [
+      "playground#x",
+      "playground#y"
+    ],
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-forward",
+    "label": "Bring forward button for a Playground layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-backward",
+    "label": "Send backward button for a Playground layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-duplicate",
+    "label": "Duplicate button for a Playground layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-delete",
+    "label": "Delete button for Playground layers",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.instruction-text",
+    "label": "Text field for a Playground note or arrow for Claude",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.instruction-delete",
+    "label": "Delete button for a Playground note or arrow for Claude",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
         "needs": [
           "admin"
         ]
@@ -61352,6 +62635,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61372,6 +62656,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61392,6 +62677,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61413,6 +62699,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61433,6 +62720,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -63476,6 +64764,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63500,6 +64789,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63524,6 +64814,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63547,6 +64838,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63570,6 +64862,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -65697,6 +66990,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sidebar.student-supports",
+    "label": "Student supports item in the menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": [
+          "sidebar.open-menu"
+        ],
+        "reveal": "sidebar.open-menu"
+      }
+    ]
+  },
+  {
     "id": "sidebar.google-drive",
     "label": "Google Drive item in the menu",
     "scope": "board",
@@ -65792,40 +67101,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.roster-menu-item",
-    "label": "Class row in the dock class menu",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "classes-roster-menu-item",
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.open-full-editor",
-    "label": "Open Full Editor button in the dock class menu",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
         ]
       }
     ]
@@ -68563,6 +69838,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-rename"
         ],
         "reveal": "library-shell.folder-menu-rename"
@@ -68685,6 +69961,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68701,6 +69978,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68718,6 +69996,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68734,6 +70013,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68752,6 +70032,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68866,11 +70147,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit classes item in an In Progress assignment row menu",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "guided-learning",
-      "miniApp",
-      "video-activity"
-    ],
     "routes": [
       {
         "surface": "guidedLearning.face",
@@ -68895,6 +70171,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
+      },
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       },
       {
         "surface": "library.video-activity",
@@ -69156,6 +70437,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "override-row.speech-to-text",
     "label": "Speech to text checkbox in the override editor",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      },
+      {
+        "surface": "library.override-row",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "override-row.any-browser",
+    "label": "Allow any browser switch in the override editor",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -69721,6 +71031,193 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "need-do-put-then.column-title",
+    "label": "Column title in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.column-style",
+    "label": "Edit column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.column-close",
+    "label": "Hide column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-need",
+    "label": "Add row in the Need column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-do",
+    "label": "Add row in the Do column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-put",
+    "label": "Add row in the Put column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-then",
+    "label": "Add row in the Next column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-need",
+    "label": "Show Need column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-do",
+    "label": "Show Do column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-put",
+    "label": "Show Put column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-then",
+    "label": "Show Next column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "webcam.retry-camera",
     "label": "Retry camera button in Webcam",
     "scope": "widget",
@@ -70216,42 +71713,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "classes-widget.manage",
-    "label": "Manage classes button in Classes",
+    "label": "Open sidebar button on a retired Classes widget",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.clear-active",
-    "label": "Clear active class star button in Classes",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.roster-row",
-    "label": "Class to switch to in Classes",
-    "scope": "field",
-    "row_wildcard": true,
-    "row_list": "classes-widget-roster-row",
     "routes": [
       {
         "surface": "widgets.classes.face",
@@ -70560,8 +72023,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "keys": [
-      "url#new",
-      "url#replace"
+      "url#new"
     ],
     "routes": [
       {
@@ -71459,6 +72921,102 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "widget-settings.need-do-put-then.add-item",
     "label": "Add item button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-title",
+    "label": "Column title box in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-show-title",
+    "label": "Show title switch in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-color",
+    "label": "Column color swatches in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.save-starting-items",
+    "label": "Save as starting items button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.use-starting-items",
+    "label": "Use starting items button in Need Do Put Then settings",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -77136,7 +78694,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.close",
-    "label": "Back to board button in the Caseload header",
+    "label": "Back button in the Caseload header",
     "scope": "board",
     "routes": [
       {
@@ -77154,7 +78712,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.back",
-    "label": "Back to Caseload button in the Caseload header",
+    "label": "Back to assignments button on a piece of Caseload work",
     "scope": "board",
     "routes": [
       {
@@ -77191,8 +78749,80 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.search",
+    "label": "Search students field on the Caseload page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.student-row",
-    "label": "Student row on the Caseload page",
+    "label": "Student row in the Caseload student list",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.tab",
+    "label": "Assignments, Accommodations, Notes or Activity log tab for a Caseload student",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.class-filter",
+    "label": "Class picker above a Caseload student's assignments",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.agenda-toggle",
+    "label": "Show agenda button on a class in a Caseload student's assignments",
     "scope": "field",
     "routes": [
       {
@@ -77210,7 +78840,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.work-row",
-    "label": "Assigned work row on the Caseload page",
+    "label": "Assigned work row in a Caseload student's assignments",
     "scope": "field",
     "routes": [
       {
@@ -77220,6 +78850,498 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.caseload"
         ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.close",
+    "label": "Back button in the Student supports header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.retry",
+    "label": "Try again button on the Student supports page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.search",
+    "label": "Search students field on the Student supports page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.student-row",
+    "label": "Student row in the Student supports student list",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.tab",
+    "label": "Support staff, Accommodations, Notes or Activity log tab for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.edit-staff",
+    "label": "Add or edit support staff button on a class in Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.remove-staff",
+    "label": "Remove button on a support staff member in Student supports",
+    "scope": "field",
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-connect",
+    "label": "Connect Google Drive button on the Notes tab on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-text",
+    "label": "New note field on the Notes tab on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-readers",
+    "label": "All teachers or Select teachers picker for a new note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reader",
+    "label": "Teacher checkbox for a new note on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-save",
+    "label": "Save note button on the Notes tab on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply",
+    "label": "Reply button on a note on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-text",
+    "label": "Reply field on a note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-save",
+    "label": "Save reply button on a note on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-cancel",
+    "label": "Cancel button on a note reply on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-connect",
+    "label": "Connect Google Drive button on the Notes tab on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-text",
+    "label": "New note field on the Notes tab on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-readers",
+    "label": "All teachers or Select teachers picker for a new note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reader",
+    "label": "Teacher checkbox for a new note on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-save",
+    "label": "Save note button on the Notes tab on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply",
+    "label": "Reply button on a note on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-text",
+    "label": "Reply field on a note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-save",
+    "label": "Save reply button on a note on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-cancel",
+    "label": "Cancel button on a note reply on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
         "needs": [
           "student-data"
         ]
@@ -77307,6 +79429,153 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.run-menu",
+    "label": "Actions menu on a student's Quiz or Writing work on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-action",
+    "label": "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu"
+        ],
+        "reveal": "caseload.run-menu",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-minutes",
+    "label": "Minutes field when adding time for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-add-time",
+    "label": "Add time button for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-cancel",
+    "label": "Cancel button when adding time for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-start",
+    "label": "Start button for a Caseload student who waits for an adult",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.accommodations-start-hold",
+    "label": "Takes tests with Support staff switch in a student's accommodations on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#accommodations"
+        ],
+        "reveal": "caseload.tab:caseload#accommodations",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.accommodations-scope",
     "label": "Applies to class picker for a student's accommodations on Caseload",
     "scope": "board",
@@ -77317,9 +79586,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -77337,9 +79606,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -77357,9 +79626,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -81244,6 +83513,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "mini-app.card-share",
+    "label": "Share item in a Mini App card menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app",
+        "kind": "widget",
+        "widget_type": "miniApp",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "mini-app.card-save-library",
     "label": "Save to my library item in a Mini App card menu",
     "scope": "widget type",
@@ -84401,6 +86691,126 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "roster-editor.back",
+    "label": "Back arrow in the Edit Class page header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.switch-class",
+    "label": "Class name button in the Edit Class page header that lists your classes",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class-actions",
+    "label": "Class actions menu in the Edit Class page header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class-action",
+    "label": "A row in the Edit Class page Class actions menu",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class",
+    "label": "A class in the Edit Class page class list",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "roster-editor.columns",
     "label": "Columns menu on the roster editor Students tab",
     "scope": "board",
@@ -85895,6 +88305,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.rubric-view",
+    "label": "View rubric button on a scored written answer in results",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "student.quiz.choice",
     "label": "An answer choice on a multiple choice question, keyed row-N",
     "scope": "field",
@@ -86004,6 +88427,81 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.tab:quiz#active"
         ],
         "reveal": "library-shell.tab:quiz#active",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.card-share",
+    "label": "Share item in a quiz card menu, for a quiz with no PLC sharing",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.card-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.card-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.card-share-menu",
+    "label": "Share row in a quiz card menu; opens the share side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.card-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.card-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.card-share-plc",
+    "label": "Share with PLC item in the Share submenu of a quiz card menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.card-menu:quiz#row-1",
+          "quiz-library.card-share-menu:quiz"
+        ],
+        "reveal": "quiz-library.card-share-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86050,6 +88548,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86073,6 +88574,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86096,6 +88600,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.print-paper-copies",
+    "label": "Print paper copies item in a quiz assignment menu, for named and blank copies",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86119,6 +88652,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86142,6 +88678,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86281,6 +88820,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-share-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86290,6 +88832,75 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-library.archive-results",
     "label": "Results item in a quiz In Progress row menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-paper-menu",
+    "label": "Paper row in a quiz assignment row menu; opens the paper side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-share-menu",
+    "label": "Share row in a quiz assignment row menu; opens the share side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-published-menu",
+    "label": "Published scores row in a quiz assignment row menu; opens the published scores side menu",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -86328,6 +88939,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-share-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86399,6 +89013,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-publish:quiz#row-1"
         ],
         "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86423,6 +89040,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-publish:quiz#row-1"
         ],
         "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86525,6 +89145,124 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
+      }
+    ]
+  },
+  {
+    "id": "make-up.opens-date",
+    "label": "Opens date in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.opens-time",
+    "label": "Opens time in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.closes-date",
+    "label": "Closes date in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.closes-time",
+    "label": "Closes time in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.each-time",
+    "label": "Different time for each student in the schedule students dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.skip",
+    "label": "Skip in the schedule students dialog; closes the class",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.schedule",
+    "label": "Schedule in the schedule students dialog; schedules and closes",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "bell-reminder.primary",
+    "label": "Close or Schedule on the bell reminder card",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "bell-reminder.secondary",
+    "label": "Keep open or Dismiss on the bell reminder card",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -88810,6 +91548,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "flashcards.present-text-smaller",
+    "label": "Smaller text button in the Flashcards widget on the board",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-text-larger",
+    "label": "Larger text button in the Flashcards widget on the board",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
     "id": "flashcards.present-settings-close",
     "label": "Close button of the Flashcards settings panel on the board",
     "scope": "board",
@@ -88908,6 +91670,78 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "flashcards.present-speak-mic",
     "label": "Speak button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-play-my-try",
+    "label": "Play your recording button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-try-again",
+    "label": "Try again button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-continue",
+    "label": "Continue button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-skip",
+    "label": "Skip button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-allow-mic",
+    "label": "Allow mic button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-mic-check-done",
+    "label": "Done button in the Flashcards Speak mic check",
     "scope": "board",
     "routes": [
       {

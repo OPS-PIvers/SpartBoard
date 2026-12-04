@@ -11,15 +11,20 @@ import {
   stepsFromWebTour,
   type StepsLabels,
 } from '@/components/tours/steps/stepsModel';
+import { stepsFromLiveTour } from '@/components/tours/steps/liveSteps';
 import { logError } from '@/utils/logError';
 import {
   createFreshserviceCategory,
   createFreshserviceFolder,
+  LIVE_TOUR_FOLDER_NAME,
+  liveTourFolderOf,
   loadFreshserviceCatalog,
+  sendLiveTourToFreshservice,
   sendTourToFreshservice,
   termsOf,
   type FreshserviceCatalog,
   type FreshserviceCategory,
+  type FreshserviceTourKind,
   type FreshserviceVisibility,
 } from './freshservice';
 import { articleIssues, issueLines } from './stepsHtmlExport';
@@ -56,11 +61,13 @@ const categoryOfFolder = (
 
 /** Where a tour's FreshService article goes and how it is labelled, with a check of the steps before it is sent. */
 export const FreshserviceSendDialog: React.FC<{
+  /** The published copy. */
   set: GuidedLearningSet;
   labels: StepsLabels;
+  kind?: FreshserviceTourKind;
   onClose: () => void;
   onDone: (notice: SendNotice) => void;
-}> = ({ set, labels, onClose, onDone }) => {
+}> = ({ set, labels, kind = 'web', onClose, onDone }) => {
   const [catalog, setCatalog] = useState<FreshserviceCatalog | null>(null);
   const [categoryId, setCategoryId] = useState('');
   const [folderId, setFolderId] = useState('');
@@ -84,17 +91,22 @@ export const FreshserviceSendDialog: React.FC<{
 
   useEffect(() => {
     let cancelled = false;
-    loadFreshserviceCatalog(setId)
+    loadFreshserviceCatalog(setId, kind)
       .then((c) => {
         if (cancelled) return;
-        const start = c.saved?.folderId ?? c.defaultFolderId;
+        // A live tour's first article goes to the SpartBoard folder, offered as a new one when the site lacks it.
+        const named =
+          kind === 'live' && !c.saved ? liveTourFolderOf(c.categories) : null;
+        const offerNew = kind === 'live' && !c.saved && !named;
+        const start = c.saved?.folderId ?? named ?? c.defaultFolderId;
         const category =
           categoryOfFolder(c.categories, start) ?? c.categories[0];
         const folder =
           category?.folders.find((f) => f.id === start) ?? category?.folders[0];
         setCatalog(c);
         setCategoryId(category?.id ?? NEW);
-        setFolderId(folder?.id ?? NEW);
+        setFolderId(offerNew ? NEW : (folder?.id ?? NEW));
+        if (offerNew) setFolderName(LIVE_TOUR_FOLDER_NAME);
         setTags((c.saved?.tags ?? []).join(', '));
         setKeywords((c.saved?.keywords ?? []).join(', '));
       })
@@ -112,11 +124,18 @@ export const FreshserviceSendDialog: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [setId]);
+  }, [setId, kind]);
 
   const lines = useMemo(
-    () => issueLines(articleIssues(stepsFromWebTour(webTourSequenceOf(set)))),
-    [set]
+    () =>
+      issueLines(
+        articleIssues(
+          kind === 'live'
+            ? stepsFromLiveTour(set).steps
+            : stepsFromWebTour(webTourSequenceOf(set))
+        )
+      ),
+    [set, kind]
   );
 
   const category = catalog?.categories.find((c) => c.id === categoryId);
@@ -147,7 +166,7 @@ export const FreshserviceSendDialog: React.FC<{
       let categories = catalog.categories;
       if (newCategory) {
         const name = categoryName.trim();
-        const made = await createFreshserviceCategory(name);
+        const made = await createFreshserviceCategory(name, kind);
         if (!made.id) throw new Error('FreshService is not set up');
         catId = made.id;
         // Kept in the form, so a retry after a later failure doesn't make it twice.
@@ -160,7 +179,12 @@ export const FreshserviceSendDialog: React.FC<{
       let target = folderId;
       if (newFolder) {
         const name = folderName.trim();
-        const made = await createFreshserviceFolder(catId, name, visibility);
+        const made = await createFreshserviceFolder(
+          catId,
+          name,
+          visibility,
+          kind
+        );
         if (!made.id) throw new Error('FreshService is not set up');
         target = made.id;
         const added = { id: target, name, visibility };
@@ -171,11 +195,15 @@ export const FreshserviceSendDialog: React.FC<{
         setFolderId(target);
         setFolderName('');
       }
-      const res = await sendTourToFreshservice(setId, labels, set, {
+      const options = {
         folderId: target,
         tags: termsOf(tags),
         keywords: termsOf(keywords),
-      });
+      };
+      const res =
+        kind === 'live'
+          ? await sendLiveTourToFreshservice(setId, labels, set, options)
+          : await sendTourToFreshservice(setId, labels, set, options);
       if (res.kind === 'not-set-up') {
         onDone({ tone: 'error', text: 'Set up FreshService first.' });
         return;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { webToursDevSeed } from './webToursDevSeed';
@@ -74,4 +74,27 @@ export function useFreshserviceArticles(
     );
   }, [enabled]);
   return enabled ? (webToursDevSeed()?.articles ?? articles) : null;
+}
+
+/** One tour's article record, live; null while off, loading, refused or never sent. */
+export function useFreshserviceArticle(
+  setId: string,
+  enabled: boolean
+): FreshArticle | null {
+  const [state, setState] = useState<{
+    setId: string;
+    article: FreshArticle | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(
+      doc(db, FRESHSERVICE_ARTICLES, setId),
+      (snap) => setState({ setId, article: freshArticleOf(snap.data()) }),
+      (err) => {
+        logError('useFreshserviceArticle', err, { setId });
+        setState({ setId, article: null });
+      }
+    );
+  }, [setId, enabled]);
+  return enabled && state?.setId === setId ? state.article : null;
 }

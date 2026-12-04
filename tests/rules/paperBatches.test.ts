@@ -3,8 +3,7 @@
 //     denial, studentRole denial, anonymous/unauth denial.
 //   - /admin_settings/paper_answer_sheets — any authed user reads the rollout
 //     switch; only an admin flips it.
-//   - /admin_settings/plc_delegated_printing — same shape, for printing a PLC
-//     teammate's sheets (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §3.2).
+//   - /admin_settings/plc_delegated_printing — retired switch, admin-only now.
 //
 // Requires a running Firestore emulator. Invoke via:
 //   pnpm run test:rules
@@ -186,9 +185,10 @@ describe('/users/{uid}/paper_batches — denials', () => {
   });
 });
 
-describe('/admin_settings/plc_delegated_printing — rollout switch', () => {
-  it('lets any authed teacher read the switch', async () => {
-    await assertSucceeds(getDoc(doc(asTeacher(), delegatedSettingsPath)));
+describe('/admin_settings/plc_delegated_printing — retired switch', () => {
+  it('denies a teacher read and allows an admin read', async () => {
+    await assertFails(getDoc(doc(asTeacher(), delegatedSettingsPath)));
+    await assertSucceeds(getDoc(doc(asAdmin(), delegatedSettingsPath)));
   });
 
   it('denies an unauthenticated read', async () => {

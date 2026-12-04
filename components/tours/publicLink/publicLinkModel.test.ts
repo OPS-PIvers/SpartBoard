@@ -163,6 +163,12 @@ describe('publicLinkStatus', () => {
       )
     ).toEqual({ kind: 'off' });
   });
+  it('stays paused when the stored off value is malformed', () => {
+    for (const off of [true, 0, '', [], {}]) {
+      const stored = { ...record, off } as unknown as PublicLinkRecord;
+      expect(publicLinkStatus(stored, base, 'o').kind).toBe('paused');
+    }
+  });
   it('is off without a record and paused when unpublished', () => {
     expect(publicLinkStatus(null, base, 'o')).toEqual({ kind: 'off' });
     expect(publicLinkStatus(record, null, 'o')).toEqual({

@@ -141,7 +141,8 @@ export function SegmentedTabs<K extends string = string>({
               gap: 'min(6px, 1.5cqmin)',
               paddingInline: 'min(12px, 2.8cqmin)',
               paddingBlock: 'min(6px, 1.5cqmin)',
-              fontSize: 'min(13px, 3.8cqmin)',
+              fontSize:
+                'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {Icon && (
@@ -170,7 +171,8 @@ export function SegmentedTabs<K extends string = string>({
                     : {}),
                   paddingInline: 'min(7px, 1.8cqmin)',
                   paddingBlock: 'min(2px, 0.5cqmin)',
-                  fontSize: 'min(10px, 3cqmin)',
+                  fontSize:
+                    'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {count}

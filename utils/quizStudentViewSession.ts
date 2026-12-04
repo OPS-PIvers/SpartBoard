@@ -73,6 +73,7 @@ export function buildAssignedStudentView(
     accessMode: _accessMode,
     periodAccess: _periodAccess,
     studentAccess: _studentAccess,
+    studentLetIn: _studentLetIn,
     pausedAt: _pausedAt,
     pauseSpans: _pauseSpans,
     questionsInContent: _inContent,
@@ -118,6 +119,9 @@ export function buildStudentViewSession(
     stimulusTabs?: boolean;
     crossOut?: boolean;
     timeLimit?: boolean;
+    /** Teacher has quiz-read-aloud, which every read aloud needs. */
+    readAloud?: boolean;
+    stimulusQuotes?: boolean;
   } = {}
 ): QuizSession {
   const opts = behavior.sessionOptions;
@@ -167,6 +171,12 @@ export function buildStudentViewSession(
       ? { readAloudTextByStimulusId: readAloudText }
       : {}),
     ...(quiz.language ? { language: quiz.language } : {}),
+    ...(flags.readAloud && opts.readAloudAll === true
+      ? { readAloudAll: true }
+      : {}),
+    ...(flags.stimulusQuotes
+      ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
+      : {}),
     ...(opts.handRaiseEnabled ? { handRaiseEnabled: true } : {}),
     orderingList: true,
     ...(flags.stimulusTabs ? { stimulusTabs: true } : {}),

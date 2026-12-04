@@ -48,7 +48,7 @@
  * WHAT THIS SCRIPT DOES NOT DO
  *   - Does NOT touch /organizations/{orgId}/members/* — those are already
  *     written using canonical short IDs by setup-organization.js,
- *     backfill-org-members.js, and the live OrganizationPanel UI.
+ *     sign-in auto-enroll, and the live OrganizationPanel UI.
  *   - Does NOT touch /admins/{email} or any admin-only collections.
  *   - Does NOT delete unknown IDs. If a stored ID isn't in the alias map
  *     and isn't a known canonical ID, it's left as-is so a future config
@@ -64,7 +64,7 @@
  * Usage:
  *   node scripts/backfill-user-building-ids.js [--dry-run] [--verbose]
  *
- * Credentials resolution (same order as backfill-org-members.js):
+ * Credentials resolution:
  *   1. FIREBASE_SERVICE_ACCOUNT env var (JSON) — used by CI
  *   2. scripts/service-account-key.json — used by local dev
  *   3. applicationDefault() via GOOGLE_APPLICATION_CREDENTIALS or
@@ -154,7 +154,9 @@ function loadCredentials() {
       };
     } catch (e) {
       throw new Error(
-        'Failed to parse FIREBASE_SERVICE_ACCOUNT env var as JSON: ' + e.message
+        'Failed to parse FIREBASE_SERVICE_ACCOUNT env var as JSON: ' +
+          e.message,
+        { cause: e }
       );
     }
   }

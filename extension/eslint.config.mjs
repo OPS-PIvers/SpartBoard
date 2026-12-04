@@ -18,14 +18,6 @@ const reactVersion = createRequire(import.meta.url)(
 export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**', '**/*.config.mjs'] },
   js.configs.recommended,
-  // ESLint 10 added these to recommended; off until AB-422 fixes the existing hits.
-  {
-    rules: {
-      'no-unassigned-vars': 'off',
-      'no-useless-assignment': 'off',
-      'preserve-caught-error': 'off',
-    },
-  },
   ...tseslint.configs.recommendedTypeChecked,
   {
     files: ['**/*.{ts,tsx}'],

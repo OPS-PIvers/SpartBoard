@@ -10,6 +10,7 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { Toggle } from '@/components/common/Toggle';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { BetaUsersPanel } from '@/components/admin/BetaUsersPanel';
+import { ROLLOUT_STEPS, rolloutLimit } from '@/utils/rolloutBucket';
 import { MinTierSelect } from '@/components/admin/MinTierSelect';
 import { PermissionBuildingMultiSelect } from '@/components/admin/PermissionBuildingMultiSelect';
 import {
@@ -107,6 +108,11 @@ const permissionChips = (
         {permission.betaUsers.length === 1 ? '' : 's'}
       </Chip>
     );
+  const rollout = rolloutLimit(permission.rolloutPercent);
+  if (permission.accessLevel === 'public' && rollout !== null)
+    chips.push(<Chip key="rollout">{rollout}% of teachers</Chip>);
+  if (permission.accessLevel === 'beta' && permission.userOptIn)
+    chips.push(<Chip key="opt-in">Opt-in</Chip>);
   const excluded = permission.excludedUsers?.length ?? 0;
   if (excluded > 0) chips.push(<Chip key="excluded">{excluded} excluded</Chip>);
   if (GEMINI_FEATURES.includes(featureId)) {
@@ -164,6 +170,58 @@ export const AccessLevelPicker: React.FC<{
     ))}
   </div>
 );
+
+/** Public previews: the share of teachers who get it, fixed per teacher as it rises. */
+export const RolloutPicker: React.FC<{
+  featureId: GlobalFeature;
+  value: number | undefined;
+  onChange: (percent: number) => void;
+  label: string;
+}> = ({ featureId, value, onChange, label }) => {
+  const current = rolloutLimit(value) ?? 100;
+  const steps = ROLLOUT_STEPS.map((step) => ({ step }));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+          Rollout
+        </span>
+        <div
+          {...tourFieldAttr('admin.access.rollout', 'admin', featureId)}
+          role="radiogroup"
+          aria-label={`${label} rollout`}
+          className="flex gap-1"
+          onKeyDown={(e) =>
+            handleRadioGroupKeyDown(e, steps, (opt) => onChange(opt.step))
+          }
+        >
+          {steps.map(({ step }) => (
+            <button
+              // no-tour-anchor: option buttons of the radiogroup that carries the rollout anchor
+              key={step}
+              type="button"
+              role="radio"
+              aria-checked={current === step}
+              tabIndex={current === step ? 0 : -1}
+              onClick={() => onChange(step)}
+              className={`min-w-12 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors ${
+                current === step
+                  ? 'bg-green-100 text-green-700 border-green-300'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              {step === 100 ? 'All' : `${step}%`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-slate-500">
+        Teachers who have it keep it when you raise the rollout. Beta Users
+        always have it.
+      </p>
+    </div>
+  );
+};
 
 const DAILY_LIMIT_MIN = 1;
 const DAILY_LIMIT_MAX = 1000;
@@ -542,15 +600,15 @@ const AccessRowHeader: React.FC<{
         aria-hidden
       />
     </button>
-    {/* Narrow: the switch sits on the name line, like iOS Settings. */}
+    {/* DOM order is the wide visual order; narrow puts the switch on the name line, like iOS Settings. */}
+    <span className="order-4 flex items-center gap-3 empty:hidden @2xl:order-2">
+      {lead}
+    </span>
     <span className="order-2 @2xl:order-3 flex shrink-0">{toggle}</span>
-    <div className="order-3 basis-full flex flex-wrap items-center gap-x-3 gap-y-2 pl-11 @2xl:contents">
-      <span className="flex items-center gap-3 empty:hidden @2xl:order-2">
-        {lead}
-      </span>
-      <span className="flex @2xl:order-4">{picker}</span>
-      <span className="flex ml-auto @2xl:ml-0 @2xl:order-5">{save}</span>
-    </div>
+    <span aria-hidden className="order-3 basis-full -mb-2 h-0 @2xl:hidden" />
+    <span aria-hidden className="order-3 w-8 h-0 shrink-0 @2xl:hidden" />
+    <span className="order-5 flex @2xl:order-4">{picker}</span>
+    <span className="order-6 flex ml-auto @2xl:ml-0 @2xl:order-5">{save}</span>
   </div>
 );
 
@@ -575,6 +633,8 @@ interface AccessFeatureRowProps {
   displayLabel?: string;
   /** Start expanded, e.g. when a search matched a nested row. */
   defaultExpanded?: boolean;
+  /** Previews only: the Beta level can let teachers add themselves, and Public can roll out by percent. */
+  allowOptIn?: boolean;
 }
 
 /** One collapsed line per feature; expands for targeting and limits (plan D8). */
@@ -593,6 +653,7 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
   children,
   displayLabel,
   defaultExpanded = false,
+  allowOptIn = false,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [prevDefault, setPrevDefault] = useState(defaultExpanded);
@@ -675,7 +736,37 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
             value={permission.minTier}
             onChange={(minTier) => onUpdate({ minTier })}
           />
-          {permission.accessLevel === 'beta' && (
+          {allowOptIn && permission.accessLevel === 'beta' && (
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Let teachers opt in
+              </span>
+              <Toggle
+                checked={permission.userOptIn === true}
+                onChange={(userOptIn) => onUpdate({ userOptIn })}
+                size="sm"
+                label={`Let teachers opt in to ${def.label}`}
+                anchor={tourFieldAttr(
+                  'admin.access.opt-in',
+                  'admin',
+                  featureId
+                )}
+              />
+            </div>
+          )}
+          {permission.accessLevel === 'public' &&
+            (allowOptIn ||
+              rolloutLimit(permission.rolloutPercent) !== null) && (
+              <RolloutPicker
+                featureId={featureId}
+                value={permission.rolloutPercent}
+                onChange={(rolloutPercent) => onUpdate({ rolloutPercent })}
+                label={def.label}
+              />
+            )}
+          {(permission.accessLevel === 'beta' ||
+            (permission.accessLevel === 'public' &&
+              rolloutLimit(permission.rolloutPercent) !== null)) && (
             <BetaUsersPanel
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => onUpdate({ betaUsers })}

@@ -12,7 +12,7 @@ import { FolderSelectField } from '@/components/common/library/FolderSelectField
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourAttr } from '@/config/tourAnchors';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import {
   MAX_WRITING_POINTS,
   MAX_WRITING_STIMULI,
@@ -285,7 +285,7 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
               {grading.rubricSnapshot.title || 'Untitled rubric'}
             </span>
             <span className="text-xs text-slate-500">
-              {writingPointsLabel(rubricMaxPoints(grading.rubricSnapshot))}
+              {writingPointsLabel(rubricTotalPoints(grading.rubricSnapshot))}
             </span>
             <button
               type="button"

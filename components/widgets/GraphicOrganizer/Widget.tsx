@@ -159,7 +159,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             top: 'min(8px, 1.5cqmin)',
             left: 'min(8px, 1.5cqmin)',
-            fontSize: 'min(11px, 4cqmin)',
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {selectedTemplate?.defaultNodes?.topLeft ?? 'Definition'}
@@ -171,7 +171,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="h-full"
           style={{
             marginTop: 'min(16px, 3cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder={`Type ${selectedTemplate?.defaultNodes?.topLeft ?? 'definition'}...`}
         />
@@ -185,7 +185,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             top: 'min(8px, 1.5cqmin)',
             left: 'min(8px, 1.5cqmin)',
-            fontSize: 'min(11px, 4cqmin)',
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {selectedTemplate?.defaultNodes?.topRight ?? 'Characteristics'}
@@ -197,7 +197,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="h-full"
           style={{
             marginTop: 'min(16px, 3cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder={`Type ${selectedTemplate?.defaultNodes?.topRight ?? 'characteristics'}...`}
         />
@@ -211,7 +211,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             top: 'min(8px, 1.5cqmin)',
             left: 'min(8px, 1.5cqmin)',
-            fontSize: 'min(11px, 4cqmin)',
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {selectedTemplate?.defaultNodes?.bottomLeft ?? 'Examples'}
@@ -223,7 +223,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="h-full"
           style={{
             marginTop: 'min(16px, 3cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder={`Type ${selectedTemplate?.defaultNodes?.bottomLeft ?? 'examples'}...`}
         />
@@ -237,7 +237,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             top: 'min(8px, 1.5cqmin)',
             left: 'min(8px, 1.5cqmin)',
-            fontSize: 'min(11px, 4cqmin)',
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {selectedTemplate?.defaultNodes?.bottomRight ?? 'Non-Examples'}
@@ -249,7 +249,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="h-full"
           style={{
             marginTop: 'min(16px, 3cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder={`Type ${selectedTemplate?.defaultNodes?.bottomRight ?? 'non-examples'}...`}
         />
@@ -267,7 +267,9 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           initialText={nodes['center']?.text ?? ''}
           onUpdate={handleUpdate}
           className="w-full text-center font-bold text-indigo-900"
-          style={{ fontSize: 'min(14px, 5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+          }}
           placeholder={selectedTemplate?.defaultNodes?.center ?? 'Topic'}
         />
       </div>
@@ -289,7 +291,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           onUpdate={handleUpdate}
           className="font-bold text-center border-b-4 border-slate-400"
           style={{
-            fontSize: 'min(20px, 7cqmin)',
+            fontSize: 'calc(min(20px, 7cqmin) * var(--widget-text-scale, 1))',
             paddingBottom: 'min(8px, 1.5cqmin)',
             marginBottom: 'min(16px, 3cqmin)',
           }}
@@ -300,7 +302,9 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           initialText={nodes['left']?.text ?? ''}
           onUpdate={handleUpdate}
           className="h-full"
-          style={{ fontSize: BODY_FONT }}
+          style={{
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+          }}
           placeholder={
             selectedTemplate?.defaultNodes?.leftContent ?? '- Item 1\n- Item 2'
           }
@@ -313,7 +317,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           onUpdate={handleUpdate}
           className="font-bold text-center border-b-4 border-slate-400"
           style={{
-            fontSize: 'min(20px, 7cqmin)',
+            fontSize: 'calc(min(20px, 7cqmin) * var(--widget-text-scale, 1))',
             paddingBottom: 'min(8px, 1.5cqmin)',
             marginBottom: 'min(16px, 3cqmin)',
           }}
@@ -324,7 +328,9 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           initialText={nodes['right']?.text ?? ''}
           onUpdate={handleUpdate}
           className="h-full"
-          style={{ fontSize: BODY_FONT }}
+          style={{
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+          }}
           placeholder={
             selectedTemplate?.defaultNodes?.rightContent ?? '- Item 1\n- Item 2'
           }
@@ -360,7 +366,9 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
             id="left"
             initialText={nodes['left']?.text ?? ''}
             onUpdate={handleUpdate}
-            style={{ fontSize: BODY_FONT }}
+            style={{
+              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+            }}
             placeholder="Unique to A"
           />
         </div>
@@ -380,7 +388,9 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
             id="center"
             initialText={nodes['center']?.text ?? ''}
             onUpdate={handleUpdate}
-            style={{ fontSize: BODY_FONT }}
+            style={{
+              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+            }}
             placeholder="Shared"
           />
         </div>
@@ -402,7 +412,9 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
             id="right"
             initialText={nodes['right']?.text ?? ''}
             onUpdate={handleUpdate}
-            style={{ fontSize: BODY_FONT }}
+            style={{
+              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+            }}
             placeholder="Unique to B"
           />
         </div>
@@ -422,13 +434,18 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <div
             className="font-black text-blue-800"
-            style={{ fontSize: 'min(30px, 12cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             K
           </div>
           <div
             className="font-bold text-blue-600 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{ fontSize: BODY_FONT }}
+            style={{
+              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+            }}
           >
             {selectedTemplate?.defaultNodes?.k ?? 'What I Know'}
           </div>
@@ -441,7 +458,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             padding: 'min(16px, 3cqmin)',
             paddingBottom: 'clamp(12px, 3cqmin, 16px)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder="Type here..."
         />
@@ -453,13 +470,18 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <div
             className="font-black text-amber-800"
-            style={{ fontSize: 'min(30px, 12cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             W
           </div>
           <div
             className="font-bold text-amber-600 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{ fontSize: BODY_FONT }}
+            style={{
+              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+            }}
           >
             {selectedTemplate?.defaultNodes?.w ?? 'What I Wonder'}
           </div>
@@ -472,7 +494,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             padding: 'min(16px, 3cqmin)',
             paddingBottom: 'clamp(12px, 3cqmin, 16px)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder="Type here..."
         />
@@ -484,13 +506,18 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <div
             className="font-black text-green-800"
-            style={{ fontSize: 'min(30px, 12cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             L
           </div>
           <div
             className="font-bold text-green-600 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{ fontSize: BODY_FONT }}
+            style={{
+              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+            }}
           >
             {selectedTemplate?.defaultNodes?.l ?? 'What I Learned'}
           </div>
@@ -503,7 +530,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             padding: 'min(16px, 3cqmin)',
             paddingBottom: 'clamp(12px, 3cqmin, 16px)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder="Type here..."
         />
@@ -525,7 +552,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="bg-rose-100 text-center rounded-t-md border-b-2 border-rose-300 font-bold text-rose-800 uppercase tracking-wider"
           style={{
             padding: 'min(8px, 1.5cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
         >
           Cause
@@ -537,7 +564,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="grow"
           style={{
             padding: 'min(16px, 3cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder={
             selectedTemplate?.defaultNodes?.cause1 ?? 'Why it happened...'
@@ -568,7 +595,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="bg-emerald-100 text-center rounded-t-md border-b-2 border-emerald-300 font-bold text-emerald-800 uppercase tracking-wider"
           style={{
             padding: 'min(8px, 1.5cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
         >
           Effect
@@ -580,7 +607,7 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
           className="grow"
           style={{
             padding: 'min(16px, 3cqmin)',
-            fontSize: BODY_FONT,
+            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
           }}
           placeholder={
             selectedTemplate?.defaultNodes?.effect ?? 'What happened...'

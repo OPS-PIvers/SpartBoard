@@ -14,7 +14,6 @@ import { useSubShareHost } from '@/context/SubShareHostContextValue';
 import {
   WidgetData,
   LunchCountConfig,
-  LunchCountGlobalConfig,
   LunchMenuItem,
   DEFAULT_GLOBAL_STYLE,
 } from '@/types';
@@ -41,6 +40,11 @@ import {
   sheetRowKey,
 } from './redesign/lunchCountFormat';
 import { useSentDetails } from './useSentDetails';
+import {
+  LUNCH_COUNT_SERVER_SEND,
+  submitErrorMessage,
+  submitLunchReport,
+} from './submitLunchReport';
 import { logError } from '@/utils/logError';
 import { toLunchCountSchoolSite } from '@/config/buildings';
 
@@ -193,7 +197,9 @@ const MenuItemBlock: React.FC<MenuItemBlockProps> = ({
       <div className="flex-1 min-w-0">
         <div
           className={`font-black ${nameTextClass} leading-tight line-clamp-2`}
-          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {name}
         </div>
@@ -201,7 +207,8 @@ const MenuItemBlock: React.FC<MenuItemBlockProps> = ({
           <div
             className={`font-medium ${sidesTextClass} opacity-70 leading-tight line-clamp-2`}
             style={{
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
               marginTop: 'min(2px, 0.5cqmin)',
             }}
           >
@@ -241,7 +248,8 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
   const { updateWidget, addToast, activeDashboard } = useDashboard();
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const widgetClass = widgetRoster.roster ?? undefined;
-  const { user, featurePermissions, selectedBuildings } = useAuth();
+  const { user, selectedBuildings, featurePermissions, canAccessFeature } =
+    useAuth();
   // A substitute reports for the teacher whose board this is, not under their own name.
   const subShareHost = useSubShareHost();
   const reportName = subShareHost
@@ -276,12 +284,6 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
   const needsTime = !formatLunchTime(lunchTimeHour, lunchTimeMinute);
   const needsGrade = !formatGradeLabel(gradeLevel);
   const rosterGroupsEnabled = useRosterGroupsGate();
-
-  // Resolve global lunch count settings from feature permissions
-  const lunchGlobalConfig = useMemo((): LunchCountGlobalConfig => {
-    const perm = featurePermissions.find((p) => p.widgetType === 'lunchCount');
-    return perm?.config ?? {};
-  }, [featurePermissions]);
 
   const { isSyncing, fetchNutrislice } = useNutrislice({
     widgetId: widget.id,
@@ -473,14 +475,14 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
     (student: string, type: 'hot' | 'bento' | 'home' | null) => {
       const newAssignments = applyAssignment(
         assignmentsRef.current,
-        activeRoster,
+        allRosterStudents,
         student,
         type
       );
       assignmentsRef.current = newAssignments;
       updateWidget(widget.id, { config: { assignments: newAssignments } });
     },
-    [widget.id, updateWidget, activeRoster]
+    [widget.id, updateWidget, allRosterStudents]
   );
 
   const handleDrop = useCallback(
@@ -516,30 +518,6 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
   const draggingIds = new Set(drags.map((d) => d.id));
 
   const handleSubmitReport = async (notes: string, extraPizza?: number) => {
-    const { submissionUrl, schumannSheetId, intermediateSheetId } =
-      lunchGlobalConfig;
-
-    if (!submissionUrl) {
-      addToast(
-        'No submission URL configured. Contact your administrator.',
-        'error'
-      );
-      return;
-    }
-
-    const sheetId =
-      schoolSite === 'orono-intermediate-school'
-        ? intermediateSheetId
-        : schumannSheetId;
-
-    if (!sheetId) {
-      addToast(
-        'No Google Sheet ID configured for this school site. Contact your administrator.',
-        'error'
-      );
-      return;
-    }
-
     const teacherName = formatTeacherName(reportName);
     const gradeLabel = formatGradeLabel(gradeLevel);
     const lunchTime = formatLunchTime(lunchTimeHour, lunchTimeMinute);
@@ -564,26 +542,18 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
         bentoBox: reportStats.bentoBox,
         extraPizza: isIntermediate ? (extraPizza ?? 0) : 0,
         notes,
-        spreadsheetId: sheetId,
         classKey: sheetRowKey(sentClass, user?.uid ?? 'anon'),
       };
 
-      const response = await fetch(submissionUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8',
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Submission failed with status ${response.status}`);
-      }
-
-      const result = await response.text();
-      if (result.startsWith('Error')) {
-        throw new Error(result);
-      }
+      await submitLunchReport(
+        { schoolSite: schoolSite ?? 'schumann-elementary', ...payload },
+        {
+          serverSend: canAccessFeature(LUNCH_COUNT_SERVER_SEND),
+          globalConfig:
+            featurePermissions.find((p) => p.widgetType === 'lunchCount')
+              ?.config ?? {},
+        }
+      );
 
       updateWidget(widget.id, {
         config: submittedMarker(config, widget.id, dayKey, sentClass, {
@@ -597,12 +567,7 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
       logError('LunchCountWidget.handleSubmitReport', err, {
         widgetId: widget.id,
       });
-      addToast(
-        err instanceof Error
-          ? err.message
-          : 'Failed to submit report. Check your connection and try again.',
-        'error'
-      );
+      addToast(submitErrorMessage(err), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -647,7 +612,7 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
     'bg-white border-b-2 border-slate-200 rounded-xl font-black text-slate-700 shadow-xs hover:border-brand-blue-primary hover:-translate-y-0.5 transition-all active:scale-90';
 
   const studentItemStyle: React.CSSProperties = {
-    fontSize: 'min(16px, 6cqmin)',
+    fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
     padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
   };
 
@@ -709,7 +674,10 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
             >
               <span
                 className="font-black uppercase text-brand-red-primary tracking-[0.2em] opacity-60"
-                style={{ fontSize: 'min(14cqh, 4cqw)' }}
+                style={{
+                  fontSize:
+                    'min(min(14cqh, 4cqw), calc(min(14cqh, 4cqw) * var(--widget-text-scale, 1)))',
+                }}
               >
                 {t('widgets.lunchCount.hotLunch')}
               </span>
@@ -719,8 +687,8 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                 style={{
                   fontSize:
                     hotLunchItem.length > 20
-                      ? 'min(45cqh, 10cqw)'
-                      : 'min(55cqh, 12cqw)',
+                      ? 'min(min(45cqh, 10cqw), calc(min(45cqh, 10cqw) * var(--widget-text-scale, 1)))'
+                      : 'min(min(55cqh, 12cqw), calc(min(55cqh, 12cqw) * var(--widget-text-scale, 1)))',
                   color: 'var(--spart-primary, #2d3f89)', // Brand Blue Primary
                 }}
               >
@@ -729,7 +697,10 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
 
               <div
                 className="opacity-40 uppercase tracking-[0.2em] text-slate-900 font-black mt-[1.5cqh]"
-                style={{ fontSize: 'min(10cqh, 3.5cqw)' }}
+                style={{
+                  fontSize:
+                    'min(min(10cqh, 3.5cqw), calc(min(10cqh, 3.5cqw) * var(--widget-text-scale, 1)))',
+                }}
               >
                 {new Date().toLocaleDateString(i18n.language, {
                   weekday: 'long',
@@ -766,13 +737,19 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
             >
               <div className="flex flex-col min-w-0">
                 <h3
-                  style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                   className="font-black text-slate-700 uppercase tracking-widest"
                 >
                   Daily Lunch Count
                 </h3>
                 <p
-                  style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                   className="font-bold text-slate-500 uppercase tracking-tighter"
                 >
                   {new Date().toLocaleDateString('en-US', {
@@ -791,18 +768,13 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                     widget.id,
                     widget.type
                   )}
-                  {...(widgetRoster.perWidget
-                    ? {
-                        rosterId: widgetRoster.rosterId,
-                        onSelectRoster: (id: string) =>
-                          widgetRoster.selectRoster(id),
-                        selectAnchor: tourAttr(
-                          'lunch-count.select-class',
-                          widget.id,
-                          widget.type
-                        ),
-                      }
-                    : {})}
+                  rosterId={widgetRoster.rosterId}
+                  onSelectRoster={(id: string) => widgetRoster.selectRoster(id)}
+                  selectAnchor={tourAttr(
+                    'lunch-count.select-class',
+                    widget.id,
+                    widget.type
+                  )}
                   {...(rosterGroupsEnabled
                     ? {
                         groupSelection: {
@@ -834,7 +806,8 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                 className="flex-1 min-w-0 mx-auto rounded-xl font-black uppercase tracking-widest leading-tight text-center transition-all shadow-xs"
                 style={{
                   padding: 'min(6px, 1.5cqmin) min(16px, 4cqmin)',
-                  fontSize: 'min(12px, 4cqmin)',
+                  fontSize:
+                    'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                   minHeight: 'min(36px, 9cqmin)',
                   minWidth: 'min(150px, 45cqmin)',
                   maxWidth: 'min(280px, 100%)',
@@ -954,14 +927,18 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   <div className="flex flex-col">
                     <span
-                      style={{ fontSize: 'min(11px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                       className="font-black uppercase text-brand-red-primary tracking-tighter"
                     >
                       Hot Lunch
                     </span>
                     <span
                       style={{
-                        fontSize: 'min(14px, 5cqmin)',
+                        fontSize:
+                          'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(3px, 0.8cqmin) min(8px, 2cqmin)',
                       }}
                       className="bg-brand-red-primary text-white rounded-full font-black w-max"
@@ -1020,14 +997,18 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   <div className="flex flex-col">
                     <span
-                      style={{ fontSize: 'min(11px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                       className="font-black uppercase text-emerald-600 tracking-tighter"
                     >
                       Bento Box
                     </span>
                     <span
                       style={{
-                        fontSize: 'min(14px, 5cqmin)',
+                        fontSize:
+                          'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(3px, 0.8cqmin) min(8px, 2cqmin)',
                       }}
                       className="bg-emerald-500 text-white rounded-full font-black w-max"
@@ -1085,14 +1066,18 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   <div className="flex flex-col">
                     <span
-                      style={{ fontSize: 'min(11px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                       className="font-black uppercase text-brand-blue-primary tracking-tighter"
                     >
                       Home / Other
                     </span>
                     <span
                       style={{
-                        fontSize: 'min(14px, 5cqmin)',
+                        fontSize:
+                          'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(3px, 0.8cqmin) min(8px, 2cqmin)',
                       }}
                       className="bg-brand-blue-primary text-white rounded-full font-black w-max"
@@ -1110,7 +1095,8 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                 </div>
                 <div
                   style={{
-                    fontSize: 'min(11px, 4cqmin)',
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(10px, 2cqmin)',
                   }}
                   className="font-bold text-brand-blue-dark leading-tight italic opacity-60"
@@ -1173,7 +1159,10 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                       className="text-slate-300"
                     />
                     <span
-                      style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                       className="font-black uppercase text-slate-400 tracking-widest"
                     >
                       Unassigned ({stats.remaining})

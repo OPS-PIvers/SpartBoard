@@ -99,6 +99,47 @@ describe('assignWritingV1', () => {
     });
   });
 
+  it('keeps scoring-guide example responses off the student-readable session and on the teacher record', async () => {
+    const guide = {
+      id: 'r2',
+      title: 'Guide',
+      criteria: [
+        {
+          id: 'thesis',
+          name: 'Thesis',
+          description: 'Defensible claim',
+          levels: [{ id: 'l0', label: 'Not earned', points: 0 }],
+          guide: { examples: ['  SECRET model answer  ', ''] },
+        },
+        { id: 'plain', name: 'Plain', levels: [] },
+      ],
+    };
+    store.set(ITEM, {
+      ...store.get(ITEM),
+      grading: { mode: 'rubric', rubricId: 'r2', rubricSnapshot: guide },
+    });
+    await assign({ classIds: ['c1'] });
+    const session = store.get('writing_assignment_sessions/S1');
+    expect(JSON.stringify(session)).not.toContain('SECRET');
+    expect(session.grading.rubricSnapshot.criteria[0]).toEqual({
+      ...guide.criteria[0],
+      guide: {},
+    });
+    expect(session.grading.rubricSnapshot.criteria[1]).toEqual(
+      guide.criteria[1]
+    );
+    expect(
+      store.get('users/t1/writing_assignment_records/S1').rubricExamples
+    ).toEqual({ thesis: ['SECRET model answer'] });
+  });
+
+  it('writes no rubricExamples when the rubric has none', async () => {
+    await assign({});
+    expect(
+      store.get('users/t1/writing_assignment_records/S1')
+    ).not.toHaveProperty('rubricExamples');
+  });
+
   it('refuses a non-teacher and a missing item', async () => {
     await expect(assign({}, { uid: 's', staff: false })).rejects.toMatchObject({
       code: 'permission-denied',
@@ -194,6 +235,29 @@ describe('snapshotLibraryItem', () => {
     expect(
       snapshotLibraryItem({ grading: { mode: 'points' } }).grading
     ).toEqual({ mode: 'ungraded' });
+    expect(
+      snapshotLibraryItem({
+        grading: { mode: 'rubric', rubricId: 'r', rubricSnapshot: null },
+      }).grading
+    ).toEqual({ mode: 'ungraded' });
+  });
+
+  it('strips malformed example lists too', () => {
+    const snap = snapshotLibraryItem({
+      grading: {
+        mode: 'rubric',
+        rubricId: 'r',
+        rubricSnapshot: {
+          criteria: [{ id: 'a', guide: { examples: 'SECRET' } }, null],
+        },
+      },
+    });
+    expect(JSON.stringify(snap)).not.toContain('SECRET');
+    expect(snap.grading).toEqual({
+      mode: 'rubric',
+      rubricId: 'r',
+      rubricSnapshot: { criteria: [{ id: 'a', guide: {} }] },
+    });
   });
 });
 
@@ -436,6 +500,128 @@ describe('Manual assign and updateWritingSessionV1', () => {
   it('ignores marks that are not an object', async () => {
     await expect(update({ marks: 'x' })).resolves.toMatchObject({
       updated: false,
+    });
+  });
+
+  describe('make-up passes', () => {
+    const closed = { state: 'closed', closedAt: 5, pausedAt: 5 };
+    const passOf = (path: string) => ({
+      access: store.get(path).studentAccess,
+      from: store.get(path).studentAccessFrom,
+    });
+
+    it('schedules a student for later and a Let in clears that start', async () => {
+      await update({
+        studentAccess: { s1: 900, s2: 50 },
+        studentAccessFrom: { s1: 100, 'a.b': 1 },
+      });
+      expect(passOf(SESSION)).toEqual({
+        access: { s1: 900, s2: 50 },
+        from: { s1: 100 },
+      });
+      expect(store.get(RECORD).studentAccessFrom).toBeUndefined();
+      await update({ studentAccess: { s1: 800 } });
+      expect(passOf(SESSION)).toEqual({
+        access: { s1: 800, s2: 50 },
+        from: {},
+      });
+    });
+
+    it('refuses a scheduled start at or after its end', async () => {
+      await expect(
+        update({ studentAccess: { s1: 50 }, studentAccessFrom: { s1: 60 } })
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+      expect(store.get(SESSION).studentAccess).toBeUndefined();
+    });
+
+    it('the End callable drops a hold', async () => {
+      store.set(SESSION, { ...store.get(SESSION), passHold: { until: 9 } });
+      await handleEndWritingSession(db, teacher, { sessionId: 'S1' }, 8);
+      for (const path of [SESSION, RECORD])
+        expect(store.get(path).passHold).toBeUndefined();
+    });
+
+    it('removes a pass and its start', async () => {
+      await update({
+        studentAccess: { s1: 900 },
+        studentAccessFrom: { s1: 100 },
+      });
+      await update({ studentAccess: { s1: null } });
+      expect(passOf(SESSION)).toEqual({ access: {}, from: {} });
+    });
+
+    it('closing the last class with passes left holds the run instead of ending it', async () => {
+      await update({
+        studentAccess: { s1: 900, s2: 3 },
+        studentAccessFrom: { s1: 100 },
+      });
+      const res = await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      const hold = { until: 900, students: { s1: { from: 100, until: 900 } } };
+      expect(res).toEqual({ updated: true, assignedTab: true, held: hold });
+      for (const path of [SESSION, RECORD]) {
+        expect(store.get(path).status).toBe('active');
+        expect(store.get(path).passHold).toEqual(hold);
+      }
+    });
+
+    it('ends as before without holdForPasses or with no pass left', async () => {
+      await update({ studentAccess: { s1: 3 } });
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      expect(store.get(SESSION).status).toBe('ended');
+      expect(store.get(SESSION).passHold).toBeUndefined();
+    });
+
+    it('a changed pass moves the hold, and removing the last one ends the run', async () => {
+      await update({ studentAccess: { s1: 900 } });
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      await update({
+        studentAccess: { s1: 1_200 },
+        studentAccessFrom: { s1: 300 },
+      });
+      expect(store.get(RECORD).passHold).toEqual({
+        until: 1_200,
+        students: { s1: { from: 300, until: 1_200 } },
+      });
+      await update({ studentAccess: { s1: null } });
+      for (const path of [SESSION, RECORD]) {
+        expect(store.get(path).status).toBe('ended');
+        expect(store.get(path).passHold).toBeUndefined();
+      }
+    });
+
+    it('opening a class again or ending drops the hold', async () => {
+      await update({ studentAccess: { s1: 900 } });
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      await update({ periodAccess: { c1: { state: 'open', closedAt: null } } });
+      for (const path of [SESSION, RECORD])
+        expect(store.get(path).passHold).toBeUndefined();
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      expect(store.get(SESSION).passHold).toBeDefined();
+      await update({ end: true });
+      for (const path of [SESSION, RECORD]) {
+        expect(store.get(path).status).toBe('ended');
+        expect(store.get(path).passHold).toBeUndefined();
+      }
     });
   });
 

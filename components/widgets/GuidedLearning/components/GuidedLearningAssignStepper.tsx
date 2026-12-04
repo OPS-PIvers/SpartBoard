@@ -29,6 +29,7 @@ import {
   ModificationsView,
 } from '@/components/common/library/assignStepper/ModificationsView';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   useAssignAudience,
   withAudienceSwitch,
@@ -51,6 +52,8 @@ export interface GuidedLearningStepperAssign {
   /** Manual: every picked class gets a closed gate the teacher starts. */
   manualStart: boolean;
   audience: AssignmentAudience;
+  /** Each picked class's own due date by roster id, when the classes differ. */
+  dueAtByRosterId?: Record<string, number>;
 }
 
 export const GuidedLearningAssignStepper: React.FC<{
@@ -120,9 +123,17 @@ export const GuidedLearningAssignStepper: React.FC<{
   const ctx = { kind };
   const whenVariant = kind === 'resource' ? 'available' : 'when';
 
-  const backwards = whenBackwards(when, picked, bellWindow, kind);
+  const timedStudents = useStudentsToTime(classes, visibleRosters, staff);
+  const backwards = whenBackwards(
+    when,
+    picked,
+    bellWindow,
+    kind,
+    undefined,
+    timedStudents
+  );
   const handleAssign = async () => {
-    const { targeting: resolved } = applyWhen(
+    const { targeting: resolved, dueAtByRosterId } = applyWhen(
       { ...targeting, availability: when.availability },
       {
         mode: when.mode,
@@ -130,6 +141,7 @@ export const GuidedLearningAssignStepper: React.FC<{
         rosters: picked,
         bellWindow,
         workKind: { default: kind, locked: true },
+        students: timedStudents,
       }
     );
     if (!staff && kind === 'work') rememberWhen(when);
@@ -138,6 +150,7 @@ export const GuidedLearningAssignStepper: React.FC<{
       targeting: staff ? { ...resolved, periodPlan: undefined } : resolved,
       manualStart: !staff && kind === 'work' && when.mode === 'manual',
       audience: audienceState.audience,
+      ...(!staff && dueAtByRosterId ? { dueAtByRosterId } : {}),
     });
   };
 
@@ -183,6 +196,7 @@ export const GuidedLearningAssignStepper: React.FC<{
         variant: whenVariant,
         rosterCount: picked.length,
         manualAvailable: !staff,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -193,6 +207,8 @@ export const GuidedLearningAssignStepper: React.FC<{
           rosters={picked}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          perClass
+          students={timedStudents}
         />
       ),
     };

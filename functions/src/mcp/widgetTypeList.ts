@@ -24,7 +24,6 @@ export const WIDGET_TYPE_LIST: readonly string[] = [
   'graphic-organizer',
   'calendar',
   'lunchCount',
-  'classes',
   'car-rider-pro',
   'blending-board',
   'first-5',

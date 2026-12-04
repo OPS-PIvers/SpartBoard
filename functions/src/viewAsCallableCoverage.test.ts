@@ -28,7 +28,12 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getMyQuizAttemptsV1: 'read',
   getGradebookRosterV1: 'read',
   getCaseloadV1: 'read',
+  getCaseloadStudentV1: 'read',
   getCaseloadWorkV1: 'read',
+  getSupportStaffStatusV1: 'read',
+  listSupportNotesV1: 'read',
+  getSupportNotesUnreadV1: 'read',
+  getCaseloadLiveV1: 'read',
   getOrgUserActivity: 'read',
   getPaperWrittenCropV1: 'read',
   getPaperPageV1: 'read',
@@ -43,6 +48,8 @@ const CALLABLE_MODES: Record<string, Mode> = {
   listSupportStaffLogV1: 'read',
   reportStudentLoadIssueV1: 'read',
   reportTransactionFailureV1: 'read',
+  recordPreviewUseV1: 'read',
+  getPreviewUsageV1: 'read',
   getTeammatePrintContextV1: 'read',
   getViewAsDriveTokenV1: 'read',
   listQuizMediaForOrgAdmin: 'read',
@@ -57,12 +64,23 @@ const CALLABLE_MODES: Record<string, Mode> = {
   tourPublicLinkStartV1: 'read',
   // Writes: need an unlocked View as session.
   addSupportStaffCaseloadV1: 'write',
+  setPreviewOptInV1: 'write',
   removeSupportStaffCaseloadV1: 'write',
   respondSupportStaffRequestsV1: 'write',
   setSupportStaffNoticeV1: 'write',
   applyPaperNewerScanV1: 'write',
   removeStudentVersionV1: 'write',
   removeSupportStaffV1: 'write',
+  caseloadReopenV1: 'write',
+  caseloadUnlockAttemptV1: 'write',
+  caseloadPauseAttemptV1: 'write',
+  caseloadEndAttemptV1: 'write',
+  caseloadAddTimeV1: 'write',
+  getCaseloadPaperCopyV1: 'write',
+  caseloadStartAttemptV1: 'write',
+  setCaseloadStartHoldV1: 'write',
+  startHeldStudentV1: 'write',
+  checkStartHoldV1: 'write',
   openWritingV1: 'write',
   takeBackWritingV1: 'write',
   turnInTimedWritingV1: 'write',
@@ -134,6 +152,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   updatePaperTranscriptV1: 'write',
   // Outward actions (assign, share, invite, AI, export): unlocked and confirmed.
   addSupportStaffV1: 'outward',
+  submitLunchCountV1: 'outward',
   archiveQuizMediaArtifact: 'outward',
   saveStudentVersionV1: 'outward',
   chooseStudentVersionV1: 'outward',
@@ -180,6 +199,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   retryPaperTranscriptionV1: 'outward',
   setAssignmentTargetsV1: 'outward',
   saveSupportAccommodationsV1: 'outward',
+  saveSupportNoteV1: 'outward',
   synthesizeGuidedLearningNarrationV1: 'outward',
   synthesizeQuizAudioV1: 'outward',
   transcribePaperBlankV1: 'outward',
@@ -295,6 +315,21 @@ describe('View as callable guard coverage', () => {
           `${found.file} ${name}: source ${found.mode}, expected ${CALLABLE_MODES[name] ?? 'no row'}`
       );
     expect(wrong).toEqual([]);
+  });
+
+  it('guards every HTTP handler that accepts a Firebase ID token', () => {
+    const unguarded = sourceFiles(SRC)
+      .map((path) => [
+        relative(SRC, path),
+        stripComments(readFileSync(path, 'utf8')),
+      ])
+      .filter(
+        ([, source]) =>
+          /\.auth\(\)\s*\.verifyIdToken\(/.test(source) &&
+          !/assertViewAsAllowed\(/.test(source)
+      )
+      .map(([file]) => file);
+    expect(unguarded).toEqual([]);
   });
 
   it('has no rows for callables that no longer exist', () => {

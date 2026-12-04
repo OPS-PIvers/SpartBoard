@@ -2,7 +2,11 @@
 import { httpsCallable } from 'firebase/functions';
 import { getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { functions, storage } from '@/config/firebase';
-import type { QuizReadAloudPart, QuizReadAloudTiming } from '@/types';
+import type {
+  QuizPublicQuestion,
+  QuizReadAloudPart,
+  QuizReadAloudTiming,
+} from '@/types';
 
 export type SynthesizeQuizAudioRequest =
   | {
@@ -13,7 +17,16 @@ export type SynthesizeQuizAudioRequest =
       /** Translation locale being viewed; omitted for the English rendering. */
       locale?: string;
     }
-  | { mode: 'preview'; language: string; voice?: string };
+  | { mode: 'preview'; language: string; voice?: string }
+  | {
+      /** Teacher's Student view: no session exists, so the question travels with the request. */
+      mode: 'studentView';
+      language?: string;
+      question: QuizPublicQuestion;
+      part: QuizReadAloudPart;
+      stimulusText?: string;
+      locale?: string;
+    };
 
 export interface SynthesizeQuizAudioResult {
   path: string;
@@ -57,10 +70,11 @@ export function readAloudPartKey(
 export async function synthesizeQuizAudio(
   input: SynthesizeQuizAudioRequest
 ): Promise<SynthesizeQuizAudioResult> {
+  // The function's own timeout: an unprepared passage is spoken chunk by chunk.
   const callable = httpsCallable<
     SynthesizeQuizAudioRequest,
     SynthesizeQuizAudioResult
-  >(functions, 'synthesizeQuizAudioV1');
+  >(functions, 'synthesizeQuizAudioV1', { timeout: 120_000 });
   return (await callable(input)).data;
 }
 

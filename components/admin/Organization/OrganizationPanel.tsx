@@ -28,8 +28,8 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { Toast } from '@/types';
 import { isSuperAdminActor } from '@/utils/superAdmin';
-import { openViewAsTab } from '@/utils/viewAsOpener';
-import { useViewAsSettings } from '@/hooks/useViewAsSettings';
+import { openViewAsTab, type ViewAsPage } from '@/utils/viewAsOpener';
+import { useAllPresetSubEmails } from '@/hooks/usePresetSubEmails';
 import { useOrganizations } from '@/hooks/useOrganizations';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useOrgBuildings } from '@/hooks/useOrgBuildings';
@@ -189,7 +189,6 @@ export const OrganizationPanel: React.FC = () => {
   } = useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, memberRoleId, authOrgId);
   const actorRole = resolveActorRole(isSuperAdmin, isAdmin, memberRoleId);
-  const viewAsSettings = useViewAsSettings(isSuperAdmin);
 
   // Super admins pick from the orgs list; everyone else is pinned to their
   // own org (from /organizations/{orgId}/members/{email}).
@@ -441,12 +440,16 @@ export const OrganizationPanel: React.FC = () => {
     );
   };
 
-  const handleViewAs = (email: string) => {
-    openViewAsTab(email).catch((err: unknown) => {
+  const handleViewAs = (email: string, page: ViewAsPage = 'teacher') => {
+    openViewAsTab(email, page).catch((err: unknown) => {
       const msg = err instanceof Error ? err.message : String(err);
       showToast(`View as failed: ${msg}`, 'error');
     });
   };
+  const handleViewAsSub = (email: string) => handleViewAs(email, 'subs');
+  const viewAsSubEnabled =
+    isSuperAdmin && canAccessFeature('view-as-sub-portal');
+  const presetSubEmails = useAllPresetSubEmails(viewAsSubEnabled);
 
   // Step 1 of the full delete: preflight only. Opens the confirm dialog with
   // the server's report; nothing is destroyed until `handleConfirmDelete`.
@@ -917,10 +920,10 @@ export const OrganizationPanel: React.FC = () => {
                   onRemove={handleRemoveUsers}
                   onDeleteAccount={handleDeleteUserAccount}
                   onViewAs={
-                    isSuperAdmin && viewAsSettings.enabled
-                      ? handleViewAs
-                      : undefined
+                    isSuperAdmin ? (email) => handleViewAs(email) : undefined
                   }
+                  onViewAsSub={viewAsSubEnabled ? handleViewAsSub : undefined}
+                  viewAsSubEmails={presetSubEmails}
                   actorEmail={user?.email}
                   onInvite={handleInvite}
                   onBulkInvite={handleBulkInvite}

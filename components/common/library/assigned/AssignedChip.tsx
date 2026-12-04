@@ -194,7 +194,7 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
         {...anchor}
         className={`touch-target-expand relative inline-flex max-w-full items-center rounded-md font-semibold transition-colors hover:bg-slate-100 aria-expanded:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 ${textClass}`}
         style={{
-          fontSize: 'min(12.5px, 3.6cqmin)',
+          fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
           gap: 'min(5px, 1.2cqmin)',
           paddingInline: 'min(4px, 1cqmin)',
           paddingBlock: 'min(3px, 0.8cqmin)',

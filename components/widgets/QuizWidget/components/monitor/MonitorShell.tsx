@@ -27,6 +27,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { doc, updateDoc } from 'firebase/firestore';
+import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { liftExpiredQuizClose } from '@/hooks/quizAssignments/liftExpiredClose';
 import {
   clearLiveLeaderboard,
   publishLiveLeaderboard,
@@ -43,6 +45,11 @@ import {
 } from '@/types';
 import { db } from '@/config/firebase';
 import { useDialog } from '@/context/useDialog';
+import { useTeacherSharedAccommodations } from '@/hooks/useTeacherSharedAccommodations';
+import {
+  heldStudentKeys,
+  startHeldStudent,
+} from '@/utils/supportStaff/sharedAccommodations';
 import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -135,6 +142,7 @@ import { isReviewGame } from '@/utils/quizWidgetKind';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversion';
 import { canConvertToPerClass } from '@/utils/perClassConversion';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 export interface QuizLiveMonitorProps {
   /** This widget instance's id, for live-tour anchor scoping. */
@@ -164,6 +172,8 @@ export interface QuizLiveMonitorProps {
   onUnlockResultsForStudent?: (responseKey: string) => Promise<void>;
   /** Clear a student's raised hand by response-doc key. */
   onClearHand?: (responseKey: string) => Promise<void>;
+  /** Lets one student work outside a school Chrome profile, by response-doc key. */
+  onAllowAnyBrowser?: (responseKey: string) => Promise<void>;
   /** Prints one student's paper copy; offered on rows that match a roster student. */
   onPrintPaperCopy?: (seat: PrintSeat) => void;
   onRevealAnswer?: (questionId: string, correctAnswer: string) => Promise<void>;
@@ -198,6 +208,8 @@ export interface QuizLiveMonitorProps {
   loadPaperBatch?: LoadPaperBatch;
   /** Assigned tab (flag `assigned-tab`): the header acts on the picked class and Close all leaves the footer. */
   assignedTab?: { assignment: QuizAssignment; lifecycle: QuizLifecycle } | null;
+  /** Assignment page (flag `assignment-page`): the Students / Results switch and ⋯ under the header. */
+  pageViews?: React.ReactNode;
   /** Opens the picker that reopens this ended quiz for chosen students. */
   reopenPicker?: {
     /** Cancel: leave without reopening. */
@@ -273,6 +285,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onReleasePaperRow,
     onUnlockResultsForStudent,
     onClearHand,
+    onAllowAnyBrowser,
     onPrintPaperCopy,
     onRevealAnswer,
     onHideAnswer,
@@ -291,6 +304,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     reopenPicker = null,
     loadPaperBatch,
     assignedTab = null,
+    pageViews,
   } = props;
   // Any Quiz-kind session is an assessment, including PLC mounts that omit the prop.
   const assessmentOnly = assessmentOnlyProp || !isReviewGame(session);
@@ -390,6 +404,32 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     );
   };
 
+  // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
+  const isOwner = authContext?.user?.uid === session.teacherUid;
+  const sharedSets = useTeacherSharedAccommodations(
+    isOwner ? session.teacherUid : null
+  );
+  const [startedUids, setStartedUids] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const heldForStart = useMemo(
+    () => heldStudentKeys(data.notJoined, rosters, sharedSets, startedUids),
+    [data.notJoined, rosters, sharedSets, startedUids]
+  );
+  const startHeld = (studentUid: string) => {
+    startHeldStudent({ sessionId: session.id, studentUid }).then(
+      () => setStartedUids((prev) => new Set(prev).add(studentUid)),
+      (err: unknown) => {
+        const reason = (err as { details?: { reason?: unknown } } | null)
+          ?.details?.reason;
+        // Someone already pressed Start, or the hold is gone: the student can begin.
+        if (reason === 'no-change' || reason === 'not-held')
+          setStartedUids((prev) => new Set(prev).add(studentUid));
+        else addToast('Could not start this student. Try again.', 'error');
+      }
+    );
+  };
+
   // Live view (QUIZ_LIVE_VIEW.md D3): only the assigning teacher, on a running self-paced quiz.
   const canLiveView =
     authContext?.canAccessFeature?.(QUIZ_LIVE_VIEW_FEATURE) === true &&
@@ -435,6 +475,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     showStrip && data.periodNames.every((p) => chipNames.has(p));
   const ownsSession =
     !!session.teacherUid && authContext?.user?.uid === session.teacherUid;
+  const { setAssignmentTargets } = useSetAssignmentTargets();
   const periodActions = usePeriodAccess(
     session,
     {
@@ -442,6 +483,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       assignmentCollection: 'quiz_assignments',
       toPerClass: ownsSession
         ? () => convertQuizToPerClass(session.teacherUid, session.id, rosters)
+        : undefined,
+      beforePass: ownsSession
+        ? () =>
+            liftExpiredQuizClose(
+              session.teacherUid,
+              session.id,
+              setAssignmentTargets
+            )
         : undefined,
     },
     rosters
@@ -465,8 +514,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const canSetTime =
     session.sessionMode === 'student' &&
     session.status !== 'ended' &&
-    (perPeriod || (ownsSession && canConvertToPerClass(session))) &&
-    authContext?.canAccessFeature?.('student-set-time') === true;
+    (perPeriod || (ownsSession && canConvertToPerClass(session)));
   const runPeriod = async (fn: () => Promise<void>) => {
     try {
       await fn();
@@ -675,7 +723,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
       return `Open until ${formatClock(c.closesAt)}`;
+    // The assignment page has no word for a class not opened yet (V2).
+    if (pageViews && c.status === 'ready')
+      return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
+  };
+  const classOption = (label: string, c: AssignedClass) => {
+    const text = classOptionText(c);
+    return text ? `${label} · ${text}` : label;
   };
   const pickedClass = assigned?.classes.find((c) => c.key === pickedKey);
   const topClass = assigned?.classes.reduce<AssignedClass | undefined>(
@@ -708,7 +763,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   )
                   .map((c) => ({
                     value: c.key,
-                    label: `${c.label} · ${classOptionText(c)}`,
+                    label: classOption(c.label, c),
                   })),
               ],
               onChange: pickClass,
@@ -723,7 +778,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   { value: '', label: 'All classes' },
                   ...data.periodNames.map((p) => ({
                     value: p,
-                    label: `${p} · ${classOptionText(assigned.classes[0])}`,
+                    label: classOption(p, assigned.classes[0]),
                   })),
                 ],
                 onChange: (name: string) =>
@@ -1105,6 +1160,18 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onUnlockResultsForStudent, addToast]
   );
 
+  const handleAllowAnyBrowser = useCallback(
+    async (key: string) => {
+      try {
+        await onAllowAnyBrowser?.(key);
+      } catch (err) {
+        logError('QuizLiveMonitor.allowAnyBrowser', err);
+        addToast("Couldn't allow any browser. Try again.", 'error');
+      }
+    },
+    [onAllowAnyBrowser, addToast]
+  );
+
   const handleClearHand = useCallback(
     async (key: string) => {
       try {
@@ -1316,6 +1383,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               : 'live'
         }
         classStatus={assignedOn ? headerClassStatus : undefined}
+        hidePill={
+          !!pageViews &&
+          (headerClassStatus === 'ready' || headerClassStatus === 'scheduled')
+        }
         onBack={
           onBack != null || !onHome
             ? () =>
@@ -1333,6 +1404,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         // A connected Review carries the corner tab; keep the status pill clear of it.
         paddingRight={liveScoreboardLink ? 40 : undefined}
       />
+      {screen.name === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -1390,7 +1462,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                             : 'bg-white border-brand-gray-lighter text-brand-gray-primary'
                         }`}
                         style={{
-                          fontSize: 'min(10px, 3.5cqmin)',
+                          fontSize:
+                            'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                         }}
                       >
@@ -1501,7 +1574,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                           <span
                             className="font-sans text-brand-gray-primary tabular-nums"
                             style={{
-                              fontSize: 'min(10px, 3.5cqmin)',
+                              fontSize:
+                                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                               marginTop: 'min(2px, 0.5cqmin)',
                             }}
                           >
@@ -1555,6 +1629,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   onUnlockResultsForStudent ? handleUnlockResults : undefined
                 }
                 onClearHand={onClearHand ? handleClearHand : undefined}
+                onAllowAnyBrowser={
+                  onAllowAnyBrowser ? handleAllowAnyBrowser : undefined
+                }
                 onLetIn={
                   (perPeriod || canSetTime) && session.status !== 'ended'
                     ? (uid) => void runPeriod(() => periodActions.letIn(uid))
@@ -1565,12 +1642,20 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     ? (uid, name) => setTimeFor({ uid, name })
                     : undefined
                 }
+                heldForStart={heldForStart}
+                onStartHeld={
+                  heldForStart.size > 0 &&
+                  session.status !== 'ended' &&
+                  !outward.locked
+                    ? startHeld
+                    : undefined
+                }
                 onOpenPart={
                   session.status !== 'ended' && !outward.locked
-                    ? (key, part) =>
+                    ? (response, part) =>
                         void openQuizPart(
                           session.id,
-                          { kind: 'student', responseKey: key },
+                          { kind: 'student', response },
                           part
                         ).catch(partFailed)
                     : undefined
@@ -1578,7 +1663,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 overridesBySourcedId={overridesBySourcedId}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}
-                onLiveView={canLiveView ? setLiveViewKey : undefined}
+                onLiveView={
+                  canLiveView
+                    ? (key) => {
+                        markPreviewUsed('quiz-live-view');
+                        setLiveViewKey(key);
+                      }
+                    : undefined
+                }
                 onPrintCopy={
                   onPrintPaperCopy && printSeats && !outward.locked
                     ? (key) => {
@@ -1681,7 +1773,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                  fontSize: 'min(13px, 4.5cqmin)',
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {toggling ? (
@@ -1741,7 +1834,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {ending ? (
@@ -1836,7 +1930,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                         className="flex items-center w-full text-left font-sans text-brand-gray-dark hover:bg-brand-blue-lighter transition-colors"
                         style={{
                           gap: 'min(8px, 2cqmin)',
-                          fontSize: 'min(12px, 4cqmin)',
+                          fontSize:
+                            'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
                         }}
                       >
@@ -1878,7 +1973,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           />
           <p
             className="font-sans font-bold"
-            style={{ fontSize: 'min(18px, 7cqmin)' }}
+            style={{
+              fontSize: 'calc(min(18px, 7cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Top of the board
           </p>
@@ -1900,7 +1997,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               <p
                 key={s.key}
                 className="font-sans tabular-nums"
-                style={{ fontSize: 'min(15px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(15px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {rankOrdinal(i + 1)} · {s.name} — {s.score}
                 {data.isGamified ? ' pts' : '%'}
@@ -1918,7 +2018,7 @@ const footerButton =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const footerIcon = {
   width: 'min(14px, 4.5cqmin)',

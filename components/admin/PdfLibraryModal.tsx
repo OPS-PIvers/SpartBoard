@@ -36,6 +36,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
+import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 
 interface PdfLibraryModalProps {
   onClose: () => void;
@@ -51,7 +52,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
   const pdfNameId = useId();
-  const { uploadAdminPdf, deleteFile } = useStorage();
+  const { uploadAdminPdf, deleteAdminAsset } = useStorage();
   const BUILDINGS = useAdminBuildings();
   const BUILDINGS_BY_ID = React.useMemo(
     () => new Map(BUILDINGS.map((b) => [b.id, b])),
@@ -222,7 +223,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
         // Best effort to delete old file if replacing
         if (editExistingPath && editExistingPath !== storagePath) {
           try {
-            await deleteFile(editExistingPath);
+            await deleteAdminAsset(editExistingPath);
           } catch {
             // non-fatal
           }
@@ -242,7 +243,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
           : Date.now(),
         order: editingId
           ? (pdfs.find((a) => a.id === editingId)?.order ?? pdfs.length)
-          : pdfs.length,
+          : nextLibraryOrder(pdfs),
       };
 
       await setDoc(doc(db, COLLECTION, id), {
@@ -302,7 +303,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     try {
       await deleteDoc(doc(db, COLLECTION, pdf.id));
       try {
-        await deleteFile(pdf.storagePath);
+        await deleteAdminAsset(pdf.storagePath);
       } catch {
         // non-fatal
       }
@@ -323,14 +324,9 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
 
   const handleMoveUp = async (index: number) => {
     if (index === 0) return;
-    const pdfToMoveUp = pdfs[index];
-    const pdfToMoveDown = pdfs[index - 1];
-
-    const orderUp = pdfToMoveUp.order ?? index;
-    const orderDown = pdfToMoveDown.order ?? index - 1;
     const batch = writeBatch(db);
-    batch.update(doc(db, COLLECTION, pdfToMoveUp.id), { order: orderDown });
-    batch.update(doc(db, COLLECTION, pdfToMoveDown.id), { order: orderUp });
+    for (const { id, order } of moveUpPatches(pdfs, index))
+      batch.update(doc(db, COLLECTION, id), { order });
     try {
       await batch.commit();
     } catch (err) {

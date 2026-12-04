@@ -4,6 +4,7 @@ import {
   SettingsLabelToneContext,
   SettingsLabelTone,
 } from './SettingsLabelToneContext';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 interface SettingsLabelProps {
   children: ReactNode;
@@ -31,6 +32,11 @@ export const SettingsLabel: React.FC<SettingsLabelProps> = ({
     resolvedTone === 'drawer' ? 'text-slate-700' : 'text-slate-400';
   const baseClasses = `text-xxs font-black ${toneClass} uppercase tracking-widest block mb-2`;
   const layoutClasses = Icon ? 'flex items-center gap-2' : '';
+  const marker = pieceMarker(
+    'SettingsLabel',
+    { children: typeof children === 'string' ? children : undefined },
+    'children'
+  );
   const combinedClasses = [baseClasses, layoutClasses, className]
     .filter(Boolean)
     .join(' ');
@@ -45,13 +51,13 @@ export const SettingsLabel: React.FC<SettingsLabelProps> = ({
   // Default to <label>: it keeps the implicit nesting/`for=` association a real form-control label needs; use as="span" for group headings where a <label> would be orphaned.
   if (as === 'span') {
     return (
-      <span id={id} className={combinedClasses}>
+      <span {...marker} id={id} className={combinedClasses}>
         {content}
       </span>
     );
   }
   return (
-    <label htmlFor={htmlFor} id={id} className={combinedClasses}>
+    <label {...marker} htmlFor={htmlFor} id={id} className={combinedClasses}>
       {content}
     </label>
   );

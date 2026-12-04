@@ -34,7 +34,11 @@ import {
   releaseNextUpDrain,
   trackNextUpController,
 } from './nextUpDrainLease';
-import { assertNextUpQueueFile } from './nextUpDriveFile';
+import {
+  assertNextUpQueueFile,
+  isNextUpSessionOnBoard,
+  type NextUpBoardRef,
+} from './nextUpDriveFile';
 import {
   collection,
   onSnapshot,
@@ -67,6 +71,7 @@ interface JoinEntry {
   ref: DocumentReference;
 }
 
+const PRE_ADVANCE_LOAD_MS = 2000;
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
 
@@ -95,6 +100,56 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     return `${user.uid}_${safeWidgetId}`;
   }, [user, widget.id]);
 
+  // The board this widget is on; the session record must bind the widget to it before any read or write.
+  const boardId = activeDashboard?.id;
+  const boardCreatedAt = activeDashboard?.createdAt;
+  const boardShareId = activeDashboard?.linkedShareId;
+  const boardShareRole = activeDashboard?.linkedShareRole;
+  const board = useMemo<NextUpBoardRef | null>(
+    () =>
+      boardId
+        ? {
+            id: boardId,
+            createdAt: boardCreatedAt,
+            linkedShareId: boardShareId,
+            linkedShareRole: boardShareRole,
+          }
+        : null,
+    [boardId, boardCreatedAt, boardShareId, boardShareRole]
+  );
+  const bindingKey =
+    sessionId && board
+      ? `${sessionId}|${board.id}|${activeDriveFileId ?? ''}|${isActive ? 1 : 0}`
+      : null;
+  const [boundKey, setBoundKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bindingKey || !sessionId || !board || inShare) return;
+    let cancelled = false;
+    let attempt = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // A failed check stays closed but is retried, so a network blip doesn't stop joins for the day.
+    const check = () => {
+      clearTimeout(retry);
+      void isNextUpSessionOnBoard(sessionId, board)
+        .then((ok) => {
+          if (!cancelled) setBoundKey(ok ? bindingKey : null);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setBoundKey(null);
+          retry = setTimeout(check, Math.min(60_000, 2000 * 2 ** attempt++));
+        });
+    };
+    check();
+    window.addEventListener('online', check);
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+      window.removeEventListener('online', check);
+    };
+  }, [bindingKey, sessionId, board, inShare]);
+  const sessionBound = !!bindingKey && boundKey === bindingKey;
+
   // Tick every minute so the auto-expiry check below re-evaluates across a
   // midnight boundary even when `config` never changes (e.g. a queue with no
   // student activity left open on a classroom display overnight). Without
@@ -116,13 +171,19 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       return;
     }
     updateWidget(widget.id, { config: { isActive: false } });
-    // Close the student join link too, so no one can join yesterday's queue.
-    if (sessionId) {
-      updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
-        isActive: false,
-      }).catch((error: unknown) => {
-        console.error('[NextUp] Failed to close expired session:', error);
-      });
+    // Close the student join link too, so no one can join yesterday's queue; only a session bound to this board.
+    if (sessionId && board) {
+      void isNextUpSessionOnBoard(sessionId, board)
+        .then((ok) =>
+          ok
+            ? updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
+                isActive: false,
+              })
+            : undefined
+        )
+        .catch((error: unknown) => {
+          console.error('[NextUp] Failed to close expired session:', error);
+        });
     }
   }, [
     isActive,
@@ -132,16 +193,26 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     nowTick,
     inShare,
     sessionId,
+    board,
   ]);
 
+  const holdingRef = React.useRef<() => boolean>(() => false);
+  const advancingRef = React.useRef(false);
+  const [advancing, setAdvancing] = useState(false);
+
   const downloadQueue = useCallback(async () => {
-    if (!driveService || !activeDriveFileId || !sessionId) {
+    if (!driveService || !activeDriveFileId || !sessionId || !board) {
       throw new Error('Google Drive is not connected');
     }
-    await assertNextUpQueueFile(driveService, activeDriveFileId, sessionId);
+    await assertNextUpQueueFile(
+      driveService,
+      activeDriveFileId,
+      sessionId,
+      board
+    );
     const blob = await driveService.downloadFile(activeDriveFileId);
     return JSON.parse(await blob.text()) as NextUpQueueItem[];
-  }, [driveService, activeDriveFileId, sessionId]);
+  }, [driveService, activeDriveFileId, sessionId, board]);
 
   // Sync from Drive when triggered by Firestore
   useEffect(() => {
@@ -176,15 +247,15 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
 
   const writeQueue = useCallback(
     async (fileId: string, updatedQueue: NextUpQueueItem[]) => {
-      if (!driveService || !sessionId)
+      if (!driveService || !sessionId || !board)
         throw new Error('Google Drive is not connected');
-      await assertNextUpQueueFile(driveService, fileId, sessionId);
+      await assertNextUpQueueFile(driveService, fileId, sessionId, board);
       const blob = new Blob([JSON.stringify(updatedQueue)], {
         type: 'application/json',
       });
       await driveService.updateFileContent(fileId, blob);
     },
-    [driveService, sessionId]
+    [driveService, sessionId, board]
   );
 
   // Patch only lastUpdated, so a write finishing after End can't reopen the queue.
@@ -203,7 +274,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       !isActive ||
       !activeDriveFileId ||
       !driveService ||
-      !sessionId
+      !sessionId ||
+      !sessionBound
     )
       return;
 
@@ -242,8 +314,9 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         await store.dispatch(
           {
             type: 'joined',
+            // Entries are keyed by student, so each join gets its own queue id.
             entries: entries.map(({ id, name, joinedAt }) => ({
-              id,
+              id: `${id}_${joinedAt}`,
               name,
               joinedAt,
             })),
@@ -256,6 +329,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       },
     });
 
+    holdingRef.current = controller.holding;
     const onPageHide = () => {
       const id = knownNextUpTabId();
       if (!controller.holding() || !id) return;
@@ -274,6 +348,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       unsubscribe();
       window.removeEventListener('pagehide', onPageHide);
       const held = controller.stop();
+      holdingRef.current = () => false;
       untrack();
       if (!held) return;
       // A re-run effect starts its successor in the same commit; only a real leave hands the lease back.
@@ -294,6 +369,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     writeQueue,
     announceQueueChange,
     downloadQueue,
+    sessionBound,
   ]);
 
   const syncToDrive = useCallback(
@@ -303,6 +379,17 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         return;
       }
       try {
+        // Advance from what Drive holds now; a slow or failed read falls back to this tab's copy.
+        if (action.type === 'advance' && !holdingRef.current()) {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          await Promise.race([
+            store.load(downloadQueue).catch(() => undefined),
+            new Promise<void>((resolve) => {
+              timer = setTimeout(resolve, PRE_ADVANCE_LOAD_MS);
+            }),
+          ]);
+          clearTimeout(timer);
+        }
         await store.dispatch(action, (updated) =>
           writeQueue(activeDriveFileId, updated)
         );
@@ -312,10 +399,17 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         console.error('Failed to sync queue:', error);
       }
     },
-    [activeDriveFileId, driveService, store, writeQueue, announceQueueChange]
+    [
+      activeDriveFileId,
+      driveService,
+      store,
+      writeQueue,
+      announceQueueChange,
+      downloadQueue,
+    ]
   );
 
-  const handleNextStudent = useCallback(async () => {
+  const advanceQueue = useCallback(async () => {
     const nextIdx = store.getQueue().findIndex((q) => q.status === 'waiting');
 
     // Nexus: Auto-Start Timer integration (from #770)
@@ -352,6 +446,18 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     syncToDrive,
     updateWidget,
   ]);
+
+  const handleNextStudent = useCallback(async () => {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
+    setAdvancing(true);
+    try {
+      await advanceQueue();
+    } finally {
+      advancingRef.current = false;
+      setAdvancing(false);
+    }
+  }, [advanceQueue]);
 
   // Nexus: External trigger (e.g., from Time Tool auto-advance)
   useEffect(() => {
@@ -447,7 +553,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             <h3
               className="font-bold truncate"
               style={{
-                fontSize: 'min(16px, 4cqmin)',
+                fontSize:
+                  'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
                 maxWidth: '30cqmin',
               }}
             >
@@ -480,10 +587,11 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     reportHandAction(widget.id, 'next');
                     void handleNextStudent();
                   }}
-                  disabled={loading}
+                  disabled={loading || advancing}
                   className="bg-white/20 hover:bg-white/30 rounded-sm font-bold transition-all text-white disabled:opacity-50"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(12px, 3cqmin)',
                     paddingRight: 'min(12px, 3cqmin)',
                     paddingTop: 'min(4px, 1cqmin)',
@@ -518,7 +626,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             <p
               className="uppercase font-black tracking-widest opacity-60"
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginBottom: 'min(4px, 1cqmin)',
                 color: config.styling.themeColor,
               }}
@@ -528,7 +637,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             <p
               className="font-black truncate animate-in zoom-in duration-300"
               style={{
-                fontSize: 'min(32px, 8cqmin)',
+                fontSize:
+                  'calc(min(32px, 8cqmin) * var(--widget-text-scale, 1))',
                 color: config.styling.themeColor,
               }}
             >
@@ -548,13 +658,19 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             >
               <p
                 className="text-slate-400 font-bold uppercase tracking-wider"
-                style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Up Next
               </p>
               <span
                 className="text-slate-300 font-bold"
-                style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {totalWaitingCount} total
               </span>
@@ -572,7 +688,12 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     paddingBottom: 'min(32px, 8cqmin)',
                   }}
                 >
-                  <p style={{ fontSize: 'min(14px, 3.5cqmin)' }}>
+                  <p
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
+                  >
                     No one waiting
                   </p>
                 </div>
@@ -591,7 +712,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                       style={{
                         width: 'min(28px, 7cqmin)',
                         height: 'min(28px, 7cqmin)',
-                        fontSize: 'min(12px, 3cqmin)',
+                        fontSize:
+                          'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                         marginRight: 'min(12px, 3cqmin)',
                         backgroundColor: config.styling.themeColor,
                       }}
@@ -600,7 +722,10 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     </span>
                     <span
                       className="font-bold text-slate-700 truncate"
-                      style={{ fontSize: 'min(16px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {student.name}
                     </span>

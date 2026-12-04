@@ -77,14 +77,8 @@ export const ScoreboardSettings: React.FC<{
   showLayout?: boolean;
 }> = ({ widget, showLayout = true }) => {
   const { t } = useTranslation();
-  const {
-    updateWidget,
-    updateDashboard,
-    activeDashboard,
-    addToast,
-    rosters,
-    activeRosterId,
-  } = useDashboard();
+  const { updateWidget, updateDashboard, activeDashboard, addToast, rosters } =
+    useDashboard();
   const { showConfirm } = useDialog();
   const titleOf = useConnectionWidgetTitle();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -157,13 +151,7 @@ export const ScoreboardSettings: React.FC<{
       )
     )?.id ?? null;
   const importClass = useImportClass(linkedRosterId);
-  const starRoster = useMemo(
-    () => rosters.find((r) => r.id === activeRosterId) ?? rosters[0],
-    [rosters, activeRosterId]
-  );
-  const activeRoster = importClass.perWidget
-    ? (importClass.roster ?? undefined)
-    : starRoster;
+  const activeRoster = importClass.roster ?? undefined;
   const rosterGroups = useMemo(
     () => groupMakerGroups(activeRoster),
     [activeRoster]
@@ -511,8 +499,7 @@ export const ScoreboardSettings: React.FC<{
       {!teamsFollowed &&
         rosterGroupsEnabled &&
         (rosterGroups.length > 0 ||
-          (importClass.perWidget &&
-            rosters.some((r) => groupMakerGroups(r).length > 0))) && (
+          rosters.some((r) => groupMakerGroups(r).length > 0)) && (
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-700">
               <Users className="w-4 h-4" />
@@ -534,17 +521,15 @@ export const ScoreboardSettings: React.FC<{
               />
               <span>{t('widgetSettings.scoreboard.useGroupNames')}</span>
             </label>
-            {importClass.perWidget && (
-              <ImportClassSelect
-                value={importClass.rosterId}
-                onChange={importClass.setRosterId}
-                anchor={tourAttr(
-                  'widget-settings.scoreboard.import-class',
-                  widget.id,
-                  widget.type
-                )}
-              />
-            )}
+            <ImportClassSelect
+              value={importClass.rosterId}
+              onChange={importClass.setRosterId}
+              anchor={tourAttr(
+                'widget-settings.scoreboard.import-class',
+                widget.id,
+                widget.type
+              )}
+            />
             <Button
               size="sm"
               variant="secondary"

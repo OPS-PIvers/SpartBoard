@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { WidgetData, EmbedConfig, MiniAppConfig } from '@/types';
 import {
@@ -247,6 +253,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         'www.carriderpro.com',
         'carriderpro.com',
         ...TRUSTED_EMBED_HOSTNAMES,
+        window.location.hostname.toLowerCase(),
         ...(globalConfig?.whitelistUrls ?? []).map((d) => d.toLowerCase()),
       ]);
       return allowListedDomains.has(hostname);
@@ -362,7 +369,10 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const hideUrlField = globalConfig?.hideUrlField ?? false;
   const displayMode = hideUrlField ? 'code' : mode;
-  const isVideo = isVideoEmbed(displayMode, embedUrl, html);
+  const isVideo = useMemo(
+    () => isVideoEmbed(displayMode, embedUrl, html),
+    [displayMode, embedUrl, html]
+  );
   // Maximized and spotlighted widgets are portaled out of the zoomed board.
   const boardScale =
     widget.maximized || isSpotlighted ? 1 : Math.max(1, boardZoom);
@@ -636,7 +646,8 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               <h3
                 className="font-bold text-slate-900"
                 style={{
-                  fontSize: 'min(14px, 3.5cqmin)',
+                  fontSize:
+                    'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                 }}
               >
@@ -645,7 +656,8 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               <p
                 className="text-slate-500 opacity-80 leading-relaxed"
                 style={{
-                  fontSize: 'min(12px, 3cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(24px, 6cqmin)',
                   maxWidth: 'min(200px, 50cqmin)',
                 }}
@@ -662,7 +674,8 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 style={{
                   gap: 'min(8px, 2cqmin)',
                   padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-                  fontSize: 'min(12px, 3cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 OPEN IN NEW TAB{' '}

@@ -217,7 +217,7 @@ function runsToMarkdown(runs: Run[], escapeAll: boolean): string {
         : ['', run.text, ''];
       if (!core) return run.text;
       const inner = escapeText(core, escapeAll);
-      let wrapped = inner;
+      let wrapped: string;
       if (run.bold && run.italic) wrapped = `**_${inner}_**`;
       else if (run.bold) wrapped = `**${inner}**`;
       else wrapped = `*${inner}*`;

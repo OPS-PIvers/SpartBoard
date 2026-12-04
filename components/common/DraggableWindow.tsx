@@ -56,7 +56,10 @@ import {
   DashboardSettings,
 } from '@/types';
 import { SNAP_LAYOUTS, SnapZone } from '@/config/snapLayouts';
-import { resolveWindowBackgroundHex } from '@/config/widgetAppearance';
+import {
+  resolveBaseTextScale,
+  resolveWindowBackgroundHex,
+} from '@/config/widgetAppearance';
 import { POSITION_AWARE_WIDGETS } from '@/config/widgetDefaults';
 import { calculateSnapBounds, SNAP_LAYOUT_CONSTANTS } from '@/utils/layoutMath';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
@@ -74,6 +77,10 @@ import {
 import { GlassCard } from './GlassCard';
 import { WINDOW_RADIUS_PX } from '@/utils/windowRadius';
 import { WidgetHostContext } from './WidgetHostContext';
+import {
+  WidgetPageAnnotationContext,
+  type PageAnnotationHost,
+} from './widgetPageAnnotation';
 import {
   markSettingsClosedByGesture,
   consumeSettingsJustClosed,
@@ -506,6 +513,18 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const [annotationWidth, _setAnnotationWidth] = useState(
     widget.annotation?.width ?? 4
   );
+  // A widget that pins strokes to its own content takes over the Annotate tool.
+  const [pageAnnotationHost, setPageAnnotationHost] =
+    useState<PageAnnotationHost | null>(null);
+  const pageAnnotationValue = useMemo(
+    () => ({
+      isAnnotating,
+      color: annotationColor,
+      width: annotationWidth,
+      setHost: setPageAnnotationHost,
+    }),
+    [isAnnotating, annotationColor, annotationWidth]
+  );
 
   const windowRef = useRef<HTMLDivElement>(null);
 
@@ -763,7 +782,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
   const maybeShowPinnedTooltip = useCallback(
     (clientX: number, clientY: number) => {
-      let alreadyShown = false;
+      let alreadyShown: boolean;
       try {
         alreadyShown =
           sessionStorage.getItem(PINNED_TOOLTIP_SESSION_KEY) === 'true';
@@ -2410,20 +2429,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     !POSITION_AWARE_WIDGETS.has(widget.type) &&
     dragState.current;
 
-  const UNIVERSAL_TEXT_SIZES: Record<string, string> = {
-    sm: 'text-sm',
-    base: 'text-base',
-    lg: 'text-lg',
-    xl: 'text-xl',
-    '2xl': 'text-2xl',
-  };
-
-  const universalStyleClasses = [
-    widget.fontFamily ? `font-${widget.fontFamily}` : '',
-    widget.baseTextSize ? UNIVERSAL_TEXT_SIZES[widget.baseTextSize] : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const universalStyleClasses = widget.fontFamily
+    ? `font-${widget.fontFamily}`
+    : '';
 
   const rawW =
     shouldUseDragState && dragState.current
@@ -2647,7 +2655,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
         <div
           ref={contentRef}
-          className="flex-1 overflow-hidden relative p-0"
+          className="widget-text-scope flex-1 overflow-hidden relative p-0"
+          style={
+            {
+              '--widget-text-scale': resolveBaseTextScale(widget.baseTextSize),
+            } as React.CSSProperties
+          }
           onPointerMove={
             innerEdgeStripsActive ? handleInnerEdgePointerMove : undefined
           }
@@ -2660,7 +2673,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
             />
           )}
           <WidgetHostContext.Provider value={windowRef}>
-            {children}
+            <WidgetPageAnnotationContext.Provider value={pageAnnotationValue}>
+              {children}
+            </WidgetPageAnnotationContext.Provider>
           </WidgetHostContext.Provider>
 
           {/* Inner edge drag zones — invisible grab strips along the inside perimeter
@@ -2743,29 +2758,31 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
           {isAnnotating && (
             <>
-              <AnnotationCanvas
-                className="absolute inset-0 z-40 pointer-events-auto"
-                paths={widget.annotation?.paths ?? []}
-                color={annotationColor}
-                width={annotationWidth}
-                /* eslint-disable react-hooks/refs -- resolvedW/resolvedH are
+              {!pageAnnotationHost && (
+                <AnnotationCanvas
+                  className="absolute inset-0 z-40 pointer-events-auto"
+                  paths={widget.annotation?.paths ?? []}
+                  color={annotationColor}
+                  width={annotationWidth}
+                  /* eslint-disable react-hooks/refs -- resolvedW/resolvedH are
                    derived from dragState.current (see the disable block
                    above); this second, distant usage falls outside that
                    directive's line range. */
-                canvasWidth={isMaximized ? window.innerWidth : resolvedW}
-                canvasHeight={isMaximized ? window.innerHeight : resolvedH}
-                /* eslint-enable react-hooks/refs */
-                onPathsChange={(newPaths: Path[]) => {
-                  updateWidget(widget.id, {
-                    annotation: {
-                      mode: 'window',
-                      paths: newPaths,
-                      color: annotationColor,
-                      width: annotationWidth,
-                    },
-                  });
-                }}
-              />
+                  canvasWidth={isMaximized ? window.innerWidth : resolvedW}
+                  canvasHeight={isMaximized ? window.innerHeight : resolvedH}
+                  /* eslint-enable react-hooks/refs */
+                  onPathsChange={(newPaths: Path[]) => {
+                    updateWidget(widget.id, {
+                      annotation: {
+                        mode: 'window',
+                        paths: newPaths,
+                        color: annotationColor,
+                        width: annotationWidth,
+                      },
+                    });
+                  }}
+                />
+              )}
               <WidgetAnnotateToolbar
                 widgetId={widget.id}
                 widgetType={widget.type}
@@ -2775,6 +2792,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 color={annotationColor}
                 onColorChange={setAnnotationColor}
                 onUndo={() => {
+                  if (pageAnnotationHost) {
+                    pageAnnotationHost.undo();
+                    return;
+                  }
                   const paths = widget.annotation?.paths ?? [];
                   if (paths.length > 0) {
                     updateWidget(widget.id, {
@@ -2787,6 +2808,16 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   }
                 }}
                 onClearAll={() => {
+                  if (pageAnnotationHost) {
+                    pageAnnotationHost.clearAll();
+                    // Window strokes drawn before the page host took over aren't shown, so clear them too.
+                    if (widget.annotation?.paths?.length) {
+                      updateWidget(widget.id, {
+                        annotation: { ...widget.annotation, paths: [] },
+                      });
+                    }
+                    return;
+                  }
                   updateWidget(widget.id, {
                     annotation: {
                       mode: 'window',
@@ -3404,10 +3435,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                       }
                       if (!shownTips.includes('screenshot-gesture')) {
                         shownTips.push('screenshot-gesture');
-                        localStorage.setItem(
-                          'spart_shown_tips',
-                          JSON.stringify(shownTips)
-                        );
+                        try {
+                          localStorage.setItem(
+                            'spart_shown_tips',
+                            JSON.stringify(shownTips)
+                          );
+                        } catch {
+                          // Storage blocked — still show the tip this once
+                        }
                         setTimeout(() => {
                           addToast(
                             t('widgetWindow.screenshotGestureProTip'),

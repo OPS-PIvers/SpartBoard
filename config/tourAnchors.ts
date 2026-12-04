@@ -18,6 +18,8 @@ export interface TourAnchorDef {
   creates?: true;
   /** Shown only once a menu, the dock or another panel is open. */
   panel?: true;
+  /** A menu row that opens a side menu on hover or click; heal opens the side menu through it. */
+  sideMenu?: true;
   /** State the runner sets up before it looks for the anchor. */
   requires?: TourAnchorPrerequisite;
   /** Regex over the whole `type#key` suffix (or `type`), for keys the app computes; the dry run refuses others. */
@@ -456,6 +458,26 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     requires: 'widget-restored',
   },
+  'pdf.page-prev': {
+    label: 'Previous page button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.page-next': {
+    label: 'Next page button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.zoom-out': {
+    label: 'Zoom out button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.zoom-in': {
+    label: 'Zoom in button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
   'pdf.upload': {
     label: 'Upload button in PDF',
     perWidget: true,
@@ -512,6 +534,26 @@ export const TOUR_ANCHORS = {
   'profile.tab-connected-apps': {
     label: 'Connected apps tab in Profile & Settings',
     panel: true,
+  },
+  'profile.tab-previews': {
+    label: 'Previews tab in Profile & Settings',
+    panel: true,
+  },
+  'profile.previews-list': {
+    label: 'List of preview switches in Profile & Settings',
+    panel: true,
+  },
+  'settings.previews': {
+    label: 'Previews section at the foot of a widget Settings tab',
+    perField: true,
+    panel: true,
+    requires: 'settings-open',
+  },
+  'previews.opt-in': {
+    label: 'Switch to join a preview',
+    perField: true,
+    panel: true,
+    persists: true,
   },
   'profile.buildings': {
     label: 'Building choices in the Profile tab',
@@ -1474,7 +1516,7 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
     keyPattern: 'schoology-push#row-[1-9]\\d*',
-    keyHint: 'schoology-push#row-1 for the first course listed',
+    keyHint: 'schoology-push#row-1 for the first course shown',
     rows: true,
     rowList: 'schoology-push-courses',
   },
@@ -1483,7 +1525,7 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
     keyPattern: 'schoology-push#row-[1-9]\\d*',
-    keyHint: 'schoology-push#row-1 for the first course listed',
+    keyHint: 'schoology-push#row-1 for the first course shown',
     rows: true,
     rowList: 'schoology-push-courses',
     persists: true,
@@ -1497,7 +1539,7 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
     keyPattern: 'schoology-push#row-[1-9]\\d*',
-    keyHint: 'schoology-push#row-1 for the first course listed',
+    keyHint: 'schoology-push#row-1 for the first course shown',
     rows: true,
     rowList: 'schoology-push-courses',
   },
@@ -1615,6 +1657,31 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'assign-rule.written-box-size': {
+    label: 'Written box size select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-style': {
+    label: 'Written answer style select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-image': {
+    label: 'Written answer custom image select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-pages': {
+    label: 'Written box page count in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-lines': {
+    label: 'Written box custom line count in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
   'assign-rule.number': {
     label: 'Setting number box in the Assign dialog quiz steps',
     perField: true,
@@ -1642,6 +1709,11 @@ export const TOUR_ANCHORS = {
   'assign-when.scope': {
     label:
       'Same time or different time for each class button in the Assign dialog',
+    panel: true,
+  },
+  'assign-when.student-scope': {
+    label:
+      'Same time or different time for each student button in the Assign dialog',
     panel: true,
   },
   'assign-when.allow-late': {
@@ -1733,11 +1805,16 @@ export const TOUR_ANCHORS = {
     rowList: 'assign-students-options',
   },
   'assign-students.all': {
-    label: 'All students button in the Assign dialog students menu',
+    label: 'Select all button in the Assign dialog students menu',
     panel: true,
   },
   'assign-students.clear': {
-    label: 'Clear button in the Assign dialog students menu',
+    label:
+      'Clear button in the Assign dialog students menu, shown once every student is checked',
+    panel: true,
+  },
+  'assign-students.done': {
+    label: 'Done button in the Assign dialog students menu',
     panel: true,
   },
   'sharing.plc-toggle': {
@@ -4518,6 +4595,12 @@ export const TOUR_ANCHORS = {
     label: 'Period filter chip in Quiz results, by period',
     perField: true,
   },
+  'quiz-results.final-score': {
+    label:
+      'Final score dropdown (latest, highest or average attempt) in Quiz results',
+    perWidgetType: true,
+    persists: true,
+  },
   'quiz-results.drill-questions': {
     label: 'Questions drill row in Quiz results',
     perWidgetType: true,
@@ -4779,6 +4862,12 @@ export const TOUR_ANCHORS = {
   'quiz-results.accept-answer': {
     label:
       'Accept button beside a missed fill-in-the-blank answer in a student report in Quiz results, by question',
+    perField: true,
+    persists: true,
+  },
+  'quiz-results.upload-audio': {
+    label:
+      'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
     perField: true,
     persists: true,
   },
@@ -5088,6 +5177,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-grading.attempt': {
+    label: 'Attempt picker for a student in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.auto-advance': {
     label: 'Auto-advance switch in the Quiz grader',
     perWidgetType: true,
@@ -5175,6 +5269,11 @@ export const TOUR_ANCHORS = {
     label: 'Undo excuse in the Quiz grader',
     perWidgetType: true,
     destructive: true,
+    panel: true,
+  },
+  'quiz-grading.attach-rubric': {
+    label: 'Attach rubric in the Quiz grader',
+    perWidgetType: true,
     panel: true,
   },
   'quiz-grading.full-credit': {
@@ -5519,6 +5618,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-monitor-open-part-period',
   },
+  'quiz-monitor.student-start': {
+    label:
+      'Start item in the Quiz monitor student menu, for a student who waits for an adult',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-monitor.student-let-in': {
     label: 'Let in now item in the Quiz monitor student menu',
     perWidgetType: true,
@@ -5564,6 +5670,12 @@ export const TOUR_ANCHORS = {
   },
   'quiz-monitor.student-release-paper': {
     label: 'Let student rejoin item in the Quiz monitor student menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-monitor.student-allow-any-browser': {
+    label: 'Allow any browser item in the Quiz monitor student menu',
     perWidgetType: true,
     persists: true,
     panel: true,
@@ -5844,21 +5956,6 @@ export const TOUR_ANCHORS = {
   'quiz-settings.shuffle-answers': {
     label: 'Shuffle answer options toggle in the Quiz assignment settings',
     perWidgetType: true,
-    panel: true,
-  },
-  'quiz-settings.widget-label': {
-    label: 'Widget label input in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
-  'quiz-settings.assignment-archive': {
-    label: 'Assignment archive button in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
-  'quiz-settings.manager-view': {
-    label: 'Manager view button in Quiz settings',
-    perWidget: true,
     panel: true,
   },
   'widget-settings.calendar.building-sync': {
@@ -6527,6 +6624,18 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.need-do-put-then.link-materials': {
+    label: 'Use the Materials widget button in Need Do Put Then settings',
+    perWidget: true,
+    panel: true,
+    persists: true,
+  },
+  'widget-settings.need-do-put-then.materials-connection': {
+    label:
+      'Edit connection button where Need Do Put Then items come from Materials',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.random.names-connection': {
     label:
       'Edit connection button where Random Picker names come from Stations',
@@ -6552,7 +6661,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'roster-editor.save': {
-    label: 'Save button in the roster editor',
+    label:
+      'Save button in the roster editor (an existing class shows its Saved status here instead)',
     persists: true,
     panel: true,
   },
@@ -6956,11 +7066,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'widget-settings.stations.replace-image': {
-    label: 'Replace image button of a station in Stations settings',
-    perField: true,
-    panel: true,
-  },
   'widget-settings.stations.remove-image': {
     label: 'Remove image button of a station in Stations settings',
     perField: true,
@@ -7285,6 +7390,59 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
+
+  'library-shell.assigned-view': {
+    label: 'Quiz or Class switch on the Assigned tab',
+    perField: true,
+    keyPattern: '[a-z-]+#(quiz|class)',
+    keyHint: 'quiz#class is Class on the Quiz widget Assigned tab',
+  },
+  'library-shell.assigned-rail-item': {
+    label: 'A quiz or class in the list on the left of the Assigned tab',
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-rail-select': {
+    label: 'Quiz or class picker on a narrow Assigned tab',
+  },
+  'library-shell.assigned-class-main': {
+    label:
+      'Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-quiz-menu': {
+    label: 'More actions menu for the quiz picked on the Assigned tab',
+  },
+  'library-shell.assigned-held-toggle': {
+    label: 'Students scheduled count on an Assigned row; shows their times',
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+
+  'library-shell.assigned-library-link': {
+    label: 'Link on an assigned Library item that opens its assignment page',
+    perField: true,
+    rows: true,
+    rowList: 'library-cards',
+  },
+  'assignment-page.view': {
+    label: 'Students or Results switch on an assignment page',
+    perField: true,
+    keyPattern: '[a-zA-Z-]+#(students|results)',
+    keyHint: 'quiz#results is Results on a quiz assignment page',
+  },
+  'assignment-page.menu': {
+    label: 'More actions menu on an assignment page',
+  },
+  'assignment-page.menu-item': {
+    label: 'Item inside the More actions menu on an assignment page',
+    persists: true,
+    perField: true,
+    panel: true,
+  },
   'library-shell.assigned-search': {
     label: 'Search box above the Assigned tab list',
   },
@@ -7452,14 +7610,6 @@ export const TOUR_ANCHORS = {
     label: 'Locked-group checkbox in Random Picker settings',
     perField: true,
     panel: true,
-  },
-  'classes.set-active': {
-    label: 'Set active class star in My Classes',
-    persists: true,
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes',
   },
   'classes.course-expand': {
     label: 'Show the classes in a linked Course in My Classes',
@@ -10204,6 +10354,11 @@ export const TOUR_ANCHORS = {
     label: 'View steps button on the selected Live tour',
     panel: true,
   },
+  'admin.help-center.send-freshservice': {
+    label: 'FreshService button on the selected Live tour',
+    persists: true,
+    panel: true,
+  },
   'admin.help-center.copy-to-library': {
     label: 'Copy to my library button on the selected Picture guide',
     persists: true,
@@ -10347,6 +10502,16 @@ export const TOUR_ANCHORS = {
   },
   'admin.access.enabled': {
     label: 'Enabled switch on an access row',
+    perField: true,
+    panel: true,
+  },
+  'admin.access.opt-in': {
+    label: 'Let teachers opt in switch on a preview row',
+    perField: true,
+    panel: true,
+  },
+  'admin.access.rollout': {
+    label: 'Rollout percent picker on a public preview row',
     perField: true,
     panel: true,
   },
@@ -10737,16 +10902,6 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
-  'admin.backgrounds.drive-picker-close': {
-    label: 'Close button in the Google Drive picker',
-    panel: true,
-  },
-  'admin.backgrounds.drive-picker-file': {
-    label: 'Image option in the Google Drive picker',
-    perField: true,
-    persists: true,
-    panel: true,
-  },
   'admin.backgrounds.featured-toggle': {
     label: 'Featured star button on a background',
     perField: true,
@@ -10852,11 +11007,6 @@ export const TOUR_ANCHORS = {
   },
   'admin.backgrounds.upload': {
     label: 'Upload new button in Backgrounds',
-    persists: true,
-    panel: true,
-  },
-  'admin.backgrounds.upload-input': {
-    label: 'File upload input in Backgrounds',
     persists: true,
     panel: true,
   },
@@ -11820,6 +11970,198 @@ export const TOUR_ANCHORS = {
     destructive: true,
     persists: true,
     panel: true,
+  },
+  'admin.playground.new': {
+    label: 'New sketch button in Admin Settings > Playground',
+    persists: true,
+    creates: true,
+    panel: true,
+  },
+  'admin.playground.filter': {
+    label: 'Open or Built switch in Admin Settings > Playground',
+    panel: true,
+  },
+  'admin.playground.open': {
+    label: 'Open button on a Playground sketch row',
+    perField: true,
+    panel: true,
+  },
+  'admin.playground.duplicate': {
+    label: 'Duplicate button on a Playground sketch row',
+    perField: true,
+    persists: true,
+    creates: true,
+    panel: true,
+  },
+  'playground.title': {
+    label: 'Sketch name field on the Playground page',
+  },
+  'playground.undo': {
+    label: 'Undo button on the Playground page',
+  },
+  'playground.redo': {
+    label: 'Redo button on the Playground page',
+  },
+  'playground.add-frame': {
+    label: 'Add frame menu on the Playground page',
+  },
+  'playground.tell-claude': {
+    label: 'Tell Claude menu on the Playground page',
+  },
+  'playground.snap': {
+    label: 'Smart guides switch on the Playground page',
+  },
+  'playground.grid': {
+    label: 'Grid switch on the Playground page',
+  },
+  'playground.rulers': {
+    label: 'Rulers switch on the Playground page',
+  },
+  'playground.zoom-out': {
+    label: 'Zoom out button on the Playground page',
+  },
+  'playground.zoom-in': {
+    label: 'Zoom in button on the Playground page',
+  },
+  'playground.fit': {
+    label: 'Fit button on the Playground page',
+  },
+  'playground.add-piece': {
+    label: 'Add box, text, line, divider or icon button on the Playground page',
+    perField: true,
+  },
+  'playground.frame-name': {
+    label: 'Frame name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.frame-shell': {
+    label: 'Shell select for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-view': {
+    label: 'Assignment view select for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-widget': {
+    label: 'Widget select for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-fixture': {
+    label: 'Sample data select for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-window': {
+    label: 'Window toggle for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-settings': {
+    label: 'Settings panel toggle for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-unpack': {
+    label: 'Unpack button for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-chosen': {
+    label: 'Mark as chosen button for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-preset': {
+    label: 'Size preset select for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-size': {
+    label: 'Width or height field for a Playground frame',
+    perField: true,
+    panel: true,
+  },
+  'playground.frame-duplicate': {
+    label: 'Duplicate button for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-delete': {
+    label: 'Delete button for a Playground frame',
+    panel: true,
+    destructive: true,
+  },
+  'playground.piece-name': {
+    label: 'Layer name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.piece-text': {
+    label: 'Text field for a Playground text layer',
+    panel: true,
+  },
+  'playground.piece-icon': {
+    label: 'Change icon button for a Playground icon layer',
+    panel: true,
+  },
+  'playground.piece-rect': {
+    label: 'Position or size field for a Playground layer',
+    perField: true,
+    panel: true,
+  },
+  'playground.piece-pin': {
+    label: 'Pin to edge button for a Playground layer',
+    perField: true,
+    panel: true,
+  },
+  'playground.style': {
+    label: 'Style select for a Playground layer',
+    perField: true,
+    panel: true,
+  },
+  'playground.piece-layout': {
+    label: 'Free, Row or Column switch for a Playground box',
+    panel: true,
+  },
+  'playground.piece-gap': {
+    label: 'Gap select for a Playground box',
+    panel: true,
+  },
+  'playground.piece-align-items': {
+    label: 'Align select for a Playground box',
+    panel: true,
+  },
+  'playground.piece-justify': {
+    label: 'Spread select for a Playground box',
+    panel: true,
+  },
+  'playground.align': {
+    label: 'Align button for Playground layers',
+    perField: true,
+    panel: true,
+  },
+  'playground.distribute': {
+    label: 'Space evenly button for Playground layers',
+    perField: true,
+    panel: true,
+  },
+  'playground.piece-forward': {
+    label: 'Bring forward button for a Playground layer',
+    panel: true,
+  },
+  'playground.piece-backward': {
+    label: 'Send backward button for a Playground layer',
+    panel: true,
+  },
+  'playground.piece-duplicate': {
+    label: 'Duplicate button for a Playground layer',
+    panel: true,
+  },
+  'playground.piece-delete': {
+    label: 'Delete button for Playground layers',
+    panel: true,
+    destructive: true,
+  },
+  'playground.instruction-text': {
+    label: 'Text field for a Playground note or arrow for Claude',
+    panel: true,
+  },
+  'playground.instruction-delete': {
+    label: 'Delete button for a Playground note or arrow for Claude',
+    panel: true,
+    destructive: true,
   },
   'admin.import-block-list.test-url': {
     label: 'Test an address field in Import block list',
@@ -15121,6 +15463,10 @@ export const TOUR_ANCHORS = {
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
+  'sidebar.student-supports': {
+    label: 'Student supports item in the menu',
+    panel: true,
+  },
   'sidebar.google-drive': {
     label: 'Google Drive item in the menu',
     panel: true,
@@ -15148,17 +15494,6 @@ export const TOUR_ANCHORS = {
     label: 'Create New Class button in the empty My Classes list',
     panel: true,
     opensEmpty: 'roster-editor',
-  },
-  'classes.roster-menu-item': {
-    label: 'Class row in the dock class menu',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes-roster-menu-item',
-  },
-  'classes.open-full-editor': {
-    label: 'Open Full Editor button in the dock class menu',
-    panel: true,
   },
   'board-nav.breadcrumb': { label: 'Collection breadcrumb button' },
   'board-nav.board-item': {
@@ -16031,6 +16366,10 @@ export const TOUR_ANCHORS = {
     label: 'Speech to text checkbox in the override editor',
     panel: true,
   },
+  'override-row.any-browser': {
+    label: 'Allow any browser switch in the override editor',
+    panel: true,
+  },
   'override-row.spelling-help': {
     label: 'Spelling help checkbox in the override editor',
     panel: true,
@@ -16151,6 +16490,61 @@ export const TOUR_ANCHORS = {
   'need-do-put-then.toggle-put': {
     label: 'Put panel toggle in Need Do Put Then',
     perWidget: true,
+  },
+  'need-do-put-then.column-title': {
+    label: 'Column title in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.column-style': {
+    label: 'Edit column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.column-close': {
+    label: 'Hide column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-need': {
+    label: 'Add row in the Need column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-do': {
+    label: 'Add row in the Do column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-put': {
+    label: 'Add row in the Put column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-then': {
+    label: 'Add row in the Next column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-need': {
+    label: 'Show Need column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-do': {
+    label: 'Show Do column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-put': {
+    label: 'Show Put column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-then': {
+    label: 'Show Next column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
   },
   'webcam.retry-camera': {
     label: 'Retry camera button in Webcam',
@@ -16292,18 +16686,8 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'classes-widget.manage': {
-    label: 'Manage classes button in Classes',
+    label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.clear-active': {
-    label: 'Clear active class star button in Classes',
-    perWidget: true,
-  },
-  'classes-widget.roster-row': {
-    label: 'Class to switch to in Classes',
-    perField: true,
-    rows: true,
-    rowList: 'classes-widget-roster-row',
   },
   'classes-widget.editor-back': {
     label: 'Back button in the Classes roster editor',
@@ -16638,6 +17022,32 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.need-do-put-then.add-item': {
     label: 'Add item button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-title': {
+    label: 'Column title box in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-show-title': {
+    label: 'Show title switch in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-color': {
+    label: 'Column color swatches in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.save-starting-items': {
+    label: 'Save as starting items button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'widget-settings.need-do-put-then.use-starting-items': {
+    label: 'Use starting items button in Need Do Put Then settings',
     perField: true,
     panel: true,
   },
@@ -18018,18 +18428,122 @@ export const TOUR_ANCHORS = {
     label: 'Grades and Data analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
-  'caseload.close': { label: 'Back to board button in the Caseload header' },
+  'caseload.close': { label: 'Back button in the Caseload header' },
   'caseload.back': {
-    label: 'Back to Caseload button in the Caseload header',
+    label: 'Back to assignments button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
+  'caseload.search': { label: 'Search students field on the Caseload page' },
   'caseload.student-row': {
-    label: 'Student row on the Caseload page',
+    label: 'Student row in the Caseload student list',
+    perField: true,
+  },
+  'caseload.tab': {
+    label:
+      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
+    perField: true,
+  },
+  'caseload.class-filter': {
+    label: "Class picker above a Caseload student's assignments",
+  },
+  'caseload.agenda-toggle': {
+    label: "Show agenda button on a class in a Caseload student's assignments",
     perField: true,
   },
   'caseload.work-row': {
-    label: 'Assigned work row on the Caseload page',
+    label: "Assigned work row in a Caseload student's assignments",
     perField: true,
+  },
+  'student-supports.close': {
+    label: 'Back button in the Student supports header',
+  },
+  'student-supports.retry': {
+    label: 'Try again button on the Student supports page',
+  },
+  'student-supports.search': {
+    label: 'Search students field on the Student supports page',
+  },
+  'student-supports.student-row': {
+    label: 'Student row in the Student supports student list',
+    perField: true,
+  },
+  'student-supports.tab': {
+    label:
+      'Support staff, Accommodations, Notes or Activity log tab for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.edit-staff': {
+    label: 'Add or edit support staff button on a class in Student supports',
+    perField: true,
+  },
+  'student-supports.remove-staff': {
+    label: 'Remove button on a support staff member in Student supports',
+    perField: true,
+    destructive: true,
+    persists: true,
+  },
+  'caseload.note-connect': {
+    label: 'Connect Google Drive button on the Notes tab on Caseload',
+  },
+  'caseload.note-text': {
+    label: 'New note field on the Notes tab on Caseload',
+  },
+  'caseload.note-readers': {
+    label: 'All teachers or Select teachers picker for a new note on Caseload',
+  },
+  'caseload.note-reader': {
+    label: 'Teacher checkbox for a new note on Caseload',
+    perField: true,
+  },
+  'caseload.note-save': {
+    label: 'Save note button on the Notes tab on Caseload',
+    persists: true,
+  },
+  'caseload.note-reply': {
+    label: 'Reply button on a note on Caseload',
+    perField: true,
+  },
+  'caseload.note-reply-text': {
+    label: 'Reply field on a note on Caseload',
+  },
+  'caseload.note-reply-save': {
+    label: 'Save reply button on a note on Caseload',
+    persists: true,
+  },
+  'caseload.note-reply-cancel': {
+    label: 'Cancel button on a note reply on Caseload',
+  },
+  'student-supports.note-connect': {
+    label: 'Connect Google Drive button on the Notes tab on Student supports',
+  },
+  'student-supports.note-text': {
+    label: 'New note field on the Notes tab on Student supports',
+  },
+  'student-supports.note-readers': {
+    label:
+      'All teachers or Select teachers picker for a new note on Student supports',
+  },
+  'student-supports.note-reader': {
+    label: 'Teacher checkbox for a new note on Student supports',
+    perField: true,
+  },
+  'student-supports.note-save': {
+    label: 'Save note button on the Notes tab on Student supports',
+    persists: true,
+  },
+  'student-supports.note-reply': {
+    label: 'Reply button on a note on Student supports',
+    perField: true,
+  },
+  'student-supports.note-reply-text': {
+    label: 'Reply field on a note on Student supports',
+  },
+  'student-supports.note-reply-save': {
+    label: 'Save reply button on a note on Student supports',
+    persists: true,
+  },
+  'student-supports.note-reply-cancel': {
+    label: 'Cancel button on a note reply on Student supports',
   },
   'caseload.status-bucket': {
     label: 'Not started, In progress or Submitted count on Caseload work',
@@ -18046,6 +18560,30 @@ export const TOUR_ANCHORS = {
   'caseload.student-version': {
     label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
+  },
+  'caseload.run-menu': {
+    label: "Actions menu on a student's Quiz or Writing work on Caseload",
+  },
+  'caseload.run-action': {
+    label:
+      "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    perField: true,
+  },
+  'caseload.run-minutes': {
+    label: 'Minutes field when adding time for a Caseload student',
+  },
+  'caseload.run-add-time': {
+    label: 'Add time button for a Caseload student',
+  },
+  'caseload.run-cancel': {
+    label: 'Cancel button when adding time for a Caseload student',
+  },
+  'caseload.run-start': {
+    label: 'Start button for a Caseload student who waits for an adult',
+  },
+  'caseload.accommodations-start-hold': {
+    label:
+      "Takes tests with Support staff switch in a student's accommodations on Caseload",
   },
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",
@@ -18908,6 +19446,12 @@ export const TOUR_ANCHORS = {
     label: 'Run app button on a Mini App card (row icon or card menu item)',
     perWidgetType: true,
   },
+  'mini-app.card-share': {
+    label: 'Share item in a Mini App card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'mini-app.card-save-library': {
     label: 'Save to my library item in a Mini App card menu',
     perWidgetType: true,
@@ -19698,6 +20242,29 @@ export const TOUR_ANCHORS = {
     label: 'Bell period menu in the roster editor',
     panel: true,
   },
+  'roster-editor.back': {
+    label: 'Back arrow in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.switch-class': {
+    label:
+      'Class name button in the Edit Class page header that lists your classes',
+    panel: true,
+  },
+  'roster-editor.class-actions': {
+    label: 'Class actions menu in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.class-action': {
+    label: 'A row in the Edit Class page Class actions menu',
+    perField: true,
+    panel: true,
+  },
+  'roster-editor.class': {
+    label: 'A class in the Edit Class page class list',
+    perField: true,
+    panel: true,
+  },
   'roster-editor.columns': {
     label: 'Columns menu on the roster editor Students tab',
     panel: true,
@@ -20093,6 +20660,9 @@ export const TOUR_ANCHORS = {
   'student.quiz.rubric-toggle': {
     label: 'Show or hide the rubric on a results screen',
   },
+  'student.quiz.rubric-view': {
+    label: 'View rubric button on a scored written answer in results',
+  },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',
     perField: true,
@@ -20126,6 +20696,24 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-library.card-share': {
+    label: 'Share item in a quiz card menu, for a quiz with no PLC sharing',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-library.card-share-menu': {
+    label: 'Share row in a quiz card menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-library.card-share-plc': {
+    label: 'Share with PLC item in the Share submenu of a quiz card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-library.import-stack': {
     label:
       'Import responses item in a quiz card menu, for a stack with no paper assignment',
@@ -20146,6 +20734,12 @@ export const TOUR_ANCHORS = {
   'quiz-library.reprint-paper-copies': {
     label:
       'Print paper copies item in a quiz assignment menu, for printed group copies',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.print-paper-copies': {
+    label:
+      'Print paper copies item in a quiz assignment menu, for named and blank copies',
     perWidgetType: true,
     panel: true,
   },
@@ -20197,6 +20791,25 @@ export const TOUR_ANCHORS = {
     label: 'Results item in a quiz In Progress row menu',
     perWidgetType: true,
     panel: true,
+  },
+  'quiz-library.archive-paper-menu': {
+    label: 'Paper row in a quiz assignment row menu; opens the paper side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-library.archive-share-menu': {
+    label: 'Share row in a quiz assignment row menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-library.archive-published-menu': {
+    label:
+      'Published scores row in a quiz assignment row menu; opens the published scores side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
   },
   'quiz-library.archive-share': {
     label: 'Share item (copies a share link) in a quiz assignment row menu',
@@ -20251,6 +20864,47 @@ export const TOUR_ANCHORS = {
   'quiz-reopen-students.select-group': {
     label: 'Select all button for a group in the reopen students dialog',
     panel: true,
+  },
+  'make-up.opens-date': {
+    label: 'Opens date in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.opens-time': {
+    label: 'Opens time in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.closes-date': {
+    label: 'Closes date in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.closes-time': {
+    label: 'Closes time in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.each-time': {
+    label: 'Different time for each student in the schedule students dialog',
+    panel: true,
+  },
+  'make-up.skip': {
+    label: 'Skip in the schedule students dialog; closes the class',
+    panel: true,
+    persists: true,
+  },
+  'make-up.schedule': {
+    label: 'Schedule in the schedule students dialog; schedules and closes',
+    panel: true,
+    persists: true,
+  },
+  'bell-reminder.primary': {
+    label: 'Close or Schedule on the bell reminder card',
+    persists: true,
+  },
+  'bell-reminder.secondary': {
+    label: 'Keep open or Dismiss on the bell reminder card',
   },
   'quiz-student-time.opens-date': {
     label: 'Opens date in the schedule one student dialog',
@@ -20831,6 +21485,12 @@ export const TOUR_ANCHORS = {
   'flashcards.present-settings': {
     label: 'Settings button in the Flashcards widget on the board',
   },
+  'flashcards.present-text-smaller': {
+    label: 'Smaller text button in the Flashcards widget on the board',
+  },
+  'flashcards.present-text-larger': {
+    label: 'Larger text button in the Flashcards widget on the board',
+  },
   'flashcards.present-settings-close': {
     label: 'Close button of the Flashcards settings panel on the board',
     panel: true,
@@ -20864,6 +21524,24 @@ export const TOUR_ANCHORS = {
   },
   'flashcards.present-speak-mic': {
     label: 'Speak button in Flashcards Speak',
+  },
+  'flashcards.present-speak-play-my-try': {
+    label: 'Play your recording button in Flashcards Speak',
+  },
+  'flashcards.present-speak-try-again': {
+    label: 'Try again button in Flashcards Speak',
+  },
+  'flashcards.present-speak-continue': {
+    label: 'Continue button in Flashcards Speak',
+  },
+  'flashcards.present-speak-skip': {
+    label: 'Skip button in Flashcards Speak',
+  },
+  'flashcards.present-speak-allow-mic': {
+    label: 'Allow mic button in Flashcards Speak',
+  },
+  'flashcards.present-speak-mic-check-done': {
+    label: 'Done button in the Flashcards Speak mic check',
   },
   'flashcards.public-link': {
     label: 'Share link box in the flashcard Share dialog',
@@ -21072,6 +21750,14 @@ export const isPersistsAnchor = (ref: string): boolean => {
   if (!isTourAnchorId(id)) return false;
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   return !!def.persists;
+};
+
+/** Whether a menu row opens a side menu, so heal may open it to reach a row folded inside. */
+export const isSideMenuAnchor = (ref: string): boolean => {
+  const { id } = parseTourAnchorRef(ref);
+  if (!isTourAnchorId(id)) return false;
+  const def: TourAnchorDef = TOUR_ANCHORS[id];
+  return !!def.sideMenu;
 };
 
 /** Whether a step's anchor makes a real board or collection. */

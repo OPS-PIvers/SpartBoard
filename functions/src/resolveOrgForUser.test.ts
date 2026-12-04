@@ -35,17 +35,19 @@ const collectionMock = vi.fn((path: string) => {
                 get: (f: string) => t[f],
               })),
             }
-          : path.endsWith('/testClasses')
-            ? { empty: !mockClassHit.value }
-            : {
-                empty: false,
-                docs: [
-                  {
-                    get: (f: string) =>
-                      f === 'role' ? domainRole.value : undefined,
-                  },
-                ],
-              }
+          : path.endsWith('/removedMembers')
+            ? { empty: true, docs: [] }
+            : path.endsWith('/testClasses')
+              ? { empty: !mockClassHit.value }
+              : {
+                  empty: false,
+                  docs: [
+                    {
+                      get: (f: string) =>
+                        f === 'role' ? domainRole.value : undefined,
+                    },
+                  ],
+                }
       ),
   };
   return query;
@@ -395,7 +397,6 @@ describe('resolveOrgForUser auto-enrollment', () => {
       expiresAt: 9e15,
       endedAt: null,
     },
-    'admin_settings/view_as': { enabled: true },
     'organizations/orono/members/boss@x': { roleId: 'super_admin' },
   };
 

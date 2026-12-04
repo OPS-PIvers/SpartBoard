@@ -136,7 +136,10 @@ export const QRWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               />
               <span
                 className="font-black text-indigo-500 uppercase tracking-wide"
-                style={{ fontSize: 'min(10px, 3cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Linked
               </span>
@@ -173,7 +176,8 @@ export const QRWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             <div
               className="font-mono text-slate-400 break-all text-center max-w-full overflow-hidden bg-slate-50/50 rounded-lg border border-slate-100/50"
               style={{
-                fontSize: 'min(14px, 4cqmin)',
+                fontSize:
+                  'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                 paddingTop: 'min(6px, 1.5cqmin)',
                 paddingBottom: 'min(6px, 1.5cqmin)',
                 paddingLeft: 'min(12px, 2.5cqmin)',

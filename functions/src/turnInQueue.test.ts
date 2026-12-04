@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -28,6 +29,8 @@ import {
   TURN_IN_DELAY_MS,
   TURN_INS,
   markerId,
+  legacyMarkerId,
+  MAX_DUE_AHEAD_MS,
   newlyClosed,
   queueClosedClasses,
   runVideoClassTurnIns,
@@ -142,6 +145,7 @@ function makeDb(store: Store) {
         get: (r: Ref) => Promise<ReturnType<typeof snap>>;
         update: (r: Ref, d: Doc) => void;
         set: (r: Ref, d: Doc) => void;
+        delete: (r: Ref) => void;
       }) => Promise<T>
     ) => {
       store.onTx?.();
@@ -150,6 +154,9 @@ function makeDb(store: Store) {
         get: (r) => Promise.resolve(snap(r.path)),
         set: (r, d) => {
           void r.set(d);
+        },
+        delete: (r) => {
+          void r.delete();
         },
         update: (r, d) => {
           store.updates.push([r.path, d]);
@@ -378,6 +385,104 @@ describe('queue and sweep', () => {
     ).toHaveLength(1);
   });
 
+  it('keeps marker ids apart for owner-chosen session ids and class keys', () => {
+    expect(markerId('quiz', 'class\ns1\np1')).not.toBe(
+      markerId('s1', 'p1', 'quiz', 'class')
+    );
+    expect(markerId('videoActivity', 'class\ns1\np1')).not.toBe(
+      markerId('s1', 'p1', 'videoActivity', 'class')
+    );
+    expect(markerId('s1', 'p1')).toBe(
+      markerId('s1', 'p1', 'videoActivity', 'class')
+    );
+  });
+
+  it("a foreign marker at the id doesn't stop a Close from queuing", async () => {
+    store.docs.set(marker(), {
+      kind: 'quiz',
+      scope: 'class',
+      sessionId: 'other',
+      classKey: 'p1',
+      closedAt: NOW * 10,
+      serverClosedAt: NOW * 10,
+      dueAt: NOW * 10,
+    });
+    expect(await queueClose()).toBe(1);
+    expect(store.docs.get(marker())).toMatchObject({
+      sessionId: 's1',
+      kind: 'videoActivity',
+      serverClosedAt: CLOSED_AT,
+      dueAt: CLOSED_AT + TURN_IN_DELAY_MS,
+    });
+  });
+
+  it("a far-future close or pass can't hold a later Close back", async () => {
+    const far = NOW + 1e12;
+    const closed = session({ state: 'closed', closedAt: far });
+    await queueSessionTurnIns(
+      db as never,
+      'videoActivity',
+      's1',
+      { ...closed, studentAccess: {} },
+      { ...closed, studentAccess: { late: far } },
+      NOW
+    );
+    const planted = store.docs.get(marker());
+    expect(planted?.serverClosedAt).toBeLessThanOrEqual(NOW);
+    expect(planted?.dueAt).toBe(NOW + MAX_DUE_AHEAD_MS);
+    await queueClose(NOW + 1000, NOW + 1000);
+    expect(store.docs.get(marker())).toMatchObject({
+      closedAt: NOW + 1000,
+      serverClosedAt: NOW + 1000,
+    });
+  });
+
+  it('caps a recheck requeue at seven days out', async () => {
+    const end = NOW + 30 * 24 * 60 * 60_000;
+    store.docs.set(
+      S,
+      session(
+        { state: 'closed', closedAt: CLOSED_AT },
+        { studentAccess: { late: end } }
+      )
+    );
+    open('late', { classId: 'p1' });
+    await queueClose();
+    const r = await runVideoClassTurnIns(db as never, NOW);
+    expect(r).toMatchObject({ turnedIn: 0, requeued: 1 });
+    expect(store.docs.get(marker())).toMatchObject({
+      dueAt: NOW + MAX_DUE_AHEAD_MS,
+    });
+  });
+
+  it('carries a marker queued at the legacy id over to the new one', async () => {
+    const legacy = `${TURN_INS}/${legacyMarkerId('s1', 'p1')}`;
+    store.docs.set(legacy, {
+      sessionId: 's1',
+      classKey: 'p1',
+      closedAt: CLOSED_AT,
+      serverClosedAt: CLOSED_AT,
+      queuedAt: CLOSED_AT,
+      attempts: 0,
+      dueAt: NOW + 60 * 60_000,
+    });
+    const closed = session({ state: 'closed', closedAt: CLOSED_AT });
+    await queueSessionTurnIns(
+      db as never,
+      'videoActivity',
+      's1',
+      closed,
+      { ...closed, studentAccess: { late: NOW + 60_000 } },
+      NOW
+    );
+    expect(store.docs.has(legacy)).toBe(false);
+    expect(store.docs.get(marker())).toMatchObject({
+      sessionId: 's1',
+      closedAt: CLOSED_AT,
+      dueAt: NOW + 60_000,
+    });
+  });
+
   it('turns in due classes, clears their markers and waits on ones not yet due', async () => {
     store.docs.set(S, session({ state: 'closed', closedAt: CLOSED_AT }));
     open('a', { classId: 'p1' });
@@ -582,8 +687,6 @@ describe('every kind', () => {
   const Q = 'quiz_sessions/q1';
   const G = 'guided_learning_sessions/g1';
   const V = 'video_activity_sessions/v1';
-  const yes = () => Promise.resolve(true);
-  const no = () => Promise.resolve(false);
   const markers = () =>
     [...store.docs.entries()].filter(([k]) => k.startsWith(`${TURN_INS}/`));
 
@@ -638,7 +741,7 @@ describe('every kind', () => {
       completenessModel: 1,
     };
 
-    it('queues an End only with the preview, then turns everyone in at the end plus the grace', async () => {
+    it('queues an End, then turns everyone in at the end plus the grace', async () => {
       expect(
         await queueSessionTurnIns(
           db as never,
@@ -646,20 +749,7 @@ describe('every kind', () => {
           'q1',
           { status: 'active' },
           ended,
-          CLOSED_AT,
-          no
-        )
-      ).toBe(0);
-      expect(markers()).toEqual([]);
-      expect(
-        await queueSessionTurnIns(
-          db as never,
-          'quiz',
-          'q1',
-          { status: 'active' },
-          ended,
-          CLOSED_AT,
-          yes
+          CLOSED_AT
         )
       ).toBe(1);
       store.docs.set(Q, { ...ended, studentAccess: { a: NOW + 60_000 } });
@@ -680,6 +770,29 @@ describe('every kind', () => {
         submittedAt: at,
         turnIn: { at, claimed: at },
       });
+      expect(markers()).toEqual([]);
+    });
+
+    it('still sweeps a marker queued under the old id format', async () => {
+      const oldId = createHash('sha256')
+        .update('quiz\nrun\nq1\n')
+        .digest('hex')
+        .slice(0, 40);
+      store.docs.set(`${TURN_INS}/${oldId}`, {
+        kind: 'quiz',
+        scope: 'run',
+        sessionId: 'q1',
+        classKey: '',
+        closedAt: CLOSED_AT,
+        serverClosedAt: CLOSED_AT,
+        queuedAt: CLOSED_AT,
+        attempts: 0,
+        dueAt: CLOSED_AT + TURN_IN_DELAY_MS,
+      });
+      store.docs.set(Q, ended);
+      quizResp('a', {});
+      const r = await runVideoClassTurnIns(db as never, NOW);
+      expect(r).toMatchObject({ markers: 1, turnedIn: 1 });
       expect(markers()).toEqual([]);
     });
 
@@ -765,8 +878,7 @@ describe('every kind', () => {
         'g1',
         {},
         { closeAt: ahead },
-        NOW,
-        yes
+        NOW
       );
       const [, m] = markers()[0];
       expect(m).toMatchObject({
@@ -789,8 +901,7 @@ describe('every kind', () => {
           'g1',
           { closeAt: null },
           { closeAt: CLOSED_AT },
-          CLOSED_AT,
-          yes
+          CLOSED_AT
         )
       ).toBe(1);
       store.docs.set(G, { closeAt: CLOSED_AT, publicSteps: QSTEPS });
@@ -813,8 +924,7 @@ describe('every kind', () => {
           'g1',
           {},
           { closeAt: NOW + 86_400_000 },
-          NOW,
-          yes
+          NOW
         )
       ).toBe(0);
       store.docs.set(G, { closeAt: null });
@@ -884,7 +994,8 @@ describe('every kind', () => {
           'v1',
           {},
           { closedAt: CLOSED_AT },
-          CLOSED_AT
+          CLOSED_AT,
+          't1'
         )
       ).toBe(true);
       vaResp('a', {});
@@ -895,36 +1006,31 @@ describe('every kind', () => {
       expect(turnedIn()).toEqual(['a']);
     });
 
-    it('waits for the teacher to have the server turn-in preview', async () => {
-      store.docs.set(V, { teacherUid: 't1', status: 'ended' });
-      store.docs.set(A, { closedAt: CLOSED_AT });
-      expect(
-        await queueVideoRunTurnIn(
-          db as never,
-          'v1',
-          {},
-          { closedAt: CLOSED_AT },
-          CLOSED_AT,
-          () => Promise.resolve(false)
-        )
-      ).toBe(false);
-      vaResp('a', {});
-      const r = await runVideoClassTurnIns(db as never, NOW);
-      expect(r).toMatchObject({ turnedIn: 0 });
-      expect(turnedIn()).toEqual([]);
-    });
-
     it('leaves per-class, live and view-only runs to their own paths', async () => {
       store.docs.set(V, {
         teacherUid: 't1',
         periodAccess: { p1: { state: 'closed' } },
       });
       expect(
-        await queueVideoRunTurnIn(db as never, 'v1', {}, { closedAt: 1 }, 1)
+        await queueVideoRunTurnIn(
+          db as never,
+          'v1',
+          {},
+          { closedAt: 1 },
+          1,
+          't1'
+        )
       ).toBe(false);
       store.docs.set(V, { teacherUid: 't1', sessionMode: 'teacher' });
       expect(
-        await queueVideoRunTurnIn(db as never, 'v1', {}, { closedAt: 1 }, 1)
+        await queueVideoRunTurnIn(
+          db as never,
+          'v1',
+          {},
+          { closedAt: 1 },
+          1,
+          't1'
+        )
       ).toBe(false);
       store.docs.set(V, { teacherUid: 't1' });
       expect(
@@ -933,7 +1039,8 @@ describe('every kind', () => {
           'v1',
           {},
           { closedAt: 1, mode: 'view-only' },
-          1
+          1,
+          't1'
         )
       ).toBe(false);
     });
@@ -961,6 +1068,35 @@ describe('every kind', () => {
         closedAt: CLOSED_AT,
         dueAt: NOW + 600_000,
       });
+    });
+
+    it("ignores another user's assignment doc named after the session", async () => {
+      store.docs.set(V, { teacherUid: 't1', status: 'ended' });
+      store.docs.set(A, { closedAt: CLOSED_AT });
+      await queueVideoRunTurnIn(
+        db as never,
+        'v1',
+        {},
+        { closedAt: CLOSED_AT },
+        CLOSED_AT,
+        't1'
+      );
+      const genuine = markers();
+      expect(genuine).toHaveLength(1);
+      expect(
+        await queueVideoRunTurnIn(
+          db as never,
+          'v1',
+          { closedAt: 5 },
+          { closedAt: CLOSED_AT + 1 },
+          CLOSED_AT + 1,
+          'attacker'
+        )
+      ).toBe(false);
+      expect(markers()).toEqual(genuine);
+      vaResp('a', {});
+      const r = await runVideoClassTurnIns(db as never, NOW);
+      expect(r).toMatchObject({ turnedIn: 1, stale: 0 });
     });
 
     it('is stale once Undo or Reopen clears the close mark', async () => {

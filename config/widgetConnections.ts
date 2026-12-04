@@ -2,6 +2,7 @@
 import type {
   ChecklistConfig,
   ConnectionBlock,
+  GlobalFeature,
   RandomConfig,
   ScheduleConfig,
   TimeToolConfig,
@@ -255,6 +256,11 @@ export const WIDGET_CONNECTIONS: Partial<
     follows: ['text', 'activity-wall', 'miniApp'],
   },
   recessGear: { defaultAction: '', actions: [], follows: ['weather'] },
+  'need-do-put-then': {
+    defaultAction: '',
+    actions: [],
+    follows: ['materials'],
+  },
   checklist: { defaultAction: 'next', actions: [checklistNext] },
   schedule: {
     defaultAction: 'next-block',
@@ -331,6 +337,20 @@ export const followSlotOf = (
 
 export const isConnectable = (type: WidgetType): boolean =>
   !!WIDGET_CONNECTIONS[type];
+
+// Types that only connect while a preview flag is on for this teacher.
+const CONNECTION_FEATURE: Partial<Record<WidgetType, GlobalFeature>> = {
+  'need-do-put-then': 'need-do-put-then-redesign',
+};
+
+/** `isConnectable`, minus types whose connection is still behind a flag this teacher lacks. */
+export const isConnectableFor = (
+  type: WidgetType,
+  canAccessFeature: (id: GlobalFeature) => boolean
+): boolean => {
+  const feature = CONNECTION_FEATURE[type];
+  return isConnectable(type) && (!feature || canAccessFeature(feature));
+};
 
 export const actionDefFor = (
   type: WidgetType,

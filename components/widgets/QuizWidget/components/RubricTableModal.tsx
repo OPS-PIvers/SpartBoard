@@ -24,14 +24,24 @@ import {
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
 import { RubricGuideExamples } from '@/components/quiz/RubricGuideExamples';
+import { RubricScaleTable } from '@/components/quiz/RubricScaleTable';
+import { scaleErrors } from '@/utils/rubricValidate';
 import {
   criterionMaxPoints,
   orderRubricLevels,
   RUBRIC_MAX_LEVELS,
   RUBRIC_MIN_LEVELS,
+  plainScale,
+  rubricConverts,
   rubricMaxPoints,
+  RubricSaveCancelled,
+  scaleRows,
+  withFittedScale,
+  rubricScoreToScore,
+  rubricTotalPoints,
 } from '@/utils/rubricPoints';
 import { isScoringGuide, newGuideRow } from '@/utils/rubricGuide';
+import { formatScore } from '@/utils/formatScore';
 import {
   GuideRowFields,
   RubricTemplateSwitch,
@@ -56,6 +66,8 @@ interface RubricTableModalProps {
   /** Lets editing add and remove levels only, keeping the criteria fixed. */
   editLevels?: boolean;
   saveLabel?: string;
+  /** A student reading their own scored rubric: their score is labeled for them and printing is off. */
+  forStudent?: boolean;
   /** The host owns the draft: the table always edits it and the host supplies the toolbar and footer. */
   controlled?: {
     draft: Rubric;
@@ -198,6 +210,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   editStructure = false,
   editLevels = false,
   saveLabel = 'Save',
+  forStudent = false,
   controlled,
 }) => {
   const [ownDraft, setOwnDraft] = useState<Rubric | null>(() =>
@@ -223,7 +236,9 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
-  const canPrint = !!useContext(AuthContext)?.canAccessFeature('rubric-print');
+  const auth = useContext(AuthContext);
+  const canPrint = !forStudent && !!auth?.canAccessFeature('rubric-print');
+  const canSetTotal = !!auth?.canAccessFeature('rubric-score-scaling');
   const editing = draft !== null;
   const shown = draft ?? rubric;
   const guideEditing = editing && isScoringGuide(shown);
@@ -382,13 +397,18 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
 
   const save = async () => {
     if (!draft || !onSave) return;
+    const scaleError = scaleErrors(draft)[0];
+    if (scaleError) {
+      setError(scaleError);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       // The builder validates blanks itself; the grader fills them so a saved rubric stays readable.
       const fill = !editStructure;
       const clean: Rubric = {
-        ...draft,
+        ...withFittedScale(draft),
         title: draft.title.trim() || (fill ? rubric.title : ''),
         updatedAt: Date.now(),
         criteria: draft.criteria.map((c) => ({
@@ -410,6 +430,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       if (initialEditing) onClose();
       else setDraft(null);
     } catch (err) {
+      if (err instanceof RubricSaveCancelled) return;
       setError(
         err instanceof Error ? err.message : 'The rubric could not be saved.'
       );
@@ -480,13 +501,71 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         </div>
         <p className="mt-1 text-sm text-white/80">
           {shown.criteria.length} criteria · {pts(rubricMaxPoints(shown))}
+          {!editing &&
+            rubricTotalPoints(shown) !== rubricMaxPoints(shown) &&
+            ` · Total points ${rubricTotalPoints(shown)}`}
           {scored.length > 0 && !editing && (
             <span className="font-semibold text-white">
               {' '}
-              · This student {earned} / {rubricMaxPoints(rubric)}
+              · {forStudent ? 'Rubric score' : 'This student'} {earned} /{' '}
+              {rubricMaxPoints(rubric)}
+              {rubricConverts(rubric) &&
+                ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
             </span>
           )}
         </p>
+        {editing && canSetTotal && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white">
+            <label htmlFor="rubric-total-points" className="font-semibold">
+              Total points
+            </label>
+            <input
+              id="rubric-total-points"
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={shown.totalPoints ?? ''}
+              placeholder={String(rubricMaxPoints(shown))}
+              onChange={(e) => {
+                const n = Math.round(Number(e.target.value));
+                setDraft((d) => {
+                  if (!d) return d;
+                  const { totalPoints: _total, ...rest } = d;
+                  return e.target.value.trim() !== '' && n >= 1
+                    ? { ...rest, totalPoints: n }
+                    : rest;
+                });
+              }}
+              {...tourFieldAttr(
+                'quiz-grading.rubric-table-field',
+                'quiz',
+                'total-points'
+              )}
+              className={`${fieldCore} w-24 focus:ring-white/70`}
+            />
+            {shown.totalPoints !== undefined && (
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((d) => {
+                    if (!d) return d;
+                    const { totalPoints: _total, ...rest } = d;
+                    return rest;
+                  })
+                }
+                {...tourFieldAttr(
+                  'quiz-grading.rubric-table-field',
+                  'quiz',
+                  'use-rubric-total'
+                )}
+                className="rounded-md px-2 py-1 font-semibold text-white underline transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              >
+                {`Use rubric total (${rubricMaxPoints(shown)})`}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {levelEdits && (
         <RubricTemplateSwitch
@@ -1052,15 +1131,85 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         </div>
       )}
       {structure && (
-        <button
-          type="button"
-          onClick={addCriterion}
-          {...tourTypeAttr('quiz-grading.rubric-table-add-criterion', 'quiz')}
-          className={`${textButton} mt-3`}
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          {guideEditing ? 'Add part' : 'Add criterion'}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={addCriterion}
+            {...tourTypeAttr('quiz-grading.rubric-table-add-criterion', 'quiz')}
+            className={textButton}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            {guideEditing ? 'Add part' : 'Add criterion'}
+          </button>
+          {guideEditing && canSetTotal && !shown.scale && (
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((d) =>
+                  d ? { ...d, scale: plainScale(rubricMaxPoints(d)) } : d
+                )
+              }
+              {...tourFieldAttr(
+                'quiz-grading.rubric-table-field',
+                'quiz',
+                'add-scale'
+              )}
+              className={textButton}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              Add scale
+            </button>
+          )}
+        </div>
+      )}
+      {isScoringGuide(shown) && shown.scale && (
+        <div className="mt-4">
+          <RubricScaleTable
+            rubric={shown}
+            edit={
+              guideEditing && canSetTotal
+                ? {
+                    onPercent: (n, percent) =>
+                      setDraft((d) => {
+                        const rows = d && scaleRows(d);
+                        if (!d || !rows) return d;
+                        return {
+                          ...d,
+                          scale: rows.map((p, i) => (i === n ? percent : p)),
+                        };
+                      }),
+                    reviewFrom: shown.scale.length,
+                    fieldProps: (n) =>
+                      tourFieldAttr(
+                        'quiz-grading.rubric-table-field',
+                        'quiz',
+                        `scale-${n}`
+                      ),
+                  }
+                : undefined
+            }
+          />
+          {guideEditing && canSetTotal && (
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((d) => {
+                  if (!d) return d;
+                  const { scale: _scale, ...rest } = d;
+                  return rest;
+                })
+              }
+              {...tourFieldAttr(
+                'quiz-grading.rubric-table-field',
+                'quiz',
+                'remove-scale'
+              )}
+              className="mt-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-brand-red-primary transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+            >
+              Remove scale
+            </button>
+          )}
+        </div>
       )}
       {controlled?.belowTable}
     </Modal>

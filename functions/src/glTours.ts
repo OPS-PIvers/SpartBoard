@@ -41,6 +41,17 @@ const NOT_PUBLISHED = new Set([
   'updatedByAt',
 ]);
 
+// A question's answers never reach a tour run, which shows only its text. Must match components/tours/tourSnapshot.ts.
+function withoutAnswers(step: unknown): unknown {
+  if (!step || typeof step !== 'object') return step;
+  const q = (step as { question?: unknown }).question;
+  if (!q || typeof q !== 'object') return step;
+  const question = { ...(q as Record<string, unknown>) };
+  for (const key of ['correctAnswer', 'matchingPairs', 'sortingItems'])
+    delete question[key];
+  return { ...step, question };
+}
+
 /** The published copy of a stored building set: everything a tour run shows. */
 export function buildGlTourContent(
   setId: string,
@@ -50,6 +61,7 @@ export function buildGlTourContent(
   for (const [key, value] of Object.entries(data)) {
     if (!NOT_PUBLISHED.has(key) && value !== undefined) out[key] = value;
   }
+  if (Array.isArray(out.steps)) out.steps = out.steps.map(withoutAnswers);
   out.id = setId;
   return out;
 }
@@ -94,6 +106,12 @@ export function glTourFingerprint(
     delete publicWeb.claudeQuestion;
     delete publicWeb.noPress;
     delete publicWeb.checkValue;
+    const picture = publicWeb.picture as Record<string, unknown> | undefined;
+    if (picture && 'original' in picture)
+      publicWeb.picture = Object.fromEntries(
+        Object.entries(picture).filter(([k]) => k !== 'original')
+      );
+    delete publicWeb.written;
     return {
       ...step,
       imageIndex: Math.min(Math.max(idx, 0), imageUrls.length > 0 ? last : 0),

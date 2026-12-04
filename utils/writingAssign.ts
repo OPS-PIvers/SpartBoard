@@ -31,6 +31,7 @@ export interface AssignWritingInput {
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint?: boolean;
+  requireSchoolProfile?: boolean;
   targetGroupIds?: string[];
   overridesBySourcedId?: Record<string, StudentOverride>;
   /** Manual: each class starts paused until the teacher starts it. */
@@ -49,6 +50,7 @@ export interface WritingAssignSettings {
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint: boolean;
+  requireSchoolProfile?: boolean;
 }
 
 export interface WritingAssignSubmission {
@@ -77,10 +79,11 @@ export function buildWritingAssignSubmission(args: {
   const rosterIds = args.classes.classIds.filter((id) => visible.has(id));
   const selected = args.rosters.filter((r) => rosterIds.includes(r.id));
   const gate = args.periodGate;
-  // A per-period session's pointers carry no shared window.
-  const targeting = gate
-    ? { ...args.targeting, openAt: undefined, closeAt: undefined }
-    : args.targeting;
+  // A Manual session's pointers carry no shared window; class times keep the span of every class.
+  const targeting =
+    gate?.accessMode === 'assessment'
+      ? { ...args.targeting, openAt: undefined, closeAt: undefined }
+      : args.targeting;
   const mixed = expandMixedTargeting(
     targeting,
     { ...args.classes, classIds: rosterIds },
@@ -89,7 +92,7 @@ export function buildWritingAssignSubmission(args: {
   const expanded = mixed.targeting;
   const manualDue = args.targeting.dueAt ?? null;
   const dueLocks =
-    gate && manualDue != null
+    gate?.accessMode === 'assessment' && manualDue != null
       ? args.targeting.closeAt === manualDue
       : undefined;
   const derived = deriveSessionTargetsFromRosters(selected);
@@ -121,6 +124,7 @@ export function buildWritingAssignSubmission(args: {
       tabWarningsEnabled: s.tabWarningsEnabled,
       ...(s.focusLevel === 'lock' ? { focusLevel: 'lock' as const } : {}),
       ...(s.blockPrint ? { blockPrint: true } : {}),
+      ...(s.requireSchoolProfile ? { requireSchoolProfile: true } : {}),
       ...(expanded.targetGroupIds.length > 0
         ? { targetGroupIds: expanded.targetGroupIds }
         : {}),

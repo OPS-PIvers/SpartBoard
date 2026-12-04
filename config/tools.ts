@@ -289,14 +289,6 @@ export const TOOLS: ToolMetadata[] = [
     keywords: ['lunch count', 'meal', 'attendance', 'cafeteria', 'food'],
   },
   {
-    type: 'classes',
-    icon: Users,
-    label: 'Class',
-    color: 'bg-indigo-600',
-    category: 'management',
-    keywords: ['roster', 'students', 'attendance', 'groups'],
-  },
-  {
     type: 'car-rider-pro',
     icon: CarFront,
     label: 'Car Rider',
@@ -684,3 +676,20 @@ export const TOOLS: ToolMetadata[] = [
     ],
   },
 ];
+
+/** Retired widget types: never offered, but a minimized one can still be restored from the dock. */
+export const RETIRED_TOOLS: ToolMetadata[] = [
+  {
+    type: 'classes',
+    icon: Users,
+    label: 'Class',
+    color: 'bg-indigo-600',
+    category: 'management',
+    keywords: [],
+  },
+];
+
+/** A dock button for any widget type, retired ones included. */
+export const findToolForMinimized = (type: string): ToolMetadata | undefined =>
+  TOOLS.find((t) => t.type === type) ??
+  RETIRED_TOOLS.find((t) => t.type === type);

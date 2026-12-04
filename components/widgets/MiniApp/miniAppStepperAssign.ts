@@ -3,8 +3,13 @@ import type { AssignmentAudience, ClassRoster } from '@/types';
 import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import type { AssignWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
 import type { AssignKind } from '@/components/common/library/assignStepper/assignSteps';
-import { applyWhen, type BellWindowFn } from '@/utils/assignAvailability';
+import {
+  applyWhen,
+  type AvailabilityStudent,
+  type BellWindowFn,
+} from '@/utils/assignAvailability';
 import { buildPeriodGate } from '@/utils/periodPlan';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   buildMixedTargetsPayload,
   expandMixedTargeting,
@@ -22,6 +27,8 @@ export interface MiniAppStepperChoices {
   targeting: AssignTargetingValue;
   /** Staff: no classes; the link needs district Google sign-in. */
   audience?: AssignmentAudience;
+  /** The picked students the When step offered a time each. */
+  students?: readonly AvailabilityStudent[];
 }
 
 export interface MiniAppStepperAssignPlan {
@@ -31,6 +38,8 @@ export interface MiniAppStepperAssignPlan {
   targeting: AssignTargetingValue;
   periodGate: ReturnType<typeof buildPeriodGate>;
   payload: SetAssignmentTargetsPayload;
+  /** Each class's own due date by class id, when the classes differ. */
+  dueAtByClassId?: Record<string, number>;
 }
 
 export function planMiniAppStepperAssign(
@@ -50,7 +59,7 @@ export function planMiniAppStepperAssign(
   const selectedRosters = rosters.filter(
     (r) => picked.has(r.id) && !r.loadError
   );
-  const { targeting: saved } = applyWhen(
+  const { targeting: saved, dueAtByRosterId } = applyWhen(
     { ...targeting, availability: when.availability, workKind: kind },
     {
       mode: when.mode,
@@ -59,6 +68,7 @@ export function planMiniAppStepperAssign(
       bellWindow,
       workKind: { default: kind, locked: true },
       now,
+      students: choices.students,
     }
   );
   const periodGate = buildPeriodGate({
@@ -90,10 +100,14 @@ export function planMiniAppStepperAssign(
         }
       : mixed
   );
+  const dueAtByClassId = dueAtByRosterId
+    ? dueAtByClassIdFromRosters(dueAtByRosterId, selectedRosters)
+    : {};
   return {
     selectedRosters,
     targeting: mixed.targeting,
     periodGate,
     payload,
+    ...(Object.keys(dueAtByClassId).length > 0 ? { dueAtByClassId } : {}),
   };
 }

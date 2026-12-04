@@ -1,4 +1,5 @@
 import { copyText } from '@/utils/copyText';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import React, {
@@ -48,6 +49,7 @@ import {
 import { Z_INDEX } from '@/config/zIndex';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { logError } from '@/utils/logError';
+import { shareMiniApp } from '@/utils/miniAppShare';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import { buildMiniAppExportFilename } from './exportFilename';
 import { WidgetLayout } from '../WidgetLayout';
@@ -141,6 +143,7 @@ import {
 } from '@/hooks/useTourSandboxed';
 import { isSandboxId, isTourSandboxActive } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 // --- M17 B3: setAssignmentTargetsV1 client caller ---
 // Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
@@ -272,7 +275,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 <p
                   className="font-bold text-brand-blue-dark truncate"
                   style={{
-                    fontSize: 'min(16px, 6cqmin)',
+                    fontSize:
+                      'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(8px, 2cqmin)',
                     paddingRight: 'min(8px, 2cqmin)',
                   }}
@@ -284,7 +288,10 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                   <p
                     className="font-bold text-amber-800"
-                    style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Couldn&apos;t target {skippedStudentNames.length} student
                     {skippedStudentNames.length === 1 ? '' : 's'}
@@ -293,7 +300,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                     className="text-amber-700 list-disc list-inside"
                     style={{
                       marginTop: 'min(4px, 1cqmin)',
-                      fontSize: 'min(12px, 4.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {skippedStudentNames.map((name) => (
@@ -306,7 +314,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 className="bg-slate-50 border border-slate-200 rounded-xl break-all text-slate-700 font-mono"
                 style={{
                   padding: 'min(12px, 3cqmin)',
-                  fontSize: 'min(12px, 4.5cqmin)',
+                  fontSize:
+                    'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {link}
@@ -320,7 +329,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                     gap: 'min(8px, 2cqmin)',
                     paddingTop: 'min(12px, 3cqmin)',
                     paddingBottom: 'min(12px, 3cqmin)',
-                    fontSize: 'min(14px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {copied ? (
@@ -354,7 +364,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                     gap: 'min(8px, 2cqmin)',
                     paddingTop: 'min(12px, 3cqmin)',
                     paddingBottom: 'min(12px, 3cqmin)',
-                    fontSize: 'min(14px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <ExternalLink
@@ -377,7 +388,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 <p
                   className="font-bold text-brand-blue-dark truncate"
                   style={{
-                    fontSize: 'min(16px, 6cqmin)',
+                    fontSize:
+                      'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(8px, 2cqmin)',
                     paddingRight: 'min(8px, 2cqmin)',
                   }}
@@ -388,7 +400,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   className="text-brand-blue-primary/60 font-black uppercase tracking-widest"
                   style={{
                     marginTop: 'min(4px, 1cqmin)',
-                    fontSize: 'min(12px, 4.5cqmin)',
+                    fontSize:
+                      'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {isViewOnly ? 'Create Share Link' : 'Create Assignment Link'}
@@ -396,14 +409,20 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
               </div>
               <p
                 className="text-slate-600 text-center"
-                style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Anyone with the link can open it.
               </p>
               {error && (
                 <p
                   className="text-brand-red-primary text-center font-medium"
-                  style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {error}
                 </p>
@@ -424,7 +443,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   gap: 'min(8px, 2cqmin)',
                   paddingTop: 'min(12px, 3cqmin)',
                   paddingBottom: 'min(12px, 3cqmin)',
-                  fontSize: 'min(14px, 5.5cqmin)',
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {isCreating ? (
@@ -475,6 +495,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   } = useDashboard();
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const { user, getAssignmentMode, canAccessFeature } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   // View-only shares a link with no classes, so it keeps its own dialog (D20).
@@ -549,7 +570,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     assignments.some((a) => a.appId === activeApp.id && a.mode !== 'view-only');
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
@@ -558,13 +578,12 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             endAssignment,
             reactivateAssignment,
             setAssignmentTargets: setTargets,
-            studentWindows,
           })
         : null,
-    [uid, endAssignment, reactivateAssignment, setTargets, studentWindows]
+    [uid, endAssignment, reactivateAssignment, setTargets]
   );
-  const assignedTabOn = canAccessFeature('assigned-tab');
-  const openCheckOn = canAccessFeature('assign-open-check');
+  const assignedTabOn =
+    canAccessFeature('assignment-page') || canAccessFeature('assigned-tab');
   const openInputs = (appId: string) =>
     openInputsFor(
       assignments,
@@ -624,9 +643,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       );
     }
     setAssignPickerValue({
-      rosterIds: openCheckOn
-        ? withoutLiveClasses(lastRosterIds, openInputs(app.id), defaultWorkKind)
-        : lastRosterIds,
+      rosterIds: withoutLiveClasses(
+        lastRosterIds,
+        openInputs(app.id),
+        defaultWorkKind
+      ),
     });
   };
 
@@ -732,6 +753,9 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           openAt: periodGate ? null : (targetingForSave.openAt ?? null),
           closeAt: periodGate ? null : (targetingForSave.closeAt ?? null),
           dueAt: targetingForSave.dueAt ?? null,
+          ...(stepperPlan?.dueAtByClassId
+            ? { dueAtByClassId: stepperPlan.dueAtByClassId }
+            : {}),
           ...(targetingForSave.workKind
             ? { workKind: targetingForSave.workKind }
             : results && resultsWork
@@ -889,18 +913,17 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         );
       }
       setCreatedSessionId(sessionId);
+      if (assignmentMode !== 'view-only' && !joinCodeAllowed) {
+        addToast('Assignment created.', 'success');
+        return;
+      }
       const url = `${window.location.origin}/miniapp/${sessionId}`;
-      const successCopy =
-        assignmentMode === 'view-only'
-          ? 'Share link copied to clipboard!'
-          : 'Assignment link copied to clipboard!';
-      const fallbackCopy =
-        assignmentMode === 'view-only'
-          ? `Share link created! URL: ${url}`
-          : `Assignment created! URL: ${url}`;
+      const viewOnly = assignmentMode === 'view-only';
       await copyLinkWithToast(url, addToast, {
-        success: successCopy,
-        failure: fallbackCopy,
+        success: viewOnly ? 'Share link copied.' : 'Student link copied.',
+        failure: viewOnly
+          ? `Share link created. Link: ${url}`
+          : `Assignment created. Student link: ${url}`,
         failureType: 'info',
       });
     } catch (err) {
@@ -1322,6 +1345,24 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     }
   };
 
+  const shareOn = canAccessFeature('mini-app-share-link') && !inShare;
+  const handleShare = async (app: MiniAppItem) => {
+    if (!user) return;
+    let url: string;
+    try {
+      url = await shareMiniApp(user.uid, app);
+    } catch (err) {
+      logError('MiniAppWidget.handleShare', err, { appId: app.id });
+      addToast("Couldn't create a share link. Try again.", 'error');
+      return;
+    }
+    await copyLinkWithToast(url, addToast, {
+      success: 'Share link copied.',
+      failure: `Share link: ${url}`,
+      failureType: 'info',
+    });
+  };
+
   const handleExport = () => {
     const blob = new Blob([JSON.stringify(library, null, 2)], {
       type: 'application/json',
@@ -1506,29 +1547,22 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         onSubmit={handleConfirmAssign}
         onClose={closeAssign}
         resultsDefault={resultsOn ? DEFAULT_MINI_APP_RESULTS : undefined}
-        {...(openCheckOn
-          ? {
-              openAssignments: openInputs(assigningApp.id),
-              onAddToOpen: async (
-                assignmentId: string,
-                addRosterIds: string[]
-              ) => {
-                const added = await addToOpenAssignment({
-                  assignments,
-                  assignmentId,
-                  rosters,
-                  addRosterIds,
-                  save: (a, edit) => setAssignmentClasses(a.id, edit),
-                  toast: addToast,
-                  onError: (err) =>
-                    logError('MiniAppWidget.addClasses', err, {
-                      assignmentId,
-                    }),
-                });
-                if (added) closeAssign();
-              },
-            }
-          : {})}
+        openAssignments={openInputs(assigningApp.id)}
+        onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
+          const added = await addToOpenAssignment({
+            assignments,
+            assignmentId,
+            rosters,
+            addRosterIds,
+            save: (a, edit) => setAssignmentClasses(a.id, edit),
+            toast: addToast,
+            onError: (err) =>
+              logError('MiniAppWidget.addClasses', err, {
+                assignmentId,
+              }),
+          });
+          if (added) closeAssign();
+        }}
       />
     ) : (
       <MiniAppAssignModal
@@ -1634,7 +1668,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     paddingLeft: sz.buttonPaddingX,
                     paddingRight: sz.buttonPaddingX,
                     gap: sz.buttonGap,
-                    fontSize: sz.fontXs,
+                    fontSize: `calc(${sz.fontXs}px * var(--widget-text-scale, 1))`,
                   };
                   return (
                     <div
@@ -1731,7 +1765,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                                 height: sz.buttonHeight,
                                 paddingLeft: sz.badgePaddingX,
                                 paddingRight: sz.badgePaddingX,
-                                fontSize: sz.fontBadge,
+                                fontSize: `calc(${sz.fontBadge}px * var(--widget-text-scale, 1))`,
                               }}
                             >
                               Unsaved
@@ -1843,7 +1877,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     <h4
                       className="font-black text-slate-800 uppercase tracking-tight flex items-center"
                       style={{
-                        fontSize: 'min(12px, 4.5cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                         gap: 'min(6px, 1.5cqmin)',
                       }}
                     >
@@ -1884,7 +1919,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                       paddingRight: 'min(12px, 3cqmin)',
                       paddingTop: 'min(8px, 2cqmin)',
                       paddingBottom: 'min(8px, 2cqmin)',
-                      fontSize: 'min(14px, 5.5cqmin)',
+                      fontSize:
+                        'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void handleSavePasted();
@@ -1898,7 +1934,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     style={{
                       paddingTop: 'min(10px, 2.5cqmin)',
                       paddingBottom: 'min(10px, 2.5cqmin)',
-                      fontSize: 'min(12px, 4.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                       gap: 'min(6px, 1.5cqmin)',
                     }}
                   >
@@ -2026,6 +2063,14 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 if (user) void appDuplicate.duplicate(app);
               }}
               isDuplicating={appDuplicate.isDuplicating}
+              onShare={
+                shareOn
+                  ? (app) => {
+                      markPreviewUsed('mini-app-share-link');
+                      void handleShare(app);
+                    }
+                  : undefined
+              }
               onRun={handleRun}
               onAssign={handleOpenAssign}
               badgesFor={(app) => {
@@ -2085,10 +2130,19 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             {assignDialog}
             {monitoring && (
               <MiniAppAssignmentMonitor
-                key={`${monitoring.assignment.id}-${monitoring.view}`}
+                key={monitoring.assignment.id}
                 assignment={monitoring.assignment}
                 view={monitoring.view}
                 onClose={() => setMonitoring(null)}
+                onView={
+                  canAccessFeature('assignment-page')
+                    ? (view) =>
+                        setMonitoring({
+                          assignment: monitoring.assignment,
+                          view,
+                        })
+                    : undefined
+                }
                 onMissing={() => {
                   setMonitoring(null);
                   addToast("Couldn't open this assignment.", 'error');

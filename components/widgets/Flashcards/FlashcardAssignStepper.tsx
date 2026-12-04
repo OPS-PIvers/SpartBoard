@@ -1,4 +1,5 @@
 // Flashcards assign on the accordion stepper (docs/plans/shipped/ASSIGN_STEPPER.md D2, D4, D9, D12).
+import { schoolProfileSessionField } from '@/utils/pageProtections';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,7 @@ import {
   ModificationsView,
 } from '@/components/common/library/assignStepper/ModificationsView';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   useAssignAudience,
   withAudienceSwitch,
@@ -92,6 +94,7 @@ import { readFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardSets';
 import { initialAssignSpeakSettings } from './speak/speakEditorState';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { applyWhen } from '@/utils/assignAvailability';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   EMPTY_ASSIGN_TARGETING_VALUE,
   type AssignTargetingValue,
@@ -302,12 +305,17 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const handRaiseMode = useQuizHandRaiseMode();
   // Rows a flag hides are not stamped, as in Quiz; the district's raise-hand rule wins over the switch.
   const stampedRules: FlashcardCheckRules = (() => {
-    const { timeLimitMinutes, handRaiseEnabled, ...sessionOptions } =
-      rules.sessionOptions;
+    const {
+      timeLimitMinutes,
+      handRaiseEnabled,
+      requireSchoolProfile: _stale,
+      ...sessionOptions
+    } = rules.sessionOptions;
     return {
       ...rules,
       sessionOptions: {
         ...sessionOptions,
+        ...schoolProfileSessionField(gates.schoolProfileOn === true),
         ...(gates.timeLimitOn && timeLimitMinutes != null
           ? { timeLimitMinutes }
           : {}),
@@ -353,6 +361,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     cardCount === 0 ? 0 : chosenCount || cardCount
   );
   const hasSsoClass = pickedRosters.some(rosterHasSsoClass);
+  const timedStudents = useStudentsToTime(classes, rosters, staff);
   const disabledReason =
     formError === 'no-cards'
       ? 'Add cards to this set before assigning it.'
@@ -362,7 +371,14 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           ? 'Choose at least one question type.'
           : !hasSsoClass && !staff
             ? 'Choose at least one ClassLink class.'
-            : whenBackwards(when, pickedRosters, periodAccess?.bellWindow, kind)
+            : whenBackwards(
+                  when,
+                  pickedRosters,
+                  periodAccess?.bellWindow,
+                  kind,
+                  undefined,
+                  timedStudents
+                )
               ? t(
                   'assignAvailability.closesBeforeOpens',
                   'Closes before it opens.'
@@ -429,6 +445,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
         variant: whenVariant,
         rosterCount: pickedRosters.length,
         manualAvailable,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -439,6 +456,8 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={manualAvailable}
+          perClass
+          students={timedStudents}
         />
       ),
     },
@@ -542,6 +561,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
         rosters: pickedRosters,
         bellWindow: periodAccess?.bellWindow,
         workKind: { default: kind, locked: true },
+        students: timedStudents,
       }
     );
     const assignedSet = useCardChoice
@@ -560,6 +580,13 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
       manualStart,
     });
     if (staff) submission.input.audience = 'staff';
+    if (!staff && resolved.dueAtByRosterId) {
+      submission.input.dueAtByRosterId = resolved.dueAtByRosterId;
+      submission.input.dueAtByClassId = dueAtByClassIdFromRosters(
+        resolved.dueAtByRosterId,
+        pickedRosters
+      );
+    }
     if (useCardChoice && cards.mode !== 'all') {
       submission.input.cardSelection = cards;
     }

@@ -39,6 +39,8 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import {
   gradeVideoActivityAnswer,
   computeVideoActivityScorePct,
+  computeVideoActivityScoreParts,
+  hasNoMarkedVideoActivityScore,
   canScoreVideoActivityResponse,
   videoActivityMaxPoints,
   buildVideoActivityGradeEntries,
@@ -144,6 +146,8 @@ interface ResultsProps {
   plc?: PlcLinkage;
   /** Opens a self-paced make-up for an ended live session, pre-targeted at students with no answers. */
   onAssignMakeUp?: (targetStudents: StudentTargetRef[]) => void;
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
 }
 
 const MARK_ICON_STYLE = {
@@ -157,6 +161,7 @@ export const Results: React.FC<ResultsProps> = ({
   onBack,
   plc: _plc,
   onAssignMakeUp,
+  pageViews,
 }) => {
   const outward = useViewAsOutward();
   const {
@@ -168,8 +173,6 @@ export const Results: React.FC<ResultsProps> = ({
     isExternalUser,
   } = useAuth();
   const tabAwayTimerOn = canAccessFeature('tab-away-timer');
-  // AB-389: the server sends each student's gradebook final score.
-  const sendFinalScores = canAccessFeature('lms-push-final-scores');
   const { showConfirm } = useDialog();
   const { addToast, rosters } = useDashboard();
   // Use the multi-class variant — `session.classId` is a transitional
@@ -370,16 +373,18 @@ export const Results: React.FC<ResultsProps> = ({
     for (const r of responses) {
       if (isVaResponseCompleted(r)) {
         completedCount++;
-        // An unmarked short answer keeps the response out of the average, as in pushes.
+        // An unmarked short answer leaves the score; nothing marked yet sits out.
+        const parts = computeVideoActivityScoreParts(
+          scoredQuestions,
+          (isLive ? liveScoredResponse(r) : r).answers,
+          r.grading
+        );
         if (
           canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
-          !isVideoActivityResponseAwaitingGrade(scoredQuestions, r)
+          !(parts.max === 0 && parts.awaitingMax > 0)
         ) {
-          const pct = computeVideoActivityScorePct(
-            scoredQuestions,
-            (isLive ? liveScoredResponse(r) : r).answers,
-            r.grading
-          );
+          const pct =
+            parts.max > 0 ? Math.round((parts.earned / parts.max) * 100) : 0;
           scoreSum += pct;
           scorePcts.push(pct);
           scoredCount++;
@@ -575,10 +580,8 @@ export const Results: React.FC<ResultsProps> = ({
       })),
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? undefined),
-      finalScores: sendFinalScores
-        ? { sessionId: session.id, kind: 'va' }
-        : null,
-      buildGrades: () => grades,
+      // The server sends each student's gradebook final score (AB-389).
+      finalScores: { sessionId: session.id, kind: 'va' },
       confirm: () =>
         showConfirm(
           `Push ${grades.length} grade${grades.length === 1 ? '' : 's'} to Google ` +
@@ -621,27 +624,6 @@ export const Results: React.FC<ResultsProps> = ({
       return;
     }
 
-    // The gradebook denominator = the activity's summed question points (= the
-    // line item `scoreMaximum` the picker set at deep-link time). Shared with
-    // LtiDeepLinkPicker.addVideoActivity via videoActivityMaxPoints, so
-    // scoreGiven/scoreMaximum always match the Schoology column. Entries are
-    // built via the shared helper (same filter + scaling as the Classroom VA
-    // push and the Publish=Push chaining) so nothing drifts.
-    const maxPoints = videoActivityMaxPoints(questions);
-    const grades = withFinalScores(
-      buildVideoActivityGradeEntries(
-        responses,
-        scoredQuestions,
-        maxPoints,
-        isLive
-      ),
-      maxPoints
-    );
-    if (!sendFinalScores && grades.length === 0) {
-      addToast('No completed responses to push yet.', 'info');
-      return;
-    }
-
     setPushingSchoology(true);
     try {
       const callable = httpsCallable<LtiPushGradesRequest, LtiPushGradesData>(
@@ -649,11 +631,11 @@ export const Results: React.FC<ResultsProps> = ({
         'ltiPushGradesForAssignmentV1',
         LTI_PUSH_GRADES_CALL_OPTS
       );
-      const { data } = await callable(
-        sendFinalScores
-          ? { sessionId: session.id, kind: 'va', source: 'final-scores' }
-          : { sessionId: session.id, kind: 'va', maxPoints, grades }
-      );
+      const { data } = await callable({
+        sessionId: session.id,
+        kind: 'va',
+        source: 'final-scores',
+      });
       if (data.total === 0) {
         addToast(
           'No completed responses to push yet.' +
@@ -714,7 +696,7 @@ export const Results: React.FC<ResultsProps> = ({
       );
       return {
         maxPoints,
-        ...(sendFinalScores ? { finalScores: { includeMissing: true } } : {}),
+        finalScores: { includeMissing: true },
         grades: await buildToolColumnGrades({
           kind: 'va',
           ownerUid: user?.uid,
@@ -758,13 +740,16 @@ export const Results: React.FC<ResultsProps> = ({
               ? 'Students'
               : session.assignmentName
         }
-        status={session.status === 'ended' ? 'Results' : 'Live'}
+        status={
+          pageViews ? '' : session.status === 'ended' ? 'Results' : 'Live'
+        }
         onBack={() =>
           activeTab === 'overview' ? onBack() : setActiveTab('overview')
         }
         backAnchor={tourAttr('video-activity.results-back')}
         actions={toolColumnPush.dialog}
       />
+      {activeTab === 'overview' && pageViews}
 
       {session.launchedBy && (
         <div
@@ -784,7 +769,7 @@ export const Results: React.FC<ResultsProps> = ({
           style={{
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
             gap: 'min(8px, 2cqmin)',
-            fontSize: 'min(11px, 3.5cqmin)',
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <AlertTriangle
@@ -813,7 +798,8 @@ export const Results: React.FC<ResultsProps> = ({
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               marginBottom: 'min(10px, 2.5cqmin)',
-              fontSize: 'min(12px, 3.8cqmin)',
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <PenLine aria-hidden="true" style={MARK_ICON_STYLE} />
@@ -909,7 +895,8 @@ export const Results: React.FC<ResultsProps> = ({
                             style={{
                               gap: 'min(4px, 1cqmin)',
                               padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-                              fontSize: 'min(11px, 3.5cqmin)',
+                              fontSize:
+                                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                             }}
                           >
                             <PenLine
@@ -926,13 +913,19 @@ export const Results: React.FC<ResultsProps> = ({
                           <div className="shrink-0 text-right">
                             <p
                               className={`font-black tabular-nums ${colors.text}`}
-                              style={{ fontSize: 'min(16px, 5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               {accuracy}%
                             </p>
                             <p
                               className="text-slate-400"
-                              style={{ fontSize: 'min(9px, 2.5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               accuracy
                             </p>
@@ -953,7 +946,10 @@ export const Results: React.FC<ResultsProps> = ({
                         />
                         <p
                           className="text-slate-700 font-medium truncate"
-                          style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {idx + 1}. {plainPromptText(q.text)}
                         </p>
@@ -1026,10 +1022,13 @@ export const Results: React.FC<ResultsProps> = ({
                   // answers map to no loaded question), the score is a phantom
                   // 0 rather than a real result — show a neutral "—" instead of
                   // "0%". See `canScoreVideoActivityResponse`.
-                  const scoreable = canScoreVideoActivityResponse(
-                    scoredQuestions,
-                    r.answers
-                  );
+                  const scoreable =
+                    canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
+                    !hasNoMarkedVideoActivityScore(
+                      scoredQuestions,
+                      (isLive ? liveScoredResponse(r) : r).answers,
+                      r.grading
+                    );
                   const correct = countCorrectAnswers(
                     isLive ? liveScoredResponse(r) : r,
                     scoredQuestions
@@ -1191,7 +1190,10 @@ export const Results: React.FC<ResultsProps> = ({
                           ) : (
                             <span
                               className="font-black tabular-nums shrink-0 text-slate-400"
-                              style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               —
                             </span>
@@ -1228,7 +1230,10 @@ export const Results: React.FC<ResultsProps> = ({
                     >
                       <p
                         className="font-bold text-slate-800 truncate"
-                        style={{ fontSize: 'min(13px, 4cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {displayName}
                       </p>
@@ -1258,7 +1263,10 @@ export const Results: React.FC<ResultsProps> = ({
                         )}
                         <span
                           className="text-slate-400"
-                          style={{ fontSize: 'min(10px, 3cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {correct}/{scoredQuestions.length} correct
                         </span>

@@ -8,7 +8,6 @@ import {
   Edit2,
   ChevronLeft,
   Zap,
-  Upload,
   Camera,
   Layers,
 } from 'lucide-react';
@@ -38,7 +37,6 @@ import { isSafeIconUrl } from '@/components/widgets/Catalyst/catalystHelpers';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
-import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -108,9 +106,6 @@ export const CatalystConfigurationModal: React.FC<
   const { activeDashboard, addToast } = useDashboard();
   const { uploadCatalystImage, uploading } = useStorage();
   const { showConfirm } = useDialog();
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const imagePreviewUrlRef = useRef<string | null>(null);
 
   const [globalConfig, setGlobalConfig] = useState<CatalystGlobalConfig>({});
@@ -308,9 +303,7 @@ export const CatalystConfigurationModal: React.FC<
         type: 'catalyst',
         field: isRoutine ? 'routineImage' : 'setImage',
       }}
-      // eslint-disable-next-line react-hooks/refs -- runs when an image is picked, not during render
       upload={(file) => Promise.resolve(handleImageChange(file, isRoutine))}
-      // eslint-disable-next-line react-hooks/refs -- runs when an image is picked, not during render
       onChange={(url) => pickedImage(url, isRoutine)}
     />
   );
@@ -684,51 +677,7 @@ export const CatalystConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1.5">
                     Set Image
                   </label>
-                  {unifiedPicker ? (
-                    renderImagePicker(setEditor, false)
-                  ) : (
-                    <div
-                      className="relative border-2 border-dashed border-slate-300 rounded-xl overflow-hidden cursor-pointer hover:border-indigo-400 transition-colors group"
-                      style={{ minHeight: 140 }}
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      {setEditor.imagePreview ||
-                      (setEditor.imageUrl &&
-                        isSafeIconUrl(setEditor.imageUrl)) ? (
-                        <>
-                          <img
-                            src={setEditor.imagePreview ?? setEditor.imageUrl}
-                            alt="Preview"
-                            className="absolute inset-0 w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <span className="text-white font-bold text-sm">
-                              Click to change
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400">
-                          <Upload className="w-8 h-8" />
-                          <span className="text-xs font-medium">
-                            Upload image
-                          </span>
-                        </div>
-                      )}
-                      <input
-                        // no-tour-anchor: hidden file input opened by its upload button
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleImageChange(file, false);
-                        }}
-                      />
-                    </div>
-                  )}
+                  {renderImagePicker(setEditor, false)}
                 </div>
               </div>
             </div>
@@ -961,53 +910,7 @@ export const CatalystConfigurationModal: React.FC<
                 <label className="block text-sm font-bold text-slate-700 mb-1.5">
                   Button Image
                 </label>
-                {unifiedPicker ? (
-                  renderImagePicker(routineEditor, true)
-                ) : (
-                  <div
-                    className="relative border-2 border-dashed border-slate-300 rounded-xl overflow-hidden cursor-pointer hover:border-indigo-400 transition-colors group"
-                    style={{ minHeight: 140 }}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {routineEditor.imagePreview ||
-                    (routineEditor.imageUrl &&
-                      isSafeIconUrl(routineEditor.imageUrl)) ? (
-                      <>
-                        <img
-                          src={
-                            routineEditor.imagePreview ?? routineEditor.imageUrl
-                          }
-                          alt="Preview"
-                          className="absolute inset-0 w-full h-full object-cover"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <span className="text-white font-bold text-sm">
-                            Click to change
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400">
-                        <Upload className="w-8 h-8" />
-                        <span className="text-xs font-medium">
-                          Upload image
-                        </span>
-                      </div>
-                    )}
-                    <input
-                      // no-tour-anchor: hidden file input opened by its upload button
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleImageChange(file, true);
-                      }}
-                    />
-                  </div>
-                )}
+                {renderImagePicker(routineEditor, true)}
               </div>
             </div>
 

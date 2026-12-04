@@ -36,6 +36,7 @@ import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
   RosterRowMenu,
+  RosterScorePill,
   RosterToolbar,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
@@ -91,6 +92,8 @@ interface FlashcardMonitorProps {
   /** Class picker row, or null with a single class. */
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
   prefs?: MonitorRosterPrefs;
   onUpdatePrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
 }
@@ -106,8 +109,8 @@ const flagAcceptTourId = 'flashcards.flag-accept' as const;
 const flagDismissTourId = 'flashcards.flag-dismiss' as const;
 
 const text = {
-  name: { fontSize: 'min(13px, 4.5cqmin)' },
-  sub: { fontSize: 'min(11px, 3.8cqmin)' },
+  name: { fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))' },
+  sub: { fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))' },
 };
 const icon = { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' };
 const footerButton =
@@ -115,7 +118,7 @@ const footerButton =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const rowClass =
   'flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white';
@@ -147,19 +150,13 @@ const emptyBuckets = <T,>(): Record<BucketKey, T[]> => ({
   done: [],
 });
 
-const PercentPill: React.FC<{ percent: number }> = ({ percent }) => (
-  <span
-    className="rounded-full bg-brand-blue-lighter font-sans font-semibold tabular-nums text-brand-blue-dark"
-    style={{ ...text.sub, padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)' }}
-  >
-    {Math.round(percent)}%
-  </span>
-);
-
 const EmptyLine: React.FC<{ message: string }> = ({ message }) => (
   <p
     className="text-center font-sans text-brand-gray-primary"
-    style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+    style={{
+      fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+      padding: 'min(8px, 2cqmin)',
+    }}
   >
     {message}
   </p>
@@ -183,6 +180,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   letInFor,
   onEnd,
   classControls,
+  pageViews,
   launchedBy,
   prefs = NO_PREFS,
   onUpdatePrefs = noop,
@@ -356,7 +354,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             className="flex shrink-0 items-center"
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
-            <PercentPill percent={row.masteredPercent} />
+            <RosterScorePill
+              score={Math.round(row.masteredPercent)}
+              suffix="%"
+            />
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(
@@ -546,6 +547,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
       />
+      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -571,7 +573,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                         <span
                           className="font-sans font-semibold tabular-nums text-amber-700"
                           style={{
-                            fontSize: 'min(10px, 3.5cqmin)',
+                            fontSize:
+                              'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                             marginTop: 'min(2px, 0.5cqmin)',
                           }}
                         >

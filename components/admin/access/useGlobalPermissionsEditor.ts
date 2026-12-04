@@ -4,8 +4,8 @@ import {
   collection,
   doc,
   getDocs,
+  runTransaction,
   serverTimestamp,
-  setDoc,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
@@ -45,7 +45,6 @@ export const GEMINI_FEATURES: GlobalFeature[] = [
   'flashcards-ai',
   'drawing-ai',
   'webcam-ai',
-  'blooms-ai',
   'plc-meeting-ai-notes',
   'plc-goal-coach',
   'help-center-ai',
@@ -139,6 +138,25 @@ export const defaultDailyLimit = (featureId: GlobalFeature): number => {
   if (featureId === SPEECH_TIDY_UP_FEATURE)
     return SPEECH_DEFAULT_DAILY_LIMITS.tidyUp;
   return 20;
+};
+
+const lower = (e: string) => e.trim().toLowerCase();
+
+/** The live Beta list with only this admin's adds and removes (against what the page loaded) applied. */
+export const mergeBetaEdits = (
+  live: readonly string[],
+  baseline: readonly string[],
+  edited: readonly string[]
+): string[] => {
+  const base = new Set(baseline.map(lower));
+  const now = new Set(edited.map(lower));
+  const removed = new Set([...base].filter((e) => !now.has(e)));
+  const kept = live.filter((e) => !removed.has(lower(e)));
+  const have = new Set(kept.map(lower));
+  return [
+    ...kept,
+    ...edited.filter((e) => !base.has(lower(e)) && !have.has(lower(e))),
+  ];
 };
 
 /** Load, edit and save `global_permissions/*` docs for an admin page. */
@@ -333,16 +351,42 @@ export const useGlobalPermissionsEditor = () => {
     try {
       setSaving((prev) => new Set(prev).add(featureId));
       const versionAtSave = editVersionsRef.current.get(featureId) ?? 0;
-      const permission = {
+      const draft = {
         ...resolvePermission(permissionsRef.current, featureId),
         ...extra,
       };
+      // Opt-in only works at the Beta level; leaving Beta closes it.
+      const optInFixed =
+        draft.userOptIn && draft.accessLevel !== 'beta'
+          ? { ...draft, userOptIn: false }
+          : draft;
+      // A rollout only applies at Public; leaving Public clears it so a later Public means everyone.
+      const edited =
+        optInFixed.accessLevel !== 'public' &&
+        optInFixed.rolloutPercent !== undefined
+          ? (({ rolloutPercent: _r, ...rest }) => rest)(optInFixed)
+          : optInFixed;
+      const ref = doc(db, 'global_permissions', featureId);
+      const storedPerm = storedRef.current.get(featureId);
+      const baseline = storedPerm?.betaUsers ?? [];
       // Firestore rejects `undefined`; "no minimum tier" is an absent field.
-      const { minTier, ...withoutMinTier } = permission;
-      await setDoc(
-        doc(db, 'global_permissions', featureId),
-        minTier === undefined ? withoutMinTier : permission
-      );
+      const withoutUndefined = (p: GlobalFeaturePermission) => {
+        const { minTier, ...rest } = p;
+        return minTier === undefined ? rest : p;
+      };
+      // Teachers may opt in or out while this page is open, so apply only this admin's Beta list edits.
+      const permission = await runTransaction(db, async (tx) => {
+        const live = await tx.get(ref);
+        const liveBeta = live.exists()
+          ? ((live.data() as Partial<GlobalFeaturePermission>).betaUsers ?? [])
+          : baseline;
+        const next = {
+          ...edited,
+          betaUsers: mergeBetaEdits(liveBeta, baseline, edited.betaUsers),
+        };
+        tx.set(ref, withoutUndefined(next));
+        return next;
+      });
 
       if (
         featureId === 'gemini-functions' &&
@@ -378,11 +422,20 @@ export const useGlobalPermissionsEditor = () => {
           next.delete(featureId);
           return next;
         });
-      } else if (extra) {
+      } else {
+        // Keep the newer edit, rebased onto the Beta list that was just saved.
         setPermissions((prev) => {
           const cur = prev.get(featureId);
           return cur
-            ? new Map(prev).set(featureId, { ...cur, ...extra })
+            ? new Map(prev).set(featureId, {
+                ...cur,
+                ...extra,
+                betaUsers: mergeBetaEdits(
+                  permission.betaUsers,
+                  edited.betaUsers,
+                  cur.betaUsers
+                ),
+              })
             : prev;
         });
       }

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { classCloseAt, studentDueAt } from '@/utils/studentWindow';
 import {
   collection,
@@ -27,7 +34,9 @@ import {
 import { db, isAuthBypass } from '@/config/firebase';
 import { reportStudentLoadIssue } from '@/utils/studentLoadIssue';
 import { projectHref } from '@/components/student/project/projectRoute';
+import { sessionRequiresSchoolProfile } from '@/utils/pageProtections';
 import type {
+  BaseSessionOptions,
   QuizResultsOverride,
   StudentAssignmentPointer,
   StudentOverride,
@@ -40,6 +49,11 @@ import {
   resolveWorkKind,
   type WorkKind,
 } from '@/utils/gradebook/gradebookCore';
+import {
+  DOC_ID_STRATEGY,
+  readStudentResponseDoc,
+} from '@/utils/studentResponseDoc';
+import { readTurnInState } from '@/utils/studentTurnIn';
 
 /**
  * useStudentAssignments
@@ -107,6 +121,8 @@ export interface AssignmentSummary {
   /** Window/due fields, session-level; pointer-fan-out values win when present (M17 C1). */
   openAt?: number;
   closeAt?: number;
+  /** `closeAt` is the Manual due's class lock, which a Let in or Schedule pass lifts. */
+  closeIsDueLock?: true;
   dueAt?: number;
   /** This student's accommodation override, from their own pointer doc (M17 C1). */
   override?: StudentOverride;
@@ -126,6 +142,8 @@ export interface AssignmentSummary {
   live?: boolean;
   /** Quiz `status: 'paused'`: paused mid-run, or assigned and not started yet. It stays listed. */
   held?: 'paused' | 'not-open';
+  /** Focus mode work stamped to open only in a school Chrome profile; the student's override can lift it. */
+  needsSchoolProfile?: true;
   /** The run targets classes, none of them the student's: reached only by pointer, and the rules refuse it. */
   outsideClasses?: true;
   /** Per-period sessions: the gate fields plus this student's periods, for the card's lock. */
@@ -456,6 +474,32 @@ const CLASS_GATED_KINDS: ReadonlySet<SessionKind> = new Set([
   'projects',
 ]);
 
+const asRecord = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
+
+/** Each kind's Focus mode options, read from where its session doc keeps them. */
+function protectionOptionsOf(
+  kind: SessionKind,
+  record: Record<string, unknown>
+): Pick<BaseSessionOptions, 'requireSchoolProfile' | 'tabWarningsEnabled'> {
+  const o =
+    kind === 'video-activity'
+      ? asRecord(record.sessionOptions)
+      : kind === 'flashcards'
+        ? record.kind === 'check'
+          ? asRecord(asRecord(record.rules).sessionOptions)
+          : {}
+        : kind === 'quiz' || kind === 'writing'
+          ? record
+          : {};
+  return {
+    requireSchoolProfile: o.requireSchoolProfile === true,
+    ...(o.tabWarningsEnabled === false ? { tabWarningsEnabled: false } : {}),
+  };
+}
+
 /**
  * Build an `AssignmentSummary` from a session doc. Hoisted to module scope
  * (rather than a closure inside the subscription effect) so the fan-out
@@ -498,6 +542,9 @@ export function buildAssignmentSummary(
     narrowed !== null &&
     intersected.length > 0 &&
     intersected.every((c) => narrowed.has(c));
+  const classClose = classCloseAt(record);
+  const lockClose =
+    classClose == null ? dueLockClose(record, intersected) : undefined;
 
   return {
     compositeId: `${kind}:${docId}`,
@@ -515,7 +562,8 @@ export function buildAssignmentSummary(
         ? true
         : undefined,
     openAt: typeof record.openAt === 'number' ? record.openAt : undefined,
-    closeAt: classCloseAt(record) ?? dueLockClose(record, intersected),
+    closeAt: classClose ?? lockClose,
+    closeIsDueLock: lockClose !== undefined ? true : undefined,
     dueAt: studentDueAt(record, intersected) ?? undefined,
     acceptingResponses: acceptingFlag(
       kind === 'projects' ? record.acceptingUpdates : record.acceptingResponses
@@ -538,6 +586,11 @@ export function buildAssignmentSummary(
     workKind: kind === 'writing' ? 'work' : resolveWorkKind(kind, record),
     live: isLiveSession(kind, channel, record) ? true : undefined,
     held: heldState(kind, channel, record),
+    needsSchoolProfile: sessionRequiresSchoolProfile(
+      protectionOptionsOf(kind, record)
+    )
+      ? true
+      : undefined,
     outsideClasses:
       CLASS_GATED_KINDS.has(kind) &&
       candidates.length > 0 &&
@@ -734,6 +787,10 @@ export function useStudentAssignments({
   const [hydratedSessions, setHydratedSessions] = useState<
     Record<string, AssignmentSummary | null>
   >({});
+  // A class narrowed to picked students after this student turned in still shows them their work and results.
+  const [keptSubmitted, setKeptSubmitted] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
 
   const classIdsKey = useMemo(
     () => classIds.slice().sort().join('|'),
@@ -771,6 +828,7 @@ export function useStudentAssignments({
     setResetPointerIdentity(currentPointerIdentity);
     setPointerItems({});
     setHydratedSessions({});
+    setKeptSubmitted(new Set());
     setPointerErrored(false);
     setPointerLoadState(isAuthBypass || !studentUid ? 'ready' : 'loading');
   }
@@ -844,11 +902,33 @@ export function useStudentAssignments({
     return map;
   }, [byKindChannel]);
 
+  // Hydration fetches survive effect re-runs; in-flight ids are tracked so a re-run never refetches them.
+  const hydrationInFlightRef = useRef<{ identity: string; ids: Set<string> }>({
+    identity: '',
+    ids: new Set(),
+  });
+  const currentPointerIdentityRef = useRef(currentPointerIdentity);
+  const mountedRef = useRef(true);
+  useLayoutEffect(() => {
+    currentPointerIdentityRef.current = currentPointerIdentity;
+  }, [currentPointerIdentity]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // Direct-hydration fallback: a pointer whose session isn't in any
   // class-channel bucket (ended-cap fallout, or GL's missing ended channel)
   // is fetched once via `getDoc`; a missing session doc drops the pointer.
   useEffect(() => {
     if (isAuthBypass) return;
+    const identity = currentPointerIdentityRef.current;
+    if (hydrationInFlightRef.current.identity !== identity) {
+      hydrationInFlightRef.current = { identity, ids: new Set() };
+    }
+    const inFlight = hydrationInFlightRef.current.ids;
     const toFetch: Array<[string, StudentAssignmentPointer]> = [];
     for (const [assignmentId, pointer] of Object.entries(pointerItems)) {
       if (pointer.excluded) continue;
@@ -856,10 +936,11 @@ export function useStudentAssignments({
       if (rawByKindSession.has(rawKey)) continue;
       if (Object.prototype.hasOwnProperty.call(hydratedSessions, assignmentId))
         continue;
+      if (inFlight.has(assignmentId)) continue;
       toFetch.push([assignmentId, pointer]);
     }
     if (toFetch.length === 0) return;
-    let cancelled = false;
+    for (const [assignmentId] of toFetch) inFlight.add(assignmentId);
     void (async () => {
       const updates: Record<string, AssignmentSummary | null> = {};
       // A transient getDoc rejection is NOT the same as a confirmed-missing
@@ -905,17 +986,66 @@ export function useStudentAssignments({
           hadFetchError = true;
         }
       }
-      if (!cancelled) {
+      for (const [assignmentId] of toFetch) inFlight.delete(assignmentId);
+      if (
+        mountedRef.current &&
+        currentPointerIdentityRef.current === identity
+      ) {
         if (Object.keys(updates).length > 0) {
           setHydratedSessions((prev) => ({ ...prev, ...updates }));
         }
         if (hadFetchError) setPointerErrored(true);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [pointerItems, rawByKindSession, hydratedSessions, studentClassIdsSet]);
+
+  const keptCheckRef = useRef<{ identity: string; ids: Set<string> }>({
+    identity: '',
+    ids: new Set(),
+  });
+  useEffect(() => {
+    // A skip lives on the pointer, so nothing is kept until pointers have loaded cleanly.
+    if (
+      isAuthBypass ||
+      !studentUid ||
+      pointerLoadState !== 'ready' ||
+      pointerErrored
+    )
+      return;
+    const identity = currentPointerIdentityRef.current;
+    if (keptCheckRef.current.identity !== identity) {
+      keptCheckRef.current = { identity, ids: new Set() };
+    }
+    const checked = keptCheckRef.current.ids;
+    const pointed = new Set(
+      Object.values(pointerItems).map((p) => `${p.kind}:${p.sessionId}`)
+    );
+    for (const [key, row] of rawByKindSession) {
+      if (!row.individualTargeting || pointed.has(key) || checked.has(key))
+        continue;
+      if (DOC_ID_STRATEGY[row.kind] !== 'auth-uid') continue;
+      checked.add(key);
+      readStudentResponseDoc(row, studentUid)
+        .then((data) => {
+          if (
+            !mountedRef.current ||
+            currentPointerIdentityRef.current !== identity ||
+            readTurnInState(row.kind, row.flashcardKind, data) !== 'turned-in'
+          )
+            return;
+          setKeptSubmitted((prev) => new Set(prev).add(key));
+        })
+        .catch(() => {
+          checked.delete(key);
+        });
+    }
+  }, [
+    rawByKindSession,
+    pointerItems,
+    pointerLoadState,
+    pointerErrored,
+    studentUid,
+  ]);
 
   useEffect(() => {
     // Bypass mode renders the layout against an empty assignment list so the
@@ -1188,11 +1318,19 @@ export function useStudentAssignments({
       const active = byKindChannel[activeKey] ?? [];
       const ended = byKindChannel[endedKey] ?? [];
       for (const a of active) {
-        if (a.individualTargeting) continue;
+        if (
+          a.individualTargeting &&
+          (pointerErrored || !keptSubmitted.has(`${kind}:${a.sessionId}`))
+        )
+          continue;
         merged.set(`${kind}:${a.sessionId}`, a);
       }
       for (const a of ended) {
-        if (a.individualTargeting) continue;
+        if (
+          a.individualTargeting &&
+          (pointerErrored || !keptSubmitted.has(`${kind}:${a.sessionId}`))
+        )
+          continue;
         merged.set(`${kind}:${a.sessionId}`, a); // Ended overrides
       }
     }
@@ -1226,6 +1364,8 @@ export function useStudentAssignments({
         classIds,
         openAt: pointer.openAt ?? base.openAt,
         closeAt: pointer.closeAt ?? base.closeAt,
+        closeIsDueLock:
+          pointer.closeAt == null ? base.closeIsDueLock : undefined,
         dueAt: pointer.dueAt ?? base.dueAt,
         override: pointer.override,
       });
@@ -1241,6 +1381,8 @@ export function useStudentAssignments({
     return out;
   }, [
     byKindChannel,
+    keptSubmitted,
+    pointerErrored,
     pointerItems,
     rawByKindSession,
     hydratedSessions,

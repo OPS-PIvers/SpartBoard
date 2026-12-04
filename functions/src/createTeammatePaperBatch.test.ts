@@ -121,6 +121,7 @@ function makeDb(state: State): { db: Db; writes: Writes } {
       Promise.resolve({
         exists: state.docs[path] !== undefined,
         data: () => state.docs[path],
+        get: (field: string) => state.docs[path]?.[field],
         createTime: { toMillis: () => 100 },
       }),
     set: (data: Doc) => {
@@ -203,7 +204,6 @@ function baseState(over: Partial<State> = {}): State {
   return {
     docs: {
       'admin_settings/paper_answer_sheets': { enabled: true },
-      'admin_settings/plc_delegated_printing': { enabled: true },
       // The target started this PLC, which counts as joining it themselves.
       [`plcCreators/${PLC_ID}`]: { creatorUid: TARGET_UID, rootCreateMs: 100 },
       [`plcs/${PLC_ID}`]: {
@@ -319,14 +319,6 @@ describe('createTeammatePaperBatchV1 — authorization', () => {
     ] = member('viewer', 'Helper Teacher');
     const { run } = create(state, deps());
     await expect(run()).rejects.toMatchObject({ code: 'permission-denied' });
-  });
-
-  it('refuses when the org kill switch is off', async () => {
-    const state = baseState({
-      docs: { 'admin_settings/plc_delegated_printing': { enabled: false } },
-    });
-    const { run } = create(state, deps());
-    await expect(run()).rejects.toMatchObject({ code: 'failed-precondition' });
   });
 
   it('refuses when the PLC has turned the feature off', async () => {
@@ -1053,6 +1045,22 @@ describe('withdrawTeammatePaperBatchV1 (D22)', () => {
     };
     const { go } = run(state);
     await expect(go()).resolves.toEqual({ deleted: true });
+  });
+
+  it('refuses a deactivated caller on a claim-free token', async () => {
+    const state = withdrawState({
+      quizId: THEIR_QUIZ_ID,
+      printedByUid: CALLER_UID,
+    });
+    state.docs['organizations/orono/members/helper@x.org'] = {
+      status: 'inactive',
+    };
+    const { go, writes } = run(state, {
+      ...caller,
+      claims: { email: 'helper@x.org' },
+    });
+    await expect(go()).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(writes.deletes).toHaveLength(0);
   });
 
   it('refuses a stack someone else printed', async () => {

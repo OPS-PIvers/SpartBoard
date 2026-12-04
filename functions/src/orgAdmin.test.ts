@@ -161,6 +161,26 @@ describe('buildings', () => {
     ).toThrow(expect.objectContaining(notAllowed));
   });
 
+  it('keeps a building admin from changing grades served', () => {
+    const existing = { ...rec, id: 'orono-high-school', grades: '9-12' };
+    expect(() =>
+      planBuildingUpdate(bldgT, 'orono-high-school', existing, {
+        grades: 'PK-12',
+      })
+    ).toThrow(expect.objectContaining(notAllowed));
+    expect(
+      planBuildingUpdate(bldgT, 'orono-high-school', existing, {
+        name: 'H',
+        grades: '9-12',
+      }).name
+    ).toBe('H');
+    expect(
+      planBuildingUpdate(domainT, 'orono-high-school', existing, {
+        grades: 'PK-12',
+      }).grades
+    ).toBe('PK-12');
+  });
+
   it('pins id, orgId and users below super admin', () => {
     expect(() => planBuildingUpdate(domainT, 'b', rec, { users: 9 })).toThrow(
       expect.objectContaining(notAllowed)
@@ -589,6 +609,30 @@ describe('runOrgAdminAction', () => {
         expect(store.get('organizations/o')?.name).toBe('Org');
         expect(store.get('organizations/o/buildings/b1')?.name).toBe('B');
         expect(store.has('organizations/o/members/m1@x.edu')).toBe(true);
+      }
+    });
+
+    it('keeps a deactivated account uid on its removal tombstone only', async () => {
+      for (const [status, uid] of [
+        ['inactive', 'uid-m1'],
+        ['active', undefined],
+      ]) {
+        const s = seed();
+        s['organizations/o/members/m1@x.edu'] = {
+          ...s['organizations/o/members/m1@x.edu'],
+          uid: 'uid-m1',
+          status,
+        };
+        const { db, store } = makeStubFirestore(s);
+        await run(db, caller('da@x.edu'), {
+          action: 'removeMembers',
+          orgId: 'o',
+          ids: ['m1@x.edu'],
+        });
+        expect(store.has('organizations/o/members/m1@x.edu')).toBe(false);
+        expect(store.get('organizations/o/removedMembers/m1@x.edu')?.uid).toBe(
+          uid
+        );
       }
     });
 

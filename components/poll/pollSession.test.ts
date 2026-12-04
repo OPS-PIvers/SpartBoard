@@ -278,7 +278,23 @@ describe('startPollSession', () => {
     );
   });
 
-  it('still starts when the claim is refused', async () => {
+  it('gets its own code, bound to the board, when the claim is refused', async () => {
+    mockClaim.mockResolvedValueOnce({ data: { claimed: false } });
+    mockMint.mockResolvedValueOnce({ data: { code: 'MINE1' } });
+    const next = await startPollSession(
+      { ...baseConfig, joinCode: 'K3F9Q', joinCodeOwnerUid: 'teacher-1' },
+      'teacher-2',
+      'resume',
+      'share-1'
+    );
+    expect(mockMint).toHaveBeenCalledWith({ shareId: 'share-1' });
+    expect(next.joinCode).toBe('MINE1');
+    expect(next.joinCodeOwnerUid).toBe('teacher-2');
+    expect(next.activePollSessionId).toBe('MINE1');
+    expect(next.lastPollSessionId).toBeNull();
+  });
+
+  it('still starts on the same code when the claim call fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     mockClaim.mockRejectedValueOnce({ code: 'functions/permission-denied' });
     const next = await startPollSession(
@@ -288,6 +304,7 @@ describe('startPollSession', () => {
       'share-1'
     );
     expect(next.activePollSessionId).toBe('K3F9Q');
+    expect(mockMint).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 

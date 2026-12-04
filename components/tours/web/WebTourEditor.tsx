@@ -22,6 +22,7 @@ import {
 import type {
   GuidedLearningSet,
   GuidedLearningStep,
+  WebTourBinding,
   WebTourCheckResult,
   WebTourPicture,
   WebTourSuggestion,
@@ -139,6 +140,9 @@ import { changedPictureSteps } from './pictureChange';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 import { copyText } from '@/utils/copyText';
 
+// A recorded target is no longer Claude's written one.
+const withoutWritten = ({ written: _written, ...rest }: WebTourBinding) => rest;
+
 const LINK_COPY: Record<RecorderLink, string> = {
   off: '',
   connecting: 'Connecting to the SpartBoard extension...',
@@ -224,9 +228,7 @@ const WebTourEditorBody: React.FC<{
   const canDelete = !!isAdmin || (!!user && initial.authorUid === user.uid);
   const stepsLabels = useStepsLabels();
   const uid = user?.uid ?? '';
-  const canCopyForClaude =
-    canAccessFeature('claude-connector') &&
-    canAccessFeature('claude-connector-guided-learning');
+  const canCopyForClaude = canAccessFeature('claude-connector');
   const { showConfirm } = useDialog();
   const rosters = useContext(DashboardContext)?.rosters;
   const matcher = useMemo(
@@ -419,7 +421,7 @@ const WebTourEditorBody: React.FC<{
             : {}),
         }
       : {
-          ...target.web,
+          ...withoutWritten(target.web),
           urlPattern: toUrlPattern(recorded.urlPattern) ?? '*',
           locator: scrubLocator(recorded.locator),
           ...(picture ? { picture } : {}),

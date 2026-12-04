@@ -410,6 +410,19 @@ describe('responses: student writes', () => {
       })
     );
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    // A pass scheduled for later lets nothing in before it starts.
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('paused'),
+        studentAccess: { [STUDENT]: Date.now() + 3_600_000 },
+        studentAccessFrom: { [STUDENT]: Date.now() + 1_800_000 },
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(STUDENT), RESP), save({ saveCount: 4 }))
+    );
     await seed(
       SESSION,
       session({ accessMode: 'assessment', periodAccess: pa('open') })
@@ -436,12 +449,22 @@ describe('responses: student writes', () => {
     await seed(SESSION, session({ closeAt: 1 }));
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
+      teacherUid: OTHER_TEACHER,
+      closeAt: later,
+    });
+    // Another teacher's pointer extends nothing.
+    await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    await seed(`student_assignments/${STUDENT}/items/${SID}`, {
+      kind: 'writing',
+      teacherUid: TEACHER,
       closeAt: later,
     });
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    await assertSucceeds(getDoc(doc(asStudent(STUDENT), RESP)));
     // A pointer close that has passed keeps it closed.
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
+      teacherUid: TEACHER,
       closeAt: 1,
     });
     await assertFails(
@@ -449,6 +472,7 @@ describe('responses: student writes', () => {
     );
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
+      teacherUid: TEACHER,
       closeAt: later,
     });
     await seed(SESSION, session({ status: 'ended', endedAt: 1, closeAt: 1 }));

@@ -96,6 +96,8 @@ interface FlashcardResultsScreenProps {
   onBack: () => void;
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
   addToast: (message: string, type?: Toast['type']) => void;
   /** Per-student Show / Hide / Follow class; the controls render only when provided. */
   studentResultsActions?: StudentResultsActions;
@@ -155,7 +157,9 @@ const checkboxStyle = {
   width: 'min(14px, 4.5cqmin)',
   height: 'min(14px, 4.5cqmin)',
 } as const;
-const smallText = { fontSize: 'min(11px, 3.8cqmin)' } as const;
+const smallText = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const smallIcon = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',
@@ -165,7 +169,7 @@ const footerButtonClass =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -195,6 +199,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
   onBack,
   classControls,
   launchedBy,
+  pageViews,
   addToast,
   studentResultsActions,
   classVisibility = 'none',
@@ -371,7 +376,10 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
   const selectAllBox = (withLabel: boolean) => (
     <label
       className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
-      style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.5cqmin)' }}
+      style={{
+        gap: 'min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       <input
         type="checkbox"
@@ -467,7 +475,10 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
               />
               <span
                 className="font-sans font-medium text-brand-gray-dark truncate"
-                style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {name}
               </span>
@@ -498,7 +509,10 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                   <ScorePill score={row.percent} display="percent" />
                   <p
                     className="text-brand-gray-primary tabular-nums"
-                    style={{ fontSize: 'min(10px, 3cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {row.score}/{row.total} pts
                   </p>
@@ -507,7 +521,8 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 <div
                   className="bg-brand-gray-lightest text-brand-gray-primary font-black uppercase rounded-sm tracking-tighter"
                   style={{
-                    fontSize: 'min(9px, 2.5cqmin)',
+                    fontSize:
+                      'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
                   }}
                 >
@@ -631,7 +646,9 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
         </button>
         <p
           className="flex-1 truncate font-sans font-semibold"
-          style={{ fontSize: 'min(14px, 5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {headerTitle}
         </p>
@@ -664,16 +681,20 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
-          style={{
-            fontSize: 'min(10px, 3.5cqmin)',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {screen === 'home' && pageViews}
 
       {results.length === 0 && screen === 'home' ? (
         <div className="flex min-h-0 flex-1 flex-col">

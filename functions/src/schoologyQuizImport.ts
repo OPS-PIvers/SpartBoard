@@ -104,6 +104,10 @@ export interface InboxQuestion {
   allowPartialCredit?: boolean;
   /** Firestore has no nested arrays, so each blank's answers sit in a map (as on QuizQuestion). */
   blankAlternates?: { answers: string[] }[];
+  blankType?: 'dropdown' | 'drag';
+  blankChoices?: { choices: string[] }[];
+  wordBank?: string[];
+  wordBankReuse?: boolean;
 }
 
 export interface InboxSettings {
@@ -199,6 +203,16 @@ function parseQuestion(v: unknown, i: number): InboxQuestion {
     (!Array.isArray(alternates) || alternates.length > 50)
   )
     throw malformed(what);
+  const choiceLists = v.blankChoices;
+  if (
+    (v.blankType !== undefined &&
+      v.blankType !== 'dropdown' &&
+      v.blankType !== 'drag') ||
+    (choiceLists !== undefined &&
+      (!Array.isArray(choiceLists) || choiceLists.length > 50)) ||
+    (v.wordBankReuse !== undefined && typeof v.wordBankReuse !== 'boolean')
+  )
+    throw malformed(what);
   const number = v.number;
   return {
     number: Number.isInteger(number) ? (number as number) : i + 1,
@@ -231,6 +245,21 @@ function parseQuestion(v: unknown, i: number): InboxQuestion {
             return { answers: texts(a.answers, 50, 500, what) };
           }),
         }
+      : {}),
+    ...(v.blankType !== undefined ? { blankType: v.blankType } : {}),
+    ...(choiceLists !== undefined
+      ? {
+          blankChoices: choiceLists.map((b) => {
+            if (!isObj(b)) throw malformed(what);
+            return { choices: texts(b.choices, 50, 500, what) };
+          }),
+        }
+      : {}),
+    ...(v.wordBank !== undefined
+      ? { wordBank: texts(v.wordBank, 200, 500, what) }
+      : {}),
+    ...(v.wordBankReuse !== undefined
+      ? { wordBankReuse: v.wordBankReuse }
       : {}),
   };
 }

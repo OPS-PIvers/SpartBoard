@@ -8,6 +8,7 @@ import type {
   PaperBatch,
   PaperPendingReview,
   QuestionTargetTag,
+  QuizAssignment,
   QuizData,
 } from '@/types';
 import { memoryCropStore } from '@/utils/paperCropStore';
@@ -272,6 +273,46 @@ describe('PaperImportModal', () => {
       },
     ]);
     expect(await screen.findByText(/1 response imported/)).toBeInTheDocument();
+  });
+
+  it('makes the teacher select an administration when the quiz already has one', async () => {
+    const earlier = {
+      id: 'assignment-0',
+      code: 'ABC123',
+      className: 'Period 1',
+      createdAt: Date.UTC(2026, 8, 1),
+    } as unknown as QuizAssignment;
+    const { onImport, onCreateAssignment } = setup(
+      [
+        page(4, [
+          { row: 0, choice: 1 },
+          { row: 1, choice: 2 },
+          { row: 2, choice: 0 },
+        ]),
+        page(1, [{ row: 0, choice: 1 }]),
+      ],
+      { assignments: [earlier] }
+    );
+    const upload = screen.getByRole('button', {
+      name: /Choose the scanned PDF or image/,
+    });
+    expect(upload).toBeDisabled();
+    fireEvent.change(
+      screen.getByRole('combobox', { name: /^Administration/ }),
+      {
+        target: { value: 'assignment-0' },
+      }
+    );
+    expect(upload).toBeEnabled();
+    chooseFile();
+    await waitFor(() =>
+      expect(screen.getByText(/ready to import/)).toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByLabelText('This key is correct'));
+    fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
+    await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
+    expect(onImport.mock.calls[0][1]).toBe('assignment-0');
+    expect(onCreateAssignment).not.toHaveBeenCalled();
   });
 
   it('shows a doubtful row with its crop and lets the teacher settle it', async () => {

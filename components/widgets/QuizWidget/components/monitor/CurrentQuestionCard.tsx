@@ -62,14 +62,16 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
       >
         <p
           className="font-sans font-bold text-brand-blue-dark"
-          style={{ fontSize: 'min(16px, 6cqmin)' }}
+          style={{
+            fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Session ended
         </p>
         <p
           className="text-brand-gray-dark"
           style={{
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
             marginTop: 'min(4px, 1cqmin)',
           }}
         >
@@ -88,13 +90,17 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         {periodControls}
         <p
           className="font-sans font-bold text-brand-blue-dark"
-          style={{ fontSize: 'min(16px, 6cqmin)' }}
+          style={{
+            fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Ready to start
         </p>
         <p
           className="text-brand-gray-dark"
-          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {total} {total === 1 ? 'student has' : 'students have'} joined.
         </p>
@@ -106,7 +112,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(16px, 3.5cqmin)',
-            fontSize: 'min(14px, 5cqmin)',
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {advancing ? (
@@ -156,14 +162,18 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
       >
         <span
           className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
-          style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Question {session.currentQuestionIndex + 1} of{' '}
           {session.totalQuestions}
         </span>
         <span
           className="text-brand-gray-primary tabular-nums"
-          style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {answered} of {total} answered
         </span>
@@ -172,14 +182,19 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         <div data-testid="monitor-section-divider">
           <p
             className="font-sans font-bold text-brand-blue-primary"
-            style={{ fontSize: 'min(14px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {section.title}
           </p>
           {section.directions && (
             <p
               className="text-brand-gray-primary whitespace-pre-line"
-              style={{ fontSize: 'min(12px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {section.directions}
             </p>
@@ -188,7 +203,10 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
       )}
       <p
         className="font-sans font-semibold text-brand-blue-dark"
-        style={{ fontSize: 'min(17px, 6cqmin)', lineHeight: 1.3 }}
+        style={{
+          fontSize: 'calc(min(17px, 6cqmin) * var(--widget-text-scale, 1))',
+          lineHeight: 1.3,
+        }}
       >
         {promptLabel(currentQ)}
       </p>
@@ -196,7 +214,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         <QuestionAudioButton
           key={currentQ.id}
           audio={currentQ.promptAudio}
-          size="small"
+          size="scaled"
         />
       )}
       {/* Collapsed by default; expandable so the teacher can project the
@@ -211,7 +229,9 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
       {session.revealedAnswers?.[currentQ.id] && (
         <p
           className="text-brand-gray-dark"
-          style={{ fontSize: 'min(12px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Revealed to class:{' '}
           <span className="font-semibold">
@@ -245,7 +265,8 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
             style={{
               gap: 'min(6px, 1.5cqmin)',
               padding: 'min(7px, 1.8cqmin) min(14px, 3cqmin)',
-              fontSize: 'min(13px, 4.5cqmin)',
+              fontSize:
+                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {advancing ? (

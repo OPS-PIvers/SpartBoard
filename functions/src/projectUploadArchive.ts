@@ -5,10 +5,12 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import {
   ACTIVITY_WALL_ARCHIVE_SECRETS,
+  CLEANUP_QUEUE_COLLECTION,
   MAX_ARCHIVE_ATTEMPTS,
   STREAM_DOWNLOAD_THRESHOLD_BYTES,
   buildArchiveFileName,
   buildDefaultWallArchiveDeps,
+  trustedResumeFileId,
   buildDriveUrl,
   claimSubmissionForArchive,
   effectiveArchiveStatus,
@@ -93,6 +95,19 @@ export function shouldArchiveProjectUpload(
   return effectiveArchiveStatus(data) === 'firebase';
 }
 
+/** Queues a failed transit delete for the hourly wall sweeper; a no-op if already queued. */
+export async function enqueueProjectStorageCleanup(
+  db: WallArchiveDeps['db'],
+  input: ArchiveProjectUploadRequest
+): Promise<void> {
+  const { runId, groupId, uploadId } = input;
+  await db
+    .collection(CLEANUP_QUEUE_COLLECTION)
+    .doc(`project__${runId}__${groupId}__${uploadId}`)
+    .create({ kind: 'project', runId, groupId, uploadId, attemptedAt: 0 })
+    .catch(() => undefined);
+}
+
 // ── Archive core ───────────────────────────────────────────────────────────
 
 /** One upload, start to finish; the trigger catches rather than rethrowing into a retry loop. */
@@ -149,8 +164,8 @@ export async function archiveProjectUploadCore(
     };
   }
 
-  let driveFileId: string | null =
-    claim.kind === 'resume' ? claim.driveFileId : null;
+  const uploadKey = `${RUNS_COLLECTION}/${runId}/${GROUPS_COLLECTION}/${groupId}/${UPLOADS_COLLECTION}/${uploadId}`;
+  let driveFileId = await trustedResumeFileId(deps, uploadKey, claim);
   let drivePermissionValue: DrivePermissionValue = 'domain';
   let accessToken = '';
 
@@ -180,6 +195,8 @@ export async function archiveProjectUploadCore(
           attemptCount,
           lastAttemptAt: deps.now(),
           archiveStartedAt: admin.firestore.FieldValue.delete(),
+          // Kept so a resumed claim reuses the Drive copy instead of uploading again.
+          ...(driveFileId ? { driveFileId } : {}),
         },
         { merge: true }
       );
@@ -194,7 +211,7 @@ export async function archiveProjectUploadCore(
     return lost;
   };
 
-  let mimeType = '';
+  let mimeType: string;
   try {
     const stat = await deps.statObject(storagePath);
     if (!stat) {
@@ -251,6 +268,13 @@ export async function archiveProjectUploadCore(
           folderPath
         );
       }
+      // An unrecorded copy could never be resumed, so remove it rather than orphan it.
+      await deps.recordDriveUpload(uploadKey, driveFile.id).catch(async (e) => {
+        await deps
+          .deleteDriveFile(accessToken, driveFile.id)
+          .catch(() => undefined);
+        throw e;
+      });
       driveFileId = driveFile.id;
     }
 
@@ -304,6 +328,7 @@ export async function archiveProjectUploadCore(
         await uploadRef
           .set({ storageCleanupPending: true }, { merge: true })
           .catch(() => undefined);
+        await enqueueProjectStorageCleanup(db, input);
       }
     }
     if (!written) {

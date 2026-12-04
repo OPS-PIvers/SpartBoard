@@ -119,9 +119,6 @@ vi.mock('@/components/layout/dock/UrlPickerModal', () => ({
 vi.mock('@/components/layout/dock/ImagePastePickerModal', () => ({
   ImagePastePickerModal: () => <div data-testid="image-paste-picker-modal" />,
 }));
-vi.mock('@/components/layout/ClassRosterMenu', () => ({
-  default: () => <div data-testid="class-roster-menu" />,
-}));
 vi.mock('@/components/layout/RemoteControlMenu', () => ({
   default: () => <div data-testid="remote-control-menu" />,
 }));

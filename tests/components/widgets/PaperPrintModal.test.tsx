@@ -8,13 +8,16 @@ import { isValidDraw, resolveQuizAssignment } from '@/utils/questionBanks';
 const drive = {
   uploadFile: vi.fn<
     (file: File, name: string, folder: string) => Promise<{ id: string }>
-  >(() => Promise.resolve({ id: 'uploaded-1' })),
+  >(() => Promise.resolve({ id: 'uploaded-file-1' })),
   makePublic: vi.fn<(fileId: string, domain?: string) => Promise<void>>(() =>
     Promise.resolve()
   ),
   listFilePermissions: vi.fn<
     (fileId: string) => Promise<Array<{ id: string; type?: string }>>
   >(() => Promise.resolve([])),
+  isInAppFolder: vi.fn<(fileId: string, folders: string[]) => Promise<boolean>>(
+    () => Promise.resolve(true)
+  ),
 };
 const openPicker = vi.fn(() =>
   Promise.resolve({
@@ -185,12 +188,12 @@ describe('PaperPrintModal', () => {
     drive.listFilePermissions.mockReset();
     drive.listFilePermissions.mockResolvedValue([]);
     drive.makePublic.mockResolvedValue(undefined);
+    drive.isInAppFolder.mockResolvedValue(true);
   });
 
   describe('live preview', () => {
     const resizeObserver = globalThis.ResizeObserver;
     beforeEach(() => {
-      features.add('paper-print-preview');
       globalThis.ResizeObserver = class {
         constructor(private cb: ResizeObserverCallback) {}
         observe() {
@@ -244,12 +247,6 @@ describe('PaperPrintModal', () => {
       expect(pages()).toHaveLength(first.match(/class="sheet"/g)?.length ?? 0);
       for (const p of pages()) expect(p.getAttribute('sandbox')).toBe('');
     });
-
-    it('stays off without the flag', () => {
-      features.clear();
-      setup();
-      expect(screen.queryByRole('list', { name: 'Printed pages' })).toBeNull();
-    });
   });
 
   it('cannot print until somebody is getting a sheet', () => {
@@ -258,7 +255,9 @@ describe('PaperPrintModal', () => {
       target: { value: '0' },
     });
     expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
-    expect(screen.getByText(/Pick at least one student/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Pick at least one student/i).length
+    ).toBeGreaterThan(0);
   });
 
   it('counts sheets and pages for the chosen students plus spares', () => {
@@ -405,7 +404,9 @@ describe('PaperPrintModal', () => {
     expect(screen.getByText('5 (A–E)')).toBeInTheDocument();
     // Each question-text row prints only its own bubbles, so there is nothing to leave blank.
     expect(screen.queryByText(/fewer than 5 choices/)).toBeNull();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: /choices/i })
+    ).not.toBeInTheDocument();
   });
 
   it("prints a group's supports on pages after the question sheet", async () => {
@@ -556,7 +557,7 @@ describe('PaperPrintModal', () => {
       id: 'stim-1',
       label: 'Unit 3 graph',
       source: 'image',
-      driveFileId: 'drive-1',
+      driveFileId: 'drive-file-1',
       widthPx: 800,
       heightPx: 600,
     };
@@ -574,7 +575,11 @@ describe('PaperPrintModal', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /Add to the response sheet/ })
       );
-      fireEvent.click(screen.getByRole('button', { name: 'From Drive' }));
+      fireEvent.change(fileInput(), {
+        target: {
+          files: [new File(['x'], 'photo.png', { type: 'image/png' })],
+        },
+      });
       await screen.findByText('1 item');
       // The band takes the right half, so the questions move to a test paper and 30 rows fill one column of two pages (D1).
       expect(screen.getByText(/2 sheets · 4 pages/)).toBeInTheDocument();
@@ -678,7 +683,11 @@ describe('PaperPrintModal', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /Add to the response sheet/ })
       );
-      fireEvent.click(screen.getByRole('button', { name: 'From Drive' }));
+      fireEvent.change(fileInput(), {
+        target: {
+          files: [new File(['x'], 'photo.png', { type: 'image/png' })],
+        },
+      });
       await screen.findByText('1 item');
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
@@ -706,7 +715,7 @@ describe('PaperPrintModal', () => {
       await waitFor(() => expect(print).toHaveBeenCalled());
       expect(print.mock.calls[0][0].sheetStimuli?.[1]).toMatchObject({
         label: 'photo.png',
-        driveFileId: 'uploaded-1',
+        driveFileId: 'uploaded-file-1',
         widthPx: 640,
         heightPx: 480,
       });
@@ -718,7 +727,7 @@ describe('PaperPrintModal', () => {
       id: 'stim-1',
       label: 'Unit 3 graph',
       source: 'image',
-      driveFileId: 'drive-1',
+      driveFileId: 'drive-file-1',
     };
     const withGraph = () => quiz({ paperSheetStimuli: [graph] });
 
@@ -755,7 +764,7 @@ describe('PaperPrintModal', () => {
         id: 'stim-2',
         label: 'Region map',
         source: 'image',
-        driveFileId: 'drive-2',
+        driveFileId: 'drive-file-2',
       };
       setup({
         quiz: quiz({ paperSheetStimuli: [graph, map] }),
@@ -778,7 +787,7 @@ describe('PaperPrintModal', () => {
     it('asks before printing a PLC quiz whose image only the owner can open', async () => {
       const { print } = setup({ quiz: withGraph(), inPlcGroup: true });
       await waitFor(() =>
-        expect(drive.listFilePermissions).toHaveBeenCalledWith('drive-1')
+        expect(drive.listFilePermissions).toHaveBeenCalledWith('drive-file-1')
       );
       clickPrint();
 
@@ -789,7 +798,7 @@ describe('PaperPrintModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /Share and print/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
-      expect(drive.makePublic).toHaveBeenCalledWith('drive-1', undefined);
+      expect(drive.makePublic).toHaveBeenCalledWith('drive-file-1', undefined);
     });
 
     it('prints anyway when the teacher would rather not share', async () => {
@@ -897,7 +906,7 @@ describe('PaperPrintModal', () => {
       expect(print.mock.calls[0][0].sheetStimuli?.[0]).toMatchObject({
         widthPx: 1700,
         heightPx: 2200,
-        driveFileId: 'uploaded-1',
+        driveFileId: 'uploaded-file-1',
       });
     });
 
@@ -975,23 +984,6 @@ describe('PaperPrintModal', () => {
       // Nothing here clicks Cancel, so only unmount can release the worker.
       unmount();
       expect(closePdf).toHaveBeenCalled();
-    });
-
-    it('still turns away a file that is neither an image nor a PDF', async () => {
-      const { onError } = setup({ quiz: quiz() });
-      fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
-      );
-      fireEvent.change(fileInput(), {
-        target: {
-          files: [new File(['x'], 'notes.txt', { type: 'text/plain' })],
-        },
-      });
-      await waitFor(() =>
-        expect(onError).toHaveBeenCalledWith(
-          '"notes.txt" is not an image or a PDF.'
-        )
-      );
     });
   });
 });
@@ -1107,8 +1099,7 @@ describe('PaperPrintModal with handwritten answers', () => {
     expect(lines).toEqual([15]);
   });
 
-  it('prints a page count without asking for lines, behind its flag', async () => {
-    features.add('paper-multi-page-answers');
+  it('prints a page count without asking for lines', async () => {
     const onSavePrintSetup = vi.fn().mockResolvedValue(undefined);
     const { onSaveBatch, print } = setup({
       quiz: quiz({ questions: [fr('w1')] }),
@@ -1135,15 +1126,6 @@ describe('PaperPrintModal with handwritten answers', () => {
       )
     );
     expect(boxes).toEqual(['1:w1:false', '2:w1:true', '3:w1:true']);
-  });
-
-  it('offers one full page without a page count when the flag is off', () => {
-    setup({ quiz: quiz({ questions: [fr('w1')] }) });
-    fireEvent.change(screen.getByLabelText('Question 1 box size'), {
-      target: { value: 'full' },
-    });
-    expect(screen.queryByLabelText('Question 1 box size, pages')).toBeNull();
-    expect(screen.queryByLabelText('Question 1 box size, lines')).toBeNull();
   });
 
   it('prints the picked box size and saves only the sizes that changed', async () => {
@@ -1352,7 +1334,7 @@ describe('PaperPrintModal with handwritten answers', () => {
         ),
       }),
     });
-    expect(screen.getByText(/needs 64 pages/)).toBeInTheDocument();
+    expect(screen.getAllByText(/needs 64 pages/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
     expect(onSaveBatch).not.toHaveBeenCalled();
   });

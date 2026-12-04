@@ -34,7 +34,7 @@ import {
   usePlcLibraryActions,
   usePlcSharedCopyUpdate,
 } from '@/hooks/usePlcLibraryActions';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { getPlcMemberEmail } from '@/utils/plc';
 import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
@@ -61,10 +61,9 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
   plc,
 }) => {
   const { t } = useTranslation();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { addToast } = useDashboard();
   const canEdit = useCanEditPlcContent();
-  const canUpdateShared = canAccessFeature('plc-update-shared-copy');
   const updateSharedCopy = usePlcSharedCopyUpdate();
   const { rubrics: personalRubrics, saveRubric } = useRubrics(user?.uid);
   const {
@@ -93,13 +92,13 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
         title: r.title,
         metaLine: t('plcDashboard.rubricLibrary.pickerMeta', {
           criteria: r.criteria.length,
-          points: rubricMaxPoints(r),
+          points: rubricTotalPoints(r),
           defaultValue: '{{criteria}} criteria · {{points}} pts',
         }),
         alreadyShared: sharedIds.has(r.id),
-        updatable: canUpdateShared,
+        updatable: true,
       })),
-    [canUpdateShared, personalRubrics, sharedIds, t]
+    [personalRubrics, sharedIds, t]
   );
 
   const handleShare = useCallback(
@@ -114,7 +113,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
           getPlcMemberEmail(plc, user.uid) ??
           (user.email ? user.email.toLowerCase() : ''),
       };
-      if (canUpdateShared && sharedIds.has(rubricId)) {
+      if (sharedIds.has(rubricId)) {
         const updated = await updateSharedCopy(rubric.title, () =>
           shareRubricWithPlc({ ...input, update: true })
         );
@@ -161,7 +160,6 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
     },
     [
       addToast,
-      canUpdateShared,
       personalRubrics,
       plc,
       shareRubricWithPlc,
@@ -339,7 +337,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
                     <span className="text-slate-300">•</span>
                     <span>
                       {t('plcDashboard.rubricLibrary.maxPoints', {
-                        points: rubricMaxPoints(entry),
+                        points: rubricTotalPoints(entry),
                         defaultValue: '{{points}} pts',
                       })}
                     </span>

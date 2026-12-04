@@ -330,7 +330,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
       style={{
         paddingLeft: depth * INDENT_PX + 4,
         gap: 'min(4px, 1cqmin)',
-        fontSize: 'min(13px, 4cqmin)',
+        fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {hintPlace && (
@@ -457,7 +457,8 @@ const FolderRow: React.FC<FolderRowProps> = ({
               }
               style={{
                 paddingInline: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(10px, 3cqmin)',
+                fontSize:
+                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {count}

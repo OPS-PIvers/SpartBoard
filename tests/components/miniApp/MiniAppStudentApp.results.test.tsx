@@ -59,6 +59,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MiniAppStudentApp } from '@/components/miniApp/MiniAppStudentApp';
+import { injectContextMenuGuard } from '@/utils/miniAppHelper';
 
 const APP =
   '<!DOCTYPE html><html><head><title>t</title></head><body></body></html>';
@@ -111,9 +112,13 @@ describe('v1 sessions are unchanged', () => {
   it('runs the app as-is and writes a legacy result directly', async () => {
     h.session = session();
     const { iframe, frameWindow, postMessage } = await mountFrame();
-    expect(iframe.getAttribute('srcdoc')).toBe(APP);
+    expect(iframe.getAttribute('srcdoc')).toBe(injectContextMenuGuard(APP));
 
     iframe.dispatchEvent(new Event('load'));
+    expect(postMessage).toHaveBeenCalledWith(
+      { type: 'SPART_MINIAPP_BLOCK_CONTEXT_MENU', enabled: true },
+      '*'
+    );
     expect(postMessage).toHaveBeenCalledWith(
       {
         type: 'SPART_MINIAPP_INIT',
@@ -147,7 +152,7 @@ describe('v1 sessions are unchanged', () => {
       resultsVersion: 2,
     });
     const { iframe, frameWindow } = await mountFrame();
-    expect(iframe.getAttribute('srcdoc')).toBe(APP);
+    expect(iframe.getAttribute('srcdoc')).toBe(injectContextMenuGuard(APP));
     post(frameWindow, { type: 'SPART_MINIAPP_RESULT', payload: { score: 3 } });
     await new Promise((r) => setTimeout(r, 20));
     expect(h.submit).not.toHaveBeenCalled();
@@ -161,8 +166,9 @@ describe('v2 sessions', () => {
     const { iframe } = await mountFrame();
     const doc = iframe.getAttribute('srcdoc') ?? '';
     expect(
-      doc.startsWith('<!DOCTYPE html><html><head><script data-spart-helper')
+      doc.startsWith('<!DOCTYPE html><html><head><script data-spart-menu-guard')
     ).toBe(true);
+    expect(doc).toContain('</script><script data-spart-helper');
     expect(doc).toContain('window.SpartBoard');
   });
 

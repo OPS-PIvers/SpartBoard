@@ -206,77 +206,9 @@ describe('ClassroomAddonTeacherReview on Schoology', () => {
       expect.objectContaining({
         sessionId: 'sess-1',
         kind: 'quiz',
-        maxPoints: 10,
-        grades: [{ pseudonymUid: 'stu-1', pointsEarned: 0 }],
+        source: 'final-scores',
       })
     );
     expect(await screen.findByText(/Pushed 1 grade to Schoology/)).toBeTruthy();
   });
-
-  it('grades a bank draw with the bank’s current answer key', async () => {
-    authUser = googleUser;
-    const fib = {
-      id: 'q1',
-      type: 'FIB',
-      text: 'Studies of identical twins are called ____.',
-      timeLimit: 0,
-      points: 10,
-      correctAnswer: 'Twin studies',
-      incorrectAnswers: [],
-    };
-    driveFiles = {
-      'drive-1': {
-        id: 'quiz-1',
-        title: 'My Quiz',
-        questions: [],
-        bankSlots: [
-          { id: 's1', bankId: 'bank-1', bankTitle: 'B', mode: 'random' },
-        ],
-      },
-      'frozen-1': { id: 'quiz-1', title: 'My Quiz', questions: [fib] },
-    };
-    bankFiles = {
-      'bank-drive-1': {
-        id: 'bank-1',
-        title: 'B',
-        questions: [{ ...fib, points: 1, alternateAnswers: ['Twins studies'] }],
-      },
-    };
-    assignments = [{ id: 'sess-1', resolvedDriveFileId: 'frozen-1' }];
-    lookupDelayMs = 50;
-    responses = [
-      {
-        studentUid: 'stu-1',
-        status: 'completed',
-        answers: [{ questionId: 'q1', answer: 'Twins studies' }],
-      },
-    ];
-    const { ClassroomAddonTeacherReview } =
-      await import('@/components/classroomAddon/TeacherReviewRoute');
-    render(
-      <ClassroomAddonTeacherReview
-        kind="quiz"
-        code="ABC123"
-        platform="schoology"
-      />
-    );
-    const button = await screen.findByText('Push grades to Schoology');
-    await waitFor(() =>
-      expect((button.closest('button') as HTMLButtonElement).disabled).toBe(
-        false
-      )
-    );
-    fireEvent.click(button);
-    // The bank fetch and regrade run before the push; a loaded CI runner can pass 1 s.
-    await waitFor(() => expect(pushCallable).toHaveBeenCalledTimes(1), {
-      timeout: 5000,
-    });
-    expect(pushCallable).toHaveBeenCalledWith(
-      expect.objectContaining({
-        maxPoints: 10,
-        grades: [{ pseudonymUid: 'stu-1', pointsEarned: 10 }],
-      })
-    );
-    // Its inner wait alone can take 5 s on a loaded runner, so the test needs room past the 5 s default.
-  }, 15000);
 });

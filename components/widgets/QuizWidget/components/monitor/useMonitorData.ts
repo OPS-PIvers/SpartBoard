@@ -16,7 +16,7 @@ import {
   buildPinToNameMap,
   canScoreResponse,
   getDisplayScore,
-  getResponseScore,
+  getResponseScoreBreakdown,
   isResponseAwaitingGrade,
   isGamificationActive,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
@@ -37,6 +37,7 @@ import {
   type NotJoinedStudent,
 } from './rosterNotJoined';
 import { getLocalIsoDate } from '@/utils/localDate';
+import { sessionQuestionAt } from '@/utils/quizSessionPhase';
 import { lastFirst } from '@/utils/studentName';
 
 export interface MonitorStudent {
@@ -201,23 +202,35 @@ export function useMonitorData(
     () => ({
       speedBonusEnabled: session.speedBonusEnabled,
       streakBonusEnabled: session.streakBonusEnabled,
+      paperWrittenQuestionIds: session.paperWrittenQuestionIds,
     }),
-    [session.speedBonusEnabled, session.streakBonusEnabled]
+    [
+      session.speedBonusEnabled,
+      session.streakBonusEnabled,
+      session.paperWrittenQuestionIds,
+    ]
   );
   const isGamified = isGamificationActive(scoringConfig);
 
-  const currentQ =
-    session.currentQuestionIndex >= 0
-      ? quizData.questions[session.currentQuestionIndex]
-      : undefined;
+  const currentQ = sessionQuestionAt(
+    session,
+    quizData.questions,
+    session.currentQuestionIndex
+  );
 
   const students = useMemo<MonitorStudent[]>(
     () =>
       filteredResponses.map((r) => {
         const scoreable =
           r.status === 'completed' && canScoreResponse(r, quizData.questions);
+        // Ungraded answers leave the score; nothing graded yet means no band.
         const bandScore = scoreable
-          ? getResponseScore(r, quizData.questions, undefined, fibGrading)
+          ? getResponseScoreBreakdown(
+              r,
+              quizData.questions,
+              { paperWrittenQuestionIds: session.paperWrittenQuestionIds },
+              fibGrading
+            ).percent
           : null;
         const flags =
           r.status === 'in-progress' ? studentFlags(r, now) : NO_FLAGS;
@@ -227,9 +240,15 @@ export function useMonitorData(
           name: resolveResponseDisplayName(r, pinToName, byStudentUid),
           sortName: lastFirst(byStudentUid.get(r.studentUid)) || undefined,
           bandScore,
-          displayScore: scoreable
-            ? getDisplayScore(r, quizData.questions, scoringConfig, fibGrading)
-            : null,
+          displayScore:
+            scoreable && bandScore !== null
+              ? getDisplayScore(
+                  r,
+                  quizData.questions,
+                  scoringConfig,
+                  fibGrading
+                )
+              : null,
           awaitingGrade:
             scoreable &&
             isResponseAwaitingGrade(

@@ -272,7 +272,6 @@ const INITIAL_MARKS: GradebookMark[] = [
 // The header popover's push button reads rosters from the dashboard.
 const dashboardStub = {
   rosters: ROSTERS,
-  activeRosterId: ROSTERS[0].id,
   addToast: () => undefined,
 } as unknown as DashboardContextValue;
 

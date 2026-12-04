@@ -17,6 +17,7 @@ import {
 import { spokenBlankChoices } from '@/utils/quizBlankTypes';
 import { serveLocalizedQuestion } from '@/utils/quizOverrideServing';
 import { sameReadAloudPart } from './readAloudHighlight';
+import { STUDENT_VIEW_SESSION_ID } from '@/utils/quizStudentViewSession';
 
 export const READ_ALOUD_RATES = [1, 1.25, 1.5, 0.75] as const;
 export const RATE_STORAGE_KEY = 'quiz_read_aloud_rate';
@@ -77,6 +78,8 @@ interface Args {
   locale?: string;
   /** The student sees a modified prompt with no recording, so only its choices are read. */
   promptRewritten?: boolean;
+  /** `session.language`; Student view sends it, since it has no session to read it from. */
+  language?: string;
 }
 
 interface Resolved {
@@ -141,6 +144,7 @@ export function useQuizReadAloud({
   stimulusTextById,
   locale,
   promptRewritten = false,
+  language,
 }: Args): QuizReadAloudController {
   const [playingPart, setPlayingPart] = useState<QuizReadAloudPart | null>(
     null
@@ -234,11 +238,24 @@ export function useQuizReadAloud({
       }
       // R1/R14 fallback: assign-then-start race, partial manifests, pre-feature sessions.
       const useLocale = locale && part.kind !== 'stimulus' ? locale : undefined;
+      const studentViewQuestion =
+        sessionId === STUDENT_VIEW_SESSION_ID
+          ? canonicalQuestions.find((q) => q.id === qid)
+          : undefined;
       const synthesize = (withLocale: boolean) =>
         synthesizeQuizAudio({
-          mode: 'student',
-          sessionId,
-          questionId: qid,
+          // Student view has no session, so it sends the question it shows.
+          ...(studentViewQuestion
+            ? {
+                mode: 'studentView' as const,
+                question: studentViewQuestion,
+                ...(language ? { language } : {}),
+                ...(part.kind === 'stimulus' &&
+                stimulusTextById?.[part.stimulusId]
+                  ? { stimulusText: stimulusTextById[part.stimulusId] }
+                  : {}),
+              }
+            : { mode: 'student' as const, sessionId, questionId: qid }),
           part,
           // Passages are never translated, so a stimulus part stays English.
           ...(withLocale && useLocale ? { locale: useLocale } : {}),
@@ -259,7 +276,16 @@ export function useQuizReadAloud({
       const paths = res.chunks ?? [res.path];
       return { urls: await Promise.all(paths.map(urlFor)), timings: res.parts };
     },
-    [manifest, slice, locale, sessionId, urlFor]
+    [
+      manifest,
+      slice,
+      locale,
+      sessionId,
+      urlFor,
+      canonicalQuestions,
+      language,
+      stimulusTextById,
+    ]
   );
 
   const start = useCallback(

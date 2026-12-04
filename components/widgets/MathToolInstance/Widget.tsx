@@ -136,7 +136,9 @@ function ToolContent({
       return (
         <div
           className="text-slate-400 p-4"
-          style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Unknown tool: {toolType}
         </div>
@@ -198,7 +200,10 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
           fallback={
             <div
               className="h-full flex items-center justify-center text-slate-400"
-              style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Loading…
             </div>
@@ -235,7 +240,10 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
           fallback={
             <div
               className="flex-1 flex items-center justify-center text-slate-400"
-              style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Loading…
             </div>

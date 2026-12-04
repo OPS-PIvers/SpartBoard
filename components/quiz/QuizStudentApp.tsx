@@ -40,6 +40,9 @@ import {
   needsAttemptClock,
   questionStepReducer,
   questionTimedOut,
+  questionTimeLocked,
+  readQuestionTimer,
+  writeQuestionTimer,
   quizJoinFlowReducer,
   type QuestionStepState,
 } from '@/utils/quizStudentPhase';
@@ -67,6 +70,7 @@ import { QuizStopScreen } from './QuizStopScreen';
 import { StudentExplanation } from './StudentExplanation';
 import {
   openedPartFor,
+  partGrantKeys,
   partOfQuestion,
   partsDoneOf,
   periodOfResponse,
@@ -95,6 +99,7 @@ import {
   ListChecks,
   FileScan,
   Clock,
+  Hourglass,
 } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
@@ -132,6 +137,7 @@ import {
   STUDENT_PRIMARY_BUTTON,
   STUDENT_TEXT_BUTTON,
   StudentScreenLogo,
+  StudentScreenMark,
   StudentScreenShell,
   StudentScreenTitle,
 } from '@/components/student/StudentScreenShell';
@@ -197,11 +203,13 @@ import {
   QuizStimulus,
   isFreeResponseType,
   isAnswerSubmitted,
+  type ArtifactUploadState,
   type ResponseArtifact,
   type UnrespondedReason,
   type ResultsProtection,
   type RevealedExplanations,
   type RevealedRubricExamples,
+  type RevealedRubrics,
 } from '@/types';
 import {
   countCommittedTakes,
@@ -248,6 +256,14 @@ import {
 } from '@/utils/quizMediaUpload';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { RubricGuideExamples } from './RubricGuideExamples';
+import { StudentRubricButton } from './StudentRubricButton';
+import { RubricScaleTable } from './RubricScaleTable';
+import {
+  rubricConverts,
+  rubricMaxPoints,
+  sumRubricScorePoints,
+} from '@/utils/rubricPoints';
+import { formatScore } from '@/utils/formatScore';
 import type { WrittenResponseEditorHandle } from './WrittenResponseEditor';
 import { StimulusQuotePopover } from './StimulusQuotePopover';
 import { countWords } from '@/utils/wordCount';
@@ -314,6 +330,7 @@ import {
   serveQuestionSubset,
   applyHiddenOptions,
   applyModifiedRubric,
+  applyRevealedRubric,
   applyModifiedWording,
   applyStudentVersion,
   withStudentVersionStimuli,
@@ -409,6 +426,15 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
+// How long Submit waits on a slow recording before it offers Submit anyway.
+const SAVING_BLOCK_MS = 30_000;
+
+/** Starts the saving clock on its first call; true once it has run past SAVING_BLOCK_MS. */
+function savingWaitOver(since: { current: number | null }): boolean {
+  const now = Date.now();
+  since.current ??= now;
+  return now - since.current >= SAVING_BLOCK_MS;
+}
 
 // Lazy-load the rich-text editor so the bundle for legacy quiz types isn't
 // pulled into the initial student-app payload. Loaded on first render of a
@@ -598,6 +624,7 @@ const QuizJoinFlow: React.FC<{
     saveInputSignals,
     reportLivePosition,
     setHandRaised,
+    setProfileBlocked,
     startAttemptClock,
     submitPart,
     resumePart,
@@ -608,6 +635,7 @@ const QuizJoinFlow: React.FC<{
     warningCount,
     periodKeys,
     contentPending,
+    waitingForStart,
   } = useQuizSessionStudent();
   useQuizScoreOnSubmit(session, myResponse);
   // A response seen once and then gone means the teacher removed this student.
@@ -1059,6 +1087,7 @@ const QuizJoinFlow: React.FC<{
       opts?: {
         isDraft?: boolean;
         timedOutUnderMinimum?: boolean;
+        timedOut?: boolean;
         liveRevisit?: boolean;
       }
     ) => {
@@ -1132,7 +1161,7 @@ const QuizJoinFlow: React.FC<{
   const [ackKeyRead, setAckKeyRead] = useState<string | null>(null);
   if (noticeAckKey && ackKeyRead !== noticeAckKey) {
     setAckKeyRead(noticeAckKey);
-    let stored: number | null = null;
+    let stored: number | null;
     try {
       const raw = window.localStorage.getItem(noticeAckKey);
       stored = raw ? Number(raw) || null : null;
@@ -1221,6 +1250,11 @@ const QuizJoinFlow: React.FC<{
       await runRecordingUpload(questionId, artifact, blob);
     },
     [isViewOnly, runRecordingUpload, setArtifactUploadState]
+  );
+
+  const recordingUploadState = useCallback(
+    (artifactId: string) => uploadGate.stateOf(artifactId),
+    [uploadGate]
   );
 
   const canRetryRecordingUpload = useCallback(
@@ -1373,6 +1407,22 @@ const QuizJoinFlow: React.FC<{
     // captures lookupSession failures the hook never sees).
     if (previewSessionId)
       return <FullPageLoader message={t('quizStudent.common.loading')} />;
+    if (waitingForStart)
+      return (
+        <StudentScreenShell>
+          <StudentScreenMark icon={Hourglass} />
+          <StudentScreenTitle>
+            {t('quizStudent.startHold.title', {
+              defaultValue: 'Waiting for your teacher to start your quiz.',
+            })}
+          </StudentScreenTitle>
+          <p className="mt-3 text-sm text-slate-600">
+            {t('quizStudent.startHold.body', {
+              defaultValue: 'Keep this tab open.',
+            })}
+          </p>
+        </StudentScreenShell>
+      );
     if (staffGate.screen) return staffGate.screen;
     if (autoJoin) {
       const ssoError = flow.terminalError ?? error ?? flow.autoJoinError;
@@ -1499,6 +1549,16 @@ const QuizJoinFlow: React.FC<{
         blockPrint:
           protections.blockPrint && (working || screen.kind === 'game'),
         fullscreen: protections.fullscreen && working && !isViewOnly,
+        schoolProfile:
+          protections.schoolProfile &&
+          working &&
+          !isViewOnly &&
+          myResponse?.allowAnyBrowser !== true,
+      }}
+      onSchoolProfileBlocked={(blocked) => {
+        // Only a change is written, so a student in the right profile writes nothing.
+        if (myResponse && blocked !== (myResponse.profileBlocked === true))
+          void setProfileBlocked(blocked).catch(() => undefined);
       }}
     />
   );
@@ -1612,6 +1672,7 @@ const QuizJoinFlow: React.FC<{
                 visibility={published.visibility}
                 revealedAnswers={published.revealedAnswers}
                 revealedRubricExamples={published.revealedRubricExamples}
+                revealedRubrics={published.revealedRubrics}
                 revealedExplanations={published.revealedExplanations}
                 publishedAt={published.publishedAt}
                 protection={published.protection}
@@ -1753,6 +1814,7 @@ const QuizJoinFlow: React.FC<{
               onCommitWhiteboard={handleCommitWhiteboard}
               onRetryRecordingUpload={handleRetryRecordingUpload}
               canRetryRecordingUpload={canRetryRecordingUpload}
+              recordingUploadState={recordingUploadState}
               onMarkUnresponded={handleMarkUnresponded}
               noticeAckedAt={noticeAckedAt}
               onAcknowledgeNotice={handleAcknowledgeNotice}
@@ -1774,7 +1836,12 @@ const QuizJoinFlow: React.FC<{
               override={myOverride}
               drawIds={drawIds}
               fullscreenRequired={protections.fullscreen && !isViewOnly}
-              effectiveCloseAt={myEffectiveWindow.closeAt}
+              effectiveCloseAt={
+                // On a per-student run the student's own pass, moved or let in from the monitor, is their close.
+                (session.studentTimes === true && authedUid
+                  ? session.studentAccess?.[authedUid]
+                  : undefined) ?? myEffectiveWindow.closeAt
+              }
               readAloudRequested={
                 isStudentRole &&
                 (myOverride?.readAloud === true ||
@@ -1896,6 +1963,7 @@ export const ActiveQuiz: React.FC<{
     opts?: {
       isDraft?: boolean;
       timedOutUnderMinimum?: boolean;
+      timedOut?: boolean;
       locale?: string;
       liveRevisit?: boolean;
     }
@@ -1919,6 +1987,10 @@ export const ActiveQuiz: React.FC<{
   ) => Promise<void>;
   /** Whether this device still holds the bytes for a failed take. */
   canRetryRecordingUpload: (artifactId: string) => boolean;
+  /** This page's view of a take's upload; a pending take this page never sent can't finish. */
+  recordingUploadState?: (
+    artifactId: string
+  ) => 'uploading' | ArtifactUploadState | undefined;
   onMarkUnresponded: (
     questionId: string,
     reason: UnrespondedReason
@@ -1975,6 +2047,7 @@ export const ActiveQuiz: React.FC<{
   onCommitWhiteboard,
   onRetryRecordingUpload,
   canRetryRecordingUpload,
+  recordingUploadState,
   onMarkUnresponded,
   noticeAckedAt,
   onAcknowledgeNotice,
@@ -2003,7 +2076,9 @@ export const ActiveQuiz: React.FC<{
   onReportLivePosition,
 }) => {
   const watching = watchQuestionId !== undefined;
-  const { showConfirm } = useDialog();
+  const { showAlert, showConfirm } = useDialog();
+  // When Submit first found a recording still saving; it offers Submit anyway after a while.
+  const savingSinceRef = useRef<number | null>(null);
   const { t } = useTranslation();
   const tRef = useRef(t);
   useLayoutEffect(() => {
@@ -2166,14 +2241,18 @@ export const ActiveQuiz: React.FC<{
   }, [closeAtForAttempt, myResponse?.status, reopened, attemptCloseAutoSubmit]);
 
   // Overall time limit: counts from the server-stamped attempt start, scaled by extended time.
-  const myPauses = classPauses(session, myResponse?.classId);
+  const myPauses = classPauses(session, myResponse?.classId, {
+    uid: myResponse?.studentUid,
+    now: getServerNow(),
+  });
   const attemptDeadline =
     session.sessionMode === 'student' && !myPauses.paused
       ? resolveAttemptDeadline(
           timestampMillis(myResponse?.attemptStartedAt),
           session.timeLimitMinutes,
           override?.timeMultiplier,
-          myPauses.pauseSpans
+          myPauses.pauseSpans,
+          myResponse?.supportRun
         )
       : null;
   // Any open timed attempt without a clock (a limit added mid-assignment, or a row a paper scan created) starts it.
@@ -2480,6 +2559,7 @@ export const ActiveQuiz: React.FC<{
     until: liveViewUntil,
     questionId: currentQuestion?.id,
     warning: tabPolicy.warningOpen,
+    shuffle: attemptShuffle.questions,
     report: onReportLivePosition,
   });
   // Unusual-input counters; stamped on the session only with the input-signals flag.
@@ -2555,6 +2635,7 @@ export const ActiveQuiz: React.FC<{
       ? orderedPublicQuestions[localIndex + 1]
       : undefined,
     stimulusTextById: session.readAloudTextByStimulusId,
+    language: session.language,
   });
   const readAloudOn = readAloud.enabled;
   // Waits for the response doc so a cross-out never lands under a placeholder key.
@@ -2679,6 +2760,12 @@ export const ActiveQuiz: React.FC<{
       )
     : (currentQuestion?.timeLimit ?? 0);
   const initialTimeLimit = effectiveTimeLimit;
+  // A self-paced countdown resumes where this tab left it, for this student only.
+  const sessionIdForTimer = `${session.id}:${myResponse?._responseKey ?? ''}`;
+  const timerCarryFor = (qid: string | undefined) =>
+    isStudentPaced && !watching && qid && effectiveTimeLimit > 0
+      ? readQuestionTimer(sessionIdForTimer, attemptIndex, qid)
+      : undefined;
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -2750,11 +2837,28 @@ export const ActiveQuiz: React.FC<{
       initialQuestionStep(
         currentQuestion?.id,
         alreadyAnswered,
-        initialTimeLimit
+        initialTimeLimit,
+        timerCarryFor(currentQuestion?.id)
       )
   );
   const { submitted, timeLeft } = step;
   const autoSubmitTriggeredFor = step.timedOutFor;
+  const savedTimedOut =
+    !!currentQuestion &&
+    (myResponse?.answers ?? []).some(
+      (a) => a.questionId === currentQuestion.id && a.timedOut === true
+    );
+  // Read-only once its countdown has run out, on a revisit too.
+  const timeLocked = questionTimeLocked(isStudentPaced, step, savedTimedOut);
+  // A self-paced countdown keeps running on a revisit until it runs out or the quiz is submitted.
+  const timerLive = isStudentPaced
+    ? !timeLocked &&
+      !watching &&
+      !reviewOpen &&
+      !isAttemptSubmitted(myResponse) &&
+      !(submitted && !step.alreadyAnswered)
+    : !submitted;
+  const answerLocked = (submitted && !isStudentPaced) || timeLocked;
   const [stimulusDrawerOpen, setStimulusDrawerOpen] = useState(false);
   const [panelPct, setPanelPct] = useStimulusPanelWidth();
 
@@ -2868,6 +2972,7 @@ export const ActiveQuiz: React.FC<{
       questionId: currentQuestion?.id,
       alreadyAnswered,
       timeLimit: effectiveTimeLimit,
+      carry: timerCarryFor(currentQuestion?.id),
     });
     setStimulusDrawerOpen(false);
     setAnswerFeedback(null);
@@ -2897,7 +3002,7 @@ export const ActiveQuiz: React.FC<{
 
   // Auto-submit detection: when the timer hits zero, mark as submitted during render.
   const steppedQuestionId = currentQuestion?.id;
-  if (questionTimedOut(step, steppedQuestionId, submitting)) {
+  if (questionTimedOut(step, steppedQuestionId, submitting, timerLive)) {
     dispatchStep({ type: 'timeout', questionId: steppedQuestionId });
   }
 
@@ -2975,6 +3080,7 @@ export const ActiveQuiz: React.FC<{
     !(
       liveViewUntil > 0 &&
       isStudentPaced &&
+      !timeLocked &&
       step.alreadyAnswered &&
       step.timedOutFor !== currentQuestion?.id
     );
@@ -3001,12 +3107,41 @@ export const ActiveQuiz: React.FC<{
 
   // Countdown — only runs the interval; auto-submit is handled above.
   useEffect(() => {
-    if (timeLeft === null || timeLeft <= 0 || submitted || submitting) return;
+    if (timeLeft === null || timeLeft <= 0 || !timerLive || submitting) return;
     const id = setInterval(() => {
       dispatchStep({ type: 'tick' });
     }, 1000);
     return () => clearInterval(id);
-  }, [timeLeft, submitted, submitting]);
+  }, [timeLeft, timerLive, submitting]);
+
+  // Keep this tab's countdown so a revisit or a reload resumes it.
+  const timedQuestionId = step.questionId;
+  useEffect(() => {
+    if (!isStudentPaced || watching || !timedQuestionId || timeLeft === null)
+      return;
+    // Never 0 here: only a saved timeout marks the countdown spent, so an unsaved one retries.
+    writeQuestionTimer(
+      sessionIdForTimer,
+      attemptIndex,
+      timedQuestionId,
+      Math.max(1, timeLeft)
+    );
+  }, [
+    isStudentPaced,
+    watching,
+    sessionIdForTimer,
+    attemptIndex,
+    timedQuestionId,
+    timeLeft,
+  ]);
+  const markTimerSpentRef = useRef<(qid: string) => void>(() => undefined);
+  useLayoutEffect(() => {
+    markTimerSpentRef.current = (qid) => {
+      if (isStudentPaced && !watching) {
+        writeQuestionTimer(sessionIdForTimer, attemptIndex, qid, 0);
+      }
+    };
+  }, [isStudentPaced, watching, sessionIdForTimer, attemptIndex]);
 
   // Play tick sound for last 5 seconds (separate from state updater)
   useEffect(() => {
@@ -3033,8 +3168,18 @@ export const ActiveQuiz: React.FC<{
     currentIndex >= effectiveTotalQuestions - 1 &&
     !isAttemptSubmitted(myResponse);
   useLayoutEffect(() => {
-    timeoutOpensReviewRef.current = reviewOn && lastQuestionOpen;
-  }, [reviewOn, lastQuestionOpen]);
+    timeoutOpensReviewRef.current =
+      reviewOn && (lastQuestionOpen || returnToReview);
+  }, [reviewOn, lastQuestionOpen, returnToReview]);
+  // Moves a self-paced student on once the timed-out answer is saved.
+  const timeoutAdvanceRef = useRef<() => void>(() => undefined);
+  useLayoutEffect(() => {
+    timeoutAdvanceRef.current = () => {
+      if (isStudentPaced && localIndex < effectiveTotalQuestions - 1) {
+        setLocalIndex(localIndex + 1);
+      }
+    };
+  }, [isStudentPaced, localIndex, effectiveTotalQuestions]);
   const onCompleteRef = useRef(onComplete);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   onCompleteRef.current = onComplete;
@@ -3081,16 +3226,25 @@ export const ActiveQuiz: React.FC<{
         autoSubmitTriggeredFor,
         answer,
         0, // Speed bonus is 0 when timer expires
-        timedOutUnderMinimum ? { timedOutUnderMinimum: true } : undefined
+        timedOutUnderMinimum
+          ? { timedOut: true, timedOutUnderMinimum: true }
+          : { timedOut: true }
       )
       .then(
         async () => {
+          markTimerSpentRef.current(autoSubmitTriggeredFor);
           if (opensReview) {
             setReturnToReview(false);
             setReviewOpen(true);
             return;
           }
-          if (!finishesQuiz) return;
+          if (!finishesQuiz) {
+            // Only if the student is still on the question that timed out.
+            if (currentQuestionRef.current?.id === autoSubmitTriggeredFor) {
+              timeoutAdvanceRef.current();
+            }
+            return;
+          }
           try {
             document.dispatchEvent(
               new CustomEvent('spartboard:quiz:flush-written')
@@ -3640,6 +3794,58 @@ export const ActiveQuiz: React.FC<{
     return typed + recording;
   };
 
+  // A recording still uploading blocks a submit for a while; one that failed asks first. Null means blocked, else how many failed recordings the student accepted.
+  const checkRecordingsBeforeSubmit = async (
+    part?: number
+  ): Promise<number | null> => {
+    const answers = myResponse?.answers ?? [];
+    const saving: number[] = [];
+    const failed: number[] = [];
+    for (const { q, index } of recordingQuestionEntries) {
+      if (part != null && partOf(orderedPublicQuestions[index]) > part)
+        continue;
+      const states = answers
+        .filter((a) => a.questionId === q.id && !a.unresponded)
+        .flatMap((a) => a.artifacts ?? [])
+        .map((art) => {
+          if (art.uploadState !== 'pending') return art.uploadState;
+          // This page knows before the snapshot does; a pending take it never sent can't finish.
+          const here = recordingUploadState?.(art.id);
+          return here === 'uploading' ? 'pending' : (here ?? 'failed');
+        });
+      if (states.includes('pending')) saving.push(index + 1);
+      else if (states.length > 0 && states.every((st) => st === 'failed'))
+        failed.push(index + 1);
+    }
+    if (saving.length > 0) {
+      if (!savingWaitOver(savingSinceRef)) {
+        await showAlert(t('quizSubmit.recordingSavingBody'), {
+          title: t('quizSubmit.recordingSavingTitle'),
+        });
+        return null;
+      }
+      const ok = await showConfirm(t('quizSubmit.recordingSlowBody'), {
+        title: t('quizSubmit.recordingSavingTitle'),
+        confirmLabel: t('quizSubmit.submitAnyway'),
+      });
+      if (!ok) return null;
+    } else {
+      savingSinceRef.current = null;
+    }
+    if (failed.length === 0) return 0;
+    const ok = await showConfirm(
+      t('quizSubmit.recordingFailedBody', {
+        count: failed.length,
+        numbers: failed.join(', '),
+      }),
+      {
+        title: t('quizSubmit.recordingFailedTitle'),
+        confirmLabel: t('quizSubmit.submitAnyway'),
+      }
+    );
+    return ok ? failed.length : null;
+  };
+
   // Blanks never block a submit; the student confirms and may go back instead.
   const confirmSubmitWithBlanks = (blank: number) =>
     showConfirm(
@@ -3678,6 +3884,8 @@ export const ActiveQuiz: React.FC<{
     // Self-paced revisits are intentional re-submissions — let them through
     // even when `submitted=true`. Teacher-paced still locks after first submit.
     if (submitted && !isStudentPaced) return;
+    // A time-locked question moves on without saving over its sent answer.
+    const skipSave = skipWrite || timeLocked;
     // Cancel any pending draft autosave (see handleSubmit for the
     // double-fire-downgrade rationale).
     if (draftAutosaveTimer.current) {
@@ -3689,7 +3897,7 @@ export const ActiveQuiz: React.FC<{
     setSubmitting(true);
     setSaveError(null);
     try {
-      if (!skipWrite) {
+      if (!skipSave) {
         let computedSpeedBonus: number | undefined;
         if (speedBonusOn && effectiveTimeLimit > 0) {
           const remaining = Math.max(0, timeLeft ?? 0);
@@ -3719,12 +3927,17 @@ export const ActiveQuiz: React.FC<{
         setReturnToReview(false);
         setReviewOpen(true);
       } else if (isLast) {
-        if (
-          (isStudentPaced || openRecordingQuestions.length > 0) &&
-          !isAttemptSubmitted(myResponse)
-        ) {
-          const ok = await confirmSubmitWithBlanks(blankCount());
-          if (!ok) return;
+        if (!isAttemptSubmitted(myResponse)) {
+          const accepted = await checkRecordingsBeforeSubmit();
+          if (accepted === null) return;
+          const blank = blankCount();
+          if (
+            (accepted === 0
+              ? isStudentPaced || openRecordingQuestions.length > 0
+              : blank > accepted) &&
+            !(await confirmSubmitWithBlanks(blank))
+          )
+            return;
         }
         setSelectedAnswer(answer);
         dispatchStep({ type: 'submit' });
@@ -3754,6 +3967,7 @@ export const ActiveQuiz: React.FC<{
   // The last question of a part: confirm, then lock it and stop unless the next part is open.
   const finishPart = async (part: number) => {
     if (!onSubmitPart || !myResponse) return;
+    if ((await checkRecordingsBeforeSubmit(part)) === null) return;
     const blank = blankCount(part);
     const ok = await showConfirm(
       blank > 0
@@ -3774,7 +3988,7 @@ export const ActiveQuiz: React.FC<{
     const opened = openedPartFor(
       session.partsOpen,
       periodOfResponse(session, myResponse),
-      myResponse._responseKey
+      partGrantKeys(myResponse)
     );
     try {
       await onSubmitPart(part, opened <= part);
@@ -3840,8 +4054,10 @@ export const ActiveQuiz: React.FC<{
       setReviewOpen(true);
       return;
     }
+    const accepted = await checkRecordingsBeforeSubmit();
+    if (accepted === null) return;
     const blank = blankCount();
-    if (blank > 0 && !(await confirmSubmitWithBlanks(blank))) return;
+    if (blank > accepted && !(await confirmSubmitWithBlanks(blank))) return;
     setSaveError(null);
     try {
       await onComplete();
@@ -3869,9 +4085,13 @@ export const ActiveQuiz: React.FC<{
       return;
     }
     const blank = blankCount();
-    if (blank > 0 && !isAttemptSubmitted(myResponse)) {
+    if (!isAttemptSubmitted(myResponse)) {
       advancingRef.current = true;
-      const ok = await confirmSubmitWithBlanks(blank).finally(() => {
+      const ok = await (async () => {
+        const accepted = await checkRecordingsBeforeSubmit();
+        if (accepted === null) return false;
+        return blank <= accepted || confirmSubmitWithBlanks(blank);
+      })().finally(() => {
         advancingRef.current = false;
       });
       if (!ok) return;
@@ -3919,7 +4139,7 @@ export const ActiveQuiz: React.FC<{
     displayQuestion.type === 'MC' || displayQuestion.type === 'MA'
       ? (displayQuestion.choices ?? [])
       : [];
-  const choiceLocked = submitted && !isStudentPaced;
+  const choiceLocked = answerLocked;
   // MA: the chosen options in display form; locked falls back like MC's highlight.
   const multiPicked = isMultiAnswer
     ? new Set(
@@ -4075,7 +4295,7 @@ export const ActiveQuiz: React.FC<{
     currentQuestion.type === 'FIB' &&
     !hasChoiceBlanks(currentQuestion) &&
     !mathKeyboardOn &&
-    !(submitted && !isStudentPaced)
+    !answerLocked
       ? (choice: string) => {
           const last = lastBlankRef.current;
           // The next tap fills the next empty blank unless a blank is focused again.
@@ -4537,7 +4757,17 @@ export const ActiveQuiz: React.FC<{
                   />
                 )}
               </div>
-              {timeLeft !== null && !submitted && (
+              {timeLocked && (
+                <div
+                  className={`flex items-center gap-1.5 text-sm font-bold ${
+                    light ? 'text-red-500' : 'text-red-400'
+                  }`}
+                >
+                  <Timer className="w-4 h-4" aria-hidden="true" />
+                  {t('quizStudent.timer.timeUp')}
+                </div>
+              )}
+              {timeLeft !== null && timerLive && (
                 <div
                   role="timer"
                   aria-label={t('quizStudent.timer.secondsLeft', {
@@ -4685,7 +4915,7 @@ export const ActiveQuiz: React.FC<{
                 <SectionCapNotice
                   progress={sectionState}
                   light={light}
-                  canClear={isStudentPaced}
+                  canClear={isStudentPaced && !timeLocked}
                 />
                 {saveError && <SaveErrorBanner message={saveError} />}
                 {isStudentPaced &&
@@ -5087,7 +5317,8 @@ export const ActiveQuiz: React.FC<{
                               {t('quizStudent.common.quizComplete')}
                             </SuccessPill>
                           ) : submitted &&
-                            autoSubmitTriggeredFor === currentQuestion.id ? (
+                            (timeLocked ||
+                              autoSubmitTriggeredFor === currentQuestion.id) ? (
                             // Timeout-auto-submit fallback: timer expired without an
                             // answer; give the student a way to advance. Only fires for
                             // questions the timer actually ran out on, not back-nav
@@ -5198,7 +5429,7 @@ export const ActiveQuiz: React.FC<{
                           ? undefined
                           : accentKeys
                       }
-                      disabled={submitted && !isStudentPaced}
+                      disabled={answerLocked}
                       light={light}
                     >
                       {hasChoiceBlanks(currentQuestion) ? (
@@ -5207,7 +5438,7 @@ export const ActiveQuiz: React.FC<{
                           question={currentQuestion}
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
-                          disabled={submitted && !isStudentPaced}
+                          disabled={answerLocked}
                           light={light}
                         />
                       ) : (currentQuestion.blankCount ?? 0) >= 2 ? (
@@ -5218,7 +5449,7 @@ export const ActiveQuiz: React.FC<{
                           count={currentQuestion.blankCount ?? 0}
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
-                          disabled={submitted && !isStudentPaced}
+                          disabled={answerLocked}
                           light={light}
                           inputClassName={fibInputCls}
                           math={mathKeyboardOn}
@@ -5241,7 +5472,7 @@ export const ActiveQuiz: React.FC<{
                             key={mathSeedKey}
                             value={liveAnswer ?? ''}
                             onChange={(plain) => setCacheForCurrent(plain)}
-                            disabled={submitted && !isStudentPaced}
+                            disabled={answerLocked}
                             ariaLabel={t('quizStudent.answer.label')}
                             className={fibInputCls}
                             onEnter={() => {
@@ -5267,7 +5498,7 @@ export const ActiveQuiz: React.FC<{
                             type="text"
                             value={liveAnswer ?? ''}
                             onChange={(e) => setCacheForCurrent(e.target.value)}
-                            disabled={submitted && !isStudentPaced}
+                            disabled={answerLocked}
                             placeholder={t('quizStudent.answer.placeholder')}
                             className={`w-full min-w-0 px-5 py-4 border-2 rounded-2xl text-base focus:outline-hidden focus:ring-0 disabled:opacity-50 ${fibInputCls}`}
                             onKeyDown={(e) => {
@@ -5288,7 +5519,7 @@ export const ActiveQuiz: React.FC<{
                               key={currentQuestion.id}
                               dictation={dictation}
                               onPhrase={setCacheForCurrent}
-                              disabled={submitted && !isStudentPaced}
+                              disabled={answerLocked}
                               light={light}
                             />
                           )}
@@ -5304,7 +5535,8 @@ export const ActiveQuiz: React.FC<{
                             {t('quizStudent.common.quizComplete')}
                           </SuccessPill>
                         ) : submitted &&
-                          autoSubmitTriggeredFor === currentQuestion.id ? (
+                          (timeLocked ||
+                            autoSubmitTriggeredFor === currentQuestion.id) ? (
                           <button
                             {...tourAttr('student.quiz.next')}
                             onClick={handleNext}
@@ -5402,9 +5634,11 @@ export const ActiveQuiz: React.FC<{
                     <StructuredQuestionInput
                       key={`${currentQuestion.id}:${activeLocale ?? 'en'}${watchRev}`}
                       orderingList={session.orderingList === true}
+                      shuffleSeed={studentShuffleSeed}
                       question={displayQuestion}
                       submitted={submitted}
                       isAutoSubmitted={
+                        timeLocked ||
                         autoSubmitTriggeredFor === currentQuestion.id
                       }
                       savedAnswer={toDisplayAnswer(
@@ -5491,7 +5725,7 @@ export const ActiveQuiz: React.FC<{
                       ) : (
                         <AccentKeysArea
                           accents={accentKeys}
-                          disabled={submitted && !isStudentPaced}
+                          disabled={answerLocked}
                           light={light}
                         >
                           <React.Suspense
@@ -5536,7 +5770,7 @@ export const ActiveQuiz: React.FC<{
                                 currentQuestion.enforceWordLimit
                               }
                               spellCheck={currentQuestion.noSpellCheck !== true}
-                              disabled={submitted && !isStudentPaced}
+                              disabled={answerLocked}
                               blockClipboard={blockCopyPaste}
                               light={light}
                               mathEnabled={mathKeyboardOn}
@@ -5548,7 +5782,7 @@ export const ActiveQuiz: React.FC<{
                       )}
                       {session.allowStimulusQuotes === true &&
                         !answerOnPaper &&
-                        !(submitted && !isStudentPaced) &&
+                        !answerLocked &&
                         currentStimuli.some(
                           (s) => s.type === 'text' || s.type === 'pdf'
                         ) && (
@@ -5733,6 +5967,8 @@ const StructuredQuestionInput: React.FC<{
   readAloud?: ReadAloudItemControls;
   /** Ordering as one drag-to-order list; older sessions without the stamp use slots. */
   orderingList?: boolean;
+  /** The student and attempt seed for the word bank order. */
+  shuffleSeed?: string;
   /** The last step's label: REVIEW with the review step, else SUBMIT. */
   finishLabel?: string;
   /** Review step on and the attempt not yet submitted: never show the complete state. */
@@ -5752,6 +5988,7 @@ const StructuredQuestionInput: React.FC<{
   saveError,
   readAloud,
   orderingList,
+  shuffleSeed,
   finishLabel,
   reviewPending = false,
 }) => {
@@ -5839,6 +6076,7 @@ const StructuredQuestionInput: React.FC<{
           {isMatching ? (
             <MatchingResponseInput
               question={question}
+              shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}
@@ -5857,6 +6095,7 @@ const StructuredQuestionInput: React.FC<{
           ) : (
             <OrderingResponseInput
               question={question}
+              shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}
@@ -6255,6 +6494,7 @@ export const ResultsScreen: React.FC<{
         visibility={published.visibility}
         revealedAnswers={published.revealedAnswers}
         revealedRubricExamples={published.revealedRubricExamples}
+        revealedRubrics={published.revealedRubrics}
         revealedExplanations={published.revealedExplanations}
         publishedAt={published.publishedAt}
         protection={published.protection}
@@ -6366,6 +6606,8 @@ export const PublishedScoreReview: React.FC<{
   revealedAnswers?: Record<string, string>;
   /** Scoring-guide example responses, published with the answer key. */
   revealedRubricExamples?: RevealedRubricExamples;
+  /** Full rubrics the teacher hid while answering, published with responses. */
+  revealedRubrics?: RevealedRubrics;
   /** Explanations published with the answer key when Show explanations is on. */
   revealedExplanations?: RevealedExplanations;
   /** Publish time for the watermark; falls back to the session's. */
@@ -6398,6 +6640,7 @@ export const PublishedScoreReview: React.FC<{
   visibility,
   revealedAnswers: liveRevealedAnswers,
   revealedRubricExamples,
+  revealedRubrics,
   revealedExplanations,
   publishedAt: publishedAtProp,
   protection: protectionProp,
@@ -6412,10 +6655,13 @@ export const PublishedScoreReview: React.FC<{
   const protection = protectionProp ?? session.protection;
   const { t } = useTranslation();
   const liveAttemptN = liveResponse.completedAttempts ?? 0;
-  const myAttempts = useMyQuizAttempts(
+  const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
     session.id,
     liveResponse._responseKey,
-    liveAttemptN >= 2 ? `${liveAttemptN}:${visibility}` : null
+    // A grade saved on the latest attempt changes its score and can change the Final score.
+    liveAttemptN >= 2
+      ? `${liveAttemptN}:${visibility}:${liveResponse.score ?? ''}:${Object.keys(liveResponse.grading ?? {}).length}`
+      : null
   );
   const [pickedAttempt, setPickedAttempt] = useState<number | null>(null);
   const picked = myAttempts.find((a) => a.n === pickedAttempt) ?? null;
@@ -6540,19 +6786,23 @@ export const PublishedScoreReview: React.FC<{
           override?.questionIds
         )
   ).map((q) =>
-    applyModifiedRubric(
-      applyStudentVersion(
-        applyModifiedWording(
-          pickedCalcKey && q.calcUnfilled
-            ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
-            : q,
-          modifiedOn
+    // The published rubric is already this student's version, so it goes on last.
+    applyRevealedRubric(
+      applyModifiedRubric(
+        applyStudentVersion(
+          applyModifiedWording(
+            pickedCalcKey && q.calcUnfilled
+              ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
+              : q,
+            modifiedOn
+          ),
+          session.sessionMode === 'student'
+            ? override?.studentVersions
+            : undefined
         ),
-        session.sessionMode === 'student'
-          ? override?.studentVersions
-          : undefined
+        override?.modifiedQuestions
       ),
-      override?.modifiedQuestions
+      revealedRubrics?.[q.id]
     )
   );
   const publicQuestionIndex = new Map(
@@ -6801,6 +7051,21 @@ export const PublishedScoreReview: React.FC<{
             </p>
           )}
         </header>
+
+        {finalScore && (
+          <div className="mb-3 text-center">
+            <p className={`text-lg font-bold tabular-nums ${headingText}`}>
+              {t('quizStudent.results.finalScore', {
+                score: finalScore.score,
+              })}
+            </p>
+            <p className={`text-sm ${subtleText}`}>
+              {finalScore.policy === 'highest'
+                ? t('quizStudent.results.finalHighest')
+                : t('quizStudent.results.finalAverage')}
+            </p>
+          </div>
+        )}
 
         {attemptOptions.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
@@ -7293,6 +7558,16 @@ export const CollapsibleRubric: React.FC<{
               </ul>
             </div>
           ))}
+          <RubricScaleTable
+            rubric={rubric}
+            light={light}
+            labels={{
+              title: t('quizStudent.rubric.scale'),
+              rubricScore: t('quizStudent.written.rubricScore'),
+              percent: t('quizStudent.rubric.percent'),
+              score: t('quizStudent.written.score'),
+            }}
+          />
         </div>
       )}
     </div>
@@ -7320,27 +7595,36 @@ const ScoredRubricDisplay: React.FC<{
   const criterionIds = new Set(rubric.criteria.map((c) => c.id));
   const staleSnapshot =
     scores.length > 0 && !scores.some((s) => criterionIds.has(s.criterionId));
+  const heading = (
+    <div className="flex items-center justify-between gap-2">
+      <p
+        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      >
+        {t('quizStudent.rubric.label')}
+      </p>
+      <StudentRubricButton
+        rubric={rubric}
+        scores={staleSnapshot ? [] : scores}
+        examples={examples}
+        light={light}
+      />
+    </div>
+  );
   if (staleSnapshot) {
     return (
       <div className="space-y-1.5">
-        <p
-          className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
-        >
-          {t('quizStudent.rubric.label')}
-        </p>
+        {heading}
         <p className={`text-xs italic ${bodyCls}`}>
           {t('quizStudent.rubric.stale')}
         </p>
       </div>
     );
   }
+  // Scored with points alone: the rubric is still there to read.
+  if (scores.length === 0) return heading;
   return (
     <div className="space-y-1.5">
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
-      >
-        {t('quizStudent.rubric.label')}
-      </p>
+      {heading}
       {rubric.criteria.map((criterion) => {
         const score = scoresByCriterion.get(criterion.id);
         const level = score
@@ -7369,6 +7653,16 @@ const ScoredRubricDisplay: React.FC<{
           </div>
         );
       })}
+      <RubricScaleTable
+        rubric={rubric}
+        light={light}
+        labels={{
+          title: t('quizStudent.rubric.scale'),
+          rubricScore: t('quizStudent.written.rubricScore'),
+          percent: t('quizStudent.rubric.percent'),
+          score: t('quizStudent.written.score'),
+        }}
+      />
     </div>
   );
 };
@@ -7569,15 +7863,35 @@ export const WrittenAnswerReview: React.FC<{
               </p>
             </div>
           )}
+          {rubricSnapshot && (
+            <ScoredRubricDisplay
+              rubric={rubricSnapshot}
+              scores={grade.rubricScores ?? []}
+              examples={rubricExamples}
+              light={light}
+            />
+          )}
           {rubricSnapshot &&
             grade.rubricScores &&
-            grade.rubricScores.length > 0 && (
-              <ScoredRubricDisplay
-                rubric={rubricSnapshot}
-                scores={grade.rubricScores}
-                examples={rubricExamples}
-                light={light}
-              />
+            grade.rubricScores.length > 0 &&
+            rubricConverts(rubricSnapshot) && (
+              <div className="flex items-baseline justify-between gap-2">
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider ${
+                    light ? 'text-slate-500' : 'text-slate-300'
+                  }`}
+                >
+                  {t('quizStudent.written.rubricScore')}
+                </span>
+                <span
+                  className={`font-mono text-sm font-bold ${
+                    light ? 'text-slate-700' : 'text-slate-200'
+                  }`}
+                >
+                  {formatScore(sumRubricScorePoints(grade.rubricScores))} /{' '}
+                  {rubricMaxPoints(rubricSnapshot)}
+                </span>
+              </div>
             )}
           <div
             className={`flex items-baseline justify-between gap-2 pt-1 border-t ${
@@ -7596,7 +7910,7 @@ export const WrittenAnswerReview: React.FC<{
                 light ? 'text-slate-900' : 'text-slate-100'
               }`}
             >
-              {grade.pointsAwarded} / {maxPoints}
+              {formatScore(grade.pointsAwarded)} / {maxPoints}
             </span>
           </div>
         </>

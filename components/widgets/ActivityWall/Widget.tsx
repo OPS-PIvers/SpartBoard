@@ -148,7 +148,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
   const { showConfirm } = useDialog();
   const claudeReview = useClaudeReview('activity_wall_activities');
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
-  const libraryOnFace = canAccessFeature('activity-wall-library-face');
   const config = widget.config as ActivityWallConfig;
   const imageSize = isWallImageSize(config.imageSize)
     ? config.imageSize
@@ -383,15 +382,15 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         config: {
           activeActivityId: entryId,
           activeActivityOwnerUid: entryId ? (user?.uid ?? null) : null,
-          ...(libraryOnFace ? { libraryOverWallId: null } : {}),
+          libraryOverWallId: null,
         },
       });
     },
-    [libraryOnFace, updateWidget, user?.uid, widget.id]
+    [updateWidget, user?.uid, widget.id]
   );
 
   // A View-Only board can't save the widget, so it keeps the dialog.
-  const libraryDialog = !libraryOnFace || isActiveBoardReadOnly;
+  const libraryDialog = isActiveBoardReadOnly;
   const openLibrary = useCallback(() => {
     if (libraryDialog) {
       setLibraryOpen(true);
@@ -404,7 +403,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
 
   // The library is the widget face until a wall is opened, as in Quiz and Video Activity.
   const showLibraryFace =
-    libraryOnFace &&
     !inShare &&
     // Tied to the open wall, so a wall opened from anywhere else shows at once.
     ((!!config.activeActivityId &&
@@ -488,7 +486,9 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             linked.moderating && composer.post.type === 'link'
               ? { ...draft, url: composer.post.content }
               : draft;
-          await updatePost(session, composer.post.id, editDraft, placement);
+          await updatePost(session, composer.post.id, editDraft, placement, {
+            currentContent: composer.post.content,
+          });
           addToast('Post updated.', 'success');
         } else {
           await createPost({
@@ -741,7 +741,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
           style={{
             right: 'max(-4px, -1.2cqmin)',
             top: 'max(-4px, -1.2cqmin)',
-            fontSize: 'min(9px, 2.8cqmin)',
+            fontSize: 'calc(min(9px, 2.8cqmin) * var(--widget-text-scale, 1))',
             padding: '0 min(4px, 1.2cqmin)',
           }}
         >
@@ -774,14 +774,19 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         </span>
         <h2
           className="truncate font-black uppercase tracking-wide text-slate-100"
-          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {activeEntry.title || 'Untitled wall'}
         </h2>
         {ownerName && (
           <span
             className="min-w-0 shrink-2 truncate font-semibold text-slate-300"
-            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Shared by {ownerName}
           </span>
@@ -808,7 +813,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }`}
             style={{
               padding: 'min(4px, 1.2cqmin) min(10px, 2.6cqmin)',
-              fontSize: 'min(10px, 3.2cqmin)',
+              fontSize:
+                'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {isOpenWall ? 'Open' : 'Closed'}
@@ -832,7 +838,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }`}
             style={{
               padding: 'min(4px, 1.2cqmin) min(10px, 2.6cqmin)',
-              fontSize: 'min(10px, 3.2cqmin)',
+              fontSize:
+                'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {isVisibleWall ? 'Visible' : 'Hidden'}
@@ -901,7 +908,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         style={{
           padding: 'min(6px, 1.6cqmin) min(10px, 2.5cqmin)',
           gap: 'min(8px, 2cqmin)',
-          fontSize: 'min(11px, 3.4cqmin)',
+          fontSize: 'calc(min(11px, 3.4cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <span
@@ -927,7 +934,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             className="shrink-0 rounded-lg bg-amber-400 font-bold text-amber-950 transition-colors hover:bg-amber-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50"
             style={{
               padding: 'min(3px, 1cqmin) min(8px, 2cqmin)',
-              fontSize: 'min(10px, 3.2cqmin)',
+              fontSize:
+                'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Connect Google Drive
@@ -960,7 +968,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             className="rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3.4cqmin)',
-              fontSize: 'min(12px, 3.8cqmin)',
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Open library
@@ -1000,7 +1009,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             className="rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3.4cqmin)',
-              fontSize: 'min(12px, 3.8cqmin)',
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Review posts

@@ -18,6 +18,7 @@
  * Reference: components/widgets/QuizWidget/components/QuizManager.tsx.
  */
 
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState, lazy, Suspense } from 'react';
 import {
   Plus,
@@ -561,8 +562,12 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     !!auth?.canAccessFeature('guided-learning-ai');
   const [tabState, setTab] = React.useState<LibraryTab>('library');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn =
+    classLifecycle !== undefined && !!auth?.canAccessFeature('assignment-page');
   const assignedOn =
-    classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab');
+    pageOn ||
+    (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [seenAssignedFocus, setSeenAssignedFocus] =
@@ -1447,7 +1452,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                 marginBottom: 'min(12px, 3cqmin)',
                 paddingInline: 'min(12px, 3cqmin)',
                 paddingBlock: 'min(8px, 2cqmin)',
-                fontSize: 'min(12px, 4cqmin)',
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Sign out and back in to allow Drive access for your sets.
@@ -1528,6 +1534,19 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
+      split={
+        pageOn
+          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
+          : undefined
+      }
+      makeUp={
+        pageOn
+          ? {
+              kind: 'guided-learning',
+              accent: LIBRARY_HEADER_ACCENTS['guided-learning'],
+            }
+          : undefined
+      }
       assignments={assignments}
       loading={assignmentsLoading}
       rosters={rosters}
@@ -1573,7 +1592,9 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
             {...tourAttr('gl-manager.show-older')}
             onClick={onShowOlderAssignments}
             className="self-center rounded-lg px-3 py-1.5 font-semibold text-brand-blue-primary hover:bg-slate-100"
-            style={{ fontSize: 'min(12px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {t('glAssignments.showOlder')}
           </button>
@@ -1605,7 +1626,9 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           {...tourAttr('gl-manager.show-older')}
           onClick={onShowOlderAssignments}
           className="self-center rounded-lg px-3 py-1.5 font-semibold text-brand-blue-primary hover:bg-slate-100"
-          style={{ fontSize: 'min(12px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('glAssignments.showOlder')}
         </button>
@@ -1752,7 +1775,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                     className="inline-flex items-center font-bold uppercase tracking-widest text-slate-500"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 4cqmin)',
+                      fontSize:
+                        'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <Building2
@@ -1785,7 +1809,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                       gap: 'min(6px, 1.5cqmin)',
                       paddingInline: 'min(10px, 2.5cqmin)',
                       paddingBlock: 'min(6px, 1.5cqmin)',
-                      fontSize: 'min(12px, 4cqmin)',
+                      fontSize:
+                        'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                     }}
                     aria-pressed={selectionMode}
                     title={
@@ -1953,7 +1978,10 @@ const GuidedLearningPreviewPane: React.FC<{
     >
       <div
         className="flex flex-col text-slate-700"
-        style={{ gap: 'min(12px, 3cqmin)', fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          gap: 'min(12px, 3cqmin)',
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {previewState === 'playing' && previewSet ? (
           <div
@@ -1992,7 +2020,8 @@ const GuidedLearningPreviewPane: React.FC<{
                   style={{
                     paddingInline: 'min(12px, 3cqmin)',
                     paddingBlock: 'min(6px, 1.5cqmin)',
-                    fontSize: 'min(11px, 4cqmin)',
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   Updated. Reload preview
@@ -2013,7 +2042,10 @@ const GuidedLearningPreviewPane: React.FC<{
             ) : (
               <div
                 className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
-                style={{ fontSize: 'min(11px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 No preview image
               </div>
@@ -2059,7 +2091,9 @@ const GuidedLearningPreviewPane: React.FC<{
         {previewState === 'error' && (
           <p
             className="font-medium text-brand-red-primary"
-            style={{ fontSize: 'min(11px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Could not load this set for preview. Try again.
           </p>
@@ -2067,14 +2101,18 @@ const GuidedLearningPreviewPane: React.FC<{
         {entry.description && (
           <p
             className="leading-relaxed text-slate-600"
-            style={{ fontSize: 'min(11px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {entry.description}
           </p>
         )}
         <div
           className="text-slate-500"
-          style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Mode:{' '}
           <span className="font-semibold text-slate-700">

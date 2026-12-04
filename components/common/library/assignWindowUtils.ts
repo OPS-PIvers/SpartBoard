@@ -6,7 +6,11 @@ export const scaledFont = (
   px: number,
   cqmin: number
 ): React.CSSProperties | undefined =>
-  cqScaled ? { fontSize: `min(${px}px, ${cqmin}cqmin)` } : undefined;
+  cqScaled
+    ? {
+        fontSize: `calc(min(${px}px, ${cqmin}cqmin) * var(--widget-text-scale, 1))`,
+      }
+    : undefined;
 
 /** ms epoch <-> `<input type="datetime-local">` value (local time, no seconds). */
 export const msToLocalInputValue = (ms: number | undefined): string => {

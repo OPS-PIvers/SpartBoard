@@ -91,7 +91,8 @@ export const AllSteps: React.FC<{
                 style={{
                   width: 'min(40px, 11cqmin)',
                   height: 'min(40px, 11cqmin)',
-                  fontSize: 'min(18px, 5.5cqmin)',
+                  fontSize:
+                    'calc(min(18px, 5.5cqmin) * var(--widget-text-scale, 1))',
                   backgroundColor: color.ink,
                 }}
               >
@@ -116,7 +117,8 @@ export const AllSteps: React.FC<{
                   <span
                     className="block font-black uppercase tracking-wider"
                     style={{
-                      fontSize: 'min(13px, 3.75cqmin)',
+                      fontSize:
+                        'calc(min(13px, 3.75cqmin) * var(--widget-text-scale, 1))',
                       color: color.ink,
                       lineHeight: 'min(40px, 11cqmin)',
                     }}
@@ -126,7 +128,10 @@ export const AllSteps: React.FC<{
                 )}
                 <span
                   className="block font-semibold text-slate-800 leading-snug"
-                  style={{ fontSize: 'min(18px, 5.25cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(18px, 5.25cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {step.text}
                 </span>

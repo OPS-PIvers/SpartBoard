@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Lock, MessageSquareText } from 'lucide-react';
 import {
   KIND_CONFIG,
@@ -30,6 +30,10 @@ import {
   type StudentGradeRow,
 } from '@/utils/gradebook/studentGrades';
 import type { LandingClass } from './types';
+import {
+  SchoolProfileBlockedContext,
+  needsSchoolProfile,
+} from './schoolProfileContext';
 
 // D22: flat kind icons, coloured glyph on a pale slate tile; hues follow each library's identity.
 const KIND_INK: Record<SessionKind, string> = {
@@ -167,7 +171,12 @@ const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
   </span>
 );
 
-function dueLine(row: LandingRow, nowMs: number): React.ReactNode {
+function dueLine(
+  row: LandingRow,
+  nowMs: number,
+  /** The lock line already names this student's class open. */
+  lockShowsOpen: boolean
+): React.ReactNode {
   const a = row.assignment;
   if (row.state === 'missing-open') {
     const was = a.dueAt !== undefined ? `was due ${fmtDay(a.dueAt)}` : '';
@@ -192,7 +201,7 @@ function dueLine(row: LandingRow, nowMs: number): React.ReactNode {
       </>
     );
   }
-  if (row.state === 'upcoming' && a.openAt !== undefined) {
+  if (row.state === 'upcoming' && a.openAt !== undefined && !lockShowsOpen) {
     return <span className="text-slate-500">{formatOpensLabel(a.openAt)}</span>;
   }
   if (a.dueAt === undefined) {
@@ -210,7 +219,7 @@ function dueLine(row: LandingRow, nowMs: number): React.ReactNode {
   return <span className="text-slate-500">{label}</span>;
 }
 
-/** D22: a locked class reads Paused, its scheduled open, or Not open yet. */
+/** D22, ASSIGNED_LIST_AND_PAGE V4: a locked class reads Paused, its scheduled open, or Upcoming. */
 function periodLockLine(
   gate: NonNullable<AssignmentSummary['periodGate']>,
   nowMs: number,
@@ -227,7 +236,14 @@ function periodLockLine(
   });
   if (paused) return 'Paused';
   const opensAt = nextScheduledOpen(gate, gate.periodKeys, nowMs);
-  return opensAt != null ? formatOpensLabel(opensAt) : 'Not open yet';
+  if (opensAt != null) return formatOpensLabel(opensAt);
+  const ended =
+    gate.periodKeys.length > 0 &&
+    gate.periodKeys.every((k) => {
+      const access = gate.periodAccess?.[k];
+      return !!access && effectivePeriodState(access, nowMs) === 'ended';
+    });
+  return ended ? 'Closed' : 'Upcoming';
 }
 
 interface WorkRowProps {
@@ -248,16 +264,24 @@ export const WorkRow: React.FC<WorkRowProps> = ({
   const gate = a.periodGate;
   const periodLocked =
     !!gate && !studentCanEnter(gate, gate.periodKeys, pseudonymUid, nowMs);
-  const locked = periodLocked || a.held !== undefined || !!a.outsideClasses;
+  const profileBlocked =
+    useContext(SchoolProfileBlockedContext) && needsSchoolProfile(a);
+  const locked =
+    periodLocked ||
+    a.held !== undefined ||
+    !!a.outsideClasses ||
+    profileBlocked;
   const lockLine = a.outsideClasses
     ? 'Ask your teacher'
     : a.held
       ? a.held === 'paused'
         ? 'Paused'
-        : 'Not open yet'
+        : 'Upcoming'
       : periodLocked
         ? periodLockLine(gate, nowMs, pseudonymUid)
-        : null;
+        : profileBlocked
+          ? 'Requires your school-managed Chrome profile'
+          : null;
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
   const tour = tourFieldAttr(
     'student.assignments.work-row',
@@ -278,7 +302,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           )}
           <span className="text-slate-500">{kindLabel(a)}</span>
           <RowDot />
-          {dueLine(row, nowMs)}
+          {dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)}
           {row.state === 'in-progress' && (
             <>
               <RowDot />

@@ -7,13 +7,14 @@ import {
   runTransaction,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type {
-  QuizAssignment,
-  QuizData,
-  QuizPublicQuestion,
-  QuizResponse,
-  QuizSession,
-  Rubric,
+import {
+  isFreeResponseType,
+  type QuizAssignment,
+  type QuizData,
+  type QuizPublicQuestion,
+  type QuizResponse,
+  type QuizSession,
+  type Rubric,
 } from '@/types';
 import { projectRubricForStudents } from '@/hooks/useQuizSession';
 import {
@@ -26,6 +27,8 @@ import {
   gradeResponseForPublish,
   publishScoreFields,
   refreshedKeyFields,
+  rescoreReveals,
+  verdictsPatch,
 } from '@/hooks/quizAssignments/publishGrading';
 import {
   QUIZ_CONTENT_COLLECTION,
@@ -36,9 +39,10 @@ import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import {
   applyRubricEdit,
   rescoreRubricGrades,
-  rubricMaxPoints,
+  rubricTotalPoints,
   rubricPointsChanged,
   sameRubric,
+  sameRubricContent,
 } from '@/utils/rubricPoints';
 
 /** A translated rubric keeps its wording; each level takes the edited rubric's points. */
@@ -48,8 +52,13 @@ function repointRubricLevels(translated: Rubric, edited: Rubric): Rubric {
       c.levels.map((l): [string, number] => [`${c.id}|${l.id}`, l.points])
     )
   );
+  const { totalPoints: _total, scale: _scale, ...wording } = translated;
   return {
-    ...translated,
+    ...wording,
+    ...(edited.totalPoints !== undefined
+      ? { totalPoints: edited.totalPoints }
+      : {}),
+    ...(edited.scale !== undefined ? { scale: edited.scale } : {}),
     criteria: translated.criteria.map((c) => ({
       ...c,
       levels: c.levels.map((l) => ({
@@ -68,7 +77,7 @@ export function applyRubricEditToPublicQuestions(
   questions: QuizPublicQuestion[],
   rubric: Rubric
 ): { questions: QuizPublicQuestion[]; repointedIds: string[] } {
-  const total = rubricMaxPoints(rubric);
+  const total = rubricTotalPoints(rubric);
   const repointedIds: string[] = [];
   const next = questions.map((q) => {
     const isMain = sameRubric(q.rubricSnapshot, rubric);
@@ -178,9 +187,85 @@ export async function refreshAssignmentRubric(opts: {
     const key = repointScoreKey(
       keySnap.data()?.questions,
       repointedIds,
-      rubricMaxPoints(opts.rubric)
+      rubricTotalPoints(opts.rubric)
     );
     if (key.changed) tx.update(keyRef, { questions: key.questions });
+  });
+}
+
+/**
+ * Serves a rubric attached after assigning on one written question, hidden until results show it; points stay.
+ * A rubric already served there is replaced: the grader only offers Attach while its own copy has none.
+ */
+export function attachRubricToPublicQuestions(
+  questions: QuizPublicQuestion[],
+  questionId: string,
+  rubric: Rubric
+): { questions: QuizPublicQuestion[]; changed: boolean; served: boolean } {
+  const projected = projectRubricForStudents(rubric, true);
+  let changed = false;
+  let served = false;
+  const next = questions.map((q) => {
+    if (q.id !== questionId || !isFreeResponseType(q.type)) return q;
+    served = true;
+    if (
+      q.rubricSnapshot?.id === projected.id &&
+      sameRubricContent(q.rubricSnapshot, projected)
+    )
+      return q;
+    changed = true;
+    // Translated students keep their language: a hidden rubric shows no wording while answering.
+    const localized = q.localized
+      ? Object.fromEntries(
+          Object.entries(q.localized).map(([loc, strings]) => [
+            loc,
+            { ...strings, rubricSnapshot: projected },
+          ])
+        )
+      : undefined;
+    const { modifiedRubricSnapshot: _modified, ...rest } = q;
+    return {
+      ...rest,
+      rubricSnapshot: projected,
+      rubricHidden: true,
+      ...(localized ? { localized } : {}),
+    };
+  });
+  return { questions: next, changed, served };
+}
+
+/** Carries a rubric attached after assigning into the assignment's served questions; throws when the question isn't served. */
+export async function attachRubricToSession(opts: {
+  sessionId: string;
+  questionId: string;
+  rubric: Rubric;
+}): Promise<void> {
+  const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
+  const contentRef = doc(sessionRef, QUIZ_CONTENT_COLLECTION, QUIZ_CONTENT_DOC);
+  await runTransaction(db, async (tx) => {
+    const session = (await tx.get(sessionRef)).data() as
+      QuizSession | undefined;
+    const inContent = session?.questionsInContent === true;
+    const servedQuestions = inContent
+      ? ((await tx.get(contentRef)).data()?.publicQuestions as
+          QuizPublicQuestion[] | undefined)
+      : session?.publicQuestions;
+    const { questions, changed, served } = attachRubricToPublicQuestions(
+      servedQuestions ?? [],
+      opts.questionId,
+      opts.rubric
+    );
+    if (!session || !served)
+      throw new Error("Couldn't attach this rubric. Try again.");
+    if (!changed) return;
+    // The session write wakes the gradebook and PLC triggers, which never watch the content doc.
+    const touched = { rubricRefreshedAt: Date.now() };
+    if (inContent) {
+      tx.update(contentRef, { publicQuestions: questions });
+      tx.update(sessionRef, touched);
+    } else {
+      tx.update(sessionRef, { publicQuestions: questions, ...touched });
+    }
   });
 }
 
@@ -260,19 +345,23 @@ async function rescoreSessionResponses(opts: {
             const graded = gradeResponseForPublish(next, ctx, d.id);
             // A slot still owed a grade keeps the saved score until the teacher grades it.
             if (graded.score !== null) {
+              const shown = rescoreReveals(data, session, Date.now());
               fields.push(
                 ...Object.entries({
                   ...publishScoreFields(graded),
-                  ...refreshedKeyFields(next, graded, opts.quiz, d.id, ctx),
+                  ...refreshedKeyFields(
+                    next,
+                    graded,
+                    opts.quiz,
+                    d.id,
+                    ctx,
+                    shown.classKey
+                  ),
                 })
               );
-              // Verdicts a student can already see follow the new total; hidden ones stay hidden.
-              if (
-                (data.answers ?? []).some(
-                  (a) => typeof a.isCorrect === 'boolean'
-                )
-              )
-                fields.push(['answers', graded.answers]);
+              // Verdicts follow the new total only where the teacher's publish shows them.
+              const answers = verdictsPatch(data, graded, shown.verdicts);
+              if (answers) fields.push(['answers', answers]);
             }
           }
           if (fields.length === 0) return;
@@ -313,7 +402,7 @@ async function servedRubricState(
       before: [fallbackBefore],
     };
   const stale =
-    served.points !== rubricMaxPoints(rubric) ||
+    served.points !== rubricTotalPoints(rubric) ||
     rubricPointsChanged(served.rubricSnapshot, rubric);
   return {
     exists,

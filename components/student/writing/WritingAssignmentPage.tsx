@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useStudentAuth } from '@/context/useStudentAuth';
+import { studentPeriodKeys } from '@/utils/periodAccess';
 import type { WritingAssignmentSession } from '@/types';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import {
@@ -67,9 +68,16 @@ const WritingPiecePage: React.FC<{
     kind: 'writing',
   });
   const override = pointer?.override;
-  const pointerFacts = pointer
-    ? { closeAt: pointer.closeAt ?? null, dueAt: pointer.dueAt ?? null }
-    : null;
+  const { classIds: claimClassIds } = useStudentAuth();
+  // Most whole-class students have no pointer, so their class row comes from their sign-in classes.
+  const classId =
+    studentPeriodKeys(session, claimClassIds)[0] ?? pointer?.classId ?? null;
+  const pointerFacts = {
+    closeAt: pointer?.closeAt ?? null,
+    dueAt: pointer?.dueAt ?? null,
+    classId,
+    letInUntil: session.studentAccess?.[studentUid] ?? null,
+  };
   const piece = useWritingPiece({
     sessionId: session.id,
     studentUid,

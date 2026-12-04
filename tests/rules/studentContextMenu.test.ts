@@ -1,6 +1,6 @@
 // Firestore security-rules tests for the student right-click and Grammarly switches:
-//   /admin_settings/student_context_menu and student_grammarly — any authed user reads them (every student
-//   page reads it); only an admin flips it.
+//   /admin_settings/student_grammarly — any authed user reads it (every student page reads it); only an admin flips it.
+//   /admin_settings/student_context_menu — retired switch: only an admin reads or writes it.
 //
 // Requires a running Firestore emulator. Invoke via:
 //   pnpm run test:rules
@@ -107,22 +107,40 @@ beforeEach(async () => {
   });
 });
 
-describe.each(SETTINGS_PATHS)('/%s — reads', (settingsPath) => {
-  it('lets an ordinary teacher read the switch', async () => {
-    await assertSucceeds(getDoc(doc(asTeacher(), settingsPath)));
+describe.each(['admin_settings/student_grammarly'])(
+  '/%s — reads',
+  (settingsPath) => {
+    it('lets an ordinary teacher read the switch', async () => {
+      await assertSucceeds(getDoc(doc(asTeacher(), settingsPath)));
+    });
+
+    it('lets an admin read the switch', async () => {
+      await assertSucceeds(getDoc(doc(asAdmin(), settingsPath)));
+    });
+
+    it('lets a signed-in student read it, like every other rollout switch', async () => {
+      await assertSucceeds(getDoc(doc(asStudentRole(), settingsPath)));
+      await assertSucceeds(getDoc(doc(asAnonStudent(), settingsPath)));
+    });
+
+    it('denies an unauthenticated read', async () => {
+      await assertFails(getDoc(doc(asUnauth(), settingsPath)));
+    });
+  }
+);
+
+describe('/admin_settings/student_context_menu — retired, admin-only reads', () => {
+  const retiredPath = 'admin_settings/student_context_menu';
+
+  it('denies teacher and student reads', async () => {
+    await assertFails(getDoc(doc(asTeacher(), retiredPath)));
+    await assertFails(getDoc(doc(asStudentRole(), retiredPath)));
+    await assertFails(getDoc(doc(asAnonStudent(), retiredPath)));
+    await assertFails(getDoc(doc(asUnauth(), retiredPath)));
   });
 
-  it('lets an admin read the switch', async () => {
-    await assertSucceeds(getDoc(doc(asAdmin(), settingsPath)));
-  });
-
-  it('lets a signed-in student read it, like every other rollout switch', async () => {
-    await assertSucceeds(getDoc(doc(asStudentRole(), settingsPath)));
-    await assertSucceeds(getDoc(doc(asAnonStudent(), settingsPath)));
-  });
-
-  it('denies an unauthenticated read', async () => {
-    await assertFails(getDoc(doc(asUnauth(), settingsPath)));
+  it('lets an admin read it', async () => {
+    await assertSucceeds(getDoc(doc(asAdmin(), retiredPath)));
   });
 });
 

@@ -28,6 +28,7 @@ import {
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
 import { dueLockAt } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
@@ -46,7 +47,9 @@ export interface PeriodAccessCollections {
   /** The hub mirror's doc id, for kinds whose assignment id is not the session id. */
   assignmentId?: string;
   /** Kinds whose session no client writes (Writing) send the period and Let in patches through this instead. */
-  commit?: (patch: PeriodAccessPatch) => Promise<void>;
+  commit?: (patch: PeriodAccessPatch) => Promise<unknown>;
+  /** Runs before a Let in or Schedule pass is written, to clear a run-wide close that would still hold the student out. */
+  beforePass?: () => Promise<unknown>;
   /** Moves a whole-quiz session onto per-class rows before a pass is written; null when it can't. */
   toPerClass?: () => Promise<Record<string, PeriodAccess> | null>;
 }
@@ -54,7 +57,10 @@ export interface PeriodAccessCollections {
 /** Per-period field patches and Let in passes, for a kind that saves them through a callable. */
 export interface PeriodAccessPatch {
   periodAccess?: Record<string, Partial<PeriodAccess>>;
-  studentAccess?: Record<string, number>;
+  /** null takes that student's pass away. */
+  studentAccess?: Record<string, number | null>;
+  /** A Schedule's start; null clears it. */
+  studentAccessFrom?: Record<string, number | null>;
 }
 
 type PeriodSession = PeriodAccessSessionFields & {
@@ -96,6 +102,29 @@ export function todaysBell(
   return window
     ? { ...window, closeAt: window.closeAt + BELL_CLOSE_CUSHION_MS }
     : null;
+}
+
+/** M3: the class's next bell window after now, up to two weeks out; null without a bell schedule. */
+export function nextMeeting(
+  rosterId: string | undefined,
+  rosters: readonly BellRoster[],
+  permissions: readonly FeaturePermission[] | undefined,
+  nowMs: number
+): { openAt: number; closeAt: number } | null {
+  const roster = rosters.find((r) => r.id === rosterId);
+  if (!roster?.bellPeriod) return null;
+  const defaults = readBuildingScheduleDefaults(
+    permissions,
+    roster.bellPeriod.buildingId
+  );
+  for (let d = 0; d <= 14; d++) {
+    const day = new Date(nowMs);
+    day.setDate(day.getDate() + d);
+    if (day.getDay() === 0 || day.getDay() === 6) continue;
+    const window = resolveBellWindow(defaults, roster.bellPeriod, day);
+    if (window && window.openAt > nowMs) return window;
+  }
+  return null;
 }
 
 /** When a Let in now pass runs out: the end of whichever targeted period is in session now, else 30 minutes. */
@@ -149,6 +178,7 @@ export function usePeriodAccess(
     assignmentId,
     commit,
     toPerClass,
+    beforePass,
   }: PeriodAccessCollections,
   rosters: readonly BellRoster[] | undefined
 ) {
@@ -311,14 +341,15 @@ export function usePeriodAccess(
   const refreshHold = useCallback(
     async (uid: string, pass: HeldPass | null) => {
       const hold = session?.passHold;
-      if (!refs || !hold) return;
+      // A server-written kind moves its hold in the same write as the pass.
+      if (!refs || !hold || commit) return;
       const next = nextHold(hold, uid, pass, Date.now());
       const batch = writeBatch(db);
       batch.update(refs.session, { passHold: next });
       if (refs.assignment) batch.update(refs.assignment, { passHold: next });
       await batch.commit();
     },
-    [refs, session?.passHold]
+    [refs, session?.passHold, commit]
   );
 
   // A pass is only honored by per-class rows, so a whole-quiz session moves to them first.
@@ -335,6 +366,7 @@ export function usePeriodAccess(
         if (toPerClass) throw new Error('Cannot let in here');
         return;
       }
+      await beforePass?.();
       const until = letInUntil(
         rows,
         rosters ?? [],
@@ -342,7 +374,25 @@ export function usePeriodAccess(
         Date.now()
       );
       if (commit) await commit({ studentAccess: { [uid]: until } });
-      else
+      else if (sessionCollection === 'quiz_sessions') {
+        const now = getServerNow();
+        const prior = session?.studentLetIn?.[uid];
+        const running =
+          !!prior &&
+          prior.until === session?.studentAccess?.[uid] &&
+          prior.until > now &&
+          session?.studentAccessFrom?.[uid] == null;
+        await updateDoc(
+          refs.session,
+          new FieldPath('studentAccess', uid),
+          until,
+          new FieldPath('studentAccessFrom', uid),
+          deleteField(),
+          // When the Let in began, so the time limit runs through the pass; extending one keeps its start.
+          new FieldPath('studentLetIn', uid),
+          { at: running && prior ? prior.at : now, until }
+        );
+      } else
         await updateDoc(
           refs.session,
           new FieldPath('studentAccess', uid),
@@ -357,19 +407,32 @@ export function usePeriodAccess(
       refs,
       perClassRows,
       toPerClass,
+      beforePass,
       rosters,
       featurePermissions,
       commit,
       refreshHold,
+      sessionCollection,
+      session?.studentLetIn,
+      session?.studentAccess,
+      session?.studentAccessFrom,
     ]
   );
 
   /** "Set a time": one student's pass from `from` to `until`; null removes it. */
   const setStudentTime = useCallback(
     async (uid: string, time: { from: number; until: number } | null) => {
-      if (!refs || commit) throw new Error('Cannot schedule here');
+      if (!refs) throw new Error('Cannot schedule here');
       if (time && !(await perClassRows()))
         throw new Error('Cannot schedule here');
+      if (time) await beforePass?.();
+      if (commit) {
+        await commit({
+          studentAccess: { [uid]: time ? time.until : null },
+          ...(time ? { studentAccessFrom: { [uid]: time.from } } : {}),
+        });
+        return;
+      }
       await updateDoc(
         refs.session,
         new FieldPath('studentAccess', uid),
@@ -379,7 +442,7 @@ export function usePeriodAccess(
       );
       await refreshHold(uid, time);
     },
-    [refs, commit, perClassRows, refreshHold]
+    [refs, commit, perClassRows, beforePass, refreshHold]
   );
 
   const keys = useMemo(() => Object.keys(periodAccess ?? {}), [periodAccess]);

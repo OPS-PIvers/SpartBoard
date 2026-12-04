@@ -11,6 +11,7 @@ import {
   GOOGLE_OAUTH_CLIENT_ID,
 } from './secrets';
 import { chunk } from './utils/chunk';
+import { fetchOneRosterPages } from './oneRosterPages';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import {
   ALLOWED_ORIGINS,
@@ -435,7 +436,7 @@ export const studentLoginV1 = onCall(
     let email: string;
     let hd: string | undefined;
     let emailVerified: boolean;
-    let firstName = 'Student';
+    let firstName: string;
     try {
       const ticket = await oauthClient.verifyIdToken({
         idToken,
@@ -516,21 +517,17 @@ export const studentLoginV1 = onCall(
     const sourcedId = student.sourcedId;
     let sectionIds: string[];
     try {
-      const classesUrl = `${tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}/users/${sourcedId}/classes`;
-      const classesHeaders = getOAuthHeaders(
-        classesUrl,
-        {},
-        'GET',
-        classlinkClientId,
-        classlinkClientSecret
+      const classes = await fetchOneRosterPages<ClassLinkClass>(
+        `${tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}/users/${encodeURIComponent(sourcedId)}/classes`,
+        'classes',
+        { classlinkClientId, classlinkClientSecret },
+        true
       );
-      const classesResp = await axios.get<{ classes: ClassLinkClass[] }>(
-        classesUrl,
-        { headers: { ...classesHeaders } }
-      );
+      // A cut-off list would sign the student in to only some classes, so fail as the teacher paths do.
+      if (!classes) throw new Error('class list truncated');
       sectionIds = [
         ...new Set(
-          (classesResp.data.classes ?? [])
+          classes
             .map((c) => c.sourcedId)
             .filter(
               (id): id is string => typeof id === 'string' && id.length > 0
@@ -1380,51 +1377,6 @@ const PIN_INDEX_SUBCOLLECTION = 'pin_index';
  *  than mirroring the literal and silently drifting from it. */
 export const PIN_INDEX_MAX_ENTRIES = 200;
 
-const ONEROSTER_PAGE_LIMIT = 200;
-const ONEROSTER_MAX_PAGES = 10;
-
-/** Every page of a OneRoster list endpoint, or null if it ran past the page cap. */
-export async function fetchOneRosterPages<T>(
-  url: string,
-  key: string,
-  creds: { classlinkClientId: string; classlinkClientSecret: string },
-  // True where an empty first page means "none" (a class with no students), not an outage.
-  firstPageMayOmitKey = false
-): Promise<T[] | null> {
-  const out: T[] = [];
-  for (let page = 0; page < ONEROSTER_MAX_PAGES; page += 1) {
-    // OneRoster signs the query string, so the same params go to both.
-    const params = {
-      limit: String(ONEROSTER_PAGE_LIMIT),
-      offset: String(page * ONEROSTER_PAGE_LIMIT),
-    };
-    const headers = getOAuthHeaders(
-      url,
-      params,
-      'GET',
-      creds.classlinkClientId,
-      creds.classlinkClientSecret
-    );
-    const res = await axios.get<Record<string, T[] | undefined>>(url, {
-      params,
-      headers: { ...headers },
-      timeout: CLASSLINK_TIMEOUT_MS,
-    });
-    const body: unknown = res.data;
-    // A non-JSON body (maintenance page, proxy) is an outage, never an empty roster.
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      throw new Error('OneRoster page without a list');
-    }
-    const raw = (body as Record<string, T[] | undefined>)[key];
-    if (raw === undefined && (page > 0 || firstPageMayOmitKey)) return out;
-    if (!Array.isArray(raw)) throw new Error('OneRoster page without a list');
-    const batch = raw;
-    out.push(...batch);
-    if (batch.length < ONEROSTER_PAGE_LIMIT) return out;
-  }
-  return null;
-}
-
 type ClassLinkCreds = {
   classlinkClientId: string;
   classlinkClientSecret: string;
@@ -1462,14 +1414,11 @@ function classLinkUnavailable(tag: string, err: unknown): never {
   throw new HttpsError('unavailable', 'Roster service unavailable.');
 }
 
-/**
- * Ids of the classes ClassLink says this address teaches, or null when it is not a
- * non-student ClassLink user. Throws `unavailable` when ClassLink can't answer.
- */
-export async function loadTeacherClassIds(
+/** The classes ClassLink says this address teaches, or null when it is not a non-student ClassLink user. Throws `unavailable` when ClassLink can't answer. */
+export async function loadTeacherClasses(
   teacherEmail: string,
   creds: ClassLinkCreds
-): Promise<Set<string> | null> {
+): Promise<ClassLinkClass[] | null> {
   assertClassLinkCreds(creds);
   if (!isSafeEmailForOneRosterFilter(teacherEmail)) return null;
   const base = `${creds.tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}`;
@@ -1509,20 +1458,41 @@ export async function loadTeacherClassIds(
         reason: CLASS_LIST_TRUNCATED,
       });
     }
-    return new Set(
-      classes
-        .map((c) => c.sourcedId)
-        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    return classes.filter(
+      (c) => typeof c.sourcedId === 'string' && c.sourcedId.length > 0
     );
   } catch (err) {
     return classLinkUnavailable('loadTeacherClassIds', err);
   }
 }
 
+/** Ids of the classes ClassLink says this address teaches, or null when it is not a non-student ClassLink user. */
+export async function loadTeacherClassIds(
+  teacherEmail: string,
+  creds: ClassLinkCreds
+): Promise<Set<string> | null> {
+  const classes = await loadTeacherClasses(teacherEmail, creds);
+  return classes ? new Set(classes.map((c) => c.sourcedId)) : null;
+}
+
+/** Like `loadTeacherClassIds`, but a list too long to read is null (unconfirmed) and only an outage throws. */
+export async function loadConfirmableTeacherClassIds(
+  teacherEmail: string,
+  creds: ClassLinkCreds
+): Promise<Set<string> | null> {
+  try {
+    return await loadTeacherClassIds(teacherEmail, creds);
+  } catch (err) {
+    if (isClassListTruncated(err)) return null;
+    throw err;
+  }
+}
+
 /** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */
 export async function loadClassStudentIds(
   classId: string,
-  creds: ClassLinkCreds
+  creds: ClassLinkCreds,
+  started?: number
 ): Promise<Set<string>> {
   assertClassLinkCreds(creds);
   try {
@@ -1531,7 +1501,8 @@ export async function loadClassStudentIds(
       `${base}/classes/${encodeURIComponent(classId)}/students`,
       'users',
       creds,
-      true
+      true,
+      started
     );
     if (!students) throw new Error('student list truncated');
     return new Set(
@@ -2040,6 +2011,8 @@ export const PIN_LOGIN_SESSION_MAX_FAILURES = 30;
 // A day-long budget too, so a roster can't be walked 15 minutes at a time or across old sessions.
 export const PIN_LOGIN_SESSION_MAX_DAILY_FAILURES = 150;
 const PIN_LOGIN_SESSION_DAY_MS = 24 * 60 * 60 * 1000;
+// Past the budgets above each caller gets one clean try; this hard daily cap is the backstop on fresh-uid guessing.
+export const PIN_LOGIN_SESSION_HARD_DAILY_FAILURES = 300;
 export const PIN_LOGIN_MAX_CALLERS_PER_STUDENT = 3;
 const PIN_LOGIN_CLAIM_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -2153,17 +2126,23 @@ export function pinLoginRefs(
   };
 }
 
-/** Blocked by a caller limit, or by a shared budget unless this caller is rejoining as a student it already holds. */
+/** Blocked by a caller limit, the hard cap, or a spent shared budget unless the caller rejoins or has a clean first try. */
 export function pinLoginLimited(
   a: PinLoginAttempts,
   shared: readonly PinLoginSessionBudget[],
   callers: readonly string[],
   callerUid: string,
-  indexKey: string
+  indexKey: string,
+  { cleanTry = true }: { cleanTry?: boolean } = {}
 ): boolean {
   if (pinLoginBlocked(a, indexKey)) return true;
   if (callers.includes(callerUid)) return false;
-  return shared.some(pinLoginSessionBlocked);
+  if (
+    shared.some((s) => s.dayFailures >= PIN_LOGIN_SESSION_HARD_DAILY_FAILURES)
+  )
+    return true;
+  if (!shared.some(pinLoginSessionBlocked)) return false;
+  return !cleanTry || a.failures > 0 || a.indexKeys.length > 0;
 }
 
 /** Counts one miss on the caller and every shared budget; every miss is counted, even once blocked, so the stored total matches the probes made. */

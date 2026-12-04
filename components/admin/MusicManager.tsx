@@ -15,7 +15,6 @@ import {
 import {
   Edit2,
   GripVertical,
-  Image,
   Music,
   Plus,
   Save,
@@ -83,7 +82,6 @@ const isValidImageUrl = (url: string): boolean => {
 interface ThumbnailInputProps {
   thumbnail: string;
   onChange: (url: string) => void;
-  isUploading: boolean;
   onUploadStart: () => void;
   onUploadEnd: () => void;
 }
@@ -91,13 +89,10 @@ interface ThumbnailInputProps {
 const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
   thumbnail,
   onChange,
-  isUploading,
   onUploadStart,
   onUploadEnd,
 }) => {
-  const { user, canAccessFeature } = useAuth();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const dropZoneRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
 
   const saveThumbnail = useCallback(
     async (file: File) => {
@@ -115,143 +110,23 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
     [user, onUploadStart, onUploadEnd]
   );
 
-  const uploadImageFile = useCallback(
-    async (file: File) => {
-      if (!file.type.startsWith('image/')) return;
-      try {
-        onChange(await saveThumbnail(file));
-      } catch (err) {
-        console.error('Thumbnail upload failed', err);
-      }
-    },
-    [onChange, saveThumbnail]
-  );
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void uploadImageFile(file);
-    e.target.value = '';
-  };
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent<HTMLDivElement>) => {
-      const items = Array.from(e.clipboardData.items);
-      const imageItem = items.find((item) => item.type.startsWith('image/'));
-      if (imageItem) {
-        const file = imageItem.getAsFile();
-        if (file) void uploadImageFile(file);
-      }
-    },
-    [uploadImageFile]
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      const file = e.dataTransfer.files[0];
-      if (file) void uploadImageFile(file);
-    },
-    [uploadImageFile]
-  );
-
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
-  };
-
-  if (canAccessFeature('unified-image-picker')) {
-    return (
-      <div className="col-span-2 space-y-2">
-        <span className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
-          Thumbnail
-        </span>
-        <ImagePicker
-          value={thumbnail || undefined}
-          tourScope={{ type: 'admin.music', field: 'thumbnail' }}
-          tourOverrides={{
-            upload: tourAttr('admin.music.thumbnail-browse'),
-            linkInput: tourAttr('admin.music.thumbnail-url'),
-            remove: tourAttr('admin.music.thumbnail-remove'),
-          }}
-          upload={saveThumbnail}
-          keepLinks
-          onChange={onChange}
-          onRemove={() => onChange('')}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="col-span-2 space-y-2">
-      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <span className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
         Thumbnail
-      </label>
-
-      {/* Drop zone / preview */}
-      <div
-        ref={dropZoneRef}
-        onPaste={handlePaste}
-        onDrop={handleDrop}
-        onDragOver={(e) => e.preventDefault()}
-        tabIndex={0}
-        className="relative flex items-center gap-3 p-3 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 focus:outline-hidden focus:border-indigo-400 hover:border-slate-300 transition-colors"
-      >
-        {/* Preview */}
-        <div className="shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
-          {isUploading ? (
-            <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          ) : thumbnail ? (
-            <img
-              src={thumbnail}
-              alt="Thumbnail preview"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <Image className="w-5 h-5 text-slate-300" />
-          )}
-        </div>
-
-        <div className="flex-1 min-w-0 space-y-1.5">
-          <input
-            {...tourAttr('admin.music.thumbnail-url')}
-            type="url"
-            placeholder="https://… image URL"
-            value={thumbnail.startsWith('data:') ? '' : thumbnail}
-            onChange={handleUrlChange}
-            className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
-          />
-          <p className="text-xs text-slate-400">
-            Paste an image (Ctrl+V here), drop a file, or{' '}
-            <button
-              {...tourAttr('admin.music.thumbnail-browse')}
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="text-indigo-500 hover:underline font-medium"
-            >
-              browse
-            </button>
-          </p>
-        </div>
-
-        {thumbnail && (
-          <button
-            {...tourAttr('admin.music.thumbnail-remove')}
-            type="button"
-            onClick={() => onChange('')}
-            className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-white/80 hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-
-      <input
-        // no-tour-anchor: hidden file input opened by its upload button
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        onChange={handleFileChange}
+      </span>
+      <ImagePicker
+        value={thumbnail || undefined}
+        tourScope={{ type: 'admin.music', field: 'thumbnail' }}
+        tourOverrides={{
+          upload: tourAttr('admin.music.thumbnail-browse'),
+          linkInput: tourAttr('admin.music.thumbnail-url'),
+          remove: tourAttr('admin.music.thumbnail-remove'),
+        }}
+        upload={saveThumbnail}
+        keepLinks
+        onChange={onChange}
+        onRemove={() => onChange('')}
       />
     </div>
   );
@@ -499,7 +374,6 @@ export const MusicManager: React.FC = () => {
                       onChange={(url) =>
                         setEditForm({ ...editForm, thumbnail: url })
                       }
-                      isUploading={isThumbnailUploading}
                       onUploadStart={() => setIsThumbnailUploading(true)}
                       onUploadEnd={() => setIsThumbnailUploading(false)}
                     />

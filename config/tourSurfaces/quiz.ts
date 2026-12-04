@@ -22,32 +22,68 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.assign-paper':
         'library-shell.card-primary-action:quiz#row-1',
       'quiz-library.import-stack': 'library-shell.card-menu:quiz#row-1',
-      'quiz-library.import-responses': 'library-shell.tab:quiz#active',
-      'quiz-library.reprint-sheets': 'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.import-written-answers':
+      'quiz-library.import-responses': [
+        'library-shell.tab:quiz#active',
+        'quiz-library.archive-paper-menu:quiz',
+      ],
+      'quiz-library.reprint-sheets': [
         'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.reprint-written-sheets':
+        'quiz-library.archive-paper-menu:quiz',
+      ],
+      'quiz-library.import-written-answers': [
         'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.import-paper-copies':
+        'quiz-library.archive-paper-menu:quiz',
+      ],
+      'quiz-library.reprint-written-sheets': [
         'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.reprint-paper-copies':
+        'quiz-library.archive-paper-menu:quiz',
+      ],
+      'quiz-library.import-paper-copies': [
         'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
+      ],
+      'quiz-library.reprint-paper-copies': [
+        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
+      ],
+      'quiz-library.print-paper-copies': [
+        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
+      ],
       'quiz-library.import-questions': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share-menu': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share-plc': 'quiz-library.card-share-menu:quiz',
       'quiz-library.make-own-copy': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.archive-monitor': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-student-view':
         'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-settings': 'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.archive-plc-results':
+      'quiz-library.archive-plc-results': [
         'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-share-menu:quiz',
+      ],
       'quiz-library.archive-results': 'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.archive-share': 'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.archive-share': [
+        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-share-menu:quiz',
+      ],
+      'quiz-library.archive-paper-menu':
+        'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.archive-share-menu':
+        'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.archive-published-menu':
+        'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-pause': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-end': 'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.archive-publish-scores':
+      'quiz-library.archive-publish-scores': [
         'library-shell.assigned-publish:quiz#row-1',
-      'quiz-library.archive-unpublish-scores':
+        'quiz-library.archive-published-menu:quiz',
+      ],
+      'quiz-library.archive-unpublish-scores': [
         'library-shell.assigned-publish:quiz#row-1',
+        'quiz-library.archive-published-menu:quiz',
+      ],
       'quiz-library.archive-reopen': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-reactivate':
         'library-shell.archive-menu:quiz#row-1',
@@ -76,15 +112,6 @@ export const SURFACES: TourSurfaceMap = {
     widgetType: 'review',
     needs: ['widget-on-stage'],
     files: [`${Q}useReviewLaunch.tsx`],
-  },
-  'quiz.settings': {
-    label: 'Quiz settings drawer',
-    kind: 'settings-drawer',
-    widgetType: 'quiz',
-    opensWith: 'widget.settings-opener',
-    parent: 'quiz.face',
-    needs: ['widget-on-stage'],
-    files: [`${Q}settingsFields.tsx`],
   },
   'quiz.editor': {
     label: 'Quiz editor',
@@ -324,6 +351,7 @@ export const SURFACES: TourSurfaceMap = {
       `${C}QuizTargetResults.tsx`,
       `${C}results/DrilldownNameList.tsx`,
       `${C}results/StudentResultsBulkBar.tsx`,
+      `${C}results/FinalScoreRow.tsx`,
     ],
     inner: {
       'quiz-results.scoreboard-names': 'quiz-results.scoreboard:quiz',
@@ -444,6 +472,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       `${C}results/StudentAnswerLine.tsx`,
       `${C}results/CountedChoicesPicker.tsx`,
+      `${C}results/UploadStudentAudioButton.tsx`,
     ],
   },
   'quiz.monitor': {
@@ -461,6 +490,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-monitor.copy-join-link': 'quiz-monitor.menu-show-join-code',
       'quiz-monitor.open-join-link': 'quiz-monitor.menu-show-join-code',
       'quiz-monitor.question-result': 'quiz-monitor.menu-question-results',
+      'quiz-monitor.student-start': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-let-in': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-set-time': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-unlock-attempt':

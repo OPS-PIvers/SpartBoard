@@ -46,6 +46,7 @@ import {
   templateLayoutSystemPrompt,
 } from './boardTemplateLayout';
 import { safeErr } from './safeLog';
+import { rolloutLimit } from './rolloutBucket';
 
 interface AIData {
   type:
@@ -55,7 +56,6 @@ interface AIData {
     | 'instructional-routine'
     | 'ocr'
     | 'quiz'
-    | 'blooms-ai'
     | 'flashcards'
     | 'video-activity-recommend';
   prompt?: string;
@@ -382,7 +382,6 @@ export function specificFeatureIdFor(
     case 'flashcards':
       return 'flashcards-ai';
     case 'quiz':
-    case 'blooms-ai':
     case 'dashboard-layout':
     case 'instructional-routine':
       return genType;
@@ -406,10 +405,15 @@ async function isVerifiedBetaTeacher(
 /** A saved doc's gate for a non-admin, as the client's `resolvePermissionAccess` decides it. */
 async function assertPermissionAllows(
   db: admin.firestore.Firestore,
+  featureId: string,
   perm: Pick<
     GlobalPermission,
     'enabled' | 'accessLevel' | 'betaUsers' | 'excludedUsers'
-  > & { minTier?: unknown; buildings?: unknown },
+  > & {
+    minTier?: unknown;
+    buildings?: unknown;
+    rolloutPercent?: unknown;
+  },
   token: { email?: string; email_verified?: boolean },
   uid: string,
   messages: {
@@ -428,6 +432,11 @@ async function assertPermissionAllows(
       throw new HttpsError('permission-denied', messages.notBeta);
   } else if (perm.accessLevel !== 'public') {
     throw new HttpsError('permission-denied', messages.adminOnly);
+  } else if (rolloutLimit(perm.rolloutPercent) !== null) {
+    const { rolloutAllows } = await import('./featureGrant');
+    const email = token.email_verified === true ? (token.email ?? '') : '';
+    if (!(await rolloutAllows(db, featureId, perm, email)))
+      throw new HttpsError('permission-denied', messages.noAccess);
   }
   await assertAudienceAllows(db, perm, token, uid, messages.noAccess);
 }
@@ -506,12 +515,21 @@ async function enforceAiFeatureAccess(
     ? (geminiDoc.data() as GlobalPermission)
     : undefined;
   if (geminiPerm) {
-    await assertPermissionAllows(db, geminiPerm, token, uid, {
-      disabled: 'Gemini functions are currently disabled by an administrator.',
-      adminOnly: 'Gemini functions are currently restricted to administrators.',
-      notBeta: 'You do not have access to Gemini beta functions.',
-      noAccess: 'You do not have access to Gemini functions.',
-    });
+    await assertPermissionAllows(
+      db,
+      'gemini-functions',
+      geminiPerm,
+      token,
+      uid,
+      {
+        disabled:
+          'Gemini functions are currently disabled by an administrator.',
+        adminOnly:
+          'Gemini functions are currently restricted to administrators.',
+        notBeta: 'You do not have access to Gemini beta functions.',
+        noAccess: 'You do not have access to Gemini functions.',
+      }
+    );
   } else {
     await assertMissingDocAllows(
       db,
@@ -526,7 +544,7 @@ async function enforceAiFeatureAccess(
     : undefined;
   // featureGranted: the caller already checked the flag with its full rules (beta teachers, tier, buildings).
   if (specPerm && !featureGranted) {
-    await assertPermissionAllows(db, specPerm, token, uid, {
+    await assertPermissionAllows(db, featureId, specPerm, token, uid, {
       disabled: `${featureId} is currently disabled by an administrator.`,
       adminOnly: `${featureId} is currently restricted to administrators.`,
       notBeta: `You do not have access to the ${featureId} beta feature.`,
@@ -817,14 +835,21 @@ export const generateWithAI = onCall(
             : null;
 
           if (globalPerm) {
-            await assertPermissionAllows(db, globalPerm, callerToken, uid, {
-              disabled:
-                'Gemini functions are currently disabled by an administrator.',
-              adminOnly:
-                'Gemini functions are currently restricted to administrators.',
-              notBeta: 'You do not have access to Gemini beta functions.',
-              noAccess: 'You do not have access to Gemini functions.',
-            });
+            await assertPermissionAllows(
+              db,
+              'gemini-functions',
+              globalPerm,
+              callerToken,
+              uid,
+              {
+                disabled:
+                  'Gemini functions are currently disabled by an administrator.',
+                adminOnly:
+                  'Gemini functions are currently restricted to administrators.',
+                notBeta: 'You do not have access to Gemini beta functions.',
+                noAccess: 'You do not have access to Gemini functions.',
+              }
+            );
           } else {
             await assertMissingDocAllows(
               db,
@@ -856,12 +881,19 @@ export const generateWithAI = onCall(
             if (specPermDoc.exists) {
               const specPerm = specPermDoc.data() as GlobalPermission;
 
-              await assertPermissionAllows(db, specPerm, callerToken, uid, {
-                disabled: `${specificFeatureId} is currently disabled by an administrator.`,
-                adminOnly: `${specificFeatureId} is currently restricted to administrators.`,
-                notBeta: `You do not have access to the ${specificFeatureId} beta feature.`,
-                noAccess: `You do not have access to ${specificFeatureId}.`,
-              });
+              await assertPermissionAllows(
+                db,
+                specificFeatureId,
+                specPerm,
+                callerToken,
+                uid,
+                {
+                  disabled: `${specificFeatureId} is currently disabled by an administrator.`,
+                  adminOnly: `${specificFeatureId} is currently restricted to administrators.`,
+                  notBeta: `You do not have access to the ${specificFeatureId} beta feature.`,
+                  noAccess: `You do not have access to ${specificFeatureId}.`,
+                }
+              );
 
               const specLimitEnabled =
                 specPerm.config?.dailyLimitEnabled !== false;
@@ -1189,15 +1221,6 @@ Worked example (flashcards app with a "Done" button):
           systemPrompt: buildFlashcardsPrompt(flashcardDraftCount(data?.count)),
           userPrompt: `Topic: <topic>${sanitizedUserInput}</topic>`,
         }),
-        'blooms-ai': () => ({
-          systemPrompt: `
-          You are an expert instructional designer specializing in Bloom's Taxonomy.
-          Generate clear, practical, classroom-ready content for the requested cognitive level and topic.
-          Format your response as a readable bulleted list using plain text (not markdown).
-          Keep each item concise (one sentence). Output ONLY the list, no preamble or closing.
-          `,
-          userPrompt: sanitizedUserInput,
-        }),
         'video-activity-recommend': () => ({
           systemPrompt: `
 You are an expert classroom instructional designer recommending YouTube videos for K-12 teachers building Video Activity assignments. The teacher will provide a topic, learning objective, or grade-level description in the <topic> tags. Recommend a SINGLE high-quality, classroom-appropriate YouTube video that fits the topic.
@@ -1272,9 +1295,7 @@ Output JSON ONLY in this exact shape:
         integration: genType as AIData['type'],
         claudeTimeoutMs: 180_000,
         parts,
-        // blooms-ai returns plain text; all other types return JSON
-        responseMimeType:
-          genType === 'blooms-ai' ? 'text/plain' : 'application/json',
+        responseMimeType: 'application/json',
         ...(responseSchema ? { responseSchema } : {}),
       });
 
@@ -1282,11 +1303,6 @@ Output JSON ONLY in this exact shape:
 
       if (!text) {
         throw new Error('Empty response from AI');
-      }
-
-      // blooms-ai returns plain text — wrap in { text } for the generic callAI client
-      if (genType === 'blooms-ai') {
-        return { text, _modelConfigUsedFallback: geminiConfig.usedFallback };
       }
 
       const parsed = parseGeminiJson<Record<string, unknown>>(text);
@@ -2180,6 +2196,7 @@ export const transcribeVideoWithGemini = onCall(
       if (geminiDoc.exists) {
         await assertPermissionAllows(
           db,
+          'gemini-functions',
           geminiDoc.data() as GlobalPermission,
           request.auth.token,
           uid,
@@ -2193,13 +2210,20 @@ export const transcribeVideoWithGemini = onCall(
           }
         );
       }
-      await assertPermissionAllows(db, perm, request.auth.token, uid, {
-        disabled: 'Gemini audio transcription is currently disabled.',
-        adminOnly:
-          'Gemini audio transcription is restricted to administrators.',
-        notBeta: 'You do not have access to Gemini audio transcription.',
-        noAccess: 'You do not have access to Gemini audio transcription.',
-      });
+      await assertPermissionAllows(
+        db,
+        'video-activity-audio-transcription',
+        perm,
+        request.auth.token,
+        uid,
+        {
+          disabled: 'Gemini audio transcription is currently disabled.',
+          adminOnly:
+            'Gemini audio transcription is restricted to administrators.',
+          notBeta: 'You do not have access to Gemini audio transcription.',
+          noAccess: 'You do not have access to Gemini audio transcription.',
+        }
+      );
     }
 
     if (!isAdmin) {

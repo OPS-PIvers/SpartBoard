@@ -135,6 +135,7 @@ import { primaryBtn, secondaryBtn } from './tourButtons';
 import {
   clearSavedTour,
   readSavedTour,
+  resumeIndex,
   writeSavedTour,
   type SavedTour,
 } from './tourResume';
@@ -332,6 +333,29 @@ const MOVE_MIN_PX = 24;
 const DONE_PAUSE_MS = 1200;
 // A repeat click this soon after the last step's click is a double-click, not a new step.
 const DOUBLE_CLICK_MS = 500;
+/** While the step's control is away, an open menu stays reachable so hovering its row can bring a side menu back. */
+const openMenusHole = (): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} | null => {
+  const [first, ...rest] = openPopupBoxes();
+  if (!first) return null;
+  // Only menus beside the first one, so a popover across the screen doesn't open up everything between.
+  const box = withNearbyPopups(first, rest);
+  return { x: box.x, y: box.y, width: box.w, height: box.h };
+};
+
+/** How long a hover-opened side menu stays open before its step counts as done. */
+const HOVER_OPEN_SETTLE_MS = 300;
+
+/** A row inside an open menu whose side menu opens on hover. */
+const isHoverMenuOpener = (el: Element): boolean =>
+  el.getAttribute('role') === 'menuitem' &&
+  el.getAttribute('aria-haspopup') === 'menu' &&
+  el.hasAttribute('aria-expanded');
+
 /** How often a step re-applies its anchor's prerequisite while the anchor is missing. */
 const PREREQ_RETRY_MS = 400;
 // A board switch this soon after a step's click is that step's own navigation.
@@ -706,6 +730,9 @@ export const LiveTourRunner: React.FC = () => {
           setId: tour.set.id,
           // A reload rebuilds the full step list, so the dropped steps count again.
           index: fullRunIndex(tour.index, tour.dropped),
+          ...(tour.steps[tour.index]?.id
+            ? { stepId: tour.steps[tour.index].id }
+            : {}),
           // Unsaved tour widgets do not survive a reload, so only saved ones are listed.
           addedIds: legacyAdded,
           ...(tour.draft ? { draft: true } : {}),
@@ -1188,12 +1215,13 @@ export const LiveTourRunner: React.FC = () => {
           (req.draft
             ? await loadBuildingSet(req.setId)
             : await loadRunnableTour(req.setId));
-        // Widgets that need students get a class: the first one, or a made-up one on an empty backend.
-        if (test && !d.activeRosterId) {
-          d.setActiveRoster(
-            d.rosters.find((r) => r.students.length > 0)?.id ??
-              (await d.addRoster(SAMPLE_CLASS_NAME, sampleStudents()))
-          );
+        // Widgets that need students start on the board's class: the first one, or a made-up one.
+        if (test && !d.activeDashboard?.defaultRosterId) {
+          d.updateDashboard({
+            defaultRosterId:
+              d.rosters.find((r) => r.students.length > 0)?.id ??
+              (await d.addRoster(SAMPLE_CLASS_NAME, sampleStudents())),
+          });
         }
         // Steps that can't apply to this teacher drop out; a test run plays them all.
         const steps = set
@@ -1207,7 +1235,12 @@ export const LiveTourRunner: React.FC = () => {
           return;
         }
         // The welcome opens a tour from the start, not a run from a chosen step.
-        const from = req.fromStep ?? 0;
+        const from = req.fromStepId
+          ? resumeIndex(steps, {
+              index: req.fromStep ?? 0,
+              stepId: req.fromStepId,
+            })
+          : (req.fromStep ?? 0);
         beginRef.current(
           set,
           steps,
@@ -1244,9 +1277,9 @@ export const LiveTourRunner: React.FC = () => {
 
   const resumeTour = () => {
     if (!resumeOffer) return;
-    const { setId, index, addedIds, draft } = resumeOffer;
+    const { setId, index, stepId, addedIds, draft } = resumeOffer;
     launch(
-      { setId, fromStep: index, draft },
+      { setId, fromStep: index, fromStepId: stepId, draft },
       { claimIds: addedIds, skipWelcome: true }
     );
   };
@@ -1732,8 +1765,33 @@ export const LiveTourRunner: React.FC = () => {
       }, TYPE_SETTLE_MS);
     };
     if (typed) el.addEventListener('input', onInput, true);
+    // A menu row that opens its side menu on hover is done once the side menu shows, with no click.
+    const sideOpeners =
+      action === 'click' ? targets.filter(isHoverMenuOpener) : [];
+    const isOpen = () =>
+      sideOpeners.some((t) => t.getAttribute('aria-expanded') === 'true');
+    let hovering: ReturnType<typeof setTimeout> | undefined;
+    // A pointer passing over the row on its way elsewhere opens the side menu only for a moment.
+    const onExpand = () => {
+      clearTimeout(hovering);
+      if (autoClicking.current || !isOpen()) return;
+      hovering = setTimeout(() => {
+        const signal = clickWait.current?.signal;
+        if (signal && !signal.aborted && isOpen()) advanceFrom(stepIndex);
+      }, HOVER_OPEN_SETTLE_MS);
+    };
+    const expanded = new MutationObserver(onExpand);
+    for (const t of sideOpeners)
+      expanded.observe(t, {
+        attributes: true,
+        attributeFilter: ['aria-expanded'],
+      });
+    // A side menu the teacher opened before this step began counts too.
+    onExpand();
     return () => {
       clearTimeout(typing);
+      clearTimeout(hovering);
+      expanded.disconnect();
       for (const t of targets) t.removeEventListener(eventName, onClick, true);
       el.removeEventListener('input', onInput, true);
     };
@@ -2148,10 +2206,10 @@ export const LiveTourRunner: React.FC = () => {
     const ctrl = new AbortController();
     let settled = false;
     void import('@/config/tourAnchorRoutes')
-      .then(async ({ tourAnchorRoutes, surfaceShowing }) => {
+      .then(async ({ tourAnchorHealRoutes, surfaceShowing }) => {
         const ok = await healAnchor(
           binding.anchor,
-          tourAnchorRoutes,
+          tourAnchorHealRoutes,
           healAnchorScope(),
           ctrl.signal
         );
@@ -2203,10 +2261,10 @@ export const LiveTourRunner: React.FC = () => {
     if (!offerKey || !binding || takeBackUsed.current.has(stepIndex)) return;
     let live = true;
     void import('@/config/tourAnchorRoutes')
-      .then(({ tourAnchorRoutes }) => {
+      .then(({ tourAnchorHealRoutes }) => {
         if (
           live &&
-          canHeal(binding.anchor, tourAnchorRoutes, healAnchorScope())
+          canHeal(binding.anchor, tourAnchorHealRoutes, healAnchorScope())
         )
           setTakeBackKey(offerKey);
       })
@@ -2226,10 +2284,10 @@ export const LiveTourRunner: React.FC = () => {
     takeBackUsed.current.add(stepIndex);
     const ctrl = new AbortController();
     void import('@/config/tourAnchorRoutes')
-      .then(({ tourAnchorRoutes }) =>
+      .then(({ tourAnchorHealRoutes }) =>
         healAnchor(
           binding.anchor,
-          tourAnchorRoutes,
+          tourAnchorHealRoutes,
           healAnchorScope(),
           ctrl.signal
         )
@@ -3044,7 +3102,11 @@ export const LiveTourRunner: React.FC = () => {
             }
             // Clicks reach the step's control the moment it is found, even mid-glide.
             hole={
-              spot && { x: spot.x, y: spot.y, width: spot.w, height: spot.h }
+              spot
+                ? { x: spot.x, y: spot.y, width: spot.w, height: spot.h }
+                : binding && !plain
+                  ? openMenusHole()
+                  : null
             }
             onMisclick={misclick}
             pulse={anchor.centred}

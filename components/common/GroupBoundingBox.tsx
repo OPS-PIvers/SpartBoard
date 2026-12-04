@@ -168,8 +168,8 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           const dy = (me.clientY - rs.startPointerY) / zoom;
 
           // Uniform scale: use the diagonal ratio
-          let scaleX = 1;
-          let scaleY = 1;
+          let scaleX: number;
+          let scaleY: number;
           if (corner === 'se') {
             scaleX = (rs.bboxW + dx) / rs.bboxW;
             scaleY = (rs.bboxH + dy) / rs.bboxH;
@@ -267,8 +267,8 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
 
         const fdx = (ue.clientX - rs.startPointerX) / zoom;
         const fdy = (ue.clientY - rs.startPointerY) / zoom;
-        let fScaleX = 1;
-        let fScaleY = 1;
+        let fScaleX: number;
+        let fScaleY: number;
         if (corner === 'se') {
           fScaleX = (rs.bboxW + fdx) / rs.bboxW;
           fScaleY = (rs.bboxH + fdy) / rs.bboxH;

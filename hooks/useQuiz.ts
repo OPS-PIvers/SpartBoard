@@ -43,6 +43,7 @@ import {
   type SyncedTranslationsLoad,
   callLeaveSyncedQuizGroup,
   SyncedQuizVersionConflictError,
+  SyncedGroupNotParticipantError,
 } from './useSyncedQuizGroups';
 import { migrateQuizMetadataShape } from '@/utils/quizSyncMigration';
 import { importSourceKey } from '@/utils/importSource';
@@ -52,7 +53,10 @@ import {
   clearSatisfiedNeedsKey,
   countQuestionsNeedingKey,
 } from '@/utils/quizNeedsKey';
-import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
+import {
+  normalizeQuizQuestions,
+  normalizeSharedRubricSnapshots,
+} from '@/utils/quizQuestionNormalize';
 import {
   buildSharedQuizContent,
   restoreSharedQuizContent,
@@ -312,7 +316,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
       const existingMeta = existingMetaSnap.exists()
         ? migrateQuizMetadataShape(existingMetaSnap.data())
         : null;
-      const existingSync = existingMeta?.sync;
+      let existingSync = existingMeta?.sync;
       // A linked District library copy is read-only on every path (QUIZ_MCA_PRACTICE.md M27).
       if (isDistrictLinkedCopy(existingMeta)) {
         throw new Error(DISTRICT_READ_ONLY_MESSAGE);
@@ -350,23 +354,29 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
             },
           }
         );
-        const result = await publishSyncedQuiz(existingSync.groupId, {
-          title: updatedQuiz.title,
-          questions: updatedQuiz.questions,
-          ...syncedQuizContentFields(updatedQuiz),
-          expectedVersion: existingSync.lastSyncedVersion,
-          uid: userId,
-          ...(effectiveBehavior !== undefined
-            ? { behavior: effectiveBehavior }
-            : {}),
-          // A save never clears canonical translations (a peer's locales may be
-          // the only ones there), and the helper omits a partial load so a
-          // half-loaded map can't replace the whole canonical field.
-          ...(Object.keys(syncedTranslations.translations).length > 0
-            ? syncedTranslationsInput(syncedTranslations)
-            : {}),
-        });
-        nextSyncedVersion = result.version;
+        try {
+          const result = await publishSyncedQuiz(existingSync.groupId, {
+            title: updatedQuiz.title,
+            questions: updatedQuiz.questions,
+            ...syncedQuizContentFields(updatedQuiz),
+            expectedVersion: existingSync.lastSyncedVersion,
+            uid: userId,
+            ...(effectiveBehavior !== undefined
+              ? { behavior: effectiveBehavior }
+              : {}),
+            // A save never clears canonical translations (a peer's locales may be
+            // the only ones there), and the helper omits a partial load so a
+            // half-loaded map can't replace the whole canonical field.
+            ...(Object.keys(syncedTranslations.translations).length > 0
+              ? syncedTranslationsInput(syncedTranslations)
+              : {}),
+          });
+          nextSyncedVersion = result.version;
+        } catch (err) {
+          // Removed from the group (e.g. left the PLC): keep the edit as a standalone copy.
+          if (!(err instanceof SyncedGroupNotParticipantError)) throw err;
+          existingSync = undefined;
+        }
       }
 
       const driveFileId = await drive.saveQuiz(
@@ -1015,7 +1025,9 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
       const newQuiz: QuizData = {
         ...content,
         id: crypto.randomUUID(),
-        questions: normalizeQuizQuestions(content.questions),
+        questions: normalizeSharedRubricSnapshots(
+          normalizeQuizQuestions(content.questions)
+        ),
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };

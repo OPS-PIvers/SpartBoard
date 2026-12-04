@@ -11,7 +11,8 @@ import {
 } from '@/hooks/useAssignmentPseudonyms';
 import { useFlashcardResults } from '@/hooks/useFlashcardResults';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { SessionViewHeader } from '@/components/common/sessionViews/SessionViewHeader';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { LaunchedBySubTag } from '@/components/common/sessionViews/LaunchedBySubTag';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { filterResultsByClass } from '@/utils/flashcardResults';
@@ -31,6 +32,10 @@ import { flashcardClassVisibility } from '@/utils/flashcardResultsVisibility';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { canTryAgain } from '@/components/flashcards/checkAttempt';
 import { FlashcardMonitor } from './FlashcardMonitor';
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned/AssignmentPageViews';
 import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
 import { lastFirst } from '@/utils/studentName';
@@ -49,6 +54,8 @@ interface FlashcardResultsViewProps {
   screen?: 'monitor' | 'results';
   /** Opens the assignment's Settings dialog from the monitor. */
   onEditSettings?: () => void;
+  /** ADR 0018: switches a Check between Students and Results on one page. */
+  onScreen?: (screen: 'monitor' | 'results') => void;
 }
 
 export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
@@ -60,6 +67,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   onUpdateMonitorPrefs,
   screen = 'monitor',
   onEditSettings,
+  onScreen,
 }) => {
   const { orgId, canAccessFeature } = useAuth();
   const { rosters, addToast } = useDashboard();
@@ -313,6 +321,20 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         />
       </div>
     );
+  // Only a Check has a Results screen, so Practice keeps the monitor alone.
+  const pageViews = (current: AssignmentPageView) =>
+    onScreen && session?.kind === 'check' ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next === current) return;
+          // A class picked on one side may not exist on the other.
+          setClassFilter(null);
+          onScreen(next === 'students' ? 'monitor' : 'results');
+        }}
+        tourWidgetType="flashcards"
+      />
+    ) : undefined;
   if (!error && session && session.kind === 'check' && screen === 'results') {
     const launchedBy = assignment.launchedBy ? (
       <LaunchedBySubTag
@@ -351,6 +373,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
           ) : null
         }
         launchedBy={launchedBy}
+        pageViews={pageViews('results')}
         addToast={addToast}
         studentResultsActions={studentResultsActions}
         onUnlockResults={unlockResults}
@@ -434,6 +457,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         onEnd={onEnd ? handleCloseAll : undefined}
         onEditSettings={session.status !== 'ended' ? onEditSettings : undefined}
         classControls={classControls}
+        pageViews={pageViews('students')}
         launchedBy={
           assignment.launchedBy ? (
             <LaunchedBySubTag
@@ -448,10 +472,12 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
 
   return (
     <div className="flex h-full flex-col bg-slate-50">
-      <SessionViewHeader
+      <MonitorHeader
         onBack={onBack}
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
-        status={assignment.status === 'ended' ? 'ended' : 'none'}
+        status="ended"
+        label="Results"
+        accent={LIBRARY_HEADER_ACCENTS.flashcards}
         title={assignment.setTitle || 'Untitled set'}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">

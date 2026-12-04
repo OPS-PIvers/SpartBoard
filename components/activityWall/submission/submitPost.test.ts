@@ -36,6 +36,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: mockSetDoc,
   updateDoc: mockUpdateDoc,
   deleteDoc: mockDeleteDoc,
+  deleteField: () => 'DELETE_FIELD',
 }));
 vi.mock('firebase/storage', () => ({
   ref: (...args: unknown[]) => ({ kind: 'ref', args }),
@@ -434,15 +435,78 @@ describe('submitPost helpers', () => {
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
   });
 
-  it('updatePost leaves status alone when only the title changes on a moderated wall', async () => {
+  it('updatePost requeues a title-only or label-only edit on a moderated wall', async () => {
     await updatePost(
       session({ moderationEnabled: true }),
       'u__0',
       { ...EMPTY_DRAFT, body: 'same', title: 'New title' },
       {},
-      { requeueForModeration: true, currentContent: 'same' }
+      {
+        requeueForModeration: true,
+        currentContent: 'same',
+        currentTitle: 'Old',
+      }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toHaveProperty('status', 'pending');
+
+    mockUpdateDoc.mockClear();
+    await updatePost(
+      session({ moderationEnabled: true, layout: 'timeline' }),
+      'u__0',
+      { ...EMPTY_DRAFT, body: 'same', title: 'T', label: 'New' },
+      {},
+      {
+        requeueForModeration: true,
+        currentContent: 'same',
+        currentTitle: 'T',
+        currentLabel: 'Old',
+      }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toHaveProperty('status', 'pending');
+  });
+
+  it('updatePost leaves status alone when nothing moderated changes', async () => {
+    await updatePost(
+      session({ moderationEnabled: true }),
+      'u__0',
+      { ...EMPTY_DRAFT, body: 'same', title: 'T' },
+      {},
+      { requeueForModeration: true, currentContent: 'same', currentTitle: 'T' }
     );
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
+  });
+
+  it('updatePost drops the old link preview when the URL changes', async () => {
+    await updatePost(
+      session({
+        allowedTypes: { photo: false, link: true, file: false, video: false },
+      }),
+      'u__0',
+      { ...EMPTY_DRAFT, type: 'link', url: 'https://evil.example/x' },
+      {},
+      { currentContent: 'https://trusted.example/' }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toHaveProperty(
+      'linkPreview',
+      'DELETE_FIELD'
+    );
+
+    mockUpdateDoc.mockClear();
+    await updatePost(
+      session({
+        allowedTypes: { photo: false, link: true, file: false, video: false },
+      }),
+      'u__0',
+      {
+        ...EMPTY_DRAFT,
+        type: 'link',
+        url: 'https://trusted.example/',
+        title: 'New',
+      },
+      {},
+      { currentContent: 'https://trusted.example/' }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('linkPreview');
   });
 
   it('deletePost targets the submission doc', async () => {

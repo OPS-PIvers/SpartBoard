@@ -132,19 +132,19 @@ const PLCS: Plc[] = [
 const FakeDashboard: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [activeRosterId, setActiveRosterId] = useState<string | null>('r2');
+  const [viewerRosterId, setActiveRosterId] = useState<string | null>('r2');
   const value = useMemo(
     () =>
       ({
         rosters: ROSTERS,
-        activeRosterId,
-        setActiveRoster: setActiveRosterId,
+        viewerRosterId,
+        setViewerRoster: setActiveRosterId,
         addRoster: () => Promise.resolve('new'),
         updateRoster: asyncNoop,
         deleteRoster: asyncNoop,
         addToast: () => undefined,
       }) as unknown as DashboardContextValue,
-    [activeRosterId]
+    [viewerRosterId]
   );
   return (
     <DashboardContext.Provider value={value}>

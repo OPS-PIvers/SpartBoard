@@ -38,14 +38,28 @@ const NOT_PUBLISHED = new Set([
   'updatedByAt',
 ]);
 
+// A question's answers never reach a tour run, which shows only its text. Must match functions/src/glTours.ts.
+const withoutAnswers = (step: GuidedLearningStep): GuidedLearningStep => {
+  if (!step.question) return step;
+  const {
+    correctAnswer: _answer,
+    matchingPairs: _pairs,
+    sortingItems: _items,
+    ...question
+  } = step.question;
+  return { ...step, question };
+};
+
 // A web step's note, Claude's question, check settings and the uncropped capture stay in the draft.
-const withoutPrivateWeb = (step: GuidedLearningStep): GuidedLearningStep => {
+const withoutPrivateWeb = (raw: GuidedLearningStep): GuidedLearningStep => {
+  const step = withoutAnswers(raw);
   if (!step.web) return step;
   const {
     note: _note,
     claudeQuestion: _question,
     noPress: _noPress,
     checkValue: _checkValue,
+    written: _written,
     ...web
   } = step.web;
   if (web.picture?.original) {

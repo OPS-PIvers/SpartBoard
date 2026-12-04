@@ -420,7 +420,7 @@ export function buildDefaultExtractDeps(): ExtractDeps {
   return {
     db,
     isFeatureGranted: async (teacherUid) => {
-      let email: string | null = null;
+      let email: string | null;
       try {
         const user = await admin.auth().getUser(teacherUid);
         // Same unverified-email rule as chargeOcr — see above.

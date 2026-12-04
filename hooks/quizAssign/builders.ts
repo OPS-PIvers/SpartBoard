@@ -1,6 +1,7 @@
 import type {
   AssignmentMode,
   ClassRoster,
+  PeriodAccess,
   QuizBehaviorSettings,
   PlcLinkage,
   QuizAssignmentSettings,
@@ -130,6 +131,26 @@ export interface AssignSessionTargets {
   sessionPeriodAccess: NonNullable<PeriodGate>['periodAccess'] | null;
 }
 
+/** Class rows closed from the start, so only each student's own pass lets them in. */
+export function studentTimesRows(
+  rows: Record<string, PeriodAccess>,
+  now: number
+): Record<string, PeriodAccess> {
+  return Object.fromEntries(
+    Object.entries(rows).map(([key, row]) => [
+      key,
+      {
+        ...row,
+        state: 'closed',
+        closedAt: now,
+        pausedAt: now,
+        openAt: null,
+        closeAt: null,
+      },
+    ])
+  );
+}
+
 /** Session class ids from the picked rosters, plus the per-period gate for a student-paced assign. */
 export function buildAssignSessionTargets({
   mode,
@@ -139,7 +160,6 @@ export function buildAssignSessionTargets({
   sharedWindow,
   bellWindow,
   manualStart,
-  everyClass,
 }: {
   mode: QuizSessionMode;
   rosters: ClassRoster[];
@@ -148,8 +168,6 @@ export function buildAssignSessionTargets({
   sharedWindow: PeriodGateInput['sharedWindow'];
   bellWindow: PeriodGateInput['bellWindow'];
   manualStart: boolean | undefined;
-  /** Gives every class its own Start and Pause, one class included. */
-  everyClass?: boolean;
 }): AssignSessionTargets {
   const selectedRosters = rosters.filter((r) => rosterIds.includes(r.id));
   const derived = deriveSessionTargetsFromRosters(selectedRosters);
@@ -161,13 +179,21 @@ export function buildAssignSessionTargets({
           sharedWindow,
           bellWindow,
           manualStart,
-          everyClass,
+          everyClass: true,
         })
       : undefined;
+  // Each student has their own time: classes never open, and each student enters on their own pass.
+  const gate =
+    periodGate && periodPlan?.studentTimes
+      ? {
+          ...periodGate,
+          periodAccess: studentTimesRows(periodGate.periodAccess, Date.now()),
+        }
+      : periodGate;
   return {
     derived,
-    periodGate,
-    sessionPeriodAccess: periodGate?.periodAccess ?? null,
+    periodGate: gate,
+    sessionPeriodAccess: gate?.periodAccess ?? null,
   };
 }
 
@@ -262,6 +288,7 @@ export function buildAssignCreateOptions({
   skipPlcTemplateWrite,
   syncedFrom,
   gameDurationMs,
+  studentTimes,
 }: {
   /** Omitted for an assign outside a widget; the session then reads as a Quiz. */
   widgetKind?: QuizWidgetKind;
@@ -298,6 +325,8 @@ export function buildAssignCreateOptions({
   skipPlcTemplateWrite?: boolean;
   syncedFrom?: CreateAssignmentOptions['syncedFrom'];
   gameDurationMs?: number;
+  /** "Different time for each student": the session is marked so each student's own times become passes. */
+  studentTimes?: boolean;
 }): CreateAssignmentOptions {
   return {
     ...(widgetKind ? { widgetKind } : {}),
@@ -353,6 +382,7 @@ export function buildAssignCreateOptions({
       : {}),
     ...(translationIndex ? { translationIndex } : {}),
     lenientTranslatedFib: true,
+    ...(studentTimes && sessionPeriodAccess ? { studentTimes: true } : {}),
   };
 }
 

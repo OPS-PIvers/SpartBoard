@@ -10,5 +10,5 @@ A case manager, EL teacher or para can be given access to chosen students in ano
 - Only ClassLink Classes are covered, because a hand-made roster has no student ID that holds across Classes.
 - The teacher and support staff edit one shared set of accommodations for the student, with no approval step. Each change records who made it.
 - Grants, the shared sets, Student versions and the record of changes are deleted each school year, as edit logs are ([ADR 0010](0010-edit-logs-are-deleted-each-school-year.md)).
-- Grading, publishing, Reopen, the gradebook and boards stay with the teacher.
+- Grading, publishing, Reopen, the gradebook and boards stay with the teacher. Amended by [ADR 0017](0017-support-staff-can-run-an-assignment-for-one-student.md): Support staff can Reopen and run an assignment for one of their students.
 - A whole-Class co-teacher is a different access level and needs its own decision. Don't widen a support-staff grant to the whole Class to get there.

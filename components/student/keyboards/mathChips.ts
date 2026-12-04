@@ -104,6 +104,7 @@ export function sanitizeMathMarkup(markup: string): string {
     ALLOW_DATA_ATTR: false,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!fragment) return '';
   for (const el of Array.from(fragment.querySelectorAll('*'))) {
     const cls = el.getAttribute('class');
     if (cls !== null) {

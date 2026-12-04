@@ -26,6 +26,7 @@ import {
   assertPlcContentEditor,
   assertPlcMember,
   isDetachMarkerFor,
+  plcJoinSeat,
 } from './plcSyncJoinGuards';
 
 if (!admin.apps.length) {
@@ -128,7 +129,7 @@ export async function handleJoinPlcQuizSyncGroup(
         );
       }
       const now = Date.now();
-      participants[uid] = { joinedAt: now };
+      participants[uid] = plcJoinSeat(now, plcId);
       tx.update(groupRef, {
         participants,
         // updatedAt tracks any server-side touch; updatedBy is intentionally

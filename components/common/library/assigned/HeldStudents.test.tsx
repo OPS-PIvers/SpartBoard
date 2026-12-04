@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const setTime = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-vi.mock('@/utils/heldStudentTime', () => ({ setHeldStudentTime: setTime }));
+vi.mock('@/utils/heldStudentTime', () => ({
+  setHeldStudentTime: setTime,
+  quizPassDocs: (teacherUid: string, assignmentId: string) => ({
+    teacherUid,
+    assignmentId,
+  }),
+}));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   useAssignmentPseudonymsMulti: () => ({
     byStudentUid: new Map(),
@@ -44,7 +50,12 @@ describe('HeldStudentsList', () => {
     );
     fireEvent.click(screen.getByText('Remove'));
     await waitFor(() =>
-      expect(setTime).toHaveBeenCalledWith('t1', 'a1', hold, 's1', null)
+      expect(setTime).toHaveBeenCalledWith(
+        { teacherUid: 't1', assignmentId: 'a1' },
+        hold,
+        's1',
+        null
+      )
     );
   });
 

@@ -1,6 +1,9 @@
 // What a student sees once the teacher returns their writing (D12-D14): the score, the comment and the highlights.
 import React, { useMemo, useState } from 'react';
 import type { WritingGrading } from '@/types';
+import { RubricScaleTable } from '@/components/quiz/RubricScaleTable';
+import { StudentRubricButton } from '@/components/quiz/StudentRubricButton';
+import { stripRubricExamples } from '@/utils/rubricGuide';
 import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
 import { useWritingReturnedDrafts } from '@/hooks/useWritingReturnedDrafts';
 import type { WritingDraftWithId } from '@/hooks/useWritingResults';
@@ -76,6 +79,15 @@ export const WritingReturnedFeedbackView: React.FC<{
           })}
         </ul>
       )}
+      {rubric && draft.grade && (
+        <div className="flex justify-end">
+          <StudentRubricButton
+            rubric={stripRubricExamples(rubric)}
+            scores={draft.grade.rubricScores ?? []}
+          />
+        </div>
+      )}
+      {rubric && <RubricScaleTable rubric={rubric} />}
       {comment && (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
           {comment}

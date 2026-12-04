@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   COVER_TEXT,
   COVER_TITLE,
+  coverCopyFor,
   FOCUS_FULLSCREEN_MESSAGE,
+  FOCUS_HEADING,
+  FULLSCREEN_BAR,
   NOTICE_TEXT,
   showPageNotice,
   type PageNoticeKind,
@@ -112,5 +115,34 @@ describe('showPageNotice', () => {
       document.removeEventListener('focusin', pull);
       trap.remove();
     }
+  });
+});
+
+describe('coverCopyFor', () => {
+  it('speaks the browser language and falls back to English', () => {
+    expect(coverCopyFor('es-419').title).toBe('Volver a pantalla completa');
+    expect(coverCopyFor('FR').title).toBe('Revenir en plein écran');
+    expect(coverCopyFor('de-AT').title).toBe('Zurück zum Vollbild');
+    expect(coverCopyFor('es-419').notice).toBe(
+      'Ese sitio no forma parte del tiempo de enfoque.'
+    );
+    expect(coverCopyFor('FR').notice).toBe(
+      'Ce site ne fait pas partie du temps de concentration.'
+    );
+    expect(coverCopyFor('de-AT').notice).toBe(
+      'Diese Website gehört nicht zur Fokuszeit.'
+    );
+    expect(coverCopyFor('es').heading).toBe('Tiempo de enfoque');
+    expect(coverCopyFor('de').bar).toBe(
+      'Die Fokuszeit braucht den Vollbildmodus.'
+    );
+    expect(coverCopyFor('ja')).toEqual({
+      heading: FOCUS_HEADING,
+      bar: FULLSCREEN_BAR,
+      notice: NOTICE_TEXT,
+      title: COVER_TITLE,
+      text: COVER_TEXT,
+    });
+    expect(coverCopyFor(undefined).title).toBe(COVER_TITLE);
   });
 });

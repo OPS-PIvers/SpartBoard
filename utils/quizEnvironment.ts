@@ -75,7 +75,7 @@ export function profileState(
 export async function detectQuizEnvironment(
   ping: () => Promise<ExtensionStatus>
 ): Promise<QuizEnvironment> {
-  let embedded = true;
+  let embedded: boolean;
   try {
     embedded = window.top !== window.self;
   } catch {

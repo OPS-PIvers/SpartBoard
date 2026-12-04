@@ -101,6 +101,32 @@ describe('parsePublishedTour', () => {
 });
 
 describe('buildTourContent', () => {
+  it("never publishes a question's answers", () => {
+    const lesson = set({
+      steps: [
+        {
+          id: 'q1',
+          xPct: 50,
+          yPct: 50,
+          imageIndex: 0,
+          interactionType: 'question',
+          question: {
+            type: 'multiple-choice',
+            text: 'Pick one',
+            choices: ['A', 'B'],
+            correctAnswer: 'A',
+            matchingPairs: [{ left: 'l', right: 'r' }],
+            sortingItems: ['x', 'y'],
+          },
+        },
+      ],
+    });
+    expect(buildTourContent(lesson).steps[0].question).toEqual({
+      type: 'multiple-choice',
+      text: 'Pick one',
+      choices: ['A', 'B'],
+    });
+  });
   it("never publishes a web step's check settings", () => {
     const web = set({
       surface: 'web',
@@ -117,6 +143,7 @@ describe('buildTourContent', () => {
             locator: { role: 'textbox', name: 'Title' },
             noPress: false,
             checkValue: 'Test class',
+            written: true,
           },
         },
       ],
@@ -124,6 +151,7 @@ describe('buildTourContent', () => {
     const published = buildTourContent(web).steps[0].web;
     expect(published).not.toHaveProperty('noPress');
     expect(published).not.toHaveProperty('checkValue');
+    expect(published).not.toHaveProperty('written');
     expect(published?.locator).toEqual({ role: 'textbox', name: 'Title' });
   });
 

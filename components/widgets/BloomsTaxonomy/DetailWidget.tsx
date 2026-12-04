@@ -149,7 +149,8 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
               <span
                 className="font-bold text-white truncate"
                 style={{
-                  fontSize: 'min(14px, 5cqmin)',
+                  fontSize:
+                    'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
                   textShadow: '0 1px 2px rgba(0,0,0,0.2)',
                 }}
               >
@@ -201,7 +202,8 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
                     className="text-white font-semibold rounded-lg transition-all duration-150 hover:brightness-110 active:scale-95 text-center"
                     style={{
                       backgroundColor: color + 'CC',
-                      fontSize: 'min(12px, 4cqmin)',
+                      fontSize:
+                        'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       padding: 'min(12px, 3cqmin) min(8px, 2cqmin)',
                       border: '1px solid rgba(255,255,255,0.2)',
                     }}
@@ -236,7 +238,8 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
                       aria-pressed={isSelected}
                       className="rounded-full font-medium transition-all duration-150 active:scale-95"
                       style={{
-                        fontSize: 'min(10px, 3.5cqmin)',
+                        fontSize:
+                          'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(4px, 1cqmin) min(10px, 2.5cqmin)',
                         backgroundColor: isSelected ? color : 'transparent',
                         color: isSelected ? 'white' : 'rgba(255,255,255,0.6)',
@@ -265,7 +268,8 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
                       key={`${level}-${viewState.category}-${index}`}
                       className="flex items-start text-white/90"
                       style={{
-                        fontSize: 'min(13px, 4cqmin)',
+                        fontSize:
+                          'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
                         lineHeight: '1.4',
                         gap: 'min(8px, 2cqmin)',
                       }}
@@ -298,7 +302,8 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
                   className="w-full flex items-center justify-center font-semibold text-white rounded-lg transition-all duration-150 hover:brightness-110 active:scale-[0.98]"
                   style={{
                     backgroundColor: color,
-                    fontSize: 'min(12px, 4cqmin)',
+                    fontSize:
+                      'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(10px, 2.5cqmin)',
                     gap: 'min(6px, 1.5cqmin)',
                     border: '1px solid rgba(255,255,255,0.2)',

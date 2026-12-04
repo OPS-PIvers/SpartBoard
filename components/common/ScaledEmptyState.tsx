@@ -1,5 +1,6 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 interface ScaledEmptyStateProps {
   icon: LucideIcon;
@@ -51,6 +52,7 @@ export const ScaledEmptyState: React.FC<ScaledEmptyStateProps> = ({
 }) => {
   return (
     <div
+      {...pieceMarker('ScaledEmptyState', { title, subtitle })}
       className={`flex flex-col items-center justify-center h-full w-full text-center select-none ${className}`}
       style={{ gap: '2cqmin', padding: '4cqmin' }}
     >
@@ -68,14 +70,18 @@ export const ScaledEmptyState: React.FC<ScaledEmptyStateProps> = ({
       <div className="flex flex-col" style={{ gap: '0.5cqmin' }}>
         <p
           className={`font-black uppercase tracking-widest ${titleClassName}`}
-          style={{ fontSize: titleSize }}
+          style={{
+            fontSize: `calc(${titleSize} * var(--widget-text-scale, 1))`,
+          }}
         >
           {title}
         </p>
         {subtitle && (
           <p
             className={`leading-tight ${subtitleClassName}`}
-            style={{ fontSize: subtitleSize }}
+            style={{
+              fontSize: `calc(${subtitleSize} * var(--widget-text-scale, 1))`,
+            }}
           >
             {subtitle}
           </p>

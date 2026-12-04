@@ -172,3 +172,18 @@ export async function deleteTeacherLink(
     return true;
   });
 }
+
+/** Delete the section doc only while it is still a legacy link with no owner; true when nothing is left to unlink. */
+export async function deleteLegacyLink(
+  db: Db,
+  contextId: string
+): Promise<boolean> {
+  const ref = db.collection(LTI_COURSE_LINKS_COLLECTION).doc(contextId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return true;
+    if (str(snap.data()?.teacherUid)) return false;
+    tx.delete(ref);
+    return true;
+  });
+}

@@ -134,6 +134,19 @@ const KINDS: Kind[] = [
     edit: { status: 'ended' },
   },
   {
+    // LkMV: Activity Wall sessions take the same gate.
+    name: 'activity_wall_sessions',
+    path: (uid) => `activity_wall_sessions/${uid}_wall-1`,
+    data: (uid, classIds) => ({
+      id: `${uid}_wall-1`,
+      teacherUid: uid,
+      layout: 'grid',
+      classIds,
+      classId: classIds[0] ?? '',
+    }),
+    edit: { acceptingResponses: false },
+  },
+  {
     name: 'project_runs',
     path: (uid) => `project_runs/${uid}_run-1`,
     data: (uid, classIds) => ({

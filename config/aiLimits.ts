@@ -23,7 +23,6 @@ export const PROMPT_LIMITED_INTEGRATIONS: readonly string[] = [
   'quiz',
   'flashcards',
   'ocr',
-  'blooms-ai',
   'video-activity-recommend',
 ];
 

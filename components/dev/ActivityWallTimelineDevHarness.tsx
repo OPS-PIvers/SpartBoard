@@ -119,6 +119,18 @@ const posts = (): ActivityWallSubmission[] => [
     submittedAt: 13,
   }),
   makeSubmission({
+    id: 'source',
+    type: 'link',
+    content: 'https://www.loc.gov/item/mtjbib000159/',
+    linkPreview: {
+      title: 'Declaration of Independence draft',
+      domain: 'www.loc.gov',
+    },
+    label: 'June 1776',
+    participantLabel: 'Grace D.',
+    submittedAt: 14,
+  }),
+  makeSubmission({
     id: 'industrial',
     title: 'Factories spread',
     content: 'Steam-powered mills change how people work.',

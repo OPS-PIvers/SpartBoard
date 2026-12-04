@@ -3,6 +3,15 @@ import type { BaseSessionOptions, FocusLevel, StudentOverride } from '@/types';
 /** Global feature that gates copy, paste and print blocking and fullscreen (CHROME_EXTENSION.md F14). */
 export const PAGE_PROTECTIONS_FEATURE = 'focus-sessions' as const;
 
+/** Global feature that makes Focus mode work open only in a school Chrome profile. */
+export const SCHOOL_PROFILE_FEATURE = 'require-school-profile' as const;
+
+/** Session field stamped at assign time; absent without the flag. */
+export const schoolProfileSessionField = (
+  flagOn: boolean
+): Pick<BaseSessionOptions, 'requireSchoolProfile'> =>
+  flagOn ? { requireSchoolProfile: true } : {};
+
 export const FOCUS_LEVELS: readonly FocusLevel[] = [
   'monitor',
   'redirect',
@@ -54,15 +63,30 @@ export interface PageProtections {
   blockClipboard: boolean;
   blockPrint: boolean;
   fullscreen: boolean;
+  /** The page opens only in a school Chrome profile. */
+  schoolProfile?: boolean;
 }
+
+/** Whether a session asks for a school Chrome profile; only with Focus mode on. */
+export const sessionRequiresSchoolProfile = (
+  o: Pick<BaseSessionOptions, 'requireSchoolProfile' | 'tabWarningsEnabled'>,
+  override?: Pick<StudentOverride, 'skipSchoolProfile'>
+): boolean =>
+  o.requireSchoolProfile === true &&
+  o.tabWarningsEnabled !== false &&
+  override?.skipSchoolProfile !== true;
 
 /** What the student page enforces: the per-student override wins over the session for copy, paste and print. */
 export function effectivePageProtections(
   session: Pick<
     BaseSessionOptions,
-    'blockCopyPaste' | 'blockPrint' | 'focusLevel' | 'tabWarningsEnabled'
+    | 'blockCopyPaste'
+    | 'blockPrint'
+    | 'focusLevel'
+    | 'tabWarningsEnabled'
+    | 'requireSchoolProfile'
   >,
-  override?: Pick<StudentOverride, 'blockCopyPaste'>
+  override?: Pick<StudentOverride, 'blockCopyPaste' | 'skipSchoolProfile'>
 ): PageProtections {
   const forced = override?.blockCopyPaste;
   return {
@@ -71,5 +95,6 @@ export function effectivePageProtections(
     blockPrint:
       typeof forced === 'boolean' ? forced : session.blockPrint === true,
     fullscreen: sessionRequiresFullscreen(session),
+    schoolProfile: sessionRequiresSchoolProfile(session, override),
   };
 }

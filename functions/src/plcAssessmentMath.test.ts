@@ -399,7 +399,7 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.perTeacher[0].averagePercent).toBe(19);
   });
 
-  it('withholds a score while a written answer on paper is not scanned', () => {
+  it('leaves an unscanned paper written answer out of the score', () => {
     const paperSession = (answers: RawAnswer[]): SessionInput => ({
       ...session('s-a', 'teacherA', [response(answers)]),
       paperWrittenQuestionIds: ['q3'],
@@ -408,7 +408,8 @@ describe('computeAssessmentAggregate', () => {
       paperSession([answer('q1', 'St. Paul'), answer('q2', '4')]),
     ]);
     expect(unscanned.studentCount).toBe(1);
-    expect(unscanned.scoredStudentCount).toBe(0);
+    expect(unscanned.scoredStudentCount).toBe(1);
+    expect(unscanned.teamAveragePercent).toBe(100);
     // A scanned blank box is a genuine 0, as it is on an all-paper quiz.
     const blank = compute([
       paperSession([
@@ -433,7 +434,7 @@ describe('computeAssessmentAggregate', () => {
     expect(forged.scoredStudentCount).toBe(1);
   });
 
-  it('withholds a score while a written answer awaits a manual grade', () => {
+  it('leaves an ungraded written answer out of the score instead of counting it as 0', () => {
     const agg = compute([
       session('s-a', 'teacherA', [
         response([
@@ -452,11 +453,23 @@ describe('computeAssessmentAggregate', () => {
       ]),
     ]);
     expect(agg.studentCount).toBe(2);
-    expect(agg.scoredStudentCount).toBe(1);
-    // (2 + 1 + 4) / 8
-    expect(agg.teamAveragePercent).toBe(88);
+    expect(agg.scoredStudentCount).toBe(2);
+    // Graded: (2 + 1 + 4) / 8 = 88. Ungraded essay left out: (2 + 1) / 3 = 100.
+    expect(agg.teamAveragePercent).toBe(94);
     expect(agg.perQuestion[0]).toMatchObject({ graded: 2, correct: 2 });
     expect(agg.perQuestion[2]).toMatchObject({ graded: 1, correct: 0 });
+  });
+
+  it('withholds a score while every answer awaits a manual grade', () => {
+    const agg = compute([
+      session('s-a', 'teacherA', [
+        response([answer('q3', 'Because reasons')], {
+          servedQuestionIds: ['q3'],
+        }),
+      ]),
+    ]);
+    expect(agg.studentCount).toBe(1);
+    expect(agg.scoredStudentCount).toBe(0);
   });
 
   it('withholds a score when no answer key is known and ignores answer flags', () => {
@@ -1291,6 +1304,16 @@ describe('localized FIB grading', () => {
     expect(servedFibAnswers(input, 'stu-1', 'q2')).toEqual(['cuatro']);
     expect(servedFibAnswers(input, 'stu-2', 'q2')).toEqual([]);
     expect(servedFibAnswers({}, 'stu-1', 'q2')).toEqual([]);
+  });
+
+  it('falls back to the class-default served language, override first', () => {
+    const input = {
+      localizedFibAnswers: { q2: { es: ['cuatro'], fr: ['quatre'] } },
+      servedLanguageByStudentUid: { 'stu-1': 'es', 'stu-3': 'es' },
+      overridesByStudentUid: { 'stu-3': { language: 'fr' } },
+    };
+    expect(servedFibAnswers(input, 'stu-1', 'q2')).toEqual(['cuatro']);
+    expect(servedFibAnswers(input, 'stu-3', 'q2')).toEqual(['quatre']);
   });
 
   it('scores a Spanish FIB answer for the student served Spanish', () => {

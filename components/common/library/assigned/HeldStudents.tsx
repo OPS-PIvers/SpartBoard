@@ -5,7 +5,11 @@ import type { HeldStudent } from '@/utils/assignedStatus';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
 import type { PassHold } from '@/types';
 import { useDialog } from '@/context/useDialog';
-import { setHeldStudentTime } from '@/utils/heldStudentTime';
+import {
+  quizPassDocs,
+  setHeldStudentTime,
+  type PassDocs,
+} from '@/utils/heldStudentTime';
 import { logError } from '@/utils/logError';
 import { SetStudentTimeDialog } from '@/components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog';
 import { heldRows, useHeldStudentNames } from './heldStudentsData';
@@ -16,6 +20,10 @@ export interface HeldStudentEditTarget {
   assignmentId: string;
   hold: PassHold | null | undefined;
   dueAt?: number | null;
+  /** The run's docs when it is not a quiz. */
+  docs?: PassDocs;
+  /** What the run is called in the Remove confirm; defaults to quiz. */
+  noun?: string;
 }
 
 const LINK =
@@ -51,19 +59,21 @@ export const HeldStudentsList: React.FC<{
   ) => {
     if (!edit) return;
     await setHeldStudentTime(
-      edit.teacherUid,
-      edit.assignmentId,
+      edit.docs ?? quizPassDocs(edit.teacherUid, edit.assignmentId),
       edit.hold,
       uid,
       time
     );
   };
   const remove = async (uid: string, name: string) => {
-    const ok = await showConfirm(`${name} loses access to this quiz.`, {
-      title: 'Remove scheduled time',
-      variant: 'warning',
-      confirmLabel: 'Remove',
-    });
+    const ok = await showConfirm(
+      `${name} loses access to this ${edit?.noun ?? 'quiz'}.`,
+      {
+        title: 'Remove scheduled time',
+        variant: 'warning',
+        confirmLabel: 'Remove',
+      }
+    );
     if (!ok) return;
     setBusy(uid);
     try {
@@ -166,26 +176,30 @@ export const HeldStudentsList: React.FC<{
   );
 };
 
-/** The Assigned row's always-visible list of students scheduled for later. */
+/** The Assigned row's list of students scheduled for later. */
 export const AssignedHeldStudents: React.FC<{
   assignmentId: string;
   classIds?: string[];
   students: readonly HeldStudent[];
   edit?: HeldStudentEditTarget | null;
   onError?: (message: string) => void;
-}> = ({ assignmentId, classIds, students, edit, onError }) => {
+  /** False drops the "Scheduled for later" heading, where the row's toggle names the list. */
+  heading?: boolean;
+}> = ({ assignmentId, classIds, students, edit, onError, heading = true }) => {
   const names = useHeldStudentNames(assignmentId, classIds, true);
   return (
     <div className="border-t border-slate-200/70">
-      <div
-        className="font-semibold text-slate-600"
-        style={{
-          fontSize: 'min(12px, 3.4cqmin)',
-          paddingTop: 'min(4px, 1cqmin)',
-        }}
-      >
-        Scheduled for later
-      </div>
+      {heading && (
+        <div
+          className="font-semibold text-slate-600"
+          style={{
+            fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+            paddingTop: 'min(4px, 1cqmin)',
+          }}
+        >
+          Scheduled for later
+        </div>
+      )}
       <HeldStudentsList
         students={students}
         names={names}

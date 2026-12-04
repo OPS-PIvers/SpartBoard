@@ -22,6 +22,7 @@ import {
   parseCompletedResponse,
   parseLocalizedFibAnswers,
   parseServedLanguages,
+  parseServedLanguageMap,
   RECOMPUTE_MAX_FAILURES,
   RECOMPUTE_MAX_UNFINISHED,
   recomputeOnePlcAssessment,
@@ -577,6 +578,22 @@ describe('runRecomputePlcAssessments', () => {
     ]);
   });
 
+  it('skips and unmarks a stray assessments doc outside plcs/{id}/assessments', async () => {
+    const stub = seedPipeline({
+      'plcs/plc-1/assessments/x/assessments/stray': {
+        id: 'stray',
+        syncGroupId: 'x/assessments/stray',
+        dirtyAt: 1,
+      },
+    });
+    await runRecomputePlcAssessments(stub.db as unknown as Db);
+    expect(
+      stub.get('plcs/plc-1/assessments/x/assessments/stray')?.dirtyAt
+    ).toBe(null);
+    expect(stub.has('plcs/plc-1/aggregates/stray')).toBe(false);
+    expect(stub.has('plcs/x/aggregates/stray')).toBe(false);
+  });
+
   it('refreshes stale-schema aggregates with spare budget', async () => {
     const stub = seedPipeline({
       'plcs/plc-1/assessments/grp-1': {
@@ -885,6 +902,13 @@ describe('assignment-doc FIB translation inputs', () => {
       })
     ).toEqual({ 'stu-1': { language: 'es' } });
     expect(parseServedLanguages(undefined)).toBeUndefined();
+  });
+
+  it('keeps the class-default served language per student', () => {
+    expect(
+      parseServedLanguageMap({ 'stu-1': 'es', 'stu-2': '', 'stu-3': 4 })
+    ).toEqual({ 'stu-1': 'es' });
+    expect(parseServedLanguageMap(undefined)).toBeUndefined();
   });
 });
 

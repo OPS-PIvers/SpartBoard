@@ -42,6 +42,7 @@ describe('StationsWidget rotation trigger', () => {
     vi.clearAllMocks();
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       updateWidget,
+      updateDashboard: vi.fn(),
       addToast: vi.fn(),
       rosters: [
         {
@@ -50,7 +51,7 @@ describe('StationsWidget rotation trigger', () => {
           students: [{ id: 's1', firstName: 'John', lastName: 'Doe' }],
         },
       ],
-      activeRosterId: 'roster-1',
+      viewerRosterId: 'roster-1',
       activeDashboard: { id: 'board-1', widgets: [{ id: 'stations-1' }] },
       dashboards: [{ id: 'board-1', widgets: [{ id: 'stations-1' }] }],
     });

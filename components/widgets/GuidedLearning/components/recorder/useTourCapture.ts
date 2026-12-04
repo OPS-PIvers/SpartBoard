@@ -361,7 +361,7 @@ export function useTourCapture({
     const viewport = { w: window.innerWidth, h: window.innerHeight };
     // Before and after the app reacts to the click, so a name that moves is covered in both places.
     const rects = collectRedactionRects(document.body, matcher, viewport);
-    let raw: Blob | null = null;
+    let raw: Blob | null;
     hideChrome();
     try {
       await nextFrame();

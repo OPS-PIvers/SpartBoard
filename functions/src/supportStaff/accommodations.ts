@@ -103,6 +103,17 @@ export function readAccommodationsDoc(
     cleared: Array.isArray(d.cleared) ? d.cleared.filter(isKey) : [],
     changes,
     carriedIn: d.carriedIn === true,
+    ...(d.startHold === true ? { startHold: true } : {}),
+    ...(d.startHoldChange &&
+    typeof d.startHoldChange.byEmail === 'string' &&
+    typeof d.startHoldChange.at === 'number'
+      ? {
+          startHoldChange: {
+            byEmail: d.startHoldChange.byEmail,
+            at: d.startHoldChange.at,
+          },
+        }
+      : {}),
     updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
     schoolYear: typeof d.schoolYear === 'string' ? d.schoolYear : '',
   };
@@ -177,6 +188,11 @@ export function applyPatch(
       cleared: isClass ? [...cleared] : [],
       changes,
       carriedIn: isClass && (carryIn || prev?.carriedIn === true),
+      // C25: the mark has its own callable; a settings save keeps it.
+      ...(prev?.startHold ? { startHold: true } : {}),
+      ...(prev?.startHoldChange
+        ? { startHoldChange: prev.startHoldChange }
+        : {}),
       updatedAt: now,
       schoolYear: schoolYearOf(now),
     },
@@ -218,7 +234,7 @@ async function withRosters(
 }
 
 /** Live grants naming this student, across every staff member and teacher. */
-async function liveGrantsForStudent(
+export async function liveGrantsForStudent(
   db: Firestore,
   studentSourcedId: string,
   now: number
@@ -235,7 +251,7 @@ async function liveGrantsForStudent(
   );
 }
 
-/** Keeps grants whose teacher ClassLink still lists on the Class; one check per Class. */
+/** Keeps grants whose Class ClassLink still lists the teacher and the student on; one check per pair. */
 async function liveOnly(
   grants: SupportStaffGrant[],
   isLive: ClassLive
@@ -243,7 +259,7 @@ async function liveOnly(
   const checks = new Map<string, Promise<boolean>>();
   const keep = await Promise.all(
     grants.map((g) => {
-      const k = `${g.teacherUid}\u0000${g.rosterId}\u0000${g.classlinkClassId}`;
+      const k = `${g.teacherUid}\u0000${g.rosterId}\u0000${g.classlinkClassId}\u0000${g.studentSourcedId}`;
       const hit = checks.get(k) ?? isLive(g);
       checks.set(k, hit);
       return hit;
@@ -291,6 +307,8 @@ export interface RefanDeps {
   hmacSecret: string;
   /** Swappable in tests; defaults to the assign path's handler. */
   setTargets?: typeof handleSetAssignmentTargets;
+  /** Only grants that pass it widen the re-fan's scope. */
+  isLive: ClassLive;
 }
 
 /** S18: pushes changed settings into this student's unstarted work in Classes a live grant names. */
@@ -305,11 +323,14 @@ export async function refanSupportAccommodations(
 ): Promise<{ updated: number; skippedStarted: number }> {
   const result = { updated: 0, skippedStarted: 0 };
   if (changed.length === 0) return result;
-  const grants = await liveGrantsForStudent(db, studentSourcedId, now);
+  const grants = await liveOnly(
+    (await liveGrantsForStudent(db, studentSourcedId, now)).filter(
+      (g) => onlyClassId === null || g.classlinkClassId === onlyClassId
+    ),
+    deps.isLive
+  );
   const scope = new Set(
-    grants
-      .filter((g) => onlyClassId === null || g.classlinkClassId === onlyClassId)
-      .map((g) => pairKey(g.teacherUid, g.classlinkClassId))
+    grants.map((g) => pairKey(g.teacherUid, g.classlinkClassId))
   );
   if (scope.size === 0) return result;
   const ref = refForStudentKey(studentSourcedId);
@@ -420,7 +441,7 @@ export interface SupportCaller {
 /** One stored set as a client sees it. */
 export type ClientSet = Pick<
   SupportAccommodationsDoc,
-  'override' | 'cleared' | 'changes' | 'carriedIn'
+  'override' | 'cleared' | 'changes' | 'carriedIn' | 'startHold'
 >;
 
 const toClient = (doc: SupportAccommodationsDoc | null): ClientSet | null =>
@@ -430,6 +451,7 @@ const toClient = (doc: SupportAccommodationsDoc | null): ClientSet | null =>
         cleared: doc.cleared,
         changes: doc.changes,
         carriedIn: doc.carriedIn,
+        ...(doc.startHold ? { startHold: true } : {}),
       }
     : null;
 
@@ -481,20 +503,25 @@ async function getSets(
 export async function handleGetTeacherAccommodations(
   db: Firestore,
   caller: SupportCaller,
-  now: number
+  now: number,
+  isLive: ClassLive
 ): Promise<TeacherAccommodationsResult> {
   const snap = await db
     .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
     .where('teacherUid', '==', caller.uid)
     .get();
+  const grants = await liveOnly(
+    snap.docs
+      .map((d) => liveGrant(d.data(), now))
+      .filter((g): g is SupportStaffGrant => g !== null),
+    isLive
+  );
   const pairs = new Map<string, { sid: string; classId: string }>();
-  for (const d of snap.docs) {
-    const g = liveGrant(d.data(), now);
-    if (g)
-      pairs.set(pairKey(g.classlinkClassId, g.studentSourcedId), {
-        sid: g.studentSourcedId,
-        classId: g.classlinkClassId,
-      });
+  for (const g of grants) {
+    pairs.set(pairKey(g.classlinkClassId, g.studentSourcedId), {
+      sid: g.studentSourcedId,
+      classId: g.classlinkClassId,
+    });
   }
   const list = [...pairs.values()];
   const sets = await getSets(
@@ -523,7 +550,7 @@ export async function handleGetStaffAccommodations(
   caller: SupportCaller,
   studentSourcedId: string,
   now: number,
-  isLive: ClassLive = () => Promise.resolve(true)
+  isLive: ClassLive
 ): Promise<StaffAccommodationsResult> {
   const grants = await liveOnly(
     await withRosters(
@@ -615,7 +642,7 @@ export function parseSaveInput(raw: unknown): SaveAccommodationsInput {
 }
 
 /** Who may change this set: the Class's teacher (a live grant in their Class names the student) or attached staff. */
-async function authorizeSave(
+export async function authorizeSave(
   db: Firestore,
   caller: SupportCaller,
   input: SaveAccommodationsInput,
@@ -631,11 +658,15 @@ async function authorizeSave(
     input.classlinkClassId !== null &&
     (input.teacherUid === null || input.teacherUid === caller.uid);
   if (actingTeacher) {
-    const ok = grants.some(
-      (g) =>
-        g.teacherUid === caller.uid &&
-        g.classlinkClassId === input.classlinkClassId
+    const mine = await liveOnly(
+      grants.filter(
+        (g) =>
+          g.teacherUid === caller.uid &&
+          g.classlinkClassId === input.classlinkClassId
+      ),
+      isLive
     );
+    const ok = mine.length > 0;
     if (!ok) {
       throw new HttpsError(
         'permission-denied',
@@ -671,9 +702,12 @@ export async function handleSaveAccommodations(
   input: SaveAccommodationsInput,
   now: number,
   refan: (changed: SupportAccommodationKey[]) => Promise<unknown>,
-  isLive: ClassLive = () => Promise.resolve(true)
+  isLive: ClassLive
 ): Promise<{ changed: SupportAccommodationKey[] }> {
   const auth = await authorizeSave(db, caller, input, now, isLive);
+  // A student-wide change is recorded only in Classes a live grant still reaches.
+  const reached =
+    input.classlinkClassId === null ? await liveOnly(auth.grants, isLive) : [];
   const ref = db
     .collection(SUPPORT_ACCOMMODATIONS_COLLECTION)
     .doc(
@@ -721,10 +755,7 @@ export async function handleSaveAccommodations(
     input.classlinkClassId === null
       ? [
           ...new Map(
-            auth.grants.map((g) => [
-              pairKey(g.teacherUid, g.classlinkClassId),
-              g,
-            ])
+            reached.map((g) => [pairKey(g.teacherUid, g.classlinkClassId), g])
           ).values(),
         ].map((g) => ({
           teacherUid: g.teacherUid,
@@ -791,7 +822,12 @@ export const getSupportAccommodationsV1 = onCall(
     const raw = (request.data ?? {}) as Record<string, unknown>;
     const now = Date.now();
     if (raw.studentSourcedId === undefined) {
-      return handleGetTeacherAccommodations(db, caller, now);
+      return handleGetTeacherAccommodations(
+        db,
+        caller,
+        now,
+        classLive(db, { throwOnOutage: true })
+      );
     }
     const sid = idString(raw.studentSourcedId);
     if (!sid) throw new HttpsError('invalid-argument', 'Invalid student.');
@@ -817,6 +853,7 @@ export const saveSupportAccommodationsV1 = onCall(
       throw new HttpsError('internal', 'Server configuration missing.');
     }
     const now = Date.now();
+    const isLive = classLive(db, { throwOnOutage: true });
     return handleSaveAccommodations(
       db,
       caller,
@@ -825,7 +862,7 @@ export const saveSupportAccommodationsV1 = onCall(
       (changed) =>
         refanSupportAccommodations(
           db,
-          { hmacSecret },
+          { hmacSecret, isLive },
           input.studentSourcedId,
           changed,
           now,
@@ -835,7 +872,7 @@ export const saveSupportAccommodationsV1 = onCall(
             error: err instanceof Error ? err.message : String(err),
           });
         }),
-      classLive(db)
+      isLive
     );
   }
 );

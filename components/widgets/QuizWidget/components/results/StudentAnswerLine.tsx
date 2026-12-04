@@ -18,6 +18,11 @@ import {
 } from '@/utils/quizStudentDrilldown';
 import { markLabel } from '@/utils/quizStudentReportPrint';
 import { formatExportPoints } from '@/utils/assignmentExportShared';
+import {
+  rubricConverts,
+  rubricMaxPoints,
+  sumRubricScorePoints,
+} from '@/utils/rubricPoints';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
@@ -26,8 +31,12 @@ import type { AnswerPicture } from '@/utils/quizAnswerImages';
 const NO_PICTURES: ReadonlyMap<string, AnswerPicture> = new Map();
 const PICTURE_SIZE = 'min(40px, 10cqmin)';
 
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
-const BODY_TEXT = { fontSize: 'min(12px, 4cqmin)' } as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
+const BODY_TEXT = {
+  fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',
@@ -182,6 +191,8 @@ export const StudentAnswerLine: React.FC<{
   /** Accepts this typed answer for every student in the assignment. */
   onAccept?: () => void;
   accepting?: boolean;
+  /** An Upload audio button for a recording question. */
+  uploadAction?: React.ReactNode;
 }> = ({
   line,
   onOpenGrader,
@@ -190,6 +201,7 @@ export const StudentAnswerLine: React.FC<{
   translatedKey,
   onAccept,
   accepting = false,
+  uploadAction,
 }) => {
   const { icon: MarkIcon, className } = MARK_STYLE[line.mark];
   const answer = answerLabel(line);
@@ -220,6 +232,12 @@ export const StudentAnswerLine: React.FC<{
           };
         })
       : [];
+  if (line.rubric && grade?.rubricScores?.length && rubricConverts(line.rubric))
+    rubricRows.push({
+      id: 'rubric-score',
+      name: 'Rubric score',
+      value: `${formatExportPoints(sumRubricScorePoints(grade.rubricScores))} / ${rubricMaxPoints(line.rubric)}`,
+    });
 
   return (
     <li
@@ -256,6 +274,7 @@ export const StudentAnswerLine: React.FC<{
             Grade
           </button>
         )}
+        {uploadAction}
         <span
           className={`flex items-center font-sans font-semibold shrink-0 ${className}`}
           style={{ ...SMALL_TEXT, gap: 'min(4px, 1cqmin)' }}

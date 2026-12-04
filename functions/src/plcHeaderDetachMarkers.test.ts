@@ -175,6 +175,14 @@ describe('leave writes PLC header markers', () => {
     expect(typeof state.sets[0].data.detachedAt).toBe('number');
   });
 
+  it('writes no marker for a header already unshared', async () => {
+    state.headers[0].data = { ...state.headers[0].data, deletedAt: 5 };
+    await handleLeaveSyncedQuizGroup(quizDb(), LEAVER, GROUP);
+    expect(state.sets.map((s) => s.path)).toEqual([
+      `synced_quizzes/${GROUP}/plcDetached/hdr:p2:assignments:a1`,
+    ]);
+  });
+
   it('a failing header query still lets the leave succeed, with no marker', async () => {
     state.queryFails = true;
     const res = await handleLeaveSyncedQuizGroup(quizDb(), LEAVER, GROUP);

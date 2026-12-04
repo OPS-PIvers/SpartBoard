@@ -186,7 +186,6 @@ if (isConfigured) {
   functions = {} as unknown as Functions;
   googleProvider = {} as unknown as GoogleAuthProvider;
   driveConsentProvider = {} as unknown as GoogleAuthProvider;
-  app = {} as unknown as FirebaseApp;
   console.warn('Firebase is not configured. Missing VITE_FIREBASE_API_KEY.');
 }
 

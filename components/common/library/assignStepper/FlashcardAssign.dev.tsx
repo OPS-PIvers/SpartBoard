@@ -6,6 +6,9 @@ import type { ClassRoster, FlashcardSet, Plc } from '@/types';
 import { FlashcardAssignStepper } from '@/components/widgets/Flashcards/FlashcardAssignStepper';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 
+// ?bells=0 drops the bell schedule, for a time for each class without bells.
+const NO_BELLS =
+  new URLSearchParams(window.location.search).get('bells') === '0';
 const SET: FlashcardSet = {
   id: 'dev-set',
   title: 'Unit 3 Vocabulary',
@@ -113,7 +116,7 @@ const Preview: React.FC<{ set?: FlashcardSet; plcs?: Plc[] }> = ({
             setOpen(false);
             return Promise.resolve(true);
           }}
-          periodAccess={PERIOD_CTX}
+          periodAccess={NO_BELLS ? undefined : PERIOD_CTX}
           plcs={plcs}
         />
       )}

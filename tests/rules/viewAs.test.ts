@@ -25,6 +25,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { storageRulesWithTestStaff } from './storageStaffGate';
 import { seedDistrictStaff } from './districtStaffSeed';
 
 const PROJECT_ID = 'spartboard-view-as-rules-test';
@@ -63,6 +64,8 @@ const token = (
   email,
   email_verified: true,
   studentRole: false,
+  // Stands in for the staff member lookup the Storage emulator can't resolve.
+  testStaff: true,
   classIds: [],
   firebase: { sign_in_provider: viewAs ? 'custom' : 'google.com' },
   ...(viewAs ? { viewAs } : {}),
@@ -98,7 +101,10 @@ beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
     firestore: { rules: readFileSync(FIRESTORE_RULES, 'utf8'), ...fs },
-    storage: { rules: readFileSync(STORAGE_RULES, 'utf8'), ...st },
+    storage: {
+      rules: storageRulesWithTestStaff(readFileSync(STORAGE_RULES, 'utf8')),
+      ...st,
+    },
   });
 });
 
@@ -390,6 +396,36 @@ describe('org admin roles under a view-as token', () => {
       setDoc(doc(asViewAs({ ro: false }).firestore(), testClass), {
         name: 'Mock 2',
       })
+    );
+  });
+
+  it('a building admin target reads org analytics only while the session is live', async () => {
+    const analytics = 'organizations/orono/analytics/latest';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `organizations/orono/members/${TEACHER_EMAIL}`), {
+        roleId: 'building_admin',
+        buildingIds: ['high'],
+        status: 'active',
+      });
+      await setDoc(doc(db, analytics), { users: 1 });
+    });
+    await assertSucceeds(getDoc(doc(asTeacher().firestore(), analytics)));
+    await assertSucceeds(
+      getDoc(doc(asViewAs({ adminTarget: true }).firestore(), analytics))
+    );
+    await assertFails(
+      getDoc(
+        doc(asViewAs({ adminTarget: true, exp: PAST() }).firestore(), analytics)
+      )
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `view_as_sessions/${SID}`), {
+        endedAt: serverTimestamp(),
+      });
+    });
+    await assertFails(
+      getDoc(doc(asViewAs({ adminTarget: true }).firestore(), analytics))
     );
   });
 });

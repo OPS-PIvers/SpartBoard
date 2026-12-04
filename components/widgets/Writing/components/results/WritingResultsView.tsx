@@ -39,6 +39,8 @@ export interface WritingResultsViewProps {
   /** Export to Sheets; absent in harness pages. */
   sheet?: ResultsSheetExport;
   canExport?: boolean;
+  /** The assignment page's Students / Results switch; replaces the Results pill. */
+  pageViews?: React.ReactNode;
 }
 
 type Screen = 'home' | 'students';
@@ -54,7 +56,7 @@ const footerButtonClass =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const collator = new Intl.Collator(undefined, {
   sensitivity: 'base',
@@ -82,6 +84,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   onGrade,
   sheet,
   canExport = false,
+  pageViews,
 }) => {
   const [screen, setScreen] = useState<Screen>('home');
   const [sort, setSort] = useState<StudentSort>('lastName');
@@ -147,7 +150,9 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
         </button>
         <p
           className="flex-1 truncate font-sans font-semibold"
-          style={{ fontSize: 'min(14px, 5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+          }}
           title={title}
         >
           {screen === 'students' ? 'Students' : title}
@@ -168,16 +173,20 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
-          style={{
-            fontSize: 'min(10px, 3.5cqmin)',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {screen === 'home' && pageViews}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">
@@ -283,14 +292,20 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                     <div className="min-w-0">
                       <p
                         className="truncate font-sans font-medium text-brand-gray-dark"
-                        style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                         data-pii
                       >
                         {shownName(r)}
                       </p>
                       <p
                         className={`truncate ${r.state === 'turned-in' ? 'font-semibold text-yellow-800' : 'text-brand-gray-primary'}`}
-                        style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {draftCount > 0
                           ? `${WRITING_ROW_LABELS[r.state]} · Draft ${draftCount}`
@@ -301,7 +316,10 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                       {grade?.excused ? (
                         <span
                           className="font-sans font-semibold text-brand-gray-primary"
-                          style={{ fontSize: 'min(12px, 4cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           Excused
                         </span>
@@ -310,7 +328,10 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                           <ScorePill score={pct} display="percent" />
                           <p
                             className="text-brand-gray-primary tabular-nums"
-                            style={{ fontSize: 'min(10px, 3cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             {grade?.pointsAwarded}/{grade?.maxPoints} pts
                           </p>

@@ -13,7 +13,7 @@ export const answerFieldStyle = (
   paddingRight?: string
 ): React.CSSProperties => ({
   padding: `min(10px, 2.5cqmin) ${paddingRight ?? 'min(14px, 3.5cqmin)'} min(10px, 2.5cqmin) min(14px, 3.5cqmin)`,
-  fontSize: 'min(13px, 4cqmin)',
+  fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
 });
 
 export interface AnswerRows {

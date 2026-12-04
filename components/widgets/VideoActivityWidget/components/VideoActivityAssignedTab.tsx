@@ -1,5 +1,14 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
 import { scoresShown } from '@/utils/assignedStatus';
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   collection,
   doc,
@@ -11,7 +20,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import { useDashboard } from '@/context/useDashboard';
 import type {
   ClassRoster,
@@ -30,6 +38,8 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
+import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
+import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
@@ -98,6 +108,8 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   onBulkDelete?: (assignments: VideoActivityAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: VideoActivityAssignment[]) => void;
+  /** The `assignment-page` tab: Activity | Class instead of the list. */
+  split?: boolean;
 }
 
 const TICK_MS = 30_000;
@@ -288,10 +300,10 @@ export const VideoActivityAssignedTab: React.FC<
   emptySub,
   onBulkDelete,
   onBulkPublish,
+  split,
   ...handlers
 }) => {
-  const { featurePermissions } = useAuth();
-  const showPicked = useShowPickedStudents();
+  const { featurePermissions, user } = useAuth();
   const now = useNow();
   const liveIds = useMemo(
     () => assignments.filter(wantsLiveData).map((a) => a.id),
@@ -348,10 +360,9 @@ export const VideoActivityAssignedTab: React.FC<
           if (n != null) classSizes[''] = n;
         }
         const picked = pickedStudents(a, rosters);
-        const sizes =
-          picked && showPicked
-            ? pickedClassSizes(picked, a.periodAccess, classSizes)
-            : classSizes;
+        const sizes = picked
+          ? pickedClassSizes(picked, a.periodAccess, classSizes)
+          : classSizes;
         const status = deriveAssignedStatus(
           videoActivityAssignedInput(a, {
             responses: responses?.map(videoActivityAssignedResponse) ?? null,
@@ -385,10 +396,36 @@ export const VideoActivityAssignedTab: React.FC<
       questionsByKey,
       rosters,
       featurePermissions,
-      showPicked,
       now,
     ]
   );
+
+  // D6: a self-paced single line has no class turn-in, so its Close turns open attempts in itself.
+  // Armed for every row while the tab is open, so a row the split view hides still turns in.
+  const uid = user?.uid;
+  const turnIns = rows
+    .filter(
+      (r) =>
+        r.owesTurnIn &&
+        r.assignment.mode !== 'view-only' &&
+        r.assignment.closedAt != null
+    )
+    .map((r) => `${r.id}@${r.assignment.closedAt}`)
+    .join('|');
+  useEffect(() => {
+    if (!uid || !turnIns) return undefined;
+    const cancels = turnIns.split('|').map((pair) => {
+      const at = pair.lastIndexOf('@');
+      return scheduleRunTurnIn(
+        pair.slice(0, at),
+        uid,
+        Number(pair.slice(at + 1))
+      );
+    });
+    return () => {
+      for (const cancel of cancels) cancel();
+    };
+  }, [uid, turnIns]);
 
   // D17: only a just-assigned row that nothing has opened yet sits on top.
   const pinned = rows.find((r) => r.id === pinnedId);
@@ -400,6 +437,34 @@ export const VideoActivityAssignedTab: React.FC<
     )
       ? pinned.id
       : null;
+
+  if (split)
+    return (
+      <AssignedSplitTab<RowModel>
+        rows={rows}
+        titleOf={vaTitleOf}
+        rosters={rosters}
+        now={now}
+        loading={loading}
+        kindLabel="Activity"
+        searchPlaceholder="Search activities"
+        emptyTitle={emptyTitle}
+        emptySub={emptySub}
+        tourWidgetType="video-activity"
+        host={(row, index, classKey) => (
+          <VideoActivityAssignedRowHost
+            key={`${row.id}:${classKey ?? ''}`}
+            row={row}
+            index={index}
+            now={now}
+            rosters={rosters}
+            lifecycle={lifecycle}
+            classKey={classKey}
+            {...handlers}
+          />
+        )}
+      />
+    );
 
   return (
     <AssignedList<RowModel>
@@ -482,7 +547,11 @@ interface RowHostProps extends VideoActivityAssignedHandlers {
   now: number;
   rosters: ClassRoster[];
   lifecycle: VideoActivityLifecycle;
+  /** Set in the split tab: null is the whole item, a key one class. */
+  classKey?: string | null;
 }
+
+const vaTitleOf = (r: RowModel) => r.assignment.activityTitle;
 
 /** Turns a closed single line's open attempts in once the save grace after its close mark passes (D6); returns a cancel. */
 function scheduleRunTurnIn(
@@ -542,8 +611,10 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
   onPublish,
   onCopyLink,
   menu,
+  classKey,
 }) => {
   const { assignment: a, status, needsGrading, bells } = row;
+  const split = classKey !== undefined;
   const { user } = useAuth();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
@@ -572,14 +643,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
 
   const viewOnly = a.mode === 'view-only';
   const live = isLive(a);
-  // D6: a self-paced single line has no class turn-in, so its Close turns open attempts in itself.
-  // Re-armed whenever the tab shows the row, so a reload or a monitor End never strands the turn-in.
   const uid = user?.uid;
-  const turnInAt = row.owesTurnIn && !viewOnly ? a.closedAt : null;
-  useEffect(() => {
-    if (!uid || turnInAt == null) return undefined;
-    return scheduleRunTurnIn(a.id, uid, turnInAt);
-  }, [a.id, uid, turnInAt]);
   const onClassAction = (kind: ClassActionKind, key: string | null) => {
     switch (kind) {
       case 'open':
@@ -588,6 +652,9 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
+        // M1: the split tab's Close asks next about students who didn't submit.
+        if (split && !viewOnly && !live && a.periodAccess)
+          return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
@@ -601,6 +668,54 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         return onMonitor(a);
     }
   };
+
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('VideoActivityAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
+  const makeUpClass =
+    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
+  const makeUpDialog = makeUp && (
+    <AssignmentMakeUp
+      title={a.activityTitle}
+      classLabel={
+        (makeUp.key != null
+          ? status.classes.find((c) => c.key === makeUp.key)?.label
+          : status.classes[0]?.label) ?? a.activityTitle
+      }
+      accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+      target={{
+        kind: 'video-activity',
+        sessionId: a.id,
+        classIds: a.classIds,
+        rosterId:
+          a.periodAccess?.[makeUpClass ?? '']?.rosterId ?? makeUpClass ?? '',
+        targetMode: a.targetMode,
+        targetStudents: a.targetStudents,
+        excludedTargets: a.excludedTargets,
+      }}
+      docs={{
+        sessionCollection: COLLECTIONS.sessionCollection,
+        sessionId: a.id,
+        assignmentCollection: COLLECTIONS.assignmentCollection,
+        assignmentId: a.id,
+        teacherUid: a.teacherUid,
+      }}
+      rosters={rosters}
+      close={closeForMakeUp}
+      onDone={endMakeUp}
+    />
+  );
 
   // A live run that ends stays ended, so ending one has no Undo.
   const withUndo = (act: () => Promise<void>, message: string) => {
@@ -659,11 +774,14 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         () => actions.closeAll(),
         `${a.activityTitle} is closed for all classes.`
       ),
-    onMoveToDone: () =>
-      withUndo(
-        () => actions.moveToDone(),
-        `${a.activityTitle} moved to Finished.`
-      ),
+    onMoveToDone: split
+      ? undefined
+      : () =>
+          withUndo(
+            () => actions.moveToDone(),
+            `${a.activityTitle} moved to Finished.`
+          ),
+    page: split,
     // A live run that ended stays ended (no per-class reopen).
     onReopen: live
       ? undefined
@@ -712,16 +830,82 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
-  return (
-    <>
-      {reopening && (
-        <AssignedReopenDialog
+  const reopenDialog = reopening && (
+    <AssignedReopenDialog
+      title={a.activityTitle}
+      status={status}
+      onReopen={(key) => exec(() => actions.reopenClass(key))}
+      onClose={() => setReopening(false)}
+    />
+  );
+
+  if (split)
+    return (
+      <>
+        {reopenDialog}
+        {makeUpDialog}
+        <AssignedSplitRows
           title={a.activityTitle}
           status={status}
-          onReopen={(key) => exec(() => actions.reopenClass(key))}
-          onClose={() => setReopening(false)}
+          now={now}
+          classKey={classKey}
+          index={index}
+          tourWidgetType="video-activity"
+          viewOnly={viewOnly}
+          busy={busy}
+          override={
+            copyMain ? { label: 'Copy link', onClick: () => copyMain(a) } : null
+          }
+          canPause={!viewOnly}
+          canReopen={!live}
+          onMonitor={() => onMonitor(a)}
+          onResults={() => onResults(a)}
+          gradeCount={needsGrading}
+          onClassAction={onClassAction}
+          detail={detail}
+          menuActions={menuActions}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? {
+                  count: status.line.students.length,
+                  list: (
+                    <AssignedHeldStudents
+                      assignmentId={a.id}
+                      classIds={a.classIds}
+                      students={status.line.students}
+                      edit={
+                        uid === a.teacherUid
+                          ? {
+                              teacherUid: a.teacherUid,
+                              assignmentId: a.id,
+                              hold: a.passHold,
+                              docs: {
+                                sessionCollection:
+                                  COLLECTIONS.sessionCollection,
+                                sessionId: a.id,
+                                assignmentCollection:
+                                  COLLECTIONS.assignmentCollection,
+                                assignmentId: a.id,
+                                teacherUid: a.teacherUid,
+                              },
+                              noun: 'activity',
+                            }
+                          : null
+                      }
+                      onError={(m) => addToast(m, 'error')}
+                      heading={false}
+                    />
+                  ),
+                }
+              : null
+          }
         />
-      )}
+      </>
+    );
+
+  return (
+    <>
+      {reopenDialog}
       <AssignedRow
         title={a.activityTitle}
         status={status}

@@ -1,0 +1,1 @@
+claude/backlog-ab-130-20261202 (AB-130, AB-131, AB-132, AB-135: tour resume by step id, Drive grant unknown state, app-set background marker, notebook failed-edit retry; AB-138 left)

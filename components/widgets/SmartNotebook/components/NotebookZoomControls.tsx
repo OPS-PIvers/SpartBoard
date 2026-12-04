@@ -41,7 +41,7 @@ export const NotebookZoomControls: React.FC<NotebookZoomControlsProps> = ({
         {...tourTypeAttr('smart-notebook.zoom-reset', 'smartNotebook')}
         className="rounded-lg hover:bg-slate-100 font-black text-slate-700 tracking-widest uppercase transition-colors"
         style={{
-          fontSize: 'min(11px, 2.8cqmin)',
+          fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
           minWidth: 'min(52px, 13cqmin)',
         }}

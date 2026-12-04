@@ -14,10 +14,7 @@ import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { UpdateNotification } from './components/layout/UpdateNotification';
-import {
-  ForceReloadWatcher,
-  StudentForceReloadWatcher,
-} from './components/layout/ForceReloadWatcher';
+import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
 import { DriveOfflineGrantCard } from './components/common/DriveOfflineGrantCard';
 import { SchoologyLinkNudge } from './components/classes/SchoologyLinkNudge';
@@ -208,6 +205,16 @@ const WebTourHubPage = lazy(() =>
     default: module.WebTourHubPage,
   }))
 );
+const PlaygroundGate = lazy(() =>
+  import('./components/playground/PlaygroundGate').then((module) => ({
+    default: module.PlaygroundGate,
+  }))
+);
+const PlaygroundWidgetPage = lazy(() =>
+  import('./components/playground/workingWidget/PlaygroundWidgetPage').then(
+    (module) => ({ default: module.PlaygroundWidgetPage })
+  )
+);
 const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
@@ -324,6 +331,13 @@ const NotebookEditorDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const ClassEditorPageDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/ClassEditorPageDevHarness').then((module) => ({
+        default: module.ClassEditorPageDevHarness,
+      }))
+    )
+  : null;
 const SupportAccommodationsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/SupportAccommodationsDevHarness').then(
@@ -338,6 +352,13 @@ const LibraryDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const PlaygroundUnpackDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundUnpackDevHarness').then((module) => ({
+        default: module.PlaygroundUnpackDevHarness,
+      }))
+    )
+  : null;
 const GradebookDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/GradebookDevHarness').then((module) => ({
@@ -345,6 +366,11 @@ const GradebookDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const StudentSupportsRouteHost = lazy(() =>
+  import('./components/supportStaff/studentSupports/StudentSupportsRouteHost').then(
+    (module) => ({ default: module.StudentSupportsRouteHost })
+  )
+);
 const CaseloadDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/CaseloadDevHarness').then((module) => ({
@@ -646,10 +672,28 @@ const LiveTourViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const LiveTourFreshserviceDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LiveTourFreshserviceDevHarness').then(
+        (module) => ({
+          default: module.LiveTourFreshserviceDevHarness,
+        })
+      )
+    )
+  : null;
+
 const TourStepsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/TourStepsDevHarness').then((module) => ({
         default: module.TourStepsDevHarness,
+      }))
+    )
+  : null;
+
+const PlaygroundWidgetsDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
+        default: module.PlaygroundWidgetsDevHarness,
       }))
     )
   : null;
@@ -1016,7 +1060,7 @@ const AppContent: React.FC = () => {
       )}
       <DashboardView />
       <UpdateNotification />
-      <ForceReloadWatcher enabled={canAccessFeature('force-reload-stale')} />
+      <ForceReloadWatcher />
       <DriveDisconnectBanner />
       <DriveOfflineGrantCard />
       <SchoologyLinkNudge />
@@ -1040,6 +1084,12 @@ const AppContent: React.FC = () => {
           <CaseloadRouteHost />
         </Suspense>
       )}
+      {pathname === '/student-supports' &&
+        canAccessFeature('support-staff') && (
+          <Suspense fallback={<FullPageLoader />}>
+            <StudentSupportsRouteHost />
+          </Suspense>
+        )}
       {isGettingStartedRoute(pathname) && (
         <Suspense fallback={<FullPageLoader />}>
           <GettingStartedPage />
@@ -1095,14 +1145,29 @@ const App: React.FC = () => {
     );
   }
 
-  // Super admin View as tab: the teacher app signed in as the target, whatever the path.
+  // Super admin View as tab: the Substitute Portal on /subs, otherwise the teacher app, signed in as the target.
   if (isViewAsTab) {
+    const viewAsPath = window.location.pathname;
+    const viewAsSubs =
+      viewAsPath === '/subs' || viewAsPath.startsWith('/subs/');
     return (
       <ViewAsGate loader={<FullPageLoader />}>
         <DialogProvider>
           <AuthProvider>
             <ViewAsBanner />
-            <AuthenticatedApp />
+            {viewAsSubs ? (
+              <>
+                <div className="fixed inset-x-0 top-0 h-8 bg-slate-900" />
+                {/* The portal fills the space below the banner; the transform also pins its fixed controls there. */}
+                <div className="fixed inset-x-0 top-8 bottom-0 overflow-hidden [transform:translateZ(0)] [&_.h-dvh]:h-full [&_.min-h-screen]:min-h-full">
+                  <Suspense fallback={<FullPageLoader />}>
+                    <SubsApp />
+                  </Suspense>
+                </div>
+              </>
+            ) : (
+              <AuthenticatedApp />
+            )}
           </AuthProvider>
           <DialogContainer />
         </DialogProvider>
@@ -1336,6 +1401,15 @@ const App: React.FC = () => {
     );
   }
 
+  // A Playground Frame's working widget (UI_PLAYGROUND.md D25): admins only, offline, fixture data.
+  if (pathname === '/playground-widget') {
+    return (
+      <Suspense fallback={null}>
+        <PlaygroundWidgetPage />
+      </Suspense>
+    );
+  }
+
   // Web tours admin page (HELP_CENTER_HOME.md H9): auth and dialogs only, no board.
   if (pathname === '/web-tours') {
     return (
@@ -1347,6 +1421,17 @@ const App: React.FC = () => {
         </AuthProvider>
         <DialogContainer />
       </DialogProvider>
+    );
+  }
+
+  // Playground Sketch page (UI_PLAYGROUND.md D4): auth and the Sketch only, no board.
+  if (pathname.startsWith('/playground/')) {
+    return (
+      <AuthProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <PlaygroundGate />
+        </Suspense>
+      </AuthProvider>
     );
   }
 
@@ -1427,6 +1512,18 @@ const App: React.FC = () => {
   // import.meta.env.DEV gating as the notebook harness above.
   if (
     import.meta.env.DEV &&
+    ClassEditorPageDevHarness &&
+    pathname === '/class-editor-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <ClassEditorPageDevHarness />
+      </Suspense>
+    );
+  }
+
+  if (
+    import.meta.env.DEV &&
     SupportAccommodationsDevHarness &&
     pathname === '/support-accommodations-dev'
   ) {
@@ -1441,6 +1538,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <LibraryDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: Playground Unpack and word search on a working widget; auth-bypass only.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundUnpackDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-unpack-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundUnpackDevHarness />
       </Suspense>
     );
   }
@@ -1943,6 +2054,19 @@ const App: React.FC = () => {
     );
   }
 
+  // DEV-ONLY: a live tour's FreshService button, dialog and article, for screenshots.
+  if (
+    import.meta.env.DEV &&
+    LiveTourFreshserviceDevHarness &&
+    pathname === '/live-tour-freshservice-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LiveTourFreshserviceDevHarness />
+      </Suspense>
+    );
+  }
+
   // DEV-ONLY: the Steps view on seeded Live and web tours, for screenshots.
   if (
     import.meta.env.DEV &&
@@ -1952,6 +2076,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: working widget Frames and component Pieces until the Playground canvas mounts them.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundWidgetsDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-widgets-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundWidgetsDevHarness />
       </Suspense>
     );
   }
@@ -2288,7 +2426,7 @@ const App: React.FC = () => {
               <MyAssignmentsPage />
             </Suspense>
             <StudentTours />
-            <StudentForceReloadWatcher />
+            <ForceReloadWatcher />
           </RequireStudentAuth>
         </StudentAuthProvider>
         <DialogContainer />
@@ -2315,6 +2453,7 @@ const App: React.FC = () => {
   if (isStudentRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard stampOnly />
         <StudentProvider>
           <Suspense fallback={<FullPageLoader />}>
             <StudentApp />
@@ -2349,6 +2488,7 @@ const App: React.FC = () => {
   if (isQuizRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard />
         <Suspense fallback={<FullPageLoader />}>
           <QuizStudentApp />
         </Suspense>
@@ -2362,6 +2502,7 @@ const App: React.FC = () => {
   if (isNextUpRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard stampOnly />
         <Suspense fallback={<FullPageLoader />}>
           <NextUpStudentApp />
         </Suspense>

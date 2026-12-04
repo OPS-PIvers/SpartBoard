@@ -126,7 +126,9 @@ export const Base10BlocksTool: React.FC = () => {
       <div className="flex items-center gap-x-3 gap-y-2 flex-wrap shrink-0">
         <span
           className="font-black text-slate-400 uppercase tracking-widest"
-          style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Add:
         </span>
@@ -147,7 +149,8 @@ export const Base10BlocksTool: React.FC = () => {
             onClick={() => addBlock(type)}
             className={`${color} text-white font-black rounded-lg shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap`}
             style={{
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(4px, 1cqmin) min(8px, 1.8cqmin)',
             }}
           >
@@ -156,7 +159,9 @@ export const Base10BlocksTool: React.FC = () => {
         ))}
         <span
           className="ml-auto font-black text-slate-700 tabular-nums"
-          style={{ fontSize: 'min(14px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Total: <span className="text-brand-blue-primary">{total}</span>
         </span>
@@ -214,7 +219,9 @@ export const Base10BlocksTool: React.FC = () => {
       </div>
       <p
         className="text-slate-400 text-center font-bold italic shrink-0"
-        style={{ fontSize: 'min(9px, 3.2cqmin)' }}
+        style={{
+          fontSize: 'calc(min(9px, 3.2cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Click a block to remove it
       </p>

@@ -78,6 +78,10 @@ export interface CreateFlashcardAssignmentInput extends AudienceSessionFields {
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
+  /** Per-class due dates by roster id, kept for Edit schedule. */
+  dueAtByRosterId?: Record<string, number>;
+  /** The same dates by class id, for students and the gradebook. */
+  dueAtByClassId?: Record<string, number>;
   /** Submissions Enabled or Study Resource; absent keeps the kind default. */
   workKind?: WorkKind;
   /** Per-period gate; the cards then move to `content/cards` and no shared window is kept. */
@@ -104,6 +108,10 @@ export interface FlashcardAssignmentSettingsPatch {
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
+  /** Per-class due dates by roster id; undefined clears them. */
+  dueAtByRosterId?: Record<string, number>;
+  /** The same dates by class id for the session; undefined clears them. */
+  dueAtByClassId?: Record<string, number>;
   /** Window changes per `periodAccess` row key, written to both docs. */
   periodAccessEdits?: PeriodAccessWindowEdits;
   rules?: FlashcardCheckRules;
@@ -221,6 +229,14 @@ export const useFlashcardAssignments = (
           : {}),
         ...(input.dueAt != null ? { dueAt: input.dueAt } : {}),
       };
+      const perClassDue =
+        input.dueAtByClassId && Object.keys(input.dueAtByClassId).length > 0
+          ? { dueAtByClassId: input.dueAtByClassId }
+          : {};
+      const perRosterDue =
+        input.dueAtByRosterId && Object.keys(input.dueAtByRosterId).length > 0
+          ? { dueAtByRosterId: input.dueAtByRosterId }
+          : {};
       const checkMode =
         isCheck && input.checkMode ? input.checkMode : undefined;
       const scoreVisibility =
@@ -305,6 +321,7 @@ export const useFlashcardAssignments = (
         ...(periodNames.length > 0 ? { periodNames } : {}),
         status: 'active',
         ...windows,
+        ...perClassDue,
         ...(input.workKind ? { workKind: input.workKind } : {}),
         ...audienceSessionFields(input.audience),
         createdAt: now,
@@ -336,6 +353,7 @@ export const useFlashcardAssignments = (
           ? { overridesBySourcedId: input.overridesBySourcedId }
           : {}),
         ...windows,
+        ...perRosterDue,
         ...(periodGate ?? {}),
         ...audienceSessionFields(input.audience),
       };
@@ -562,8 +580,12 @@ export const useFlashcardAssignments = (
       const assignmentOnly: Record<string, unknown> = classEdit
         ? { classIds: classEdit.classIds }
         : {};
+      if ('dueAtByRosterId' in patch)
+        assignmentOnly.dueAtByRosterId = patch.dueAtByRosterId ?? deleteField();
       if (patch.scoreVisibility) shared.scoreVisibility = patch.scoreVisibility;
       const sessionPatch: Record<string, unknown> = { ...shared };
+      if ('dueAtByClassId' in patch)
+        sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
       // Shuffle rides lockedSettings too, which is what the student page reads today.
       if (patch.rules && session.lockedSettings) {
         sessionPatch['lockedSettings.shuffle'] =

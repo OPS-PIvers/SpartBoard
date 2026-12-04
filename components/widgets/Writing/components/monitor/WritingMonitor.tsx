@@ -49,6 +49,7 @@ import {
 import {
   RosterIdleChip,
   RosterRow,
+  RosterSupportChip,
   ToggleChip,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { hasPeriodAccess } from '@/utils/periodAccess';
@@ -64,6 +65,7 @@ import { functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 // Lazy, as in the Quiz monitor: Live view's module carries the Quiz player.
 const WatchPanel = lazy(() =>
@@ -86,7 +88,9 @@ const setPeerReview = httpsCallable<Record<string, unknown>, unknown>(
 const BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Submitted',
 };
-const fact = { fontSize: 'min(11px, 3.8cqmin)' };
+const fact = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+};
 
 /** Start, Pause and More time for per-class access, as the Quiz and Video Activity monitors pass them. */
 export type WritingPeriodBar = Pick<
@@ -100,7 +104,16 @@ export const WritingMonitor: React.FC<{
   showWordCounts?: boolean;
   onShowWordCounts?: (on: boolean) => void;
   onBack: () => void;
-}> = ({ sessionId, record, showWordCounts, onShowWordCounts, onBack }) => {
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
+}> = ({
+  sessionId,
+  record,
+  showWordCounts,
+  onShowWordCounts,
+  onBack,
+  pageViews,
+}) => {
   const { orgId } = useAuth();
   const { session, responses, loading, missing, seenAt } =
     useWritingMonitor(sessionId);
@@ -212,13 +225,14 @@ export const WritingMonitor: React.FC<{
       : null;
   // Peer review: the assigning teacher pairs students while the assignment runs.
   const auth = useContext(AuthContext);
-  const canPeer =
-    auth?.canAccessFeature?.(PEER_FEATURE) === true &&
-    session?.status === 'active' &&
-    auth.user?.uid === session.teacherUid;
-  const [peerOpen, setPeerOpen] = useState(false);
   const peerRunning =
     !!session?.peerReview && session.peerReview.endedAt == null;
+  // A running review keeps its control without the flag, so the teacher can still end it.
+  const canPeer =
+    (auth?.canAccessFeature?.(PEER_FEATURE) === true || peerRunning) &&
+    session?.status === 'active' &&
+    auth?.user?.uid === session.teacherUid;
+  const [peerOpen, setPeerOpen] = useState(false);
   const peerStudents = useMemo(
     () => peerStudentList(rosterUids, all.byStudentUid),
     [rosterUids, all.byStudentUid]
@@ -296,6 +310,7 @@ export const WritingMonitor: React.FC<{
       classId={classId}
       onClassChange={setClassId}
       onBack={onBack}
+      pageViews={pageViews}
     />
   );
 };
@@ -320,6 +335,7 @@ export const WritingMonitorView: React.FC<{
   classId: string;
   onClassChange: (classId: string) => void;
   onBack: () => void;
+  pageViews?: React.ReactNode;
 }> = ({
   session,
   periodBar = null,
@@ -337,6 +353,7 @@ export const WritingMonitorView: React.FC<{
   onClassChange,
   onBack,
   peerControl,
+  pageViews,
 }) => {
   const now = useServerNow(15_000);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
@@ -472,7 +489,14 @@ export const WritingMonitorView: React.FC<{
               showWordCounts={showWordCounts}
               rows={rows.filter((r) => r.bucket === openBucket)}
               watchable={watchable}
-              onLiveView={canLiveView ? setWatching : undefined}
+              onLiveView={
+                canLiveView
+                  ? (uid) => {
+                      markPreviewUsed('quiz-live-view');
+                      setWatching(uid);
+                    }
+                  : undefined
+              }
             />
           )}
         </div>
@@ -489,6 +513,7 @@ export const WritingMonitorView: React.FC<{
         onBack={onBack}
         backAnchor={tourTypeAttr('writing-monitor.back', TYPE)}
       />
+      {pageViews}
       {body}
       {session && canLiveView && watching && (
         <Suspense fallback={null}>
@@ -516,7 +541,10 @@ const WritingRosterList: React.FC<{
     return (
       <p
         className="text-center font-sans text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(12px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          padding: 'min(12px, 3cqmin)',
+        }}
       >
         No students here.
       </p>
@@ -538,6 +566,7 @@ const WritingRosterList: React.FC<{
                 Returned
               </span>
             )}
+            <RosterSupportChip mark={row.response?.supportAction} />
             {row.idleMs != null && (
               <RosterIdleChip minutes={Math.floor(row.idleMs / 60_000)} />
             )}

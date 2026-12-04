@@ -70,8 +70,8 @@ const firestoreMock = {
   addRoster: vi.fn(),
   updateRoster: vi.fn(),
   deleteRoster: vi.fn(),
-  setActiveRoster: vi.fn(),
-  activeRosterId: null,
+  setViewerRoster: vi.fn(),
+  viewerRosterId: null,
 };
 
 vi.mock('@/hooks/useFirestore', () => ({
@@ -81,11 +81,11 @@ vi.mock('@/hooks/useFirestore', () => ({
 vi.mock('@/hooks/useRosters', () => ({
   useRosters: () => ({
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     addRoster: vi.fn(),
     updateRoster: vi.fn(),
     deleteRoster: vi.fn(),
-    setActiveRoster: vi.fn(),
+    setViewerRoster: vi.fn(),
     setAbsentStudents: vi.fn(),
   }),
 }));
@@ -210,6 +210,7 @@ describe('DashboardProvider default board creation', () => {
     ) as [Dashboard, unknown, unknown, boolean];
     expect(board.id).toBe('first-board-test-user');
     expect(createOnly).toBe(true);
+    expect(board.settings?.backgroundFromApp).toBe(true);
   });
 
   it('marks no first run when the board already existed', async () => {
@@ -225,5 +226,31 @@ describe('DashboardProvider default board creation', () => {
       await new Promise((r) => setTimeout(r, 20));
     });
     expect(markFirstRunMock).not.toHaveBeenCalled();
+  });
+
+  it('retries the first board once the connection is back after an offline failure', async () => {
+    saveDashboardMock.mockRejectedValueOnce(new Error('offline'));
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(
+      <DashboardProvider>
+        <div />
+      </DashboardProvider>
+    );
+    await act(async () => {
+      capturedSnapshotCb?.([], false);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(saveDashboardMock).toHaveBeenCalledTimes(1);
+    onLine.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(saveDashboardMock).toHaveBeenCalledTimes(2);
+    errSpy.mockRestore();
+    onLine.mockRestore();
   });
 });

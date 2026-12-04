@@ -1,5 +1,5 @@
 /**
- * folderMenuAction — builds a "Move to folder…" kebab-menu entry.
+ * folderMenuAction — builds a "Move to folder" kebab-menu entry.
  *
  * Keeps the action definition reusable across all four library managers
  * (Quiz, Video Activity, Guided Learning, MiniApp). The caller owns the
@@ -16,7 +16,7 @@ import type { LibraryMenuAction } from './types';
 
 export interface MoveToFolderActionOptions {
   /**
-   * Invoked when the user picks "Move to folder…". Receives no arguments —
+   * Invoked when the user picks "Move to folder". Receives no arguments —
    * callers that need the item id should close over it at build time.
    */
   onOpenPicker: () => void;
@@ -27,7 +27,7 @@ export interface MoveToFolderActionOptions {
    */
   disabled?: boolean;
   disabledReason?: string;
-  /** Override the label (default: "Move to folder…"). */
+  /** Override the label (default: "Move to folder"). */
   label?: string;
 }
 
@@ -35,7 +35,7 @@ export const buildMoveToFolderAction = (
   options: MoveToFolderActionOptions
 ): LibraryMenuAction => ({
   id: 'move-to-folder',
-  label: options.label ?? 'Move to folder…',
+  label: options.label ?? 'Move to folder',
   icon: FolderInput,
   onClick: options.onOpenPicker,
   disabled: options.disabled,

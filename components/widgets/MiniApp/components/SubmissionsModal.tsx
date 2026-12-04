@@ -45,6 +45,10 @@ import { usePeriodAccess } from '@/hooks/usePeriodAccess';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import { PeriodAccessControls } from '@/components/common/sessionViews/PeriodAccessControls';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned/AssignmentPageViews';
 
 interface SubmissionRow extends StaffResponseFields {
   id: string;
@@ -64,6 +68,8 @@ interface SubmissionsModalProps {
   /** Monitor shows the live roster view even for scored apps. */
   view?: 'monitor' | 'results';
   onClose: () => void;
+  /** ADR 0018: switches between Students and Results on one page. */
+  onView?: (view: 'monitor' | 'results') => void;
 }
 
 export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
@@ -73,6 +79,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   session,
   view = 'results',
   onClose,
+  onView,
 }) => {
   const { user, orgId, ensureGoogleScope, refreshGoogleToken, isExternalUser } =
     useAuth();
@@ -196,6 +203,19 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
       />
     ) : undefined;
 
+  // Results exist only for scored apps, so unscored ones keep the monitor alone.
+  const pageViews = (current: AssignmentPageView) =>
+    onView && isV2 ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next !== current)
+            onView(next === 'students' ? 'monitor' : 'results');
+        }}
+        tourWidgetType="miniApp"
+      />
+    ) : undefined;
+
   if (!isV2 || view === 'monitor') {
     return (
       <MiniAppSubmissionsMonitor
@@ -210,6 +230,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         periodActions={perPeriod ? periodActions : undefined}
         orgId={orgId}
         onClose={onClose}
+        pageViews={pageViews('students')}
       />
     );
   }
@@ -275,6 +296,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 }
           }
           periodControls={periodControls}
+          pageViews={pageViews('results')}
         />
       )}
     </div>

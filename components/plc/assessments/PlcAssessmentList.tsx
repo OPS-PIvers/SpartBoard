@@ -41,7 +41,6 @@ import {
 import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
-import { usePlcDelegatedPrintingSettings } from '@/hooks/usePlcDelegatedPrintingSettings';
 import {
   OverflowMenu,
   type OverflowMenuItem,
@@ -680,17 +679,10 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
   const folderState = usePlcFolders(plc.id);
   const quizActions = usePlcQuizActions(plc);
 
-  // Printing for a teammate clears four gates before it is even offered: the
-  // org rollout, the paper feature the caller must already hold, this PLC's own
-  // switch, and `canEdit` (a viewer prints for nobody). The callable re-checks
-  // every one of them server-side — this only decides what to render.
-  const delegatedPrintingRollout = usePlcDelegatedPrintingSettings();
+  // Offered only with paper sheets on, this PLC's own switch and `canEdit`; the callable re-checks them.
   const paperSheetsOn = usePaperAnswerSheetsGate();
   const canPrintForTeammate =
-    canEdit &&
-    delegatedPrintingRollout.enabled &&
-    paperSheetsOn &&
-    getPlcFeatures(plc).printForTeammates;
+    canEdit && paperSheetsOn && getPlcFeatures(plc).printForTeammates;
   const [teammatePrintRow, setTeammatePrintRow] =
     useState<AssessmentListRow | null>(null);
   const printGroupIds = useMemo(
@@ -794,7 +786,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
       if (!isDriveConnected) {
         addToast(
           t('plcDashboard.newAssignment.quiz.ctaDisabledDrive', {
-            defaultValue: 'Connect Google Drive to assign a quiz.',
+            defaultValue: 'Connect Google Drive to assign an assessment.',
           }),
           'error'
         );
@@ -1052,18 +1044,18 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
       title={
         !isDriveConnected
           ? t('plcDashboard.quizLibrary.shareCta.driveDisconnected', {
-              defaultValue: 'Connect Google Drive to share a quiz.',
+              defaultValue: 'Connect Google Drive to share an assessment.',
             })
           : t('plcDashboard.quizLibrary.shareCta.tooltip', {
               defaultValue:
-                'Pick a quiz from your personal library to share with this PLC.',
+                'Pick an assessment from your personal library to share with this PLC.',
             })
       }
       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.assessmentList.shareQuiz', {
-        defaultValue: 'Share a quiz',
+        defaultValue: 'Share an assessment',
       })}
     </button>
   ) : null;
@@ -1078,11 +1070,11 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
       title={
         !isDriveConnected
           ? t('plcDashboard.newAssignment.quiz.ctaDisabledDrive', {
-              defaultValue: 'Connect Google Drive to assign a quiz.',
+              defaultValue: 'Connect Google Drive to assign an assessment.',
             })
           : t('plcDashboard.assessmentList.assignFromLibraryTooltip', {
               defaultValue:
-                'Pick a quiz from your personal library and assign it to your class through this PLC.',
+                'Pick an assessment from your personal library and assign it to your class through this PLC.',
             })
       }
       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-blue-primary/30 bg-white text-brand-blue-dark text-xs font-bold hover:bg-brand-blue-lighter/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1202,7 +1194,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
             </p>
             <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
               {t('plcDashboard.assessmentList.emptySubtitle', {
-                defaultValue: 'Share a quiz to get started.',
+                defaultValue: 'Share an assessment to get started.',
               })}
             </p>
             <div className="mt-4 flex justify-center">{shareButton}</div>
@@ -1219,7 +1211,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
                 })
               : filter === 'archived'
                 ? t('plcDashboard.assessmentList.noArchived', {
-                    defaultValue: 'No archived quizzes.',
+                    defaultValue: 'No archived assessments.',
                   })
                 : t('plcDashboard.assessmentList.noMatches', {
                     defaultValue: 'No assessments match this filter.',

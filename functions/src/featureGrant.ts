@@ -4,6 +4,7 @@ import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
 import { missingDocAccess } from './featureMissingDoc';
 import { isExcludedFrom } from './permissionExclusion';
+import { inRollout } from './rolloutBucket';
 import { INTERNAL_TIER_DOMAINS, TIER_RANK } from './userTierServer';
 
 // Feature gates kept apart from quizMediaArchive so callers don't load quiz media to check a flag.
@@ -103,18 +104,37 @@ export async function isGlobalFeatureGranted(
   if (data.enabled !== true) return false;
   if (isExcludedFrom(data, email)) return false;
   if (await isAdmin()) return true;
-  if (!(await accessLevelAllows(db, data, email))) return false;
+  if (!(await accessLevelAllows(db, data, email, featureId))) return false;
   return permissionAudienceAllows(db, data, email, teacherUid);
 }
 
 /** A saved doc's `accessLevel` for a non-admin, as the client's `resolvePermissionAccess` reads it. */
 export async function accessLevelAllows(
   db: Firestore,
-  perm: { accessLevel?: unknown; betaUsers?: unknown },
+  perm: {
+    accessLevel?: unknown;
+    betaUsers?: unknown;
+    rolloutPercent?: unknown;
+  },
+  teacherEmail: string,
+  featureId: string
+): Promise<boolean> {
+  if (perm.accessLevel === 'public')
+    return rolloutAllows(db, featureId, perm, teacherEmail);
+  if (perm.accessLevel !== 'beta' || !teacherEmail) return false;
+  const betaUsers = Array.isArray(perm.betaUsers) ? perm.betaUsers : [];
+  return isBetaTeacher(db, betaUsers, teacherEmail.toLowerCase());
+}
+
+/** A Public flag's rollout percent, as the client reads it: in the bucket or on the Beta list. */
+export async function rolloutAllows(
+  db: Firestore,
+  featureId: string,
+  perm: { rolloutPercent?: unknown; betaUsers?: unknown },
   teacherEmail: string
 ): Promise<boolean> {
-  if (perm.accessLevel === 'public') return true;
-  if (perm.accessLevel !== 'beta' || !teacherEmail) return false;
+  if (inRollout(featureId, teacherEmail, perm.rolloutPercent)) return true;
+  if (!teacherEmail) return false;
   const betaUsers = Array.isArray(perm.betaUsers) ? perm.betaUsers : [];
   return isBetaTeacher(db, betaUsers, teacherEmail.toLowerCase());
 }
@@ -178,21 +198,4 @@ export async function isWidgetGranted(
     email,
     teacherUid
   );
-}
-
-/** Preview flag for every server turn-in beyond a Video Activity class Close, which shipped first. */
-export const SERVER_TURN_IN_FEATURE = 'server-turn-in';
-
-/** Whether a run's teacher has the server turn-in preview; false when the teacher can't be found. */
-export async function serverTurnInGranted(
-  db: Firestore,
-  teacherUid: unknown
-): Promise<boolean> {
-  if (typeof teacherUid !== 'string' || !teacherUid) return false;
-  const { auth } = await import('./firebaseAdmin');
-  const email = await auth()
-    .getUser(teacherUid)
-    .then((u) => u.email ?? null)
-    .catch(() => null);
-  return isGlobalFeatureGranted(db, SERVER_TURN_IN_FEATURE, email, teacherUid);
 }

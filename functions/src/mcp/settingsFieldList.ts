@@ -308,6 +308,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       label: 'Display',
     },
     {
+      anchor: 'settings.field:clock#clockFace',
+      label: 'Clock Face',
+      kind: 'segmented',
+    },
+    {
       anchor: 'settings.field:clock#clockStyle',
       label: 'Display Style',
       kind: 'segmented',
@@ -665,6 +670,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       anchor: 'settings.field:random#mode',
       label: 'Operation mode',
       kind: 'segmented',
+    },
+    {
+      anchor: 'settings.field:random#nameFormat',
+      label: 'Display name',
+      kind: 'select',
     },
     {
       anchor: 'settings.toggle:random#soundEnabled',
@@ -1329,6 +1339,19 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'custom',
     },
     {
+      anchor: 'settings.group:need-do-put-then#behavior',
+      label: 'Behavior',
+    },
+    {
+      anchor: 'settings.group:need-do-put-then#display',
+      label: 'Display',
+    },
+    {
+      anchor: 'settings.field:need-do-put-then#sections',
+      label: 'Columns',
+      kind: 'custom',
+    },
+    {
       anchor: 'settings.field:need-do-put-then#fontFamily',
       label: 'Font',
       kind: 'fontFamily',
@@ -1521,28 +1544,8 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'custom',
     },
   ],
-  quiz: [
-    {
-      anchor: 'settings.group:quiz#content',
-      label: 'Content',
-    },
-    {
-      anchor: 'settings.field:quiz#view',
-      label: 'Quiz management',
-      kind: 'custom',
-    },
-  ],
-  review: [
-    {
-      anchor: 'settings.group:review#content',
-      label: 'Content',
-    },
-    {
-      anchor: 'settings.field:review#view',
-      label: 'Review management',
-      kind: 'custom',
-    },
-  ],
+  quiz: [],
+  review: [],
   breathing: [
     {
       anchor: 'settings.group:breathing#content',

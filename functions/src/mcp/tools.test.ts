@@ -16,12 +16,12 @@ import {
 } from '../pronunciation/fitSpeakToDoc';
 
 const mocks = vi.hoisted(() => ({
-  picturesOn: vi.fn(),
   writingOn: vi.fn(),
   speakGranted: vi.fn(() => Promise.resolve(false)),
   compute: vi.fn(),
   isAdmin: vi.fn(),
   resultsOn: vi.fn(),
+  rescore: vi.fn(),
   restores: {
     quiz: vi.fn(),
     video: vi.fn(),
@@ -64,9 +64,11 @@ vi.mock('./writingTools', async (importOriginal) => ({
       );
   },
 }));
+vi.mock('../flashcardRescore', () => ({
+  handleRescoreFlashcardCheck: mocks.rescore,
+}));
 vi.mock('./pictureUploads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./pictureUploads')>()),
-  picturesOn: mocks.picturesOn,
 }));
 vi.mock('../featureGrant', () => ({
   isGlobalFeatureGranted: mocks.speakGranted,
@@ -127,9 +129,35 @@ function fakeDb(seed: Record<string, Data> = {}, hooks: FakeHooks = {}) {
       select: () => query,
       startAfter: () => query,
       limit: () => query,
-      where: () => ({
-        get: () => Promise.resolve({ empty: true, size: 0, docs: [] }),
-      }),
+      where: (...first: unknown[]) => {
+        const filters: unknown[][] = [first];
+        const chain: Data = {
+          where: (...args: unknown[]) => {
+            filters.push(args);
+            return chain;
+          },
+          get: () => {
+            const rows =
+              path === 'flashcard_sessions'
+                ? [...docs.keys()]
+                    .filter(
+                      (k) =>
+                        k.startsWith('flashcard_sessions/') &&
+                        filters.every(
+                          ([f, , v]) => docs.get(k)?.[f as string] === v
+                        )
+                    )
+                    .map(snap)
+                : [];
+            return Promise.resolve({
+              empty: rows.length === 0,
+              size: rows.length,
+              docs: rows,
+            });
+          },
+        };
+        return chain;
+      },
       get: () => {
         const rows = [...docs.keys()]
           .filter(
@@ -194,7 +222,14 @@ function fakeDb(seed: Record<string, Data> = {}, hooks: FakeHooks = {}) {
           );
           if (stale)
             return Promise.reject(
-              Object.assign(new Error('precondition'), { code: 9 })
+              Object.assign(new Error('precondition'), {
+                code: staged.some(
+                  ([r, d]) =>
+                    typeof d === 'function' && !docs.has(r.path as string)
+                )
+                  ? 5
+                  : 9,
+              })
             );
           staged.forEach(([r, d]) => {
             const path = r.path as string;
@@ -252,13 +287,13 @@ describe('get_my_account', () => {
 
   it('lists the base content types when no extra feature is on', async () => {
     const res = await (await connect(fakeDb().db))('get_my_account');
-    expect(res.content_types).not.toContain('guided_learning');
+    expect(res.content_types).toContain('guided_learning');
     expect(res.content_types).toContain('boards');
     expect(res.content_types).not.toContain('live_tours');
     expect(res.daily_board_change_limit).toBe(500);
   });
 
-  it('adds Guided Learning, boards, meeting notes and tours when they are on', async () => {
+  it('adds meeting notes and tours when they are on', async () => {
     mocks.speakGranted.mockResolvedValue(true);
     mocks.isAdmin.mockResolvedValue(true);
     const res = await (await connect(fakeDb().db))('get_my_account');
@@ -453,6 +488,21 @@ describe('create_flashcard_set', () => {
     expect(docs.get(`users/u1/claude_usage/${today()}`)).toMatchObject({
       writes: 1,
     });
+  });
+
+  it('saves a term-only card with an empty definition', async () => {
+    const { db, docs } = fakeDb();
+    const res = await (
+      await connect(db)
+    )('create_flashcard_set', {
+      title: 'Sight words',
+      cards: [{ term: 'the', definition: '' }],
+    });
+    expect(res.error).toBeUndefined();
+    const saved = docs.get(setPath(res.set_id as string)) as Data;
+    expect(saved.cards as { definition: string }[]).toMatchObject([
+      { definition: '' },
+    ]);
   });
 
   it('rejects an unknown folder without writing', async () => {
@@ -1023,6 +1073,34 @@ describe('update_flashcard_set', () => {
     });
   });
 
+  it('marks an open Check for rescore and still succeeds when the rescore fails', async () => {
+    const { call, id, docs } = await created();
+    const [first] = (docs.get(setPath(id)) as { cards: Data[] }).cards;
+    docs.set('flashcard_sessions/chk1', {
+      teacherUid: 'u1',
+      setId: id,
+      kind: 'check',
+      status: 'active',
+      checkMode: 'write',
+      title: 'Cells',
+      cards: [{ ...first, definition: 'stale' }],
+    });
+    mocks.rescore.mockRejectedValue(new Error('rescore failed'));
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const res = await call('update_flashcard_set', {
+      set_id: id,
+      cards: [{ ...first, term: 'T' }, card(2)],
+    });
+    expect(res).toMatchObject({ open_checks_updated: 1 });
+    expect(mocks.rescore).toHaveBeenCalledTimes(1);
+    expect(docs.get('flashcard_sessions/chk1')).toMatchObject({
+      rescorePending: expect.any(String) as unknown,
+    });
+    errSpy.mockRestore();
+  });
+
   it('keeps ids of cards sent back and replaces the rest', async () => {
     const { call, id, docs } = await created();
     const [first] = (docs.get(setPath(id)) as { cards: { id: string }[] })
@@ -1253,12 +1331,46 @@ describe('restore_revision', () => {
       set_id: id,
       title: 'Renamed',
     });
-    expect(res.error).toMatch(/Sharing for this set changed/);
+    expect(res.error).toMatch(/share link is broken/);
     expect(fx.docs.has(share)).toBe(false);
     expect(fx.docs.get(setPath(id))).toMatchObject({
       title: 'Mine',
       publicShareId: null,
     });
+  });
+
+  it('refuses when the share is revoked between the check and the commit', async () => {
+    const share = 'public_flashcard_sets/my-share';
+    let revoke = false;
+    const fx = fakeDb(
+      {},
+      {
+        beforeCommit: () => {
+          if (!revoke) return;
+          revoke = false;
+          fx.docs.delete(share);
+        },
+      }
+    );
+    const call = await connect(fx.db);
+    const made = await call('create_flashcard_set', {
+      title: 'Mine',
+      cards: [card(1)],
+    });
+    const id = made.set_id as string;
+    fx.docs.set(share, { teacherUid: 'u1', setId: id, title: 'Mine' });
+    fx.docs.set(setPath(id), {
+      ...(fx.docs.get(setPath(id)) as Data),
+      publicShareId: 'my-share',
+    });
+    revoke = true;
+    const res = await call('update_flashcard_set', {
+      set_id: id,
+      title: 'Renamed',
+    });
+    expect(res.error).toMatch(/changed in SpartBoard/);
+    expect(fx.docs.has(share)).toBe(false);
+    expect(fx.docs.get(setPath(id))).toMatchObject({ title: 'Mine' });
   });
 
   it('refuses to overwrite a set changed in SpartBoard mid-save', async () => {
@@ -1342,22 +1454,24 @@ describe('hiddenToolsFor', () => {
   it('hides admin-only and results-only tools from a plain teacher', async () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.resultsOn.mockResolvedValue(false);
-    mocks.picturesOn.mockResolvedValue(false);
     mocks.writingOn.mockResolvedValue(false);
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect([...hidden].sort()).toEqual([
       'create_live_tour',
+      'create_sketch',
       'create_web_tour',
       'create_writing_assignment',
       'get_live_tour',
       'get_mini_app_results_summary',
+      'get_sketch',
       'get_web_tour',
       'get_web_tour_step_picture',
       'get_writing_assignment',
-      'list_uploaded_pictures',
+      'list_sketches',
       'list_web_tours',
       'list_writing_assignments',
-      'start_picture_upload',
+      'mark_sketch_built',
+      'update_sketch',
       'update_web_tour_settings',
       'update_web_tour_steps',
       'update_web_tour_text',
@@ -1368,7 +1482,6 @@ describe('hiddenToolsFor', () => {
   it('shows admin tools to admins and results tools when results are on', async () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.resultsOn.mockResolvedValue(true);
-    mocks.picturesOn.mockResolvedValue(true);
     mocks.writingOn.mockResolvedValue(true);
     expect((await hiddenToolsFor(ctxFor(fakeDb().db))).size).toBe(0);
   });
@@ -1376,13 +1489,11 @@ describe('hiddenToolsFor', () => {
   it('fails closed when either check throws', async () => {
     mocks.isAdmin.mockRejectedValue(new Error('boom'));
     mocks.resultsOn.mockRejectedValue(new Error('boom'));
-    mocks.picturesOn.mockRejectedValue(new Error('boom'));
     mocks.writingOn.mockRejectedValue(new Error('boom'));
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect(hidden.has('create_live_tour')).toBe(true);
     expect(hidden.has('get_mini_app_results_summary')).toBe(true);
     expect(hidden.has('get_mini_app_spec')).toBe(false);
-    expect(hidden.has('start_picture_upload')).toBe(true);
     expect(hidden.has('create_writing_assignment')).toBe(true);
   });
 });

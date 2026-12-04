@@ -158,7 +158,8 @@ export const ScoreboardItem = React.memo(
     ).toFixed(1)}cqw, 42cqh), 200px)`;
     const amountButtonClass = `bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink min-w-0 font-black tabular-nums leading-none`;
     const amountButtonStyle: React.CSSProperties = {
-      fontSize: 'clamp(9px, min(8cqmin, 6.5cqw), 40px)',
+      fontSize:
+        'calc(clamp(9px, min(8cqmin, 6.5cqw), 40px) * var(--widget-text-scale, 1))',
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
@@ -180,7 +181,7 @@ export const ScoreboardItem = React.memo(
             title={team.name}
             className={`font-black uppercase text-white text-center w-full shrink-0 line-clamp-2 wrap-break-word leading-tight ${team.name.length > 12 ? 'tracking-wide' : 'tracking-widest'}`}
             style={{
-              fontSize: `clamp(9px, min(10cqmin, ${(170 / nameLength).toFixed(1)}cqw), 48px)`,
+              fontSize: `calc(clamp(9px, min(10cqmin, ${(170 / nameLength).toFixed(1)}cqw), 48px) * var(--widget-text-scale, 1))`,
               marginBottom: 'clamp(2px, 2cqmin, 12px)',
               paddingLeft: 'clamp(2px, 2cqmin, 12px)',
               paddingRight: 'clamp(2px, 2cqmin, 12px)',
@@ -208,7 +209,8 @@ export const ScoreboardItem = React.memo(
             <div
               className={`flex items-center justify-center font-bold text-white shrink-0 leading-none [@container(max-height:139px)]:hidden ${leader ? '' : 'invisible'}`}
               style={{
-                fontSize: 'clamp(9px, 6cqmin, 28px)',
+                fontSize:
+                  'calc(clamp(9px, 6cqmin, 28px) * var(--widget-text-scale, 1))',
                 gap: 'clamp(2px, 1.5cqmin, 8px)',
                 marginBottom: 'clamp(2px, 2cqmin, 12px)',
               }}

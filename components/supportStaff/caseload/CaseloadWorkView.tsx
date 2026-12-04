@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
-import { tourFieldAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   StatusBuckets,
   type BucketKey,
@@ -24,6 +24,7 @@ import {
 } from '@/utils/supportStaff/caseload';
 import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
+import { StudentRunView } from './StudentRunView';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -43,7 +44,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Answers show after all your students submit.
       </p>
@@ -52,7 +55,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {"Answers can't be shown right now."}
       </p>
@@ -61,7 +66,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         No answers yet.
       </p>
@@ -76,7 +83,9 @@ const StudentAnswers: React.FC<{
 };
 
 const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
-  const small = { fontSize: 'min(11px, 3.8cqmin)' };
+  const small = {
+    fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+  };
   if (row.status === 'done')
     return (
       <>
@@ -107,7 +116,35 @@ export const CaseloadWorkView: React.FC<{
   input: CaseloadWorkInput;
   students: CaseloadStudent[];
   classlinkClassId: string;
-}> = ({ source, input, students, classlinkClassId }) => {
+  /** Show this one student's row, without the status counts. */
+  only?: string;
+}> = (props) => {
+  const { source, input, students, only } = props;
+  const one = students.find((s) => s.sourcedId === only);
+  if (source.run && one && (input.kind === 'quiz' || input.kind === 'writing'))
+    return (
+      <StudentRunView
+        run={source.run}
+        input={{
+          teacherUid: input.teacherUid,
+          rosterId: input.rosterId,
+          kind: input.kind,
+          sessionId: input.sessionId,
+          studentSourcedId: one.sourcedId,
+        }}
+        student={one}
+      />
+    );
+  return <WorkList {...props} />;
+};
+
+const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
+  source,
+  input,
+  students,
+  classlinkClassId,
+  only,
+}) => {
   const { state, reload } = useCaseloadWork(source, input);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -125,26 +162,32 @@ export const CaseloadWorkView: React.FC<{
     return (
       <CaseloadMessage
         title="This work didn't load."
-        action={{ label: 'Try again', onClick: reload }}
+        action={{
+          label: 'Try again',
+          onClick: reload,
+          anchor: tourAttr('caseload.retry'),
+        }}
       />
     );
 
   const result = state.data;
   const byId = new Map(students.map((s) => [s.sourcedId, s]));
-  const rows = [...result.rows].sort((a, b) =>
-    compareCaseloadStudents(
-      byId.get(a.sourcedId) ?? {
-        sourcedId: a.sourcedId,
-        givenName: '',
-        familyName: '',
-      },
-      byId.get(b.sourcedId) ?? {
-        sourcedId: b.sourcedId,
-        givenName: '',
-        familyName: '',
-      }
-    )
-  );
+  const rows = result.rows
+    .filter((r) => only === undefined || r.sourcedId === only)
+    .sort((a, b) =>
+      compareCaseloadStudents(
+        byId.get(a.sourcedId) ?? {
+          sourcedId: a.sourcedId,
+          givenName: '',
+          familyName: '',
+        },
+        byId.get(b.sourcedId) ?? {
+          sourcedId: b.sourcedId,
+          givenName: '',
+          familyName: '',
+        }
+      )
+    );
   const counts = {
     notStarted: rows.filter((r) => r.status === 'notStarted').length,
     inProgress: rows.filter((r) => r.status === 'inProgress').length,
@@ -158,18 +201,20 @@ export const CaseloadWorkView: React.FC<{
       className="flex flex-col"
       style={{ containerType: 'inline-size', gap: 'min(12px, 3cqmin)' }}
     >
-      <StatusBuckets
-        counts={counts}
-        handCount={0}
-        idleCount={0}
-        openBucket={openBucket}
-        onToggle={(key) => setOpenBucket((cur) => (cur === key ? null : key))}
-        anchor={(key) =>
-          tourFieldAttr('caseload.status-bucket', 'caseload', key)
-        }
-        keys={ALL_BUCKETS}
-        labels={{ done: 'Submitted' }}
-      />
+      {only === undefined && (
+        <StatusBuckets
+          counts={counts}
+          handCount={0}
+          idleCount={0}
+          openBucket={openBucket}
+          onToggle={(key) => setOpenBucket((cur) => (cur === key ? null : key))}
+          anchor={(key) =>
+            tourFieldAttr('caseload.status-bucket', 'caseload', key)
+          }
+          keys={ALL_BUCKETS}
+          labels={{ done: 'Submitted' }}
+        />
+      )}
       <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
         {shown.map((row, i) => {
           const open = expanded === row.sourcedId;

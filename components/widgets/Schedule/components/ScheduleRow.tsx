@@ -46,7 +46,7 @@ export const CountdownDisplay: React.FC<CountdownDisplayProps> = ({
         className={color ? undefined : 'text-indigo-400'}
         style={{
           color,
-          fontSize: scheduleSize(6, 24),
+          fontSize: `calc(${scheduleSize(6, 24)} * var(--widget-text-scale, 1))`,
           fontVariantNumeric: 'tabular-nums',
           opacity: isIdle ? 0.6 : 1,
         }}
@@ -308,7 +308,7 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
         <div
           className={`absolute top-0 right-0 font-black uppercase tracking-widest z-20 ${solid ? 'bg-white text-brand-blue-primary' : 'bg-brand-blue-primary text-white'}`}
           style={{
-            fontSize: scheduleSize(2.5 * textScale, 10 * textScale),
+            fontSize: `calc(${scheduleSize(2.5 * textScale, 10 * textScale)} * var(--widget-text-scale, 1))`,
             padding: `${scheduleSize(1, 4)} ${scheduleSize(2, 8)}`,
             borderBottomLeftRadius: lines ? undefined : scheduleSize(3, 12),
           }}
@@ -359,7 +359,7 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
             <span
               className={`font-black leading-none whitespace-nowrap shrink-0 ${item.done ? 'text-slate-400' : 'text-indigo-400'}`}
               style={{
-                fontSize: scheduleSize(6 * textScale, 24 * textScale),
+                fontSize: `calc(${scheduleSize(6 * textScale, 24 * textScale)} * var(--widget-text-scale, 1))`,
                 color: !item.done || solid ? fontColor : undefined,
               }}
             >
@@ -373,7 +373,7 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
                 : 'truncate'
             } ${item.done ? 'text-slate-400 line-through' : 'text-slate-700'}`}
             style={{
-              fontSize: scheduleSize(10 * textScale, 36 * textScale),
+              fontSize: `calc(${scheduleSize(10 * textScale, 36 * textScale)} * var(--widget-text-scale, 1))`,
               flex: '1 1 8em',
               color: !item.done || solid ? fontColor : undefined,
               // Cap the expanded row so a pathologically long title scrolls

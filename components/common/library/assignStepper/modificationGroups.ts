@@ -347,6 +347,8 @@ export interface PrintedGroupPick {
   students: { rosterId: string; studentId: string }[];
   /** One student's copy from the monitor; labeled as a student copy, never "Group N". */
   single?: true;
+  /** Copies with no student on them; the print dialog asks how many. */
+  blank?: true;
   /** Option text left off per question id, for a student copy's own hidden choices. */
   hiddenChoices?: Record<string, string[]>;
   /** The questions a student copy prints, when the student was given only some. */
@@ -435,6 +437,7 @@ export function formatModificationGroupsValue(
 const KEPT_ON_EDIT = [
   'rubricOverrideByQuestion',
   'spellingHelp',
+  'skipSchoolProfile',
   'openAt',
   'closeAt',
   'onPaper',

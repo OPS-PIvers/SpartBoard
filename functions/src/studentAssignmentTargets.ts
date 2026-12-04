@@ -77,6 +77,7 @@ import './functionsInit';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import type { StudentWindowsMarker } from './studentWindow';
+import { quizPassChanges, type PassHold } from './quizStudentPasses';
 import {
   MAX_STORED_TARGET_REFS,
   MAX_TARGET_REFS,
@@ -175,6 +176,7 @@ export interface StudentOverride {
   answerChoices?: 2 | 3;
   readAloud?: boolean;
   blockCopyPaste?: boolean;
+  skipSchoolProfile?: boolean;
   /** Writing only (D22): leaves the right-click spelling menu on. */
   spellingHelp?: boolean;
   speechToText?: boolean;
@@ -402,6 +404,7 @@ export function sanitizeOverride(raw: unknown): StudentOverride | null {
   if (supports) out.supports = supports;
   if (typeof src.blockCopyPaste === 'boolean')
     out.blockCopyPaste = src.blockCopyPaste;
+  if (src.skipSchoolProfile === true) out.skipSchoolProfile = true;
   if (src.spellingHelp === true) out.spellingHelp = true;
   if (src.speechToText === true) out.speechToText = true;
 
@@ -819,6 +822,66 @@ export async function assertPointerKeyUnclaimed(
   return () => claimRef.set({ teacherUid: callerUid, claimedAt: Date.now() });
 }
 
+/** A class-gated quiz's passes for students whose own Opens and Closes changed, with the run's hold on both docs. */
+async function writeQuizStudentPasses(
+  db: admin.firestore.Firestore,
+  sessionRef: admin.firestore.DocumentReference,
+  assignmentRef: admin.firestore.DocumentReference,
+  prior: ReadonlyMap<string, StudentOverride | null>,
+  next: ReadonlyMap<string, StudentOverride | null>
+): Promise<void> {
+  if (next.size === 0) return;
+  await db.runTransaction(async (tx) => {
+    const session = await tx.get(sessionRef);
+    const pa: unknown = session.get('periodAccess');
+    // Passes only count on class rows; an ungated quiz follows the pointer window alone.
+    if (typeof pa !== 'object' || pa === null || Object.keys(pa).length === 0)
+      return;
+    if (session.get('status') === 'ended') return;
+    // Only a run assigned with "Different time for each student" turns own times into passes.
+    if (session.get('studentTimes') !== true) return;
+    const record = (field: string): Record<string, unknown> => {
+      const raw: unknown = session.get(field);
+      return typeof raw === 'object' && raw !== null
+        ? (raw as Record<string, unknown>)
+        : {};
+    };
+    const { passes, hold } = quizPassChanges({
+      prior,
+      next,
+      access: record('studentAccess'),
+      accessFrom: record('studentAccessFrom'),
+      hold: (session.get('passHold') as PassHold | null | undefined) ?? null,
+      now: Date.now(),
+    });
+    if (!hold) return;
+    const del = admin.firestore.FieldValue.delete();
+    const FieldPath = admin.firestore.FieldPath;
+    const studentAccess: Record<string, unknown> = {};
+    const studentAccessFrom: Record<string, unknown> = {};
+    const fields: admin.firestore.FieldPath[] = [new FieldPath('passHold')];
+    for (const [uid, pass] of passes) {
+      studentAccess[uid] = pass ? pass.until : del;
+      studentAccessFrom[uid] = pass ? pass.from : del;
+      fields.push(
+        new FieldPath('studentAccess', uid),
+        new FieldPath('studentAccessFrom', uid)
+      );
+    }
+    // Per-uid paths keep other students' passes; the hold is replaced whole.
+    tx.set(
+      sessionRef,
+      { studentAccess, studentAccessFrom, passHold: hold },
+      { mergeFields: fields }
+    );
+    tx.set(
+      assignmentRef,
+      { passHold: hold },
+      { mergeFields: [new FieldPath('passHold')] }
+    );
+  });
+}
+
 /**
  * Core orchestration. `loadContext` is injected so unit tests can supply the
  * authorized-class map without standing up ClassLink.
@@ -834,9 +897,7 @@ export async function handleSetAssignmentTargets(
   onReadAloudGained?: (
     sessionId: string,
     translationLocales: string[]
-  ) => Promise<void>,
-  /** Flag `student-windows`: keep the class close beside the widened session close. */
-  options: { studentWindows?: boolean } = {}
+  ) => Promise<void>
 ): Promise<SetAssignmentTargetsResult> {
   const assignmentRef = db
     .collection('users')
@@ -1010,7 +1071,7 @@ export async function handleSetAssignmentTargets(
     input.window.openAt !== undefined ||
     input.window.closeAt !== undefined ||
     input.window.dueAt !== undefined;
-  const refreshTargets = [...carriedByKey.entries()]
+  const refreshCandidates = [...carriedByKey.entries()]
     .filter(
       ([key]) =>
         !admittedKeys.has(key) &&
@@ -1018,6 +1079,37 @@ export async function handleSetAssignmentTargets(
     )
     .map(([key, ref]) => ({ key, ref, uid: uidForRef(ref, hmacSecret) }))
     .filter((t) => !removeUids.includes(t.uid));
+  // Stored refs are owner-writable, so only one backed by the caller's own pointer counts.
+  await readPointers(
+    db,
+    refreshCandidates
+      .filter((t) => !pointerByUid.has(t.uid))
+      .map((t) => itemsPath(t.uid)),
+    pointerByUid
+  );
+  const refreshTargets = refreshCandidates.filter(
+    (t) => pointerByUid.has(t.uid) && !isForeign(t.uid)
+  );
+  const refreshKeys = new Set(refreshTargets.map((t) => t.key));
+  const storedMirrorRaw: unknown = assignmentSnap.get('overridesByStudentUid');
+  const storedMirrorUids = new Set(
+    typeof storedMirrorRaw === 'object' && storedMirrorRaw !== null
+      ? Object.keys(storedMirrorRaw)
+      : []
+  );
+  // An unbacked stored ref may still clear a mirror entry only history could have written.
+  const clearOnly: typeof refreshCandidates = [];
+  const unbackedSkips: SetAssignmentTargetsResult['skipped'] = [];
+  for (const t of refreshCandidates) {
+    if (refreshKeys.has(t.key) || !(t.key in input.overridesBySourcedId))
+      continue;
+    if (
+      input.overridesBySourcedId[t.key] === null &&
+      storedMirrorUids.has(t.uid)
+    )
+      clearOnly.push(t);
+    else unbackedSkips.push({ ref: t.ref, reason: 'not-in-teacher-classes' });
+  }
 
   // An empty resulting set with no explicit 'students' intent must not leave a
   // stuck `individualTargeting: true` that hides the assignment from everyone.
@@ -1029,7 +1121,7 @@ export async function handleSetAssignmentTargets(
   // Every override this call sets or clears, keyed by pseudonym uid — the one
   // source for both the teacher-side mirror and the session-bound recompute.
   const overrideChangesByUid = new Map<string, StudentOverride | null>();
-  for (const target of [...admitted, ...refreshTargets]) {
+  for (const target of [...admitted, ...refreshTargets, ...clearOnly]) {
     if (target.key in input.overridesBySourcedId) {
       overrideChangesByUid.set(
         target.uid,
@@ -1165,14 +1257,13 @@ export async function handleSetAssignmentTargets(
         ? admin.firestore.FieldValue.delete()
         : desiredSessionCloseAt;
   }
-  if (options.studentWindows) {
-    const marker = studentWindowsMarker(
-      assignmentCloseAt,
-      writesSessionCloseAt ? desiredSessionCloseAt : sessionCloseAtNow
-    );
-    if (!sameStudentWindowsMarker(sessionSnap.get('studentWindows'), marker)) {
-      sessionUpdate.studentWindows = marker;
-    }
+  // The class close stays beside the widened session close.
+  const marker = studentWindowsMarker(
+    assignmentCloseAt,
+    writesSessionCloseAt ? desiredSessionCloseAt : sessionCloseAtNow
+  );
+  if (!sameStudentWindowsMarker(sessionSnap.get('studentWindows'), marker)) {
+    sessionUpdate.studentWindows = marker;
   }
   if (Object.keys(sessionUpdate).length > 0) {
     await sessionRef.set(sessionUpdate, { merge: true });
@@ -1393,6 +1484,21 @@ export async function handleSetAssignmentTargets(
     return refs;
   });
 
+  if (input.kind === 'quiz') {
+    const next = new Map<string, StudentOverride | null>();
+    for (const [uid, value] of overrideChangesByUid)
+      if (!conflicts.has(uid))
+        next.set(uid, inactiveUids.has(uid) ? null : value);
+    for (const uid of inactiveUids) if (!next.has(uid)) next.set(uid, null);
+    await writeQuizStudentPasses(
+      db,
+      sessionRef,
+      assignmentRef,
+      priorOverrideByUid,
+      next
+    );
+  }
+
   // Recomputed from the transaction's fresh set, so a concurrent add is not
   // re-exposed to the class channel by this call's stale view of the targets.
   const clearsIndividual =
@@ -1440,6 +1546,7 @@ export async function handleSetAssignmentTargets(
       ...excludedResult.skipped,
       ...conflictSkips,
       ...overLimit,
+      ...unbackedSkips,
     ],
     ...(excludedResult.skipped.length > 0
       ? { skippedExclusions: excludedResult.skipped }

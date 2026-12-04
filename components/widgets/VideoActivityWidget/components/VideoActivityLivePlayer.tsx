@@ -388,14 +388,20 @@ export const VideoActivityLivePlayer: React.FC<
               <div className="flex flex-col items-start text-left min-w-0">
                 <span
                   className="font-bold uppercase tracking-wider text-slate-500"
-                  style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Join at
                 </span>
                 <code
                   data-testid="va-live-join-url"
                   className="font-bold text-brand-blue-primary break-all"
-                  style={{ fontSize: 'min(18px, 5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {joinUrl.replace(/^https?:\/\//, '')}
                 </code>
@@ -404,13 +410,18 @@ export const VideoActivityLivePlayer: React.FC<
           )}
           <div
             className="font-black text-slate-800 leading-none"
-            style={{ fontSize: 'min(64px, 18cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(64px, 18cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {joined}
           </div>
           <div
             className="font-bold text-slate-600"
-            style={{ fontSize: 'min(16px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             joined
           </div>
@@ -421,7 +432,8 @@ export const VideoActivityLivePlayer: React.FC<
             className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
             style={{
               gap: 'min(8px, 2cqmin)',
-              fontSize: 'min(18px, 5.5cqmin)',
+              fontSize:
+                'calc(min(18px, 5.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(12px, 3cqmin) min(28px, 7cqmin)',
             }}
           >
@@ -526,7 +538,8 @@ export const VideoActivityLivePlayer: React.FC<
                       className="inline-flex items-center rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 transition-colors"
                       style={{
                         gap: 'min(6px, 1.5cqmin)',
-                        fontSize: 'min(14px, 4.5cqmin)',
+                        fontSize:
+                          'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
                       }}
                       title="Who hasn't answered?"
@@ -623,7 +636,10 @@ export const VideoActivityLivePlayer: React.FC<
             </button>
             <span
               className="font-bold text-slate-600 shrink-0"
-              style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
               data-testid="va-live-status"
             >
               {statusLabel}
@@ -645,7 +661,10 @@ export const VideoActivityLivePlayer: React.FC<
             />
             <span
               className="font-mono text-slate-600 shrink-0 tabular-nums"
-              style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {formatClock(sliderValue)} / {formatClock(clock.duration)}
             </span>
@@ -661,7 +680,8 @@ export const VideoActivityLivePlayer: React.FC<
               }`}
               style={{
                 gap: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(12px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
               }}
             >
@@ -685,7 +705,8 @@ export const VideoActivityLivePlayer: React.FC<
             <div
               className="font-black uppercase tracking-widest text-slate-500 shrink-0"
               style={{
-                fontSize: 'min(10px, 3cqmin)',
+                fontSize:
+                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
               }}
             >
@@ -732,7 +753,10 @@ export const VideoActivityLivePlayer: React.FC<
                       >
                         <span
                           className="font-mono font-bold text-slate-500 tabular-nums"
-                          style={{ fontSize: 'min(11px, 3.2cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {formatClock(q.timestamp)}
                         </span>
@@ -740,7 +764,10 @@ export const VideoActivityLivePlayer: React.FC<
                       </span>
                       <span
                         className="text-slate-700 line-clamp-2"
-                        style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {i + 1}. {plainPromptText(q.text)}
                       </span>
@@ -773,7 +800,7 @@ const LiveQuestionBody: React.FC<{
         className="inline-flex items-center font-bold text-emerald-700"
         style={{
           gap: 'min(6px, 1.5cqmin)',
-          fontSize: 'min(20px, 6cqmin)',
+          fontSize: 'calc(min(20px, 6cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <CheckCircle2
@@ -787,7 +814,9 @@ const LiveQuestionBody: React.FC<{
     <>
       <p
         className="font-bold text-slate-800 leading-snug whitespace-pre-line wrap-break-word"
-        style={{ fontSize: 'min(28px, 7cqmin)' }}
+        style={{
+          fontSize: 'calc(min(28px, 7cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <PromptText text={question.text} />
       </p>
@@ -843,20 +872,27 @@ const LiveOptions: React.FC<{
           >
             <span
               className="font-black text-slate-500 shrink-0"
-              style={{ fontSize: optionSize }}
+              style={{
+                fontSize: `calc(${optionSize} * var(--widget-text-scale, 1))`,
+              }}
             >
               {String.fromCharCode(65 + i)}
             </span>
             <span
               className="flex-1 min-w-0 font-semibold text-slate-800"
-              style={{ fontSize: optionSize }}
+              style={{
+                fontSize: `calc(${optionSize} * var(--widget-text-scale, 1))`,
+              }}
             >
               {opt}
             </span>
             {isCorrect && (
               <span
                 className="inline-flex items-center font-bold text-emerald-700 shrink-0"
-                style={{ gap: 'min(4px, 1cqmin)', fontSize: markSize }}
+                style={{
+                  gap: 'min(4px, 1cqmin)',
+                  fontSize: `calc(${markSize} * var(--widget-text-scale, 1))`,
+                }}
               >
                 <CheckCircle2
                   aria-hidden="true"
@@ -892,7 +928,9 @@ const WhoHasntAnsweredPopover: React.FC<{
     >
       <span
         className="font-bold text-slate-700"
-        style={{ fontSize: 'min(13px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Who hasn&apos;t answered?
       </span>
@@ -933,12 +971,19 @@ const NameGroup: React.FC<{ title: string; names: string[] }> = ({
   <div>
     <p
       className="font-bold uppercase tracking-wider text-slate-500"
-      style={{ fontSize: 'min(10px, 3cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {title} · {names.length}
     </p>
     {names.length === 0 ? (
-      <p className="text-slate-500" style={{ fontSize: 'min(12px, 3.5cqmin)' }}>
+      <p
+        className="text-slate-500"
+        style={{
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
         None
       </p>
     ) : (
@@ -947,7 +992,9 @@ const NameGroup: React.FC<{ title: string; names: string[] }> = ({
           <li
             key={`${i}-${n}`}
             className="text-slate-800"
-            style={{ fontSize: 'min(13px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {n}
           </li>

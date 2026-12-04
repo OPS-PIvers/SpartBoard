@@ -45,6 +45,9 @@ import { useSchoologySeenSections } from '@/hooks/useSchoologySeenSections';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import { SidebarClassRow } from './SidebarClassRow';
+import { classActionItems } from './classActionItems';
+import { AgendaSetup } from '@/components/classes/course/AgendaSetup';
+import { courseGroups } from '@/utils/course/courseGroups';
 import { CourseClassList } from '@/components/classes/course/CourseClassList';
 import { CourseActionsMenu } from '@/components/classes/course/CourseActionsMenu';
 import { useCourses } from '@/hooks/useCourses';
@@ -115,6 +118,9 @@ interface UnlinkClassroomCourseResult {
   removed: boolean;
 }
 
+// Edit Class page: `rail` lists classes on the left, `menu` opens them from the header.
+const CLASS_NAV_STYLE: 'rail' | 'menu' = 'rail';
+
 interface SidebarClassesProps {
   isVisible: boolean;
 }
@@ -136,15 +142,8 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
 }) => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
-  const {
-    rosters,
-    activeRosterId,
-    addRoster,
-    updateRoster,
-    deleteRoster,
-    setActiveRoster,
-    addToast,
-  } = useDashboard();
+  const { rosters, addRoster, updateRoster, deleteRoster, addToast } =
+    useDashboard();
   const { user, selectedBuildings, canAccessFeature, isAdmin } = useAuth();
   const groupRemindersEnabled = canAccessFeature('group-reminders');
   const groupReminderEmails = useGroupReminderEmailsSettings(
@@ -154,9 +153,12 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const classLinkEnabled = useClassLinkEnabled(selectedBuildings[0]);
 
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
+  // Bumped when a dialog opened from the Edit Class page may have changed the class, so it reopens fresh.
+  const [editorReloads, setEditorReloads] = useState(0);
   const studentPageOn = canAccessFeature('class-student-page');
   const coursesOn = canAccessFeature('course-agenda');
   const supportStaffOn = canAccessFeature('support-staff');
+  const classEditorPage = canAccessFeature('class-editor-page');
   const [supportStaffRoster, setSupportStaffRoster] =
     useState<ClassRoster | null>(null);
   const supportStaffNotes = useSupportStaffClassNotes(supportStaffOn);
@@ -246,7 +248,8 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError')
           ) {
             throw new Error(
-              'Timed out loading your Google Classroom courses. Please try again.'
+              'Timed out loading your Google Classroom courses. Please try again.',
+              { cause: fetchErr }
             );
           }
           throw fetchErr;
@@ -469,9 +472,45 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
       }
     );
     if (confirmed) {
+      // The Edit Class page closes first, so it never reopens as a New Class.
+      if (roster.id === editingRosterId) setEditingRosterId(null);
       await deleteRoster(roster.id);
     }
   };
+
+  // The open class's own actions, for the Edit Class page header.
+  const editorKey = `${editingRosterId ?? ''}:${editorReloads}`;
+  const reloadEditor = () => setEditorReloads((n) => n + 1);
+  const editorActions =
+    classEditorPage && editingRoster
+      ? classActionItems(t, {
+          roster: editingRoster,
+          classLinkEnabled,
+          onSyncClassLink: () =>
+            setClassLinkMode({
+              kind: 'merge',
+              rosterId: editingRoster.id,
+              rosterName: editingRoster.name,
+            }),
+          onLinkClassroom: () => setLinkingRoster(editingRoster),
+          onViewStudentPage:
+            studentPageOn && studentPageClassId(editingRoster)
+              ? () => setStudentPage({ roster: editingRoster })
+              : undefined,
+          onDelete: () => void handleDelete(editingRoster),
+          onSupportStaff:
+            supportStaffOn &&
+            supportStaffClass(editingRoster, isDevProject || isAdmin === true)
+              ? () => setSupportStaffRoster(editingRoster)
+              : undefined,
+        })
+      : undefined;
+  const editorGroup =
+    classEditorPage && coursesOn && editingRoster
+      ? courseGroups(spartCourses, rosters).find((g) =>
+          g.rosters.some((r) => r.id === editingRoster.id)
+        )
+      : undefined;
 
   const renderRosterRow = (
     r: ClassRoster,
@@ -481,12 +520,8 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
     <SidebarClassRow
       key={r.id}
       roster={r}
-      isActive={activeRosterId === r.id}
       classLinkEnabled={classLinkEnabled}
       rowKey={`row-${rosterIndex + 1}`}
-      onToggleActive={() =>
-        setActiveRoster(activeRosterId === r.id ? null : r.id)
-      }
       onEdit={() => setEditingRosterId(r.id)}
       onSyncClassLink={() =>
         setClassLinkMode({ kind: 'merge', rosterId: r.id, rosterName: r.name })
@@ -677,12 +712,13 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
           onClose={() => {
             setSupportStaffRoster(null);
             supportStaffNotes.refresh();
+            if (supportStaffRoster.id === editingRosterId) reloadEditor();
           }}
         />
       )}
       {editingRosterId !== null && (
         <RosterEditorModal
-          key={editingRosterId}
+          key={editorKey}
           isOpen
           roster={editingRoster}
           onClose={() => setEditingRosterId(null)}
@@ -697,6 +733,32 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             settings: canAccessFeature('group-settings'),
           }}
           bellPeriodOptions={bellPeriodOptions}
+          variant={classEditorPage ? 'page' : 'modal'}
+          classNav={
+            classEditorPage
+              ? {
+                  rosters,
+                  onSwitch: setEditingRosterId,
+                  style: CLASS_NAV_STYLE,
+                }
+              : undefined
+          }
+          classActions={editorActions}
+          classExtras={
+            editorGroup ? (
+              <AgendaSetup
+                group={editorGroup}
+                courses={spartCourses}
+                saveCourse={saveCourse}
+                onPage
+              />
+            ) : undefined
+          }
+          supportStaffEnabled={
+            supportStaffOn &&
+            !!editingRoster &&
+            supportStaffClass(editingRoster, isDevProject || isAdmin === true)
+          }
         />
       )}
 
@@ -712,7 +774,14 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         <ClassLinkImportDialog
           isOpen={classLinkMode !== null}
           mode={classLinkMode}
-          onClose={() => setClassLinkMode(null)}
+          onClose={() => {
+            if (
+              classLinkMode.kind === 'merge' &&
+              classLinkMode.rosterId === editingRosterId
+            )
+              reloadEditor();
+            setClassLinkMode(null);
+          }}
         />
       )}
 

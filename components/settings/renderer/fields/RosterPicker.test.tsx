@@ -6,9 +6,24 @@ import type { RosterPickerField } from '@/components/settings/schema/types';
 import { makeCtx, widget } from './testUtils';
 
 const dashboardState: {
-  activeRosterId: string | null;
   rosters: ClassRoster[];
-} = { activeRosterId: null, rosters: [] };
+  activeDashboard: { widgets: never[]; defaultRosterId?: string } | null;
+  isActiveBoardReadOnly: boolean;
+  viewerRosterId: null;
+  updateWidget: ReturnType<typeof vi.fn>;
+  updateDashboard: ReturnType<typeof vi.fn>;
+  addToast: ReturnType<typeof vi.fn>;
+  setViewerRoster: ReturnType<typeof vi.fn>;
+} = {
+  rosters: [],
+  activeDashboard: { widgets: [] },
+  isActiveBoardReadOnly: false,
+  viewerRosterId: null,
+  updateWidget: vi.fn(),
+  updateDashboard: vi.fn(),
+  addToast: vi.fn(),
+  setViewerRoster: vi.fn(),
+};
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => dashboardState,
@@ -52,12 +67,13 @@ function renderField(
 }
 
 beforeEach(() => {
-  dashboardState.activeRosterId = null;
   dashboardState.rosters = [];
+  dashboardState.activeDashboard = { widgets: [] };
+  dashboardState.updateWidget = vi.fn();
 });
 
 describe('RosterPicker field', () => {
-  it('defaults to Auto and reports no active class', () => {
+  it('defaults to Auto with no class picked', () => {
     renderField({});
     expect(screen.getByRole('group', { name: 'Label' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'rosterAuto' })).toHaveAttribute(
@@ -68,18 +84,22 @@ describe('RosterPicker field', () => {
       'aria-checked',
       'false'
     );
-    expect(screen.getByTestId('roster-picker-status')).toHaveTextContent(
-      'rosterNone'
-    );
+    expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('');
   });
 
-  it('shows the active roster name and student count in Auto mode', () => {
-    dashboardState.rosters = [roster];
-    dashboardState.activeRosterId = 'r1';
-    renderField({ rosterMode: 'class' });
-    expect(screen.getByTestId('roster-picker-status')).toHaveTextContent(
-      'rosterActive: Room 12 · 2 students'
-    );
+  it("shows the widget's class and saves a new pick", () => {
+    const other = { ...roster, id: 'r2', name: 'Room 14' };
+    dashboardState.rosters = [roster, other];
+    renderField({ rosterMode: 'class', rosterId: 'r1' });
+    const select = screen.getByRole('combobox', { name: 'Class' });
+    expect(select).toHaveValue('r1');
+    fireEvent.change(select, { target: { value: 'r2' } });
+    const [id, patch] = dashboardState.updateWidget.mock.calls[0] as [
+      string,
+      { config: { rosterId?: string } },
+    ];
+    expect(id).toBe(widget.id);
+    expect(patch.config.rosterId).toBe('r2');
   });
 
   it('looks disabled inside an ancestor <fieldset disabled> (read-only drawer)', () => {
@@ -99,15 +119,14 @@ describe('RosterPicker field', () => {
     expect(radio.className).toContain('disabled:cursor-not-allowed');
   });
 
-  it('hides the roster status in Custom mode', () => {
+  it('hides the class picker in Custom mode', () => {
     dashboardState.rosters = [roster];
-    dashboardState.activeRosterId = 'r1';
     renderField({ rosterMode: 'custom' });
     expect(screen.getByRole('radio', { name: 'rosterCustom' })).toHaveAttribute(
       'aria-checked',
       'true'
     );
-    expect(screen.queryByTestId('roster-picker-status')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Class' })).toBeNull();
   });
 
   it('writes the picked mode through onChange', () => {
@@ -138,7 +157,6 @@ describe('RosterPicker field', () => {
 
   it('has no structural axe violations', async () => {
     dashboardState.rosters = [roster];
-    dashboardState.activeRosterId = 'r1';
     const { container } = renderField({ rosterMode: 'class' });
     expect(await axe(container, STRUCTURAL_ONLY)).toHaveNoViolations();
   });

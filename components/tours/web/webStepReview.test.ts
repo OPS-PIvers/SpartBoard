@@ -504,6 +504,17 @@ describe('Message steps', () => {
     expect(() => assertPublishable(only, roster)).toThrow(/no-target/);
   });
 
+  it('block Publish on a title-only message', () => {
+    const base = passed({ steps: [step('a', {})] });
+    const titleOnly = {
+      ...base,
+      steps: [...base.steps, message('m0', { text: '' })],
+    };
+    expect(publishBlockers(titleOnly, roster)).toEqual([
+      { kind: 'empty-message', stepId: 'm0' },
+    ]);
+  });
+
   it('block Publish on an empty message and on student data in one', () => {
     const base = passed({ steps: [step('a', {})] });
     const empty = {

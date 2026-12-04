@@ -25,6 +25,7 @@ import {
   type AssignClassesValue,
 } from '@/components/common/library/assignStepper/assignClassesValue';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   useAssignAudience,
   withAudienceSwitch,
@@ -128,11 +129,14 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
   const variant = kind === 'resource' ? 'available' : 'when';
   const ctx = { kind };
   const nameMissing = assignmentName.trim().length === 0;
+  const timedStudents = useStudentsToTime(classes, rosters, staff);
   const backwards = whenBackwards(
     when,
     pickedRosters,
     periodAccess?.bellWindow,
-    kind
+    kind,
+    undefined,
+    timedStudents
   );
 
   const bodies = {
@@ -180,6 +184,8 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
         rosters={pickedRosters}
         periodAccess={periodAccess}
         manualAvailable={!staff}
+        perClass
+        students={timedStudents}
       />
     ),
   };
@@ -189,6 +195,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
       variant,
       rosterCount: pickedRosters.length,
       manualAvailable: !staff,
+      students: timedStudents,
       t,
     }),
   };
@@ -277,7 +284,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
                 targeting: EMPTY_ASSIGN_TARGETING_VALUE,
                 audience: 'staff',
               }
-            : { kind, classes, when, targeting },
+            : { kind, classes, when, targeting, students: timedStudents },
           resultsStepOn ? results : undefined
         );
       }}

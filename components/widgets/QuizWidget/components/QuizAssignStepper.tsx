@@ -32,6 +32,7 @@ import {
 } from '@/components/common/library/assignStepper/assignClassesValue';
 import { type ModificationsQuizContext } from '@/components/common/library/assignStepper/ModificationsView';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   formatWhenValue,
   whenBackwards,
@@ -235,6 +236,12 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   const picked = staff
     ? []
     : usable.filter((r) => classes.classIds.includes(r.id));
+  // A launched assignment edits its window in its own When step, so only a new assign offers a time each.
+  const timedStudents = useStudentsToTime(
+    classes,
+    usable,
+    staff || !!edit || !modifications
+  );
   const plcs = sharing?.plcs ?? [];
   const inPlc = !!sharing && isSharingStepAvailable(plcs, 'work');
   const ctx = { kind: 'work' as const, inPlc };
@@ -251,7 +258,10 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           }
         : when,
       picked,
-      periodAccess?.bellWindow
+      periodAccess?.bellWindow,
+      undefined,
+      undefined,
+      timedStudents
     );
 
   const groupRows = reachedRows(classes);
@@ -343,6 +353,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
         rosterCount: picked.length,
         manualAvailable: true,
         staff,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -354,9 +365,9 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           periodAccess={periodAccess}
           manualAvailable
           staff={staff}
-          // Per-class due dates save without bells; only a period gate saves per-class opens.
+          // Every quiz saves class rows, so each class keeps its own Opens and Closes.
           perClass
-          sharedOpens={!periodAccess}
+          students={timedStudents}
         />
       ),
     },

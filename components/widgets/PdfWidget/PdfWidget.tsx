@@ -29,18 +29,24 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { useInSubShare } from '@/hooks/useShareContent';
-import { WidgetData, PdfItem, PdfConfig } from '@/types';
+import { WidgetData, PdfItem, PdfConfig, PdfPageStroke } from '@/types';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SortableRow } from './components/SortableRow';
 import { tourAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
+import { estimateFirestoreBytes } from '@/utils/firestoreDocSize';
+import { markPreviewUsed } from '@/utils/previewUsage';
+import { PdfPageViewer } from './PdfPageViewer';
+
+/** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
+export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
 
 export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const { uploadAndRegisterPdf, deleteFile, uploading } = useStorage();
   const config = widget.config as PdfConfig;
   // The library behind this widget is the substitute's own account, which has
@@ -48,6 +54,46 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const inShare = useInSubShare();
 
   const [library, setLibrary] = useState<PdfItem[]>([]);
+  // A file pdf.js can't read falls back to the browser's own viewer.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const pageDrawing = canAccessFeature('pdf-page-drawing');
+  const strokeKey = config.activePdfId ?? config.activePdfUrl ?? '';
+  const pageStrokes = config.pageStrokes?.[strokeKey] ?? [];
+
+  const saveStrokes = (next: PdfPageStroke[]) => {
+    const all = { ...(config.pageStrokes ?? {}) };
+    if (next.length > 0) all[strokeKey] = next;
+    else delete all[strokeKey];
+    updateWidget(widget.id, { config: { pageStrokes: all } });
+  };
+
+  const handleAddStroke = (stroke: PdfPageStroke) => {
+    const next = [...pageStrokes, stroke];
+    const all = { ...(config.pageStrokes ?? {}), [strokeKey]: next };
+    if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) {
+      addToast(
+        'Drawing limit reached. Undo or clear some drawing to keep going.',
+        'error'
+      );
+      return false;
+    }
+    markPreviewUsed('pdf-page-drawing');
+    saveStrokes(next);
+    return true;
+  };
+
+  const handleUndoStroke = () => {
+    if (pageStrokes.length > 0) saveStrokes(pageStrokes.slice(0, -1));
+  };
+
+  const handleClearStrokes = async () => {
+    if (pageStrokes.length === 0) return;
+    const confirmed = await showConfirm(
+      'This will erase the drawing on every page of this PDF.',
+      { title: 'Clear drawing', variant: 'danger', confirmLabel: 'Clear' }
+    );
+    if (confirmed) saveStrokes([]);
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sensors = useSensors(
@@ -84,10 +130,13 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     });
   };
 
-  const handleBackToLibrary = () => {
+  const handleBackToLibrary = (removedId?: string) => {
+    const strokesLeft = { ...config.pageStrokes };
+    if (removedId) delete strokesLeft[removedId];
     updateWidget(widget.id, {
       config: {
         ...config,
+        ...(config.pageStrokes ? { pageStrokes: strokesLeft } : {}),
         activePdfId: null,
         activePdfUrl: null,
         activePdfName: null,
@@ -150,7 +199,13 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         // non-fatal
       }
       // If this was the active PDF, go back to library
-      if (config.activePdfId === id) handleBackToLibrary();
+      if (config.activePdfId === id) {
+        handleBackToLibrary(id);
+      } else if (config.pageStrokes?.[id]) {
+        const rest = { ...config.pageStrokes };
+        delete rest[id];
+        updateWidget(widget.id, { config: { pageStrokes: rest } });
+      }
       addToast('PDF removed', 'info');
     } catch (err) {
       console.error(err);
@@ -187,6 +242,79 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   // --- VIEWER MODE ---
   if (config.activePdfUrl) {
+    const activeUrl = config.activePdfUrl;
+    const leading = (
+      <>
+        {!inShare && (
+          <>
+            <button
+              onClick={() => handleBackToLibrary()}
+              className="text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0 flex items-center"
+              style={{
+                padding: 'min(4px, 1cqmin)',
+                gap: 'min(4px, 1cqmin)',
+              }}
+              title="Back to library"
+              {...tourAttr('pdf.back-to-library', widget.id, widget.type)}
+            >
+              <ArrowLeft
+                style={{
+                  width: 'min(14px, 3.5cqmin)',
+                  height: 'min(14px, 3.5cqmin)',
+                }}
+              />
+              <span
+                className="font-black uppercase tracking-wider"
+                style={{
+                  fontSize:
+                    'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                }}
+              >
+                Library
+              </span>
+            </button>
+            <div
+              className="bg-slate-300"
+              style={{ width: '1px', height: 'min(16px, 4cqmin)' }}
+            />
+          </>
+        )}
+        <span
+          className="text-slate-600 font-bold truncate flex-1 min-w-0"
+          style={{
+            fontSize: 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+          }}
+          title={config.activePdfName ?? ''}
+        >
+          {config.activePdfName}
+        </span>
+      </>
+    );
+
+    if (pageDrawing && failedUrl !== activeUrl) {
+      return (
+        <WidgetLayout
+          padding="p-0"
+          contentClassName="flex-1 min-h-0 flex flex-col"
+          content={
+            <PdfPageViewer
+              key={activeUrl}
+              url={activeUrl}
+              title={config.activePdfName ?? 'PDF Viewer'}
+              widgetId={widget.id}
+              widgetType={widget.type}
+              strokes={pageStrokes}
+              onAddStroke={handleAddStroke}
+              onUndo={handleUndoStroke}
+              onClearAll={() => void handleClearStrokes()}
+              onLoadFailed={() => setFailedUrl(activeUrl)}
+              leading={leading}
+            />
+          }
+        />
+      );
+    }
+
     return (
       <WidgetLayout
         padding="p-0"
@@ -201,49 +329,12 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
               }}
             >
-              {!inShare && (
-                <>
-                  <button
-                    onClick={handleBackToLibrary}
-                    className="text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0 flex items-center"
-                    style={{
-                      padding: 'min(4px, 1cqmin)',
-                      gap: 'min(4px, 1cqmin)',
-                    }}
-                    title="Back to library"
-                    {...tourAttr('pdf.back-to-library', widget.id, widget.type)}
-                  >
-                    <ArrowLeft
-                      style={{
-                        width: 'min(14px, 3.5cqmin)',
-                        height: 'min(14px, 3.5cqmin)',
-                      }}
-                    />
-                    <span
-                      className="font-black uppercase tracking-wider"
-                      style={{ fontSize: 'min(9px, 2.5cqmin)' }}
-                    >
-                      Library
-                    </span>
-                  </button>
-                  <div
-                    className="bg-slate-300"
-                    style={{ width: '1px', height: 'min(16px, 4cqmin)' }}
-                  />
-                </>
-              )}
-              <span
-                className="text-slate-600 font-bold truncate flex-1 min-w-0"
-                style={{ fontSize: 'min(11px, 3cqmin)' }}
-                title={config.activePdfName ?? ''}
-              >
-                {config.activePdfName}
-              </span>
+              {leading}
             </div>
 
             {/* PDF iframe — browser renders PDF natively */}
             <iframe
-              src={config.activePdfUrl}
+              src={activeUrl}
               className="flex-1 w-full border-none bg-white"
               title={config.activePdfName ?? 'PDF Viewer'}
             />
@@ -276,14 +367,18 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           <div>
             <h2
               className="font-black text-slate-800 tracking-tight uppercase"
-              style={{ fontSize: 'min(16px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               PDF Library
             </h2>
             <p
               className="text-slate-400 font-bold uppercase tracking-wider"
               style={{
-                fontSize: 'min(9px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 0.5cqmin)',
               }}
             >
@@ -298,7 +393,8 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
               gap: 'min(6px, 1.5cqmin)',
-              fontSize: 'min(10px, 2.5cqmin)',
+              fontSize:
+                'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
             }}
             title="Upload PDF"
             {...tourAttr('pdf.upload', widget.id, widget.type)}
@@ -374,7 +470,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           className="shrink-0 text-center font-black text-slate-400 uppercase tracking-widest border-t border-slate-100"
           style={{
             padding: 'min(8px, 2cqmin)',
-            fontSize: 'min(9px, 2.5cqmin)',
+            fontSize: 'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Drag a PDF onto the board to add it.

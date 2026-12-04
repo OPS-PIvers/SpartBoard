@@ -148,6 +148,7 @@ import { AssignmentClassNames } from '@/components/common/library/AssignmentClas
 import { pickedStudents } from '@/utils/assignedStudents';
 import { applyWhen } from '@/utils/assignAvailability';
 import { QuizAssignStepper } from './QuizAssignStepper';
+import { studentsToTime } from '@/components/common/library/assignStepper/assignClassesValue';
 import {
   quizOpenInputs,
   withoutLiveClasses,
@@ -163,7 +164,6 @@ import {
 } from '@/utils/paperWrittenHybrid';
 import {
   PAPER_MAX_BOX_PAGES,
-  PAPER_MULTI_PAGE_FEATURE,
   paperBoxImageChoices,
   withPaperBoxSizes,
   withPaperBoxStyles,
@@ -195,6 +195,13 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { todaysBell } from '@/hooks/usePeriodAccess';
+import { libraryLinkText } from '@/components/common/library/assigned';
+import {
+  deriveAssignedStatus,
+  quizAssignedInput,
+} from '@/utils/assignedStatus';
 
 export interface PlcOptions {
   plcMode: boolean;
@@ -354,6 +361,8 @@ interface QuizManagerProps {
     assignment: QuizAssignment,
     opts?: PaperStackChoice
   ) => void;
+  /** Print copies of the assigned quiz with no student on them. Absent when the feature is off. */
+  onPrintPaperCopies?: (assignment: QuizAssignment) => void;
   /** Import a stack with no Paper card (a teammate's print, or one from before Assign on paper). */
   onImportLooseStack?: (quiz: QuizMetadata) => void;
   /** The quiz has a printed stack that no paper assignment owns. */
@@ -667,6 +676,17 @@ const reprintCopiesAction = (
   onClick: () => onReprint(a, { copies: true }),
 });
 
+const printCopiesAction = (
+  a: QuizAssignment,
+  onPrint: (a: QuizAssignment) => void
+): LibraryMenuAction => ({
+  id: 'print-copies',
+  label: 'Print paper copies',
+  icon: Printer,
+  anchor: tourTypeAttr('quiz-library.print-paper-copies', 'quiz'),
+  onClick: () => onPrint(a),
+});
+
 /* ─── Status resolver for archive cards ───────────────────────────────────── */
 
 /** Folds related In Progress and Completed menu rows into side menus; a group of one stays a plain row. */
@@ -678,6 +698,7 @@ function groupArchiveSecondaries(
     id: string;
     label: string;
     icon: LibraryMenuAction['icon'];
+    anchor: TourAnchorAttrs;
     rename?: Record<string, string>;
   }> = [
     {
@@ -688,16 +709,19 @@ function groupArchiveSecondaries(
         'reprint-written',
         'import-copies',
         'reprint-copies',
+        'print-copies',
       ],
       id: 'paper',
       label: 'Paper',
       icon: Printer,
+      anchor: tourTypeAttr('quiz-library.archive-paper-menu', 'quiz'),
     },
     {
       ids: ['share', 'share-plc-results', 'stop-sharing-plc'],
       id: 'share-menu',
       label: 'Share',
       icon: Share2,
+      anchor: tourTypeAttr('quiz-library.archive-share-menu', 'quiz'),
       rename: { share: 'Get link' },
     },
     {
@@ -705,6 +729,7 @@ function groupArchiveSecondaries(
       id: 'published-results',
       label: 'Published scores',
       icon: Send,
+      anchor: tourTypeAttr('quiz-library.archive-published-menu', 'quiz'),
     },
   ];
   const out = [...rows];
@@ -716,6 +741,7 @@ function groupArchiveSecondaries(
       id: g.id,
       label: g.label,
       icon: g.icon,
+      anchor: g.anchor,
       onClick: members[0].onClick,
       submenu: members.map((m) =>
         g.rename?.[m.id] ? { ...m, label: g.rename[m.id] } : m
@@ -849,6 +875,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOnPaper,
   onImportPaperResponses,
   onReprintPaperSheets,
+  onPrintPaperCopies,
   onImportLooseStack,
   hasLooseStack,
   writtenOnPaperAvailable = false,
@@ -939,14 +966,19 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOpened,
 }) => {
   const isReview = variant === 'review';
-  const { canAccessFeature, user } = useAuth();
-  const openCheckOn = canAccessFeature('assign-open-check');
+  const {
+    canAccessFeature,
+    user,
+    featurePermissions: linkPermissions,
+  } = useAuth();
   const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
-  // A whole-quiz assignment moves to class rows when reopened for selected students.
-  const setTimeOn = canAccessFeature('student-set-time');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn =
+    !isReview && !!classLifecycle && canAccessFeature('assignment-page');
   const assignedOn =
-    !isReview && !!classLifecycle && canAccessFeature('assigned-tab');
+    pageOn ||
+    (!isReview && !!classLifecycle && canAccessFeature('assigned-tab'));
   const managerTab: QuizManagerTab =
     assignedOn && managerTabProp === 'archive' ? 'active' : managerTabProp;
   // Banks open from the Library sidebar instead of their own tab; Archive reads Completed.
@@ -1145,20 +1177,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         resolveDefaultPlcSelection(assignTarget, config, plcs, syncedGroups)
       );
       // A remembered class that already has this quiz open would make a second copy.
-      setAssignOptions(
-        openCheckOn
-          ? {
-              ...defaults,
-              picker: {
-                ...defaults.picker,
-                rosterIds: withoutLiveClasses(
-                  defaults.picker.rosterIds,
-                  quizOpenInputs(assignments, assignTarget.id, rosters)
-                ),
-              },
-            }
-          : defaults
-      );
+      setAssignOptions({
+        ...defaults,
+        picker: {
+          ...defaults.picker,
+          rosterIds: withoutLiveClasses(
+            defaults.picker.rosterIds,
+            quizOpenInputs(assignments, assignTarget.id, rosters)
+          ),
+        },
+      });
     }
   }
 
@@ -1326,7 +1354,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onUnshareBankFromPlc,
   });
   const banksOpen = banksInLibrary && managerTab === 'banks';
-  // Quiz whose "Move to folder…" picker is open (null = picker closed).
+  // Quiz whose "Move to folder" picker is open (null = picker closed).
   const [folderPickerTarget, setFolderPickerTarget] =
     useState<QuizMetadata | null>(null);
 
@@ -1557,6 +1585,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Share2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share-menu', 'quiz'),
             submenu: [
               {
                 id: 'get-link',
@@ -1569,6 +1598,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 label: 'Share with PLC',
                 icon: Users2,
                 onClick: () => onShareWithPlc(quiz),
+                anchor: tourTypeAttr('quiz-library.card-share-plc', 'quiz'),
               },
             ],
           }
@@ -1577,6 +1607,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Link2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share', 'quiz'),
           },
     ];
     if (isStale && onPullSyncedQuiz) {
@@ -1659,6 +1690,36 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
    * group, upgraded to "Sync available" (warn tone) when canonical
    * `version` exceeds local `lastSyncedVersion`.
    */
+  // L4: the Library's one link opens the newest live assignment's page, else the newest one.
+  const linkNow = useMinuteClock(pageOn);
+  const pageLinkFor = (
+    related: readonly QuizAssignment[]
+  ): { label: string; open: () => void } | null => {
+    const mine = related.filter((a) => a.mode !== 'view-only');
+    if (mine.length === 0) return null;
+    const newest = (list: readonly QuizAssignment[]) =>
+      list.reduce((best, a) => (a.createdAt > best.createdAt ? a : best));
+    const live = mine.filter((a) => a.status !== 'inactive');
+    const a = newest(live.length > 0 ? live : mine);
+    const status = deriveAssignedStatus(
+      quizAssignedInput(a, {
+        responses: null,
+        needsGrading: null,
+        bellFor: (access) =>
+          todaysBell(access, rosters, linkPermissions, linkNow),
+      }),
+      linkNow
+    );
+    const allClosed = status.classes.every((c) => c.status === 'closed');
+    return {
+      label: libraryLinkText(status, linkNow),
+      open: () =>
+        void (allClosed
+          ? (onArchiveResults ?? noop)(a)
+          : (onArchiveMonitor ?? noop)(a)),
+    };
+  };
+
   const buildQuizBadges = (quiz: QuizMetadata) => {
     // Assignment-status badges first: "Live now" jumps to the monitor,
     // "Assigned" jumps to the In Progress tab, "Results" opens stats.
@@ -1673,7 +1734,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       actionLabel?: string;
       onClick?: () => void;
     }> = [];
-    if (liveAssignment) {
+    if (pageOn) {
+      // L4: no status badges; the subtitle's link names the assignment.
+    } else if (liveAssignment) {
       statusBadges.push({
         label: 'Live now',
         tone: 'success',
@@ -1699,7 +1762,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         tone: 'warn',
       });
     }
-    if (archivedCount > 0 && !isViewOnly) {
+    if (archivedCount > 0 && !isViewOnly && !pageOn) {
       statusBadges.push({
         label: 'Results',
         tone: 'neutral',
@@ -1799,6 +1862,43 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }
     );
     if (ok) await onSyncAssignment(a);
+  };
+
+  // Reopen, with the student picker where the quiz can hold passes.
+  const reopenAction = (a: QuizAssignment): LibraryMenuAction => {
+    const reopenAll = () => void (onArchiveReopen ?? noop)(a);
+    return {
+      id: 'reopen',
+      label: 'Reopen',
+      icon: RefreshCw,
+      anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
+      onClick: reopenAll,
+      ...(onArchiveReopenStudents &&
+      (a.periodAccess || (a.rosterIds?.length ?? 0) > 0) &&
+      a.sessionMode === 'student'
+        ? {
+            submenu: [
+              {
+                id: 'reopen-all',
+                label: 'All students',
+                icon: Users2,
+                anchor: tourTypeAttr('quiz-library.archive-reopen-all', 'quiz'),
+                onClick: reopenAll,
+              },
+              {
+                id: 'reopen-students',
+                label: 'Select students…',
+                icon: UserCheck,
+                anchor: tourTypeAttr(
+                  'quiz-library.archive-reopen-students',
+                  'quiz'
+                ),
+                onClick: () => onArchiveReopenStudents(a),
+              },
+            ],
+          }
+        : {}),
+    };
   };
 
   const buildArchiveActionsRaw = (
@@ -1906,7 +2006,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             anchor: tourTypeAttr('quiz-library.import-responses', 'quiz'),
           }
         : null;
-      if (onReprintPaperSheets && a.paperBatchId) {
+      // One Print paper copies item replaces the reprint where it is on.
+      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
         secondaries.push({
           id: 'reprint-paper',
           label: 'Print response sheets',
@@ -1915,6 +2016,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onReprintPaperSheets(a),
         });
       }
+      if (onPrintPaperCopies)
+        secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push({
         id: 'delete',
         label: 'Delete',
@@ -2008,7 +2111,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length) {
         if (onImportPaperResponses && a.paperCopyBatchIds?.length)
           secondaries.push(importCopiesAction(a, onImportPaperResponses));
-        if (onReprintPaperSheets)
+        if (onReprintPaperSheets && !onPrintPaperCopies)
           secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
       } else if (a.hasPaperResponses && !a.paper && onImportPaperResponses) {
         secondaries.push({
@@ -2028,6 +2131,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onReprintPaperSheets(a),
         });
       }
+      if (onPrintPaperCopies)
+        secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       // D32: Review rows have no settings dialog.
       if (onArchiveEditSettings) {
         secondaries.push({
@@ -2141,10 +2246,14 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onImportPaperResponses(a),
       });
     }
-    if (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length) {
+    // With Print paper copies on, a paper assignment's copies import with its own stack.
+    if (
+      !(a.paper && onPrintPaperCopies) &&
+      (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length)
+    ) {
       if (onImportPaperResponses && a.paperCopyBatchIds?.length)
         secondaries.push(importCopiesAction(a, onImportPaperResponses));
-      if (onReprintPaperSheets)
+      if (onReprintPaperSheets && !onPrintPaperCopies)
         secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
     }
     // More scans from the same stack (another class, make-ups) still import here.
@@ -2158,7 +2267,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       });
     }
     if (a.paper) {
-      if (onReprintPaperSheets && a.paperBatchId) {
+      // One Print paper copies item replaces the reprint where it is on.
+      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
         secondaries.push({
           id: 'reprint-paper',
           label: 'Print response sheets',
@@ -2168,6 +2278,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         });
       }
     }
+    if (onPrintPaperCopies)
+      secondaries.push(printCopiesAction(a, onPrintPaperCopies));
     secondaries.push({
       id: 'monitor',
       label: 'Monitor',
@@ -2228,39 +2340,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         },
       });
     }
-    const reopenAll = () => void (onArchiveReopen ?? noop)(a);
-    secondaries.push({
-      id: 'reopen',
-      label: 'Reopen',
-      icon: RefreshCw,
-      anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
-      onClick: reopenAll,
-      ...(onArchiveReopenStudents &&
-      (a.periodAccess || (setTimeOn && (a.rosterIds?.length ?? 0) > 0)) &&
-      a.sessionMode === 'student'
-        ? {
-            submenu: [
-              {
-                id: 'reopen-all',
-                label: 'All students',
-                icon: Users2,
-                anchor: tourTypeAttr('quiz-library.archive-reopen-all', 'quiz'),
-                onClick: reopenAll,
-              },
-              {
-                id: 'reopen-students',
-                label: 'Select students…',
-                icon: UserCheck,
-                anchor: tourTypeAttr(
-                  'quiz-library.archive-reopen-students',
-                  'quiz'
-                ),
-                onClick: () => onArchiveReopenStudents(a),
-              },
-            ],
-          }
-        : {}),
-    });
+    secondaries.push(reopenAction(a));
     secondaries.push({
       id: 'delete',
       label: 'Delete',
@@ -2404,6 +2484,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       ...(assignOptions.plcMode ? { plcLibrary: assignPlcLibrary } : {}),
     };
     const bellWindow = periodAccess?.bellWindow;
+    const timedStudents =
+      !assignToStaff && canAccessFeature('student-times-assign')
+        ? studentsToTime(
+            {
+              classIds: validRosterIds,
+              studentsByClass: assignStudentsByClass,
+            },
+            validRosters
+          )
+        : undefined;
     const applied = applyWhen(
       {
         ...(assignToStaff
@@ -2420,6 +2510,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         manualAvailable: true,
         rosters: validRosters,
         bellWindow,
+        students: timedStudents,
       }
     );
     const perClassDue = applied.dueAtByRosterId;
@@ -2617,8 +2708,22 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       (max, a) => Math.max(max, a.createdAt ?? 0),
       0
     );
+    const linked = pageOn ? pageLinkFor(related) : null;
     return (
       <LibraryRowSubtitle
+        assignedLink={
+          linked
+            ? {
+                label: linked.label,
+                onClick: linked.open,
+                anchor: tourFieldAttr(
+                  'library-shell.assigned-library-link',
+                  variant,
+                  quiz.id
+                ),
+              }
+            : undefined
+        }
         countLabel={`${quiz.questionCount} Qs`}
         status={`Updated ${new Date(quiz.updatedAt || quiz.createdAt).toLocaleDateString()}`}
         lastAssignedAt={lastAssignedAt}
@@ -2881,7 +2986,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(11px, 4cqmin)',
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                   title="Review what you sent from Schoology"
                 >
@@ -2904,7 +3010,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(11px, 4cqmin)',
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                   title="Quizzes and banks from your district"
                 >
@@ -2926,7 +3033,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                  fontSize: 'min(11px, 4cqmin)',
+                  fontSize:
+                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
                 title={t('learningTargets.personal.title', {
                   defaultValue: 'My learning targets',
@@ -3094,7 +3202,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           />
           <span
             className="font-medium"
-            style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Loading quizzes…
           </span>
@@ -3152,7 +3263,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           pinnedId={config.activeAssignmentId ?? null}
           onBulkDelete={onArchiveDeleteMany}
           onBulkPublish={onArchivePublishMany}
-          emptyTitle="Nothing active"
+          page={pageOn}
+          metaFor={(a) => (
+            <QuizAssignedNotes
+              assignment={a}
+              syncedGroups={syncedGroups}
+              quizUpdatedAtById={quizUpdatedAtById}
+              onSyncNow={onSyncAssignment ? confirmSyncAssignment : undefined}
+            />
+          )}
+          emptyTitle={pageOn ? 'Nothing assigned yet' : 'Nothing active'}
           emptySub={
             isViewOnly
               ? 'Share a quiz from the Library.'
@@ -3172,10 +3292,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               : null;
           }}
           menu={(a) =>
-            buildArchiveActionsRaw(
-              a,
-              a.status === 'inactive' ? 'archive' : 'active'
-            ).secondaries
+            a.status === 'inactive'
+              ? buildArchiveActionsRaw(a, 'archive').secondaries
+              : // Classes can all be closed while the quiz itself has not ended.
+                [
+                  ...buildArchiveActionsRaw(a, 'active').secondaries,
+                  ...(a.mode === 'view-only' ? [] : [reopenAction(a)]),
+                ]
           }
           monitorBadge={(a) =>
             a.id === config.activeAssignmentId &&
@@ -3376,9 +3499,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   count: writtenStepCount,
                   rows: writtenStepRows,
                   images: writtenStepImages,
-                  maxPages: canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
-                    ? PAPER_MAX_BOX_PAGES
-                    : 1,
+                  maxPages: PAPER_MAX_BOX_PAGES,
                 },
               }
             : {})}
@@ -3400,7 +3521,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClose={resetAssign}
           onSubmit={handleStepperAssign}
           error={assignError}
-          {...(openCheckOn && onAddClassesToAssignment
+          {...(onAddClassesToAssignment
             ? {
                 openAssignments: quizOpenInputs(
                   assignments,
@@ -3542,7 +3663,8 @@ const LibraryTabContent: React.FC<{
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(10px, 2.5cqmin) min(20px, 5cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Plus
@@ -3559,7 +3681,7 @@ const LibraryTabContent: React.FC<{
       <div
         className="font-medium text-slate-500 text-center"
         style={{
-          fontSize: 'min(14px, 5.5cqmin)',
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(32px, 8cqmin) 0',
         }}
       >
@@ -3577,7 +3699,8 @@ const LibraryTabContent: React.FC<{
               marginBottom: 'min(16px, 4cqmin)',
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <AlertCircle
@@ -3726,7 +3849,10 @@ const QuizPreviewPaneContent: React.FC<{ quiz: QuizMetadata }> = ({ quiz }) => {
   return (
     <div
       className="flex flex-col text-slate-700"
-      style={{ gap: 'min(12px, 3cqmin)', fontSize: 'min(14px, 5.5cqmin)' }}
+      style={{
+        gap: 'min(12px, 3cqmin)',
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       <div className="grid grid-cols-2" style={{ gap: 'min(12px, 3cqmin)' }}>
         <Stat label="Questions" value={String(quiz.questionCount)} />
@@ -3745,14 +3871,16 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   >
     <div
       className="font-bold uppercase tracking-wider text-slate-400"
-      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </div>
     <div
       className="font-semibold text-slate-800"
       style={{
-        fontSize: 'min(14px, 5.5cqmin)',
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         marginTop: 'min(2px, 0.5cqmin)',
       }}
     >
@@ -3827,7 +3955,11 @@ const AssignmentsList: React.FC<{
           className="animate-spin"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
-        <span style={{ fontSize: 'min(14px, 5.5cqmin)' }}>
+        <span
+          style={{
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Loading assignments…
         </span>
       </div>
@@ -3895,6 +4027,115 @@ interface QuizArchiveRowProps {
   tourIndex?: number;
   tourWidgetType: 'quiz' | 'review';
 }
+
+/** The assigned quiz's sync pill: Synced, or Sync available as a button (ASSIGNED_LIST_AND_PAGE "Capabilities kept"). */
+const QuizSyncNotes: React.FC<{
+  assignment: QuizAssignment;
+  syncBadge: { label: string; tone: 'info' | 'warn' } | null;
+  editedSinceAssigned: boolean;
+  onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
+}> = ({ assignment: a, syncBadge, editedSinceAssigned, onSyncNow }) => (
+  <>
+    {syncBadge &&
+      (() => {
+        const pillClass = `inline-flex items-center rounded-full font-bold uppercase tracking-wider ${
+          syncBadge.tone === 'warn'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-blue-100 text-blue-700'
+        }`;
+        const pillStyle = {
+          gap: 'min(4px, 1cqmin)',
+          padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        };
+        const pillInner = (
+          <>
+            <Cloud
+              style={{
+                width: 'min(10px, 2.5cqmin)',
+                height: 'min(10px, 2.5cqmin)',
+              }}
+            />
+            {syncBadge.label}
+          </>
+        );
+        if (syncBadge.tone === 'warn' && onSyncNow) {
+          return (
+            // no-tour-anchor: same action as the Sync now menu row
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void onSyncNow(a);
+              }}
+              title="Sync now"
+              aria-label="Sync now"
+              className={`${pillClass} touch-target-expand relative cursor-pointer transition-colors hover:bg-amber-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`}
+              style={pillStyle}
+            >
+              {pillInner}
+            </button>
+          );
+        }
+        return (
+          <span className={pillClass} style={pillStyle}>
+            {pillInner}
+          </span>
+        );
+      })()}
+    {editedSinceAssigned && <EditedSinceAssigned />}
+  </>
+);
+
+const EditedSinceAssigned: React.FC = () => (
+  <span
+    title="Students still have the assigned version."
+    className="inline-flex items-center font-medium text-slate-500"
+    style={{ gap: 'min(3px, 0.75cqmin)' }}
+  >
+    <PencilLine
+      aria-hidden
+      style={{
+        width: 'min(10px, 2.5cqmin)',
+        height: 'min(10px, 2.5cqmin)',
+      }}
+    />
+    Edited since assigned
+  </span>
+);
+
+/** The sync badge for an assigned quiz; null when it isn't synced or is view-only. */
+function quizSyncBadge(
+  a: QuizAssignment,
+  syncedGroups: Map<string, SyncedQuizGroup> | undefined
+): { label: string; tone: 'info' | 'warn' } | null {
+  if (a.mode === 'view-only' || !a.sync) return null;
+  const group = syncedGroups?.get(a.sync.groupId);
+  if (group && group.version > a.sync.syncedVersion)
+    return { label: 'Sync available', tone: 'warn' };
+  return { label: 'Synced', tone: 'info' };
+}
+
+/** Sync pill and "Edited since assigned" for an Assigned row. */
+const QuizAssignedNotes: React.FC<{
+  assignment: QuizAssignment;
+  syncedGroups?: Map<string, SyncedQuizGroup>;
+  quizUpdatedAtById?: ReadonlyMap<string, number>;
+  onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
+}> = ({ assignment: a, syncedGroups, quizUpdatedAtById, onSyncNow }) => (
+  <QuizSyncNotes
+    assignment={a}
+    syncBadge={quizSyncBadge(a, syncedGroups)}
+    editedSinceAssigned={
+      a.mode !== 'view-only' &&
+      !a.paper &&
+      !a.sync &&
+      a.status !== 'inactive' &&
+      (quizUpdatedAtById?.get(a.quizId) ?? 0) > a.createdAt
+    }
+    onSyncNow={onSyncNow}
+  />
+);
 
 /**
  * Per-row hook host. View-only quizzes annotate the meta line with a view
@@ -4022,75 +4263,19 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
             />
           </span>
         )}
-        {syncBadge &&
-          (() => {
-            const pillClass = `inline-flex items-center rounded-full font-bold uppercase tracking-wider ${
-              syncBadge.tone === 'warn'
-                ? 'bg-amber-100 text-amber-700'
-                : 'bg-blue-100 text-blue-700'
-            }`;
-            const pillStyle = {
-              gap: 'min(4px, 1cqmin)',
-              padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-              fontSize: 'min(10px, 3.5cqmin)',
-            };
-            const pillInner = (
-              <>
-                <Cloud
-                  style={{
-                    width: 'min(10px, 2.5cqmin)',
-                    height: 'min(10px, 2.5cqmin)',
-                  }}
-                />
-                {syncBadge.label}
-              </>
-            );
-            if (syncBadge.tone === 'warn' && onSyncNow) {
-              return (
-                // no-tour-anchor: same action as the Sync now menu row
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void onSyncNow(a);
-                  }}
-                  title="Sync now"
-                  aria-label="Sync now"
-                  className={`${pillClass} touch-target-expand relative cursor-pointer transition-colors hover:bg-amber-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`}
-                  style={pillStyle}
-                >
-                  {pillInner}
-                </button>
-              );
-            }
-            return (
-              <span className={pillClass} style={pillStyle}>
-                {pillInner}
-              </span>
-            );
-          })()}
+        <QuizSyncNotes
+          assignment={a}
+          syncBadge={syncBadge}
+          editedSinceAssigned={false}
+          onSyncNow={onSyncNow}
+        />
         {mode === 'active' && (a.reopenedFor?.length ?? 0) > 0 && (
           <span className="inline-flex items-center font-medium text-slate-500">
             Open for {a.reopenedFor?.length} student
             {a.reopenedFor?.length === 1 ? '' : 's'}
           </span>
         )}
-        {editedSinceAssigned && (
-          <span
-            title="Students still have the assigned version."
-            className="inline-flex items-center font-medium text-slate-500"
-            style={{ gap: 'min(3px, 0.75cqmin)' }}
-          >
-            <PencilLine
-              aria-hidden
-              style={{
-                width: 'min(10px, 2.5cqmin)',
-                height: 'min(10px, 2.5cqmin)',
-              }}
-            />
-            Edited since assigned
-          </span>
-        )}
+        {editedSinceAssigned && <EditedSinceAssigned />}
         {skippedCount > 0 && (
           <span
             title={`${skippedCount} student${skippedCount === 1 ? '' : 's'} could not be individually targeted`}
@@ -4098,7 +4283,8 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
             style={{
               gap: 'min(4px, 1cqmin)',
               padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <AlertTriangle

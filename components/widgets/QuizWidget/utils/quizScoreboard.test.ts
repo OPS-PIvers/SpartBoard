@@ -208,6 +208,18 @@ describe('quizScoreboard', () => {
       expect(getEarnedPoints(response, questions)).toBe(2);
     });
 
+    it('keeps a half point instead of rounding the total', () => {
+      vi.mocked(gradeAnswer).mockReturnValueOnce({
+        isCorrect: false,
+        pointsEarned: 8.5,
+        pointsMax: 10,
+        state: 'scored',
+      });
+      const questions = [makeQuestion('q1', 'A', 10)];
+      const response = makeResponse('01', [{ questionId: 'q1', answer: 'x' }]);
+      expect(getEarnedPoints(response, questions)).toBe(8.5);
+    });
+
     it('returns 0 for wrong answers', () => {
       const questions = [makeQuestion('q1', 'A')];
       const response = makeResponse('01', [{ questionId: 'q1', answer: 'X' }]);

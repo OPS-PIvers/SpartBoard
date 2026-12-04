@@ -229,7 +229,12 @@ const Panel: React.FC<{
 );
 
 const PanelTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="font-black" style={{ fontSize: 'min(15px, 3.8cqmin)' }}>
+  <p
+    className="font-black"
+    style={{
+      fontSize: 'calc(min(15px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
+  >
     {children}
   </p>
 );
@@ -240,7 +245,10 @@ const PanelBody: React.FC<{ dark: boolean; children: React.ReactNode }> = ({
 }) => (
   <p
     className={dark ? 'text-white/80' : 'text-slate-700'}
-    style={{ marginTop: 'min(6px, 1.5cqmin)', fontSize: 'min(13px, 3.4cqmin)' }}
+    style={{
+      marginTop: 'min(6px, 1.5cqmin)',
+      fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
+    }}
   >
     {children}
   </p>
@@ -258,7 +266,7 @@ const secondaryButton = (dark: boolean) =>
 const buttonStyle: React.CSSProperties = {
   gap: 'min(7px, 1.5cqmin)',
   padding: 'min(10px, 2.4cqmin) min(18px, 4cqmin)',
-  fontSize: 'min(12px, 3.2cqmin)',
+  fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
 };
 const iconStyle: React.CSSProperties = {
   width: 'min(16px, 3.8cqmin)',
@@ -396,7 +404,10 @@ const SpeakSetup: React.FC<{
           'inline-flex items-center font-bold',
           dark ? 'text-white/85' : 'text-slate-700'
         )}
-        style={{ gap: 'min(8px, 2cqmin)', fontSize: 'min(13px, 3.4cqmin)' }}
+        style={{
+          gap: 'min(8px, 2cqmin)',
+          fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <Loader2
           aria-hidden="true"
@@ -460,7 +471,7 @@ const SpeakBlocked: React.FC<{
           )}
           style={{
             marginTop: 'min(8px, 2cqmin)',
-            fontSize: 'min(10px, 2.7cqmin)',
+            fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.speak.unavailable.title')}
@@ -950,9 +961,9 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     </button>
   );
   const playButton = takeUrl && (
-    // no-tour-anchor: student player
     <button
       type="button"
+      {...tourAttr('flashcards.present-speak-play-my-try')}
       onClick={playTake}
       aria-keyshortcuts="R"
       className={secondaryButton(dark)}
@@ -993,10 +1004,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     );
   };
   const tryAgainButton = (
-    // no-tour-anchor: student player
     <button
       ref={actionRef}
       type="button"
+      {...tourAttr('flashcards.present-speak-try-again')}
       onClick={startTake}
       className={primaryButton}
       style={buttonStyle}
@@ -1006,10 +1017,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     </button>
   );
   const continueButton = (
-    // no-tour-anchor: student player
     <button
       ref={actionRef}
       type="button"
+      {...tourAttr('flashcards.present-speak-continue')}
       onClick={next}
       aria-keyshortcuts="Enter"
       data-speak-continue=""
@@ -1039,7 +1050,7 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
       className="font-bold"
       style={{
         marginTop: 'min(10px, 2.3cqmin)',
-        fontSize: 'min(13px, 3.4cqmin)',
+        fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {stressAround[0]}
@@ -1081,7 +1092,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
         >
           <p
             className="inline-flex items-center font-black"
-            style={{ gap: 'min(6px, 1.4cqmin)', fontSize: 'min(16px, 4cqmin)' }}
+            style={{
+              gap: 'min(6px, 1.4cqmin)',
+              fontSize: 'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {phase.passed ? (
               <Check aria-hidden="true" style={iconStyle} />
@@ -1116,7 +1130,8 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               className="font-bold"
               style={{
                 marginTop: 'min(4px, 1cqmin)',
-                fontSize: 'min(13px, 3.4cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {judgement.forgivenGroups.map((id) => (
@@ -1169,7 +1184,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               'font-black uppercase tracking-widest',
               dark ? 'text-cyan-200' : 'text-rose-700'
             )}
-            style={{ fontSize: 'min(11px, 2.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {t(
               phrase
@@ -1183,7 +1201,8 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
             className="mx-auto max-w-[26ch] font-black leading-tight wrap-anywhere text-balance"
             style={{
               marginTop: 'min(10px, 2.5cqmin)',
-              fontSize: 'clamp(20px, 8cqmin, 46px)',
+              fontSize:
+                'calc(clamp(20px, 8cqmin, 46px) * var(--widget-text-scale, 1))',
             }}
           >
             {card.term}
@@ -1267,9 +1286,9 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               {t('flashcards.speak.permission.body')}
             </PanelBody>
             <ButtonRow>
-              {/* no-tour-anchor: student player */}
               <button
                 type="button"
+                {...tourAttr('flashcards.present-speak-allow-mic')}
                 onClick={allowMic}
                 className={primaryButton}
                 style={buttonStyle}
@@ -1296,7 +1315,11 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               'inline-flex items-center font-bold',
               dark ? 'text-white/85' : 'text-slate-700'
             )}
-            style={{ gap: 'min(8px, 2cqmin)', fontSize: 'min(14px, 3.6cqmin)' }}
+            style={{
+              gap: 'min(8px, 2cqmin)',
+              fontSize:
+                'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <Loader2
               aria-hidden="true"
@@ -1314,9 +1337,9 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
             <ButtonRow>
               {tryAgainButton}
               {playButton}
-              {/* no-tour-anchor: student player */}
               <button
                 type="button"
+                {...tourAttr('flashcards.present-speak-skip')}
                 onClick={next}
                 className={secondaryButton(dark)}
                 style={buttonStyle}
@@ -1364,7 +1387,8 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               style={{
                 gap: 'min(8px, 2cqmin)',
                 padding: 'min(14px, 3.4cqmin) min(24px, 5.5cqmin)',
-                fontSize: 'min(14px, 3.6cqmin)',
+                fontSize:
+                  'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
               }}
               autoFocus
             >
@@ -1391,7 +1415,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
                     'font-bold',
                     dark ? 'text-white/85' : 'text-slate-700'
                   )}
-                  style={{ fontSize: 'min(12px, 3.2cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('flashcards.speak.player.listening')}
                 </p>
@@ -1484,7 +1511,7 @@ const MicCheck: React.FC<{
         style={{
           gap: 'min(6px, 1.4cqmin)',
           marginTop: 'min(8px, 2cqmin)',
-          fontSize: 'min(12px, 3.2cqmin)',
+          fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {heard ? (
@@ -1499,10 +1526,10 @@ const MicCheck: React.FC<{
         )}
       </p>
       <ButtonRow>
-        {/* no-tour-anchor: student player */}
         <button
           ref={actionRef}
           type="button"
+          {...tourAttr('flashcards.present-speak-mic-check-done')}
           onClick={onDone}
           className={primaryButton}
           style={buttonStyle}

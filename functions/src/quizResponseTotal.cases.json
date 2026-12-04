@@ -187,7 +187,7 @@
       "notCounted": []
     },
     "onSubmit": null,
-    "plc": null
+    "plc": 100
   },
   {
     "name": "a graded written answer counts its points",
@@ -529,7 +529,7 @@
       "notCounted": []
     },
     "onSubmit": null,
-    "plc": null
+    "plc": 100
   },
   {
     "name": "a blank paper-written box scores 0",
@@ -592,6 +592,6 @@
       "unknownServed": [],
       "notCounted": []
     },
-    "plc": null
+    "plc": 100
   }
 ]

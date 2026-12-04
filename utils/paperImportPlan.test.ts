@@ -118,6 +118,19 @@ describe('isRewordOnly', () => {
     expect(isRewordOnly(['2', '4'], ['3', '5'])).toBe(true);
     expect(isRewordOnly(['12 cm', '15 cm'], ['13 cm', '16 cm'])).toBe(true);
   });
+  it('accepts every number changing when a choice is one character', () => {
+    expect(isRewordOnly(['2', '4', '8', '16'], ['3', '6', '12', '24'])).toBe(
+      true
+    );
+  });
+  it('rejects a long choice that moved past a one-character choice', () => {
+    expect(
+      isRewordOnly(
+        ['7', 'The mitochondria', 'nucleus', 'ribosome'],
+        ['The mitochondria.', '8', 'nucleus', 'ribosome']
+      )
+    ).toBe(false);
+  });
   it('accepts any new wording over a letter stub in any order', () => {
     expect(isRewordOnly(['B', 'A', 'C'], ['one', 'two', 'three'])).toBe(true);
   });

@@ -150,7 +150,9 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   const { updateWidget, addToast, rosters } = useDashboard();
   const { user, canAccessFeature } = useAuth();
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  const assignedOn = canAccessFeature('assigned-tab');
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn = canAccessFeature('assignment-page');
+  const assignedOn = pageOn || canAccessFeature('assigned-tab');
   const confirmDelete = useLibraryDeleteConfirm();
   const userId = user?.uid;
 
@@ -563,7 +565,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         gap: 'min(6px, 1.5cqmin)',
         paddingInline: 'min(10px, 2.5cqmin)',
         paddingBlock: 'min(6px, 1.5cqmin)',
-        fontSize: 'min(12px, 4cqmin)',
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
       aria-pressed={selectionMode}
       title={selectionMode ? 'Exit selection mode' : 'Enter selection mode'}
@@ -624,7 +626,10 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
             <p
               role="status"
               className="mb-3 rounded-xl bg-red-50 px-3 py-2 font-semibold text-brand-red-primary"
-              style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {error}
             </p>
@@ -677,6 +682,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         </div>
       ) : tab === 'active' && assignedOn ? (
         <WritingAssignedTab
+          split={pageOn}
           records={sessions.records}
           loading={sessions.loading}
           rosters={rosters}
@@ -740,17 +746,13 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
           rosters={rosters}
           onClose={() => setAssigningId(null)}
           onAssign={performAssign}
-          openAssignments={
-            canAccessFeature('assign-open-check')
-              ? openInputsFor(
-                  sessions.records,
-                  rosters,
-                  (r) => r.itemId === assigning.id,
-                  (r) => r.status !== 'ended',
-                  { canAddClasses: () => false }
-                )
-              : null
-          }
+          openAssignments={openInputsFor(
+            sessions.records,
+            rosters,
+            (r) => r.itemId === assigning.id,
+            (r) => r.status !== 'ended',
+            { canAddClasses: () => false }
+          )}
         />
       )}
 

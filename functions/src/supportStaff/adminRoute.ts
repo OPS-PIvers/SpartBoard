@@ -4,6 +4,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import {
   OPERATOR_ORG_ID,
+  isLiveAdmin,
   isRevokedMemberStatus,
   isSiteSuperAdmin,
 } from '../authz';
@@ -13,7 +14,8 @@ import {
   ONEROSTER_BASE,
   getOAuthHeaders,
 } from '../classlinkShared';
-import { fetchOneRosterPages, loadTeacherClassIds } from '../studentIdentity';
+import { fetchOneRosterPages } from '../oneRosterPages';
+import { loadTeacherClassIds, loadTeacherClasses } from '../studentIdentity';
 import { addLogEntry } from './grants';
 import {
   SUPPORT_STAFF_CASELOAD_COLLECTION,
@@ -45,12 +47,21 @@ export interface AdminRouteDeps {
   studentClassIds: (sourcedId: string) => Promise<string[]>;
   /** Classes ClassLink says this address teaches; null when it is not a ClassLink staff user. */
   teacherClassIds: (email: string) => Promise<ReadonlySet<string> | null>;
+  /** The same classes with their titles; null when it is not a ClassLink staff user. */
+  teacherClasses: (email: string) => Promise<StaffClass[] | null>;
   searchStudents: (query: string) => Promise<CaseloadStudent[]>;
   /** Students ClassLink enrolls in a class. Throws on an outage or a truncated list. */
   classStudents: (classId: string) => Promise<CaseloadStudent[]>;
   emailForUid: (uid: string) => Promise<string | null>;
-  /** spartboard-dev only: mock classes whose members include this `test:` key's email. */
+  /** Mock classes whose members include this `test:` key's email. */
   testClassIds?: (studentKey: string) => Promise<string[]>;
+  /** Whether this roster owner may hold a mock class; absent means anyone may. */
+  mockRosterOwner?: (email: string) => Promise<boolean>;
+}
+
+export interface StaffClass {
+  sourcedId: string;
+  title: string;
 }
 
 export const TEST_KEY_PREFIX = 'test:';
@@ -148,18 +159,22 @@ export function scopeCovers(
 /** Caps ClassLink requests for staff who teach many sections. */
 export const MAX_STAFF_CLASSES = 30;
 
+const CASELOAD_TITLE = /\bcase\s*load\b/i;
+
 /** Students in the staff member's own ClassLink classes that this admin may add; null when they aren't ClassLink staff. */
 export async function staffClassLinkStudents(
   deps: AdminRouteDeps,
   scope: AdminScope,
   staffEmail: string
 ): Promise<CaseloadStudent[] | null> {
-  const classIds = await deps.teacherClassIds(staffEmail);
-  if (!classIds) return null;
+  const classes = await deps.teacherClasses(staffEmail);
+  if (!classes) return null;
+  // A case manager's "Caseload" class is their caseload; their other sections are not.
+  const caseload = classes.filter((c) => CASELOAD_TITLE.test(c.title));
   const lists = await Promise.all(
-    [...classIds]
+    (caseload.length > 0 ? caseload : classes)
       .slice(0, MAX_STAFF_CLASSES)
-      .map((id) => deps.classStudents(id))
+      .map((c) => deps.classStudents(c.sourcedId))
   );
   const byId = new Map<string, CaseloadStudent>();
   for (const s of lists.flat())
@@ -191,7 +206,7 @@ async function desiredGrants(
 ): Promise<Map<string, GrantTarget>> {
   const out = new Map<string, GrantTarget>();
   const isTest = entry.studentSourcedId.startsWith(TEST_KEY_PREFIX);
-  // A mock-class student (spartboard-dev) is matched by testClassId; there is no ClassLink to confirm the teacher.
+  // A mock-class student is matched by testClassId; there is no ClassLink to confirm the teacher.
   const testIds = deps.testClassIds;
   if (isTest && !testIds) return out;
   const classIds =
@@ -217,7 +232,9 @@ async function desiredGrants(
           !email || email.toLowerCase() === entry.staffEmail
             ? null
             : isTest
-              ? new Set(classIds)
+              ? ((await deps.mockRosterOwner?.(email)) ?? true)
+                ? new Set(classIds)
+                : null
               : await deps.teacherClassIds(email);
         taughtCache.set(teacherUid, taught);
       }
@@ -579,6 +596,11 @@ export function liveAdminRouteDeps(
         .filter((id): id is string => typeof id === 'string' && id !== '');
     },
     teacherClassIds: (email) => loadTeacherClassIds(email, creds),
+    teacherClasses: async (email) =>
+      (await loadTeacherClasses(email, creds))?.map((c) => ({
+        sourcedId: c.sourcedId,
+        title: typeof c.title === 'string' ? c.title : '',
+      })) ?? null,
     searchStudents: async (query) => {
       const q = safeNameQuery(query);
       if (!q) return [];
@@ -617,10 +639,11 @@ export function liveAdminRouteDeps(
   };
 }
 
-/** spartboard-dev: adds the mock classes (`organizations/orono/testClasses`) so the tool can be tried without ClassLink. */
+/** Adds the mock classes (`organizations/orono/testClasses`) so the tool can be tried without ClassLink; unless `open`, only an admin's roster counts. */
 export function withMockClasses(
   db: Firestore,
-  base: AdminRouteDeps
+  base: AdminRouteDeps,
+  open = true
 ): AdminRouteDeps {
   const members = async (): Promise<Map<string, string[]>> => {
     const snap = await db
@@ -667,5 +690,6 @@ export function withMockClasses(
       return [...mock, ...(await safely(() => base.searchStudents(query), []))];
     },
     testClassIds: async (key) => (await members()).get(key) ?? [],
+    ...(open ? {} : { mockRosterOwner: (email) => isLiveAdmin(db, email) }),
   };
 }

@@ -79,12 +79,12 @@ describe('buildQuizClassroomGradeEntries', () => {
     expect(grades[0].pointsEarned).toBe(10);
   });
 
-  it('rounds, and clamps to [0, maxPoints]', () => {
-    // 1 of 3 onto 10 → 3.33 → round 3.
+  it('keeps two decimals, and clamps to [0, maxPoints]', () => {
+    // 1 of 3 onto 10 → 3.33.
     expect(
       buildQuizClassroomGradeEntries([resp('u', 'completed', 1)], [q(3)], 10)[0]
         .pointsEarned
-    ).toBe(3);
+    ).toBe(3.33);
     // earned beyond the total clamps to maxPoints.
     expect(
       buildQuizClassroomGradeEntries(

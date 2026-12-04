@@ -23,7 +23,7 @@ import { getLocalIsoDate } from '@/utils/localDate';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import { useSubShareCalendar } from './useSubShareCalendar';
 import { CalendarAgenda } from './CalendarAgenda';
-import { toSeconds } from './agendaUtils';
+import { dedupeEvents, toSeconds } from './agendaUtils';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
 export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
@@ -224,13 +224,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     ];
 
     // Deduplicate by date + title + start time
-    const seen = new Set<string>();
-    const unique = combined.filter((e) => {
-      const key = `${e.date}-${e.title}-${toSeconds(e.time)}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    const unique = dedupeEvents(combined);
 
     const sorted = unique.sort(
       (a, b) =>
@@ -444,7 +438,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                       <span
                         className="font-black uppercase tracking-widest shrink-0"
                         style={{
-                          fontSize: `min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin)`,
+                          fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                           color: isToday ? 'rgb(99, 102, 241)' : fontColor,
                         }}
                       >
@@ -454,7 +448,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                         <span
                           className="font-medium text-slate-400 min-w-0 truncate"
                           style={{
-                            fontSize: `min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin)`,
+                            fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                           }}
                         >
                           · {event.time}
@@ -480,7 +474,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                     <span
                       className="font-black truncate leading-tight"
                       style={{
-                        fontSize: `min(${Math.round(32 * textScale)}px, ${(9 * textScale).toFixed(2)}cqmin)`,
+                        fontSize: `calc(min(${Math.round(32 * textScale)}px, ${(9 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         color: isToday ? 'rgb(55, 65, 81)' : fontColor,
                       }}
                     >
@@ -517,13 +511,19 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                   />
                   <span
                     className="font-black text-slate-200"
-                    style={{ fontSize: 'min(15px, 6cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(15px, 6cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Connect Google Calendar
                   </span>
                   <span
                     className="text-slate-300 text-center"
-                    style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Grant access to sync your personal calendars.
                   </span>

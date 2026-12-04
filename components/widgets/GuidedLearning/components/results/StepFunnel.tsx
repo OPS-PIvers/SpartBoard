@@ -35,7 +35,8 @@ export const StepFunnel: React.FC<Props> = ({ steps, funnel, viewers }) => {
               className="flex items-baseline justify-between"
               style={{
                 gap: 'min(8px, 2cqmin)',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <span className="text-slate-900 font-medium truncate">

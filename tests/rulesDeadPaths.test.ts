@@ -15,6 +15,7 @@ const IGNORED_FILE = /\.test\.|devSyncFromProd|[\\/]scripts[\\/]/;
 const SOURCE_ROOTS = [
   'App.tsx',
   'types.ts',
+  'types',
   'components',
   'context',
   'hooks',
@@ -47,7 +48,7 @@ function readSources(): string {
 }
 
 // Retired names kept readable for one release so tabs on the previous client still work.
-const PREVIOUS_CLIENT_COMPAT = new Set(['projects_widget']);
+const PREVIOUS_CLIENT_COMPAT = new Set<string>();
 
 const sources = readSources();
 const usedInCode = (name: string) =>

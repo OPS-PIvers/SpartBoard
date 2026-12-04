@@ -93,7 +93,8 @@ async function imglyChunk(
     } catch (err) {
       if (attempt >= 4) {
         throw new Error(
-          `Background-removal chunk ${chunk.name}: ${String(err)}`
+          `Background-removal chunk ${chunk.name}: ${String(err)}`,
+          { cause: err }
         );
       }
       await new Promise((r) => setTimeout(r, attempt * 1000));

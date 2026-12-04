@@ -64,17 +64,32 @@ export function periodOfResponse(
 const asPart = (v: unknown): number =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 1;
 
+/** The key a one-student part grant is stored under: the auth uid, never the PIN-bearing response key. */
+export function partGrantKey(
+  response: Pick<QuizResponse, 'studentUid' | '_responseKey'>
+): string | undefined {
+  return response.studentUid || undefined;
+}
+
+/** Keys a student's grant may sit under; the response key only for grants written before `partGrantKey`. */
+export function partGrantKeys(
+  response: Pick<QuizResponse, 'studentUid' | '_responseKey'>
+): (string | undefined)[] {
+  return [partGrantKey(response), response._responseKey];
+}
+
 /** Highest part open to one student: the session, their period or them alone. */
 export function openedPartFor(
   partsOpen: QuizPartsOpen | undefined,
   period: string | undefined,
-  responseKey: string | undefined
+  studentKeys: string | readonly (string | undefined)[] | undefined
 ): number {
   if (!partsOpen) return 1;
+  const keys = typeof studentKeys === 'string' ? [studentKeys] : studentKeys;
   return Math.max(
     asPart(partsOpen.all),
     period ? asPart(partsOpen.periods?.[period]) : 1,
-    responseKey ? asPart(partsOpen.students?.[responseKey]) : 1
+    ...(keys ?? []).map((k) => (k ? asPart(partsOpen.students?.[k]) : 1))
   );
 }
 

@@ -8,6 +8,7 @@ import React, {
   lazy,
   Suspense,
 } from 'react';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
@@ -28,6 +29,7 @@ import { copyText } from '@/utils/copyText';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { useDashboard } from '@/context/useDashboard';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import { buildPeriodGate, DEFAULT_PERIOD_PLAN } from '@/utils/periodPlan';
 import {
   buildMixedTargetsPayload,
@@ -41,6 +43,7 @@ import {
   SharedBoardItemGate,
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemUnavailable } from '@/components/sharedBoard/SharedBoardItemUnavailable';
 import { useSharedBoardItemPublisher } from '@/hooks/useSharedBoardItem';
 import { guidedLearningShareView } from '@/utils/bundleSubShareContent';
 import type { SharedBoardGuidedLearningPayload } from '@/utils/sharedBoardItems';
@@ -282,6 +285,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     orgId,
     roleId,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const gradebookOn = canAccessFeature('gradebook');
   const { driveService } = useGoogleDrive();
   const slidesImportOn =
@@ -357,8 +361,10 @@ const TeacherGuidedLearningWidget: React.FC<{
     publishAssignmentScores,
     unpublishAssignmentScores,
     setAssignmentClasses,
-  } = useGuidedLearningAssignments(user?.uid, canAccessFeature('assigned-tab'));
-  const openCheckOn = canAccessFeature('assign-open-check');
+  } = useGuidedLearningAssignments(
+    user?.uid,
+    canAccessFeature('assignment-page') || canAccessFeature('assigned-tab')
+  );
   const openInputs = (target: AssignDialogTarget) =>
     openInputsFor(
       assignments,
@@ -368,7 +374,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     );
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
@@ -376,10 +381,9 @@ const TeacherGuidedLearningWidget: React.FC<{
         ? guidedLearningLifecycle(uid, {
             archiveAssignment,
             setAssignmentTargets: setTargets,
-            studentWindows,
           })
         : null,
-    [uid, archiveAssignment, setTargets, studentWindows]
+    [uid, archiveAssignment, setTargets]
   );
   const [assignedFocus, setAssignedFocus] = useState(0);
 
@@ -482,9 +486,10 @@ const TeacherGuidedLearningWidget: React.FC<{
         );
       }
       setPickerValue({
-        rosterIds: openCheckOn
-          ? withoutLiveClasses(rememberedRosters, openInputs(assignTarget))
-          : rememberedRosters,
+        rosterIds: withoutLiveClasses(
+          rememberedRosters,
+          openInputs(assignTarget)
+        ),
       });
     }
   }
@@ -690,6 +695,7 @@ const TeacherGuidedLearningWidget: React.FC<{
           ...config,
           view: 'player',
           playerSetId: setId,
+          playerSetOwnerUid: buildingEntry ? null : (user?.uid ?? null),
         },
       },
       { pickItem: true }
@@ -922,6 +928,8 @@ const TeacherGuidedLearningWidget: React.FC<{
         /** The stepper's Manual: one class also gets a closed gate. */
         manualStart?: boolean;
         audience?: AssignmentAudience;
+        /** Each class's own due date by roster id. */
+        dueAtByRosterId?: Record<string, number>;
       }
     ): Promise<string | null> => {
       const silent = options?.silent === true;
@@ -956,6 +964,14 @@ const TeacherGuidedLearningWidget: React.FC<{
             openAt: periodGate ? undefined : targeting.openAt,
             closeAt: periodGate ? undefined : targeting.closeAt,
             dueAt: targeting.dueAt,
+            ...(options?.dueAtByRosterId
+              ? {
+                  dueAtByClassId: dueAtByClassIdFromRosters(
+                    options.dueAtByRosterId,
+                    selectedRosters
+                  ),
+                }
+              : {}),
           },
           { workKind: targeting.workKind, audience: options?.audience },
           periodGate
@@ -1057,18 +1073,18 @@ const TeacherGuidedLearningWidget: React.FC<{
           },
         });
         if (!silent) {
-          if (await copyText(url)) {
+          if (!isViewOnly && !joinCodeAllowed) {
+            addToast('Assignment created.', 'success');
+          } else if (await copyText(url)) {
             addToast(
-              isViewOnly
-                ? 'Share link copied to clipboard!'
-                : 'Assignment link copied to clipboard!',
+              isViewOnly ? 'Share link copied.' : 'Student link copied.',
               'success'
             );
           } else {
             addToast(
               isViewOnly
-                ? `Share link created! URL: ${url}`
-                : `Assignment created! URL: ${url}`,
+                ? `Share link created. Link: ${url}`
+                : `Assignment created. Student link: ${url}`,
               'info'
             );
           }
@@ -1097,6 +1113,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       widget.id,
       assignmentMode,
       isViewOnly,
+      joinCodeAllowed,
       user?.uid,
     ]
   );
@@ -1198,6 +1215,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     targeting,
     manualStart,
     audience,
+    dueAtByRosterId,
   }: GuidedLearningStepperAssign): Promise<void> => {
     if (!assignTarget) return;
     const { set, source, originSetId } = assignTarget;
@@ -1206,6 +1224,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       classes,
       manualStart,
       audience,
+      dueAtByRosterId,
     });
   };
 
@@ -1855,6 +1874,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                         ...config,
                         view: 'library',
                         playerSetId: null,
+                        playerSetOwnerUid: null,
                       },
                     })
                   }
@@ -1892,7 +1912,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                       style={{
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {t('glResults.backToLibrary')}
@@ -1928,13 +1949,19 @@ const TeacherGuidedLearningWidget: React.FC<{
                   >
                     <p
                       className="font-bold text-slate-700"
-                      style={{ fontSize: 'min(14px, 5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       View-only share
                     </p>
                     <p
                       className="text-slate-500 max-w-md"
-                      style={{ fontSize: 'min(12px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       No responses are collected. Open counts are in the Shared
                       archive.
@@ -1949,7 +1976,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                         gap: 'min(6px, 1.5cqmin)',
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Back to library
@@ -2031,29 +2059,22 @@ const TeacherGuidedLearningWidget: React.FC<{
           periodAccess={assignPeriodCtx}
           onClose={() => setAssignTarget(null)}
           onAssign={handleStepperAssign}
-          {...(openCheckOn
-            ? {
-                openAssignments: openInputs(assignTarget),
-                onAddToOpen: async (
-                  assignmentId: string,
-                  addRosterIds: string[]
-                ) => {
-                  const added = await addToOpenAssignment({
-                    assignments,
-                    assignmentId,
-                    rosters,
-                    addRosterIds,
-                    save: (a, edit) => setAssignmentClasses(a.id, edit),
-                    toast: addToast,
-                    onError: (err) =>
-                      logError('GuidedLearningWidget.addClasses', err, {
-                        assignmentId,
-                      }),
-                  });
-                  if (added) setAssignTarget(null);
-                },
-              }
-            : {})}
+          openAssignments={openInputs(assignTarget)}
+          onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
+            const added = await addToOpenAssignment({
+              assignments,
+              assignmentId,
+              rosters,
+              addRosterIds,
+              save: (a, edit) => setAssignmentClasses(a.id, edit),
+              toast: addToast,
+              onError: (err) =>
+                logError('GuidedLearningWidget.addClasses', err, {
+                  assignmentId,
+                }),
+            });
+            if (added) setAssignTarget(null);
+          }}
         />
       )}
 
@@ -2249,13 +2270,21 @@ export const GuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
       kind="guidedLearning"
       itemId={guidedLearningItemView(widget.config as GuidedLearningConfig)}
       ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}
-      label="guided activity"
+      label="Guided Learning activity"
       libraryConfig={GUIDED_LEARNING_LIBRARY_CONFIG}
       renderShared={(item, onCopied) => (
         <SharedBoardGuidedLearningView item={item} onCopied={onCopied} />
       )}
       renderOwn={(own, local) => (
         <TeacherGuidedLearningWidget widget={own} local={local} />
+      )}
+      renderUnavailable={(loading) => (
+        <SharedBoardItemUnavailable
+          label="Guided Learning activity"
+          loading={loading}
+          title={null}
+          ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}
+        />
       )}
     />
   );

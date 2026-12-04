@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 type SearchFieldSize = 'sm' | 'md' | 'scaled';
 
@@ -82,7 +83,11 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   const scaled = size === 'scaled';
   const sz = scaled ? null : SIZES[size];
   return (
-    <div className={`relative ${className}`} style={style}>
+    <div
+      {...pieceMarker('SearchField', { placeholder, size, disabled })}
+      className={`relative ${className}`}
+      style={style}
+    >
       <Search
         aria-hidden
         className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${sz ? `${sz.icon} ${sz.left}` : ''}`}
@@ -120,7 +125,8 @@ export const SearchField: React.FC<SearchFieldProps> = ({
                 paddingLeft: 'min(36px, 9cqmin)',
                 paddingRight: 'min(32px, 8cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(14px, 5.5cqmin)',
+                fontSize:
+                  'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
               }
             : undefined
         }

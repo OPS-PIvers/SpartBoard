@@ -70,6 +70,7 @@ export const DROPPED_FIELDS: Record<string, readonly string[]> = {
   quizzes: ['sync'],
   question_banks: ['sync'],
   video_activities: ['sync'],
+  flashcard_sets: ['publicShareId'],
 };
 
 export function stripProdOnlyFields(
@@ -408,6 +409,10 @@ export const ORG_SUBCOLLECTIONS = [
 // Never removed from dev even when prod lacks them, so a dev-only admin can't be locked out.
 const NO_PRUNE = new Set(['admins']);
 
+// Playground Sketches (UI_PLAYGROUND.md D8): prod copies overwrite dev ones by id; dev-only drafts stay. The picture lives in prod Storage, so the dev copy drops it until the Playground renders a new one.
+export const SKETCHES_COLLECTION = 'playground_sketches';
+export const SKETCH_DROPPED_FIELDS = ['picturePath', 'pictureUpdatedAt'];
+
 // Kill switches forced off in dev regardless of prod's value.
 export const DEV_OVERRIDES: Record<string, Record<string, unknown>> = {
   'admin_settings/classlink_sync': { enabled: false },
@@ -433,6 +438,17 @@ interface ConfigPlan {
   path: string;
   docs: RestDocument[];
   prune: boolean;
+  dropFields?: readonly string[];
+}
+
+/** A prod doc's fields without the ones that must not reach dev. */
+export function withoutFields(
+  fields: Record<string, RestValue>,
+  drop: readonly string[] = []
+): Record<string, RestValue> {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([k]) => !drop.includes(k))
+  );
 }
 
 export async function readProdConfig(token: string): Promise<{
@@ -447,6 +463,12 @@ export async function readProdConfig(token: string): Promise<{
       prune: !NO_PRUNE.has(name),
     });
   }
+  plan.push({
+    path: SKETCHES_COLLECTION,
+    docs: await listProdDocs(token, SKETCHES_COLLECTION),
+    prune: false,
+    dropFields: SKETCH_DROPPED_FIELDS,
+  });
   const adminEmails = new Set(
     (plan.find((p) => p.path === 'admins')?.docs ?? []).map((d) =>
       docId(d).toLowerCase()
@@ -492,7 +514,7 @@ export const syncConfigFromProdV1 = onCall(
           fromRestFields(org.fields ?? {}, keepString)
         );
       }
-      for (const { path, docs, prune } of plan) {
+      for (const { path, docs, prune, dropFields } of plan) {
         if (prune) {
           const keep = new Set(docs.map(docId));
           for (const ref of await db.collection(path).listDocuments()) {
@@ -503,7 +525,10 @@ export const syncConfigFromProdV1 = onCall(
           if (!d.createTime) continue;
           void writer.set(
             db.doc(relPath(d)),
-            fromRestFields(d.fields ?? {}, keepString)
+            fromRestFields(
+              withoutFields(d.fields ?? {}, dropFields),
+              keepString
+            )
           );
         }
         copied[path] = docs.length;

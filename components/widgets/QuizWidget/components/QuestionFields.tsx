@@ -631,7 +631,7 @@ export const PromptFooterToggle: React.FC<{
   </button>
 );
 
-/** `quiz-modified-stimuli`: the modified version's own prompt box and stimuli, each switched on separately. */
+/** The modified version's own prompt box and stimuli, each switched on separately. */
 export interface ModifiedVersionParts {
   prompt: React.ReactNode;
   stimuli: React.ReactNode;

@@ -323,7 +323,11 @@ export const SURFACES: TourSurfaceMap = {
   'widgets.need-do-put-then.settings': {
     label: 'Need / Do / Put / Then settings',
     kind: 'settings-drawer',
-    files: ['components/widgets/NeedDoPutThen/settingsFields.tsx'],
+    files: [
+      'components/widgets/NeedDoPutThen/settingsFields.tsx',
+      'components/widgets/NeedDoPutThen/redesign/MaterialsLinkField.tsx',
+      'components/widgets/NeedDoPutThen/redesign/settingsFields.tsx',
+    ],
     opensWith: 'widget.settings-opener',
     parent: 'widgets.need-do-put-then.face',
     widgetType: 'need-do-put-then',
@@ -360,6 +364,10 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
     inner: {
       'pdf.back-to-library': 'pdf.open:pdf#row-1',
+      'pdf.page-prev': 'pdf.open:pdf#row-1',
+      'pdf.page-next': 'pdf.open:pdf#row-1',
+      'pdf.zoom-out': 'pdf.open:pdf#row-1',
+      'pdf.zoom-in': 'pdf.open:pdf#row-1',
     },
   },
   'widgets.pdf.settings': {

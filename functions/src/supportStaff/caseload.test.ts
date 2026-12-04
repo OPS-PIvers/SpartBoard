@@ -15,6 +15,7 @@ import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   assignedInClass,
   buildCaseload,
+  buildCaseloadStudent,
   buildCaseloadWork,
   markSeen,
   parseWorkInput,
@@ -268,6 +269,66 @@ describe('buildCaseload', () => {
   });
 });
 
+describe('buildCaseloadStudent', () => {
+  const studentDeps = { ...deps, scorer: () => Promise.resolve(null) };
+
+  it("lists one student's work with their own status, and the Class page", async () => {
+    const s = seed();
+    s['quiz_sessions/q-ended'] = session({ status: 'ended' });
+    s[`class_pages/${C}/teachers/${T}`] = {
+      teacherName: 'Ms. Lee',
+      agenda: { fileId: 'deck-1', title: 'Agenda' },
+      pinnedLinks: [],
+      secret: 'never sent',
+    };
+    const { db } = makeStubFirestore(withAssignments(s));
+    const { classes } = await buildCaseloadStudent(
+      db as unknown as Firestore,
+      STAFF,
+      's1',
+      studentDeps
+    );
+    expect(classes).toHaveLength(1);
+    const work = new Map(classes[0].work.map((w) => [w.sessionId, w]));
+    // s1 was skipped on va-1 and never given q-one.
+    expect([...work.keys()].sort()).toEqual(['q-class', 'q-ended']);
+    expect(work.get('q-class')).toMatchObject({
+      status: 'done',
+      closed: false,
+      submittedAt: NOW - 500,
+    });
+    expect(work.get('q-ended')).toMatchObject({
+      status: 'notStarted',
+      closed: true,
+    });
+    expect(classes[0].classPage).toEqual({
+      teacherName: 'Ms. Lee',
+      agenda: { fileId: 'deck-1', title: 'Agenda' },
+      pinnedLinks: [],
+    });
+    expect(JSON.stringify(classes)).not.toContain(uid('s3'));
+  });
+
+  it('refuses a student the caller is not attached to', async () => {
+    const { db } = makeStubFirestore(withAssignments(seed()));
+    for (const sid of ['s3', 's5', 'nobody'])
+      await expect(
+        buildCaseloadStudent(
+          db as unknown as Firestore,
+          STAFF,
+          sid,
+          studentDeps
+        )
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      buildCaseloadStudent(db as unknown as Firestore, STAFF, 's1', {
+        ...studentDeps,
+        classLive: () => Promise.resolve(false),
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+});
+
 describe('buildCaseloadWork', () => {
   const input = {
     teacherUid: T,
@@ -349,6 +410,26 @@ describe('buildCaseloadWork', () => {
       classLive: () => Promise.resolve(false),
     });
     expect(classes).toEqual([]);
+  });
+
+  it('drops a student ClassLink no longer enrolls in the Class', async () => {
+    const { db } = makeStubFirestore(withAssignments(seed()));
+    const stillIn = (g: { studentSourcedId: string }) =>
+      Promise.resolve(g.studentSourcedId !== 's1');
+    const { classes } = await buildCaseload(db as unknown as Firestore, STAFF, {
+      ...deps,
+      classLive: stillIn,
+    });
+    const ids = classes.flatMap((c) => c.students.map((s) => s.sourcedId));
+    expect(ids).not.toContain('s1');
+    expect(ids.length).toBeGreaterThan(0);
+    const work = await buildCaseloadWork(
+      db as unknown as Firestore,
+      STAFF,
+      input,
+      { ...workDeps, classLive: stillIn }
+    );
+    expect(work.rows.map((r) => r.sourcedId)).toEqual(['s2']);
   });
 
   it('shows only the students a piece of work was given to', async () => {

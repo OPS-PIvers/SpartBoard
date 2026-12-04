@@ -63,7 +63,7 @@ export const ReorderPageControl: React.FC<{
         aria-hidden
         className="font-black text-slate-500 uppercase tracking-widest select-none"
         style={{
-          fontSize: 'min(9px, 2.2cqmin)',
+          fontSize: 'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
           padding: '0 min(4px, 1cqmin)',
         }}
       >

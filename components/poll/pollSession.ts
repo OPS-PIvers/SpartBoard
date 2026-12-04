@@ -134,26 +134,28 @@ export const toSessionResultsState = (
 
 const CALL_TIMEOUT = { timeout: 8000 };
 
-/** Mint a code no other session is already using; the server picks and reserves it. */
-const mintUniquePollCode = async (): Promise<string> => {
+/** Mint a code no other session is already using, bound to the shared board it is made on. */
+const mintUniquePollCode = async (
+  boardShareId?: string | null
+): Promise<string> => {
   // The auth-bypass harness has no real token or functions backend.
   if (isAuthBypass) return generatePollCode();
-  const { data } = await httpsCallable<Record<string, never>, { code: string }>(
+  const { data } = await httpsCallable<{ shareId?: string }, { code: string }>(
     functions,
     'mintPollCodeV1',
     CALL_TIMEOUT
-  )({});
+  )(boardShareId ? { shareId: boardShareId } : {});
   return data.code;
 };
 
-/** On a shared board, let this teacher's session take over a colleague's code; the server checks the board. */
+/** On a shared board, let this teacher's session take over a colleague's code; false when the server refuses. */
 const claimSharedPollCode = async (
   code: string,
   boardShareId: string
-): Promise<void> => {
-  if (isAuthBypass) return;
+): Promise<boolean> => {
+  if (isAuthBypass) return true;
   try {
-    await httpsCallable<
+    const { data } = await httpsCallable<
       { code: string; shareId: string },
       { claimed: boolean }
     >(
@@ -161,9 +163,12 @@ const claimSharedPollCode = async (
       'claimPollCodeV1',
       CALL_TIMEOUT
     )({ code, shareId: boardShareId });
+    // A code made on another board can't move here, so the session gets its own.
+    return data.claimed !== false;
   } catch (err: unknown) {
     // The session still starts; joiners keep reaching the colleague's session until a claim lands.
     console.warn('[pollSession] code claim failed', err);
+    return true;
   }
 };
 
@@ -211,10 +216,11 @@ const writeSessionDoc = async (
  */
 export const ensurePollJoinCode = async (
   config: PollConfig,
-  teacherUid: string
+  teacherUid: string,
+  boardShareId?: string | null
 ): Promise<string | null> => {
   if (config.joinCode) return null;
-  const code = await mintUniquePollCode();
+  const code = await mintUniquePollCode(boardShareId);
   await writeSessionDoc(teacherUid, code, config, {
     active: false,
     startedAt: null,
@@ -321,16 +327,22 @@ export const startPollSession = async (
   mode: 'fresh' | 'resume',
   boardShareId?: string | null
 ): Promise<PollConfig> => {
-  const foreignCode = isForeignPollCode(config, teacherUid, boardShareId);
-  const freshState = mode === 'fresh' || foreignCode;
   const rotate = mode === 'fresh' && !!config.lastPollSessionId;
+  // A shared board's code may have been minted by a colleague, or on another board.
+  const refused =
+    !rotate &&
+    !!boardShareId &&
+    !!config.joinCode &&
+    config.lastPollSessionOwnerUid !== teacherUid &&
+    !(await claimSharedPollCode(config.joinCode, boardShareId));
+  const foreignCode =
+    refused || isForeignPollCode(config, teacherUid, boardShareId);
+  const freshState = mode === 'fresh' || foreignCode;
   const reuse = !rotate && !foreignCode && !!config.joinCode;
   const code =
-    reuse && config.joinCode ? config.joinCode : await mintUniquePollCode();
-  // A shared board's code may have been minted by a colleague.
-  if (reuse && boardShareId && config.lastPollSessionOwnerUid !== teacherUid) {
-    await claimSharedPollCode(code, boardShareId);
-  }
+    reuse && config.joinCode
+      ? config.joinCode
+      : await mintUniquePollCode(boardShareId);
   // A fresh start hides and unlocks every question again; resume keeps them.
   const base: PollConfig = freshState
     ? {

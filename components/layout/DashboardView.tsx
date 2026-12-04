@@ -6,6 +6,7 @@ import { useGesture } from '@use-gesture/react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
 import { useClaudeBoardActivity } from './useClaudeBoardActivity';
+import { usePreviewReach } from '@/hooks/usePreviewReach';
 import { useDialog } from '@/context/useDialog';
 import {
   isExternalBackground,
@@ -129,6 +130,9 @@ const DeepLinkShareImporter = React.lazy(() =>
   import('./DeepLinkShareImporter').then((m) => ({
     default: m.DeepLinkShareImporter,
   }))
+);
+const BellReminderHost = React.lazy(
+  () => import('@/components/assignmentsHub/BellReminderHost')
 );
 // Sidebar and Dock are code-split out of the synchronous teacher mount so the
 // board canvas paints first; they stream in (behind the Suspense boundary
@@ -262,6 +266,7 @@ export const DashboardView: React.FC = () => {
     canRedoAnnotation,
   } = useDashboard();
   useClaudeBoardActivity();
+  usePreviewReach();
 
   // Surface fire-and-forget PLC sync failures as a toast. Helpers
   // (`writePlcAssignment*`, `mirrorPlcAssignmentStatus`) log+swallow so
@@ -570,9 +575,11 @@ export const DashboardView: React.FC = () => {
   const [lastDashboardId, setLastDashboardId] = React.useState<
     string | undefined
   >(activeDashboard?.id);
-  // Store the previous index in a ref so we can compare it to currentIndex
-  // during render to determine animation direction, without causing an extra render.
-  const prevIndexRef = React.useRef<number>(-1);
+  // The last board index seen and the slide class its arrival earned, adjusted during render.
+  const [slide, setSlide] = React.useState({
+    index: -1,
+    cls: 'animate-fade-in',
+  });
   const [isMinimized, setIsMinimized] = React.useState(false);
   const [keyboardSwitchId, setKeyboardSwitchId] = React.useState<string | null>(
     null
@@ -913,23 +920,24 @@ export const DashboardView: React.FC = () => {
     return dashboards.findIndex((d) => d.id === activeDashboard.id);
   }, [activeDashboard, dashboards]);
 
-  // Compute animation class by comparing current index with the previous one
-  // tracked in our ref. This correctly evaluates the direction during the render
-  // where the index changed.
+  if (currentIndex !== -1 && currentIndex !== slide.index) {
+    setSlide({
+      index: currentIndex,
+      cls:
+        slide.index === -1
+          ? 'animate-fade-in'
+          : currentIndex > slide.index
+            ? 'animate-slide-left-in'
+            : 'animate-slide-right-in',
+    });
+  }
   const activeDashboardId = activeDashboard?.id;
-  const animationClass = useMemo(() => {
-    if (keyboardSwitchId !== null && activeDashboardId === keyboardSwitchId) {
-      return '';
-    }
-    // eslint-disable-next-line react-hooks/refs -- previous index drives the slide direction
-    const prevIndex = prevIndexRef.current;
-    if (prevIndex === -1 || currentIndex === -1 || prevIndex === currentIndex) {
-      return 'animate-fade-in';
-    }
-    return currentIndex > prevIndex
-      ? 'animate-slide-left-in'
-      : 'animate-slide-right-in';
-  }, [currentIndex, activeDashboardId, keyboardSwitchId]);
+  const animationClass =
+    keyboardSwitchId !== null && activeDashboardId === keyboardSwitchId
+      ? ''
+      : currentIndex === -1
+        ? 'animate-fade-in'
+        : slide.cls;
 
   // Ensure activeDashboard is always in the list passed to the mount cache.
   // In production dashboards always includes activeDashboard, but tests may
@@ -994,14 +1002,6 @@ export const DashboardView: React.FC = () => {
       setPanOffset({ x: 0, y: 0 });
     }
   }
-
-  // Keep prevIndexRef in sync AFTER we've computed the animationClass
-  // so the next render will have the updated previous value.
-  React.useEffect(() => {
-    if (currentIndex !== -1) {
-      prevIndexRef.current = currentIndex;
-    }
-  }, [currentIndex]);
 
   // Mirror the latest zoom on a ref so the rAF-deferred pan flush above
   // sees the current value when it fires (not the value captured when the
@@ -1914,6 +1914,13 @@ export const DashboardView: React.FC = () => {
       {canAccessFeature('group-reminders') &&
         canAccessFeature('group-schedules') && <GroupReminderHost />}
       {canAccessFeature('schoology-quiz-import') && <SchoologyReviewHost />}
+      {canAccessFeature('assignment-page') && !isViewAsTab && (
+        <LazyChunkErrorBoundary fallback={() => null}>
+          <React.Suspense fallback={null}>
+            <BellReminderHost />
+          </React.Suspense>
+        </LazyChunkErrorBoundary>
+      )}
       {universalImport && (
         <LazyChunkErrorBoundary>
           <React.Suspense fallback={null}>

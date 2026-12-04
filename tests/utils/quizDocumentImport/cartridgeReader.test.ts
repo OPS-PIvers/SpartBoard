@@ -293,6 +293,89 @@ describe('readCartridge — pictures', () => {
     expect(quiz.questions[0].imageIds).toEqual([quiz.images[0].id]);
   });
 
+  const pictureChoices = `
+    <item ident="i10" title="Q">
+      <itemmetadata><qtimetadata><qtimetadatafield>
+        <fieldlabel>question_type</fieldlabel><fieldentry>multiple_choice_question</fieldentry>
+      </qtimetadatafield></qtimetadata></itemmetadata>
+      <presentation>
+        <material><mattext texttype="text/html">Which is a square?</mattext></material>
+        <response_lid ident="response1"><render_choice>
+          <response_label ident="a1"><material><mattext texttype="text/html">&lt;img src="$IMS-CC-FILEBASE$/media/circle.png"/&gt;</mattext></material></response_label>
+          <response_label ident="a2"><material><mattext texttype="text/html">Square &lt;img src="$IMS-CC-FILEBASE$/media/square.png"/&gt;</mattext></material></response_label>
+        </render_choice></response_lid>
+      </presentation>
+      <resprocessing><respcondition>
+        <conditionvar><varequal respident="response1">a1</varequal></conditionvar>
+        <setvar varname="SCORE" action="Set">100</setvar>
+      </respcondition></resprocessing>
+    </item>`;
+
+  it('keeps pictures in answer choices, and a picture-only choice', async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment('T', pictureChoices),
+      'web_resources/media/circle.png': PNG,
+      'web_resources/media/square.png': PNG,
+    });
+    const [q] = (await readCartridge(file, 'x')).questions;
+    expect(q.imageIds).toHaveLength(2);
+    expect(q.options.map((o) => o.text)).toEqual(['Image A', 'Square']);
+    expect(q.correctAnswer).toBe('Image A');
+    expect(q.warnings).toEqual([
+      'The image in choice A was added to the question.',
+      'The image in choice B was added to the question.',
+    ]);
+  });
+
+  it("reads QTI's own picture element", async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment(
+        'T',
+        `<item ident="i11" title="Q"><presentation>
+          <material><mattext>Label the map.</mattext><matimage imagtype="image/png" uri="media/map.png"/></material>
+        </presentation></item>`
+      ),
+      'web_resources/media/map.png': PNG,
+    });
+    const quiz = await readCartridge(file, 'x');
+    expect(quiz.images).toHaveLength(1);
+    expect(quiz.questions[0].imageIds).toEqual([quiz.images[0].id]);
+  });
+
+  it('keeps pictures in matching pairs', async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment(
+        'T',
+        `<item ident="i12" title="Q">
+          <itemmetadata><qtimetadata><qtimetadatafield>
+            <fieldlabel>question_type</fieldlabel><fieldentry>matching_question</fieldentry>
+          </qtimetadatafield></qtimetadata></itemmetadata>
+          <presentation>
+            <material><mattext>Match each flag.</mattext></material>
+            <response_lid ident="r1">
+              <material><mattext texttype="text/html">&lt;img src="media/fr.png"/&gt;</mattext></material>
+              <render_choice><response_label ident="c1"><material><mattext>France</mattext></material></response_label></render_choice>
+            </response_lid>
+          </presentation>
+          <resprocessing><respcondition>
+            <conditionvar><varequal respident="r1">c1</varequal></conditionvar>
+            <setvar varname="SCORE" action="Add">100</setvar>
+          </respcondition></resprocessing>
+        </item>`
+      ),
+      'web_resources/media/fr.png': PNG,
+    });
+    const [q] = (await readCartridge(file, 'x')).questions;
+    expect(q.imageIds).toHaveLength(1);
+    expect(q.correctAnswer).toBe('Image 1:France');
+    expect(q.warnings).toContain(
+      'Images in the matching pairs were added to the question.'
+    );
+  });
+
   it('says so when a picture is referenced but not in the zip', async () => {
     const file = await cartridge({
       'imsmanifest.xml': MANIFEST,
@@ -518,5 +601,75 @@ describe('readQuizDocument — .imscc', () => {
   it('routes an .imscc to the cartridge reader', async () => {
     const quiz = await readQuizDocument(await oneQuiz(mcItem()));
     expect(quiz.questions[0].correctAnswer).toBe('Paris');
+  });
+});
+
+const dropdownLid = (name: string, ident: string, choices: string[]) => `
+      <response_lid ident="${ident}">
+        <material><mattext>${name}</mattext></material>
+        <render_choice>${choices
+          .map(
+            (c, i) =>
+              `<response_label ident="${ident}_${i}"><material><mattext texttype="text/plain">${c}</mattext></material></response_label>`
+          )
+          .join('')}</render_choice>
+      </response_lid>`;
+
+const dropdownItem = (blanks: [string, string[], number][]) => `
+  <item ident="i9" title="Q9">
+    <itemmetadata><qtimetadata><qtimetadatafield>
+      <fieldlabel>question_type</fieldlabel><fieldentry>multiple_dropdowns_question</fieldentry>
+    </qtimetadatafield></qtimetadata></itemmetadata>
+    <presentation>
+      <material><mattext texttype="text/html">${blanks.map(([n]) => `[${n}]`).join(' and ')}</mattext></material>
+      ${blanks.map(([n, c]) => dropdownLid(n, `response_${n}`, c)).join('')}
+    </presentation>
+    <resprocessing>
+      <outcomes><decvar/></outcomes>
+      ${blanks
+        .map(
+          ([n, , right]) => `<respcondition>
+        <conditionvar><varequal respident="response_${n}">response_${n}_${right}</varequal></conditionvar>
+        <setvar varname="SCORE" action="Add">50</setvar>
+      </respcondition>`
+        )
+        .join('')}
+    </resprocessing>
+  </item>`;
+
+describe('readCartridge — dropdown blanks', () => {
+  it('keeps each dropdown blank with its own choices', async () => {
+    const quiz = await readCartridge(
+      await oneQuiz(
+        dropdownItem([
+          ['one', ['red', 'blue'], 1],
+          ['two', ['cat', 'dog', 'cow'], 0],
+        ])
+      ),
+      'fallback'
+    );
+    expect(quiz.questions[0]).toMatchObject({
+      type: 'FIB',
+      text: '___ and ___',
+      correctAnswer: 'blue\u001Fcat',
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['red', 'blue'] },
+        { choices: ['cat', 'dog', 'cow'] },
+      ],
+    });
+  });
+
+  it('keeps a one-blank dropdown as a dropdown blank', async () => {
+    const quiz = await readCartridge(
+      await oneQuiz(dropdownItem([['only', ['yes', 'no'], 0]])),
+      'fallback'
+    );
+    expect(quiz.questions[0]).toMatchObject({
+      type: 'FIB',
+      correctAnswer: 'yes',
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['yes', 'no'] }],
+    });
   });
 });

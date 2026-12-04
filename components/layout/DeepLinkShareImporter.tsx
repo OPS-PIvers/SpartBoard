@@ -25,6 +25,10 @@ import {
   type OrgSharer,
 } from '@/utils/shareImportPeek';
 import { ShareImportConfirmModal } from './ShareImportConfirmModal';
+import {
+  importSharedMiniApp,
+  SHARED_MINI_APPS_COLLECTION,
+} from '@/utils/miniAppShare';
 import type { LibraryShareLink } from '@/utils/shareRoutes';
 import type { PlcLinkage } from '@/types';
 
@@ -237,12 +241,26 @@ export const DeepLinkShareImporter: React.FC = () => {
     [activeDashboard, updateWidget, addWidget, bringToFront]
   );
 
+  const openMiniAppWidget = React.useCallback(() => {
+    const appWidget = activeDashboard?.widgets.find(
+      (w) => w.type === 'miniApp'
+    );
+    if (!appWidget) {
+      addWidget('miniApp');
+      return;
+    }
+    if (appWidget.minimized) updateWidget(appWidget.id, { minimized: false });
+    bringToFront(appWidget.id);
+  }, [activeDashboard, updateWidget, addWidget, bringToFront]);
+
   // Async .then callbacks read the latest openers so they see the board as it is when the import resolves.
   const openQuizRef = React.useRef(openQuizWidgetToTab);
   const openVaRef = React.useRef(openVideoActivityWidgetToTab);
+  const openMiniAppRef = React.useRef(openMiniAppWidget);
   useLayoutEffect(() => {
     openQuizRef.current = openQuizWidgetToTab;
     openVaRef.current = openVideoActivityWidgetToTab;
+    openMiniAppRef.current = openMiniAppWidget;
   });
 
   const runQuizImport = React.useCallback(
@@ -292,6 +310,30 @@ export const DeepLinkShareImporter: React.FC = () => {
         });
     },
     [importSharedRubric, addToast]
+  );
+
+  const runMiniAppImport = React.useCallback(
+    (shareId: string) => {
+      if (!user) return;
+      void importSharedMiniApp(user.uid, shareId)
+        .then((app) => {
+          addToast(`"${app.title}" added to your library`, 'success');
+          openMiniAppRef.current();
+        })
+        .catch((err: unknown) => {
+          logError('DeepLinkShareImporter.importSharedMiniApp', err, {
+            shareId,
+          });
+          const msg = errorText(err);
+          addToast(
+            msg
+              ? `Failed to import shared mini app: ${msg}`
+              : 'Failed to import shared mini app.',
+            'error'
+          );
+        });
+    },
+    [user, addToast]
   );
 
   // Stable callback: imports a shared assignment with the chosen mode and
@@ -560,6 +602,18 @@ export const DeepLinkShareImporter: React.FC = () => {
       case 'rubric':
         requestConfirm('rubric', 'shared_rubrics', shareId, () =>
           runRubricImport(shareId)
+        );
+        return;
+      case 'miniApp':
+        if (!(canAccessFeature?.('mini-app-share-link') ?? false)) {
+          addToast(
+            'Mini app share links are not available on your account.',
+            'info'
+          );
+          return;
+        }
+        requestConfirm('mini app', SHARED_MINI_APPS_COLLECTION, shareId, () =>
+          runMiniAppImport(shareId)
         );
         return;
       case 'assignment':

@@ -67,11 +67,14 @@ export interface FocusSettings {
   window: FocusWindow;
   /** F4: adds each student's current domain to the live roster. Off on prod until counsel (G1). */
   showLiveSite: boolean;
+  /** Student-mode devices follow Focus sessions only when this is on. */
+  studentDevices: boolean;
 }
 
 export const DEFAULT_FOCUS_SETTINGS: FocusSettings = {
   window: DEFAULT_FOCUS_WINDOW,
   showLiveSite: false,
+  studentDevices: false,
 };
 
 /** `focus_sessions/{sessionId}`, server-written. Times are epoch ms on the server clock. */
@@ -146,6 +149,8 @@ export interface FocusPushSubscription {
 export interface FocusStatusRequest {
   protocol: number;
   push?: FocusPushSubscription | null;
+  /** Sent by a device in student mode; the server answers it only while Focus is on for student devices. */
+  studentDevice?: true;
 }
 
 /** The session as the student's extension sees it. */

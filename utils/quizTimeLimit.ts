@@ -1,4 +1,5 @@
 import type { PauseSpan, StudentOverride } from '@/types';
+import type { SupportRunState } from './supportStaff/contract';
 import { applyTimeMultiplier } from './applyTimeMultiplier';
 
 export const QUIZ_TIME_LIMIT_FEATURE = 'quiz-time-limit';
@@ -62,13 +63,21 @@ export function resolveAttemptDeadline(
   startedAtMs: number | null | undefined,
   limitMinutes: number | null | undefined,
   multiplier: StudentOverride['timeMultiplier'],
-  pauseSpans?: readonly PauseSpan[]
+  pauseSpans?: readonly PauseSpan[],
+  /** Support staff's pause and added time for this student. */
+  support?: SupportRunState | null
 ): number | null {
   const minutes = clampQuizTimeLimitMinutes(limitMinutes);
   if (minutes == null || typeof startedAtMs !== 'number') return null;
+  // A held attempt has no deadline until it resumes.
+  if (typeof support?.pausedAt === 'number') return null;
   const allowed = applyTimeMultiplier(minutes * 60_000, multiplier);
+  const extra =
+    typeof support?.extraMs === 'number' && support.extraMs > 0
+      ? support.extraMs
+      : 0;
   return Number.isFinite(allowed)
-    ? startedAtMs + allowed + pausedMsSince(startedAtMs, pauseSpans)
+    ? startedAtMs + allowed + pausedMsSince(startedAtMs, pauseSpans) + extra
     : null;
 }
 
@@ -119,6 +128,43 @@ interface PauseSource {
     string,
     { state?: string; pausedAt?: number; pauseSpans?: readonly PauseSpan[] }
   >;
+  studentAccess?: Record<string, number>;
+  studentAccessFrom?: Record<string, number>;
+  studentLetIn?: Record<string, { at?: unknown; until?: unknown }>;
+}
+
+/** This student's pass as a span: a Schedule pass from its start, a Let in from when it was given; null when unknown. Mirrors functions/src/quizTurnIn.ts. */
+export function studentPassWindow(
+  session: PauseSource,
+  uid: unknown
+): PauseSpan | null {
+  if (typeof uid !== 'string') return null;
+  const until = session.studentAccess?.[uid];
+  if (typeof until !== 'number') return null;
+  const from = session.studentAccessFrom?.[uid];
+  const letIn = session.studentLetIn?.[uid];
+  // A Let in record counts only for the pass it was written with, so an older tab's Let in falls back to holding.
+  const start =
+    typeof from === 'number'
+      ? from
+      : letIn && letIn.until === until && typeof letIn.at === 'number'
+        ? letIn.at
+        : null;
+  return start !== null && until > start ? { from: start, to: until } : null;
+}
+
+/** Spans with the pass window cut out, since the student worked through it. */
+function minusWindow(
+  spans: readonly PauseSpan[],
+  w: PauseSpan | null
+): PauseSpan[] {
+  if (!w) return [...spans];
+  return spans.flatMap((s) =>
+    [
+      { from: s.from, to: Math.min(s.to, w.from) },
+      { from: Math.max(s.from, w.to), to: s.to },
+    ].filter((x) => x.to > x.from)
+  );
 }
 
 /** Overlapping spans joined into one, oldest first. */
@@ -134,30 +180,47 @@ function unionSpans(spans: readonly PauseSpan[]): PauseSpan[] {
   return out;
 }
 
-/** The pauses one student's clock skips: the whole quiz's and their class's, and whether either holds it now. */
+/** The pauses one student's clock skips: the whole quiz's and their class's less their pass, and whether either holds it now (functions/src/quizTurnIn.ts withClassPauses). */
 export function classPauses(
   session: PauseSource,
-  classId: unknown
+  classId: unknown,
+  pass?: { uid: unknown; now: number }
 ): { pauseSpans: PauseSpan[]; pausedAt?: number; paused: boolean } {
   const row =
     typeof classId === 'string' ? session.periodAccess?.[classId] : undefined;
-  const pauseSpans = unionSpans([
-    ...(session.pauseSpans ?? []),
-    ...(row?.pauseSpans ?? []),
-  ]);
+  const w = pass ? studentPassWindow(session, pass.uid) : null;
+  let rowOpenAt =
+    row && row.state !== 'open' && hasOpenPause(row.pauseSpans, row.pausedAt)
+      ? row.pausedAt
+      : undefined;
+  const rowSpans = minusWindow(row?.pauseSpans ?? [], w);
+  if (
+    w &&
+    pass &&
+    w.from <= pass.now &&
+    typeof rowOpenAt === 'number' &&
+    w.to > rowOpenAt
+  ) {
+    // The class's pause stops at the pass's start and holds again once it ends.
+    rowSpans.push({ from: rowOpenAt, to: w.from });
+    rowOpenAt = w.to <= pass.now ? w.to : undefined;
+  }
+  const pauseSpans = unionSpans([...(session.pauseSpans ?? []), ...rowSpans]);
   const opens = [
     hasOpenPause(session.pauseSpans, session.pausedAt)
       ? session.pausedAt
       : undefined,
-    row && row.state !== 'open' && hasOpenPause(row.pauseSpans, row.pausedAt)
-      ? row.pausedAt
-      : undefined,
+    rowOpenAt,
   ].filter((t): t is number => typeof t === 'number');
   const lastTo = pauseSpans.length ? pauseSpans[pauseSpans.length - 1].to : 0;
   const pausedAt =
     opens.length > 0 ? Math.max(Math.min(...opens), lastTo + 1) : undefined;
+  const onPass = !!w && !!pass && pass.now >= w.from && pass.now < w.to;
   const rowHeld =
-    !!row && row.state !== 'open' && typeof row.pausedAt === 'number';
+    !onPass &&
+    !!row &&
+    row.state !== 'open' &&
+    typeof row.pausedAt === 'number';
   return {
     pauseSpans,
     ...(pausedAt != null ? { pausedAt } : {}),

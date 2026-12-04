@@ -28,7 +28,7 @@ vi.mock('@/context/useDashboard', () => ({
     dashboards,
     collectionsApi: { collections },
     rosters: mockRosters,
-    activeRosterId: null,
+    viewerRosterId: null,
     addToast,
     listSubstituteCollectionShares,
     updateSubstituteCollectionShare,
@@ -145,7 +145,13 @@ describe('useSubShares', () => {
 
   // A roster no board references any more has to reach Firestore as a clear,
   // or the sub keeps seeing a class list the teacher took off the boards.
-  it('states the roster list on a re-push even when it is empty', async () => {
+  it('drops a class no board references any more on a re-push', async () => {
+    shares = [
+      {
+        ...shares[0],
+        sharedRosters: [{ id: 'r9', name: 'r9', driveFileId: 'f9' }],
+      },
+    ];
     const { result } = await load();
 
     await act(async () => {
@@ -162,6 +168,23 @@ describe('useSubShares', () => {
     expect(input.sharedRosters).toEqual([]);
   });
 
+  it('leaves the class list unset when no class was ever offered', async () => {
+    const { result } = await load();
+
+    await act(async () => {
+      result.current.updateNow(shares[0]);
+      await Promise.resolve();
+    });
+
+    await waitFor(() =>
+      expect(updateSubstituteCollectionShare).toHaveBeenCalled()
+    );
+    const input = updateSubstituteCollectionShare.mock.calls[0]?.[0] as {
+      sharedRosters?: unknown;
+    };
+    expect(input.sharedRosters).toBeUndefined();
+  });
+
   describe('with each widget keeping its own class', () => {
     const roster = (id: string) =>
       ({ id, name: id, driveFileId: `file-${id}` }) as unknown as ClassRoster;
@@ -173,7 +196,6 @@ describe('useSubShares', () => {
       ).sharedRosters.map((r) => r.id);
 
     beforeEach(() => {
-      flags.add('per-widget-class');
       mockRosters = [roster('r1'), roster('r2')];
       dashboards = [
         {
@@ -185,7 +207,6 @@ describe('useSubShares', () => {
         },
       ];
     });
-    afterEach(() => flags.delete('per-widget-class'));
 
     const push = async () => {
       const { result } = await load();
@@ -204,6 +225,12 @@ describe('useSubShares', () => {
       ];
       await push();
       expect(pushedIds()).toEqual(['r1']);
+    });
+
+    it('adds no class to a share made with every class left out', async () => {
+      shares = [share({ sharedRosters: [] })];
+      await push();
+      expect(pushedIds()).toEqual([]);
     });
 
     it('keeps every class on an older share with no class list', async () => {

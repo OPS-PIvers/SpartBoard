@@ -29,7 +29,11 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { isAiTeacherCaller } from './aiCallerGate';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { assertShareAuthorInGroup } from './plcSyncJoinGuards';
+import {
+  assertShareAuthorInGroup,
+  shareJoinSeat,
+  type SyncSeat,
+} from './plcSyncJoinGuards';
 import {
   findLeaverPlcHeaders,
   writeLeaverHeaderMarkers,
@@ -42,9 +46,7 @@ if (!admin.apps.length) {
 const SHARED_COLLECTION = 'shared_video_activity_assignments';
 const SYNCED_COLLECTION = 'synced_video_activities';
 
-export interface SyncedVideoActivityParticipant {
-  joinedAt: number;
-}
+export type SyncedVideoActivityParticipant = SyncSeat;
 
 export interface JoinSyncedVideoActivityGroupRequest {
   shareId?: unknown;
@@ -108,7 +110,7 @@ export async function handleJoinSyncedVideoActivityGroup(
     if (!alreadyJoined) {
       assertShareAuthorInGroup(shareData, groupSnap.data());
       const now = Date.now();
-      participants[uid] = { joinedAt: now };
+      participants[uid] = shareJoinSeat(now);
       tx.update(groupRef, {
         participants,
         // updatedAt tracks any server-side touch; updatedBy is intentionally

@@ -1,0 +1,1 @@
+claude/project-thread-kbr8e1 (security fixes in default functions, batches A-D)

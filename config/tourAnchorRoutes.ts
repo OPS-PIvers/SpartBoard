@@ -5,7 +5,7 @@ import {
   type TourSurfaceNeed,
 } from './tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from './tourAnchorSurfaces.generated';
-import { parseTourAnchorRef } from './tourAnchors';
+import { isSideMenuAnchor, parseTourAnchorRef } from './tourAnchors';
 
 export interface TourAnchorRoute {
   surface: string;
@@ -30,6 +30,24 @@ export function innerReveal(
   if (typeof v === 'string') return { reveal: v, also: [] };
   const [reveal, ...also] = v;
   return { reveal, also };
+}
+
+/** Clicks on one surface that reveal `id`, in order: a side-menu row's own opener comes first. */
+export function revealChain(
+  def: TourSurfaceDef | undefined,
+  id: string
+): string[] {
+  const chain: string[] = [];
+  const seen = new Set([id]);
+  for (
+    let next = innerReveal(def, id).reveal;
+    next && !seen.has(parseTourAnchorRef(next).id);
+    next = innerReveal(def, parseTourAnchorRef(next).id).reveal
+  ) {
+    seen.add(parseTourAnchorRef(next).id);
+    chain.unshift(next);
+  }
+  return chain;
 }
 
 type AnchorSurfaces = Readonly<Record<string, readonly string[]>>;
@@ -69,11 +87,9 @@ export function surfacePath(
     id = openerSurface(def, anchorSurfaces);
     if (!id) return null;
     // An opener hidden behind a tab or menu on its own surface needs that click first.
-    const { reveal } = innerReveal(
-      TOUR_SURFACES[id],
-      parseTourAnchorRef(def.opensWith).id
+    path.unshift(
+      ...revealChain(TOUR_SURFACES[id], parseTourAnchorRef(def.opensWith).id)
     );
-    if (reveal) path.unshift(reveal);
   }
   return { path, needs: [...needs] };
 }
@@ -99,7 +115,7 @@ export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
     const def = TOUR_SURFACES[surface];
     const reach = def ? surfacePath(surface) : null;
     if (!def || !reach) return [];
-    const inner = innerReveal(def, id).reveal;
+    const inner = revealChain(def, id);
     return [
       {
         surface,
@@ -107,9 +123,32 @@ export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
         label: def.label,
         ...(def.widgetType ? { widgetType: def.widgetType } : {}),
         ...(def.url ? { url: def.url } : {}),
-        path: inner ? [...reach.path, inner] : reach.path,
+        path: [...reach.path, ...inner],
         needs: reach.needs,
       },
     ];
+  });
+}
+
+/** Routes the player can walk to reopen an anchor, plus one through each side-menu row that also opens it. */
+export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
+  const { id } = parseTourAnchorRef(ref);
+  return tourAnchorRoutes(ref).flatMap((route) => {
+    const def = TOUR_SURFACES[route.surface];
+    const reach = route.path.slice(
+      0,
+      route.path.length - revealChain(def, id).length
+    );
+    const sides = innerReveal(def, id)
+      .also.filter(isSideMenuAnchor)
+      .map((opener) => ({
+        ...route,
+        path: [
+          ...reach,
+          ...revealChain(def, parseTourAnchorRef(opener).id),
+          opener,
+        ],
+      }));
+    return [route, ...sides];
   });
 }

@@ -34,6 +34,8 @@ export interface SendBoardTab {
   id: number;
   windowId: number;
   origin: string;
+  /** The tab's path; a page other than the board (PLC, gradebook) is never navigated away. */
+  path?: string;
   /** Loaded and not discarded, so it can hear the inbox event. */
   ready: boolean;
 }
@@ -188,8 +190,11 @@ export function createSendWorker(deps: SendWorkerDeps) {
     // An open board shows the inbox in place; anything else reloads onto it.
     const handled =
       tab.ready && (await deps.askForInbox(tab.id).catch(() => false));
-    if (!handled)
-      await deps.navigate(tab.id, `${tab.origin}/?${INBOX_PARAM}=1`);
+    if (handled) return;
+    // A PLC or gradebook page stays put; the inbox opens in a new tab.
+    if (tab.path !== undefined && tab.path !== '/')
+      await deps.openTab(`${tab.origin}/?${INBOX_PARAM}=1`);
+    else await deps.navigate(tab.id, `${tab.origin}/?${INBOX_PARAM}=1`);
   }
 
   async function sendPage(

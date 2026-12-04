@@ -458,7 +458,8 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
               <h3
                 className="font-black uppercase tracking-widest truncate"
                 style={{
-                  fontSize: 'min(13px, 4.2cqmin)',
+                  fontSize:
+                    'calc(min(13px, 4.2cqmin) * var(--widget-text-scale, 1))',
                   color: fontColor ?? '#334155',
                 }}
               >
@@ -479,18 +480,15 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   <ActiveClassChip
                     compact
                     className="min-w-0"
-                    {...(widgetRoster.perWidget
-                      ? {
-                          rosterId: widgetRoster.rosterId,
-                          onSelectRoster: (id: string) =>
-                            widgetRoster.selectRoster(id),
-                          selectAnchor: tourAttr(
-                            'stations.select-class',
-                            widget.id,
-                            widget.type
-                          ),
-                        }
-                      : {})}
+                    rosterId={widgetRoster.rosterId}
+                    onSelectRoster={(id: string) =>
+                      widgetRoster.selectRoster(id)
+                    }
+                    selectAnchor={tourAttr(
+                      'stations.select-class',
+                      widget.id,
+                      widget.type
+                    )}
                     {...(rosterGroupsEnabled
                       ? {
                           groupSelection: {
@@ -512,7 +510,8 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   padding:
                     'clamp(6px, 1.5cqmin, 10px) clamp(10px, 2.5cqmin, 18px)',
                   height: 'clamp(32px, 8cqmin, 48px)',
-                  fontSize: 'clamp(11px, 3.5cqmin, 18px)',
+                  fontSize:
+                    'calc(clamp(11px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
                 }}
                 title="Shuffle students into stations"
                 aria-label="Shuffle"
@@ -526,7 +525,8 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                 <span
                   className="hidden [@container(min-width:480px)]:inline font-black uppercase tracking-widest"
                   style={{
-                    fontSize: 'min(11px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     marginLeft: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -546,7 +546,8 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   padding:
                     'clamp(6px, 1.5cqmin, 10px) clamp(10px, 2.5cqmin, 18px)',
                   height: 'clamp(32px, 8cqmin, 48px)',
-                  fontSize: 'clamp(11px, 3.5cqmin, 18px)',
+                  fontSize:
+                    'calc(clamp(11px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
                 }}
                 title="Rotate clockwise"
                 aria-label="Rotate"
@@ -560,7 +561,8 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                 <span
                   className="hidden [@container(min-width:480px)]:inline font-black uppercase tracking-widest"
                   style={{
-                    fontSize: 'min(11px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     marginLeft: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -671,7 +673,10 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                     />
                     <span
                       className="font-black uppercase text-slate-400 tracking-widest"
-                      style={{ fontSize: 'min(11px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Unassigned ({grouped.unassigned.length})
                     </span>
@@ -711,7 +716,7 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
             className="bg-brand-blue-primary border-b-4 border-brand-blue-dark rounded-2xl font-black text-white shadow-2xl scale-110 opacity-95 cursor-grabbing pointer-events-none"
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-              fontSize: 'min(14px, 6cqmin)',
+              fontSize: 'calc(min(14px, 6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {activeRoster.find((s) => s.id === activeId)?.name ?? activeId}

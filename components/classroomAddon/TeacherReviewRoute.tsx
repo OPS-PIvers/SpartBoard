@@ -42,9 +42,6 @@ import {
 } from 'lucide-react';
 import { db, functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { useFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
-import { applyFinalScoresToEntries } from '@/utils/gradebook/finalScoreOverlay';
-import { quizLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useQuestionBanks } from '@/hooks/useQuestionBanks';
 import { usePlcs } from '@/hooks/usePlcs';
@@ -75,6 +72,7 @@ import { resolveResponseDisplayName } from '@/components/widgets/QuizWidget/util
 import {
   canScoreResponse,
   getDisplayScore,
+  hasNoGradedScore,
   isResponseAwaitingGrade,
   getScoreSuffix,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
@@ -95,11 +93,7 @@ import {
 import { usePaperPrivateAnswers } from '@/hooks/usePaperPrivateAnswers';
 import { requestAndExchangeAuthCode } from '@/utils/googleOAuthRefresh';
 import { WRITTEN_RETURN_OPTIONS } from '@/components/common/library/publishScoreLevels';
-import {
-  buildQuizClassroomGradeEntries,
-  type ClassroomGradeEntry,
-  formatGradePushToast,
-} from '@/utils/classroomGradePush';
+import { formatGradePushToast } from '@/utils/classroomGradePush';
 import {
   runClassroomGradePush,
   hasValidMaxPoints,
@@ -111,7 +105,6 @@ import { httpsCallable } from 'firebase/functions';
 import { isGoogleSession } from '@/utils/googleSession';
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
-import { quizMaxPoints } from '@/utils/quizMaxPoints';
 import {
   awaitingSkippedNote,
   bucketLtiPushResults,
@@ -191,10 +184,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     quizGraderMode,
     quizGraderAutoAdvance,
     updateAccountPreferences,
-    canAccessFeature,
   } = useAuth();
-  // AB-389: the server sends each student's gradebook final score.
-  const sendFinalScores = canAccessFeature('lms-push-final-scores');
   const { quizzes, loadQuizData, loading: quizzesLoading } = useQuiz(user?.uid);
   const {
     assignments,
@@ -268,9 +258,15 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
 
   // Load the full quiz (answers + points) for the grader + score math. The
   // session carries quizId; match it to the teacher's library for the Drive id.
-  const [quizData, setQuizData] = useState<QuizData | null>(null);
+  const [loadedQuiz, setLoadedQuiz] = useState<{
+    key: string;
+    data: QuizData;
+  } | null>(null);
   const resolvedDriveFileId = assignment?.resolvedDriveFileId;
   const frozenDriveFileId = assignmentFrozenFileId(assignment);
+  // A draft loaded before the frozen copy arrived must not show as the quiz.
+  const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}`;
+  const quizData = loadedQuiz?.key === quizLoadKey ? loadedQuiz.data : null;
   const keyFixSameText = !!keyFixOptionsFor(assignment).sameTextOnly;
   const { plcs, loading: plcsLoading } = usePlcs({ enabled: !!user?.uid });
   const waitForBanks =
@@ -285,7 +281,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       // No session/quiz resolved (yet, or it changed) — drop any stale quiz so
       // the grader can't show a previous quiz's questions/answers/scores.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- drops a stale quiz before loading from Drive
-      setQuizData(null);
+      setLoadedQuiz(null);
       return;
     }
     // Wait for the library to finish loading (quizzesLoading) rather than for a
@@ -327,7 +323,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                 { sameTextOnly: keyFixSameText }
               )
             : await loadQuizData(meta.driveFileId);
-        if (active) setQuizData(data);
+        if (active) setLoadedQuiz({ key: quizLoadKey, data });
       } catch (err) {
         if (!active) return;
         logError('ClassroomAddonTeacherReview.loadQuiz', err, { quizId });
@@ -344,6 +340,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     assignmentsLoading,
     waitForBanks,
     frozenDriveFileId,
+    quizLoadKey,
     keyFixSameText,
     googleAccessToken,
     loadQuizData,
@@ -562,47 +559,9 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     writtenReturnMode,
   ]);
 
-  const finalOverlay = useFinalScoreOverlay({
-    kind: 'quiz',
-    sessionId,
-    teacherUid: session?.teacherUid,
-    dueAt: session?.dueAt,
-    closeAt: session?.closeAt,
-  });
-  const withFinalScores = useCallback(
-    (entries: ClassroomGradeEntry[], maxPoints: number) => {
-      if (!finalOverlay) return entries;
-      const byUid = new Map(responses.map((r) => [r.studentUid, r]));
-      return applyFinalScoresToEntries(
-        entries,
-        maxPoints,
-        finalOverlay,
-        (uid) => {
-          const r = byUid.get(uid);
-          return r
-            ? quizLiveRaw(
-                r,
-                questions,
-                fibGrading,
-                session?.paperWrittenQuestionIds
-              )
-            : null;
-        },
-        Date.now()
-      );
-    },
-    [
-      finalOverlay,
-      responses,
-      questions,
-      fibGrading,
-      session?.paperWrittenQuestionIds,
-    ]
-  );
-
   const pushGrades = useCallback(async () => {
     const attachment = session?.classroomAttachment;
-    if (!attachment || !quizData) return;
+    if (!attachment || !quizData || !sessionId) return;
     // Pre-flight guards (iframe order): check for gradeable work BEFORE the
     // OAuth popup — don't prompt for Classroom permission only to report there's
     // nothing to push. Require a RESOLVABLE pseudonym (the grade builder needs
@@ -650,19 +609,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       ],
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? loginHint),
-      finalScores:
-        sendFinalScores && sessionId ? { sessionId, kind: 'quiz' } : null,
-      buildGrades: () =>
-        withFinalScores(
-          buildQuizClassroomGradeEntries(
-            responses,
-            questions,
-            attachment.maxPoints,
-            fibGrading,
-            session?.paperWrittenQuestionIds
-          ),
-          attachment.maxPoints
-        ),
+      finalScores: { sessionId, kind: 'quiz' },
       logTag: 'ClassroomAddonTeacherReview.pushGrades',
       logContext: { sessionId },
       onStatus: (status) => {
@@ -707,7 +654,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       },
     });
   }, [
-    fibGrading,
     session,
     quizData,
     questions,
@@ -715,32 +661,11 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     user?.email,
     loginHint,
     sessionId,
-    withFinalScores,
-    sendFinalScores,
   ]);
 
   // Schoology (LTI AGS) push — same grade builder as the dashboard Results view.
   const pushSchoologyGrades = useCallback(async () => {
     if (!session?.ltiAttachment || !sessionId || !quizData) return;
-    const maxPoints = quizMaxPoints(
-      questions,
-      session?.sections,
-      session?.bankSlots
-    );
-    const grades = withFinalScores(
-      buildQuizClassroomGradeEntries(
-        responses.filter((r) => r.status === 'completed'),
-        questions,
-        maxPoints,
-        fibGrading,
-        session?.paperWrittenQuestionIds
-      ),
-      maxPoints
-    );
-    if (!sendFinalScores && grades.length === 0) {
-      setStatusMsg('No completed responses to push yet.');
-      return;
-    }
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg('Pushing grades to Schoology…');
@@ -750,11 +675,11 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
         'ltiPushGradesForAssignmentV1',
         LTI_PUSH_GRADES_CALL_OPTS
       );
-      const { data } = await push(
-        sendFinalScores
-          ? { sessionId, kind: 'quiz', source: 'final-scores' }
-          : { sessionId, kind: 'quiz', maxPoints, grades }
-      );
+      const { data } = await push({
+        sessionId,
+        kind: 'quiz',
+        source: 'final-scores',
+      });
       if (data.total === 0) {
         setStatusMsg(
           'No completed responses to push yet.' +
@@ -778,19 +703,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     } finally {
       setBusy(false);
     }
-  }, [
-    session?.ltiAttachment,
-    session?.sections,
-    session?.bankSlots,
-    session?.paperWrittenQuestionIds,
-    sessionId,
-    quizData,
-    questions,
-    responses,
-    fibGrading,
-    withFinalScores,
-    sendFinalScores,
-  ]);
+  }, [session?.ltiAttachment, sessionId, quizData]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -883,9 +796,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                   const key = getResponseDocKey(r);
                   const name = displayNameByResponseKey.get(key) ?? 'Student';
                   const done = r.status === 'completed';
-                  // Mirrors buildQuizClassroomGradeEntries, which omits these
-                  // from the push — the shown total counts an ungraded written
-                  // answer as 0, so label it rather than let it read as final.
+                  // Mirrors buildQuizClassroomGradeEntries, which omits these from the push; the shown total leaves ungraded answers out.
                   const awaitingGrade =
                     !!quizData &&
                     isResponseAwaitingGrade(
@@ -912,7 +823,8 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                           </span>
                         )}
                         <span className="font-semibold text-slate-900">
-                          {quizData
+                          {quizData &&
+                          !hasNoGradedScore(r, questions, session ?? undefined)
                             ? `${Math.round(
                                 getDisplayScore(
                                   r,

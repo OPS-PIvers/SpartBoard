@@ -12,10 +12,12 @@ import {
   CLASSLINK_CLIENT_SECRET,
   CLASSLINK_TENANT_URL,
 } from '../secrets';
-import { loadTeacherClassIds } from '../studentIdentity';
+import { loadConfirmableTeacherClassIds } from '../studentIdentity';
 import { isTestClassAuthority } from '../studentTargetDirectory';
 import { staffEmailFromToken } from '../verifiedClassList';
 import { assertViewAsAllowed } from '../viewAsGuard';
+import { isLiveAdmin } from '../authz';
+import { isDistrictStaffEmail } from '../districtStaff';
 import {
   COURSE_FEATURE_ID,
   handleSaveCourse,
@@ -26,8 +28,9 @@ import {
 const liveDeps: CourseDeps = {
   now: () => Date.now(),
   newId: newCourseId,
+  // A list too long to read confirms nothing, so it never keeps a class the way an outage does.
   taughtClassIds: (email) =>
-    loadTeacherClassIds(email, {
+    loadConfirmableTeacherClassIds(email, {
       classlinkClientId: CLASSLINK_CLIENT_ID.value(),
       classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
       tenantUrl: CLASSLINK_TENANT_URL.value(),
@@ -38,6 +41,8 @@ const liveDeps: CourseDeps = {
     const domain = normalizeEmailDomain(email);
     return domain ? resolveOrgIdForDomain(db, domain) : null;
   },
+  isStaff: async (db, email) =>
+    (await isDistrictStaffEmail(db, email)) || isLiveAdmin(db, email),
   featureGranted: async (db, email, uid) => {
     // Lazy: quizMediaArchive pulls heavy deps this callable otherwise doesn't need.
     const { isGlobalFeatureGranted } = await import('../featureGrant');

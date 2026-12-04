@@ -86,10 +86,7 @@ import {
   injectMiniAppHelper,
   type MiniAppInitPayload,
 } from '@/utils/miniAppHelper';
-import {
-  isStudentContextMenuBlockWatched,
-  useObservedStudentContextMenuBlock,
-} from '@/hooks/useStudentContextMenuBlock';
+import { isStudentFacingPath } from '@/config/studentContextMenu';
 import {
   readOwnMiniAppSubmission,
   readPublishedMiniAppResult,
@@ -495,9 +492,10 @@ const AppViewer: React.FC<{
   const submissionsEnabled = !isViewOnly && session.submissionsEnabled === true;
   // Results v2 (MINI_APP_RESULTS.md): every write goes through submitMiniAppResultV1.
   const isV2 = session.resultsVersion === 2 && !isViewOnly;
-  const { enabled: blockContextMenu } = useObservedStudentContextMenuBlock();
-  // Fixed at mount so the switch loading or flipping later never reloads the app mid-work.
-  const [menuGuardInjected] = useState(isStudentContextMenuBlockWatched);
+  // Student pages block right-click inside the app too; fixed at mount so it never reloads mid-work.
+  const [menuGuardInjected] = useState(() =>
+    isStudentFacingPath(window.location.pathname)
+  );
   const attemptLimit =
     typeof session.attemptLimit === 'number' ? session.attemptLimit : null;
   const attemptsLeft =
@@ -661,13 +659,10 @@ const AppViewer: React.FC<{
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
     if (menuGuardInjected) {
-      target.postMessage(
-        { type: MSG_BLOCK_CONTEXT_MENU, enabled: blockContextMenu },
-        '*'
-      );
+      target.postMessage({ type: MSG_BLOCK_CONTEXT_MENU, enabled: true }, '*');
     }
     target.postMessage({ type: MSG_INIT, payload: initPayload }, '*');
-  }, [initPayload, menuGuardInjected, blockContextMenu]);
+  }, [initPayload, menuGuardInjected]);
 
   // Re-post INIT whenever submissionsEnabled or timeMultiplier changes, so a
   // teacher toggling the assignment (or an accommodation resolving after
@@ -950,14 +945,6 @@ const AppViewer: React.FC<{
     return menuGuardInjected ? injectContextMenuGuard(html) : html;
   }, [isV2, session.appHtml, menuGuardInjected]);
 
-  useEffect(() => {
-    if (!menuGuardInjected) return;
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: MSG_BLOCK_CONTEXT_MENU, enabled: blockContextMenu },
-      '*'
-    );
-  }, [menuGuardInjected, blockContextMenu]);
-
   // Teacher skipped this student for this assignment.
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
   if (view.kind === 'turnedIn') {
@@ -1011,7 +998,7 @@ const AppViewer: React.FC<{
           onClick={() => void markDone()}
           disabled={status.kind === 'submitting'}
           aria-label="Mark this assignment as done"
-          className="fixed bottom-4 right-4 z-20 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/90 text-white text-xs font-semibold hover:bg-slate-700 border border-slate-600/50 shadow-lg backdrop-blur-xs transition-all disabled:opacity-50 select-none"
+          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/90 text-white text-xs font-semibold hover:bg-slate-700 border border-slate-600/50 shadow-lg backdrop-blur-xs transition-all disabled:opacity-50 select-none"
         >
           {status.kind === 'submitting' ? (
             <>

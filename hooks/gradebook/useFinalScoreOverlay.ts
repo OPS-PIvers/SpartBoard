@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   collection,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   query,
   where,
@@ -114,48 +113,9 @@ function rosterIdsOf(marks: ReadonlyMap<string, GradebookMark>): string[] {
   return [...ids].sort();
 }
 
-/** One-shot read for push paths that run outside a Results view. Null unless the gradebook flag is on or it is a quiz, and the caller owns the session. */
-export async function loadFinalScoreOverlay(
-  target: FinalScoreOverlayTarget & { uid: string | null | undefined },
-  gradebookOn: boolean
-): Promise<FinalScoreOverlay | null> {
-  const { uid, sessionId, teacherUid, kind } = target;
-  const historyOn = kind === 'quiz';
-  if (!(gradebookOn || historyOn) || !uid || !sessionId || teacherUid !== uid)
-    return null;
-  try {
-    const [marksSnap, columnSnap, attemptsSnap] = await Promise.all([
-      getDocs(marksQuery(uid, sessionId)),
-      getDoc(doc(db, GRADEBOOK_COLLECTIONS.columns, sessionId)).catch(
-        () => null
-      ),
-      historyOn ? getDocs(attemptScoresRef(sessionId)) : null,
-    ]);
-    const marks = new Map<string, GradebookMark>();
-    marksSnap.forEach((d) => {
-      const m = d.data() as GradebookMark;
-      marks.set(m.studentUid, m);
-    });
-    const settings = await resolveSettingsForRosters(uid, rosterIdsOf(marks));
-    return {
-      kind,
-      sessionId,
-      ownerUid: uid,
-      marks,
-      column: columnSnap?.exists()
-        ? (columnSnap.data() as GradebookColumnConfig)
-        : null,
-      flagDefs: settings.flags,
-      autoFlags: settings.autoFlags,
-      dueAt: target.dueAt ?? null,
-      closeAt: target.closeAt ?? null,
-      ...(attemptsSnap ? { attempts: toAttemptMap(attemptsSnap.docs) } : {}),
-    };
-  } catch (err) {
-    logError('loadFinalScoreOverlay', err, { sessionId, kind });
-    return null;
-  }
-}
+/** Harness pages supply a fixed overlay here; the app leaves it null. */
+export const FinalScoreOverlaySourceContext =
+  createContext<FinalScoreOverlay | null>(null);
 
 /** D9 overlay for a Results view; null with no listeners unless the gradebook flag is on or it is a quiz, and the teacher owns the session. */
 export function useFinalScoreOverlay(
@@ -165,7 +125,9 @@ export function useFinalScoreOverlay(
   const uid = user?.uid ?? null;
   const { kind, sessionId, teacherUid } = target;
   const historyOn = kind === 'quiz';
+  const fixed = useContext(FinalScoreOverlaySourceContext);
   const active =
+    !fixed &&
     (canAccessFeature('gradebook') || historyOn) &&
     !!uid &&
     !!sessionId &&
@@ -264,6 +226,7 @@ export function useFinalScoreOverlay(
   const closeAt = target.closeAt ?? null;
 
   return useMemo(() => {
+    if (fixed) return fixed;
     if (!key || !uid || !sessionId || !marks) return null;
     return {
       kind,
@@ -278,6 +241,7 @@ export function useFinalScoreOverlay(
       ...(attempts ? { attempts } : {}),
     };
   }, [
+    fixed,
     key,
     uid,
     sessionId,

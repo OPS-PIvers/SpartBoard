@@ -135,6 +135,21 @@ export const WRITING_ASSIGNED_FIXTURES: WritingAssignmentRecord[] = [
     rosterIds: [KEYS[0]],
     classIds: [KEYS[0]],
   }),
+  // Every class closed while two students are scheduled for later.
+  wr('memoir', 'Memoir Draft', {
+    createdAt: now - 2 * DAY,
+    periodAccess: rows(() => closed),
+    passHold: {
+      until: now + DAY + 70 * 60_000,
+      students: {
+        'uid-held-1': {
+          from: now + DAY + 10 * 60_000,
+          until: now + DAY + 70 * 60_000,
+        },
+        'uid-held-2': { from: now + 3 * 3_600_000, until: now + 4 * 3_600_000 },
+      },
+    },
+  }),
   wr('poem', 'Found Poem', {
     status: 'ended',
     createdAt: now - 6 * DAY,

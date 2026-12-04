@@ -49,6 +49,12 @@ export const listSupportStaffLog = (rosterId: string) =>
     'listSupportStaffLogV1'
   )({ rosterId }).then((r) => r.data.entries);
 
+/** One student's record across the caller's own Classes and the Classes their grants cover (C21). */
+export const listStudentSupportLog = (studentSourcedId: string) =>
+  call<{ studentSourcedId: string }, { entries: SupportStaffLogRow[] }>(
+    'listSupportStaffLogV1'
+  )({ studentSourcedId }).then((r) => r.data.entries);
+
 /** The id a grant names this roster student by: the ClassLink sourcedId, or the test key on a mock class. */
 export function supportStaffStudentKey(
   student: Pick<Student, 'classLinkSourcedId' | 'email'>,

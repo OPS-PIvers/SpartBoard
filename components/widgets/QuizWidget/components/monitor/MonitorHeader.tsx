@@ -27,6 +27,8 @@ export const MonitorHeader: React.FC<{
   accent?: string;
   /** Room on the right, e.g. for a connected Review's corner tab. */
   paddingRight?: number | string;
+  /** The assignment page shows no word for a class not opened yet (ASSIGNED_LIST_AND_PAGE V2). */
+  hidePill?: boolean;
 }> = ({
   title,
   status,
@@ -36,6 +38,7 @@ export const MonitorHeader: React.FC<{
   onBack,
   backAnchor,
   paddingRight = 'min(12px, 3cqmin)',
+  hidePill = false,
 }) => {
   const pill = classStatus
     ? {
@@ -74,20 +77,24 @@ export const MonitorHeader: React.FC<{
       )}
       <p
         className="font-sans font-semibold truncate flex-1"
-        style={{ fontSize: 'min(14px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {title}
       </p>
-      <span
-        className={`shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider ${pill.cls}`}
-        style={{
-          ...(accent && bright ? { color: accent } : {}),
-          fontSize: 'min(10px, 3.5cqmin)',
-          padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-        }}
-      >
-        {label ?? pill.label}
-      </span>
+      {!hidePill && (
+        <span
+          className={`shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider ${pill.cls}`}
+          style={{
+            ...(accent && bright ? { color: accent } : {}),
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          {label ?? pill.label}
+        </span>
+      )}
     </div>
   );
 };

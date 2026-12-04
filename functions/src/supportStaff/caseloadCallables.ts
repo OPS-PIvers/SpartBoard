@@ -14,12 +14,14 @@ import {
 } from '../secrets';
 import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
-import { assertSupportStaffFeature } from './grants';
+import { assertSupportStaffFeature, hasSupportStaffCaseload } from './grants';
 import { classLive } from './classLive';
 import {
   buildCaseload,
+  buildCaseloadStudent,
   buildCaseloadWork,
   markSeen,
+  parseStudentInput,
   parseWorkInput,
   type CaseloadKind,
   type CaseloadStudent,
@@ -181,6 +183,62 @@ export const getCaseloadV1 = onCall(
   }
 );
 
+/** Whether the caller is anyone's Support staff, so the sidebar shows Caseload only to them. */
+export const getSupportStaffStatusV1 = onCall(
+  {
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    cors: ALLOWED_ORIGINS,
+    invoker: 'public',
+  },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const email = await assertCaller(db, request);
+    return {
+      hasCaseload: await hasSupportStaffCaseload(db, email, Date.now()),
+    };
+  }
+);
+
+/** The gradebook's per-kind scorer, or null for work it doesn't score. */
+async function sessionScorer(
+  db: admin.firestore.Firestore,
+  kind: CaseloadKind,
+  sessionId: string
+) {
+  const { loadSessionContext } = await import('../gradebook/gradeIndex');
+  const ctx = await loadSessionContext(db, kind, sessionId).catch(() => null);
+  return ctx
+    ? (uid: string, doc: Doc, docId: string) => ctx.score(uid, doc, docId)
+    : null;
+}
+
+export const getCaseloadStudentV1 = onCall(
+  {
+    memory: '512MiB',
+    timeoutSeconds: 120,
+    maxInstances: 20,
+    cors: ALLOWED_ORIGINS,
+    secrets: SECRETS,
+    invoker: 'public',
+  },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const email = await assertCaller(db, request);
+    const secret = hmacSecret();
+    return buildCaseloadStudent(db, email, parseStudentInput(request.data), {
+      now: Date.now(),
+      classLive: classLive(db),
+      studentUid: (sid) => computeStudentUid(sid, secret),
+      teacherName,
+      scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
+    });
+  }
+);
+
 export const getCaseloadWorkV1 = onCall(
   {
     memory: '512MiB',
@@ -197,19 +255,13 @@ export const getCaseloadWorkV1 = onCall(
     const input = parseWorkInput(request.data);
     const secret = hmacSecret();
     const now = Date.now();
-    const { loadSessionContext } = await import('../gradebook/gradeIndex');
     const result = await buildCaseloadWork(db, email, input, {
       now,
       classLive: classLive(db),
       studentUid: (sid) => computeStudentUid(sid, secret),
       quizQuestions: (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
-      scorer: async (kind: CaseloadKind, sessionId: string) => {
-        const ctx = await loadSessionContext(db, kind, sessionId).catch(
-          () => null
-        );
-        return ctx ? (uid, doc, docId) => ctx.score(uid, doc, docId) : null;
-      },
+      scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
     });
     const opening = (request.data as { opening?: unknown } | null)?.opening;
     if (!viewAs && opening === true) {

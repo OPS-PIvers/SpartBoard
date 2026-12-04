@@ -10,16 +10,6 @@ describe('toolColumnRequestFields', () => {
     { pseudonymUid: 'b', missing: true as const },
   ];
 
-  it('sends the client grades on the legacy path, narrowed for a Retry', () => {
-    expect(toolColumnRequestFields({ maxPoints: 10, grades }, null)).toEqual({
-      maxPoints: 10,
-      grades,
-    });
-    expect(
-      toolColumnRequestFields({ maxPoints: 10, grades }, new Set(['b']))
-    ).toEqual({ maxPoints: 10, grades: [grades[1]] });
-  });
-
   it('sends no grades with final scores, only the Missing hints and Retry list', () => {
     expect(
       toolColumnRequestFields(

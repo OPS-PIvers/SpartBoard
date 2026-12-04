@@ -21,7 +21,7 @@ import type {
   ProjectWorkLink,
 } from '@/types';
 import { approvalStepIdsFrom } from '@/components/widgets/Projects/projectSteps';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { logError } from '@/utils/logError';
 
 export const RUNS_COLLECTION = 'project_runs';
@@ -158,7 +158,7 @@ export async function syncRunFromProject(
   if (project.rubric) {
     payload.rubric = project.rubric;
     payload.rubricMaxPoints =
-      project.rubricMaxPoints ?? rubricMaxPoints(project.rubric);
+      project.rubricMaxPoints ?? rubricTotalPoints(project.rubric);
   } else if (run.rubric) {
     payload.rubric = deleteField();
     payload.rubricMaxPoints = deleteField();

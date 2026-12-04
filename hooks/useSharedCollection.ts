@@ -349,7 +349,8 @@ async function commitBoardBatches({
         ? 'Your sub still has the share, with some boards not yet updated — try again.'
         : 'The share has been cancelled — please try again.';
     throw new Error(
-      `Failed to upload all boards (${boardsCommitted.toString()} of ${boards.length.toString()} committed). ${outcome} (${cause})`
+      `Failed to upload all boards (${boardsCommitted.toString()} of ${boards.length.toString()} committed). ${outcome} (${cause})`,
+      { cause: err }
     );
   }
 }
@@ -608,9 +609,7 @@ export const useSharedCollection = () => {
         // Present even when empty, so the rules hold this share's calendar content to its named subs.
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(allGrants.length > 0 ? { driveGrants: allGrants } : {}),
-        ...(input.sharedRosters && input.sharedRosters.length > 0
-          ? { sharedRosters: input.sharedRosters }
-          : {}),
+        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
         kind: input.kind,
         sourceId: input.sourceId,

@@ -1,4 +1,4 @@
-// Server-held turn-in time for quiz and video responses, and the server side of the quiz time limit.
+// Server-held turn-in time for quiz, video and Guided Learning responses, and the server side of the quiz time limit.
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
@@ -7,7 +7,7 @@ import { pendingArtifactsWithoutArchive } from './pendingTakes';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
-export type TurnInKind = 'quiz' | 'video-activity';
+export type TurnInKind = 'quiz' | 'video-activity' | 'guided-learning';
 
 /** Turn-ins and answers this long past the deadline count as over time (client auto-submit lag). */
 export const TIME_LIMIT_GRACE_MS = 120_000;
@@ -15,10 +15,12 @@ export const TIME_LIMIT_GRACE_MS = 120_000;
 const COLLECTION: Record<TurnInKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
+  'guided-learning': 'guided_learning_sessions',
 };
 const CLAIMED: Record<TurnInKind, 'submittedAt' | 'completedAt'> = {
   quiz: 'submittedAt',
   'video-activity': 'completedAt',
+  'guided-learning': 'completedAt',
 };
 
 /** True when this write is the one that finishes an attempt. */
@@ -55,15 +57,21 @@ export function withServerTurnIn(
   };
 }
 
-/** True when the response already carries a stamp for this exact submission (a server turn-in wrote its own). */
-function alreadyStamped(kind: TurnInKind, after: Doc): boolean {
+/** True when this turn-in write itself carried a stamp for its submission (a server turn-in); an earlier attempt's leftover stamp never counts. */
+function alreadyStamped(
+  kind: TurnInKind,
+  before: Doc | undefined,
+  after: Doc
+): boolean {
   const stamp = after.turnIn as Doc | undefined;
+  const prior = before?.turnIn as Doc | undefined;
   const claimed = toMillis(after[CLAIMED[kind]]);
   return (
     !!stamp &&
     typeof stamp.at === 'number' &&
     claimed !== null &&
-    toMillis(stamp.claimed) === claimed
+    toMillis(stamp.claimed) === claimed &&
+    !(prior && prior.at === stamp.at && prior.claimed === stamp.claimed)
   );
 }
 
@@ -96,38 +104,77 @@ function openPauseMs(session: Doc, startedAt: number, at: number): number {
   return Math.max(0, at - Math.max(pausedAt, startedAt));
 }
 
-/** The whole quiz's pauses joined with the student's class pauses (utils/quizTimeLimit.ts classPauses). */
-export function withClassPauses(session: Doc, classId: unknown): Doc {
+type Span = { from: number; to: number };
+
+/** This student's pass as a span: a Schedule pass from its start, a Let in from when it was given; null when unknown. Mirrors utils/quizTimeLimit.ts studentPassWindow. */
+export function studentPassWindow(session: Doc, uid: unknown): Span | null {
+  if (typeof uid !== 'string') return null;
+  const until = (session.studentAccess as Doc | undefined)?.[uid];
+  if (typeof until !== 'number') return null;
+  const from = (session.studentAccessFrom as Doc | undefined)?.[uid];
+  const letIn = (session.studentLetIn as Record<string, Doc> | undefined)?.[
+    uid
+  ];
+  const start =
+    typeof from === 'number'
+      ? from
+      : letIn && letIn.until === until && typeof letIn.at === 'number'
+        ? letIn.at
+        : null;
+  return start !== null && until > start ? { from: start, to: until } : null;
+}
+
+/** The whole quiz's pauses joined with the student's class pauses less their pass (utils/quizTimeLimit.ts classPauses). */
+export function withClassPauses(
+  session: Doc,
+  classId: unknown,
+  pass?: { uid: unknown; now: number }
+): Doc {
   const pa = session.periodAccess as Record<string, Doc> | undefined;
   const row =
     typeof classId === 'string' && pa && typeof pa === 'object'
       ? pa[classId]
       : undefined;
   if (!row || typeof row !== 'object') return session;
-  const spanList = (v: unknown): { from: number; to: number }[] =>
+  const spanList = (v: unknown): Span[] =>
     (Array.isArray(v) ? v : [])
       .map((s) => ({
         from: Number((s as Doc)?.from),
         to: Number((s as Doc)?.to),
       }))
       .filter((s) => s.to > s.from);
-  const merged: { from: number; to: number }[] = [];
-  for (const s of [
-    ...spanList(session.pauseSpans),
-    ...spanList(row.pauseSpans),
-  ].sort((a, b) => a.from - b.from)) {
-    const last = merged[merged.length - 1];
-    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
-    else merged.push({ ...s });
-  }
   const openStart = (spans: unknown, at: unknown): number | null => {
     const list = spanList(spans);
     const lastTo = list.length ? list[list.length - 1].to : 0;
     return typeof at === 'number' && at > lastTo ? at : null;
   };
+  const w = pass ? studentPassWindow(session, pass.uid) : null;
+  let rowOpen =
+    row.state !== 'open' ? openStart(row.pauseSpans, row.pausedAt) : null;
+  const rowSpans = spanList(row.pauseSpans).flatMap((s) =>
+    w
+      ? [
+          { from: s.from, to: Math.min(s.to, w.from) },
+          { from: Math.max(s.from, w.to), to: s.to },
+        ].filter((x) => x.to > x.from)
+      : [s]
+  );
+  if (w && pass && w.from <= pass.now && rowOpen !== null && w.to > rowOpen) {
+    // The class's pause stops at the pass's start and holds again once it ends.
+    if (w.from > rowOpen) rowSpans.push({ from: rowOpen, to: w.from });
+    rowOpen = w.to <= pass.now ? w.to : null;
+  }
+  const merged: Span[] = [];
+  for (const s of [...spanList(session.pauseSpans), ...rowSpans].sort(
+    (a, b) => a.from - b.from
+  )) {
+    const last = merged[merged.length - 1];
+    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
+    else merged.push({ ...s });
+  }
   const opens = [
     openStart(session.pauseSpans, session.pausedAt),
-    row.state !== 'open' ? openStart(row.pauseSpans, row.pausedAt) : null,
+    rowOpen,
   ].filter((t): t is number => t !== null);
   const lastTo = merged.length ? merged[merged.length - 1].to : 0;
   return {
@@ -150,12 +197,23 @@ export function quizAttemptDeadline(
   if (minutes === null || startedAt === null || multiplier === 'unlimited')
     return null;
   const scale = multiplier === 1.5 || multiplier === 2 ? multiplier : 1;
-  const paused = withClassPauses(session, response.classId);
+  const paused = withClassPauses(session, response.classId, {
+    uid: response.studentUid,
+    now: at ?? Date.now(),
+  });
+  // Support staff's pause and added time for this one student (utils/quizTimeLimit.ts).
+  const run = (response.supportRun ?? {}) as Doc;
+  const heldAt = typeof run.pausedAt === 'number' ? run.pausedAt : null;
+  if (heldAt !== null && at === undefined) return null;
+  const extra =
+    typeof run.extraMs === 'number' && run.extraMs > 0 ? run.extraMs : 0;
   return (
     startedAt +
     minutes * 60_000 * scale +
     pausedMsSince(startedAt, paused.pauseSpans) +
-    (at === undefined ? 0 : openPauseMs(paused, startedAt, at))
+    (at === undefined ? 0 : openPauseMs(paused, startedAt, at)) +
+    extra +
+    (heldAt !== null && at !== undefined ? Math.max(0, at - heldAt) : 0)
   );
 }
 
@@ -257,8 +315,15 @@ export async function stampTurnIn(
 ): Promise<Doc | undefined> {
   if (!after || !isTurnInWrite(kind, before, after)) return after;
   if (kind === 'quiz') await flagPendingTakes(db, sessionId, docId, after);
-  if (alreadyStamped(kind, after)) return after;
-  const stamped = withTurnInStamp(kind, after, eventAt);
+  if (alreadyStamped(kind, before, after)) return after;
+  const fresh = withTurnInStamp(kind, after, eventAt);
+  // A claim an earlier attempt already used never vouches, so this attempt keeps the server's own time.
+  const prior = before?.turnIn as Doc | undefined;
+  const reused =
+    !!prior && toMillis(prior.claimed) === toMillis(after[CLAIMED[kind]]);
+  const stamped = reused
+    ? { ...fresh, turnIn: { at: eventAt, claimed: null } }
+    : fresh;
   try {
     const sessionRef = db.collection(COLLECTION[kind]).doc(sessionId);
     const ref = sessionRef.collection('responses').doc(docId);

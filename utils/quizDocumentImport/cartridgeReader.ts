@@ -18,9 +18,15 @@ import type {
   ExtractedQuiz,
 } from './types';
 import { multiAnswerKey, type ReaderOptions } from './types';
+import { importedDropdown, type ChoiceBlankFields } from './choiceBlanks';
 import type { QuizQuestionType } from '@/types';
 import { DocumentTooLargeError, MAX_CARTRIDGE_UNZIPPED_BYTES } from './limits';
 import { readableText } from './cartridgeHtml';
+import {
+  unzipCapped as unzipCappedWith,
+  unzipText as unzipTextWith,
+  type UnzipBudget,
+} from './zipBudget';
 
 const MANIFEST = 'imsmanifest.xml';
 const FILE_BASE = /\$IMS-?CC-?FILEBASE\$\/?/gi;
@@ -62,6 +68,11 @@ function materialText(
   if (!root) return { text: '', imageSrcs: [] };
   const parts: string[] = [];
   const imageSrcs: string[] = [];
+  // QTI's own picture element, which some exports use instead of an <img> in the HTML.
+  for (const matimage of descendants(root, 'matimage')) {
+    const uri = matimage.getAttribute('uri')?.trim();
+    if (uri) imageSrcs.push(uri);
+  }
   for (const mattext of descendants(root, 'mattext')) {
     const raw = mattext.textContent ?? '';
     if (!raw.trim()) continue;
@@ -139,24 +150,44 @@ function underNot(el: Element, stop: Element): boolean {
   return false;
 }
 
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
 interface Choice {
   ident: string;
   text: string;
+  imageSrcs: string[];
 }
 
 /** One `<response_lid>`: the prompt it belongs to and the choices under it. */
 function choicesOf(responseLid: Element): Choice[] {
-  return descendants(responseLid, 'response_label').map((label) => ({
-    ident: label.getAttribute('ident') ?? '',
-    text: materialText(label).text,
-  }));
+  return descendants(responseLid, 'response_label').map((label) => {
+    const { text, imageSrcs } = materialText(label);
+    return { ident: label.getAttribute('ident') ?? '', text, imageSrcs };
+  });
+}
+
+/** Quiz choices are words, so a choice's picture moves to the question and a picture-only choice gets a label. */
+function moveChoiceImages(
+  choices: Choice[],
+  imageSrcs: string[],
+  warnings: string[]
+): Choice[] {
+  // Letters count only the choices that will be offered, as blank ones are dropped.
+  let shown = 0;
+  return choices.map((choice) => {
+    if (!choice.text && choice.imageSrcs.length === 0) return choice;
+    const index = shown++;
+    if (choice.imageSrcs.length === 0) return choice;
+    const letter = LETTERS[index] ?? String(index + 1);
+    imageSrcs.push(...choice.imageSrcs);
+    warnings.push(`The image in choice ${letter} was added to the question.`);
+    return { ...choice, text: choice.text || `Image ${letter}` };
+  });
 }
 
 /** Drops an empty key ident unless a choice really carries the ident "". */
 const offered = (idents: readonly string[], choices: Choice[]): string[] =>
   idents.filter((id) => id !== '' || choices.some((c) => c.ident === ''));
-
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const asOptions = (choices: Choice[]): ExtractedOption[] =>
   choices.map((choice, index) => ({
@@ -197,6 +228,7 @@ function typeOf(
   if (kind.includes('ordering')) return 'Ordering';
   if (kind.includes('short_answer') || kind.includes('numerical')) return 'FIB';
   if (kind.includes('fill_in') || kind.includes('fib')) return 'FIB';
+  if (kind.includes('dropdown')) return 'FIB';
   if (
     multi &&
     (kind.includes('multiple_answers') || kind.includes('multiple_response'))
@@ -218,19 +250,32 @@ function matchingPairs(
   item: Element,
   responseLids: Element[],
   correct: Map<string, string[]>
-): { answer: string; warnings: string[] } {
+): { answer: string; warnings: string[]; imageSrcs: string[] } {
   const pairs: string[] = [];
   const warnings: string[] = [];
-  for (const lid of responseLids) {
+  const imageSrcs: string[] = [];
+  for (const [index, lid] of responseLids.entries()) {
     const ident = lid.getAttribute('ident') ?? '';
-    // The term sits in the material beside its own choice list.
     // The term is the material directly under the prompt; `descendants` would
     // swallow the choice list with it.
-    const term = childrenNamed(lid, 'material')
-      .map((m) => materialText(m).text)
-      .join(' ')
-      .trim();
-    const choices = choicesOf(lid);
+    const termParts = childrenNamed(lid, 'material').map((m) =>
+      materialText(m)
+    );
+    const termImages = termParts.flatMap((part) => part.imageSrcs);
+    imageSrcs.push(...termImages);
+    const term =
+      termParts
+        .map((part) => part.text)
+        .join(' ')
+        .trim() || (termImages.length > 0 ? `Image ${index + 1}` : '');
+    const choices = choicesOf(lid).map((c, i) =>
+      c.imageSrcs.length > 0 && !c.text
+        ? { ...c, text: `Image ${LETTERS[i] ?? i + 1}` }
+        : c
+    );
+    for (const c of choices)
+      for (const src of c.imageSrcs)
+        if (!imageSrcs.includes(src)) imageSrcs.push(src);
     const wanted = offered(correct.get(ident) ?? [], choices)[0];
     const choice = choices.find((c) => c.ident === wanted);
     if (!term || !choice) continue;
@@ -247,7 +292,9 @@ function matchingPairs(
       'This came in as a matching question, but its pairs could not be read — rebuild it in the editor.'
     );
   }
-  return { answer: pairs.join('|'), warnings };
+  if (imageSrcs.length > 0)
+    warnings.push('Images in the matching pairs were added to the question.');
+  return { answer: pairs.join('|'), warnings, imageSrcs };
 }
 
 /** Canvas "fill in multiple blanks": one response per `[name]` in the stem, which becomes `___`. */
@@ -255,9 +302,10 @@ function fillInMultipleBlanks(
   responseLids: Element[],
   correct: Map<string, string[]>,
   stemText: string
-): { text: string; answer: string; warnings: string[] } {
+): { text: string; answers: string[]; lists: string[][]; warnings: string[] } {
   let text = stemText;
   const answers: string[] = [];
+  const lists: string[][] = [];
   const warnings: string[] = [];
   for (const lid of responseLids) {
     const name = childrenNamed(lid, 'material')
@@ -267,6 +315,7 @@ function fillInMultipleBlanks(
     if (name && text.includes(`[${name}]`))
       text = text.split(`[${name}]`).join('___');
     const choices = choicesOf(lid);
+    lists.push(choices.map((c) => c.text));
     const ident = lid.getAttribute('ident') ?? '';
     const wanted = offered(correct.get(ident) ?? [], choices);
     const accepted = choices
@@ -280,7 +329,7 @@ function fillInMultipleBlanks(
       );
     }
   }
-  return { text, answer: joinBlanks(answers), warnings };
+  return { text, answers, lists, warnings };
 }
 
 function toQuestion(
@@ -296,6 +345,9 @@ function toQuestion(
   const declared = metadataField(item, 'question_type');
   const profile = metadataField(item, 'cc_profile');
   const type = typeOf(declared, profile, responseLids, multi);
+  // Canvas "multiple dropdowns": each blank offers its own list of choices.
+  const dropdown = declared.toLowerCase().includes('dropdown');
+  let blankFields: ChoiceBlankFields = {};
 
   // The stem is the material that is not inside a choice list.
   const stemHolders = presentation
@@ -319,8 +371,13 @@ function toQuestion(
     const matched = matchingPairs(item, responseLids, correct);
     correctAnswer = matched.answer;
     warnings.push(...matched.warnings);
+    stem.imageSrcs.push(...matched.imageSrcs);
   } else if (type === 'MC' && responseLids.length === 1) {
-    const choices = choicesOf(responseLids[0]);
+    const choices = moveChoiceImages(
+      choicesOf(responseLids[0]),
+      stem.imageSrcs,
+      warnings
+    );
     // A choice with no words can't be offered to students.
     options = asOptions(choices.filter((c) => c.text));
     const ident = responseLids[0].getAttribute('ident') ?? '';
@@ -347,7 +404,11 @@ function toQuestion(
         );
     }
   } else if (type === 'MA' && responseLids.length === 1) {
-    const choices = choicesOf(responseLids[0]);
+    const choices = moveChoiceImages(
+      choicesOf(responseLids[0]),
+      stem.imageSrcs,
+      warnings
+    );
     options = asOptions(choices);
     const ident = responseLids[0].getAttribute('ident') ?? '';
     const wanted = new Set(
@@ -365,11 +426,16 @@ function toQuestion(
     warnings.push(
       'This came in as an ordering question; the export does not record the order, so put the items in order in the editor.'
     );
-  } else if (type === 'FIB' && responseLids.length >= 2) {
+  } else if (type === 'FIB' && (responseLids.length >= 2 || dropdown)) {
     const blanks = fillInMultipleBlanks(responseLids, correct, stem.text);
     stem.text = blanks.text;
-    correctAnswer = blanks.answer;
+    correctAnswer = joinBlanks(blanks.answers);
     warnings.push(...blanks.warnings);
+    if (dropdown) {
+      const mapped = importedDropdown(blanks.answers, blanks.lists);
+      if ('fields' in mapped) blankFields = mapped.fields;
+      else warnings.push(mapped.warning);
+    }
   } else if (type === 'FIB') {
     const accepted = [...correct.values()].flat().filter(Boolean);
     correctAnswer = accepted[0] ?? '';
@@ -388,68 +454,19 @@ function toQuestion(
     type,
     options,
     correctAnswer,
-    imageIds: stem.imageSrcs,
+    imageIds: [...new Set(stem.imageSrcs)],
     warnings,
+    ...blankFields,
   };
 }
 
-/** Unpacked bytes still allowed for this import, shared across every entry. */
-interface UnzipBudget {
-  remaining: number;
-}
+const CARTRIDGE_TOO_LARGE = `This export unpacks to more than ${Math.round(MAX_CARTRIDGE_UNZIPPED_BYTES / 1024 / 1024)} MB. Export the test on its own from your LMS and try again.`;
 
-/** JSZip's `internalStream`, which its type definitions leave out. */
-interface ZipStream {
-  on(event: 'data', cb: (chunk: Uint8Array<ArrayBuffer>) => void): ZipStream;
-  on(event: 'error', cb: (err: Error) => void): ZipStream;
-  on(event: 'end', cb: () => void): ZipStream;
-  pause(): ZipStream;
-  resume(): ZipStream;
-}
+const unzipCapped = (entry: JSZip.JSZipObject, budget: UnzipBudget) =>
+  unzipCappedWith(entry, budget, CARTRIDGE_TOO_LARGE);
 
-/** Streams an entry out of the zip and stops once the budget runs out. */
-function unzipCapped(
-  entry: JSZip.JSZipObject,
-  budget: UnzipBudget
-): Promise<Uint8Array<ArrayBuffer>[]> {
-  return new Promise((resolve, reject) => {
-    const chunks: Uint8Array<ArrayBuffer>[] = [];
-    const stream = (
-      entry as unknown as {
-        internalStream: (type: 'uint8array') => ZipStream;
-      }
-    ).internalStream('uint8array');
-    stream
-      .on('data', (chunk: Uint8Array<ArrayBuffer>) => {
-        budget.remaining -= chunk.length;
-        if (budget.remaining < 0) {
-          stream.pause();
-          reject(
-            new DocumentTooLargeError(
-              `This export unpacks to more than ${Math.round(MAX_CARTRIDGE_UNZIPPED_BYTES / 1024 / 1024)} MB. Export the test on its own from your LMS and try again.`
-            )
-          );
-          return;
-        }
-        chunks.push(chunk);
-      })
-      .on('error', reject)
-      .on('end', () => resolve(chunks))
-      .resume();
-  });
-}
-
-async function unzipText(
-  entry: JSZip.JSZipObject,
-  budget: UnzipBudget
-): Promise<string> {
-  const decoder = new TextDecoder();
-  const chunks = await unzipCapped(entry, budget);
-  return (
-    chunks.map((c) => decoder.decode(c, { stream: true })).join('') +
-    decoder.decode()
-  );
-}
+const unzipText = (entry: JSZip.JSZipObject, budget: UnzipBudget) =>
+  unzipTextWith(entry, budget, CARTRIDGE_TOO_LARGE);
 
 /** Turns HTML-only named entities (`&iacute;`) into numeric ones, which XML accepts. */
 function defineHtmlEntities(xml: string): string {

@@ -17,7 +17,7 @@ const BTN =
 const BTN_STYLE: React.CSSProperties = {
   paddingInline: 'min(12px, 2.6cqmin)',
   paddingBlock: 'min(7px, 1.6cqmin)',
-  fontSize: 'min(12px, 3.5cqmin)',
+  fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
 };
 
 /** D11: a class still open after its period, pinned above Active with Close and Leave open. */
@@ -44,7 +44,7 @@ export const AssignedLeftOpenFlag: React.FC<AssignedLeftOpenFlagProps> = ({
     <span
       className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]"
       style={{
-        fontSize: 'min(13px, 3.8cqmin)',
+        fontSize: 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
         flexBasis: 'min(220px, 50cqw)',
       }}
     >

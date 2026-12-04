@@ -19,7 +19,9 @@ export async function printedGroupTranslations(
   quiz: QuizData,
   picks: readonly PrintedGroupPick[],
   index: Record<string, QuizTranslationIndexEntry> | undefined,
-  loader: TranslationLoader | null
+  loader: TranslationLoader | null,
+  /** Called with the languages that were asked for and could not load, so the sheets print in English. */
+  onUnavailable?: (locales: string[]) => void
 ): Promise<(PrintedTranslation | undefined)[]> {
   const locales = [
     ...new Set(
@@ -34,6 +36,10 @@ export async function printedGroupTranslations(
       locales,
       quiz.questions
     );
+    const failed = locales.filter(
+      (code) => !!index?.[code]?.driveFileId && !loaded.byLocale[code]
+    );
+    if (failed.length > 0) onUnavailable?.(failed);
     return picks.map((p) => {
       const code = p.group.language;
       const payload = code ? loaded.byLocale[code] : undefined;
@@ -59,6 +65,7 @@ export async function printedGroupTranslations(
     });
   } catch (err) {
     console.warn('[paperPrintedTranslations] printing in English:', err);
+    onUnavailable?.(locales.filter((code) => !!index?.[code]?.driveFileId));
     return picks.map(() => undefined);
   }
 }

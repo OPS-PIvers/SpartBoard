@@ -2,6 +2,7 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import { AssignedFocusClassContext } from './assignedFilterContext';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Inbox,
   Loader2,
@@ -43,6 +44,8 @@ export interface AssignedListItem {
   viewOnly?: boolean;
   /** Scores already published; bulk publish leaves the row out. */
   published?: boolean;
+  /** The assignment is still active or paused, even if every class closed by time; bulk publish skips it. */
+  inProgress?: boolean;
 }
 
 interface AssignedListProps<T extends AssignedListItem> {
@@ -84,16 +87,44 @@ const STATUS_OPTIONS: [StatusFilter, string][] = [
   ['publish', 'To publish'],
 ];
 const FIELD_CLASS =
-  'min-w-0 rounded-lg border bg-white text-slate-700 focus-visible:border-brand-blue-primary focus-visible:outline-hidden';
+  'w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:border-brand-blue-primary focus-visible:outline-hidden';
 const FIELD_STYLE: React.CSSProperties = {
   height: 'min(32px, 8.5cqmin)',
-  padding: '0 min(10px, 2.2cqmin)',
-  fontSize: 'min(12.5px, 3.6cqmin)',
+  paddingLeft: 'min(10px, 2.2cqmin)',
+  paddingRight:
+    'calc(min(10px, 2.2cqmin) + min(14px, 4cqmin) + min(4px, 1cqmin))',
+  fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
+};
+const CHEVRON_STYLE: React.CSSProperties = {
+  width: 'min(14px, 4cqmin)',
+  height: 'min(14px, 4cqmin)',
+  right: 'min(10px, 2.2cqmin)',
 };
 const fieldTone = (on: boolean) =>
   on
-    ? 'border-brand-blue-primary bg-brand-blue-lighter font-bold text-brand-blue-primary'
+    ? 'border-brand-blue-primary bg-brand-blue-lighter font-bold text-brand-blue-primary hover:bg-brand-blue-lighter'
     : 'border-slate-300';
+
+/** A filter select in the app's own closed look, matching the Library filters. */
+const FilterSelect: React.FC<
+  React.SelectHTMLAttributes<HTMLSelectElement> & {
+    active: boolean;
+    maxWidth?: string;
+  }
+> = ({ active, maxWidth, className, style, ...props }) => (
+  <div className="relative min-w-0" style={{ maxWidth }}>
+    <select
+      {...props}
+      className={`${FIELD_CLASS} ${fieldTone(active)}${className ? ` ${className}` : ''}`}
+      style={{ ...FIELD_STYLE, ...style }}
+    />
+    <ChevronDown
+      aria-hidden="true"
+      style={CHEVRON_STYLE}
+      className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${active ? 'text-brand-blue-primary' : 'text-slate-400'}`}
+    />
+  </div>
+);
 
 const plural = (n: number) => `${n} assignment${n === 1 ? '' : 's'}`;
 
@@ -116,7 +147,7 @@ const SECTION_CLASS =
   'flex items-center font-bold uppercase tracking-wider text-slate-500';
 const SECTION_STYLE: React.CSSProperties = {
   gap: 'min(8px, 2cqmin)',
-  fontSize: 'min(11px, 3.2cqmin)',
+  fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
   padding: 'min(10px, 2.4cqmin) min(6px, 1.4cqmin) min(4px, 1cqmin)',
 };
 
@@ -186,10 +217,17 @@ export function AssignedList<T extends AssignedListItem>({
       ? item.status.classes.filter((c) => c.label === focusClass)
       : item.status.classes;
     if (focusClass && pool.length === 0) return false;
+    // Grading and publishing are per assignment, so a picked class must also hold the work.
     if (statusFilter === 'grade')
-      return item.status.grading === 'needs-grading';
+      return (
+        item.status.grading === 'needs-grading' &&
+        (!focusClass || pool.some((c) => c.submitted > 0))
+      );
     if (statusFilter === 'publish')
-      return item.status.grading === 'scores-unpublished';
+      return (
+        item.status.grading === 'scores-unpublished' &&
+        (!focusClass || pool.some((c) => c.status === 'closed'))
+      );
     if (statusFilter === 'ready')
       return pool.some((c) => c.status === 'ready' || c.status === 'scheduled');
     return !statusFilter || pool.some((c) => c.status === statusFilter);
@@ -304,7 +342,7 @@ export function AssignedList<T extends AssignedListItem>({
     (i) => i.status.bucket === 'active' && !i.viewOnly
   );
   const isClosed = (i: T) =>
-    i.status.classes.every((c) => c.status === 'closed');
+    !i.inProgress && i.status.classes.every((c) => c.status === 'closed');
   // Already-published rows are left out so a bulk run never re-pushes LMS grades.
   const scored = selected.filter(
     (i) => !i.viewOnly && !i.published && (bulk?.canPublish?.(i) ?? true)
@@ -440,7 +478,11 @@ export function AssignedList<T extends AssignedListItem>({
           className="animate-spin"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
-        <span style={{ fontSize: 'min(14px, 5.5cqmin)' }}>
+        <span
+          style={{
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Loading assignments…
         </span>
       </div>
@@ -472,7 +514,9 @@ export function AssignedList<T extends AssignedListItem>({
         />
       )}
       {classLabels.length > 1 && (
-        <select
+        <FilterSelect
+          active={!!focusClass}
+          maxWidth="min(180px, 44cqmin)"
           value={focusClass}
           onChange={(e) => setClassFilter(e.target.value)}
           aria-label="Class"
@@ -480,8 +524,6 @@ export function AssignedList<T extends AssignedListItem>({
             'library-shell.assigned-filter-class',
             tourWidgetType
           )}
-          className={`${FIELD_CLASS} ${fieldTone(!!focusClass)}`}
-          style={{ ...FIELD_STYLE, maxWidth: 'min(180px, 44cqmin)' }}
         >
           <option value="">All classes</option>
           {classLabels.map((l) => (
@@ -489,9 +531,10 @@ export function AssignedList<T extends AssignedListItem>({
               {l}
             </option>
           ))}
-        </select>
+        </FilterSelect>
       )}
-      <select
+      <FilterSelect
+        active={!!statusFilter}
         value={statusFilter}
         onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
         aria-label="Status"
@@ -499,15 +542,13 @@ export function AssignedList<T extends AssignedListItem>({
           'library-shell.assigned-filter-status',
           tourWidgetType
         )}
-        className={`${FIELD_CLASS} ${fieldTone(!!statusFilter)}`}
-        style={FIELD_STYLE}
       >
         {STATUS_OPTIONS.map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </select>
+      </FilterSelect>
       {filtering && (
         <button
           type="button"
@@ -518,7 +559,7 @@ export function AssignedList<T extends AssignedListItem>({
           )}
           className="rounded-lg font-bold text-brand-blue-primary hover:bg-brand-blue-lighter"
           style={{
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(6px, 1.4cqmin) min(8px, 2cqmin)',
           }}
         >
@@ -550,7 +591,8 @@ export function AssignedList<T extends AssignedListItem>({
           <p
             className="text-center text-slate-500"
             style={{
-              fontSize: 'min(13px, 3.8cqmin)',
+              fontSize:
+                'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(20px, 5cqmin) 0',
             }}
           >

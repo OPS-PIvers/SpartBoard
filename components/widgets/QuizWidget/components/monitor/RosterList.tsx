@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AlertTriangle,
   Eye,
+  Globe,
   Timer,
   Hand,
   ImageOff,
@@ -12,7 +13,12 @@ import {
   FileScan,
   CalendarClock,
 } from 'lucide-react';
-import { QuizSession, QuizConfig, StudentOverride } from '@/types';
+import {
+  QuizSession,
+  QuizConfig,
+  QuizResponse,
+  StudentOverride,
+} from '@/types';
 import {
   AwayNowChip,
   TabExitsPopover,
@@ -20,7 +26,8 @@ import {
 import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { studentSetTime } from '@/utils/periodAccess';
+import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import { studentCanEnterAnyGate } from '@/utils/perClassConversion';
 import { formatStudentTime, formatStudentTimeStart } from './studentTimeFormat';
 import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
@@ -39,6 +46,8 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
+  RosterSupportChip,
+  RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
   RosterRowMenu,
@@ -48,9 +57,7 @@ import {
   type RosterMenuItem,
 } from './RosterParts';
 import {
-  QUIZ_TIME_LIMIT_WARN_MS,
   classPauses,
-  formatTimeLeft,
   resolveAttemptDeadline,
   timestampMillis,
 } from '@/utils/quizTimeLimit';
@@ -85,12 +92,18 @@ interface RosterListProps {
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
   onClearHand?: (key: string) => void;
+  /** Lets a student covered by the school Chrome profile cover work in any browser. */
+  onAllowAnyBrowser?: (key: string) => void;
   /** Per-period sessions: unlock one student past their period's state. */
   onLetIn?: (studentUid: string) => void;
   /** Per-period sessions: opens the dialog that sets one student's own time. */
   onSetTime?: (studentUid: string, name: string) => void;
+  /** C25: keys of not-joined students who wait for an adult's Start. */
+  heldForStart?: ReadonlySet<string>;
+  /** C25: lets one held student begin. */
+  onStartHeld?: (studentUid: string) => void;
   /** Quizzes with a Stop: open the next part for one waiting student. */
-  onOpenPart?: (key: string, part: number) => void;
+  onOpenPart?: (response: QuizResponse, part: number) => void;
   /** M17 E2 F2: the active assignment's per-student overrides, keyed by
    *  `StudentTargetRef` key. */
   overridesBySourcedId?: Record<string, StudentOverride> | null;
@@ -105,28 +118,6 @@ interface RosterListProps {
   onPrintCopy?: (key: string) => void;
   printCopyKeys?: ReadonlySet<string>;
 }
-
-/** Time left on a student's overall quiz time limit; ticks on its own so the list doesn't. */
-const TimeLeft: React.FC<{ deadline: number }> = ({ deadline }) => {
-  const now = useServerNow(1000);
-  const left = Math.max(0, deadline - now);
-  const text = formatTimeLeft(left);
-  return (
-    <span
-      className={`inline-flex items-center font-sans tabular-nums ${
-        left <= QUIZ_TIME_LIMIT_WARN_MS
-          ? 'text-amber-700 font-semibold'
-          : 'text-brand-gray-primary'
-      }`}
-      title="Time left"
-      aria-label={`Time left ${text}`}
-      style={{ gap: 'min(2px, 0.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
-    >
-      <Timer aria-hidden style={iconSize} />
-      {text}
-    </span>
-  );
-};
 
 const PRINT_COPY_LABEL = 'Print paper copy';
 
@@ -145,12 +136,19 @@ const SetTimeText: React.FC<{ time: { from: number; until: number } }> = ({
   <span
     className="inline-flex shrink-0 items-center whitespace-nowrap font-sans text-brand-blue-primary"
     title={formatStudentTime(time)}
-    style={{ gap: 'min(3px, 0.8cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+    style={{
+      gap: 'min(3px, 0.8cqmin)',
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
   >
     <CalendarClock aria-hidden className="shrink-0" style={iconSize} />
     {formatStudentTimeStart(time.from)}
   </span>
 );
+
+/** The student's page is covered until they switch to a school Chrome profile. */
+const isProfileBlocked = (r: QuizResponse): boolean =>
+  r.profileBlocked === true && r.status !== 'completed';
 
 const RowMenu: React.FC<{
   student: MonitorStudent;
@@ -162,9 +160,10 @@ const RowMenu: React.FC<{
   onSubmitForStudent?: (key: string) => void;
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
+  onAllowAnyBrowser?: (key: string) => void;
   onLetIn?: (studentUid: string) => void;
   onSetTime?: (studentUid: string, name: string) => void;
-  onOpenPart?: (key: string, part: number) => void;
+  onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
@@ -181,6 +180,7 @@ const RowMenu: React.FC<{
   onSubmitForStudent,
   onReleasePaperRow,
   onUnlockResults,
+  onAllowAnyBrowser,
   onLetIn,
   onSetTime,
   onOpenPart,
@@ -202,11 +202,19 @@ const RowMenu: React.FC<{
     (tabLocked ||
       (typeof attemptLimit === 'number' &&
         attemptLimit > 0 &&
-        (r.completedAttempts ?? 0) >= attemptLimit));
+        (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
+          attemptLimit));
   // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
   const items: RosterMenuItem[] = [];
+  if (onAllowAnyBrowser && isProfileBlocked(r))
+    items.push({
+      label: 'Allow any browser',
+      closes: true,
+      tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
+      onClick: () => onAllowAnyBrowser(student.key),
+    });
   if (
     onLetIn &&
     r.studentUid &&
@@ -239,7 +247,7 @@ const RowMenu: React.FC<{
       label: `Open Part ${part}`,
       closes: true,
       tour: tourTypeAttr('quiz-monitor.student-open-part', 'quiz'),
-      onClick: () => onOpenPart(student.key, part),
+      onClick: () => onOpenPart(r, part),
     });
   }
   if (canReopen)
@@ -321,8 +329,11 @@ export const RosterList: React.FC<RosterListProps> = ({
   onReleasePaperRow,
   onUnlockResults,
   onClearHand,
+  onAllowAnyBrowser,
   onLetIn,
   onSetTime,
+  heldForStart,
+  onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
   targetRefKeyByStudentUid = null,
@@ -331,7 +342,9 @@ export const RosterList: React.FC<RosterListProps> = ({
   onPrintCopy,
   printCopyKeys,
 }) => {
-  const now = useServerNow(onLetIn ? 30_000 : null);
+  // Passes start and end on the clock, so a run with a live one keeps time moving.
+  const livePass = pendingPasses(session, getServerNow()) !== null;
+  const now = useServerNow(onLetIn || livePass ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const showScores = (config.monitorShowScores ?? false) && bucket === 'done';
   const tabWarningsAllowed = session.tabWarningsEnabled !== false;
@@ -428,13 +441,19 @@ export const RosterList: React.FC<RosterListProps> = ({
             <div className="min-w-0">
               <p
                 className="font-sans font-semibold text-brand-gray-dark truncate"
-                style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {s.name}
               </p>
               <p
                 className="text-brand-blue-dark"
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {`Raised hand${(s.hand ?? 0) >= 1 ? ` ${s.hand} min ago` : ''} · Q${s.onQuestion}`}
               </p>
@@ -460,7 +479,10 @@ export const RosterList: React.FC<RosterListProps> = ({
       {rest.length === 0 && hands.length === 0 && absent.length === 0 && (
         <p
           className="text-brand-gray-primary text-center"
-          style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(8px, 2cqmin)',
+          }}
         >
           {students.length === 0
             ? 'No students here yet.'
@@ -478,7 +500,10 @@ export const RosterList: React.FC<RosterListProps> = ({
           targetRefKeyByStudentUid
         );
         const refKey = targetRefKeyByStudentUid?.get(r.studentUid);
-        const pauses = classPauses(session, r.classId);
+        const pauses = classPauses(session, r.classId, {
+          uid: r.studentUid,
+          now,
+        });
         const deadline =
           session.sessionMode === 'student' && !pauses.paused
             ? resolveAttemptDeadline(
@@ -487,7 +512,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                 refKey
                   ? overridesBySourcedId?.[refKey]?.timeMultiplier
                   : undefined,
-                pauses.pauseSpans
+                pauses.pauseSpans,
+                r.supportRun
               )
             : null;
         const locked =
@@ -499,7 +525,8 @@ export const RosterList: React.FC<RosterListProps> = ({
             )) ||
             (typeof session.attemptLimit === 'number' &&
               session.attemptLimit > 0 &&
-              (r.completedAttempts ?? 0) >= session.attemptLimit));
+              (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
+                session.attemptLimit));
         return (
           <RosterRow
             key={s.key}
@@ -510,7 +537,10 @@ export const RosterList: React.FC<RosterListProps> = ({
                 <span
                   className="shrink-0 text-brand-red-primary font-sans"
                   title="Possible duplicate identity"
-                  style={{ fontSize: 'min(9px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(9px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   duplicate?
                 </span>
@@ -526,20 +556,25 @@ export const RosterList: React.FC<RosterListProps> = ({
             {showJoined && bucket === 'notStarted' && (
               <span
                 className="font-sans font-medium text-emerald-700"
-                style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Joined
               </span>
             )}
             {r.status !== 'completed' && deadline != null && (
-              <TimeLeft deadline={deadline} />
+              <RosterTimeLeft deadline={deadline} />
             )}
+            <RosterSupportChip mark={r.supportAction} />
             {r.paperBatchId && paperBatchIds?.has(r.paperBatchId) && (
               <span
                 className="inline-flex items-center text-brand-gray-primary font-sans"
                 style={{
                   gap: 'min(2px, 0.5cqmin)',
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <FileScan aria-hidden style={iconSize} />
@@ -552,11 +587,25 @@ export const RosterList: React.FC<RosterListProps> = ({
                 title="Submitted when time ran out"
                 style={{
                   gap: 'min(2px, 0.5cqmin)',
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <Timer aria-hidden style={iconSize} />
                 Time up
+              </span>
+            )}
+            {isProfileBlocked(r) && (
+              <span
+                className="inline-flex items-center font-sans font-semibold text-amber-700"
+                style={{
+                  gap: 'min(2px, 0.5cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
+              >
+                <Globe aria-hidden style={iconSize} />
+                Not in school profile
               </span>
             )}
             {showFlags && s.idle != null && <RosterIdleChip minutes={s.idle} />}
@@ -575,7 +624,10 @@ export const RosterList: React.FC<RosterListProps> = ({
                 exits={r.tabExits}
                 completed={r.status === 'completed'}
                 sessionActive={session.status === 'active'}
-                style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               />
             )}
             {showTabs && s.tabWarnings > 0 && (
@@ -591,7 +643,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                   title={`${s.tabWarnings} tab-switch warning${s.tabWarnings === 1 ? '' : 's'}`}
                   style={{
                     gap: 'min(2px, 0.5cqmin)',
-                    fontSize: 'min(11px, 3.8cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <AlertTriangle
@@ -626,7 +679,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                     }
                     style={{
                       gap: 'min(2px, 0.5cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <SignIcon
@@ -710,6 +764,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               onSubmitForStudent={onSubmitForStudent}
               onReleasePaperRow={onReleasePaperRow}
               onUnlockResults={onUnlockResults}
+              onAllowAnyBrowser={onAllowAnyBrowser}
               overridesBySourcedId={overridesBySourcedId}
               targetRefKeyByStudentUid={targetRefKeyByStudentUid}
             />
@@ -735,6 +790,16 @@ export const RosterList: React.FC<RosterListProps> = ({
             closes: true,
             tour: tourTypeAttr('quiz-monitor.student-let-in', 'quiz'),
             onClick: () => onLetIn(uid),
+          });
+        }
+        const held = !!onStartHeld && !!heldForStart?.has(s.key);
+        if (held && onStartHeld && s.studentUid) {
+          const uid = s.studentUid;
+          items.unshift({
+            label: 'Start',
+            closes: true,
+            tour: tourTypeAttr('quiz-monitor.student-start', 'quiz'),
+            onClick: () => onStartHeld(uid),
           });
         }
         const setTime = studentSetTime(session, s.studentUid);
@@ -784,9 +849,16 @@ export const RosterList: React.FC<RosterListProps> = ({
               !s.absent && (
                 <span
                   className="font-sans text-brand-gray-primary"
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
-                  {s.onPaper ? 'On paper' : 'Not joined'}
+                  {s.onPaper
+                    ? 'On paper'
+                    : held
+                      ? 'Waiting for Start'
+                      : 'Not joined'}
                 </span>
               )
             )}
@@ -805,7 +877,10 @@ export const RosterList: React.FC<RosterListProps> = ({
               s.absent && (
                 <span
                   className="font-sans text-brand-gray-primary"
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Absent
                 </span>

@@ -1,0 +1,4 @@
+claude/project-thread-4x579i (release 2026.12.02 branch, #7142)
+claude/project-thread-4x579i-fix (release fix #7143)
+claude/project-thread-4x579i-followups (release 2026.12.02 follow-ups)
+claude/project-thread-4x579i-fix2 (release fix #7146)

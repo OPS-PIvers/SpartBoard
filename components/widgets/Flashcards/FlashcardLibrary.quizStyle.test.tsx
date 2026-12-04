@@ -222,7 +222,7 @@ describe('FlashcardLibrary library tab with Quiz-style rows', () => {
       'Edit',
       'Present',
       'Share',
-      'Move to folder…',
+      'Move to folder',
       'Delete',
     ]);
   });

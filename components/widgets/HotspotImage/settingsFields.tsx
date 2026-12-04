@@ -1,14 +1,6 @@
 import { useDialog } from '@/context/useDialog';
 import React, { useRef } from 'react';
-import {
-  HelpCircle,
-  Info,
-  Loader2,
-  Search,
-  Star,
-  Trash2,
-  Upload,
-} from 'lucide-react';
+import { HelpCircle, Info, Search, Star, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { useAuth } from '@/context/useAuth';
@@ -46,9 +38,7 @@ const HotspotBaseImageField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
   const { addToast } = useDashboard();
   const { showConfirm, showPrompt } = useDialog();
   const { user, savedWidgetPresets, saveWidgetPreset } = useAuth();
-  const unifiedPicker = ctx.canAccessFeature('unified-image-picker');
-  const { uploadHotspotImage, uploading } = useStorage();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { uploadHotspotImage } = useStorage();
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const config = getConfig(ctx);
   const baseImageUrl = config.baseImageUrl ?? '';
@@ -59,36 +49,6 @@ const HotspotBaseImageField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
         Partial<HotspotImageConfig> | undefined
     )?.savedLibrary ?? [];
   const t = (leaf: string) => ctx.t(`widgetSettings.hotspot-image.${leaf}`);
-
-  const handleFileChange = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file || !user) return;
-
-    if (!file.type.startsWith('image/')) {
-      addToast(t('imageInvalidType'), 'error');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      addToast(t('imageTooLarge'), 'error');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-
-    try {
-      addToast(t('uploading'), 'info');
-      const url = await uploadHotspotImage(user.uid, file);
-      ctx.updateConfig({ baseImageUrl: url });
-      addToast(t('uploadSuccess'), 'success');
-    } catch (error) {
-      console.error('[HotspotImage] Image upload failed:', error);
-      addToast(t('imageUploadFailed'), 'error');
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
 
   const handleImageClick = (event: React.MouseEvent) => {
     const container = imageContainerRef.current;
@@ -183,60 +143,24 @@ const HotspotBaseImageField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
         </div>
       )}
 
-      {unifiedPicker ? (
-        <ImagePicker
-          value={baseImageUrl}
-          maxBytes={MAX_BYTES}
-          pasteScope="element"
-          tourScope={{ type: ctx.widget.type, field: 'baseImageUrl' }}
-          tourOverrides={{
-            upload: tourAttr(
-              'widget-settings.hotspot-image.upload',
-              ctx.widget.id,
-              ctx.widget.type
-            ),
-          }}
-          upload={(file) => {
-            if (!user) throw new Error('Sign in to upload images.');
-            return uploadHotspotImage(user.uid, file);
-          }}
-          onChange={(url) => ctx.updateConfig({ baseImageUrl: url })}
-        />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <Button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="flex w-full items-center justify-center gap-2"
-            {...tourAttr(
-              'widget-settings.hotspot-image.upload',
-              ctx.widget.id,
-              ctx.widget.type
-            )}
-          >
-            {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Upload className="h-4 w-4" aria-hidden="true" />
-            )}
-            {uploading
-              ? t('uploading')
-              : baseImageUrl
-                ? t('replaceImage')
-                : t('uploadImage')}
-          </Button>
-          {/* no-tour-anchor: hidden file input opened by its visible upload button */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            aria-label={t('uploadImage')}
-            onChange={(event) => void handleFileChange(event)}
-          />
-        </div>
-      )}
+      <ImagePicker
+        value={baseImageUrl}
+        maxBytes={MAX_BYTES}
+        pasteScope="element"
+        tourScope={{ type: ctx.widget.type, field: 'baseImageUrl' }}
+        tourOverrides={{
+          upload: tourAttr(
+            'widget-settings.hotspot-image.upload',
+            ctx.widget.id,
+            ctx.widget.type
+          ),
+        }}
+        upload={(file) => {
+          if (!user) throw new Error('Sign in to upload images.');
+          return uploadHotspotImage(user.uid, file);
+        }}
+        onChange={(url) => ctx.updateConfig({ baseImageUrl: url })}
+      />
 
       <div className="mt-2 space-y-2">
         <p className="text-xs font-semibold text-slate-700">

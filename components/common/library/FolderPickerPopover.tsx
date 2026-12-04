@@ -2,7 +2,7 @@
  * FolderPickerPopover — lightweight single-select folder picker.
  *
  * Used by:
- *   1. Row "Move to folder…" kebab action (see `folderMenuAction.ts`)
+ *   1. Row "Move to folder" kebab action (see `folderMenuAction.ts`)
  *   2. `FolderSelectField` in editor modals
  *   3. Bulk-action bar's "Move to folder" button
  *
@@ -174,7 +174,7 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
           paddingInline: 'min(10px, 2.5cqmin)',
           paddingBlock: 'min(6px, 1.5cqmin)',
           paddingLeft: `calc(min(10px, 2.5cqmin) + ${depth * 14}px)`,
-          fontSize: 'min(13px, 4cqmin)',
+          fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <span className="shrink-0 text-slate-400">{icon}</span>
@@ -217,7 +217,7 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
         style={{
           paddingInline: 'min(12px, 3cqmin)',
           paddingBlock: 'min(8px, 2cqmin)',
-          fontSize: 'min(11px, 3.5cqmin)',
+          fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
           letterSpacing: '0.06em',
           textTransform: 'uppercase',
         }}
@@ -243,7 +243,8 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
             style={{
               paddingInline: 'min(10px, 2.5cqmin)',
               paddingBlock: 'min(8px, 2cqmin)',
-              fontSize: 'min(12px, 3.5cqmin)',
+              fontSize:
+                'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             No folders yet. Create one from the sidebar.

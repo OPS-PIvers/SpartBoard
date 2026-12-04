@@ -259,6 +259,21 @@ export function parseServedLanguages(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** The class-default served language per student uid. */
+export function parseServedLanguageMap(
+  raw: unknown
+): Record<string, string> | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const out: Record<string, string> = {};
+  for (const [uid, language] of Object.entries(
+    raw as Record<string, unknown>
+  )) {
+    if (typeof language === 'string' && language.length > 0)
+      out[uid] = language;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** A teacher-written id that is one valid Firestore document id, so `.doc()` can't throw or reject on it. */
 export function isSingleDocId(id: string): boolean {
   return (
@@ -492,6 +507,9 @@ export async function recomputeOnePlcAssessment(
         assignmentData?.overridesByStudentUid,
         s.sessionMode === 'student'
       ),
+      servedLanguageByStudentUid: parseServedLanguageMap(
+        assignmentData?.servedLanguageByStudentUid
+      ),
       sections: parseChooseSections(s.sections),
       paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
         s.paperWrittenQuestionIds
@@ -651,8 +669,22 @@ export async function runRecomputePlcAssessments(
     doc: admin.firestore.QueryDocumentSnapshot
   ): Promise<void> => {
     counts.scanned++;
-    const plcId = doc.ref.parent.parent?.id;
-    if (!plcId) return;
+    const segments = doc.ref.path.split('/');
+    if (
+      segments.length !== 4 ||
+      segments[0] !== 'plcs' ||
+      (segments[2] !== 'assessments' && segments[2] !== 'aggregates')
+    ) {
+      // A stray collection-group hit would hold a batch slot forever; drop its mark instead.
+      if (doc.ref.parent.id === 'assessments') {
+        await doc.ref.update({ dirtyAt: null }).catch(() => undefined);
+      }
+      logger.warn('recomputePlcAssessments: skipped a stray document', {
+        path: doc.ref.path,
+      });
+      return;
+    }
+    const plcId = segments[1];
     try {
       if (await recordAttempt(db, plcId, doc.id)) {
         logger.error('recomputePlcAssessments: parked after unfinished runs', {

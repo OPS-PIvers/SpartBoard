@@ -51,12 +51,20 @@ A set of students split up for class work, as in the Randomizer or a roster's sa
 _Avoid_: Team (unqualified, when talking about students)
 
 **Support staff**:
-A staff member added to chosen students in another teacher's Class, such as a case manager, EL teacher or para. They see those students' assigned work and results and can set their accommodations and Student versions, and nothing about the Class's other students.
+A staff member added to chosen students in another teacher's Class, such as a case manager, EL teacher or para. They see those students' assigned work and results, can set their accommodations and Student versions, and can run an assignment for one of those students (Reopen it, unlock an attempt, pause or end it, add time, print a paper copy). They never grade, and they see and change nothing about the Class's other students.
 _Avoid_: co-teacher (that is a second ClassLink teacher of the section, who sees the whole Class), case manager (too narrow), aide, collaborator
 
 **Caseload**:
-The page listing a Support staff member's students across every Class, with each student's assigned work and accommodations.
+The page where a Support staff member picks one of their students and sees that student's assigned work, accommodations, Support notes and activity log across every Class.
 _Avoid_: My students, roster (that is a Class's student list)
+
+**Student supports**:
+The classroom teacher's page listing the students in their Classes who have Support staff, with each student's Support staff, accommodations, Support notes and activity log.
+_Avoid_: Caseload (that is the Support staff member's page), Supported students, Accommodations (one part of the page)
+
+**Support note**:
+A message about one student, written by a Support staff member or one of the student's teachers to readers the writer picks from that student's teachers and Support staff.
+_Avoid_: message, comment (that is a PLC comment), email
 
 **Student version**:
 A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the teacher's modified version and never changes the original question.
@@ -160,35 +168,69 @@ _Avoid_: lockdown, Focus session (that is the extension limiting a student's tab
 An accommodation that lets a student speak a written answer instead of typing it. The student's control for it is called Dictate. Only the words are kept, never the recording, and the teacher can see that an answer was dictated.
 _Avoid_: voice typing, dictation (as the accommodation's name), voice input, STT
 
+## Rubrics and scores
+
+**Rubric**:
+A Library item a teacher grades written, spoken or project work against. It has two templates: Levels, where each criterion has described levels, and Scoring guide. "Rubric" covers both unless a sentence says otherwise.
+_Avoid_: scoring rubric, grading scale
+
+**Scoring guide**:
+A Rubric made of parts, each worth a small whole number of points with guidelines and example responses, as on an AP exam. Only a Scoring guide can carry a Scale.
+_Avoid_: checklist, guide rubric
+
+**Rubric score**:
+The points a student earned on the Rubric as graded, out of the sum of its criteria or parts ("5 of 6"). It is what the teacher picks, before any conversion.
+_Avoid_: raw score, rubric points
+
+**Total points**:
+What a Rubric is worth when graded. It equals the sum of the criteria until the teacher types another number, and then stays as typed. The Rubric score is converted to a Score out of it.
+_Avoid_: points possible, max points, weight
+
+**Scale**:
+An optional table on a Scoring guide that says what percent each possible Rubric score is worth ("5 = 95%"). Without one, a Rubric score is worth its plain percent.
+_Avoid_: curve, grading scale (that is Schoology's), conversion table, weighting
+
+**Score**:
+The points that count for a question or an assignment, shown in results, the gradebook and the LMS. On rubric-graded work it is the Rubric score's percent, from the Scale when there is one, applied to Total points. A number the teacher types is the Score itself.
+_Avoid_: final score (that is a course grade in the gradebook), scaled score, grade (for the number)
+
 ## Assigned work
 
 **Assignment**:
-A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: it is Active until it is Finished.
-_Avoid_: session (that is a student activity), instance, run
-
-**Ready**:
-A Class's state before the assignment has been opened for it. Scheduled is the same state with an opening time set.
-_Avoid_: waiting, not started (that is a student who hasn't begun)
+A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: each Class is Open, Paused or Closed.
+_Avoid_: session (that is a student activity), instance, run, finished, ended
 
 **Open**:
-A Class's students can do the assignment now, whether the teacher opened it or a schedule did.
-_Avoid_: live (that is Live view and Live tours), active, started, in progress
+A Class's students can do the assignment now, whether the teacher opened it or a schedule did. A Class not opened yet has no status word; teachers see when it opens instead.
+_Avoid_: live (that is Live view and Live tours), active, started, in progress, ready, scheduled
 
 **Paused**:
 A short freeze for one Class during a lesson; work is saved and the teacher is expected to Resume. Never the way to finish a Class.
 _Avoid_: stopped, locked
 
 **Closed**:
-A Class is finished with the assignment and its students can no longer work on it. The teacher can Reopen it.
-_Avoid_: ended, archived, completed, inactive
+A Class is finished with the assignment and its students can no longer work on it. The teacher can Reopen it. An assignment whose Classes are all Closed is simply closed, whatever is left to grade or publish.
+_Avoid_: ended, archived, completed, inactive, finished, done
 
 **Reopen**:
 Letting a Closed Class, or chosen students in it, back into an assignment at once. Students who have used every attempt stay out.
 _Avoid_: reactivate, restart, return (that is giving writing back)
 
-**Finished**:
-An assignment with every Class Closed, nothing waiting for a grade and its scores published. It leaves the Active list by itself.
-_Avoid_: done, completed (that is a student's finished attempt), archive, ended
+**Assignment page**:
+Where one assignment lives, in every state, opened by clicking its row. It has a Class picker and two views, Students (who is working and how far along) and Results. On screen it shows only the assignment's title; "assignment page" is the word for help, tours and release notes.
+_Avoid_: Monitor (once a button, it named an action, not a place), status page, in progress, dashboard
+
+**Bell reminder**:
+The card on the board when a Class's bell rings and assignments are still Open for it, listing each one with Keep open and Close. Without a bell schedule it comes the next time a board opens. It replaces any status for "left open by mistake".
+_Avoid_: alert, flag, notification, nag
+
+**Make-up**:
+Giving chosen students of a Closed Class their own later Opens and Closes for the same assignment, offered right after closing. Students who didn't start are picked by default; SpartBoard has no attendance, so "absent" means "didn't start".
+_Avoid_: retake (that is a second attempt), late work, extension
+
+**Upcoming**:
+What a student sees on My Assignments for work given to their Class that the teacher has not opened yet and that has no opening time. With an opening time, they see the time instead ("Opens Fri 8:05 AM"). Students only: teachers see no status word for it.
+_Avoid_: not open yet, scheduled, ready, locked
 
 ## Getting Started
 
@@ -301,3 +343,33 @@ _Avoid_: active name, selected student
 **Run**:
 One pass of a Sequence from the moment a teacher starts any of its steps by hand until it stops. A Run belongs to the device it started on; other open copies of the board only show it.
 _Avoid_: session (that is a student activity), playback
+
+## Designing widgets
+
+**Playground**:
+The admin-only canvas where an admin lays out how a widget should look. Nothing done there changes a real widget, board or teacher's data.
+_Avoid_: sandbox, editor, design board
+
+**Sketch**:
+A saved Playground layout that an agent reads to build the real change: which real components sit where, with what words, plus a picture of it.
+_Avoid_: mockup, design, prototype
+
+**Unpack**:
+Turning a working widget on the Playground into an editable copy, where each of its buttons, labels and boxes can be moved, restyled or deleted on its own. The working widget is not changed.
+_Avoid_: explode, decompose, flatten
+
+**Frame**:
+One widget-sized window on the Playground, holding a working widget, an Unpacked copy or a blank shell. A Sketch can hold several Frames side by side to compare layouts, and marks one as the chosen one.
+_Avoid_: artboard, widget (for the Frame itself), canvas
+
+**Shell**:
+The empty structure every widget of one kind shares, put in a Frame to design from scratch: Standard (header, content, footer), Library, Assignment views (monitor, Live view, results, grader) or Fill (edge to edge).
+_Avoid_: template, blank widget, skeleton
+
+**Piece**:
+One thing placed inside a Frame: a real SpartBoard component, a line, a shape or a run of text.
+_Avoid_: element (that is avoided for Live tour Targets), layer, block, node
+
+**Instruction for Claude**:
+A sticky note or arrow on a Sketch telling the agent who builds it what to do ("this collapses below 300px"). Added with the "Tell Claude" button. It is never part of the layout.
+_Avoid_: note (that is a Support note or PLC notes), comment, callout (that is GL Studio's)

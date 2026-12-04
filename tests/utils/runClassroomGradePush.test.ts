@@ -81,7 +81,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     attachmentId: `att-${id}`,
     maxPoints: 20,
   });
-  const GRADES = [{ pseudonymUid: 'p-A', pointsEarned: 8 }];
+  const FINAL = { sessionId: 's1', kind: 'quiz' as const };
 
   beforeEach(() => {
     pushMock.mockReset();
@@ -95,7 +95,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     await runClassroomGradePush({
       functions: fns,
       attachments: [],
-      buildGrades: () => GRADES,
+      finalScores: FINAL,
       requestToken,
       onStatus: (s) => phases.push(s.phase),
       onError,
@@ -113,7 +113,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
 
   it('mints the token ONCE and pushes to every course, aggregating the counts', async () => {
     pushMock.mockResolvedValue({
-      results: [],
+      results: [{}],
       pushed: 1,
       skipped: 0,
       failed: 0,
@@ -126,7 +126,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     await runClassroomGradePush({
       functions: fns,
       attachments: [att('A'), att('B')],
-      buildGrades: () => GRADES,
+      finalScores: FINAL,
       requestToken,
       onStatus: (s) => {
         if (s.phase === 'pushed') {
@@ -156,8 +156,18 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     // graded — the true unique not-graded count is 0. The collapse must report
     // skipped=0 so the toast doesn't mislabel graded students "not opened yet".
     pushMock
-      .mockResolvedValueOnce({ results: [], pushed: 1, skipped: 1, failed: 0 })
-      .mockResolvedValueOnce({ results: [], pushed: 1, skipped: 1, failed: 0 });
+      .mockResolvedValueOnce({
+        results: [{}, {}],
+        pushed: 1,
+        skipped: 1,
+        failed: 0,
+      })
+      .mockResolvedValueOnce({
+        results: [{}, {}],
+        pushed: 1,
+        skipped: 1,
+        failed: 0,
+      });
     const requestToken = vi
       .fn<() => Promise<string>>()
       .mockResolvedValue('tok');
@@ -167,10 +177,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     await runClassroomGradePush({
       functions: fns,
       attachments: [att('A'), att('B')],
-      buildGrades: () => [
-        { pseudonymUid: 'p-A', pointsEarned: 8 },
-        { pseudonymUid: 'p-B', pointsEarned: 9 },
-      ],
+      finalScores: FINAL,
       requestToken,
       onStatus: (s) => {
         if (s.phase === 'pushed') {
@@ -189,7 +196,12 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     // surfaced a clean success and silently dropped B; now the pushed status
     // carries unreachableCourses so the reporter can warn "couldn't reach 1".
     pushMock
-      .mockResolvedValueOnce({ results: [], pushed: 1, skipped: 0, failed: 0 })
+      .mockResolvedValueOnce({
+        results: [{}],
+        pushed: 1,
+        skipped: 0,
+        failed: 0,
+      })
       .mockRejectedValueOnce({ code: 'functions/permission-denied' });
     const requestToken = vi
       .fn<() => Promise<string>>()
@@ -201,7 +213,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     await runClassroomGradePush({
       functions: fns,
       attachments: [att('A'), att('B')],
-      buildGrades: () => GRADES,
+      finalScores: FINAL,
       requestToken,
       onStatus: (s) => {
         if (s.phase === 'pushed') {
@@ -233,7 +245,7 @@ describe('runClassroomGradePush (multi-course fan-out)', () => {
     await runClassroomGradePush({
       functions: fns,
       attachments: [att('A'), att('B')],
-      buildGrades: () => GRADES,
+      finalScores: FINAL,
       requestToken,
       onStatus: vi.fn(),
       onError: (e) => {
@@ -257,7 +269,7 @@ describe('runClassroomGradePush (final scores, AB-389)', () => {
     pushMock.mockReset();
   });
 
-  it('asks the server for final scores and never builds grades itself', async () => {
+  it('asks the server for final scores', async () => {
     pushMock.mockResolvedValue({
       results: [{ pseudonymUid: 'p', ok: true }],
       pushed: 1,
@@ -265,12 +277,10 @@ describe('runClassroomGradePush (final scores, AB-389)', () => {
       failed: 0,
       awaiting: 2,
     });
-    const buildGrades = vi.fn(() => []);
     let pushed: { awaiting?: number } | null = null;
     await runClassroomGradePush({
       functions: fns,
       attachments,
-      buildGrades,
       finalScores: { sessionId: 's1', kind: 'va' },
       requestToken: () => Promise.resolve('tok'),
       onStatus: (s) => {
@@ -279,7 +289,6 @@ describe('runClassroomGradePush (final scores, AB-389)', () => {
       onError: vi.fn(),
       logTag: 'test',
     });
-    expect(buildGrades).not.toHaveBeenCalled();
     expect(pushMock.mock.calls[0][1]).toEqual({
       courseId: 'c1',
       itemId: 'i1',
@@ -305,7 +314,6 @@ describe('runClassroomGradePush (final scores, AB-389)', () => {
     await runClassroomGradePush({
       functions: fns,
       attachments,
-      buildGrades: () => [],
       finalScores: { sessionId: 's1', kind: 'quiz' },
       requestToken: () => Promise.resolve('tok'),
       onStatus: (s) => phases.push(s.phase),

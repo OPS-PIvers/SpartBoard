@@ -56,7 +56,7 @@ test('a teacher runs a quiz class by class from the Assigned tab', async ({
     await expect(stepper).toBeHidden();
     await expectToast(
       page,
-      'Student link copied — press Play when you’re ready to start.'
+      'Student link copied. Start each class when you’re ready.'
     );
     await expect(
       library.getByRole('tab', { name: 'Assigned' })
@@ -165,7 +165,7 @@ test('a teacher runs a quiz class by class from the Assigned tab', async ({
     const reopen = page.getByRole('dialog', { name: `Reopen ${QUIZ}` });
     await expect(reopen.getByRole('radio')).toHaveText([
       'Everyone in the class',
-      'Only chosen students',
+      'Selected students only',
     ]);
     await expect(reopen.getByRole('combobox', { name: 'Class' })).toBeVisible();
     await reopen.getByRole('button', { name: 'Cancel' }).click();

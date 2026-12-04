@@ -53,7 +53,7 @@ const updateSubstituteCollectionShare = vi.fn((_input: unknown) =>
   Promise.resolve()
 );
 const addToast = vi.fn();
-let dashboardRosters: Array<{
+const dashboardRosters: Array<{
   id: string;
   name: string;
   driveFileId: string | null;
@@ -66,7 +66,6 @@ vi.mock('@/context/useDashboard', () => ({
     dashboards: [],
     collectionsApi: { collections: [] },
     rosters: dashboardRosters,
-    activeRosterId: null,
     addToast,
     shareSubstituteCollection,
     updateSubstituteCollectionShare,
@@ -228,24 +227,6 @@ describe('ShareWithSubModal — sub emails', () => {
 
     await waitFor(() => expect(shareSubstituteCollection).toHaveBeenCalled());
     expect(savedEmails()).toEqual(['sub@orono.k12.mn.us']);
-  });
-
-  it('shares the class list widgets fall back to when no class was ever picked', async () => {
-    dashboardRosters = [{ id: 'r1', name: 'Homeroom', driveFileId: 'drive-1' }];
-    try {
-      openModal();
-      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-
-      await waitFor(() => expect(shareSubstituteCollection).toHaveBeenCalled());
-      const input = shareSubstituteCollection.mock.calls[0]?.[0] as {
-        sharedRosters?: unknown;
-      };
-      expect(input.sharedRosters).toEqual([
-        { id: 'r1', name: 'Homeroom', driveFileId: 'drive-1' },
-      ]);
-    } finally {
-      dashboardRosters = [];
-    }
   });
 
   it('un-ticks a preset the teacher does not want', async () => {
@@ -564,29 +545,6 @@ describe('ShareWithSubModal — how long it runs', () => {
     cleanup();
   });
 
-  it('writes nothing when the end time is past the 14-day cap', async () => {
-    openModal();
-
-    const far = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    fireEvent.change(screen.getByLabelText('Ends'), {
-      target: {
-        value:
-          `${far.getFullYear()}-${pad(far.getMonth() + 1)}-${pad(far.getDate())}` +
-          `T${pad(far.getHours())}:${pad(far.getMinutes())}`,
-      },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-
-    await waitFor(() =>
-      expect(addToast).toHaveBeenCalledWith(
-        'A sub share can run for at most 14 days.',
-        'error'
-      )
-    );
-    expect(shareSubstituteCollection).not.toHaveBeenCalled();
-  });
-
   it('writes nothing when the end time is already past', async () => {
     openModal();
 
@@ -713,9 +671,8 @@ describe('ShareWithSubModal — what could not be collected', () => {
   });
 });
 
-describe('ShareWithSubModal — the days it opens (sub-share-dates)', () => {
+describe('ShareWithSubModal — the days it opens', () => {
   beforeEach(() => {
-    flags.add('sub-share-dates');
     usePresetSubEmailsMock.mockReturnValue({ emails: [], loading: false });
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn(() => Promise.resolve()) },
@@ -789,17 +746,76 @@ describe('ShareWithSubModal — the days it opens (sub-share-dates)', () => {
     );
     expect(shareSubstituteCollection).not.toHaveBeenCalled();
   });
+});
 
-  it('flag off shows no day fields and writes no days', async () => {
-    flags.delete('sub-share-dates');
-    openModal();
-    expect(screen.queryByLabelText('Available')).toBeNull();
+describe('ShareWithSubModal — classes', () => {
+  const classBoard: Dashboard = { ...board, defaultRosterId: 'r1' };
+  const share: SharedCollection = {
+    shareId: 'share-classes',
+    hostUid: 'host-1',
+    hostDisplayName: 'Teacher',
+    intendedMode: 'substitute',
+    collection: { name: 'Period 3' },
+    boardIds: [board.id],
+    createdAt: 1_700_000_000_000,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    buildingId: 'high',
+    subEmails: ['named@orono.k12.mn.us'],
+    kind: 'board',
+    sourceId: board.id,
+    sharedRosters: [],
+  };
+  const view = (existingShares: SharedCollection[]) => (
+    <ShareWithSubModal
+      isOpen
+      target={{ kind: 'board', dashboard: classBoard }}
+      existingShares={existingShares}
+      onClose={vi.fn()}
+    />
+  );
+  const sentRosterIds = (mock: { mock: { calls: unknown[][] } }) =>
+    (
+      mock.mock.calls[0]?.[0] as { sharedRosters?: { id: string }[] }
+    ).sharedRosters?.map((r) => r.id);
+
+  beforeEach(() => {
+    usePresetSubEmailsMock.mockReturnValue({
+      emails: ['sub@orono.k12.mn.us'],
+      loading: false,
+    });
+  });
+  afterEach(() => {
+    dashboardRosters.length = 0;
+    shareSubstituteCollection.mockClear();
+    updateSubstituteCollectionShare.mockClear();
+    cleanup();
+  });
+
+  it('ticks a class whose roster loads after the dialog opens', async () => {
+    const { rerender } = render(view([]));
+    dashboardRosters.push({ id: 'r1', name: 'Period 3', driveFileId: 'f1' });
+    rerender(view([]));
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Period 3' })
+        .checked
+    ).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await waitFor(() => expect(shareSubstituteCollection).toHaveBeenCalled());
-    const input = shareSubstituteCollection.mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
-    expect(input.availableFrom).toBeUndefined();
+    expect(sentRosterIds(shareSubstituteCollection)).toEqual(['r1']);
+  });
+
+  it('keeps a class the share left out unticked when its roster loads late', async () => {
+    const { rerender } = render(view([share]));
+    dashboardRosters.push({ id: 'r1', name: 'Period 3', driveFileId: 'f1' });
+    rerender(view([share]));
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Period 3' })
+        .checked
+    ).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Update the share' }));
+    await waitFor(() =>
+      expect(updateSubstituteCollectionShare).toHaveBeenCalled()
+    );
+    expect(sentRosterIds(updateSubstituteCollectionShare)).toEqual([]);
   });
 });

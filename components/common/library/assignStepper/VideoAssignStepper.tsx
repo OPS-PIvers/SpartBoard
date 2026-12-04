@@ -40,6 +40,7 @@ import {
 import { initialClassesValue } from './VideoAssignStepper.helpers';
 import { ModificationsLink, ModificationsView } from './ModificationsView';
 import { AssignWhenStep } from './AssignWhenStep';
+import { useStudentsToTime } from './useStudentsToTime';
 import {
   defaultWhenValue,
   formatWhenValue,
@@ -68,6 +69,8 @@ export interface VideoAssignStepperResult {
   targeting: AssignTargetingValue;
   /** Manual: every class starts closed until the teacher starts it. */
   manualStart: boolean;
+  /** Each picked class's own due date by roster id, when the classes differ. */
+  dueAtByRosterId?: Record<string, number>;
   /** The PLC to share results with, or null. */
   plc: Plc | null;
   /** The assignment's rules; null for a live run. */
@@ -138,6 +141,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     : live
       ? { classIds: classesState.classIds.slice(0, 1), studentsByClass: {} }
       : classesState;
+  const timedStudents = useStudentsToTime(classes, rosters, staff || live);
   const pickedRosters = visibleRosters.filter((r) =>
     classes.classIds.includes(r.id)
   );
@@ -234,6 +238,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
         variant,
         rosterCount: pickedRosters.length,
         manualAvailable: !staff,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -244,6 +249,8 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          perClass
+          students={timedStudents}
         />
       ),
     }),
@@ -273,11 +280,19 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     );
 
   const backwards =
-    !live && whenBackwards(when, pickedRosters, periodAccess?.bellWindow);
+    !live &&
+    whenBackwards(
+      when,
+      pickedRosters,
+      periodAccess?.bellWindow,
+      undefined,
+      undefined,
+      timedStudents
+    );
   const submit = async () => {
     const manualStart = !live && !staff && when.mode === 'manual';
-    const resolved = live
-      ? EMPTY_ASSIGN_TARGETING_VALUE
+    const applied = live
+      ? { targeting: EMPTY_ASSIGN_TARGETING_VALUE }
       : staff
         ? applyWhen(
             {
@@ -290,7 +305,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
               rosters: [],
               bellWindow: undefined,
             }
-          ).targeting
+          )
         : applyWhen(
             { ...targeting, availability: when.availability },
             {
@@ -298,14 +313,18 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
               manualAvailable: true,
               rosters: pickedRosters,
               bellWindow: periodAccess?.bellWindow,
+              students: timedStudents,
             }
-          ).targeting;
+          );
     if (!live && !staff) rememberWhen(when);
     await onSubmit({
       pacing,
       classes,
-      targeting: resolved,
+      targeting: applied.targeting,
       manualStart,
+      ...('dueAtByRosterId' in applied && applied.dueAtByRosterId
+        ? { dueAtByRosterId: applied.dueAtByRosterId }
+        : {}),
       plc: sharedPlc,
       rules,
       audience: staff ? 'staff' : 'students',

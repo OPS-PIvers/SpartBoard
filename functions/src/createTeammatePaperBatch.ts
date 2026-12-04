@@ -647,7 +647,7 @@ export async function handleCreateTeammatePaperBatch(
     .get();
   const copy = copySnap.docs[0];
 
-  let accessToken: string | null = null;
+  let accessToken: string | null;
   try {
     accessToken = await deps.getAccessToken(input.targetUid);
   } catch {
@@ -1145,6 +1145,7 @@ export const createTeammatePaperBatchV1 = onCall(
             anonymous:
               request.auth.token.firebase?.sign_in_provider === 'anonymous',
             email: request.auth.token.email ?? null,
+            claims: request.auth.token,
           }
         : null,
       request.data,
@@ -1170,6 +1171,7 @@ export const withdrawTeammatePaperBatchV1 = onCall(
             studentRole: request.auth.token.studentRole === true,
             anonymous:
               request.auth.token.firebase?.sign_in_provider === 'anonymous',
+            claims: request.auth.token,
           }
         : null,
       request.data

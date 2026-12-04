@@ -14,7 +14,8 @@ import {
   MyQuizAttemptsLoaderContext,
   type MyQuizAttemptsLoader,
 } from '@/hooks/useQuizResponseAttempts';
-import type { QuizResponse, QuizSession } from '@/types';
+import type { QuizResponse, QuizSession, Rubric } from '@/types';
+import { stripRubricExamples } from '@/utils/rubricGuide';
 import { QuizStopScreen } from '@/components/quiz/QuizStopScreen';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
 import {
@@ -28,6 +29,7 @@ import {
   makeTimedStudentResponse,
   makeVocabQuizSession,
   makeWhiteboardQuizSession,
+  makeSpokenQuizFixture,
 } from './sessionViewsMocks';
 import { type StudentQuizStateKey } from './devViewStates';
 
@@ -99,6 +101,7 @@ const answersFrom = (picks: Record<string, string>) =>
     isCorrect: RIGHT[questionId] === answer,
   }));
 
+const FINAL_PARAM = new URLSearchParams(window.location.search).get('final');
 const attemptsLoader: MyQuizAttemptsLoader = () =>
   Promise.resolve({
     attempts: [
@@ -129,6 +132,15 @@ const attemptsLoader: MyQuizAttemptsLoader = () =>
         }),
       },
     ],
+    // ?final=highest or ?final=average shows the Final score line.
+    ...(['highest', 'average'].includes(FINAL_PARAM ?? '')
+      ? {
+          finalScore: {
+            policy: FINAL_PARAM as 'highest' | 'average',
+            score: FINAL_PARAM === 'highest' ? 80 : 60,
+          },
+        }
+      : {}),
   });
 
 function attemptsFixture(live: boolean) {
@@ -216,6 +228,132 @@ function recapFixture() {
   return { session, response };
 }
 
+const RUBRIC: Rubric = {
+  id: 'rubric-cer',
+  title: 'Claim, evidence, reasoning',
+  description: 'Use this rubric for every science explanation this unit.',
+  createdAt: T,
+  updatedAt: T,
+  criteria: [
+    ['claim', 'Claim', 'States an answer to the question.'],
+    ['evidence', 'Evidence', 'Uses data from the investigation.'],
+    ['reasoning', 'Reasoning', 'Connects the evidence to the claim.'],
+  ].map(([id, name, description]) => ({
+    id,
+    name,
+    description,
+    levels: [
+      ['Beginning', 1, 'Missing or unclear.'],
+      ['Developing', 2, 'Partly there. Some details are off.'],
+      ['Proficient', 3, 'Clear and accurate.'],
+      ['Advanced', 4, 'Clear, accurate and goes beyond the data.'],
+    ].map(([label, points, text]) => ({
+      id: `${id}-${points}`,
+      label: label as string,
+      points: points as number,
+      description: `${text as string}`,
+    })),
+  })),
+};
+const GUIDE: Rubric = {
+  id: 'guide-plates',
+  title: 'Plate boundary scoring guide',
+  createdAt: T,
+  updatedAt: T,
+  criteria: [
+    {
+      id: 'g1',
+      name: 'Names the boundary',
+      description: 'Names a convergent boundary.',
+      guide: { examples: ['The plates push together.'] },
+      levels: [0, 1].map((n) => ({
+        id: `g1-${n}`,
+        label: n === 1 ? 'Earned' : 'Not earned',
+        points: n,
+      })),
+    },
+    {
+      id: 'g2',
+      name: 'Explains the mountains',
+      description: 'Explains that the crust folds and rises.',
+      guide: { examples: ['The crust crumples upward.'] },
+      levels: [0, 1, 2].map((n) => ({
+        id: `g2-${n}`,
+        label: `${n} of 2`,
+        points: n,
+      })),
+    },
+  ],
+};
+// What students saw while answering: the rubric was hidden, so only names and points.
+const hiddenCopy = (r: Rubric): Rubric => ({
+  ...r,
+  description: undefined,
+  criteria: r.criteria.map((c) => ({
+    id: c.id,
+    name: c.name,
+    levels: c.levels.map(({ id, label, points }) => ({ id, label, points })),
+    ...(c.guide ? { guide: {} } : {}),
+  })),
+});
+function rubricRecapFixture(guide: boolean) {
+  const rubric = guide ? GUIDE : RUBRIC;
+  const session = {
+    id: 'session-rubric',
+    quizTitle: 'Plate tectonics',
+    sessionMode: 'student',
+    publicQuestions: [
+      {
+        id: 'w1',
+        type: 'free-response',
+        text: guide
+          ? 'What kind of plate boundary forms tall mountains? Explain.'
+          : 'Why do the mountains in our data keep getting taller?',
+        points: guide ? 3 : 12,
+        rubricSnapshot: hiddenCopy(rubric),
+        rubricHidden: true,
+      },
+    ],
+  } as unknown as QuizSession;
+  const response = {
+    _responseKey: 'student-1',
+    studentUid: 'student-1',
+    status: 'completed',
+    submittedAt: T,
+    score: guide ? 67 : 75,
+    answers: [
+      {
+        questionId: 'w1',
+        answer: guide
+          ? 'Two plates push together and the land goes up.'
+          : 'The plates keep pushing together, so the rock folds up a little more each year. Our data shows about 5 mm a year.',
+        answeredAt: T,
+      },
+    ],
+    grading: {
+      w1: guide
+        ? {
+            pointsAwarded: 2,
+            rubricScores: [
+              { criterionId: 'g1', levelId: 'g1-1', points: 1 },
+              { criterionId: 'g2', levelId: 'g2-1', points: 1 },
+            ],
+          }
+        : {
+            pointsAwarded: 9,
+            overallComment:
+              'Strong claim. Add a number from the data next time.',
+            rubricScores: [
+              { criterionId: 'claim', levelId: 'claim-4', points: 4 },
+              { criterionId: 'evidence', levelId: 'evidence-2', points: 2 },
+              { criterionId: 'reasoning', levelId: 'reasoning-3', points: 3 },
+            ],
+          },
+    },
+  } as unknown as QuizResponse & { _responseKey: string };
+  return { session, response, rubric };
+}
+
 export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
   state,
 }) => {
@@ -292,6 +430,32 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       />
     );
   }
+  if (state === 'sq-recap-rubric' || state === 'sq-recap-guide') {
+    const guide = state === 'sq-recap-guide';
+    const { session: s, response: r, rubric } = rubricRecapFixture(guide);
+    return (
+      <PublishedScoreReview
+        key={state}
+        session={s}
+        myResponse={r}
+        visibility={
+          guide ? 'score-responses-and-answers' : 'score-and-responses'
+        }
+        revealedRubrics={{ w1: { rubric: stripRubricExamples(rubric) } }}
+        revealedRubricExamples={
+          guide
+            ? {
+                w1: {
+                  g1: ['The plates push together.'],
+                  g2: ['The crust crumples upward.'],
+                },
+              }
+            : undefined
+        }
+        pin=""
+      />
+    );
+  }
   if (state === 'sq-attempts' || state === 'sq-attempts-live') {
     const { session: s, response: r } = attemptsFixture(
       state === 'sq-attempts-live'
@@ -363,6 +527,39 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       />
     );
   }
+  if (state === 'sq-recording-saving' || state === 'sq-recording-failed') {
+    const spoken = makeSpokenQuizFixture(
+      state === 'sq-recording-saving' ? 'pending' : 'failed'
+    );
+    return (
+      <div className="h-full overflow-y-auto">
+        <ActiveQuiz
+          key={state}
+          session={spoken.session}
+          currentQuestion={spoken.session.publicQuestions[0]}
+          alreadyAnswered={false}
+          myResponse={spoken.response}
+          onAnswer={noop}
+          onCommitRecording={noop}
+          onRetryRecordingUpload={noop}
+          canRetryRecordingUpload={() => false}
+          recordingUploadState={() =>
+            state === 'sq-recording-saving' ? 'uploading' : 'failed'
+          }
+          onMarkUnresponded={noop}
+          noticeAckedAt={1_700_000_000_000}
+          onAcknowledgeNotice={() => undefined}
+          onComplete={noop}
+          reportTabSwitch={countDevStrike}
+          onSetHandRaised={noop}
+          handRaised={false}
+          warningCount={0}
+          onRecordStimulusPlay={noop}
+          onReportStimulusError={noop}
+        />
+      </div>
+    );
+  }
   const timedResponse = makeTimedStudentResponse(
     state === 'sq-last-minute' ? 48_000 : 12 * 60_000 + 34_000
   );
@@ -385,6 +582,16 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
             blockClipboard: true,
             blockPrint: true,
             fullscreen: true,
+          }}
+        />
+      )}
+      {state === 'sq-school-profile' && (
+        <PageProtectionGuards
+          protections={{
+            blockClipboard: false,
+            blockPrint: false,
+            fullscreen: false,
+            schoolProfile: true,
           }}
         />
       )}

@@ -27,7 +27,6 @@ import {
   Square,
   Trash2,
   Type,
-  Upload,
   X,
 } from 'lucide-react';
 import { NotebookObjectLink, NotebookSection } from '@/types';
@@ -52,7 +51,6 @@ import { LinkTargetPicker } from './LinkTargetPicker';
 import { ReorderPageControl } from './ReorderPageControl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 interface PageEditorOverlayProps {
@@ -260,7 +258,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               <Pencil className="text-indigo-600 shrink-0" style={iconStyle} />
               <h3
                 className="font-black text-slate-700 uppercase tracking-widest truncate"
-                style={{ fontSize: 'min(12px, 3cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {title}
               </h3>
@@ -268,7 +269,8 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
             <p
               className="font-bold text-slate-400 uppercase tracking-tighter"
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 0.5cqmin)',
               }}
             >
@@ -305,7 +307,8 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
                 }
                 className="rounded-xl bg-white text-slate-700 font-bold uppercase tracking-tight border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-all"
                 style={{
-                  fontSize: 'min(11px, 2.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
                   maxWidth: '44cqmin',
                 }}
@@ -397,7 +400,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               />
               <span
                 className="font-bold uppercase tracking-tight"
-                style={{ fontSize: 'min(11px, 2.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Present
               </span>
@@ -433,7 +439,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               />
               <p
                 className="font-semibold max-w-xs"
-                style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {error}
               </p>
@@ -620,7 +629,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               >
                 <span
                   className="font-black text-slate-700 tracking-widest uppercase"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {currentPage + 1} / {totalPages}
                 </span>
@@ -951,7 +963,10 @@ const Toolbar: React.FC<{
           <PaintBucket className="h-4 w-4" />
           <span
             className="font-bold uppercase tracking-tight"
-            style={{ fontSize: 'min(11px, 2.6cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Background
           </span>
@@ -1059,7 +1074,10 @@ const Toolbar: React.FC<{
               >
                 <span
                   className="leading-none"
-                  style={{ fontSize: 'min(16px, 4cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+                  }}
                   aria-hidden
                 >
                   +
@@ -1147,7 +1165,8 @@ const Toolbar: React.FC<{
                 <span
                   className="font-mono text-slate-300 text-right tabular-nums"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     width: 'min(48px, 10cqmin)',
                   }}
                 >
@@ -1205,9 +1224,6 @@ const BackgroundPicker: React.FC<{
   const [color, setColor] = useState<string>(BACKGROUND_COLORS[0]);
   const [pattern, setPattern] = useState<'lines' | 'grid' | 'dots'>('grid');
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
 
   // Focus stays in the dialog so a paste reaches the image picker.
   useEffect(() => {
@@ -1221,14 +1237,6 @@ const BackgroundPicker: React.FC<{
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-
-  const handleFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setImageDataUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
-  };
 
   const apply = () => {
     if (mode === 'color') onApply({ kind: 'color', color });
@@ -1253,7 +1261,7 @@ const BackgroundPicker: React.FC<{
       }`}
       style={{
         padding: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin)',
-        fontSize: 'min(11px, 2.6cqmin)',
+        fontSize: 'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {label}
@@ -1293,7 +1301,10 @@ const BackgroundPicker: React.FC<{
             />
             <span
               className="font-black text-slate-700 uppercase tracking-widest"
-              style={{ fontSize: 'min(12px, 3cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Page background
             </span>
@@ -1339,7 +1350,8 @@ const BackgroundPicker: React.FC<{
               <div
                 className="font-black uppercase tracking-widest text-slate-400"
                 style={{
-                  fontSize: 'min(10px, 2.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                 }}
               >
@@ -1395,7 +1407,8 @@ const BackgroundPicker: React.FC<{
               <div
                 className="font-black uppercase tracking-widest text-slate-400"
                 style={{
-                  fontSize: 'min(10px, 2.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                 }}
               >
@@ -1439,7 +1452,8 @@ const BackgroundPicker: React.FC<{
                           : 'bg-slate-50 text-slate-700'
                       }`}
                       style={{
-                        fontSize: 'min(10px, 2.5cqmin)',
+                        fontSize:
+                          'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(2px, 0.5cqmin)',
                       }}
                     >
@@ -1450,7 +1464,7 @@ const BackgroundPicker: React.FC<{
               </div>
             </div>
           )}
-          {mode === 'image' && unifiedPicker && (
+          {mode === 'image' && (
             <ImagePicker
               value={imageDataUrl ?? undefined}
               tourScope={{ type: 'smartNotebook', field: 'background' }}
@@ -1464,60 +1478,6 @@ const BackgroundPicker: React.FC<{
               onChange={setImageDataUrl}
               onRemove={() => setImageDataUrl(null)}
             />
-          )}
-          {mode === 'image' && !unifiedPicker && (
-            <div className="flex flex-col items-center">
-              {/* no-tour-anchor: hidden file input; the background image button opens it */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFile(file);
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                {...tourTypeAttr(
-                  'smart-notebook.background-image',
-                  'smartNotebook'
-                )}
-                className="flex items-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl transition-colors"
-                style={{
-                  padding: 'min(10px, 2.5cqmin) min(20px, 4cqmin)',
-                  gap: 'min(8px, 2cqmin)',
-                }}
-              >
-                <Upload
-                  style={{
-                    width: 'min(16px, 4cqmin)',
-                    height: 'min(16px, 4cqmin)',
-                  }}
-                />
-                <span
-                  className="font-bold uppercase tracking-tight"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
-                >
-                  Choose image
-                </span>
-              </button>
-              {imageDataUrl && (
-                <img
-                  src={imageDataUrl}
-                  alt="Background preview"
-                  className="rounded-xl border border-slate-200"
-                  style={{
-                    marginTop: 'min(16px, 3.5cqmin)',
-                    maxWidth: '100%',
-                    maxHeight: '200px',
-                    objectFit: 'contain',
-                  }}
-                />
-              )}
-            </div>
           )}
         </div>
 
@@ -1537,7 +1497,8 @@ const BackgroundPicker: React.FC<{
             className="bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-bold uppercase tracking-tight"
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 3cqmin)',
-              fontSize: 'min(11px, 2.6cqmin)',
+              fontSize:
+                'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Cancel
@@ -1552,7 +1513,8 @@ const BackgroundPicker: React.FC<{
             className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors font-bold uppercase tracking-tight disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 3cqmin)',
-              fontSize: 'min(11px, 2.6cqmin)',
+              fontSize:
+                'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Apply
@@ -1617,7 +1579,10 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
     return (
       <span
         className="flex items-center text-slate-500 font-bold uppercase tracking-tight"
-        style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 2.8cqmin)' }}
+        style={{
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+        }}
         title="Autosaving"
       >
         <Loader2
@@ -1635,7 +1600,10 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
     return (
       <span
         className="flex items-center text-red-600 font-bold uppercase tracking-tight"
-        style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 2.8cqmin)' }}
+        style={{
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+        }}
         title="Autosave failed — edits are kept locally"
       >
         <RotateCcw
@@ -1651,7 +1619,10 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
   return (
     <span
       className="flex items-center text-emerald-600 font-bold uppercase tracking-tight"
-      style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 2.8cqmin)' }}
+      style={{
+        gap: 'min(4px, 1cqmin)',
+        fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+      }}
       title="All changes saved"
     >
       <CheckCircle2

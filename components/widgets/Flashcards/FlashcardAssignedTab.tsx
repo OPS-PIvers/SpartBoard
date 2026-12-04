@@ -1,7 +1,9 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React from 'react';
 import type { DocumentData } from 'firebase/firestore';
 import type { ClassRoster, FlashcardAssignment } from '@/types';
 import type { LibraryMenuAction } from '@/components/common/library/types';
+import { useAuth } from '@/context/useAuth';
 import { RunAssignedTab } from '@/components/common/library/assigned/RunAssignedTab';
 import {
   flashcardAssignedInput,
@@ -54,31 +56,46 @@ export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
   menu,
   onBulkDelete,
   onBulkPublish,
-}) => (
-  <RunAssignedTab<FlashcardAssignment>
-    assignments={assignments}
-    loading={loading}
-    rosters={rosters}
-    collections={FLASHCARD_CLASS_COLLECTIONS}
-    lifecycle={lifecycle}
-    tourWidgetType="flashcards"
-    emptyTitle="Nothing assigned yet"
-    emptySub="Assign a set from the Library."
-    title={(a) => a.setTitle || 'Untitled set'}
-    viewOnly={() => false}
-    toInput={flashcardAssignedInput}
-    responsesPath={(a) => `flashcard_sessions/${a.sessionId || a.id}/progress`}
-    toResponses={toResponses}
-    onMonitor={onMonitor}
-    onResults={onResults}
-    onPublish={onPublish}
-    fallbackPrimary={() => null}
-    menu={menu}
-    replacedMenuIds={[]}
-    publishes={isCheck}
-    submits={isCheck}
-    footerLead={flashcardAssignmentSubtitle}
-    onBulkDelete={onBulkDelete}
-    onBulkPublish={onBulkPublish}
-  />
-);
+}) => {
+  const { canAccessFeature } = useAuth();
+  return (
+    <RunAssignedTab<FlashcardAssignment>
+      split={
+        canAccessFeature('assignment-page')
+          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
+          : undefined
+      }
+      makeUp={
+        canAccessFeature('assignment-page')
+          ? { kind: 'flashcards', accent: LIBRARY_HEADER_ACCENTS.flashcards }
+          : undefined
+      }
+      assignments={assignments}
+      loading={loading}
+      rosters={rosters}
+      collections={FLASHCARD_CLASS_COLLECTIONS}
+      lifecycle={lifecycle}
+      tourWidgetType="flashcards"
+      emptyTitle="Nothing assigned yet"
+      emptySub="Assign a set from the Library."
+      title={(a) => a.setTitle || 'Untitled set'}
+      viewOnly={() => false}
+      toInput={flashcardAssignedInput}
+      responsesPath={(a) =>
+        `flashcard_sessions/${a.sessionId || a.id}/progress`
+      }
+      toResponses={toResponses}
+      onMonitor={onMonitor}
+      onResults={onResults}
+      onPublish={onPublish}
+      fallbackPrimary={() => null}
+      menu={menu}
+      replacedMenuIds={[]}
+      publishes={isCheck}
+      submits={isCheck}
+      footerLead={flashcardAssignmentSubtitle}
+      onBulkDelete={onBulkDelete}
+      onBulkPublish={onBulkPublish}
+    />
+  );
+};

@@ -24,7 +24,6 @@ import {
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import { useDashboard } from '@/context/useDashboard';
 import type {
   ClassRoster,
@@ -70,6 +69,9 @@ import { logError } from '@/utils/logError';
 import { isResponseAwaitingGrade } from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
 import { PowerOff } from 'lucide-react';
+import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
+import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
+import { QuizMakeUp } from './QuizMakeUp';
 
 /** What the row's main button does beyond the class actions. */
 export interface QuizAssignedHandlers {
@@ -99,6 +101,10 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   onBulkDelete?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: QuizAssignment[]) => void;
+  /** ADR 0018 (`assignment-page`): one dated list whose rows open the assignment page. */
+  page?: boolean;
+  /** Notes after a page row's sentence, such as the sync pill. */
+  metaFor?: (a: QuizAssignment) => React.ReactNode;
 }
 
 const TICK_MS = 30_000;
@@ -220,6 +226,8 @@ export interface QuizAssignedRowModel {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
+  /** The session is still active or paused. */
+  inProgress: boolean;
   /** Responses so far; null where the row has no listener. */
   responseCount: number | null;
   picked: PickedStudents | null;
@@ -234,7 +242,6 @@ export function useQuizAssignedRows(
   rosters: ClassRoster[]
 ): { rows: QuizAssignedRowModel[]; now: number } {
   const { featurePermissions } = useAuth();
-  const showPicked = useShowPickedStudents();
   const now = useNow();
   const liveIds = useMemo(
     () => assignments.filter(wantsLiveData).map((a) => a.id),
@@ -289,10 +296,9 @@ export function useQuizAssignedRows(
           if (n != null) classSizes[''] = n;
         }
         const picked = pickedStudents(a, rosters);
-        const sizes =
-          picked && showPicked
-            ? pickedClassSizes(picked, a.periodAccess, classSizes)
-            : classSizes;
+        const sizes = picked
+          ? pickedClassSizes(picked, a.periodAccess, classSizes)
+          : classSizes;
         const status = deriveAssignedStatus(
           quizAssignedInput(a, {
             responses,
@@ -310,6 +316,7 @@ export function useQuizAssignedRows(
           bells,
           viewOnly: a.mode === 'view-only',
           published: scoresShown(a.scoreVisibility),
+          inProgress: a.status !== 'inactive',
           responseCount: wantsLiveData(a) ? (responses?.length ?? null) : null,
           picked,
         };
@@ -320,7 +327,6 @@ export function useQuizAssignedRows(
       questionsByQuizId,
       rosters,
       featurePermissions,
-      showPicked,
       now,
     ]
   );
@@ -340,6 +346,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   emptySub,
   onBulkDelete,
   onBulkPublish,
+  page = false,
+  metaFor,
   ...handlers
 }) => {
   const { rows, now } = useQuizAssignedRows(
@@ -359,6 +367,21 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     )
       ? pinned.id
       : null;
+
+  if (page)
+    return (
+      <QuizAssignedSplit
+        rows={rows}
+        now={now}
+        loading={loading}
+        rosters={rosters}
+        lifecycle={lifecycle}
+        emptyTitle={emptyTitle}
+        emptySub={emptySub}
+        metaFor={metaFor}
+        handlers={handlers}
+      />
+    );
 
   return (
     <AssignedList<QuizAssignedRowModel>
@@ -404,6 +427,58 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     />
   );
 };
+
+/** ADR 0018: the Assigned tab as Quiz | Class, each class with one main button. */
+const QuizAssignedSplit: React.FC<{
+  rows: QuizAssignedRowModel[];
+  now: number;
+  loading: boolean;
+  rosters: ClassRoster[];
+  lifecycle: QuizLifecycle;
+  emptyTitle: string;
+  emptySub: string;
+  metaFor?: (a: QuizAssignment) => React.ReactNode;
+  handlers: QuizAssignedHandlers;
+}> = ({
+  rows,
+  now,
+  loading,
+  rosters,
+  lifecycle,
+  emptyTitle,
+  emptySub,
+  metaFor,
+  handlers,
+}) => (
+  <AssignedSplitTab<QuizAssignedRowModel>
+    rows={rows}
+    titleOf={quizTitleOf}
+    rosters={rosters}
+    now={now}
+    loading={loading}
+    kindLabel="Quiz"
+    searchPlaceholder="Search quizzes"
+    emptyTitle={emptyTitle}
+    emptySub={emptySub}
+    tourWidgetType="quiz"
+    host={(r, index, classKey) => (
+      <QuizAssignedRowHost
+        key={`${r.id}:${classKey ?? ''}`}
+        row={r}
+        index={index}
+        now={now}
+        rosters={rosters}
+        lifecycle={lifecycle}
+        page
+        split={{ classKey }}
+        meta={metaFor?.(r.assignment)}
+        {...handlers}
+      />
+    )}
+  />
+);
+
+const quizTitleOf = (r: QuizAssignedRowModel) => r.assignment.quizTitle;
 
 /** D11: Close or Leave open for one class left open, with the row's own class actions. */
 const QuizLeftOpenHost: React.FC<{
@@ -485,6 +560,10 @@ export interface QuizAssignedRowHostProps extends QuizAssignedHandlers {
   selected?: boolean;
   onSelect?: () => void;
   selectAnchor?: TourAnchorAttrs;
+  /** ADR 0018: the assignment page design; drops Move to Finished. */
+  page?: boolean;
+  /** The Quiz | Class layout: every class of this quiz, or the one class picked. */
+  split?: { classKey: string | null };
 }
 
 /** Puts back what Close for all classes or Move to Finished changed (D10 Undo). */
@@ -540,6 +619,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   selected,
   onSelect,
   selectAnchor,
+  page = false,
+  split,
 }) => {
   const { assignment: a, status, needsGrading, bells, picked } = row;
   const auth = useAuth();
@@ -596,6 +677,9 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
+        // M1: the assignment page's Close asks next about students who didn't submit.
+        if (page && !viewOnly && !a.paper && a.periodAccess)
+          return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
@@ -609,6 +693,21 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         return onMonitor(a);
     }
   };
+
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('QuizAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
 
   const withUndo = (act: () => Promise<void>, message: string) => {
     const prev = a;
@@ -641,7 +740,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           };
         },
     moveToDone:
-      status.bucket === 'active' && !viewOnly
+      !page && status.bucket === 'active' && !viewOnly
         ? async () => {
             const prev = a;
             const uid = user?.uid;
@@ -654,9 +753,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   });
   const built = menu(a);
   // The per-student reopen sits under today's Reopen; the chooser offers it (R7).
-  const pickStudents = built
-    .find((m) => m.id === 'reopen')
-    ?.submenu?.find((m) => m.id === 'reopen-students');
+  const pickStudents = allClosed
+    ? built
+        .find((m) => m.id === 'reopen')
+        ?.submenu?.find((m) => m.id === 'reopen-students')
+    : undefined;
   // A paper quiz has no class controls in its panel, so its Close stays in the menu.
   const paperClose: LibraryMenuAction[] =
     onPaper && status.singleLine && !allClosed
@@ -682,8 +783,14 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         () => actions.closeAll(),
         `${a.quizTitle} is closed for all classes.`
       ),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${a.quizTitle} moved to Finished.`),
+    onMoveToDone: page
+      ? undefined
+      : () =>
+          withUndo(
+            () => actions.moveToDone(),
+            `${a.quizTitle} moved to Finished.`
+          ),
+    page,
     onReopen: onPaper
       ? undefined
       : viewOnly
@@ -743,7 +850,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       : []),
   ];
 
-  return (
+  const dialogs = (
     <>
       {heldNotice && noticeStudents.length > 0 && (
         <AssignedHeldDialog
@@ -757,6 +864,20 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           onClose={() => setHeldNotice(null)}
         />
       )}
+      {makeUp && (
+        <QuizMakeUp
+          assignment={a}
+          classKey={makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? ''}
+          classLabel={
+            (makeUp.key != null
+              ? status.classes.find((c) => c.key === makeUp.key)?.label
+              : status.classes[0]?.label) ?? a.quizTitle
+          }
+          rosters={rosters}
+          close={closeForMakeUp}
+          onDone={endMakeUp}
+        />
+      )}
       {reopening && (
         <AssignedReopenDialog
           title={a.quizTitle}
@@ -766,6 +887,56 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           onClose={() => setReopening(false)}
         />
       )}
+    </>
+  );
+  const heldList =
+    status.line.kind === 'students-scheduled' ? (
+      <AssignedHeldStudents
+        assignmentId={a.id}
+        classIds={a.classIds}
+        students={status.line.students}
+        edit={heldEdit(null)}
+        onError={(m) => addToast(m, 'error')}
+        heading={!page}
+      />
+    ) : undefined;
+
+  if (split)
+    return (
+      <>
+        {dialogs}
+        <AssignedSplitRows
+          title={a.quizTitle}
+          status={status}
+          now={now}
+          classKey={split.classKey}
+          index={index}
+          tourWidgetType={tourWidgetType}
+          viewOnly={viewOnly}
+          busy={busy}
+          override={legacy}
+          noClassControls={onPaper}
+          canPause
+          onMonitor={() => onMonitor(a)}
+          onResults={() => onResults(a)}
+          gradeCount={needsGrading}
+          onClassAction={onClassAction}
+          detail={paper && detail ? detail : undefined}
+          menuActions={menuActions}
+          onEditClasses={menuActions.find((m) => m.id === 'settings')?.onClick}
+          meta={meta}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? { count: status.line.students.length, list: heldList }
+              : null
+          }
+        />
+      </>
+    );
+
+  return (
+    <>
+      {dialogs}
       <AssignedRow
         title={a.quizTitle}
         status={status}
@@ -797,17 +968,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         selectAnchor={selectAnchor}
         picked={picked}
         periodAccess={a.periodAccess}
-        held={
-          status.line.kind === 'students-scheduled' ? (
-            <AssignedHeldStudents
-              assignmentId={a.id}
-              classIds={a.classIds}
-              students={status.line.students}
-              edit={heldEdit(null)}
-              onError={(m) => addToast(m, 'error')}
-            />
-          ) : undefined
-        }
+        held={heldList}
       />
     </>
   );

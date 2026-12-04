@@ -119,6 +119,32 @@ describe('web-tour/start', () => {
       expect(startWebTour).not.toHaveBeenCalled();
     }
   });
+  it('on a student device answers the ping as managed but refuses every tour', async () => {
+    const startWebTour = vi.fn(() => Promise.resolve(12));
+    const handle = createExternalHandler({
+      origins: [ORIGIN],
+      version: '0.1.0',
+      getProfile: () => Promise.resolve('staff'),
+      getInstall: () => Promise.resolve('policy'),
+      isStudentDevice: () => Promise.resolve(true),
+      startWebTour,
+    });
+    await expect(handle({ type: 'ping' }, top)).resolves.toMatchObject({
+      ok: true,
+      profile: 'staff',
+      install: 'policy',
+    });
+    await expect(handle(start, top)).resolves.toEqual({
+      ok: false,
+      error: 'refused',
+    });
+    await expect(handle({ type: 'extension/update' }, top)).resolves.toEqual({
+      ok: false,
+      error: 'refused',
+    });
+    expect(startWebTour).not.toHaveBeenCalled();
+  });
+
   it('starts a check run the same way, for staff only (protocol 6)', async () => {
     const check = { ...start, type: 'web-tour/check', runId: 'r1' };
     for (const [profile, reply] of [

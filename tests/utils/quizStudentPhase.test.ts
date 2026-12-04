@@ -10,6 +10,7 @@ import {
   needsAttemptClock,
   questionStepReducer,
   questionTimedOut,
+  questionTimeLocked,
   quizJoinFlowReducer,
   type QuestionStepEvent,
   type QuestionStepState,
@@ -101,6 +102,15 @@ describe('attempt helpers', () => {
       )
     ).toBe(true);
     expect(isAtAttemptCap(session({ attemptLimit: 1 }), null)).toBe(false);
+  });
+
+  it('counts a dropped blank retake toward the cap', () => {
+    expect(
+      isAtAttemptCap(
+        session({ attemptLimit: 2 }),
+        response({ completedAttempts: 1, discardedAttempts: 1 })
+      )
+    ).toBe(true);
   });
 
   it('starts the clock on any open timed self-paced attempt without one, including a paper-scan row with no lastWriteAt', () => {
@@ -289,6 +299,15 @@ describe('deriveQuizStudentScreen', () => {
       kind: 'periodLocked',
       started: true,
     });
+  });
+
+  it("shows the paused screen while Support staff hold the student's attempt", () => {
+    expect(
+      kindOf({ response: response({ supportRun: { pausedAt: 5000 } }) })
+    ).toBe('paused');
+    expect(
+      kindOf({ response: response({ supportRun: { pausedAt: null } }) })
+    ).not.toBe('paused');
   });
 
   it('lets a submitted student past a closed period', () => {
@@ -516,12 +535,23 @@ describe('questionStepReducer', () => {
       submitted: false,
       timeLeft: 3,
       timedOutFor: null,
+      expired: false,
     });
     expect(initialQuestionStep('q1', true, 3)).toMatchObject({
       submitted: true,
       timeLeft: null,
     });
     expect(initialQuestionStep('q1', false, 0).timeLeft).toBeNull();
+  });
+
+  it('gives an answered question no fresh countdown when this tab kept none', () => {
+    const empty = { secondsLeft: null, expired: false };
+    expect(initialQuestionStep('q1', true, 3, empty).timeLeft).toBeNull();
+    expect(initialQuestionStep('q1', false, 3, empty).timeLeft).toBe(3);
+    expect(
+      initialQuestionStep('q1', true, 3, { secondsLeft: 2, expired: false })
+        .timeLeft
+    ).toBe(2);
   });
 
   it('counts down and times out once', () => {
@@ -638,5 +668,78 @@ describe('questionStepReducer', () => {
     const sent = run(timed, { type: 'submit' });
     expect(questionStepReducer(sent, { type: 'submit' })).toBe(sent);
     expect(questionStepReducer(timed, { type: 'submitFailed' })).toBe(timed);
+  });
+});
+
+describe('questionTimeLocked', () => {
+  const timedOut = questionStepReducer(initialQuestionStep('q1', false, 3), {
+    type: 'timeout',
+    questionId: 'q1',
+  });
+
+  it('locks a self-paced question whose countdown just ran out', () => {
+    expect(questionTimeLocked(true, timedOut, false)).toBe(true);
+  });
+
+  it('locks a revisit whose saved answer timed out', () => {
+    expect(
+      questionTimeLocked(true, initialQuestionStep('q1', true, 3), true)
+    ).toBe(true);
+  });
+
+  it('leaves an answered question that never timed out editable', () => {
+    expect(
+      questionTimeLocked(true, initialQuestionStep('q1', true, 3), false)
+    ).toBe(false);
+  });
+
+  it('leaves a teacher-paced or failed timeout alone', () => {
+    expect(questionTimeLocked(false, timedOut, true)).toBe(false);
+    expect(
+      questionTimeLocked(
+        true,
+        questionStepReducer(timedOut, { type: 'submitFailed' }),
+        false
+      )
+    ).toBe(false);
+  });
+});
+
+describe('a carried countdown', () => {
+  it('resumes where the earlier visit left it, on an answered question too', () => {
+    expect(
+      initialQuestionStep('q1', true, 30, { secondsLeft: 12, expired: false })
+        .timeLeft
+    ).toBe(12);
+  });
+
+  it('starts the full limit when nothing was kept', () => {
+    expect(
+      initialQuestionStep('q1', false, 30, {
+        secondsLeft: null,
+        expired: false,
+      }).timeLeft
+    ).toBe(30);
+  });
+
+  it('shows no countdown and stays expired once it ran out', () => {
+    const step = initialQuestionStep('q1', false, 30, {
+      secondsLeft: 0,
+      expired: true,
+    });
+    expect(step).toMatchObject({ timeLeft: null, expired: true });
+    expect(questionTimedOut(step, 'q1', false)).toBe(false);
+  });
+
+  it('times out an answered revisit while its countdown is live', () => {
+    const step = {
+      ...initialQuestionStep('q1', true, 30, {
+        secondsLeft: 1,
+        expired: false,
+      }),
+      timeLeft: 0,
+    };
+    expect(questionTimedOut(step, 'q1', false)).toBe(false);
+    expect(questionTimedOut(step, 'q1', false, true)).toBe(true);
   });
 });

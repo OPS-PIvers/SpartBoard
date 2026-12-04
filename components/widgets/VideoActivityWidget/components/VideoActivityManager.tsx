@@ -123,6 +123,8 @@ export interface VideoActivityAssignExtras {
   classes: AssignClassesValue;
   /** Manual: every class starts closed until the teacher starts it. */
   manualStart: boolean;
+  /** Each picked class's own due date by roster id. */
+  dueAtByRosterId?: Record<string, number>;
   /** Share results with this PLC (D10). */
   plc: Plc | null;
   /** The assignment's own rules; null keeps the activity's and the board's. */
@@ -581,7 +583,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const { showConfirm } = useDialog();
   const { canAccessFeature } = useAuth();
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
-  const openCheckOn = canAccessFeature('assign-open-check');
   const openInputs = (activityId: string) =>
     openInputsFor(
       assignments,
@@ -601,7 +602,10 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
   const [tabState, setTab] = useState<LibraryTab>('library');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  const assignedOn = !!classLifecycle && canAccessFeature('assigned-tab');
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn = !!classLifecycle && canAccessFeature('assignment-page');
+  const assignedOn =
+    pageOn || (!!classLifecycle && canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [lastAssignedId, setLastAssignedId] = useState<string | null>(null);
@@ -673,13 +677,11 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     setPickerValue({
       rosterIds: activePending
         ? activePending.rosterIds
-        : openCheckOn
-          ? withoutLiveClasses(
-              rememberedRosters,
-              openInputs(assignTarget.id),
-              'student'
-            )
-          : rememberedRosters,
+        : withoutLiveClasses(
+            rememberedRosters,
+            openInputs(assignTarget.id),
+            'student'
+          ),
     });
   } else if (!assignTarget && prevAssignTargetId !== null) {
     setPrevAssignTargetId(null);
@@ -877,6 +879,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         {
           classes: result.classes,
           manualStart: result.manualStart,
+          ...(result.dueAtByRosterId
+            ? { dueAtByRosterId: result.dueAtByRosterId }
+            : {}),
           plc: result.plc,
           rules: result.rules,
           audience: result.audience,
@@ -950,7 +955,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         />
         <span
           className="font-medium"
-          style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Loading activities…
         </span>
@@ -981,7 +988,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary text-white font-bold shadow-xs hover:bg-brand-blue-dark transition-colors"
           style={{
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-            fontSize: 'min(14px, 5.5cqmin)',
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Create Activity
@@ -1004,7 +1011,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
               marginBottom: 'min(12px, 3cqmin)',
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <AlertCircle
@@ -1195,7 +1203,10 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           />
           <span
             className="font-medium"
-            style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Loading assignments…
           </span>
@@ -1482,7 +1493,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                fontSize: 'min(11px, 4cqmin)',
+                fontSize:
+                  'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-pressed={selectionMode}
               title={
@@ -1589,6 +1601,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
+          split={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}
@@ -1685,7 +1698,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
             boardPlayerSettings
           )}
           onSubmit={handleStepperSubmit}
-          {...(openCheckOn && onAddClassesToAssignment && !activePending
+          {...(onAddClassesToAssignment && !activePending
             ? {
                 openAssignments: openInputs(assignTarget.id),
                 onAddToOpen: async (id: string, rosterIds: string[]) => {
@@ -1739,7 +1752,10 @@ const VideoActivityPreviewPaneContent: React.FC<{
   return (
     <div
       className="flex flex-col text-slate-700"
-      style={{ gap: 'min(12px, 3cqmin)', fontSize: 'min(14px, 5.5cqmin)' }}
+      style={{
+        gap: 'min(12px, 3cqmin)',
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {youtubeId ? (
         <img
@@ -1751,7 +1767,9 @@ const VideoActivityPreviewPaneContent: React.FC<{
       ) : (
         <div
           className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
-          style={{ fontSize: 'min(11px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           No video preview
         </div>
@@ -1775,14 +1793,16 @@ const VAStat: React.FC<{ label: string; value: string }> = ({
   >
     <div
       className="font-bold uppercase tracking-wider text-slate-400"
-      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </div>
     <div
       className="font-semibold text-slate-800"
       style={{
-        fontSize: 'min(14px, 5.5cqmin)',
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         marginTop: 'min(2px, 0.5cqmin)',
       }}
     >

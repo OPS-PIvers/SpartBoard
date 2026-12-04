@@ -51,6 +51,7 @@ import { isDistrictTeacher } from './teacherAuth';
 import { schoologySectionUrls } from './lineItems';
 import {
   LTI_COURSE_LINKS_COLLECTION,
+  deleteLegacyLink,
   deleteTeacherLink,
   isActiveInstructor,
   linkContextId,
@@ -408,20 +409,31 @@ export const linkLtiCourseV1 = onCall(
       );
     }
 
-    // A section another teacher linked gets the caller's own link only when Schoology lists them as its teacher.
+    // A launch-filed context only shows a link named the caller; Schoology must list them as its teacher now.
+    const teaches = await callerTeachesSection(
+      db,
+      request.auth?.token.email,
+      membershipUrl,
+      contextId
+    );
     const owner = (
       await db.collection(LTI_COURSE_LINKS_COLLECTION).doc(contextId).get()
     ).data()?.teacherUid as unknown;
-    const coTeacher =
-      typeof owner === 'string' &&
-      !!owner &&
-      owner !== callerUid &&
-      (await callerTeachesSection(
-        db,
-        request.auth?.token.email,
-        membershipUrl,
-        contextId
-      ));
+    const takenByOther =
+      typeof owner === 'string' && !!owner && owner !== callerUid;
+    if (!teaches) {
+      throw takenByOther
+        ? new HttpsError(
+            'already-exists',
+            'This Schoology section is already linked by another teacher.'
+          )
+        : new HttpsError(
+            'permission-denied',
+            'Your Schoology account is not listed as a teacher of this section.'
+          );
+    }
+    // A section another teacher linked gets the caller's own link only when Schoology lists them as its teacher.
+    const coTeacher = takenByOther && teaches;
     const linkedTitle = await writeTeacherLink(
       db,
       callerUid,
@@ -467,8 +479,14 @@ export const linkLtiCourseV1 = onCall(
 
 // ── ltiUnlinkSectionV1 ──────────────────────────────────────────────────────
 // A teacher removes only their own link; a co-teacher's link of the same section stays.
+// A legacy link with no owner goes only to a teacher NRPS lists as an active Instructor.
 export const ltiUnlinkSectionV1 = onCall(
-  { region: 'us-central1', invoker: 'public', cors: ALLOWED_ORIGINS },
+  {
+    region: 'us-central1',
+    invoker: 'public',
+    cors: ALLOWED_ORIGINS,
+    secrets: [LTI_TOOL_PRIVATE_KEY],
+  },
   async (request) => {
     await assertViewAsAllowed(request);
     const callerUid = await requireTeacher(request);
@@ -477,7 +495,25 @@ export const ltiUnlinkSectionV1 = onCall(
     if (!ID_RE.test(contextId)) {
       throw new HttpsError('invalid-argument', 'contextId is required.');
     }
-    if (!(await deleteTeacherLink(admin.firestore(), callerUid, contextId))) {
+    const db = admin.firestore();
+    if (!(await deleteTeacherLink(db, callerUid, contextId))) {
+      const legacy = await db
+        .collection(LTI_COURSE_LINKS_COLLECTION)
+        .doc(contextId)
+        .get();
+      const ownerless = legacy.exists && !legacy.data()?.teacherUid;
+      if (
+        ownerless &&
+        (await callerTeachesSection(
+          db,
+          request.auth?.token.email,
+          null,
+          contextId
+        )) &&
+        (await deleteLegacyLink(db, contextId))
+      ) {
+        return { ok: true, contextId };
+      }
       throw new HttpsError(
         'permission-denied',
         'Only the teacher who linked this Schoology section can unlink it.'
@@ -594,6 +630,9 @@ export const ltiSuggestClassLinkMatchV1 = onCall(
     let sectionEmails: Set<string>;
     try {
       const members = await fetchNrpsMembers(membershipUrl, nrpsToken);
+      if (!isActiveInstructor(members, request.auth?.token.email ?? '')) {
+        return { suggestion: null, reason: 'not-instructor' as const };
+      }
       sectionEmails = new Set(members.map((m) => m.email).filter((e) => !!e));
     } catch (err) {
       console.warn(

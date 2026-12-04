@@ -41,14 +41,18 @@ const SettingRow: React.FC<{
     <div className="min-w-0">
       <p
         className="font-sans font-semibold text-brand-gray-dark"
-        style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {label}
       </p>
       {description && (
         <p
           className="text-brand-gray-primary"
-          style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {description}
         </p>
@@ -163,7 +167,10 @@ export const QuizSettingsScreen: React.FC<QuizSettingsScreenProps> = ({
               />
               <p
                 className="flex-1 min-w-0 font-sans font-semibold text-brand-gray-dark"
-                style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Scores go to {liveScoreboardLink.name}
               </p>
@@ -176,7 +183,8 @@ export const QuizSettingsScreen: React.FC<QuizSettingsScreenProps> = ({
                 )}
                 className="relative touch-target-expand shrink-0 rounded-md border border-brand-gray-lighter bg-white font-sans font-semibold text-brand-blue-primary hover:bg-brand-gray-lightest"
                 style={{
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
                 }}
               >
@@ -230,7 +238,8 @@ export const QuizSettingsScreen: React.FC<QuizSettingsScreenProps> = ({
                 )}
                 className="rounded-md border border-brand-gray-lighter bg-white text-brand-gray-dark font-sans"
                 style={{
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
                 }}
               >
@@ -254,7 +263,8 @@ export const QuizSettingsScreen: React.FC<QuizSettingsScreenProps> = ({
                 )}
                 className="rounded-md border border-brand-gray-lighter bg-white text-brand-gray-dark font-sans"
                 style={{
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
                 }}
               >

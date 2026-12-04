@@ -45,6 +45,7 @@ export { fetchExternalProxy, checkUrlCompatibility } from './embedProxy';
 export { fetchLinkPreview } from './linkPreview';
 export { fetchImportPageV1 } from './importPageFetch';
 export { fetchImportImage } from './fetchImportImage';
+export { submitLunchCountV1 } from './lunchCountSubmit';
 
 // ── Activity Wall media → teacher Drive archive (server-driven) + sweep ────
 export {
@@ -200,8 +201,28 @@ export {
 } from './supportStaff/studentVersions';
 export {
   getCaseloadV1,
+  getCaseloadStudentV1,
   getCaseloadWorkV1,
+  getSupportStaffStatusV1,
 } from './supportStaff/caseloadCallables';
+export {
+  listSupportNotesV1,
+  saveSupportNoteV1,
+  getSupportNotesUnreadV1,
+} from './supportStaff/notesCallables';
+export {
+  caseloadReopenV1,
+  caseloadUnlockAttemptV1,
+  caseloadPauseAttemptV1,
+  caseloadEndAttemptV1,
+  caseloadAddTimeV1,
+  getCaseloadLiveV1,
+  getCaseloadPaperCopyV1,
+  caseloadStartAttemptV1,
+  setCaseloadStartHoldV1,
+  startHeldStudentV1,
+  checkStartHoldV1,
+} from './supportStaff/runCallables';
 export {
   addSupportStaffV1,
   removeSupportStaffV1,
@@ -260,6 +281,8 @@ export {
   featurePermissionsMirror,
   globalPermissionsMirror,
 } from './permissionMirrors';
+export { setPreviewOptInV1 } from './previewOptIn';
+export { recordPreviewUseV1, getPreviewUsageV1 } from './previewUsage';
 export { organizationMemberCounters } from './organizationMemberCounters';
 export { organizationBuildingCounters } from './organizationBuildingCounters';
 export { resetOrganizationUserPassword } from './organizationResetPassword';
@@ -543,6 +566,7 @@ export {
 export { mcpServer } from './mcp/mcpEndpoint';
 export { mcpOAuth } from './mcp/oauthEndpoints';
 export { mcpAuthorizeV1, revokeMcpGrantV1 } from './mcp/authorizeCallables';
+export { claudePictureSweep } from './mcp/pictureSweep';
 export {
   addSupportStaffCaseloadV1,
   findSupportStaffStudentsV1,

@@ -244,7 +244,7 @@ export const WIDGET_COMPONENTS: Partial<Record<WidgetType, WidgetComponent>> = {
     'BloomsDetailWidget'
   ),
   'need-do-put-then': lazyNamed(
-    () => import('./NeedDoPutThen/Widget'),
+    () => import('./NeedDoPutThen/NeedDoPutThenEntry'),
     'NeedDoPutThenWidget'
   ),
   stations: lazyNamed(() => import('./Stations/Widget'), 'StationsWidget'),

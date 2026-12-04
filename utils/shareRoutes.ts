@@ -1,6 +1,6 @@
 /** Library items a teacher imports from a share link; each has one route prefix. */
 export type LibraryShareKind =
-  'quiz' | 'assignment' | 'videoActivity' | 'rubric';
+  'quiz' | 'assignment' | 'videoActivity' | 'rubric' | 'miniApp';
 
 export interface LibraryShareLink {
   kind: LibraryShareKind;
@@ -12,6 +12,7 @@ export const LIBRARY_SHARE_PREFIXES: Record<LibraryShareKind, string> = {
   assignment: '/share/assignment/',
   videoActivity: '/share/video-activity/',
   rubric: '/share/rubric/',
+  miniApp: '/share/mini-app/',
 };
 
 const SHARE_ID = /^[a-zA-Z0-9_-]+$/;

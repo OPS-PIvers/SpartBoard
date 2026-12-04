@@ -31,6 +31,15 @@ describe('strandedMinimizedTypes', () => {
     ).toEqual(['time-tool']);
   });
 
+  it('keeps a slot for a minimized widget of a retired type', () => {
+    const retired = {
+      classes: [w('k1', 'classes')],
+    } as unknown as Record<WidgetType, WidgetData[]>;
+    expect(strandedMinimizedTypes(retired, new Set(), () => true)).toEqual([
+      'classes',
+    ]);
+  });
+
   it('skips unknown types and empty lists', () => {
     const odd = {
       'not-a-widget': [w('x', 'not-a-widget' as WidgetType)],

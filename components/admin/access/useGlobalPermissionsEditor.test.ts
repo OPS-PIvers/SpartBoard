@@ -1,6 +1,9 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import {
+  mergeBetaEdits,
+  useGlobalPermissionsEditor,
+} from './useGlobalPermissionsEditor';
 
 const setDocMock = vi.hoisted(() => vi.fn());
 const addToast = vi.hoisted(() => vi.fn());
@@ -13,6 +16,24 @@ vi.mock('firebase/firestore', () => ({
   getDocs: vi.fn(() => Promise.resolve({ forEach: () => undefined })),
   serverTimestamp: vi.fn(),
   setDoc: setDocMock,
+  // The save writes inside a transaction; route its write through setDocMock.
+  runTransaction: async (
+    _db: unknown,
+    fn: (tx: {
+      get: () => Promise<{ exists: () => boolean }>;
+      set: (ref: unknown, data: unknown) => void;
+    }) => Promise<unknown>
+  ) => {
+    let write: unknown;
+    const result = await fn({
+      get: () => Promise.resolve({ exists: () => false }),
+      set: (ref, data) => {
+        write = setDocMock(ref, data);
+      },
+    });
+    await write;
+    return result;
+  },
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { email: 'admin@test.com' } }),
@@ -130,6 +151,7 @@ describe('useGlobalPermissionsEditor', () => {
     act(() => {
       second = result.current.savePermission('smart-poll', undefined, '');
     });
+    await waitFor(() => expect(finishers).toHaveLength(2));
     await act(async () => {
       finishers[0]();
       await first;
@@ -143,6 +165,59 @@ describe('useGlobalPermissionsEditor', () => {
   });
 });
 
+describe('useGlobalPermissionsEditor opt-in', () => {
+  it('closes opt-in when the row leaves the Beta level', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('smart-poll', {
+        accessLevel: 'admin',
+        userOptIn: true,
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('smart-poll', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).toMatchObject({ userOptIn: false });
+  });
+
+  it('clears the rollout percent when the row leaves Public', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('smart-poll', {
+        accessLevel: 'beta',
+        rolloutPercent: 10,
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('smart-poll', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).not.toHaveProperty('rolloutPercent');
+  });
+
+  it('keeps the rollout percent at Public', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('smart-poll', {
+        accessLevel: 'public',
+        rolloutPercent: 10,
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('smart-poll', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).toMatchObject({ rolloutPercent: 10 });
+  });
+});
+
 describe('useGlobalPermissionsEditor read source', () => {
   it('reads the public mirror when the caller is not in /admins', async () => {
     const fs = await import('firebase/firestore');
@@ -153,5 +228,28 @@ describe('useGlobalPermissionsEditor read source', () => {
       expect.anything(),
       'global_permissions_public'
     );
+  });
+});
+
+describe('mergeBetaEdits', () => {
+  it('keeps teachers who joined after the page loaded', () => {
+    expect(
+      mergeBetaEdits(['a@x.org', 'new@x.org'], ['a@x.org'], ['a@x.org'])
+    ).toEqual(['a@x.org', 'new@x.org']);
+  });
+  it('applies the admin adds and removes', () => {
+    expect(
+      mergeBetaEdits(
+        ['a@x.org', 'b@x.org', 'new@x.org'],
+        ['a@x.org', 'b@x.org'],
+        ['b@x.org', 'c@x.org']
+      )
+    ).toEqual(['b@x.org', 'new@x.org', 'c@x.org']);
+  });
+  it('drops a teacher who left, even if the page still lists them', () => {
+    expect(mergeBetaEdits([], ['gone@x.org'], ['gone@x.org'])).toEqual([]);
+  });
+  it('matches emails in any case', () => {
+    expect(mergeBetaEdits(['A@x.org'], ['a@x.org'], [])).toEqual([]);
   });
 });

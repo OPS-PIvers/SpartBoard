@@ -9,6 +9,7 @@ export interface QuizRuleGates {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn?: boolean;
   pageProtectionsOn?: boolean;
+  schoolProfileOn?: boolean;
 }
 
 export interface QuizRuleStepContext extends Partial<QuizRuleGates> {

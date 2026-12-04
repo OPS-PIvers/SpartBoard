@@ -415,6 +415,22 @@ describe('listSupportStaffLogV1', () => {
     expect(forStaff.entries).toHaveLength(2);
   });
 
+  it('gives the teacher and attached staff one student’s record, and nobody else', async () => {
+    await add({ studentIds: ['s1', 's2'] });
+    const one = { studentSourcedId: 's1' };
+    for (const caller of [teacher, para]) {
+      const { entries } = await handleListSupportStaffLog(
+        db,
+        caller,
+        one,
+        deps
+      );
+      expect(entries.map((e) => e.studentSourcedId)).toEqual(['s1']);
+    }
+    const other = await handleListSupportStaffLog(db, otherTeacher, one, deps);
+    expect(other.entries).toEqual([]);
+  });
+
   it('refuses another person’s record and another teacher’s Class', async () => {
     await add();
     await expect(

@@ -30,6 +30,8 @@ import {
   type RubricLevel,
 } from './rubricShape';
 import { previewMeta, rubricView, runWithPreview } from './apps';
+import { isGlobalFeatureGranted } from '../featureGrant';
+import { rubricTotalPointsOf } from '../rubricScore';
 
 export {
   rubricDoc,
@@ -138,6 +140,8 @@ function summarize(id: string, data: Record<string, unknown>) {
     title: data.title,
     criteria_count: criteria.length,
     max_points: rubricMaxPoints(criteria),
+    total_points: rubricTotalPointsOf(data),
+    ...(Array.isArray(data.scale) ? { scale: data.scale } : {}),
     updated_at: iso(data.updatedAt),
   };
 }
@@ -188,6 +192,73 @@ export async function restoreRubricRevision(
     { ...data, id, createdAt: current.createdAt },
     'restore'
   );
+}
+
+const TOTAL_POINTS_FEATURE = 'rubric-score-scaling';
+
+const totalPointsSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(1000)
+  .describe(
+    'What the rubric is worth when graded, whatever its criteria add up to: 34 of 40 on a rubric worth 20 scores 17. Leave out to use the criteria total.'
+  );
+
+const scaleSchema = z
+  .array(z.number().min(0).max(100))
+  .min(2)
+  .max(61)
+  .describe(
+    'Scoring guides only (every criterion has examples). One percent for each possible rubric score, from 0 up to the criteria total, never going down: a 6-point guide takes 7 numbers, such as [60, 75, 80, 85, 90, 95, 100]. The score is that percent of total_points.'
+  );
+
+/** Mirrors withFittedScale in utils/rubricPoints.ts: saved rows kept, new totals at plain percent, none on a levels rubric. */
+export function fitScale(
+  scale: number[] | undefined,
+  criteria: RubricCriterion[]
+): number[] | undefined {
+  if (!scale || !criteria.some((c) => c.guide)) return undefined;
+  const max = rubricMaxPoints(criteria);
+  return Array.from({ length: max + 1 }, (_, n) =>
+    n < scale.length
+      ? scale[n]
+      : max > 0
+        ? Math.round(((n / max) * 100 + Number.EPSILON) * 100) / 100
+        : 0
+  );
+}
+
+/** A Scale must fit the guide: one row per possible Rubric score, never decreasing. */
+function checkScale(scale: number[], criteria: RubricCriterion[]): void {
+  if (!criteria.every((c) => c.guide))
+    throw new ToolError(
+      'A scale needs a scoring guide: give every criterion examples.'
+    );
+  const max = rubricMaxPoints(criteria);
+  if (scale.length !== max + 1)
+    throw new ToolError(
+      `This guide totals ${max} points, so the scale needs ${max + 1} percents, for scores 0 to ${max}.`
+    );
+  if (scale.some((p, i) => i > 0 && p < scale[i - 1]))
+    throw new ToolError(
+      "A higher rubric score can't be worth less than a lower one."
+    );
+}
+
+/** Total points is a preview feature; a teacher without it gets a plain refusal. */
+async function assertTotalPointsAllowed(ctx: ToolContext): Promise<void> {
+  if (
+    !(await isGlobalFeatureGranted(
+      ctx.db,
+      TOTAL_POINTS_FEATURE,
+      ctx.email,
+      ctx.uid
+    ))
+  )
+    throw new ToolError(
+      'Total points and scales are not turned on for this account yet. Leave out total_points and scale.'
+    );
 }
 
 const criterionSchema = z.object({
@@ -281,6 +352,8 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().trim().min(1).max(200),
         description: z.string().max(1000).optional(),
         criteria: z.array(criterionSchema).min(1).max(MAX_CRITERIA),
+        total_points: totalPointsSchema.optional(),
+        scale: scaleSchema.optional(),
       },
       annotations: CREATES,
       _meta: previewMeta,
@@ -288,6 +361,9 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
     (input) =>
       runWithPreview('create_rubric', ctx, async () => {
         const criteria = buildCriteria(input.criteria, [], randomUUID);
+        if (input.scale) checkScale(input.scale, criteria);
+        if (input.total_points !== undefined || input.scale)
+          await assertTotalPointsAllowed(ctx);
         await reserveWrite(ctx);
         const now = Date.now();
         const doc = rubricDoc({
@@ -295,6 +371,8 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
           title: input.title.trim(),
           description: optionalText(input.description),
           criteria,
+          totalPoints: input.total_points,
+          scale: input.scale,
           createdAt: now,
           updatedAt: now,
         });
@@ -331,6 +409,18 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().trim().min(1).max(200).optional(),
         description: z.string().max(1000).optional(),
         criteria: z.array(criterionSchema).min(1).max(MAX_CRITERIA).optional(),
+        total_points: totalPointsSchema
+          .nullable()
+          .optional()
+          .describe(
+            'What the rubric is worth when graded. Pass null to go back to the criteria total.'
+          ),
+        scale: scaleSchema
+          .nullable()
+          .optional()
+          .describe(
+            'Scoring guides only: one percent per possible rubric score, from 0 up, never going down. Pass null to remove the scale. Send it again whenever the criteria total changes.'
+          ),
       },
       annotations: OVERWRITES,
       _meta: previewMeta,
@@ -341,6 +431,13 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         const criteria = input.criteria
           ? buildCriteria(input.criteria, existing.criteria, randomUUID)
           : existing.criteria;
+        const scale =
+          input.scale === undefined
+            ? existing.scale
+            : (input.scale ?? undefined);
+        if (input.scale) checkScale(input.scale, criteria);
+        if (input.total_points != null || input.scale)
+          await assertTotalPointsAllowed(ctx);
         await reserveWrite(ctx);
         const next: Rubric = {
           ...existing,
@@ -350,6 +447,11 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
               ? existing.description
               : optionalText(input.description),
           criteria,
+          totalPoints:
+            input.total_points === undefined
+              ? existing.totalPoints
+              : (input.total_points ?? undefined),
+          scale: fitScale(scale, criteria),
         };
         // One timestamp, so the card's updated_at equals the saved updatedAt.
         const now = Date.now();

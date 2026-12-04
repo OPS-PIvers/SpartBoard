@@ -49,10 +49,8 @@ export const SupportStaffDevHarness: React.FC = () => {
                 id: `r${i}`,
                 name: `${ROSTER.name}${i ? ` (${i})` : ''}`,
               }}
-              isActive={false}
               classLinkEnabled
               rowKey={`row-${i + 1}`}
-              onToggleActive={() => undefined}
               onEdit={() => undefined}
               onSyncClassLink={() => undefined}
               onLinkClassroom={() => undefined}

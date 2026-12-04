@@ -50,7 +50,8 @@ function loadCredentials() {
       return JSON.parse(envCreds);
     } catch (e) {
       throw new Error(
-        `FIREBASE_SERVICE_ACCOUNT env var is set but not valid JSON: ${e.message}`
+        `FIREBASE_SERVICE_ACCOUNT env var is set but not valid JSON: ${e.message}`,
+        { cause: e }
       );
     }
   }

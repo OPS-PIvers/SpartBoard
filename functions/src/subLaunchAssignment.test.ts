@@ -438,6 +438,8 @@ describe('handleLaunchSubAssignment', () => {
     });
     expect(written[1].data.targetMode).toBe('class');
     expect(written[1].data.rosterIds).toEqual([ROSTER]);
+    // The session carries rosterIds too, so sign-in-length PINs go through pinLoginV1.
+    expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
   // A session reaches students by class id alone, so the caller names rosters
@@ -791,6 +793,7 @@ describe('launching a video activity', () => {
     for (const w of written.slice(0, 1).concat(written.slice(2))) {
       expect(w.data.teacherUid).toBe(HOST);
     }
+    expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
   // A video activity is reached by class, so there is no code to mint and
@@ -1295,6 +1298,40 @@ describe('publicQuestionsFromKey', () => {
     expect(() => publicQuestionsFromKey([{ nope: true }])).toThrow(
       'no usable questions'
     );
+  });
+
+  it('refuses a dropdown or drag blank whose answer cannot be picked', () => {
+    const SEP = '\u001F';
+    const dropdown = (answer: string) => ({
+      id: 'q1',
+      type: 'FIB',
+      text: 'Ice ___',
+      correctAnswer: answer,
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['freezes', 'melts'] }],
+    });
+    expect(publicQuestionsFromKey([dropdown('Melts')])).toHaveLength(1);
+    expect(() => publicQuestionsFromKey([dropdown('boils')])).toThrow(
+      'Question 1 has a blank that cannot be answered.'
+    );
+    const drag = (wordBank: string[], reuse = false) => ({
+      id: 'q2',
+      type: 'FIB',
+      text: '___ and ___',
+      correctAnswer: `heat${SEP}heat`,
+      blankType: 'drag',
+      wordBank,
+      wordBankReuse: reuse,
+    });
+    expect(
+      publicQuestionsFromKey([drag(['heat', 'heat', 'light'])])
+    ).toHaveLength(1);
+    expect(() => publicQuestionsFromKey([drag(['heat', 'light'])])).toThrow(
+      'cannot be answered'
+    );
+    expect(
+      publicQuestionsFromKey([drag(['heat', 'light'], true)])
+    ).toHaveLength(1);
   });
 });
 

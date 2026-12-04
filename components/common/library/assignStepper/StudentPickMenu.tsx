@@ -13,6 +13,7 @@ import { usePickMenu } from './usePickMenu';
 import {
   isTargetableRow,
   rosterGroupMembers,
+  rosterStudentRows,
   useRosterStudentRows,
   type StudentRefFor,
 } from './useRosterStudentRows';
@@ -20,6 +21,18 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 
 const NO_SIGN_IN_TITLE = 'Individual assignment needs a school sign-in';
+
+/** True when the picks hold every student in the class, each with a school sign-in. */
+function coversWholeClass(
+  roster: ClassRoster,
+  refs: StudentTargetRef[],
+  refFor?: StudentRefFor
+): boolean {
+  const rows = rosterStudentRows(roster, '', refFor);
+  if (rows.length === 0 || !rows.every(isTargetableRow)) return false;
+  const picked = new Set(refs.map(studentTargetRefKey));
+  return rows.every((row) => picked.has(studentTargetRefKey(row.ref)));
+}
 
 export interface StudentPickMenuProps {
   rosters: ClassRoster[];
@@ -70,9 +83,17 @@ const ClassStudentRow: React.FC<{
   anchor?: TourAnchorAttrs;
   refFor?: StudentRefFor;
 }> = ({ roster, label, rowKey, refs, onChange, anchor, refFor }) => {
-  const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
+  // Every student checked is the same as All students, so it saves as the whole class.
+  const settle = () => {
+    if (refs && coversWholeClass(roster, refs, refFor)) onChange(null);
+  };
+  const { open, setOpen, rootRef, onKeyDown } = usePickMenu(settle);
   const menuId = useId();
   const narrowed = !!refs && refs.length > 0;
+  const close = () => {
+    settle();
+    setOpen(false);
+  };
 
   return (
     <div className="flex items-center justify-between gap-3">
@@ -92,7 +113,7 @@ const ClassStudentRow: React.FC<{
         <button
           {...anchor}
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => (open ? close() : setOpen(true))}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
@@ -120,10 +141,7 @@ const ClassStudentRow: React.FC<{
             refs={refs ?? []}
             refFor={refFor}
             onChange={onChange}
-            onAllStudents={() => {
-              onChange(null);
-              setOpen(false);
-            }}
+            onDone={close}
           />
         )}
       </div>
@@ -136,9 +154,9 @@ const StudentMenu: React.FC<{
   roster: ClassRoster;
   refs: StudentTargetRef[];
   onChange: (refs: StudentTargetRef[] | null) => void;
-  onAllStudents: () => void;
+  onDone: () => void;
   refFor?: StudentRefFor;
-}> = ({ id, roster, refs, onChange, onAllStudents, refFor }) => {
+}> = ({ id, roster, refs, onChange, onDone, refFor }) => {
   const [search, setSearch] = useState('');
   const rows = useRosterStudentRows(roster, search, refFor);
   const pickedKeys = new Set(refs.map(studentTargetRefKey));
@@ -149,6 +167,28 @@ const StudentMenu: React.FC<{
       .map((row, i) => [row.studentId, `row-${i + 1}`])
   );
   const groups = roster.groups ?? [];
+  const shownRefs = [
+    ...new Map(
+      rows
+        .filter(isTargetableRow)
+        .map((row) => [studentTargetRefKey(row.ref), row.ref])
+    ).values(),
+  ];
+  const allShownPicked =
+    shownRefs.length > 0 &&
+    shownRefs.every((r) => pickedKeys.has(studentTargetRefKey(r)));
+
+  const toggleAllShown = () => {
+    const shownKeys = new Set(shownRefs.map(studentTargetRefKey));
+    if (allShownPicked) {
+      onChange(refs.filter((r) => !shownKeys.has(studentTargetRefKey(r))));
+    } else {
+      onChange([
+        ...refs,
+        ...shownRefs.filter((r) => !pickedKeys.has(studentTargetRefKey(r))),
+      ]);
+    }
+  };
 
   const toggleStudent = (ref: StudentTargetRef) => {
     const key = studentTargetRefKey(ref);
@@ -282,22 +322,25 @@ const StudentMenu: React.FC<{
           </p>
         )}
       </div>
-      <div className="mt-1 flex justify-between border-t border-slate-100 px-2 pb-0.5 pt-1.5">
+      <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-100 px-2 pb-0.5 pt-1.5">
         <button
           type="button"
-          onClick={onAllStudents}
-          {...tourAttr('assign-students.all')}
-          className="text-xs font-bold text-brand-blue-primary hover:underline"
+          onClick={toggleAllShown}
+          disabled={shownRefs.length === 0}
+          {...(allShownPicked
+            ? tourAttr('assign-students.clear')
+            : tourAttr('assign-students.all'))}
+          className="min-h-8 text-xs font-bold text-brand-blue-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
         >
-          All students
+          {allShownPicked ? 'Clear' : 'Select all'}
         </button>
         <button
           type="button"
-          onClick={() => onChange(null)}
-          {...tourAttr('assign-students.clear')}
-          className="text-xs font-bold text-slate-500 hover:underline"
+          onClick={onDone}
+          {...tourAttr('assign-students.done')}
+          className="rounded-lg bg-brand-blue-primary px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark"
         >
-          Clear
+          Done
         </button>
       </div>
     </div>

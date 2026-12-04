@@ -224,7 +224,8 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
               <div
                 className="font-bold shrink-0 text-center w-full truncate"
                 style={{
-                  fontSize: 'min(24px, 8cqmin)',
+                  fontSize:
+                    'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                   color: eventColor,
                 }}
@@ -285,7 +286,10 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                       ) : (
                         <span
                           className={`font-bold ${item.isPast ? 'text-slate-400' : 'text-slate-700'}`}
-                          style={{ fontSize: 'clamp(11px, 6cqmin, 20px)' }}
+                          style={{
+                            fontSize:
+                              'calc(clamp(11px, 6cqmin, 20px) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {item.number}
                         </span>

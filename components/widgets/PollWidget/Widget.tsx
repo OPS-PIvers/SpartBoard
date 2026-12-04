@@ -325,7 +325,7 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               className={`flex-1 min-w-0 font-black uppercase ${isAnnouncement ? 'text-white' : 'text-slate-800'} tracking-tight wrap-anywhere font-${globalStyle.fontFamily}`}
               style={{
                 // Long questions shrink so the whole question fits in about 40% of the face.
-                fontSize: `min(32px, 10cqmin, ${(64 / Math.sqrt(questionChars)).toFixed(2)}cqmin)`,
+                fontSize: `calc(min(32px, 10cqmin, ${(64 / Math.sqrt(questionChars)).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                 lineHeight: 1.1,
               }}
             >
@@ -348,7 +348,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               className="flex items-center justify-center font-bold text-slate-400 tabular-nums"
               style={{
                 gap: 'min(12px, 3cqmin)',
-                fontSize: 'min(12px, 4cqmin)',
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(4px, 1cqmin)',
               }}
             >
@@ -397,7 +398,10 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           {isAnnouncement && userVoted !== null && (
             <div
               className="text-center font-semibold text-emerald-400"
-              style={{ fontSize: 'min(14px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               ✓ Vote recorded!
             </div>
@@ -460,7 +464,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   <div
                     className={`flex justify-between uppercase tracking-wider ${isAnnouncement ? 'text-white/90' : 'text-slate-600'} font-${globalStyle.fontFamily}`}
                     style={{
-                      fontSize: 'min(16px, 5.5cqmin)',
+                      fontSize:
+                        'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
                       gap: 'min(16px, 3cqmin)',
                       marginBottom: 'min(4px, 1cqmin)',
                     }}
@@ -522,7 +527,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(13px, 4cqmin)',
+                    fontSize:
+                      'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {resultsHidden ? (
@@ -552,7 +558,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(13px, 4cqmin)',
+                    fontSize:
+                      'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {isLocked ? (
@@ -582,7 +589,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(13px, 4cqmin)',
+                    fontSize:
+                      'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <CircleCheck
@@ -621,14 +629,21 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   <div className="flex flex-col min-w-0">
                     <span
                       className="text-slate-500 uppercase font-bold tracking-wider"
-                      style={{ fontSize: 'min(10px, 3.2cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Join at {window.location.host}/poll
                     </span>
                     <code
                       data-testid="poll-join-url"
                       className={`font-black ${proEnabled ? 'text-brand-blue-primary' : 'text-indigo-600'} font-mono tracking-[0.15em]`}
-                      style={{ fontSize: 'min(28px, 9cqmin)', lineHeight: 1.1 }}
+                      style={{
+                        fontSize:
+                          'calc(min(28px, 9cqmin) * var(--widget-text-scale, 1))',
+                        lineHeight: 1.1,
+                      }}
                     >
                       {joinCode}
                     </code>
@@ -638,7 +653,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       className={`flex items-center font-bold text-slate-400 ${proEnabled ? 'hover:text-brand-blue-primary' : 'hover:text-indigo-600'} transition-colors`}
                       style={{
                         gap: 'min(4px, 1cqmin)',
-                        fontSize: 'min(11px, 3.5cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {copied ? (
@@ -665,7 +681,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   className="flex items-center font-black uppercase text-emerald-600"
                   style={{
                     gap: 'min(4px, 1cqmin)',
-                    fontSize: 'min(12px, 4cqmin)',
+                    fontSize:
+                      'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <Radio
@@ -693,7 +710,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 style={{
                   gap: 'min(8px, 2cqmin)',
                   padding: 'min(8px, 1.5cqmin)',
-                  fontSize: 'min(14px, 4cqmin)',
+                  fontSize:
+                    'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <RotateCcw

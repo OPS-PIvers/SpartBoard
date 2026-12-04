@@ -5,6 +5,11 @@
  * as a sibling of the Manager library view.
  */
 
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned/AssignmentPageViews';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import React, {
   useState,
@@ -31,7 +36,6 @@ import {
   VideoActivityAssignment,
   VideoActivityMetadata,
   VideoActivityData,
-  VideoActivityResponse,
   VideoActivitySessionSettings,
   VideoActivitySessionOptions,
   VideoActivitySession,
@@ -58,10 +62,6 @@ import {
 } from '@/config/constants';
 import { hasValidMaxPoints } from '@/utils/runClassroomGradePush';
 import { videoActivityAssignBlocker } from '@/utils/activityCompleteness';
-import {
-  videoActivityMaxPoints,
-  buildVideoActivityGradeEntries,
-} from '@/utils/videoActivityGrading';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import { runPublishGradePush } from '@/utils/publishGradePush';
 import {
@@ -70,12 +70,10 @@ import {
   sessionHasToolColumn,
 } from '@/utils/schoologyToolColumns';
 import { useDialog } from '@/context/useDialog';
-import { loadFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
-import { applyFinalScoresToEntries } from '@/utils/gradebook/finalScoreOverlay';
-import { videoActivityLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { useDashboard } from '@/context/useDashboard';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { buildPeriodGate } from '@/utils/periodPlan';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   buildMixedTargetsPayload,
   expandMixedTargeting,
@@ -89,6 +87,7 @@ import {
   SharedBoardItemGate,
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemUnavailable } from '@/components/sharedBoard/SharedBoardItemUnavailable';
 import { useSharedBoardItemPublisher } from '@/hooks/useSharedBoardItem';
 import {
   sharedBoardVideoActivityPayload,
@@ -97,7 +96,10 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
-import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
+import {
+  PartialSettingsSaveError,
+  useVideoActivityAssignments,
+} from '@/hooks/useVideoActivityAssignments';
 import {
   markVideoRunClosed,
   videoActivityLifecycle,
@@ -186,6 +188,7 @@ const TeacherVideoActivityWidget: React.FC<{
     getAssignmentMode,
     appSettings,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const viewAsDrive = useViewAsDriveStatus();
   const gradebookOn = canAccessFeature('gradebook');
   const claudeReview = useClaudeReview('video_activities');
@@ -254,7 +257,6 @@ const TeacherVideoActivityWidget: React.FC<{
   } = useVideoActivityAssignments(user?.uid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   const assignedTabLifecycle = useMemo(
     () =>
       videoActivityLifecycle(
@@ -264,7 +266,7 @@ const TeacherVideoActivityWidget: React.FC<{
           deactivateAssignment,
           reactivateAssignment,
         },
-        uid ? { uid, setAssignmentTargets, studentWindows } : undefined
+        uid ? { uid, setAssignmentTargets } : undefined
       ),
     [
       pauseAssignment,
@@ -273,7 +275,6 @@ const TeacherVideoActivityWidget: React.FC<{
       reactivateAssignment,
       uid,
       setAssignmentTargets,
-      studentWindows,
     ]
   );
   // ASSIGNED_TAB.md D24: an End here is a Close, so the row keeps its grading hold (D5).
@@ -596,7 +597,11 @@ const TeacherVideoActivityWidget: React.FC<{
           className="animate-spin"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
-        <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>
+        <span
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Loading activity…
         </span>
       </div>
@@ -642,6 +647,31 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
+  // ADR 0018 (`assignment-page`): monitor and results are one page while the assignment is open.
+  const pageAssignment = selectedSession
+    ? assignments.find((a) => a.id === selectedSession.id)
+    : undefined;
+  const pageViews = (current: AssignmentPageView) =>
+    canAccessFeature('assignment-page') &&
+    pageAssignment &&
+    pageAssignment.status !== 'inactive' &&
+    pageAssignment.mode !== 'view-only' &&
+    pageAssignment.sessionMode !== 'teacher' ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next === current) return;
+          updateWidget(widget.id, {
+            config: {
+              ...config,
+              view: next === 'students' ? 'monitor' : 'results',
+            },
+          });
+        }}
+        tourWidgetType="video-activity"
+      />
+    ) : undefined;
+
   if (view === 'results' && selectedSession) {
     const resultsAssignment = assignments.find(
       (a) => a.id === selectedSession.id
@@ -663,6 +693,7 @@ const TeacherVideoActivityWidget: React.FC<{
         responses={responses}
         plc={resultsAssignment?.plc}
         onBack={exitResults}
+        pageViews={pageViews('results')}
         onAssignMakeUp={(targetStudents) => {
           const meta = activities.find(
             (a) =>
@@ -698,7 +729,12 @@ const TeacherVideoActivityWidget: React.FC<{
           logError('VideoActivityWidget.editSettings', err, {
             assignmentId: editingSettings.id,
           });
-          addToast("Couldn't save settings.", 'error');
+          addToast(
+            err instanceof PartialSettingsSaveError
+              ? 'Settings saved. Some students did not get the new dates.'
+              : "Couldn't save settings.",
+            'error'
+          );
           throw err;
         }
       }}
@@ -745,6 +781,7 @@ const TeacherVideoActivityWidget: React.FC<{
       <>
         <VideoActivityLiveMonitor
           session={sessionForMonitor}
+          pageViews={pageViews('students')}
           onEditSettings={
             monitorAssignment &&
             monitorAssignment.mode !== 'view-only' &&
@@ -873,74 +910,15 @@ const TeacherVideoActivityWidget: React.FC<{
           : 'Scores published. Students will see results once they submit.',
         'success'
       );
-    const finalOverlay = await loadFinalScoreOverlay(
-      {
-        kind: 'video-activity',
-        sessionId: target.id,
-        teacherUid: user?.uid,
-        uid: user?.uid,
-      },
-      canAccessFeature('gradebook')
-    );
-    const withFinal = (
-      entries: { pseudonymUid: string; pointsEarned: number }[],
-      responses: VideoActivityResponse[],
-      maxPoints: number
-    ) => {
-      if (!finalOverlay) return entries;
-      const byUid = new Map(responses.map((r) => [r.studentUid, r]));
-      return applyFinalScoresToEntries(
-        entries,
-        maxPoints,
-        finalOverlay,
-        (uid) => {
-          const r = byUid.get(uid);
-          return r
-            ? videoActivityLiveRaw(r, result.scoredQuestions, result.live)
-            : null;
-        },
-        Date.now()
-      );
-    };
     // Chain the LMS grade push(es) — never throws (publish already
     // committed; a push failure is its own toast).
-    await runPublishGradePush<VideoActivityResponse>({
+    await runPublishGradePush({
       functions,
       addToast: toast,
       kind: 'va',
       sessionId: target.id,
       classroomFinalAttachments,
       classroomToken,
-      schoologyMaxPoints: videoActivityMaxPoints(data.questions),
-      finalScores: canAccessFeature('lms-push-final-scores'),
-      buildClassroomGrades: (responses) => {
-        const mp = classroomFinalAttachments[0]?.maxPoints;
-        return mp != null
-          ? withFinal(
-              buildVideoActivityGradeEntries(
-                responses,
-                result.scoredQuestions,
-                mp,
-                result.live
-              ),
-              responses,
-              mp
-            )
-          : [];
-      },
-      buildSchoologyGrades: (responses) => {
-        const mp = videoActivityMaxPoints(data.questions);
-        return withFinal(
-          buildVideoActivityGradeEntries(
-            responses,
-            result.scoredQuestions,
-            mp,
-            result.live
-          ),
-          responses,
-          mp
-        );
-      },
     });
     return true;
   };
@@ -1081,6 +1059,14 @@ const TeacherVideoActivityWidget: React.FC<{
               openAt: targeting.openAt,
               closeAt: targeting.closeAt,
               dueAt: sessionDueAt,
+              ...(extras?.dueAtByRosterId
+                ? {
+                    dueAtByClassId: dueAtByClassIdFromRosters(
+                      extras.dueAtByRosterId,
+                      selectedRosters
+                    ),
+                  }
+                : {}),
               workKind: targeting.workKind,
             }
           );
@@ -1120,6 +1106,9 @@ const TeacherVideoActivityWidget: React.FC<{
               : {}),
             ...(expandedTargeting.dueAt != null
               ? { dueAt: expandedTargeting.dueAt }
+              : {}),
+            ...(extras?.dueAtByRosterId
+              ? { dueAtByRosterId: extras.dueAtByRosterId }
               : {}),
             ...(expandedTargeting.openAt != null && !periodGate
               ? { openAt: expandedTargeting.openAt }
@@ -1251,6 +1240,7 @@ const TeacherVideoActivityWidget: React.FC<{
                 ...config,
                 ...(openLive ? { view: 'monitor' } : {}),
                 selectedActivityId: meta.id,
+                selectedActivityOwnerUid: uid ?? null,
                 selectedActivityTitle: meta.title,
                 resultsSessionId: sessionId,
                 lastRosterIdsByActivityId: nextMap,
@@ -1262,17 +1252,17 @@ const TeacherVideoActivityWidget: React.FC<{
 
           const url = `${window.location.origin}/activity/${encodeURIComponent(sessionId)}`;
           const isViewOnly = vaAssignmentMode === 'view-only';
-          if (!isViewOnly && !canAccessFeature('anonymous-join')) {
+          if (!isViewOnly && !joinCodeAllowed) {
             addToast('Assignment created.', 'success');
             return sessionId;
           }
           await copyUrlToClipboard(url, addToast, {
             successMessage: isViewOnly
-              ? 'Share link copied to clipboard!'
-              : 'Assignment link copied to clipboard!',
+              ? 'Share link copied.'
+              : 'Student link copied.',
             errorMessage: isViewOnly
-              ? 'Share link created, but it could not be copied.'
-              : 'Assignment created, but link could not be copied.',
+              ? 'Share link created. The link could not be copied.'
+              : 'Assignment created. The student link could not be copied.',
           });
           return sessionId;
         }}
@@ -1463,6 +1453,7 @@ const TeacherVideoActivityWidget: React.FC<{
                 ...config,
                 view: 'results',
                 selectedActivityId: assignment.activityId,
+                selectedActivityOwnerUid: uid ?? null,
                 selectedActivityTitle: assignment.activityTitle,
                 resultsSessionId: assignment.id,
               },
@@ -1510,6 +1501,7 @@ const TeacherVideoActivityWidget: React.FC<{
                 ...config,
                 view: 'monitor',
                 selectedActivityId: assignment.activityId,
+                selectedActivityOwnerUid: uid ?? null,
                 selectedActivityTitle: assignment.activityTitle,
                 resultsSessionId: assignment.id,
               },
@@ -1792,13 +1784,23 @@ export const VideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
       kind="videoActivity"
       itemId={videoActivityItemView(widget.config as VideoActivityConfig)}
       ownerUid={(widget.config as VideoActivityConfig).selectedActivityOwnerUid}
-      label="video activity"
+      label="Video Activity"
       libraryConfig={VIDEO_ACTIVITY_LIBRARY_CONFIG}
       renderShared={(item, onCopied) => (
         <SharedBoardVideoActivityView item={item} onCopied={onCopied} />
       )}
       renderOwn={(own, local) => (
         <TeacherVideoActivityWidget widget={own} local={local} />
+      )}
+      renderUnavailable={(loading) => (
+        <SharedBoardItemUnavailable
+          label="Video Activity"
+          loading={loading}
+          title={(widget.config as VideoActivityConfig).selectedActivityTitle}
+          ownerUid={
+            (widget.config as VideoActivityConfig).selectedActivityOwnerUid
+          }
+        />
       )}
     />
   );

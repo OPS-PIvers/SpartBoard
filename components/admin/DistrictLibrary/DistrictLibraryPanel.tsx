@@ -73,6 +73,8 @@ export const DistrictLibraryPanel: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failed, setFailed] = useState<UploadProblem[]>([]);
+  // Added items a failed move left at the top level; the retry files them too.
+  const unmovedIds = useRef<string[]>([]);
 
   const byId = useMemo(
     () => new Map(items.map((item) => [item.id, item])),
@@ -83,6 +85,7 @@ export const DistrictLibraryPanel: React.FC = () => {
 
   const pickFile = (onlyId?: string) => {
     replaceTarget.current = onlyId ?? null;
+    unmovedIds.current = [];
     setMessage(null);
     setProblems(null);
     setFailed([]);
@@ -148,13 +151,19 @@ export const DistrictLibraryPanel: React.FC = () => {
       ].filter(Boolean);
       setMessage(parts.length > 0 ? `${parts.join(', ')}.` : null);
       setFailed(result.failed);
-      if (uploadFolder && result.addedIds.length > 0) {
-        await moveDistrictItems(result.addedIds, uploadFolder, {
-          folders,
-          audiences,
-          items,
-          uid: user.uid,
-        });
+      if (uploadFolder) {
+        unmovedIds.current = [
+          ...new Set([...unmovedIds.current, ...result.addedIds]),
+        ];
+        if (unmovedIds.current.length > 0) {
+          await moveDistrictItems(unmovedIds.current, uploadFolder, {
+            folders,
+            audiences,
+            items,
+            uid: user.uid,
+          });
+          unmovedIds.current = [];
+        }
       }
       // Keep the review open on failure so Add to library retries with the same ids.
       if (result.failed.length === 0) setPending(null);

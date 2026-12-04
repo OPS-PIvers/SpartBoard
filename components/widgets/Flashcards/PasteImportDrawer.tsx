@@ -59,13 +59,19 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
           <div>
             <h3
               className="font-black text-slate-800"
-              style={{ fontSize: 'min(16px, 5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Paste cards
             </h3>
             <p
               className="text-slate-500"
-              style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Paste two columns from Quizlet, Sheets, or a document.
             </p>
@@ -93,7 +99,14 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
         style={{ gap: 'min(12px, 3cqmin)', padding: 'min(14px, 3cqmin)' }}
       >
         <label className="font-bold text-slate-700">
-          <span style={{ fontSize: 'min(11px, 3.5cqmin)' }}>Separator</span>
+          <span
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            Separator
+          </span>
           <select
             value={separator}
             {...tourTypeAttr('flashcards.paste-separator', 'flashcards')}
@@ -103,7 +116,7 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
             className="mt-1 w-full rounded-xl border border-slate-200 bg-white outline-hidden focus:ring-2 focus:ring-rose-500/30"
             style={{
               padding: 'min(8px, 2cqmin)',
-              fontSize: 'min(13px, 4cqmin)',
+              fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <option value="auto">Auto-detect</option>
@@ -116,7 +129,12 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
 
         {separator === 'custom' && (
           <label className="font-bold text-slate-700">
-            <span style={{ fontSize: 'min(11px, 3.5cqmin)' }}>
+            <span
+              style={{
+                fontSize:
+                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
               Custom separator
             </span>
             <input
@@ -129,7 +147,8 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
               className="mt-1 w-full rounded-xl border border-slate-200 outline-hidden focus:ring-2 focus:ring-rose-500/30"
               style={{
                 padding: 'min(8px, 2cqmin)',
-                fontSize: 'min(13px, 4cqmin)',
+                fontSize:
+                  'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
               placeholder="e.g. ::"
             />
@@ -140,7 +159,12 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
           className="flex flex-1 flex-col font-bold text-slate-700"
           style={{ minHeight: 'min(140px, 35cqh)' }}
         >
-          <span style={{ fontSize: 'min(11px, 3.5cqmin)' }}>
+          <span
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
             Terms and definitions
           </span>
           <textarea
@@ -151,7 +175,7 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
             style={{
               minHeight: 'min(120px, 30cqh)',
               padding: 'min(10px, 2.5cqmin)',
-              fontSize: 'min(13px, 4cqmin)',
+              fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
             placeholder={'hola\thello\nadiós\tgoodbye'}
           />
@@ -162,7 +186,8 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
             className="rounded-xl bg-rose-50 font-medium text-rose-700"
             style={{
               padding: 'min(8px, 2cqmin)',
-              fontSize: 'min(11px, 3.5cqmin)',
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {preview.error}
@@ -175,7 +200,8 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
               className="flex items-center justify-between border-b border-slate-200 font-bold text-slate-600"
               style={{
                 padding: 'min(8px, 2cqmin)',
-                fontSize: 'min(11px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <span>Preview</span>
@@ -192,7 +218,8 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
                   style={{
                     gap: 'min(8px, 2cqmin)',
                     paddingBlock: 'min(6px, 1.5cqmin)',
-                    fontSize: 'min(11px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <span className="truncate font-bold text-slate-800">
@@ -210,7 +237,10 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
         {preview.result?.note && (
           <p
             className="font-medium text-slate-500"
-            style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {preview.result.note}
           </p>
@@ -222,7 +252,8 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
             className="rounded-xl bg-amber-50 font-medium text-amber-800"
             style={{
               padding: 'min(8px, 2cqmin)',
-              fontSize: 'min(11px, 3.5cqmin)',
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {warning}
@@ -245,7 +276,7 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
           className="w-full rounded-xl bg-rose-600 font-black text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
           style={{
             padding: 'min(10px, 2.5cqmin)',
-            fontSize: 'min(12px, 3.8cqmin)',
+            fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Add {cards.length} card{cards.length === 1 ? '' : 's'}

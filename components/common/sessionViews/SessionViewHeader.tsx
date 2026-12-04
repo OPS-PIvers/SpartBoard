@@ -97,7 +97,10 @@ export const SessionViewHeader: React.FC<SessionViewHeaderProps> = ({
             />
             <span
               className={`font-black uppercase tracking-tight leading-none ${s.text}`}
-              style={{ fontSize: 'min(12px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {s.label}
             </span>
@@ -106,14 +109,20 @@ export const SessionViewHeader: React.FC<SessionViewHeaderProps> = ({
         <div className="min-w-0">
           <div
             className="font-black text-slate-800 truncate"
-            style={{ fontSize: 'min(15px, 4.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {title}
           </div>
           {subtitle && (
             <div
               className="font-medium text-slate-500 truncate"
-              style={{ fontSize: 'min(11px, 3.2cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {subtitle}
             </div>

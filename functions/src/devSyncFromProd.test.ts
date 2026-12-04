@@ -44,6 +44,7 @@ import {
   DEV_OVERRIDES,
   fromRestFields,
   readProdConfig,
+  withoutFields,
   readProdTree,
   stripProdOnlyFields,
   SYNCED_USER_COLLECTIONS,
@@ -166,6 +167,16 @@ describe('stripProdOnlyFields', () => {
       ).toEqual(['title']);
     }
   });
+
+  it('drops the share id from flashcard sets', () => {
+    const fields = {
+      title: { stringValue: 'S' },
+      publicShareId: { stringValue: 'abc' },
+    };
+    expect(Object.keys(stripProdOnlyFields('flashcard_sets', fields))).toEqual([
+      'title',
+    ]);
+  });
 });
 
 describe('readProdConfig', () => {
@@ -184,6 +195,7 @@ describe('readProdConfig', () => {
     const pages: Record<string, unknown[]> = {
       admins: [doc('admins/boss@x.org')],
       admin_settings: [doc('admin_settings/a')],
+      playground_sketches: [doc('playground_sketches/s1')],
       organizations: [doc('organizations/orono')],
       'organizations/orono/buildings': [
         doc('organizations/orono/buildings/hs'),
@@ -229,6 +241,25 @@ describe('readProdConfig', () => {
     expect(members?.docs.map((d) => d.name.split('/').pop())).toEqual([
       'boss@x.org',
     ]);
+    const sketches = byPath.get('playground_sketches');
+    expect(sketches?.prune).toBe(false);
+    expect(sketches?.docs).toHaveLength(1);
+    expect(sketches?.dropFields).toEqual(['picturePath', 'pictureUpdatedAt']);
+  });
+
+  it('drops the Storage picture from a synced Sketch', () => {
+    expect(
+      Object.keys(
+        withoutFields(
+          {
+            title: { stringValue: 'x' },
+            picturePath: { stringValue: 'playground_sketches/s1/picture.png' },
+            pictureUpdatedAt: { integerValue: '4' },
+          },
+          ['picturePath', 'pictureUpdatedAt']
+        )
+      )
+    ).toEqual(['title']);
   });
 });
 

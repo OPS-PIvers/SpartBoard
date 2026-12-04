@@ -123,6 +123,7 @@ import {
   isExcludedUser,
   withOwnGrants,
 } from '@/utils/betaAccess';
+import { inRollout } from '@/utils/rolloutBucket';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { normalizePenColors } from '@/utils/penColors';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
@@ -256,12 +257,12 @@ const GOOGLE_TOKEN_EXPIRY_KEY = 'spart_google_token_expiry';
 const OFFLINE_GRANT_PROBED_KEY = 'spart_offline_grant_probed';
 type OfflineGrantProbe = 'unknown' | 'missing' | 'present';
 
-// Null means not probed for this user yet. An older tab's bare flag still stops a repeat probe.
+// Null means no answer for this user yet; an older tab's bare flag counts as none.
 const readOfflineGrantProbe = (uid: string): OfflineGrantProbe | null => {
   try {
     const stored = sessionStorage.getItem(OFFLINE_GRANT_PROBED_KEY);
     if (!stored) return null;
-    if (stored === '1') return 'unknown';
+    if (stored === '1') return null;
     const [owner, answer] = stored.split(':');
     if (owner !== uid) return null;
     return answer === 'missing' || answer === 'present' ? answer : 'unknown';
@@ -400,16 +401,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // one-time card never flashes while the answer is still unknown.
   const [offlineGrantMissing, setOfflineGrantMissing] = useState(false);
   const [offlineGrantPresent, setOfflineGrantPresent] = useState(false);
+  // Known absent (probe said so or Drive was disconnected); both flags false means still unknown.
+  const [offlineGrantAbsent, setOfflineGrantAbsent] = useState(false);
+  const [probeRetry, setProbeRetry] = useState(0);
+  const probeInFlightUid = useRef<string | null>(null);
   // One teacher's grant answer must not carry over to the next on this tab.
   const [offlineGrantUid, setOfflineGrantUid] = useState(user?.uid);
   if (offlineGrantUid !== user?.uid) {
     setOfflineGrantUid(user?.uid);
     setOfflineGrantMissing(false);
     setOfflineGrantPresent(false);
+    setOfflineGrantAbsent(false);
+    setProbeRetry(0);
   }
   const recordOfflineGrant = useCallback((uid: string | undefined) => {
     if (!uid || auth.currentUser?.uid !== uid) return;
     setOfflineGrantMissing(false);
+    setOfflineGrantAbsent(false);
     setOfflineGrantPresent(true);
     writeOfflineGrantProbe(uid, 'present');
   }, []);
@@ -764,10 +772,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // teacher reconnect from a real click (which runs the code flow and
         // finally captures a refresh_token).
         if (clientId && email && typeof window.google !== 'undefined') {
-          let gisResult: GisTokenResult = {
-            kind: 'unavailable',
-            reason: 'gis-init-threw',
-          };
+          let gisResult: GisTokenResult;
           try {
             gisResult = await new Promise<GisTokenResult>((resolve) => {
               // Use optional chaining as a belt-and-suspenders guard: the outer
@@ -1076,52 +1081,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return false;
   }, [user?.email, user?.uid, recordOfflineGrant]);
 
-  // Probe ONCE per browser session whether a server-side grant exists. The
+  const probeCanRun =
+    !isAuthBypass &&
+    !isViewAsTab &&
+    !!user &&
+    !!googleAccessToken &&
+    !!(import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined);
+  // Probe whether a server-side grant exists, until one answer sticks for the session. The
   // silent refresh chain can't answer this: it only reaches the backend when
   // GIS fails, so a user with a live Google session never exercises that leg.
   // Skipped while Drive is disconnected — DriveDisconnectBanner owns that case
   // and its reconnect already routes through the code flow.
   useEffect(() => {
-    if (isAuthBypass || isViewAsTab || !user || !googleAccessToken) return;
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as
-      string | undefined;
-    if (!clientId) return;
+    if (!probeCanRun || !user) return;
 
     // A reload keeps this tab's answer, so the card isn't lost for the session.
     const known = readOfflineGrantProbe(user.uid);
     if (known === 'missing') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring from sessionStorage
       setOfflineGrantMissing(true);
-    } else if (known === 'present') {
-      setOfflineGrantPresent(true);
+      setOfflineGrantAbsent(true);
+      return;
     }
-    if (known) return;
+    if (known === 'present') {
+      setOfflineGrantPresent(true);
+      return;
+    }
+    // Gave up after errors this session, or a probe is already out; a token refresh must not start a second.
+    if (known === 'unknown' || probeInFlightUid.current === user.uid) return;
+    const uid = user.uid;
+    probeInFlightUid.current = uid;
 
-    // Claim the session BEFORE awaiting: a googleAccessToken change while the
-    // probe is in flight re-runs this effect, and a flag set afterwards would
-    // not yet be there to stop the second call. An unanswered claim stays
-    // 'unknown', so a transient failure doesn't re-probe on every reload.
-    writeOfflineGrantProbe(user.uid, 'unknown');
-
-    let cancelled = false;
+    // The result applies even if this effect re-ran meanwhile; only a changed teacher drops it.
     void (async () => {
       const outcome = await refreshAccessTokenViaBackend();
-      if (cancelled) return;
+      if (probeInFlightUid.current === uid) probeInFlightUid.current = null;
+      if (auth.currentUser?.uid !== uid) return;
       // Only `needs-consent` proves absence. A transient `error` must NOT
       // surface the card — prompting for consent on a network blip would train
       // teachers to dismiss a prompt that matters.
       if (outcome.status === 'needs-consent') {
         setOfflineGrantMissing(true);
-        writeOfflineGrantProbe(user.uid, 'missing');
+        setOfflineGrantAbsent(true);
+        writeOfflineGrantProbe(uid, 'missing');
       } else if (outcome.status === 'ok') {
-        recordOfflineGrant(user.uid);
+        recordOfflineGrant(uid);
+      } else if (probeRetry < 2) {
+        setTimeout(() => setProbeRetry((n) => n + 1), 30_000);
+      } else {
+        writeOfflineGrantProbe(uid, 'unknown');
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user, googleAccessToken, recordOfflineGrant]);
+  }, [user, probeCanRun, recordOfflineGrant, probeRetry]);
 
   /**
    * Ensure the shared Google access token carries an on-demand sensitive scope
@@ -1493,6 +1504,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       clearOfflineGrantProbe();
       setOfflineGrantMissing(false);
       setOfflineGrantPresent(false);
+      setOfflineGrantAbsent(true);
     }
   }, []);
 
@@ -3443,6 +3455,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (!isBetaUser(permission.betaUsers, userEmail)) return false;
           break;
         case 'public':
+          // Students follow their teacher's version; the Beta list stays in during a rollout.
+          if (
+            !isStudentRole &&
+            !inRollout(
+              permission.featureId,
+              userEmail,
+              permission.rolloutPercent
+            ) &&
+            !isBetaUser(permission.betaUsers, userEmail)
+          )
+            return false;
           break;
         default:
           return false;
@@ -3463,7 +3486,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       return true;
     },
-    [isAdmin, isBetaUser, selectedBuildings, userTier]
+    [isAdmin, isBetaUser, isStudentRole, selectedBuildings, userTier]
   );
 
   const canAccessFeature = useCallback(
@@ -3638,6 +3661,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [flushDebouncedWrites]);
 
+  const offlineGrantFact = offlineGrantPresent
+    ? true
+    : offlineGrantAbsent || !probeCanRun
+      ? false
+      : undefined;
   const value = useMemo<AuthContextType>(
     () => ({
       user,
@@ -3662,7 +3690,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       signInWithGoogle,
       signOut,
       offlineGrantMissing,
-      offlineGrantPresent,
+      offlineGrantPresent: offlineGrantFact,
       captureOfflineGrant,
       selectedBuildings,
       userGradeLevels,
@@ -3748,7 +3776,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       signInWithGoogle,
       signOut,
       offlineGrantMissing,
-      offlineGrantPresent,
+      offlineGrantFact,
       captureOfflineGrant,
       selectedBuildings,
       userGradeLevels,
