@@ -1,11 +1,17 @@
 // Playground Sketch picture (UI_PLAYGROUND.md D10): a PNG of the canvas in admin-only Storage that the connector's get_sketch returns.
 import { toPng } from 'html-to-image';
 import { doc, updateDoc } from 'firebase/firestore';
-import { ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { SKETCHES_COLLECTION } from '@/types/sketch';
 import { logError } from '@/utils/logError';
+
+const isNotFound = (err: unknown): boolean =>
+  typeof err === 'object' &&
+  err !== null &&
+  'code' in err &&
+  err.code === 'not-found';
 
 /** Must match sketchPicturePath in functions/src/mcp/sketchTools.ts and the storage.rules match. */
 export const sketchPicturePath = (sketchId: string): string =>
@@ -61,10 +67,16 @@ export async function saveSketchPicture(
     cacheControl: 'no-cache',
   });
   // Only these two fields, so a picture never overwrites the canvas's own autosave.
-  await updateDoc(doc(db, SKETCHES_COLLECTION, sketchId), {
-    picturePath: path,
-    pictureUpdatedAt: now(),
-  });
+  try {
+    await updateDoc(doc(db, SKETCHES_COLLECTION, sketchId), {
+      picturePath: path,
+      pictureUpdatedAt: now(),
+    });
+  } catch (err) {
+    // The Sketch was deleted while uploading: take the picture back out.
+    if (isNotFound(err)) await deleteObject(ref(storage, path));
+    throw err;
+  }
 }
 
 export interface SketchPictureSaver {
