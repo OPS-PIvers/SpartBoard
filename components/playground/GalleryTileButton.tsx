@@ -174,7 +174,7 @@ export const GalleryTileButton: React.FC<{
         />
       </span>
       <span className="flex min-w-0 items-center gap-0.5 pl-0.5">
-        <span className="min-w-0 flex-1 break-words text-xs font-medium leading-tight text-slate-600">
+        <span className="min-w-0 break-words text-xs font-medium leading-tight text-slate-600">
           {tile.label}
         </span>
         <CopyImageButton

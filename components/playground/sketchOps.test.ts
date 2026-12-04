@@ -19,6 +19,8 @@ import {
   addPiece,
   alignPieces,
   borderPx,
+  copyPieces,
+  pastePieces,
   distributePieces,
   duplicateFrame,
   duplicatePieces,
@@ -510,5 +512,31 @@ describe('working widget frames', () => {
     const open = unpackInPlace(s, id, unpackedPieces(id));
     const dup = duplicateFrame(open, id);
     expect(packFrame(dup.sketch, dup.frameId).edited).toBe(false);
+  });
+});
+
+describe('copy and paste', () => {
+  it('pastes a layer and its children down and right, again on each paste', () => {
+    const { s: s0, ids } = withBoxes(3);
+    const s = reparentPiece(s0, ids[1], ids[0], { x: 0, y: 0 });
+    const clip = copyPieces(s, [ids[0], ids[1]]);
+    expect(clip.roots).toEqual([ids[0]]);
+    const one = pastePieces(s, clip, 16);
+    expect(one.sketch.pieces).toHaveLength(5);
+    expect(one.frameId).toBe(frameId(s));
+    expect(piece(one.sketch, one.ids[0])).toMatchObject({ x: 16, y: 16 });
+    const kids = one.sketch.pieces.filter((p) => p.parentId === one.ids[0]);
+    expect(kids).toHaveLength(1);
+    const two = pastePieces(one.sketch, clip, 32);
+    expect(piece(two.sketch, two.ids[0])).toMatchObject({ x: 32, y: 32 });
+  });
+
+  it('still pastes after the copied layer is deleted', () => {
+    const { s, ids } = withBoxes(1);
+    const clip = copyPieces(s, ids);
+    const gone = removePieces(s, ids);
+    const r = pastePieces(gone, clip, 16);
+    expect(r.sketch.pieces).toHaveLength(1);
+    expect(piece(r.sketch, r.ids[0])).toMatchObject({ parentId: null });
   });
 });

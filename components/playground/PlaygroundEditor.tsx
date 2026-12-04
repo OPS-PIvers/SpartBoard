@@ -35,8 +35,12 @@ import {
   addPiece,
   alignPieces,
   buildPiece,
+  copyPieces,
   distributePieces,
+  duplicateFrame,
   duplicatePieces,
+  pastePieces,
+  type PieceClipboard,
   moveFrame,
   nudgePieces,
   recordFrameSize,
@@ -57,6 +61,7 @@ import {
   type NewPiece,
   type Rect,
 } from './sketchOps';
+import { copyElementImage } from '@/utils/copyElementImage';
 import { FrameView } from './FrameView';
 import { FramePackToggle } from './FramePackToggle';
 import { MAX_NOTE_POINTERS } from '@/utils/sketch';
@@ -293,6 +298,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   }, [editor.save]);
   const frameBodies = useRef(new Map<string, HTMLDivElement>());
   const gesture = useRef<Gesture | null>(null);
+  // Ctrl+C holds layers or a Frame here; each Ctrl+V pastes one step further down and right.
+  const clipboard = useRef<
+    | { kind: 'pieces'; clip: PieceClipboard; pastes: number }
+    | { kind: 'frame'; id: string }
+    | null
+  >(null);
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
   const [selection, setSelection] = useState<Selection>(null);
   const [guides, setGuides] = useState<{
@@ -1174,6 +1185,67 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setSelection({ kind: 'pieces', frameId: liveSelection.frameId, ids });
   };
 
+  const copySelection = () => {
+    if (liveSelection?.kind === 'pieces') {
+      clipboard.current = {
+        kind: 'pieces',
+        clip: copyPieces(sketch, liveSelection.ids),
+        pastes: 0,
+      };
+      // One layer also goes on the clipboard as an image, for pasting into Slides or Canva.
+      const el =
+        liveSelection.ids.length === 1
+          ? document.querySelector<HTMLElement>(
+              `[data-frame-body] [data-piece-id="${CSS.escape(liveSelection.ids[0])}"]`
+            )
+          : null;
+      if (el) void copyElementImage(el);
+      return true;
+    }
+    if (liveSelection?.kind === 'frame') {
+      clipboard.current = { kind: 'frame', id: liveSelection.id };
+      const el = document.querySelector<HTMLElement>(
+        `[data-frame-body="${CSS.escape(liveSelection.id)}"]`
+      );
+      if (el) void copyElementImage(el, { dropShadow: true });
+      return true;
+    }
+    return false;
+  };
+
+  const pasteClipboard = () => {
+    const held = clipboard.current;
+    if (!held) return false;
+    if (held.kind === 'frame') {
+      if (!sketch.frames.some((f) => f.id === held.id)) return false;
+      let id = '';
+      commit((s) => {
+        const r = duplicateFrame(s, held.id);
+        id = r.frameId;
+        return r.sketch;
+      });
+      if (id) setSelection({ kind: 'frame', id });
+      return true;
+    }
+    held.pastes += 1;
+    let pasted: { frameId: string | null; ids: string[] } = {
+      frameId: null,
+      ids: [],
+    };
+    commit((s) => {
+      const r = pastePieces(s, held.clip, 16 * held.pastes);
+      pasted = r;
+      return r.sketch;
+    });
+    if (pasted.frameId && pasted.ids.length)
+      setSelection({
+        kind: 'pieces',
+        frameId: pasted.frameId,
+        ids: pasted.ids,
+      });
+    return true;
+  };
+
   const viewCenter = () =>
     toCanvas(view, viewportSize.w / 2, viewportSize.h / 2);
 
@@ -1391,7 +1463,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (
       gesture.current &&
       mod &&
-      ['z', 'y', 'd'].includes(e.key.toLowerCase())
+      ['z', 'y', 'd', 'c', 'v'].includes(e.key.toLowerCase())
     ) {
       e.preventDefault();
       return;
@@ -1405,6 +1477,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (mod && e.key.toLowerCase() === 'y') {
       e.preventDefault();
       editor.redo();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') {
+      // Leave a real text selection to the browser's own copy.
+      if (window.getSelection()?.isCollapsed === false) return;
+      if (copySelection()) e.preventDefault();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
+      if (pasteClipboard()) e.preventDefault();
       return;
     }
     if (mod && e.key.toLowerCase() === 'd') {

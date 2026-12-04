@@ -785,11 +785,15 @@ export const updatePiece = (
 
 /** A Piece and every Piece nested in it. */
 export function subtreeIds(s: Sketch, id: string): Set<string> {
+  return subtreeIn(s.pieces, id);
+}
+
+function subtreeIn(pieces: readonly SketchPiece[], id: string): Set<string> {
   const out = new Set([id]);
   let grew = true;
   while (grew) {
     grew = false;
-    for (const p of s.pieces) {
+    for (const p of pieces) {
       if (p.parentId && out.has(p.parentId) && !out.has(p.id)) {
         out.add(p.id);
         grew = true;
@@ -856,6 +860,69 @@ export function duplicatePieces(
     newRoots.push(idMap.get(rootId) as string);
   }
   return { sketch: { ...s, pieces: [...s.pieces, ...copies] }, ids: newRoots };
+}
+
+/** Layers held by Ctrl+C: the topmost picks and everything inside them, kept even if the originals are deleted. */
+export interface PieceClipboard {
+  roots: string[];
+  pieces: SketchPiece[];
+}
+
+export function copyPieces(s: Sketch, ids: readonly string[]): PieceClipboard {
+  const roots = topmostIds(s, ids);
+  const keep = new Set<string>();
+  for (const r of roots) for (const id of subtreeIds(s, r)) keep.add(id);
+  return { roots, pieces: s.pieces.filter((p) => keep.has(p.id)) };
+}
+
+/** Ctrl+V: new copies of the clipboard layers, moved down and right by `shift`, in their old parent when it still exists. */
+export function pastePieces(
+  s: Sketch,
+  clip: PieceClipboard,
+  shift: number
+): { sketch: Sketch; frameId: string | null; ids: string[] } {
+  const fallbackFrame = s.chosenFrameId ?? s.frames[0]?.id ?? null;
+  const idMap = new Map<string, string>();
+  for (const p of clip.pieces) idMap.set(p.id, newSketchId());
+  const copies: SketchPiece[] = [];
+  const newRoots: string[] = [];
+  let pastedFrame: string | null = null;
+  for (const rootId of clip.roots) {
+    const root = clip.pieces.find((p) => p.id === rootId);
+    if (!root) continue;
+    const frameId = s.frames.some((f) => f.id === root.frameId)
+      ? root.frameId
+      : fallbackFrame;
+    if (!frameId) continue;
+    pastedFrame ??= frameId;
+    const parentId =
+      root.parentId &&
+      s.pieces.some((p) => p.id === root.parentId && p.frameId === frameId)
+        ? root.parentId
+        : null;
+    const tree = subtreeIn(clip.pieces, rootId);
+    for (const p of clip.pieces) {
+      if (!tree.has(p.id)) continue;
+      const isRoot = p.id === rootId;
+      copies.push({
+        ...p,
+        id: idMap.get(p.id) as string,
+        frameId,
+        parentId: isRoot ? parentId : (idMap.get(p.parentId ?? '') ?? null),
+        x: isRoot ? p.x + shift : p.x,
+        y: isRoot ? p.y + shift : p.y,
+        order: isRoot
+          ? nextOrder(s, frameId, parentId) + newRoots.length
+          : p.order,
+      });
+    }
+    newRoots.push(idMap.get(rootId) as string);
+  }
+  return {
+    sketch: { ...s, pieces: [...s.pieces, ...copies] },
+    frameId: pastedFrame,
+    ids: newRoots,
+  };
 }
 
 /** Rect of a Piece in its Frame's coordinates, following parents (flow children use laid-out positions). */
