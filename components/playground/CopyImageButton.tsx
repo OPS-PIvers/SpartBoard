@@ -1,6 +1,6 @@
 // Copy image: puts one Piece or Frame on the clipboard as a PNG for Canva or Slides.
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Image as ImageIcon } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import {
   copyElementImage,
   type CopyImageOptions,
@@ -60,7 +60,7 @@ export const CopyImageButton: React.FC<Props> = ({
     state === 'copied' ? (
       <Check className="h-4 w-4" aria-hidden />
     ) : (
-      <ImageIcon className="h-4 w-4" aria-hidden />
+      <Copy className="h-4 w-4" aria-hidden />
     );
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 

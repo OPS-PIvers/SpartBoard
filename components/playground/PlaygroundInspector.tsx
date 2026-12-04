@@ -11,7 +11,7 @@ import {
   AlignVerticalSpaceAround,
   ArrowDown,
   ArrowUp,
-  Copy,
+  CopyPlus,
   RotateCcw,
   Star,
   Trash2,
@@ -883,7 +883,7 @@ const FrameInspector: React.FC<{
               if (id) onSelect({ kind: 'frame', id });
             }}
           >
-            <Copy className="h-4 w-4" aria-hidden />
+            <CopyPlus className="h-4 w-4" aria-hidden />
             Duplicate
           </button>
           <CopyImageButton
@@ -1295,7 +1295,7 @@ const PieceInspector: React.FC<{
             className={textBtn}
             onClick={onDuplicate}
           >
-            <Copy className="h-4 w-4" aria-hidden />
+            <CopyPlus className="h-4 w-4" aria-hidden />
             Duplicate
           </button>
           <CopyImageButton
