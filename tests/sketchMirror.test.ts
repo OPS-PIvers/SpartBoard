@@ -50,6 +50,8 @@ const SAMPLES: unknown[] = [
           fixture: 'stress',
           windowW: 320,
           windowH: 300,
+          view: 'results',
+          toolbar: true,
         },
         showChrome: false,
         showSettings: true,

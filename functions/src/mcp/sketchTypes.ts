@@ -28,6 +28,10 @@ export type FrameContent =
       windowH?: number;
       /** Set while the widget's Pieces are out on the Frame in its place. */
       unpack?: WidgetUnpack;
+      /** A view of the widget on sample data, such as its monitor or results; absent is the widget itself. */
+      view?: string;
+      /** The widget shows selected, with its floating toolbars. */
+      toolbar?: boolean;
     }
   | { kind: 'unpacked'; widgetType: string; fixture: SketchFixture };
 
@@ -268,6 +272,8 @@ export const newSketchId = (): string => randomUUID();
 const windowSide = (n: unknown): boolean =>
   typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
 
+const VIEW_ID = /^[a-z0-9-]{1,40}$/;
+
 const parseContent = (v: unknown): FrameContent => {
   if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
   const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
@@ -280,6 +286,10 @@ const parseContent = (v: unknown): FrameContent => {
       ...(win
         ? { windowW: v.windowW as number, windowH: v.windowH as number }
         : {}),
+      ...(typeof v.view === 'string' && VIEW_ID.test(v.view)
+        ? { view: v.view }
+        : {}),
+      ...(v.toolbar === true ? { toolbar: true } : {}),
       ...(isObj(v.unpack) &&
       (v.unpack.state === 'open' || v.unpack.state === 'locked')
         ? {

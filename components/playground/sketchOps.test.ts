@@ -296,6 +296,24 @@ describe('working widget frames', () => {
     });
   });
 
+  it('sets and clears a view and the toolbar, keeping the window size', () => {
+    const { s, id } = widgetFrame();
+    const before = widgetWindowSize(frame(s, id));
+    const on = setWidgetOptions(s, id, { view: 'results', showToolbar: true });
+    expect(frame(on, id).content).toMatchObject({
+      view: 'results',
+      toolbar: true,
+    });
+    expect(widgetWindowSize(frame(on, id))).toEqual(before);
+    expect(frame(on, id).h).toBeGreaterThan(frame(s, id).h);
+    const kept = setWidgetOptions(on, id, { fixture: 'stress' });
+    expect(frame(kept, id).content).toMatchObject({ view: 'results' });
+    const off = setWidgetOptions(kept, id, { view: null, showToolbar: false });
+    expect(frame(off, id).content).not.toHaveProperty('view');
+    expect(frame(off, id).content).not.toHaveProperty('toolbar');
+    expect(frame(off, id).h).toBe(frame(s, id).h);
+  });
+
   it('resizes the window by the drag and records only window sizes', () => {
     const { s, id } = widgetFrame();
     const f = frame(s, id);

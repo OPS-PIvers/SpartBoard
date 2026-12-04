@@ -81,6 +81,10 @@ import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { WidgetType } from '@/types';
 import type { SketchFixture } from '@/types/sketch';
 import { IconSearch } from './IconSearch';
+import {
+  WIDGET_VIEW_DEFAULT,
+  widgetViewsFor,
+} from './workingWidget/widgetViews';
 import { pieceLabel } from './pieceStyle';
 
 interface Props {
@@ -379,88 +383,138 @@ const FIXTURE_LABELS: Record<SketchFixture, string> = {
 
 const WidgetOptions: React.FC<{
   frame: SketchFrame;
-  widget: { widgetType: WidgetType; fixture: SketchFixture };
+  widget: {
+    widgetType: WidgetType;
+    fixture: SketchFixture;
+    view?: string;
+    toolbar?: boolean;
+  };
   commit: Props['commit'];
-}> = ({ frame, widget, commit }) => (
-  <>
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-      <span className={labelClass}>Widget</span>
-      <select
-        {...tourAttr('playground.frame-widget')}
-        value={widget.widgetType}
-        onChange={(e) =>
-          commit((s) =>
-            updateFrame(s, frame.id, {
-              content: {
-                kind: 'widget',
-                widgetType: e.target.value as WidgetType,
-                fixture: widget.fixture,
-              },
-            })
-          )
-        }
-        className={fieldClass}
-      >
-        {WIDGET_OPTIONS.map((t) => (
-          <option key={t.type} value={t.type}>
-            {t.label}
-          </option>
-        ))}
-      </select>
-    </label>
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-      <span className={labelClass}>Data</span>
-      <select
-        {...tourAttr('playground.frame-fixture')}
-        value={widget.fixture}
-        onChange={(e) =>
-          commit((s) =>
-            setWidgetOptions(s, frame.id, {
-              fixture: e.target.value as SketchFixture,
-            })
-          )
-        }
-        className={fieldClass}
-      >
-        {(Object.keys(FIXTURE_LABELS) as SketchFixture[]).map((k) => (
-          <option key={k} value={k}>
-            {FIXTURE_LABELS[k]}
-          </option>
-        ))}
-      </select>
-    </label>
-    <div className="grid grid-cols-2 gap-2">
-      <button
-        {...tourAttr('playground.frame-window')}
-        type="button"
-        aria-pressed={frame.showChrome}
-        onClick={() =>
-          commit((s) =>
-            setWidgetOptions(s, frame.id, { showChrome: !frame.showChrome })
-          )
-        }
-        className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
-      >
-        Window
-      </button>
-      <button
-        {...tourAttr('playground.frame-settings')}
-        type="button"
-        aria-pressed={frame.showSettings}
-        onClick={() =>
-          commit((s) =>
-            setWidgetOptions(s, frame.id, {
-              showSettings: !frame.showSettings,
-            })
-          )
-        }
-        className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
-      >
-        Settings
-      </button>
-    </div>
-  </>
-);
+}> = ({ frame, widget, commit }) => {
+  const views = widgetViewsFor(widget.widgetType);
+  return (
+    <>
+      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+        <span className={labelClass}>Widget</span>
+        <select
+          {...tourAttr('playground.frame-widget')}
+          value={widget.widgetType}
+          onChange={(e) =>
+            commit((s) =>
+              updateFrame(s, frame.id, {
+                content: {
+                  kind: 'widget',
+                  widgetType: e.target.value as WidgetType,
+                  fixture: widget.fixture,
+                },
+              })
+            )
+          }
+          className={fieldClass}
+        >
+          {WIDGET_OPTIONS.map((t) => (
+            <option key={t.type} value={t.type}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+        <span className={labelClass}>Data</span>
+        <select
+          {...tourAttr('playground.frame-fixture')}
+          value={widget.fixture}
+          onChange={(e) =>
+            commit((s) =>
+              setWidgetOptions(s, frame.id, {
+                fixture: e.target.value as SketchFixture,
+              })
+            )
+          }
+          className={fieldClass}
+        >
+          {(Object.keys(FIXTURE_LABELS) as SketchFixture[]).map((k) => (
+            <option key={k} value={k}>
+              {FIXTURE_LABELS[k]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {views.length > 0 && (
+        <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+          <span className={labelClass}>View</span>
+          <select
+            {...tourAttr('playground.frame-widget-view')}
+            value={widget.view ?? WIDGET_VIEW_DEFAULT}
+            onChange={(e) =>
+              commit((s) =>
+                setWidgetOptions(s, frame.id, {
+                  view:
+                    e.target.value === WIDGET_VIEW_DEFAULT
+                      ? null
+                      : e.target.value,
+                })
+              )
+            }
+            className={fieldClass}
+          >
+            <option value={WIDGET_VIEW_DEFAULT}>Widget</option>
+            {views.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          {...tourAttr('playground.frame-window')}
+          type="button"
+          aria-pressed={frame.showChrome}
+          onClick={() =>
+            commit((s) =>
+              setWidgetOptions(s, frame.id, { showChrome: !frame.showChrome })
+            )
+          }
+          className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+        >
+          Window
+        </button>
+        <button
+          {...tourAttr('playground.frame-settings')}
+          type="button"
+          aria-pressed={frame.showSettings}
+          onClick={() =>
+            commit((s) =>
+              setWidgetOptions(s, frame.id, {
+                showSettings: !frame.showSettings,
+              })
+            )
+          }
+          className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+        >
+          Settings
+        </button>
+        <button
+          {...tourAttr('playground.frame-toolbar')}
+          type="button"
+          aria-pressed={widget.toolbar === true}
+          onClick={() =>
+            commit((s) =>
+              setWidgetOptions(s, frame.id, {
+                showToolbar: widget.toolbar !== true,
+              })
+            )
+          }
+          className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+        >
+          Toolbar
+        </button>
+      </div>
+    </>
+  );
+};
 
 /** S3: Packed/Unpacked, plus a way back to the working widget once its Pieces are edited. */
 const PackOptions: React.FC<{
