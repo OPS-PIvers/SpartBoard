@@ -57,7 +57,6 @@ import {
   reorderPiece,
   resizeFrame,
   updateFrame,
-  updateInstruction,
   updatePiece,
   type AlignEdge,
   type Rect,
@@ -1090,7 +1089,7 @@ const PieceInspector: React.FC<{
 };
 
 export const PlaygroundInspector: React.FC<Props> = (props) => {
-  const { sketch, selection, commit, onDelete, onAlign, onDistribute } = props;
+  const { sketch, selection, onDelete, onAlign, onDistribute } = props;
   let body: React.ReactNode;
   if (!selection) {
     body = (
@@ -1114,24 +1113,6 @@ export const PlaygroundInspector: React.FC<Props> = (props) => {
       <Section
         title={ins.kind === 'note' ? 'Note for Claude' : 'Arrow for Claude'}
       >
-        <textarea
-          {...tourAttr('playground.instruction-text')}
-          aria-label="Instruction for Claude"
-          placeholder="Tell Claude what to do"
-          key={`${ins.id}-${ins.text ?? ''}`}
-          defaultValue={ins.text ?? ''}
-          rows={4}
-          onBlur={(e) => {
-            if (e.target.value !== (ins.text ?? ''))
-              commit((s) =>
-                updateInstruction(s, ins.id, (i) => ({
-                  ...i,
-                  text: e.target.value,
-                }))
-              );
-          }}
-          className={`${fieldClass} resize-y`}
-        />
         <button
           {...tourAttr('playground.instruction-delete')}
           type="button"

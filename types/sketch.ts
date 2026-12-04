@@ -187,18 +187,36 @@ export type SketchInstruction =
       text: string;
       frameId?: string;
       pieceId?: string;
+      /** Callout arrows from the note's edge to what it points at. */
+      pointers?: SketchPointer[];
     }
   | {
       id: string;
       kind: 'arrow';
+      /** Tail centre. */
       x: number;
       y: number;
+      /** Tip; the tail-to-tip angle is the arrow's rotation. */
       toX: number;
       toY: number;
       text?: string;
       frameId?: string;
       pieceId?: string;
+      /** Head width across the arrow, canvas px. */
+      thickness?: number;
+      /** Shaft width as a share of thickness, 0.1 to 0.95. */
+      shaft?: number;
+      /** Head length, canvas px. */
+      head?: number;
     };
+
+/** One callout arrow on a note: its tip and what the tip lands on. */
+export interface SketchPointer {
+  x: number;
+  y: number;
+  frameId?: string;
+  pieceId?: string;
+}
 
 export interface SketchPerson {
   uid: string;

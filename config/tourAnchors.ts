@@ -12178,10 +12178,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  'playground.instruction-text': {
-    label: 'Text field for a Playground note or arrow for Claude',
-    panel: true,
-  },
   'playground.instruction-delete': {
     label: 'Delete button for a Playground note or arrow for Claude',
     panel: true,

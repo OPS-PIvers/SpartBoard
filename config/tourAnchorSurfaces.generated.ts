@@ -2747,7 +2747,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.piece-backward': ['board.playground-page'],
     'playground.piece-duplicate': ['board.playground-page'],
     'playground.piece-delete': ['board.playground-page'],
-    'playground.instruction-text': ['board.playground-page'],
     'playground.instruction-delete': ['board.playground-page'],
     'admin.import-block-list.test-url': ['admin.import-block-list'],
     'admin.subjects.add': ['admin.subjects'],

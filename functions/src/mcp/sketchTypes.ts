@@ -186,18 +186,36 @@ export type SketchInstruction =
       text: string;
       frameId?: string;
       pieceId?: string;
+      /** Callout arrows from the note's edge to what it points at. */
+      pointers?: SketchPointer[];
     }
   | {
       id: string;
       kind: 'arrow';
+      /** Tail centre. */
       x: number;
       y: number;
+      /** Tip; the tail-to-tip angle is the arrow's rotation. */
       toX: number;
       toY: number;
       text?: string;
       frameId?: string;
       pieceId?: string;
+      /** Head width across the arrow, canvas px. */
+      thickness?: number;
+      /** Shaft width as a share of thickness, 0.1 to 0.95. */
+      shaft?: number;
+      /** Head length, canvas px. */
+      head?: number;
     };
+
+/** One callout arrow on a note: its tip and what the tip lands on. */
+export interface SketchPointer {
+  x: number;
+  y: number;
+  frameId?: string;
+  pieceId?: string;
+}
 
 export interface SketchPerson {
   uid: string;
@@ -458,13 +476,29 @@ const parsePiece = (v: unknown): SketchPiece | null => {
   }
 };
 
+/** Most callout arrows one note keeps. */
+export const MAX_NOTE_POINTERS = 20;
+
+const parseLinks = (v: Obj) => ({
+  ...(optStr(v.frameId) ? { frameId: optStr(v.frameId) } : {}),
+  ...(optStr(v.pieceId) ? { pieceId: optStr(v.pieceId) } : {}),
+});
+
+const parsePointer = (v: unknown): SketchPointer | null =>
+  isObj(v) ? { x: num(v.x), y: num(v.y), ...parseLinks(v) } : null;
+
+const optNum = (v: unknown, min: number, max: number) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? Math.min(max, Math.max(min, v))
+    : undefined;
+
 const parseInstruction = (v: unknown): SketchInstruction | null => {
   if (!isObj(v) || !isStr(v.id)) return null;
-  const links = {
-    ...(optStr(v.frameId) ? { frameId: optStr(v.frameId) } : {}),
-    ...(optStr(v.pieceId) ? { pieceId: optStr(v.pieceId) } : {}),
-  };
+  const links = parseLinks(v);
   if (v.kind === 'arrow') {
+    const thickness = optNum(v.thickness, 8, 2000);
+    const shaft = optNum(v.shaft, 0.1, 0.95);
+    const head = optNum(v.head, 4, 4000);
     return {
       id: v.id,
       kind: 'arrow',
@@ -474,6 +508,9 @@ const parseInstruction = (v: unknown): SketchInstruction | null => {
       toY: num(v.toY),
       ...(optStr(v.text) ? { text: optStr(v.text) } : {}),
       ...links,
+      ...(thickness !== undefined ? { thickness } : {}),
+      ...(shaft !== undefined ? { shaft } : {}),
+      ...(head !== undefined ? { head } : {}),
     };
   }
   if (v.kind !== 'note') return null;
@@ -486,6 +523,14 @@ const parseInstruction = (v: unknown): SketchInstruction | null => {
     h: Math.max(1, num(v.h, 120)),
     text: str(v.text),
     ...links,
+    ...(Array.isArray(v.pointers)
+      ? {
+          pointers: v.pointers
+            .slice(0, MAX_NOTE_POINTERS)
+            .map(parsePointer)
+            .filter((p): p is SketchPointer => p !== null),
+        }
+      : {}),
   };
 };
 
