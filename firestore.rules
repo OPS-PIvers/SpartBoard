@@ -1217,20 +1217,28 @@ service cloud.firestore {
 
     // Web tour drafts (CHROME_EXTENSION.md T6): admins and tour authors, never anonymous or student sessions.
     // An author's new draft carries their own uid, no author edit changes it, and an author deletes only their own (L1, L3).
+    // An author never claims the id of a SpartBoard tour, drafted or published (finding 6L8Vk).
+    // An id no live tour holds: no SpartBoard draft, and a published snapshot (if any) is a web one.
+    function freeTourId(id) {
+      return !exists(/databases/$(database)/documents/building_guided_learning/$(id)) &&
+        (!exists(/databases/$(database)/documents/building_guided_learning_tours/$(id)) ||
+         get(/databases/$(database)/documents/building_guided_learning_tours/$(id)).data.get('surface', 'spartboard') == 'web');
+    }
     match /building_web_tours/{setId} {
-      allow create: if isAdmin() || (isTourAuthor() && myAuthorUid());
+      allow create: if isAdmin() || (isTourAuthor() && myAuthorUid() && freeTourId(setId));
       allow update: if isAdmin() || (isTourAuthor() && incoming().get('authorUid', '') == existing().get('authorUid', ''));
       allow delete: if isAdmin() || (isTourAuthor() && existing().authorUid == authUid());
     }
 
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on
-    // under their own email (never over a SpartBoard tour's record), and may otherwise only switch a link off.
+    // under their own email (never over a SpartBoard tour's record, and a new one only at a web tour draft's id),
+    // and may otherwise only switch a link off.
     // Admins write through /admin_settings. On a create the last test reads a missing doc and fails closed.
     match /admin_settings/tour_public_links/tours/{setId} {
       allow read: if isTourAuthor();
       allow create, update: if isTourAuthor() &&
         ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
-          (noDoc() || existing().get('kind', '') == 'web')) ||
+          (noDoc() ? exists(/databases/$(database)/documents/building_web_tours/$(setId)) && freeTourId(setId) : existing().get('kind', '') == 'web')) ||
          (changedOnly(['off']) && linkOffOk(incoming().off)));
       // An off marker the server reads as off: an allowed reason and a numeric time.
       function linkOffOk(o) {
