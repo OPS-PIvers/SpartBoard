@@ -191,6 +191,7 @@ async function quizSessionSummary(
         paperWrittenQuestionIds: recompute.parsePaperWrittenQuestionIds(
           s.paperWrittenQuestionIds
         ),
+        extraPickScoring: s.extraPickScoring === true,
       }
     )),
   };

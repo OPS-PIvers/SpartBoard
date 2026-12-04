@@ -177,6 +177,7 @@ describe('PLC aggregate matches the cases', () => {
 const GRADER_CALLERS = new Set([
   'quizResponseTotal.ts',
   'getMyQuizAttempts.ts',
+  'getMyPreviousAnswers.ts',
   'checkQuizGameAnswer.ts',
 ]);
 

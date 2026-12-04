@@ -282,5 +282,62 @@ export function choicePictureFields(
   return pictures ? { choicePictures: pictures } : {};
 }
 
+const httpsOnly = (url: string | undefined): string =>
+  typeof url === 'string' && url.startsWith('https://') ? url : '';
+
+/** A picture per label from a list of saved pictures, the generated label dropped on a picture-only answer. */
+function picturesFor(
+  imageOnly: readonly QuizImageOnlyAnswer[] | undefined,
+  labels: readonly string[],
+  urlOf: (label: string) => string
+): (ChoicePicture | null)[] | undefined {
+  const out = labels.map((label): ChoicePicture | null => {
+    const url = urlOf(label);
+    if (!url) return null;
+    const only = imageOnlyFor(imageOnly, label);
+    if (!only) return { url };
+    return only.alt ? { url, alt: only.alt, only: true } : { url, only: true };
+  });
+  return out.some(Boolean) ? out : undefined;
+}
+
+/** Pictures for a printed matching, ordering or select-all question: its lettered options and matching terms. */
+export function groupPictureFields(
+  q: Pick<
+    QuizQuestion,
+    | 'type'
+    | 'correctAnswer'
+    | 'answerImages'
+    | 'matchingTermImages'
+    | 'orderingImages'
+    | 'imageOnlyAnswers'
+  >,
+  options: readonly string[],
+  terms?: readonly string[]
+): {
+  choicePictures?: (ChoicePicture | null)[];
+  termPictures?: (ChoicePicture | null)[];
+} {
+  const items = (q.correctAnswer ?? '').split('|').map((t) => t.trim());
+  const choicePictures =
+    q.type === 'Ordering'
+      ? picturesFor(q.imageOnlyAnswers, options, (label) =>
+          httpsOnly(q.orderingImages?.[items.indexOf(label.trim())])
+        )
+      : picturesFor(q.imageOnlyAnswers, options, (label) =>
+          imageForLabel(q.answerImages, label)
+        );
+  const termPictures =
+    q.type === 'Matching' && terms
+      ? picturesFor(q.imageOnlyAnswers, terms, (label) =>
+          imageForLabel(q.matchingTermImages, label)
+        )
+      : undefined;
+  return {
+    ...(choicePictures ? { choicePictures } : {}),
+    ...(termPictures ? { termPictures } : {}),
+  };
+}
+
 /** Every answer picture's Drive created and modified time, so neither reveals the order they were added in. */
 export const ANSWER_IMAGE_DRIVE_TIME = '2020-01-01T00:00:00.000Z';

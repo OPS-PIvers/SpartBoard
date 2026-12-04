@@ -11,6 +11,7 @@ const PAD = 8;
 const BAR = 40;
 
 export const SHELL_LABELS = {
+  blank: 'Blank',
   standard: 'Standard',
   library: 'Library',
   assignment: 'Assignment views',
@@ -29,6 +30,7 @@ export function shellZones(f: SketchFrame): ShellZone[] {
   if (f.content.kind !== 'shell') return [];
   const inner = { x: PAD, y: PAD, w: w - PAD * 2, h: h - PAD * 2 };
   switch (f.content.shell) {
+    case 'blank':
     case 'fill':
       return [];
     case 'standard': {

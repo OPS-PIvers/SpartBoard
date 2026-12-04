@@ -367,11 +367,11 @@ describe('fill in the blank on paper', () => {
     }
   });
 
-  it('letters only the blanks on a question-text box rounded up to whole slots', () => {
+  it('prints one line per blank on a question-text sheet, lettering several', () => {
     const maps = mapsFor([fib(1, 1), fib(2, 2)], 'questions');
     const items = writtenItemsOf(maps[0]);
-    expect(items[0].lines).toBeGreaterThan(1);
-    expect(items[1].lines).toBeGreaterThan(2);
+    expect(items[0].lines).toBe(1);
+    expect(items[1].lines).toBe(2);
     const html = buildPaperSheetsHtml(
       job(maps, {
         columnsPerPage: 'questions',

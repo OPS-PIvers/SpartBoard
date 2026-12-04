@@ -31,6 +31,7 @@ import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
+import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 interface MiniAppLibraryModalProps {
   onClose: () => void;
@@ -153,7 +154,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           ? (apps.find((a) => a.id === editingId)?.order ?? apps.length)
           : nextLibraryOrder(apps),
       };
-      await setDoc(doc(db, COLLECTION, id), appData);
+      await setDoc(doc(db, COLLECTION, id), stampSubmitCheck(appData));
       showMessage(
         'success',
         editingId ? 'App updated' : 'App published to library'

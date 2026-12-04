@@ -29,6 +29,9 @@ export const SegmentedControl: <T extends string>(props: {
     badge?: React.ReactNode;
     icon?: React.ElementType;
     anchor?: TourAnchorAttrs;
+    /** Shown but not selectable; `title` says why on hover. */
+    disabled?: boolean;
+    title?: string;
   }[];
   ariaLabel?: string;
   role?: 'tablist' | 'radiogroup';
@@ -46,7 +49,9 @@ export const SegmentedControl: <T extends string>(props: {
 }) => {
   const itemRole = role === 'radiogroup' ? 'radio' : 'tab';
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) =>
-    handleRadioGroupKeyDown(e, options, (opt) => onChange(opt.value));
+    handleRadioGroupKeyDown(e, options, (opt) => {
+      if (!opt.disabled) onChange(opt.value);
+    });
 
   return (
     <div
@@ -73,11 +78,17 @@ export const SegmentedControl: <T extends string>(props: {
             tabIndex={selected ? 0 : -1}
             aria-selected={itemRole === 'tab' ? selected : undefined}
             aria-checked={itemRole === 'radio' ? selected : undefined}
-            onClick={() => onChange(opt.value)}
+            aria-disabled={opt.disabled ? true : undefined}
+            title={opt.title}
+            onClick={() => {
+              if (!opt.disabled) onChange(opt.value);
+            }}
             className={`${fullWidth ? 'flex items-center justify-center gap-2 h-9 px-3 text-sm' : `${opt.badge || Icon ? 'inline-flex items-center gap-1.5 ' : ''}h-8 px-3 text-xs`} rounded-md font-semibold transition-all ${
-              selected
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-800'
+              opt.disabled
+                ? 'cursor-not-allowed text-slate-400'
+                : selected
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-800'
             }`}
           >
             {Icon && <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />}

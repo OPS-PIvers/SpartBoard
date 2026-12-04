@@ -37,6 +37,10 @@ import { DevSyncFromProdButton } from './DevSyncFromProdButton';
 import { DevGradebookDemoButton } from './DevGradebookDemoButton';
 import { useAuth } from '@/context/useAuth';
 import { isOrgOnlyAdmin } from '@/utils/superAdmin';
+import {
+  clearAdminTabParam,
+  readAdminTabParam,
+} from '@/components/admin/adminSettingsLink';
 import { ShortLinkQuickCreate } from '@/components/admin/ShortLinkQuickCreate';
 import { WhatsNewModal } from '@/components/layout/WhatsNewModal';
 import {
@@ -254,6 +258,19 @@ export const Sidebar: React.FC = () => {
     setShowAdminSettings(false);
     setAdminTabRequest(undefined);
   };
+
+  // The Playground's exit links here with ?admin-tab=playground; open that tab once admin status loads.
+  const [linkedAdminTab, setLinkedAdminTab] = useState(() =>
+    readAdminTabParam(window.location.search)
+  );
+  useEffect(() => clearAdminTabParam(), []);
+  if (linkedAdminTab && isAdmin !== null) {
+    setLinkedAdminTab(null);
+    if (isAdmin === true && !orgOnlyAdmin) {
+      setAdminTabRequest({ tab: linkedAdminTab });
+      setShowAdminSettings(true);
+    }
+  }
 
   // Recording, editing and live tours can start from Admin Settings; get out of the way of the board.
   useEffect(() => {

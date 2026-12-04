@@ -18,6 +18,10 @@ import { spokenBlankChoices } from '@/utils/quizBlankTypes';
 import { serveLocalizedQuestion } from '@/utils/quizOverrideServing';
 import { sameReadAloudPart } from './readAloudHighlight';
 import { STUDENT_VIEW_SESSION_ID } from '@/utils/quizStudentViewSession';
+import {
+  effectiveStudentVolume,
+  useStudentVolumeOn,
+} from '@/utils/studentAudioVolume';
 
 export const READ_ALOUD_RATES = [1, 1.25, 1.5, 0.75] as const;
 export const RATE_STORAGE_KEY = 'quiz_read_aloud_rate';
@@ -169,6 +173,7 @@ export function useQuizReadAloud({
   const playlistRef = useRef<{ urls: string[]; index: number } | null>(null);
   const timingsRef = useRef<QuizReadAloudTiming[] | null>(null);
   const queueRef = useRef<QuizReadAloudPart[]>([]);
+  useStudentVolumeOn(audioRef);
   const questionId = question?.id;
   // Index lookups run against the strings on screen, so a localized view resolves localized arrays.
   const canonical = useMemo(() => {
@@ -187,6 +192,7 @@ export function useQuizReadAloud({
     if (!audioRef.current) {
       const audio = new Audio();
       audio.preload = 'auto';
+      audio.volume = effectiveStudentVolume();
       audioRef.current = audio;
     }
     return audioRef.current;

@@ -1,11 +1,16 @@
-// S3: Packed/Unpacked on a working widget's own Frame, in the inspector and above the Frame on the canvas.
+// Packed/Unpacked on a working widget's Frame (S3) or a Shell Frame's live preview, in the inspector and above the Frame on the canvas.
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { Sketch, SketchFrame } from '@/types/sketch';
 import { tourAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { logError } from '@/utils/logError';
-import { packFrame, reopenUnpacked, unpackInPlace } from './sketchOps';
+import {
+  packFrame,
+  reopenUnpacked,
+  setShellPacked,
+  unpackInPlace,
+} from './sketchOps';
 import { frameWidgetDocument, unpackFrame } from './unpackFrame';
 
 type Mode = 'packed' | 'unpacked';
@@ -21,6 +26,8 @@ const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
   a.content.fixture === b.content.fixture &&
   a.content.windowW === b.content.windowW &&
   a.content.windowH === b.content.windowH &&
+  a.content.view === b.content.view &&
+  a.content.toolbar === b.content.toolbar &&
   a.showChrome === b.showChrome &&
   a.showSettings === b.showSettings;
 
@@ -38,9 +45,17 @@ export const FramePackToggle: React.FC<Props> = ({
 }) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  if (frame.content.kind !== 'widget') return null;
-  const unpack = frame.content.unpack;
-  const mode: Mode = unpack?.state === 'open' ? 'unpacked' : 'packed';
+  const shell = frame.content.kind === 'shell' ? frame.content : null;
+  if (frame.content.kind !== 'widget' && !shell) return null;
+  const unpack =
+    frame.content.kind === 'widget' ? frame.content.unpack : undefined;
+  const mode: Mode = shell
+    ? shell.packed
+      ? 'packed'
+      : 'unpacked'
+    : unpack?.state === 'open'
+      ? 'unpacked'
+      : 'packed';
 
   const toUnpacked = async () => {
     setMessage(null);
@@ -77,7 +92,8 @@ export const FramePackToggle: React.FC<Props> = ({
 
   const select = (next: Mode) => {
     if (busy || next === mode) return;
-    if (next === 'unpacked') void toUnpacked();
+    if (shell) commit((s) => setShellPacked(s, frame.id, next === 'packed'));
+    else if (next === 'unpacked') void toUnpacked();
     else {
       setMessage(null);
       commit((s) => packFrame(s, frame.id).sketch);
@@ -104,7 +120,7 @@ export const FramePackToggle: React.FC<Props> = ({
               onChange={select}
               options={options}
               role="radiogroup"
-              ariaLabel="Widget pieces"
+              ariaLabel={shell ? 'Frame preview' : 'Widget pieces'}
               fullWidth
               anchor={tourAttr('playground.frame-unpack')}
             />
@@ -125,7 +141,7 @@ export const FramePackToggle: React.FC<Props> = ({
     <div className="flex items-center gap-1.5">
       <div
         role="radiogroup"
-        aria-label="Widget pieces"
+        aria-label={shell ? 'Frame preview' : 'Widget pieces'}
         data-frame-pack={frame.id}
         className="inline-flex items-center rounded-md bg-slate-100 p-0.5"
         onPointerDown={(e) => e.stopPropagation()}
