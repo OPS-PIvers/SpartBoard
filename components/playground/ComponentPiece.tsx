@@ -32,6 +32,7 @@ import {
   ICON_BUTTON_VARIANTS,
   PIECE_MANIFEST,
   isPieceName,
+  pieceHugs,
   type PieceName,
   type PiecePropSpec,
   type PiecePropValue,
@@ -306,10 +307,14 @@ export const ComponentPiece: React.FC<ComponentPieceProps> = ({
   };
   const set: SetProp = (name, value) =>
     onPropsChange?.({ ...piece.props, [name]: value });
+  const hug = pieceHugs(piece.component);
   return (
     <div
-      className="w-full h-full flex items-center"
+      className={
+        hug ? 'inline-flex w-max h-max' : 'w-full h-full flex items-center'
+      }
       data-component-piece={piece.component}
+      data-hug={hug ? '' : undefined}
     >
       {RENDERERS[piece.component](props, set)}
     </div>

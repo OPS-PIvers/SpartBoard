@@ -36,6 +36,8 @@ export interface PieceManifestEntry {
   defaults: Readonly<Record<string, PiecePropValue>>;
   /** Size a new Piece lands at, in design pixels. */
   size: { w: number; h: number };
+  /** The Piece's box always fits the rendered component, like a real button. */
+  hug?: true;
 }
 
 export const BUTTON_VARIANTS = [
@@ -96,7 +98,8 @@ export const PIECE_MANIFEST = {
       isLoading: false,
       disabled: false,
     },
-    size: { w: 96, h: 40 },
+    size: { w: 62, h: 30 },
+    hug: true,
   },
   IconButton: {
     label: 'Icon button',
@@ -135,6 +138,7 @@ export const PIECE_MANIFEST = {
       disabled: false,
     },
     size: { w: 40, h: 40 },
+    hug: true,
   },
   Toggle: {
     label: 'Toggle',
@@ -165,7 +169,8 @@ export const PIECE_MANIFEST = {
       showLabels: true,
       disabled: false,
     },
-    size: { w: 64, h: 32 },
+    size: { w: 44, h: 24 },
+    hug: true,
   },
   SegmentedControl: {
     label: 'Segmented control',
@@ -345,6 +350,7 @@ export const PIECE_MANIFEST = {
     ],
     defaults: { fullscreen: false, onAccent: false },
     size: { w: 32, h: 32 },
+    hug: true,
   },
   MathText: {
     label: 'Math text',
@@ -369,6 +375,7 @@ export const PIECE_MANIFEST = {
     ],
     defaults: { size: 'md' },
     size: { w: 20, h: 20 },
+    hug: true,
   },
   Checkbox: {
     label: 'Checkbox',
@@ -380,6 +387,7 @@ export const PIECE_MANIFEST = {
     ],
     defaults: { checked: true, label: 'Show names', disabled: false },
     size: { w: 140, h: 24 },
+    hug: true,
   },
   OverflowMenuPanel: {
     label: 'Menu',
@@ -392,6 +400,7 @@ export const PIECE_MANIFEST = {
       rows: 'Pencil: Edit\nCopy: Duplicate\nFolderInput: Move to folder >\nTrash: Delete !',
     },
     size: { w: 200, h: 138 },
+    hug: true,
   },
   GoogleDriveIcon: {
     label: 'Google Drive icon',
@@ -399,6 +408,7 @@ export const PIECE_MANIFEST = {
     props: [],
     defaults: {},
     size: { w: 24, h: 24 },
+    hug: true,
   },
 } as const satisfies Record<string, PieceManifestEntry>;
 
@@ -408,6 +418,13 @@ export const PIECE_NAMES = Object.keys(PIECE_MANIFEST) as PieceName[];
 
 export const isPieceName = (value: string): value is PieceName =>
   Object.hasOwn(PIECE_MANIFEST, value);
+
+/** Whether this component's Piece box always fits the rendered component. */
+export const pieceHugs = (value: string): boolean => {
+  if (!isPieceName(value)) return false;
+  const entry: PieceManifestEntry = PIECE_MANIFEST[value];
+  return entry.hug === true;
+};
 
 /** Shared components in components/common that are not Pieces, each with the reason. */
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {

@@ -73,6 +73,7 @@ import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
 import { MeasureMarks } from './MeasureMarks';
+import { pieceHugs } from '@/config/pieceManifest';
 
 export type Selection =
   | { kind: 'frame'; id: string }
@@ -313,6 +314,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Buttons and other self-sizing pieces keep their box on the rendered component.
+  useLayoutEffect(() => {
+    const root = viewportRef.current;
+    if (!root) return;
+    const fit = new Map<string, { w: number; h: number }>();
+    root.querySelectorAll<HTMLElement>('[data-hug]').forEach((el) => {
+      const id = el.closest('[data-piece-id]')?.getAttribute('data-piece-id');
+      const p = id ? sketch.pieces.find((q) => q.id === id) : undefined;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (p && w > 0 && h > 0 && (p.w !== w || p.h !== h))
+        fit.set(p.id, { w, h });
+    });
+    if (!fit.size) return;
+    preview((s) => ({
+      ...s,
+      pieces: s.pieces.map((p) => {
+        const f = fit.get(p.id);
+        return f ? { ...p, ...f } : p;
+      }),
+    }));
+  }, [sketch, preview]);
 
   // Selected Pieces' rects come from the page, so rows and columns are exact.
   useLayoutEffect(() => {
@@ -1110,6 +1134,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         ? sketch.frames.find((f) => f.id === liveSelection.frameId)
         : undefined;
 
+  const hugs = (id: string): boolean => {
+    const p = sketch.pieces.find((q) => q.id === id);
+    return p?.kind === 'component' && pieceHugs(p.component);
+  };
   const renderHandles = (r: Rect) => (
     <Handles rect={r} zoom={zoom} onHandle={onHandlePointerDown} />
   );
@@ -1142,6 +1170,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         })}
         {liveSelection.ids.length === 1 &&
           selRects.get(liveSelection.ids[0]) &&
+          !hugs(liveSelection.ids[0]) &&
           renderHandles(selRects.get(liveSelection.ids[0]) as Rect)}
         {altDown &&
           hoverId &&
