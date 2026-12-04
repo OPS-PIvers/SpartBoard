@@ -340,10 +340,11 @@ export const TrackedPlayer: React.FC<{
     enabled: tabOn && !paused && forced === null,
     sessionActive: session.status === 'active',
     ready: true,
-    serverExits: undefined,
+    // The exit log lets a Schoology pop out hand this framed copy off.
+    serverExits: progress?.tabExits,
     attempt: progress?.completedAttempts ?? 0,
     getPosition: () => ({}),
-    saveExits: undefined,
+    saveExits: (tabExits) => adapter.writeAttemptFields({ tabExits }),
     fullscreenRequired: protections?.fullscreen === true,
   });
   // A teacher reset starts the attempt over.

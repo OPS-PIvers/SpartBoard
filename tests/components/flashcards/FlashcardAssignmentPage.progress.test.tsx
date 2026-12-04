@@ -87,6 +87,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { FlashcardAssignmentPage } from '@/components/flashcards/FlashcardAssignmentPage';
+import { resetHandOffForTests } from '@/utils/attemptHandOff';
 
 const session = (over: Record<string, unknown> = {}) => ({
   title: 'Numbers',
@@ -207,6 +208,70 @@ describe('FlashcardAssignmentPage tracked progress', () => {
     });
     expect(progressWrites()[0]).toHaveProperty('cards.c1');
     expect(h.callable).not.toHaveBeenCalled();
+  });
+
+  it('hands a framed Check off once another tab closes its open exit', async () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    });
+    let hasFocus = true;
+    const focus = vi
+      .spyOn(document, 'hasFocus')
+      .mockImplementation(() => hasFocus);
+    try {
+      h.session = session({
+        kind: 'check',
+        checkMode: 'write',
+        rules: {
+          sessionOptions: {
+            tabWarningsEnabled: true,
+            tabWarningThreshold: 'off',
+            tabAwayLimitSeconds: 30,
+            tabAwayAutoSubmit: true,
+          },
+        },
+      });
+      h.progress = {
+        classId: 'A',
+        cards: {},
+        starred: [],
+        round: 1,
+        studyMs: 0,
+        modesUsed: [],
+        tests: [],
+        lastActiveAt: 1,
+      };
+      render(<FlashcardAssignmentPage />);
+      hasFocus = false;
+      await act(async () => {
+        window.dispatchEvent(new Event('blur'));
+        await Promise.resolve();
+      });
+      const logged = progressWrites().find((w) => w.tabExits);
+      const open = (logged?.tabExits as Array<Record<string, unknown>>)[0];
+      expect(open).toMatchObject({ attempt: 0 });
+      // The pop-out tab closes the exit; this copy stops instead of timing out.
+      pushProgress({
+        ...h.progress,
+        tabExits: [{ ...open, durationMs: 5000, outcome: 'returned' }],
+      });
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(
+        screen.getByRole('dialog', {
+          name: 'This activity is open in another tab',
+        })
+      ).toBeInTheDocument();
+      expect(h.callable).not.toHaveBeenCalledWith(
+        'submitFlashcardCheckV1',
+        expect.anything()
+      );
+    } finally {
+      focus.mockRestore();
+      resetHandOffForTests();
+      vi.useRealTimers();
+    }
   });
 
   it('closes a Check on screen when its close time passes', () => {

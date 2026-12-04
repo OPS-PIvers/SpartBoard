@@ -293,7 +293,11 @@ export type FlashcardProgressWrite = Partial<
 
 export type FlashcardAttemptFields = Pick<
   FlashcardProgressWrite,
-  'attemptStartedAt' | 'handRaisedAt' | 'tabSwitchWarnings' | 'cardSubset'
+  | 'attemptStartedAt'
+  | 'handRaisedAt'
+  | 'tabSwitchWarnings'
+  | 'cardSubset'
+  | 'tabExits'
 >;
 
 export interface FlashcardRating {

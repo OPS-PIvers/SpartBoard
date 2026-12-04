@@ -778,6 +778,59 @@ describe('flashcard_sessions progress', () => {
     );
   });
 
+  it('lets a student append and close tab exits, and the teacher read them', async () => {
+    await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
+    const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
+    const ref = doc(studentDb, progressPath);
+    const open1 = { leftAt: 100, attempt: 0 };
+    const closed1 = {
+      ...open1,
+      returnedAt: 200,
+      durationMs: 100,
+      outcome: 'returned',
+    };
+    const open2 = { leftAt: 300, attempt: 0 };
+    // A first write may start the log with one exit, never more.
+    await assertFails(
+      setDoc(ref, progress({ tabExits: [open1, { leftAt: 150, attempt: 0 }] }))
+    );
+    await assertFails(setDoc(ref, progress({ tabExits: [{ leftAt: 'x' }] })));
+    await assertSucceeds(setDoc(ref, progress({ tabExits: [open1] })));
+    // The pop-out tab closes the open exit.
+    await assertSucceeds(setDoc(ref, { tabExits: [closed1] }, { merge: true }));
+    await assertSucceeds(
+      setDoc(ref, { tabExits: [closed1, open2] }, { merge: true })
+    );
+    // Earlier entries never change and the log never shrinks.
+    await assertFails(
+      setDoc(
+        ref,
+        { tabExits: [{ ...closed1, durationMs: 1 }, open2] },
+        { merge: true }
+      )
+    );
+    await assertFails(setDoc(ref, { tabExits: [] }, { merge: true }));
+    await assertFails(
+      setDoc(
+        ref,
+        { tabExits: [closed1, { ...open2, outcome: 'cheated' }] },
+        { merge: true }
+      )
+    );
+    const own = await assertSucceeds(getDoc(ref));
+    expect(own.data()?.tabExits).toEqual([closed1, open2]);
+    const teacherView = await assertSucceeds(
+      getDoc(doc(asTeacher(TEACHER_UID), progressPath))
+    );
+    expect(teacherView.data()?.tabExits).toHaveLength(2);
+    await assertFails(
+      getDoc(doc(asStudent(OUTSIDER_UID, [CLASS_A]), progressPath))
+    );
+    await assertFails(
+      updateDoc(doc(asTeacher(TEACHER_UID), progressPath), { tabExits: [] })
+    );
+  });
+
   it('lets a student copy only their own pointer card subset onto progress', async () => {
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
