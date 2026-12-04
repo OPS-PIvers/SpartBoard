@@ -1672,6 +1672,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const blur = () => {
       setSpaceDown(false);
       setAltDown(false);
+      // Left for another app, whose copy should win: drop the held layers. A widget iframe keeps them.
+      setTimeout(() => {
+        if (!document.hasFocus()) clipboard.current = null;
+      }, 0);
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
