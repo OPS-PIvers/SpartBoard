@@ -68,6 +68,7 @@ export const PlaygroundTab: React.FC = () => {
   const create = async (from?: Sketch) => {
     if (!user) return;
     setBusy(true);
+    setDeleteFailed(null);
     const id = newSketchId();
     const person = sketchPerson(user);
     const now = Date.now();
