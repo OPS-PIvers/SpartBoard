@@ -1,0 +1,307 @@
+// One working widget on grader fixtures, alone in a page a Playground Frame loads in an iframe (UI_PLAYGROUND.md D24 to D26).
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { disableNetwork, waitForPendingWrites } from 'firebase/firestore';
+import { db } from '@/config/firebase';
+import { useAuth } from '@/context/useAuth';
+import { AuthContext } from '@/context/AuthContextValue';
+import { DashboardContext } from '@/context/DashboardContextValue';
+import { DialogProvider } from '@/context/DialogContext';
+import { DialogContainer } from '@/components/common/DialogContainer';
+import { ToastContainer } from '@/components/common/ToastContainer';
+import { WidgetRenderer } from '@/components/widgets/WidgetRenderer';
+import { SettingsDrawerHost } from '@/components/settings/SettingsDrawerHost';
+import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
+import {
+  DEFAULT_GLOBAL_STYLE,
+  type Dashboard,
+  type LiveSession,
+  type Toast,
+  type WidgetData,
+} from '@/types';
+import {
+  UNSUPPORTED_FIXTURES,
+  WIDGET_FIXTURES,
+} from '@/components/dev/widgetGrader/fixtures';
+import {
+  buildHarnessAuth,
+  buildHarnessDashboard,
+} from '@/components/dev/widgetGrader/harnessContexts';
+import { seedFirestoreDocs } from '@/components/dev/widgetGrader/harnessSeed';
+import { WIDGET_STUBS } from '@/components/dev/widgetGrader/stubs';
+import { BLOCKED_MESSAGE, installNetworkGuard } from './networkGuard';
+import {
+  parseWorkingWidgetUrl,
+  workingWidgetLayout,
+  type WorkingWidgetParams,
+} from './frameParams';
+
+const WIDGET_ID = 'playground-widget';
+const BACKGROUND = 'bg-slate-800';
+const BLOCKED_TOAST_KEY = 'playground-blocked-save';
+const PENDING_PROBE_MS = 1500;
+// The window stays where the Frame put it; the canvas moves and resizes Frames.
+const PINNED_KEYS = new Set<keyof WidgetData>([
+  'x',
+  'y',
+  'w',
+  'h',
+  'z',
+  'maximized',
+  'minimized',
+]);
+
+const noop = (): void => undefined;
+const resolved = (): Promise<void> => Promise.resolve();
+const noSession = (): Promise<LiveSession> =>
+  Promise.reject(new Error(BLOCKED_MESSAGE));
+
+// One listener: the mounted board shows the toast.
+let showBlockedToast: () => void = noop;
+const reportBlocked = (): void => showBlockedToast();
+
+/** Cuts this page off from the backend before any fixture data is written. Runs once. */
+let isolation: Promise<void> | null = null;
+const isolate = (params: WorkingWidgetParams): Promise<void> => {
+  isolation ??= (async () => {
+    await disableNetwork(db);
+    installNetworkGuard(window, reportBlocked);
+    const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
+    const seeds = fixture?.firestoreDocs;
+    seedFirestoreDocs(seeds);
+    WIDGET_STUBS[params.widgetType]?.install?.();
+    // Offline, a widget's Firestore write never settles. Seeded fixtures already have pending writes, so skip those.
+    if (!seeds || Object.keys(seeds).length === 0) watchPendingWrites();
+  })();
+  return isolation;
+};
+
+const watchPendingWrites = (): void => {
+  const timer = window.setInterval(() => {
+    let settled = false;
+    void waitForPendingWrites(db).then(() => {
+      settled = true;
+    });
+    window.setTimeout(() => {
+      if (settled) return;
+      window.clearInterval(timer);
+      reportBlocked();
+    }, 300);
+  }, PENDING_PROBE_MS);
+};
+
+const buildWidget = (params: WorkingWidgetParams): WidgetData => {
+  const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
+  const base = (WIDGET_DEFAULTS[params.widgetType].config ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const layout = workingWidgetLayout(params);
+  return {
+    id: WIDGET_ID,
+    type: params.widgetType,
+    x: layout.windowX,
+    y: layout.windowY,
+    w: params.w,
+    h: params.h,
+    z: 1,
+    flipped: params.showSettings,
+    customTitle: fixture?.customTitle ?? null,
+    config: structuredClone({ ...base, ...(fixture?.config ?? {}) }),
+  };
+};
+
+const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
+  params,
+}) => {
+  const [widget, setWidget] = useState<WidgetData>(() => buildWidget(params));
+  const [selectedId, setSelectedId] = useState<string | null>(
+    params.showSettings ? WIDGET_ID : null
+  );
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const layout = workingWidgetLayout(params);
+
+  const removeToast = useCallback((id: string) => {
+    setToasts((current) =>
+      current.filter((t) => t.id !== id && t.replaceKey !== id)
+    );
+  }, []);
+  const addToast = useCallback(
+    (
+      message: string,
+      type: Toast['type'] = 'info',
+      action?: Toast['action'],
+      options?: { replaceKey?: string; persist?: boolean }
+    ) => {
+      const id = crypto.randomUUID();
+      const replaceKey = options?.replaceKey;
+      setToasts((current) => [
+        ...current.filter((t) => !replaceKey || t.replaceKey !== replaceKey),
+        { id, message, type, action, replaceKey },
+      ]);
+      if (!options?.persist) window.setTimeout(() => removeToast(id), 4000);
+    },
+    [removeToast]
+  );
+  useEffect(() => {
+    showBlockedToast = () =>
+      addToast(BLOCKED_MESSAGE, 'info', undefined, {
+        replaceKey: BLOCKED_TOAST_KEY,
+      });
+    return () => {
+      showBlockedToast = noop;
+    };
+  }, [addToast]);
+
+  const updateWidget = useCallback(
+    (_id: string, updates: Partial<WidgetData>) => {
+      const kept = Object.fromEntries(
+        Object.entries(updates).filter(
+          ([key]) => !PINNED_KEYS.has(key as keyof WidgetData)
+        )
+      ) as Partial<WidgetData>;
+      setWidget((current) => ({
+        ...current,
+        ...kept,
+        config: kept.config
+          ? { ...current.config, ...kept.config }
+          : current.config,
+      }));
+    },
+    []
+  );
+
+  const dashboard = useMemo<Dashboard>(
+    () => ({
+      id: 'playground-board',
+      name: 'Playground',
+      background: BACKGROUND,
+      widgets: [widget],
+      globalStyle: DEFAULT_GLOBAL_STYLE,
+      createdAt: 0,
+      viewportWidth: layout.pageW,
+      viewportHeight: layout.pageH,
+    }),
+    [widget, layout.pageW, layout.pageH]
+  );
+  const rosters = useMemo(
+    () => WIDGET_FIXTURES[params.widgetType]?.[params.fixture].rosters ?? [],
+    [params]
+  );
+  const dashboardValue = useMemo(
+    () => ({
+      ...buildHarnessDashboard({
+        dashboard,
+        rosters,
+        loading: false,
+        selectedWidgetId: selectedId,
+        setSelectedWidgetId: setSelectedId,
+        updateWidget,
+        removeWidget: noop,
+        bringToFront: noop,
+      }),
+      toasts,
+      addToast,
+      removeToast,
+    }),
+    [
+      dashboard,
+      rosters,
+      selectedId,
+      updateWidget,
+      toasts,
+      addToast,
+      removeToast,
+    ]
+  );
+
+  return (
+    <DashboardContext.Provider value={dashboardValue}>
+      <div
+        className={`relative overflow-hidden ${BACKGROUND} font-${DEFAULT_GLOBAL_STYLE.fontFamily} font-bold`}
+        style={{ width: '100vw', height: '100vh' }}
+        data-playground-widget-root=""
+        data-playground-widget-type={params.widgetType}
+        data-playground-fixture={params.fixture}
+        data-playground-chrome={params.showChrome ? 'on' : 'off'}
+      >
+        <WidgetRenderer
+          widget={widget}
+          isLive={false}
+          students={[]}
+          updateSessionConfig={resolved}
+          updateSessionBackground={resolved}
+          startSession={noSession}
+          endSession={resolved}
+          removeStudent={resolved}
+          toggleFreezeStudent={resolved}
+          toggleGlobalFreeze={resolved}
+          updateWidget={updateWidget}
+          removeWidget={noop}
+          duplicateWidget={noop}
+          bringToFront={noop}
+          addToast={addToast}
+          globalStyle={DEFAULT_GLOBAL_STYLE}
+          dashboardBackground={BACKGROUND}
+          dashboardSettings={dashboard.settings}
+        />
+      </div>
+      <SettingsDrawerHost />
+      <ToastContainer />
+    </DashboardContext.Provider>
+  );
+};
+
+const PageMessage: React.FC<{ text: string }> = ({ text }) => (
+  <div
+    className="h-screen w-screen flex items-center justify-center bg-white p-6 text-sm text-slate-600"
+    data-playground-widget-message=""
+  >
+    {text}
+  </div>
+);
+
+const PARSED = parseWorkingWidgetUrl(window.location.search);
+
+/** The /playground-widget route: admins only, then offline, then the widget. */
+export const PlaygroundWidgetPage: React.FC = () => {
+  const { user, isAdmin, loading } = useAuth();
+  const [ready, setReady] = useState(false);
+  const allowed = !loading && !!user && isAdmin === true;
+
+  useEffect(() => {
+    if (!allowed || !PARSED.ok) return;
+    let cancelled = false;
+    void isolate(PARSED.params).then(() => {
+      if (!cancelled) setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed]);
+
+  if (loading || (user && isAdmin === null)) return null;
+  if (!user || isAdmin !== true)
+    return <PageMessage text="Only admins can open the Playground." />;
+  if (!PARSED.ok) return <PageMessage text={PARSED.error} />;
+  const { params } = PARSED;
+  if (
+    UNSUPPORTED_FIXTURES[params.widgetType] ||
+    !WIDGET_FIXTURES[params.widgetType]
+  )
+    return <PageMessage text="This widget can't run in the Playground yet." />;
+  if (!ready) return null;
+
+  const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
+  const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
+  return (
+    <AuthContext.Provider value={buildHarnessAuth(fixture?.auth)}>
+      <DialogProvider>
+        <Wrapper>
+          <WorkingBoard params={params} />
+        </Wrapper>
+        <DialogContainer />
+      </DialogProvider>
+    </AuthContext.Provider>
+  );
+};

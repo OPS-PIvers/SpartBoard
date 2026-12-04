@@ -205,6 +205,11 @@ const WebTourHubPage = lazy(() =>
     default: module.WebTourHubPage,
   }))
 );
+const PlaygroundWidgetPage = lazy(() =>
+  import('./components/playground/workingWidget/PlaygroundWidgetPage').then(
+    (module) => ({ default: module.PlaygroundWidgetPage })
+  )
+);
 const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
@@ -1371,6 +1376,17 @@ const App: React.FC = () => {
       <AuthProvider>
         <Suspense fallback={<FullPageLoader />}>
           <WebTourIntakePage />
+        </Suspense>
+      </AuthProvider>
+    );
+  }
+
+  // A Playground Frame's working widget (UI_PLAYGROUND.md D25): admins only, offline, fixture data.
+  if (pathname === '/playground-widget') {
+    return (
+      <AuthProvider>
+        <Suspense fallback={null}>
+          <PlaygroundWidgetPage />
         </Suspense>
       </AuthProvider>
     );

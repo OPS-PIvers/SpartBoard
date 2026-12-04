@@ -1,0 +1,150 @@
+// A working widget inside a Playground Frame: an isolated same-origin iframe (UI_PLAYGROUND.md D24 to D27).
+
+import React, { useEffect, useRef, useState } from 'react';
+import type { WidgetType } from '@/types';
+import type { SketchFixture } from '@/types/sketch';
+import {
+  workingWidgetFrameSize,
+  workingWidgetUrl,
+} from './workingWidget/frameParams';
+
+export interface WorkingWidgetFrameProps {
+  widgetType: WidgetType;
+  fixture: SketchFixture;
+  /** The widget window's size in design pixels. */
+  w: number;
+  h: number;
+  showChrome: boolean;
+  showSettings: boolean;
+  /** False keeps the widget a picture: double-click does nothing. */
+  interactive?: boolean;
+  /** Single click (D27). */
+  onSelect?: () => void;
+  /** Fires when double-click enters the widget and when Esc or an outside click steps out. */
+  onEnteredChange?: (entered: boolean) => void;
+  className?: string;
+}
+
+/**
+ * The iframe keeps pointer events off until double-click enters it.
+ * The forwarded ref is the iframe, so Unpack can read `contentDocument`.
+ */
+export const WorkingWidgetFrame = React.forwardRef<
+  HTMLIFrameElement,
+  WorkingWidgetFrameProps
+>(function WorkingWidgetFrame(
+  {
+    widgetType,
+    fixture,
+    w,
+    h,
+    showChrome,
+    showSettings,
+    interactive = true,
+    onSelect,
+    onEnteredChange,
+    className = '',
+  },
+  forwardedRef
+) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const [enteredState, setEnteredState] = useState(false);
+  // Bumps on every page load, so the Esc listener follows a reloaded page.
+  const [loads, setLoads] = useState(0);
+  const entered = enteredState && interactive;
+  const src = workingWidgetUrl({
+    widgetType,
+    fixture,
+    w,
+    h,
+    showChrome,
+    showSettings,
+  });
+  const size = workingWidgetFrameSize({ w, h, showChrome, showSettings });
+
+  const onEnteredChangeRef = useRef(onEnteredChange);
+  React.useLayoutEffect(() => {
+    onEnteredChangeRef.current = onEnteredChange;
+  });
+  const setEntered = (next: boolean) => {
+    setEnteredState(next);
+    onEnteredChangeRef.current?.(next);
+  };
+
+  // Esc inside the widget or a press anywhere outside the Frame steps out.
+  useEffect(() => {
+    if (!entered) return;
+    const frameWindow = iframeRef.current?.contentWindow;
+    const exit = () => {
+      setEnteredState(false);
+      onEnteredChangeRef.current?.(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) exit();
+    };
+    const onOutside = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) exit();
+    };
+    frameWindow?.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onOutside, true);
+    return () => {
+      frameWindow?.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onOutside, true);
+    };
+  }, [entered, loads]);
+
+  const setIframe = (node: HTMLIFrameElement | null) => {
+    iframeRef.current = node;
+    if (typeof forwardedRef === 'function') forwardedRef(node);
+    else if (forwardedRef) forwardedRef.current = node;
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={`relative ${className}`}
+      style={{ width: size.w, height: size.h }}
+      data-working-widget-frame={widgetType}
+      data-entered={entered ? 'true' : 'false'}
+    >
+      <iframe
+        ref={setIframe}
+        src={src}
+        title={`${widgetType} widget`}
+        className="block border-0 bg-transparent"
+        style={{
+          width: size.w,
+          height: size.h,
+          pointerEvents: entered ? 'auto' : 'none',
+        }}
+        tabIndex={entered ? 0 : -1}
+        onLoad={() => {
+          setLoads((n) => n + 1);
+          if (entered) iframeRef.current?.focus();
+        }}
+      />
+      {!entered && (
+        // no-tour-anchor: admin-only design tool; tours don't walk the Playground canvas
+        <div
+          className="absolute inset-0 cursor-default"
+          data-working-widget-cover=""
+          onClick={onSelect}
+          onDoubleClick={() => {
+            if (!interactive) return;
+            setEntered(true);
+            iframeRef.current?.focus();
+          }}
+        />
+      )}
+      {entered && (
+        <div
+          className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-brand-blue-primary"
+          aria-hidden="true"
+        />
+      )}
+    </div>
+  );
+});
