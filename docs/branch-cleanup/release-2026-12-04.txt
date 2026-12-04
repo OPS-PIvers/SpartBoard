@@ -1,0 +1,2 @@
+claude/project-thread-qd3x69 (release 2026.12.04 pinned branch #7280)
+claude/release-2026-12-04-followups-1796392939 (release 2026.12.04 follow-ups)
