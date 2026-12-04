@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getDoc, setDoc } from 'firebase/firestore';
-import { refreshScoreOnSubmitKey } from '@/hooks/quizAssignments/refreshScoreKey';
+import { renderHook } from '@testing-library/react';
+import {
+  refreshScoreOnSubmitKey,
+  useReopenWithCurrentKey,
+} from '@/hooks/quizAssignments/refreshScoreKey';
 import { applyCurrentAnswerKeys } from '@/utils/quizAssignBankDraw';
 import { buildScoreOnSubmitKey } from '@/utils/quizScoreOnSubmit';
 import type { QuizData, QuizQuestion } from '@/types';
@@ -11,6 +15,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('@/config/firebase', () => ({ db: {} }));
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/quizAssignments/writers', () => ({
   QUIZ_ASSIGNMENTS_COLLECTION: 'quiz_assignments',
 }));
@@ -84,5 +89,54 @@ describe('refreshScoreOnSubmitKey', () => {
   it('skips a quiz whose current keys did not load', async () => {
     expect(await refreshScoreOnSubmitKey('t1', 'a1', quiz(fib()))).toBe(false);
     expect(getDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('useReopenWithCurrentKey', () => {
+  const session = { id: 'a1', teacherUid: 't1' };
+
+  it('refreshes the key once for parallel reopens, before any reopen', async () => {
+    getDocMock
+      .mockResolvedValueOnce(snap({ frozenDriveFileId: 'frozen' }))
+      .mockResolvedValueOnce(
+        snap({ questions: buildScoreOnSubmitKey([fib()]) })
+      );
+    const order: string[] = [];
+    const reopen = vi.fn((key: string) => {
+      order.push(`reopen:${key}`);
+      return Promise.resolve();
+    });
+    vi.mocked(setDoc).mockImplementationOnce(() => {
+      order.push('key');
+      return Promise.resolve();
+    });
+    const load = vi.fn(() => Promise.resolve(current));
+    const { result } = renderHook(() =>
+      useReopenWithCurrentKey(reopen, session, 't1', load)
+    );
+    await Promise.all([result.current('s1'), result.current('s2')]);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['key', 'reopen:s1', 'reopen:s2']);
+  });
+
+  it('only reopens for a teacher who does not own the quiz', async () => {
+    const reopen = vi.fn(() => Promise.resolve());
+    const load = vi.fn(() => Promise.resolve(current));
+    const { result } = renderHook(() =>
+      useReopenWithCurrentKey(reopen, session, 'peer', load)
+    );
+    await result.current('s1');
+    expect(load).not.toHaveBeenCalled();
+    expect(reopen).toHaveBeenCalledWith('s1');
+  });
+
+  it('still reopens when the key refresh fails', async () => {
+    const reopen = vi.fn(() => Promise.resolve());
+    const load = vi.fn(() => Promise.reject(new Error('drive')));
+    const { result } = renderHook(() =>
+      useReopenWithCurrentKey(reopen, session, 't1', load)
+    );
+    await result.current('s1');
+    expect(reopen).toHaveBeenCalledWith('s1');
   });
 });

@@ -94,7 +94,7 @@ import { quizMissingPrintedQuestions } from '@/utils/paperReprint';
 import { BankEditorModal } from './components/BankEditorModal';
 import type { QuestionBankData, QuestionBankMetadata } from '@/types';
 import { logError } from '@/utils/logError';
-import { refreshScoreOnSubmitKey } from '@/hooks/quizAssignments/refreshScoreKey';
+import { useReopenWithCurrentKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import {
   QUIZ_SESSIONS_COLLECTION,
   useQuizSessionTeacher,
@@ -960,47 +960,6 @@ const TeacherQuizWidget: React.FC<{
   const [loadedQuizData, setLoadedQuizData] = useState<QuizData | null>(null);
   // Drive file the loaded quiz came from (kept through in-place edits); null for previews, samples and banks.
   const [loadedQuizFileId, setLoadedQuizFileId] = useState<string | null>(null);
-  // Parallel reopens share one key refresh.
-  const keyRefreshRef = useRef<{ id: string; run: Promise<unknown> } | null>(
-    null
-  );
-  // A reopened attempt is scored on resubmit, so the server's key takes today's answer settings first.
-  const reopenWithCurrentKey = useCallback(
-    async (responseKey: string) => {
-      const sessionId = liveSession?.id;
-      if (
-        user &&
-        sessionId &&
-        loadedQuizData &&
-        liveSession?.teacherUid === user.uid
-      ) {
-        if (keyRefreshRef.current?.id !== sessionId) {
-          const run = refreshScoreOnSubmitKey(
-            user.uid,
-            sessionId,
-            loadedQuizData
-          )
-            .catch((err: unknown) =>
-              logError('QuizWidget.reopen.refreshKey', err, { sessionId })
-            )
-            .finally(() => {
-              if (keyRefreshRef.current?.run === run)
-                keyRefreshRef.current = null;
-            });
-          keyRefreshRef.current = { id: sessionId, run };
-        }
-        await keyRefreshRef.current?.run;
-      }
-      await reopenStudentAttempt(responseKey);
-    },
-    [
-      user,
-      liveSession?.id,
-      liveSession?.teacherUid,
-      loadedQuizData,
-      reopenStudentAttempt,
-    ]
-  );
   const [studentView, setStudentView] = useState<
     | ((
         | { quiz: QuizData; behavior: QuizBehaviorSettings }
@@ -2266,6 +2225,17 @@ const TeacherQuizWidget: React.FC<{
       liveSessionMeta && liveSessionAssignment
         ? loadAnswerKeyQuizQuietly(liveSessionMeta, liveSessionAssignment)
         : Promise.resolve(null)
+  );
+
+  // A reopened attempt is scored on resubmit, so it grades with today's answer settings.
+  const reopenWithCurrentKey = useReopenWithCurrentKey(
+    reopenStudentAttempt,
+    liveSession,
+    user?.uid,
+    () =>
+      liveSessionMeta && liveSessionAssignment
+        ? loadAnswerKeyQuizQuietly(liveSessionMeta, liveSessionAssignment)
+        : Promise.resolve(liveQuizData)
   );
 
   // D9: a Quiz-kind session has no scoreboard sync, reveal or podium.
