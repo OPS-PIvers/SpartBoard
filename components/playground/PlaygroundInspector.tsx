@@ -56,8 +56,17 @@ import {
   type AlignEdge,
   type Rect,
   type SizePreset,
+  setWidgetOptions,
+  setWidgetWindow,
+  widgetPresetSize,
+  widgetWindowSize,
 } from './sketchOps';
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
+import { ComponentPieceInspector } from './ComponentPiece';
+import { TOOLS } from '@/config/tools';
+import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
+import type { WidgetType } from '@/types';
+import type { SketchFixture } from '@/types/sketch';
 import { IconSearch } from './IconSearch';
 import { pieceLabel } from './pieceStyle';
 
@@ -219,6 +228,101 @@ const AlignRow: React.FC<{ onAlign: (e: AlignEdge) => void }> = ({
   </div>
 );
 
+const WIDGET_OPTIONS = [...TOOLS]
+  .filter((t) => t.type in WIDGET_DEFAULTS)
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+const FIXTURE_LABELS: Record<SketchFixture, string> = {
+  empty: 'Empty',
+  typical: 'Typical',
+  stress: 'Stress',
+};
+
+const WidgetOptions: React.FC<{
+  frame: SketchFrame;
+  widget: { widgetType: WidgetType; fixture: SketchFixture };
+  commit: Props['commit'];
+}> = ({ frame, widget, commit }) => (
+  <>
+    <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+      <span className={labelClass}>Widget</span>
+      <select
+        {...tourAttr('playground.frame-widget')}
+        value={widget.widgetType}
+        onChange={(e) =>
+          commit((s) =>
+            updateFrame(s, frame.id, {
+              content: {
+                kind: 'widget',
+                widgetType: e.target.value as WidgetType,
+                fixture: widget.fixture,
+              },
+            })
+          )
+        }
+        className={fieldClass}
+      >
+        {WIDGET_OPTIONS.map((t) => (
+          <option key={t.type} value={t.type}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+      <span className={labelClass}>Data</span>
+      <select
+        {...tourAttr('playground.frame-fixture')}
+        value={widget.fixture}
+        onChange={(e) =>
+          commit((s) =>
+            setWidgetOptions(s, frame.id, {
+              fixture: e.target.value as SketchFixture,
+            })
+          )
+        }
+        className={fieldClass}
+      >
+        {(Object.keys(FIXTURE_LABELS) as SketchFixture[]).map((k) => (
+          <option key={k} value={k}>
+            {FIXTURE_LABELS[k]}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        {...tourAttr('playground.frame-window')}
+        type="button"
+        aria-pressed={frame.showChrome}
+        onClick={() =>
+          commit((s) =>
+            setWidgetOptions(s, frame.id, { showChrome: !frame.showChrome })
+          )
+        }
+        className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+      >
+        Window
+      </button>
+      <button
+        {...tourAttr('playground.frame-settings')}
+        type="button"
+        aria-pressed={frame.showSettings}
+        onClick={() =>
+          commit((s) =>
+            setWidgetOptions(s, frame.id, {
+              showSettings: !frame.showSettings,
+            })
+          )
+        }
+        className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+      >
+        Settings
+      </button>
+    </div>
+  </>
+);
+
 const FrameInspector: React.FC<{
   sketch: Sketch;
   frame: SketchFrame;
@@ -229,10 +333,14 @@ const FrameInspector: React.FC<{
   const view =
     frame.content.kind === 'shell' ? frame.content.assignmentView : undefined;
   const chosen = sketch.chosenFrameId === frame.id;
+  const widget = frame.content.kind === 'widget' ? frame.content : null;
+  const win = widget ? widgetWindowSize(frame) : { w: frame.w, h: frame.h };
   const resize = (w: number, h: number) =>
     commit((s) =>
-      resizeFrame(s, frame.id, { x: frame.x, y: frame.y, w, h }, true)
+      widget ? setWidgetWindow(s, frame.id, { w, h }) : resize0(s, w, h)
     );
+  const resize0 = (s: Sketch, w: number, h: number) =>
+    resizeFrame(s, frame.id, { x: frame.x, y: frame.y, w, h }, true);
   return (
     <>
       <Section title="Frame">
@@ -251,36 +359,40 @@ const FrameInspector: React.FC<{
           }}
           className={fieldClass}
         />
-        <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-          <span className={labelClass}>Shell</span>
-          <select
-            {...tourAttr('playground.frame-shell')}
-            value={shell}
-            disabled={frame.content.kind !== 'shell'}
-            onChange={(e) => {
-              const next = e.target.value as ShellKind;
-              commit((s) =>
-                updateFrame(s, frame.id, {
-                  content:
-                    next === 'assignment'
-                      ? {
-                          kind: 'shell',
-                          shell: next,
-                          assignmentView: view ?? 'monitor',
-                        }
-                      : { kind: 'shell', shell: next },
-                })
-              );
-            }}
-            className={fieldClass}
-          >
-            {(Object.keys(SHELL_LABELS) as ShellKind[]).map((k) => (
-              <option key={k} value={k}>
-                {SHELL_LABELS[k]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {widget ? (
+          <WidgetOptions frame={frame} widget={widget} commit={commit} />
+        ) : (
+          <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+            <span className={labelClass}>Shell</span>
+            <select
+              {...tourAttr('playground.frame-shell')}
+              value={shell}
+              disabled={frame.content.kind !== 'shell'}
+              onChange={(e) => {
+                const next = e.target.value as ShellKind;
+                commit((s) =>
+                  updateFrame(s, frame.id, {
+                    content:
+                      next === 'assignment'
+                        ? {
+                            kind: 'shell',
+                            shell: next,
+                            assignmentView: view ?? 'monitor',
+                          }
+                        : { kind: 'shell', shell: next },
+                  })
+                );
+              }}
+              className={fieldClass}
+            >
+              {(Object.keys(SHELL_LABELS) as ShellKind[]).map((k) => (
+                <option key={k} value={k}>
+                  {SHELL_LABELS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {shell === 'assignment' && (
           <label className="grid grid-cols-[88px_1fr] items-center gap-2">
             <span className={labelClass}>View</span>
@@ -332,7 +444,10 @@ const FrameInspector: React.FC<{
             {...tourAttr('playground.frame-preset')}
             value=""
             onChange={(e) => {
-              const size = presetSize(shell, e.target.value as SizePreset);
+              const preset = e.target.value as SizePreset;
+              const size = widget
+                ? widgetPresetSize(widget.widgetType, preset)
+                : presetSize(shell, preset);
               resize(size.w, size.h);
             }}
             className={fieldClass}
@@ -349,17 +464,17 @@ const FrameInspector: React.FC<{
         <div className="grid grid-cols-2 gap-2">
           <NumberField
             label="W"
-            value={frame.w}
+            value={win.w}
             min={80}
             anchor={tourFieldAttr('playground.frame-size', 'playground', 'w')}
-            onCommit={(w) => resize(w, frame.h)}
+            onCommit={(w) => resize(w, win.h)}
           />
           <NumberField
             label="H"
-            value={frame.h}
+            value={win.h}
             min={80}
             anchor={tourFieldAttr('playground.frame-size', 'playground', 'h')}
-            onCommit={(h) => resize(frame.w, h)}
+            onCommit={(h) => resize(win.w, h)}
           />
         </div>
         <p className="text-xs text-slate-500">
@@ -491,6 +606,16 @@ const PieceInspector: React.FC<{
           </>
         )}
       </Section>
+      {piece.kind === 'component' && (
+        <Section title="Settings">
+          <ComponentPieceInspector
+            piece={piece}
+            onChange={(next) =>
+              set((p) => (p.kind === 'component' ? { ...p, props: next } : p))
+            }
+          />
+        </Section>
+      )}
       <Section title="Position">
         <div className="grid grid-cols-2 gap-2">
           <NumberField

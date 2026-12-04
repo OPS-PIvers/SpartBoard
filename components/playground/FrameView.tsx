@@ -6,6 +6,9 @@ import { childPieces } from '@/utils/sketch';
 import { PieceView } from './PieceView';
 import { shellZones } from './shells';
 import { GRID_PX } from './canvasGeometry';
+import { WorkingWidgetFrame } from './WorkingWidgetFrame';
+import { widgetWindowSize } from './sketchOps';
+import type { PiecePropValue } from '@/config/pieceManifest';
 
 interface Props {
   frame: SketchFrame;
@@ -23,6 +26,7 @@ interface Props {
   onPiecePointerDown: (e: React.PointerEvent, piece: SketchPiece) => void;
   onPieceHover: (id: string | null) => void;
   onPieceDoubleClick: (piece: SketchPiece) => void;
+  onComponentProps: (id: string, props: Record<string, PiecePropValue>) => void;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -37,6 +41,7 @@ export const FrameView: React.FC<Props> = ({
   onPiecePointerDown,
   onPieceHover,
   onPieceDoubleClick,
+  onComponentProps,
 }) => {
   const zones = useMemo(() => shellZones(frame), [frame]);
   const byParent = useMemo(() => {
@@ -57,6 +62,8 @@ export const FrameView: React.FC<Props> = ({
   const childrenOf = (id: string) => byParent.get(id) ?? [];
   const labelScale = 1 / zoom;
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
+  const widget = frame.content.kind === 'widget' ? frame.content : null;
+  const win = widget ? widgetWindowSize(frame) : null;
 
   return (
     <div
@@ -97,6 +104,17 @@ export const FrameView: React.FC<Props> = ({
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
       >
+        {widget && win && (
+          <WorkingWidgetFrame
+            widgetType={widget.widgetType}
+            fixture={widget.fixture}
+            w={win.w}
+            h={win.h}
+            showChrome={frame.showChrome}
+            showSettings={frame.showSettings}
+            className="bg-slate-50"
+          />
+        )}
         {zones.map((z) => (
           <div
             key={z.label}
@@ -119,7 +137,7 @@ export const FrameView: React.FC<Props> = ({
             )}
           </div>
         ))}
-        {showGrid && zoom >= 0.5 && (
+        {showGrid && !widget && zoom >= 0.5 && (
           <svg
             aria-hidden
             className="absolute inset-0 pointer-events-none"
@@ -153,6 +171,7 @@ export const FrameView: React.FC<Props> = ({
             onPointerDown={onPiecePointerDown}
             onHover={onPieceHover}
             onDoubleClick={onPieceDoubleClick}
+            onComponentProps={onComponentProps}
           />
         ))}
       </div>

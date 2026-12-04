@@ -1,6 +1,7 @@
 // Token classes for a Piece's style (D19), and lucide icons by name.
 import { icons, type LucideIcon } from 'lucide-react';
 import type { PieceStyle, SketchPiece } from '@/types/sketch';
+import { PIECE_MANIFEST, isPieceName } from '@/config/pieceManifest';
 
 export const join = (...parts: (string | false | undefined)[]) =>
   parts.filter(Boolean).join(' ');
@@ -44,7 +45,9 @@ export const pieceLabel = (p: SketchPiece): string => {
     case 'icon':
       return p.icon;
     case 'component':
-      return p.component;
+      return isPieceName(p.component)
+        ? PIECE_MANIFEST[p.component].label
+        : p.component;
     case 'box':
       return 'Box';
     case 'line':

@@ -3,6 +3,8 @@ import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import { join, styleClasses } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
+import type { PiecePropValue } from '@/config/pieceManifest';
+import { ComponentPiece } from './ComponentPiece';
 
 const ALIGN_CLASS = {
   start: 'items-start',
@@ -27,6 +29,10 @@ interface Props {
   onPointerDown: (e: React.PointerEvent, piece: SketchPiece) => void;
   onHover: (id: string | null) => void;
   onDoubleClick: (piece: SketchPiece) => void;
+  onComponentProps?: (
+    id: string,
+    props: Record<string, PiecePropValue>
+  ) => void;
 }
 
 export const PieceView: React.FC<Props> = ({
@@ -38,6 +44,7 @@ export const PieceView: React.FC<Props> = ({
   onPointerDown,
   onHover,
   onDoubleClick,
+  onComponentProps,
 }) => {
   const stretch = inFlow && parentAlign === 'stretch';
   const position: React.CSSProperties = inFlow
@@ -71,6 +78,7 @@ export const PieceView: React.FC<Props> = ({
       onPointerDown={onPointerDown}
       onHover={onHover}
       onDoubleClick={onDoubleClick}
+      onComponentProps={onComponentProps}
     />
   ));
 
@@ -156,12 +164,11 @@ export const PieceView: React.FC<Props> = ({
     }
     case 'component':
       return (
-        <div
-          {...common}
-          style={position}
-          className="relative box-border flex items-center justify-center rounded-md border border-dashed border-slate-400 text-xs font-semibold text-slate-600"
-        >
-          {piece.component}
+        <div {...common} style={position} className="relative">
+          <ComponentPiece
+            piece={piece}
+            onPropsChange={(props) => onComponentProps?.(piece.id, props)}
+          />
           {childNodes}
         </div>
       );
