@@ -224,10 +224,21 @@ describe('alignLineItemMaximums', () => {
           )
     );
     await expect(
-      alignLineItemMaximums(['a', 'b', 'a', 'c'], 'tok', 43, update)
+      alignLineItemMaximums(['a', 'b', 'a', 'c'], 'tok', 43, { update })
     ).resolves.toEqual({ updated: 1, failed: 1 });
     expect(update.mock.calls.map((c) => c[0])).toEqual(['a', 'b', 'c']);
     expect(update).toHaveBeenCalledWith('a', 'tok', 43);
+  });
+
+  it('skips the rest once the stop time has passed', async () => {
+    const update = vi.fn(() => Promise.resolve('updated' as const));
+    await expect(
+      alignLineItemMaximums(['a', 'b'], 'tok', 43, {
+        update,
+        stopAt: Date.now() - 1,
+      })
+    ).resolves.toEqual({ updated: 0, failed: 2 });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('changes a 100-point column to the quiz total', async () => {

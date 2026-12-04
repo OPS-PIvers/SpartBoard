@@ -377,7 +377,8 @@ export const ltiPushGradesForAssignmentV1 = onCall(
     const aligned = await alignLineItemMaximums(
       toPost.map((r) => r.lineitem),
       accessToken,
-      maxPoints
+      maxPoints,
+      { stopAt: deadline - 90_000 }
     );
     if (aligned.failed > 0) {
       console.warn(

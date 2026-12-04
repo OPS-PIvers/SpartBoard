@@ -633,7 +633,8 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
         'https://lms/lineitems/2',
       ],
       'ags-access-token',
-      43
+      43,
+      { stopAt: expect.any(Number) as number }
     );
     expect(order[0]).toBe('align');
     const first = postScoreMock.mock.calls[0][0] as {

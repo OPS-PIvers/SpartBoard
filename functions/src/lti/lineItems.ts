@@ -281,11 +281,17 @@ export async function alignLineItemMaximums(
   lineitemUrls: Iterable<string>,
   accessToken: string,
   scoreMaximum: number,
-  update: typeof updateLineItemMaximum = updateLineItemMaximum
+  opts: { stopAt?: number; update?: typeof updateLineItemMaximum } = {}
 ): Promise<{ updated: number; failed: number }> {
+  const update = opts.update ?? updateLineItemMaximum;
   let updated = 0;
   let failed = 0;
   for (const url of new Set(lineitemUrls)) {
+    // Past stopAt the rest count as failed, so the score posts keep their time.
+    if (opts.stopAt !== undefined && Date.now() >= opts.stopAt) {
+      failed++;
+      continue;
+    }
     try {
       const r = await update(url, accessToken, scoreMaximum);
       if (r === 'updated') updated++;
