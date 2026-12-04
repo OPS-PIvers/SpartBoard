@@ -284,7 +284,11 @@ const GL_ASSIGNMENTS: GuidedLearningAssignment[] = range((i) => ({
 const MINI_APPS: MiniAppItem[] = range((i) => ({
   id: `app-${i}`,
   title: `Mini app ${i + 1}`,
-  html: '<p>Hello</p>',
+  // Every third app has no way to send results, for the library marker.
+  html:
+    i % 3 === 1
+      ? '<p>Hello</p>'
+      : '<script>SpartBoard.submit({ items: [] })</script>',
   createdAt: NOW - i * 3600_000,
 }));
 
@@ -878,6 +882,7 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
         />
       )}
       <MiniAppManager
+        markNoResults
         onArchiveMonitor={setMonitoring}
         onArchiveResults={setMonitoring}
         assignmentClassNames={(a) =>

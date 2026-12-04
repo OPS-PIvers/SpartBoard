@@ -420,3 +420,17 @@ export function checkMiniAppSource(
   }
   return [...new Set(problems)];
 }
+
+/** Whether the app's code sends results to SpartBoard, with the HTML length it was checked against. */
+export function miniAppSubmitCheck(html: string): {
+  len: number;
+  submits: boolean;
+} {
+  return {
+    len: html.length,
+    submits:
+      /SpartBoard\s*\??\.\s*submit\s*\(|SpartBoard\s*\[\s*['"]submit['"]\s*\]|SPART_MINIAPP_RESULT/.test(
+        html
+      ),
+  };
+}
