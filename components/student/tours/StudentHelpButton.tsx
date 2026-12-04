@@ -6,6 +6,8 @@ import { requestStartTour } from '@/components/tours/tourState';
 import type { HelpResourceItem } from '@/types/helpCenter';
 import { StudentHelpMenu } from './StudentHelpMenu';
 
+let mounted = 0;
+
 /** A floating Help button on student pages; shown only when a Published student tour can run. */
 export const StudentHelpButton: React.FC<{
   items: readonly HelpResourceItem[];
@@ -42,9 +44,11 @@ export const StudentHelpButton: React.FC<{
 
   useEffect(() => {
     if (!shown) return;
+    mounted += 1;
     document.documentElement.dataset.studentHelp = '';
     return () => {
-      delete document.documentElement.dataset.studentHelp;
+      mounted -= 1;
+      if (mounted === 0) delete document.documentElement.dataset.studentHelp;
     };
   }, [shown]);
 

@@ -7,21 +7,29 @@ export const FOCUS_FULLSCREEN_MESSAGE = 'focus/fullscreen';
 
 export const NOTICE_TEXT = "That site isn't part of focus time.";
 export const COVER_TITLE = 'Return to fullscreen';
+export const FOCUS_HEADING = 'Focus time';
+export const FULLSCREEN_BAR = 'Focus time needs fullscreen.';
 export const COVER_TEXT =
   'Focus time needs fullscreen. Time outside fullscreen counts as away.';
 
 const COVER_COPY = {
   es: {
+    heading: 'Tiempo de enfoque',
+    bar: 'El tiempo de enfoque necesita pantalla completa.',
     notice: 'Ese sitio no forma parte del tiempo de enfoque.',
     title: 'Volver a pantalla completa',
     text: 'El tiempo de enfoque necesita pantalla completa. El tiempo fuera de pantalla completa cuenta como ausente.',
   },
   fr: {
+    heading: 'Temps de concentration',
+    bar: 'Le temps de concentration nécessite le plein écran.',
     notice: 'Ce site ne fait pas partie du temps de concentration.',
     title: 'Revenir en plein écran',
     text: 'Le temps de concentration nécessite le plein écran. Le temps hors du plein écran compte comme une absence.',
   },
   de: {
+    heading: 'Fokuszeit',
+    bar: 'Die Fokuszeit braucht den Vollbildmodus.',
     notice: 'Diese Website gehört nicht zur Fokuszeit.',
     title: 'Zurück zum Vollbild',
     text: 'Die Fokuszeit braucht den Vollbildmodus. Zeit außerhalb des Vollbilds zählt als abwesend.',
@@ -30,6 +38,8 @@ const COVER_COPY = {
 
 /** The notice and cover wording for a browser UI language such as "es-419"; English for anything else. */
 export function coverCopyFor(ui: string | undefined): {
+  heading: string;
+  bar: string;
   notice: string;
   title: string;
   text: string;
@@ -37,7 +47,13 @@ export function coverCopyFor(ui: string | undefined): {
   const base = (ui ?? '').toLowerCase().split('-')[0];
   return base === 'es' || base === 'fr' || base === 'de'
     ? COVER_COPY[base]
-    : { notice: NOTICE_TEXT, title: COVER_TITLE, text: COVER_TEXT };
+    : {
+        heading: FOCUS_HEADING,
+        bar: FULLSCREEN_BAR,
+        notice: NOTICE_TEXT,
+        title: COVER_TITLE,
+        text: COVER_TEXT,
+      };
 }
 
 /**

@@ -983,6 +983,20 @@ describe('recorder worker Page bar', () => {
     expect(chromeFake.tabs.update).not.toHaveBeenCalled();
   });
 
+  it('leaves a site tab alone once it is on a site the tour never visits', async () => {
+    panel.open = false;
+    const { worker, chromeFake } = await setup();
+    await attach(worker);
+    chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      url: TAB_URL,
+    });
+    await worker.setSiteTab('t1', 21);
+    expect(await worker.siteTabOf('t1', ['orono.schoology.com'])).toBe(21);
+    expect(await worker.siteTabOf('t1', ['other.example'])).toBeNull();
+  });
+
   it('takes no pick from a check for a tour no editor has open', async () => {
     const { worker, store } = await setup();
     expect(await worker.fixHere(21, 't1', 's2', 7)).toBe(false);

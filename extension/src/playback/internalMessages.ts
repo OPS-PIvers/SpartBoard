@@ -28,6 +28,7 @@ export function isFrameReport(msg: unknown): msg is FrameReport {
     m.type === 'wt:lost' ||
     m.type === 'wt:acted' ||
     m.type === 'wt:auto' ||
+    m.type === 'wt:stuck' ||
     m.type === 'wt:ambiguous'
   )
     return true;

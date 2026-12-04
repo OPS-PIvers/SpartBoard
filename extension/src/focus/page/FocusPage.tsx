@@ -5,7 +5,7 @@ import {
   focusRing,
   primaryBtn,
 } from '@/components/common/lightChrome';
-import { FOCUS_FULLSCREEN_MESSAGE, NOTICE_TEXT } from '../pageNotice';
+import { coverCopyFor, FOCUS_FULLSCREEN_MESSAGE } from '../pageNotice';
 import { parkedOriginal } from '../enforce';
 import {
   FOCUS_ENDED_KEY,
@@ -18,6 +18,14 @@ import {
 
 const siteLabel = (site: { host: string; path: string }) =>
   `${site.host}${site.path}`;
+
+function browserLanguage(): string | undefined {
+  try {
+    return chrome.i18n.getUILanguage();
+  } catch {
+    return undefined;
+  }
+}
 
 export const PARKED_TITLE = 'Paused for focus time';
 export const PARKED_TEXT = 'This tab comes back when focus time ends.';
@@ -37,6 +45,7 @@ export const FocusView: React.FC<{
   needsFullscreen?: boolean;
   onFullscreen?: () => void;
 }> = ({ state, now, mode = 'plain', needsFullscreen, onFullscreen }) => {
+  const copy = coverCopyFor(browserLanguage());
   if (!state || !isEnforcing(state, now)) {
     return (
       <main className="mx-auto max-w-xl px-6 py-16 text-center">
@@ -55,21 +64,19 @@ export const FocusView: React.FC<{
     <main className="mx-auto max-w-xl px-6 py-16">
       {needsFullscreen && session.level === 'lock' && (
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-          <p className="font-semibold text-slate-900">
-            Focus time needs fullscreen.
-          </p>
+          <p className="font-semibold text-slate-900">{copy.bar}</p>
           <button type="button" onClick={onFullscreen} className={primaryBtn}>
-            Return to fullscreen
+            {copy.title}
           </button>
         </div>
       )}
       {mode === 'notice' && (
         <p role="status" className="mb-6 font-semibold text-slate-900">
-          {NOTICE_TEXT}
+          {copy.notice}
         </p>
       )}
       <h1 className="text-2xl font-bold text-slate-900">
-        {mode === 'parked' ? PARKED_TITLE : 'Focus time'}
+        {mode === 'parked' ? PARKED_TITLE : copy.heading}
       </h1>
       {mode === 'parked' && (
         <p className="mt-1 text-slate-600">{PARKED_TEXT}</p>

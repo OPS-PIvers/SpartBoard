@@ -6,6 +6,7 @@ import {
 } from '@/components/tours/web/recorderProtocol';
 import { toUrlPattern } from '@/components/tours/web/studentData';
 import { getChromeProfile } from '../profile';
+import { pageHost } from '../tourList';
 import type { CapturedTarget } from './captureTarget';
 import { framePath, offsetRect, toBox, type Rect, type Size } from './geometry';
 import {
@@ -358,11 +359,16 @@ const readSites = async (): Promise<Record<string, number>> => {
 };
 
 /** The tour's one site tab if it is still open, so a check plays in it too. */
-export async function siteTabOf(setId: string): Promise<number | null> {
+export async function siteTabOf(
+  setId: string,
+  hosts?: readonly string[]
+): Promise<number | null> {
   const known = (await readSites())[setId];
   if (known === undefined) return null;
   const tab = await chrome.tabs.get(known).catch(() => null);
-  return tab?.id ?? null;
+  if (!tab || tab.id === undefined) return null;
+  // A tab the author moved to other work is left alone.
+  return hosts && !hosts.includes(pageHost(tab.url)) ? null : tab.id;
 }
 
 /** Makes `tabId` the tour's site tab, e.g. the one its check just played in. */

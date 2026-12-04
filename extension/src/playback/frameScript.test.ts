@@ -10,7 +10,8 @@ import { shareOwnRoot } from '../ownRoots';
 // eslint-disable-next-line @typescript-eslint/unbound-method -- restored onto the prototype after the suite
 const orig = Element.prototype.getBoundingClientRect;
 Element.prototype.getBoundingClientRect = function () {
-  return this.isConnected && this.tagName === 'BUTTON'
+  return this.isConnected &&
+    (this.tagName === 'BUTTON' || this.tagName === 'SELECT')
     ? new DOMRect(10, 10, 50, 20)
     : new DOMRect();
 };
@@ -58,6 +59,23 @@ describe("an author's check doing a step", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(clicked).toHaveBeenCalledTimes(1);
     expect(reports.at(-1)).toEqual({ type: 'wt:auto', token: 't1' });
+  });
+
+  it('reports a step it could not do, so the check can say why it waits', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML =
+      '<select aria-label="Grade"><option>A</option></select>';
+    const reports: FrameReport[] = [];
+    const run = installFrameSeeker(document, (r) => reports.push(r));
+    run({
+      ...seek,
+      clues: { role: 'combobox', name: 'Grade' },
+      action: 'select',
+      press: 'Z',
+    });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(reports.some((r) => r.type === 'wt:auto')).toBe(false);
+    expect(reports.at(-1)).toEqual({ type: 'wt:stuck', token: 't1' });
   });
 
   it('presses nothing on a learner tour or a step left to the author', async () => {
