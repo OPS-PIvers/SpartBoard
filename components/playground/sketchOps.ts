@@ -122,8 +122,15 @@ export function addFrame(
   };
 }
 
-/** The widget window's size inside a working-widget Frame, from the Frame's page size. */
+/** The widget window's size inside a working-widget Frame. */
 export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
+  if (
+    f.content.kind === 'widget' &&
+    f.content.windowW !== undefined &&
+    f.content.windowH !== undefined
+  )
+    return { w: f.content.windowW, h: f.content.windowH };
+  // Older Frames kept only the page size; work the window back out of it.
   const l = workingWidgetLayout({
     w: 0,
     h: 0,
@@ -156,7 +163,13 @@ export function addWidgetFrame(
     ...f,
     w: page.w,
     h: page.h,
-    content: { kind: 'widget', widgetType, fixture: 'typical' },
+    content: {
+      kind: 'widget',
+      widgetType,
+      fixture: 'typical',
+      windowW: win.w,
+      windowH: win.h,
+    },
     sizesDesignedAt: [win],
   }));
   return { sketch, frameId: r.frameId };
@@ -184,7 +197,12 @@ export function setWidgetOptions(
       showSettings,
       w: page.w,
       h: page.h,
-      content: { ...f.content, fixture: patch.fixture ?? f.content.fixture },
+      content: {
+        ...f.content,
+        fixture: patch.fixture ?? f.content.fixture,
+        windowW: win.w,
+        windowH: win.h,
+      },
     };
   });
 }
@@ -213,6 +231,7 @@ export function setWidgetWindow(
       ...f,
       w: page.w,
       h: page.h,
+      content: { ...f.content, windowW: size.w, windowH: size.h },
       sizesDesignedAt: designed
         ? f.sizesDesignedAt
         : [...f.sizesDesignedAt, size],
@@ -356,6 +375,26 @@ export function resizeFrame(
 ): Sketch {
   const frame = s.frames.find((f) => f.id === frameId);
   if (!frame) return s;
+  if (frame.content.kind === 'widget') {
+    // Dragging a working widget's Frame resizes its window by the same amount.
+    const win = widgetWindowSize(frame);
+    const sized = setWidgetWindow(s, frameId, {
+      w: win.w + next.w - frame.w,
+      h: win.h + next.h - frame.h,
+    });
+    const after = sized.frames.find((f) => f.id === frameId) ?? frame;
+    const x = next.x === frame.x ? frame.x : frame.x + frame.w - after.w;
+    const y = next.y === frame.y ? frame.y : frame.y + frame.h - after.h;
+    const moved = replaceFrame(sized, frameId, (f) => ({ ...f, x, y }));
+    return record
+      ? moved
+      : replaceFrame(moved, frameId, () => ({
+          ...after,
+          x,
+          y,
+          sizesDesignedAt: frame.sizesDesignedAt,
+        }));
+  }
   const w = Math.max(MIN_FRAME, round(next.w));
   const h = Math.max(MIN_FRAME, round(next.h));
   const updates = new Map<string, SketchPiece>();
@@ -381,7 +420,13 @@ export function resizeFrame(
 }
 
 export const recordFrameSize = (s: Sketch, frameId: string) =>
-  replaceFrame(s, frameId, withDesignedSize);
+  replaceFrame(s, frameId, (f) => {
+    if (f.content.kind !== 'widget') return withDesignedSize(f);
+    const win = widgetWindowSize(f);
+    return f.sizesDesignedAt.some((z) => z.w === win.w && z.h === win.h)
+      ? f
+      : { ...f, sizesDesignedAt: [...f.sizesDesignedAt, win] };
+  });
 
 export const DEFAULT_PIECE_SIZE: Record<
   Exclude<PieceKind, 'component'>,

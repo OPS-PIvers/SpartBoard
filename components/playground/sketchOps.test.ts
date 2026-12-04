@@ -3,6 +3,11 @@ import { createEmptySketch } from '@/utils/sketch';
 import type { Sketch, SketchPiece } from '@/types/sketch';
 import {
   addFrame,
+  addWidgetFrame,
+  insertUnpacked,
+  recordFrameSize,
+  setWidgetOptions,
+  widgetWindowSize,
   addInstruction,
   addPiece,
   alignPieces,
@@ -248,5 +253,71 @@ describe('review fixes', () => {
     expect(borderPx('border-slate-200')).toEqual({ left: 1, top: 1 });
     expect(borderPx('border-2 border-slate-200')).toEqual({ left: 2, top: 2 });
     expect(borderPx('border-t border-slate-200')).toEqual({ left: 0, top: 1 });
+  });
+});
+
+describe('working widget frames', () => {
+  const widgetFrame = () => {
+    const r = addWidgetFrame(base(), 'poll');
+    return { s: r.sketch, id: r.frameId };
+  };
+  const frame = (s: Sketch, id: string) =>
+    s.frames.find((f) => f.id === id) as Sketch['frames'][number];
+
+  it('keeps the window size when Settings turns on and off', () => {
+    const { s, id } = widgetFrame();
+    const before = widgetWindowSize(frame(s, id));
+    const on = setWidgetOptions(s, id, { showSettings: true });
+    expect(widgetWindowSize(frame(on, id))).toEqual(before);
+    expect(frame(on, id).w).toBeGreaterThan(frame(s, id).w);
+    const off = setWidgetOptions(on, id, { showSettings: false });
+    expect(widgetWindowSize(frame(off, id))).toEqual(before);
+    expect(frame(off, id)).toMatchObject({
+      w: frame(s, id).w,
+      h: frame(s, id).h,
+    });
+  });
+
+  it('resizes the window by the drag and records only window sizes', () => {
+    const { s, id } = widgetFrame();
+    const f = frame(s, id);
+    const win = widgetWindowSize(f);
+    const dragged = resizeFrame(s, id, {
+      x: f.x,
+      y: f.y,
+      w: f.w + 40,
+      h: f.h + 20,
+    });
+    expect(widgetWindowSize(frame(dragged, id))).toEqual({
+      w: win.w + 40,
+      h: win.h + 20,
+    });
+    expect(frame(dragged, id).sizesDesignedAt).toEqual([win]);
+    const recorded = recordFrameSize(dragged, id);
+    expect(frame(recorded, id).sizesDesignedAt).toEqual([
+      win,
+      { w: win.w + 40, h: win.h + 20 },
+    ]);
+  });
+
+  it('puts an Unpacked Frame beside its source and shifts later Frames', () => {
+    const { s, id } = widgetFrame();
+    const src = frame(s, id);
+    const later = addFrame(s, 'standard');
+    const laterX = frame(later.sketch, later.frameId).x;
+    const unpacked = {
+      ...src,
+      id: 'u',
+      x: src.x + src.w + 80,
+      w: 300,
+      content: {
+        kind: 'unpacked' as const,
+        widgetType: 'poll' as const,
+        fixture: 'typical' as const,
+      },
+    };
+    const out = insertUnpacked(later.sketch, id, unpacked, []);
+    expect(frame(out, 'u').x).toBe(src.x + src.w + 80);
+    expect(frame(out, later.frameId).x).toBe(laterX + 300 + 80);
   });
 });
