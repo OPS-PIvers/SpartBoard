@@ -106,6 +106,7 @@ export function glTourFingerprint(
     delete publicWeb.claudeQuestion;
     delete publicWeb.noPress;
     delete publicWeb.checkValue;
+    delete publicWeb.written;
     return {
       ...step,
       imageIndex: Math.min(Math.max(idx, 0), imageUrls.length > 0 ? last : 0),

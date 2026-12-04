@@ -143,6 +143,7 @@ describe('buildTourContent', () => {
             locator: { role: 'textbox', name: 'Title' },
             noPress: false,
             checkValue: 'Test class',
+            written: true,
           },
         },
       ],
@@ -150,6 +151,7 @@ describe('buildTourContent', () => {
     const published = buildTourContent(web).steps[0].web;
     expect(published).not.toHaveProperty('noPress');
     expect(published).not.toHaveProperty('checkValue');
+    expect(published).not.toHaveProperty('written');
     expect(published?.locator).toEqual({ role: 'textbox', name: 'Title' });
   });
 

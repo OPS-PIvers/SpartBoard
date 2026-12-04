@@ -453,6 +453,17 @@ describe('organizations — client writes are denied (orgAdminV1 owns them)', ()
     await assertFails(
       updateDoc(own(asSuper(), SUPER_EMAIL), { status: 'inactive' })
     );
+    await assertFails(
+      updateDoc(own(asTeacher(), TEACHER_EMAIL), {
+        buildingIds: ['high', 'elementary'],
+      })
+    );
+    await assertFails(
+      updateDoc(own(asTeacher(), TEACHER_EMAIL), {
+        lastActive: 'now',
+        roleId: 'domain_admin',
+      })
+    );
     await assertFails(deleteDoc(own(asTeacher(), TEACHER_EMAIL)));
     await assertFails(
       updateDoc(

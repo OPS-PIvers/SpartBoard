@@ -398,6 +398,36 @@ describe('org admin roles under a view-as token', () => {
       })
     );
   });
+
+  it('a building admin target reads org analytics only while the session is live', async () => {
+    const analytics = 'organizations/orono/analytics/latest';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `organizations/orono/members/${TEACHER_EMAIL}`), {
+        roleId: 'building_admin',
+        buildingIds: ['high'],
+        status: 'active',
+      });
+      await setDoc(doc(db, analytics), { users: 1 });
+    });
+    await assertSucceeds(getDoc(doc(asTeacher().firestore(), analytics)));
+    await assertSucceeds(
+      getDoc(doc(asViewAs({ adminTarget: true }).firestore(), analytics))
+    );
+    await assertFails(
+      getDoc(
+        doc(asViewAs({ adminTarget: true, exp: PAST() }).firestore(), analytics)
+      )
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `view_as_sessions/${SID}`), {
+        endedAt: serverTimestamp(),
+      });
+    });
+    await assertFails(
+      getDoc(doc(asViewAs({ adminTarget: true }).firestore(), analytics))
+    );
+  });
 });
 
 describe('view_as_sessions', () => {

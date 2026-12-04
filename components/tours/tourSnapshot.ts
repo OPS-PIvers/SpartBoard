@@ -59,6 +59,7 @@ const withoutPrivateWeb = (raw: GuidedLearningStep): GuidedLearningStep => {
     claudeQuestion: _question,
     noPress: _noPress,
     checkValue: _checkValue,
+    written: _written,
     ...web
   } = step.web;
   if (web.picture?.original) {

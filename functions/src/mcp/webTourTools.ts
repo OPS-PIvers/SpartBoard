@@ -80,6 +80,7 @@ interface WebBinding {
   pickAny?: unknown;
   noPress?: unknown;
   checkValue?: unknown;
+  written?: unknown;
 }
 type StoredCondition = { kind: 'target' } | { kind: 'url'; pattern: string };
 export interface WebStep {
@@ -153,6 +154,7 @@ export function publishedFingerprint(set: unknown): string | null {
     delete web?.claudeQuestion;
     delete web?.noPress;
     delete web?.checkValue;
+    delete web?.written;
     return { id: step.id, label: str(step.label), text: str(step.text), web };
   });
   return JSON.stringify(
@@ -247,7 +249,11 @@ export function publicWebStep(step: WebStep, index: number, fix?: StepFix) {
   return {
     id: step.id,
     number: index + 1,
-    kind: isMessageStep(step) ? 'message' : 'recorded',
+    kind: isMessageStep(step)
+      ? 'message'
+      : web?.written === true
+        ? 'written'
+        : 'recorded',
     title: str(step.label),
     tip: str(step.text),
     action: web ? str(web.action) || null : null,
@@ -702,7 +708,7 @@ export function writtenWebStep(
     text,
     web: withPlace(
       at,
-      { urlPattern, action: entry.action, locator },
+      { urlPattern, action: entry.action, locator, written: true },
       entry,
       warnings
     ),
@@ -1001,7 +1007,7 @@ export async function restoreWebTourRevision(
 }
 
 const STEP_LIST =
-  "Each step: id, number, kind (recorded for a step that points at a control on a page, recorded by an admin or written from clues, message for a Message step that says something without pointing at a control and has no action, address, locator or picture), title, tip, action (click, type, select or observe), url_pattern (the page it plays on, ids as *), locator (the role, name, text, nearby heading, page title and stable attrs it finds its control by), has_picture, pick_any when the step lights every control like its target (the editor's Which one: Any one like it), when set the step's page and conditions (open_url, show_when and done_when, each condition { kind: target } or { kind: url, url_pattern }), and when set the admin's private note for Claude (note, never shown to teachers) and the question SpartBoard's Write with Claude left on the step (question). goal is what the admin said the tour explains. suggested_fix, when present, is what a run of the tour found instead when the step missed or matched weakly: the clues (locator, whose name, text and heading are always the step's own, never words from the page it was found on), which clues differ (changed), where it came from (source: check for the admin's Check tour, admin for an admin's own run, teacher for teachers' runs, shown once at least two agree), and how many runs found it (runs). Claude can recommend a fix; only the admin can use it, in SpartBoard.";
+  "Each step: id, number, kind (recorded for a step an admin recorded on a page, written for one Claude added from written clues, message for a Message step that says something without pointing at a control and has no action, address, locator or picture), title, tip, action (click, type, select or observe), url_pattern (the page it plays on, ids as *), locator (the role, name, text, nearby heading, page title and stable attrs it finds its control by), has_picture, pick_any when the step lights every control like its target (the editor's Which one: Any one like it), when set the step's page and conditions (open_url, show_when and done_when, each condition { kind: target } or { kind: url, url_pattern }), and when set the admin's private note for Claude (note, never shown to teachers) and the question SpartBoard's Write with Claude left on the step (question). goal is what the admin said the tour explains. suggested_fix, when present, is what a run of the tour found instead when the step missed or matched weakly: the clues (locator, whose name, text and heading are always the step's own, never words from the page it was found on), which clues differ (changed), where it came from (source: check for the admin's Check tour, admin for an admin's own run, teacher for teachers' runs, shown once at least two agree), and how many runs found it (runs). Claude can recommend a fix; only the admin can use it, in SpartBoard.";
 
 const CONDITION_SCHEMA = z.union([
   z.object({ kind: z.literal('target') }).strict(),
