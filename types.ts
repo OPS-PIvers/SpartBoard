@@ -5982,6 +5982,8 @@ export interface QuizSession
   showScoreOnSubmit?: boolean;
   /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
   showRightWrongOnSubmit?: boolean;
+  /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
+  answerPoints?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**

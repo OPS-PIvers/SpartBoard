@@ -799,6 +799,7 @@ export const useQuizAssignments = (
           : {}),
         ...(crossOutOn ? { allowCrossOut: true } : {}),
         recapAllOptions: true,
+        ...(submitPublishOn ? { answerPoints: true } : {}),
         ...(inputSignalsOn ? { inputSignals: true } : {}),
         ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
@@ -2958,6 +2959,7 @@ export const useQuizAssignments = (
       // Clears a legacy key; a live-reveal map is moot once results are published.
       sessionPatch.revealedAnswers = deleteField();
       sessionPatch.recapAllOptions = true;
+      if (submitPublishOn) sessionPatch.answerPoints = true;
       firstBatch.update(sessionRef, sessionPatch);
       if (refreshServerKey) {
         firstBatch.set(scoreKeyRef(userId, assignmentId), {

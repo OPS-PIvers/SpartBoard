@@ -6851,6 +6851,7 @@ export const PublishedScoreReview: React.FC<{
     visibility === 'score-responses-and-answers';
   const showAnswers = visibility === 'score-responses-and-answers';
   const showChoiceList = session.recapAllOptions === true;
+  const answerPoints = session.answerPoints === true;
 
   const scorePercent =
     typeof myResponse.score === 'number' ? myResponse.score : null;
@@ -7371,6 +7372,7 @@ export const PublishedScoreReview: React.FC<{
                     const earned = ans?.earnedPoints;
                     const possible = ans?.possiblePoints;
                     const questionPoints =
+                      answerPoints &&
                       showResponses &&
                       !isWritten &&
                       typeof earned === 'number' &&
@@ -7493,7 +7495,9 @@ export const PublishedScoreReview: React.FC<{
                               correctAnswer={
                                 showAnswers ? correctAnswer : undefined
                               }
-                              rightPicks={ans?.rightPicks}
+                              rightPicks={
+                                answerPoints ? ans?.rightPicks : undefined
+                              }
                               pictures={publicImageOnlyPictures(q)}
                               light={light}
                             />

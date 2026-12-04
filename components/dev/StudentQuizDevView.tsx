@@ -184,6 +184,7 @@ function pointsFixture() {
     quizTitle: 'Fractions check',
     sessionMode: 'student',
     recapAllOptions: true,
+    answerPoints: true,
     showScoreOnSubmit: true,
     showRightWrongOnSubmit: true,
     protection: {
