@@ -177,13 +177,15 @@ const RENDERERS: Record<
     </div>
   ),
   ModalHeader: (p) => (
-    <ModalHeader
-      title={str(p.title)}
-      eyebrow={str(p.eyebrow) || undefined}
-      subtitle={str(p.subtitle) || undefined}
-      accent={str(p.accent) || undefined}
-      onClose={noop}
-    />
+    <div className="w-full">
+      <ModalHeader
+        title={str(p.title)}
+        eyebrow={str(p.eyebrow) || undefined}
+        subtitle={str(p.subtitle) || undefined}
+        accent={str(p.accent) || undefined}
+        onClose={noop}
+      />
+    </div>
   ),
   AnswerDistributionBars: (p) => {
     const rows = parseBarRows(p.rows);

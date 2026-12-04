@@ -1392,11 +1392,9 @@ const App: React.FC = () => {
   // A Playground Frame's working widget (UI_PLAYGROUND.md D25): admins only, offline, fixture data.
   if (pathname === '/playground-widget') {
     return (
-      <AuthProvider>
-        <Suspense fallback={null}>
-          <PlaygroundWidgetPage />
-        </Suspense>
-      </AuthProvider>
+      <Suspense fallback={null}>
+        <PlaygroundWidgetPage />
+      </Suspense>
     );
   }
 
