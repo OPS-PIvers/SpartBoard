@@ -5,6 +5,7 @@ import { join, pieceLook } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';
+import { ShapeView } from './ShapeView';
 
 const ALIGN_CLASS = {
   start: 'items-start',
@@ -162,6 +163,12 @@ export const PieceView: React.FC<Props> = ({
         </div>
       );
     }
+    case 'shape':
+      return (
+        <div {...common} style={position} className="relative">
+          <ShapeView piece={piece} />
+        </div>
+      );
     case 'component':
       return (
         <div {...common} style={position} className="relative">

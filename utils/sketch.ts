@@ -1,5 +1,7 @@
 import type { WidgetType } from '../types';
 import {
+  SHAPE_DIRECTIONS,
+  SHAPE_KINDS,
   SKETCH_SCHEMA_VERSION,
   type BoxPiece,
   type FrameContent,
@@ -225,6 +227,22 @@ const parsePiece = (v: unknown): SketchPiece | null => {
       };
     case 'icon':
       return isStr(v.icon) ? { ...base, kind: 'icon', icon: v.icon } : null;
+    case 'shape': {
+      const shape = SHAPE_KINDS.find((k) => k === v.shape);
+      if (!shape) return null;
+      const direction = SHAPE_DIRECTIONS.find((d) => d === v.direction);
+      const thickness =
+        typeof v.thickness === 'number' && Number.isFinite(v.thickness)
+          ? Math.min(24, Math.max(1, Math.round(v.thickness)))
+          : undefined;
+      return {
+        ...base,
+        kind: 'shape',
+        shape,
+        ...(direction ? { direction } : {}),
+        ...(thickness !== undefined ? { thickness } : {}),
+      };
+    }
     case 'component': {
       if (!isStr(v.component)) return null;
       const props: Record<string, string | number | boolean | null> = {};

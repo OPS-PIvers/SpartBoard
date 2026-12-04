@@ -3,6 +3,8 @@ import type {
   PieceKind,
   PiecePins,
   PieceStyle,
+  ShapeDirection,
+  ShapeKind,
   ShellKind,
   Sketch,
   SketchFrame,
@@ -642,6 +644,7 @@ export const DEFAULT_PIECE_SIZE: Record<
   divider: { w: 200, h: 1 },
   text: { w: 140, h: 24 },
   icon: { w: 24, h: 24 },
+  shape: { w: 120, h: 80 },
 };
 
 /** Optional look and size a gallery tile adds on top of a Piece's defaults. */
@@ -656,6 +659,7 @@ export type NewPiece = NewPieceExtras &
     | { kind: 'box' | 'line' | 'divider' }
     | { kind: 'text'; text: string }
     | { kind: 'icon'; icon: string }
+    | { kind: 'shape'; shape: ShapeKind; direction?: ShapeDirection }
     | {
         kind: 'component';
         component: PieceName;
@@ -721,6 +725,21 @@ export function buildPiece(
         style: look({ textColor: 'text-slate-700' }),
       };
       break;
+    case 'shape': {
+      const stroke = spec.shape === 'line' || spec.shape === 'arrow';
+      piece = {
+        ...at,
+        kind: 'shape',
+        shape: spec.shape,
+        ...(spec.direction ? { direction: spec.direction } : {}),
+        style: look(
+          stroke
+            ? { border: 'border-slate-700' }
+            : { bg: 'bg-white', border: 'border-slate-400' }
+        ),
+      };
+      break;
+    }
     case 'component':
       piece = {
         ...at,

@@ -43,6 +43,9 @@ import type {
   PieceLayout,
   PiecePins,
   PieceStyle,
+  ShapeDirection,
+  ShapeKind,
+  ShapePiece,
   ShellKind,
   Sketch,
   SketchFrame,
@@ -86,7 +89,9 @@ import {
   WIDGET_VIEW_DEFAULT,
   widgetViewsFor,
 } from './workingWidget/widgetViews';
-import { pieceLabel } from './pieceStyle';
+import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
+import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';
+import { SHAPE_DIRECTIONS, SHAPE_KINDS } from '@/types/sketch';
 
 interface Props {
   sketch: Sketch;
@@ -310,15 +315,130 @@ const STYLE_FIELDS: Record<SketchPiece['kind'], (keyof PieceStyle)[]> = {
   box: ['bg', 'border', 'radius', 'shadow', 'padding'],
   line: ['bg'],
   divider: ['bg'],
-  text: ['textColor', 'textSize', 'weight', 'font', 'align', 'bg', 'padding'],
+  text: [
+    'textColor',
+    'textSize',
+    'weight',
+    'font',
+    'align',
+    'bg',
+    'border',
+    'radius',
+    'padding',
+  ],
   icon: ['textColor', 'bg', 'radius', 'padding'],
+  shape: ['bg', 'border'],
   component: [],
 };
 
 const styleFieldsFor = (piece: SketchPiece): (keyof PieceStyle)[] =>
   piece.kind === 'component'
     ? [...recolorFields(piece.component)]
-    : STYLE_FIELDS[piece.kind];
+    : piece.kind === 'shape' && isStrokeShape(piece.shape)
+      ? ['border']
+      : STYLE_FIELDS[piece.kind];
+
+/** A line or arrow's only colour is its stroke, so it reads as its colour. */
+const styleLabelFor = (piece: SketchPiece, field: keyof PieceStyle) =>
+  piece.kind === 'shape' && isStrokeShape(piece.shape) && field === 'border'
+    ? 'Color'
+    : STYLE_META[field].label;
+
+const SHAPE_CHOICES = {
+  closed: ['ellipse', 'triangle', 'diamond'],
+  stroke: ['line', 'arrow'],
+} as const satisfies Record<string, readonly ShapeKind[]>;
+
+const DIRECTION_LABEL: Record<ShapeDirection, string> = {
+  right: 'Right',
+  left: 'Left',
+  down: 'Down',
+  up: 'Up',
+  'down-right': 'Down right',
+  'up-right': 'Up right',
+  'down-left': 'Down left',
+  'up-left': 'Up left',
+};
+
+const ShapeFields: React.FC<{
+  piece: ShapePiece;
+  set: (fn: (p: SketchPiece) => SketchPiece) => void;
+}> = ({ piece, set }) => {
+  const stroke = isStrokeShape(piece.shape);
+  const setShape = (fn: (p: ShapePiece) => ShapePiece) =>
+    set((p) => (p.kind === 'shape' ? fn(p) : p));
+  const thickness = piece.thickness ?? DEFAULT_SHAPE_THICKNESS;
+  return (
+    <>
+      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+        <span className={labelClass}>Shape</span>
+        <select
+          {...tourAttr('playground.piece-shape')}
+          value={piece.shape}
+          onChange={(e) => {
+            const shape = SHAPE_KINDS.find((k) => k === e.target.value);
+            if (shape) setShape((p) => ({ ...p, shape }));
+          }}
+          className={fieldClass}
+        >
+          {SHAPE_CHOICES[stroke ? 'stroke' : 'closed'].map((k) => (
+            <option key={k} value={k}>
+              {SHAPE_LABEL[k]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {stroke && (
+        <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+          <span className={labelClass}>Direction</span>
+          <select
+            {...tourAttr('playground.piece-direction')}
+            value={piece.direction ?? 'right'}
+            onChange={(e) => {
+              const direction = SHAPE_DIRECTIONS.find(
+                (d) => d === e.target.value
+              );
+              if (direction) setShape((p) => ({ ...p, direction }));
+            }}
+            className={fieldClass}
+          >
+            {SHAPE_DIRECTIONS.map((d) => (
+              <option key={d} value={d}>
+                {DIRECTION_LABEL[d]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+        <span className={labelClass}>Thickness</span>
+        <input
+          {...tourAttr('playground.piece-thickness')}
+          key={`${piece.id}-${thickness}`}
+          type="number"
+          min={1}
+          max={24}
+          defaultValue={thickness}
+          onBlur={(e) => {
+            const raw = e.target.value.trim();
+            const n = Math.round(Number(raw));
+            const next =
+              raw === '' || !Number.isFinite(n)
+                ? thickness
+                : Math.min(24, Math.max(1, n));
+            e.target.value = String(next);
+            if (next !== thickness)
+              setShape((p) => ({ ...p, thickness: next }));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+          className={`${fieldClass} tabular-nums`}
+        />
+      </label>
+    </>
+  );
+};
 
 const STYLE_META: Record<
   string,
@@ -843,6 +963,7 @@ const PieceInspector: React.FC<{
             }
           />
         )}
+        {piece.kind === 'shape' && <ShapeFields piece={piece} set={set} />}
         {piece.kind === 'icon' && (
           <>
             <button
@@ -939,7 +1060,7 @@ const PieceInspector: React.FC<{
             COLOR_FIELDS.has(field) ? (
               <SwatchGrid
                 key={field}
-                label={STYLE_META[field].label}
+                label={styleLabelFor(piece, field)}
                 options={STYLE_META[field].options}
                 value={piece.style?.[field]}
                 onChange={(v) => setStyle(field, v)}

@@ -1,7 +1,7 @@
 // Token classes for a Piece's style (D19), and lucide icons by name.
 import type React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
-import type { PieceStyle, SketchPiece } from '@/types/sketch';
+import type { PieceStyle, ShapeKind, SketchPiece } from '@/types/sketch';
 import { PIECE_MANIFEST, isPieceName } from '@/config/pieceManifest';
 import { pieceStyleProps } from '@/utils/pieceStyle';
 
@@ -47,6 +47,14 @@ export function pieceLook(style: PieceStyle | undefined): {
   return pieceStyleProps(style && { bg: styleClasses(style) });
 }
 
+export const SHAPE_LABEL: Record<ShapeKind, string> = {
+  ellipse: 'Ellipse',
+  triangle: 'Triangle',
+  diamond: 'Diamond',
+  line: 'Line',
+  arrow: 'Arrow',
+};
+
 export const lucideIcon = (name: string): LucideIcon | undefined =>
   (icons as Record<string, LucideIcon>)[name];
 
@@ -67,5 +75,7 @@ export const pieceLabel = (p: SketchPiece): string => {
       return 'Line';
     case 'divider':
       return 'Divider';
+    case 'shape':
+      return SHAPE_LABEL[p.shape];
   }
 };
