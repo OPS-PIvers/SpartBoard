@@ -664,9 +664,9 @@ export async function handleSubmitFlashcardCheck(
     let timeUp = false;
     if (limitMs !== null) {
       const startedAt = toMillis(progress.attemptStartedAt);
-      // No stamp (refused write, or a limit added mid-Check) means no clock to run out.
+      // No server start means no proof the attempt stayed in time, so it counts as timed out.
       timeUp =
-        startedAt !== null && nowMs > startedAt + limitMs + TIME_LIMIT_GRACE_MS;
+        startedAt === null || nowMs > startedAt + limitMs + TIME_LIMIT_GRACE_MS;
     }
     const forcedSubmit = forced ?? (timeUp ? 'time' : undefined);
 
