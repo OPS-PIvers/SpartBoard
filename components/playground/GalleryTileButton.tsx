@@ -87,7 +87,7 @@ export const GalleryTileButton: React.FC<{
       onDragStart={(e) => startPieceDrag(e, tile.spec)}
       onClick={add}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
           e.preventDefault();
           add();
         }

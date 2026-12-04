@@ -918,10 +918,18 @@ export const PlaygroundEditor: React.FC<Props> = ({
       .find((el): el is HTMLElement => {
         const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
         const p = id ? sketch.pieces.find((x) => x.id === id) : undefined;
-        return p?.kind === 'box' && p.frameId === frame.id;
+        return (
+          (p?.kind === 'box' || p?.kind === 'component') &&
+          p.frameId === frame.id
+        );
       });
     const parentId = boxEl?.dataset.pieceId ?? null;
-    const origin = (boxEl ?? body).getBoundingClientRect();
+    const r = (boxEl ?? body).getBoundingClientRect();
+    // Children sit inside the parent's border.
+    const origin = {
+      left: r.left + (boxEl?.clientLeft ?? 0) * zoom,
+      top: r.top + (boxEl?.clientTop ?? 0) * zoom,
+    };
     const size = buildPiece(spec, {
       id: '',
       frameId: frame.id,

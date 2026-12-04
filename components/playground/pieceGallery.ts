@@ -739,6 +739,12 @@ export const parseDroppedPiece = (raw: string): NewPiece | null => {
   }
   if (!v || typeof v !== 'object') return null;
   const spec = v as Partial<NewPiece> & Record<string, unknown>;
+  const size = spec.size as { w?: unknown; h?: unknown } | undefined;
+  if (
+    size !== undefined &&
+    !(Number.isFinite(size?.w) && Number.isFinite(size?.h))
+  )
+    return null;
   switch (spec.kind) {
     case 'box':
     case 'line':

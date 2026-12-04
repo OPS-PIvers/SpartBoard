@@ -234,7 +234,7 @@ const SectionsLayout: React.FC<Props> = (props) => {
             <section key={c.id} className="p-3">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900">{c.label}</h2>
-                {c.tiles.length > PEEK && (
+                {(c.tiles.length > PEEK || c.id === 'icons') && (
                   <button
                     {...tourFieldAttr(
                       'playground.add-category',

@@ -28,3 +28,17 @@ describe('Playground gallery', () => {
     }
   });
 });
+
+describe('parseDroppedPiece', () => {
+  it('accepts a gallery spec and refuses anything else', async () => {
+    const { parseDroppedPiece } = await import('./pieceGallery');
+    expect(parseDroppedPiece('{"kind":"box"}')).toEqual({ kind: 'box' });
+    expect(parseDroppedPiece('{"kind":"component","component":"Nope"}')).toBe(
+      null
+    );
+    expect(parseDroppedPiece('{"kind":"box","size":{"w":"wide","h":4}}')).toBe(
+      null
+    );
+    expect(parseDroppedPiece('not json')).toBe(null);
+  });
+});
