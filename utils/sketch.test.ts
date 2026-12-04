@@ -60,3 +60,36 @@ describe('parseSketch', () => {
     expect(childPieces(s.pieces, 'f1', 'a').map((p) => p.id)).toEqual(['c']);
   });
 });
+
+describe('parseSketch parent loops', () => {
+  it('moves pieces on a parent loop to the top level', () => {
+    const frame = {
+      id: 'f',
+      name: 'F',
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 100,
+      content: { kind: 'shell', shell: 'fill' },
+    };
+    const piece = (id: string, parentId: string | null) => ({
+      id,
+      frameId: 'f',
+      parentId,
+      order: 0,
+      kind: 'box',
+      x: 0,
+      y: 0,
+      w: 10,
+      h: 10,
+    });
+    const s = parseSketch('s', {
+      frames: [frame],
+      pieces: [piece('a', 'b'), piece('b', 'a'), piece('c', 'a')],
+    });
+    const by = new Map(s.pieces.map((p) => [p.id, p.parentId]));
+    expect(by.get('a')).toBeNull();
+    expect(by.get('b')).toBeNull();
+    expect(by.get('c')).toBe('a');
+  });
+});

@@ -258,10 +258,24 @@ export function parseSketch(id: string, data: unknown): Sketch {
     .filter(isPresent)
     .filter((p) => frameIds.has(p.frameId));
   const pieceIds = new Map(pieces.map((p) => [p.id, p.frameId]));
-  const fixedPieces = pieces.map((p) =>
+  const linked = pieces.map((p) =>
     p.parentId !== null && pieceIds.get(p.parentId) !== p.frameId
       ? { ...p, parentId: null }
       : p
+  );
+  const parentOf = new Map(linked.map((p) => [p.id, p.parentId]));
+  const inCycle = (id: string) => {
+    const seen = new Set<string>();
+    for (let at = parentOf.get(id); at; at = parentOf.get(at)) {
+      if (at === id) return true;
+      if (seen.has(at)) return false;
+      seen.add(at);
+    }
+    return false;
+  };
+  // A parent loop would hide its pieces, so each piece on a loop moves to the top level.
+  const fixedPieces = linked.map((p) =>
+    p.parentId !== null && inCycle(p.id) ? { ...p, parentId: null } : p
   );
   const status: SketchStatus = d.status === 'built' ? 'built' : 'open';
   const chosen = optStr(d.chosenFrameId);
