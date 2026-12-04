@@ -109,7 +109,7 @@ _Nothing currently in progress._
 
 ## Open
 
-_2026-12-04: Daily audit (Friday). `pnpm type-check` (TS7) exit 0, 0 errors. `pnpm lint` full run exceeded the 10-minute tool limit and had not finished when this note was written, so lint results are unverified this cycle. 0 new issues._
+_2026-12-04: Daily audit (Friday). `pnpm type-check` (TS7) exit 0, 0 errors. `pnpm lint` (app, functions, extension; `--max-warnings 0`) exit 0, 0 errors and 0 warnings. 0 new issues._
 
 _2026-12-03: Daily audit (Thursday), `origin/dev-paul` (`7f52b848b`) in a worktree. `pnpm type-check`: 72 errors, all in `functions/src` and all from this sandbox lacking `functions/node_modules` (`zod`, `@modelcontextprotocol/sdk`, `jose`, `@google-cloud/text-to-speech` unresolved, with implicit-any cascades); 0 errors in root code. `pnpm lint` did not finish within the 10-minute cap (killed, no lint output), so lint is inconclusive. Not a code issue; 0 new issues._
 
