@@ -50555,7 +50555,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "playground.add-piece",
-    "label": "Add box, text, line, divider or icon button on the Playground page",
+    "label": "A piece in the Playground add gallery",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.add-category",
+    "label": "A category of pieces in the Playground add panel",
     "scope": "field",
     "routes": [
       {
