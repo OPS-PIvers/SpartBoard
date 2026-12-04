@@ -50709,7 +50709,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.frame-reset",
     "label": "Reset to live widget button for an edited Playground widget frame",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.frame-color",
