@@ -16,6 +16,8 @@ import { publicOrigin } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
+  MAX_NOTE_POINTERS,
+  SHAPE_DIRECTIONS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
   childPieces,
@@ -56,12 +58,39 @@ const SKETCH_ID = z
 const PR_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/;
 // Real classes only (D19): no arbitrary [..] values or raw colours.
 const TOKEN_CLASS = /^[a-z0-9:/._-]+$/;
+// Values Unpack measured from a real widget: one bracketed value, never a URL or a second declaration.
+const MEASURED_CLASS = /^[a-z][a-z-]*-\[[\w#%.,()/'"+:-]*\]$/;
+const measuredClass = (c: string) =>
+  MEASURED_CLASS.test(c) && !/url\(|image-set\(|expression\(|;/i.test(c);
+const measuredClasses = (v: string) =>
+  v.trim() !== '' &&
+  v
+    .trim()
+    .split(/\s+/)
+    .every((c) => TOKEN_CLASS.test(c) || measuredClass(c));
 const tokenClasses = (v: string) =>
   v.trim() !== '' &&
   v
     .trim()
     .split(/\s+/)
     .every((c) => TOKEN_CLASS.test(c));
+
+/** Stands in for a copied picture in get_sketch, so its data stays out of the reply; sending it back keeps the picture. */
+export const PICTURE_KEPT = 'kept';
+const hidePicture = (p: SketchPiece): SketchPiece =>
+  p.kind === 'box' && p.picture ? { ...p, picture: PICTURE_KEPT } : p;
+const keepPictures = (raw: Raw[], before: readonly SketchPiece[]): Raw[] => {
+  const pictures = new Map(
+    before.flatMap((p) =>
+      p.kind === 'box' && p.picture ? [[p.id, p.picture] as const] : []
+    )
+  );
+  return raw.map((p) =>
+    p.picture === PICTURE_KEPT && pictures.has(String(p.id))
+      ? { ...p, picture: pictures.get(String(p.id)) }
+      : p
+  );
+};
 
 const ADMINS_ONLY =
   'Only SpartBoard admins can read or edit Playground sketches.';
@@ -70,13 +99,13 @@ const CONFLICT =
 
 export const SKETCH_FORMAT = [
   'A Sketch is a tree of real SpartBoard parts, not a drawing (ADR 0019).',
-  'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}] }]. x/y place the Frame on the canvas; w/h are its design size in pixels.',
-  "content is one of { kind: 'shell', shell: 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader' } (standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH? } (a working widget; windowW/windowH are the widget window's size inside the Frame) or { kind: 'unpacked', widgetType, fixture }.",
+  'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}], fill? }]. x/y place the Frame on the canvas; w/h are its design size in pixels. fill is the Frame surface colour, or the working widget window colour: one of bg-white, bg-slate-50 to bg-slate-900, bg-brand-blue-lighter, bg-brand-blue-light, bg-brand-blue-primary, bg-brand-blue-dark, bg-brand-red, bg-emerald-100, bg-emerald-600, bg-amber-100, bg-amber-500, bg-red-100, bg-red-600, bg-pink-600, bg-teal-600 or bg-orange-600.',
+  "content is one of { kind: 'shell', shell: 'blank' | 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader', packed? } (packed true shows the Frame as a live preview where linked Pieces open other Frames; blank is an empty widget with no header, footer or regions, drawn from scratch with Pieces, so build exactly what the Pieces show; standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack?, view?, toolbar? } (a working widget; windowW/windowH are the widget window's size inside the Frame; view names the screen it shows on sample data, such as 'library', 'assigned', 'monitor', 'results', 'grader', 'editor', 'assign' or 'student', and absent means the widget's own face; toolbar true means it shows selected with its floating toolbars; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place, and an admin may have moved or restyled them, so build what the Pieces show) or { kind: 'unpacked', widgetType, fixture }.",
   'pieces are flat: [{ id, frameId, parentId (null at the top of the Frame), order (lowest first), x, y, w, h (relative to the parent, in design pixels), kind, ... }].',
-  "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words); 'icon' needs icon (a lucide-react export name such as Trash2); 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
-  "Optional on every Piece: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration }.",
-  'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours.',
-  "instructions are notes for the builder, never part of the layout: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId? } or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId? } in canvas coordinates.",
+  "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words), and may carry runs [{ text, style? }] that spell text in order, for words in their own look such as one bold phrase in a sentence; a 'box' may carry picture, a copy of the widget's image or drawing that get_sketch shows as 'kept' (send it back as 'kept' to keep it); 'icon' needs icon (a lucide-react export name such as Trash2); 'shape' is a wireframe shape filling its box and needs shape ('ellipse' | 'triangle' | 'diamond' | 'line' | 'arrow'), with optional direction for lines and arrows ('right' | 'left' | 'down' | 'up' | 'down-right' | 'up-right' | 'down-left' | 'up-left', default right) and thickness (outline pixels, default 2); its style.bg is the fill and style.border the outline colour, and plain rectangles are boxes; 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
+  "Optional on every Piece: link { frameId, open: 'view' | 'menu' | 'dialog' } means clicking it opens another Frame of the same widget: view replaces the current view, menu drops down under the Piece, dialog opens centred over a dimmed view. Build each linked Frame as that view of the widget and wire the Piece to open it. Also optional: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration, opacity, outline, fill, stroke, backdrop, turn }.",
+  'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours. Pieces with an origin came from a real widget and may keep the arbitrary [..] values measured from it; map those to the nearest token when you build.',
+  "instructions are notes for the builder, never part of the layout, in canvas coordinates: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId?, pointers?: [{ x, y, frameId?, pieceId? }], color? }, a callout box whose pointers are arrows from the box to what the note is about (the tip's x, y and the Frame or Piece it lands on), or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId?, thickness?, shaft?, head?, color? }, a block arrow with text on it from tail (x, y) to tip (toX, toY); frameId and pieceId name what the tip points at; color is a bg- token, amber when unset.",
   'chosen_frame_id marks the Frame to build. Ids are any short strings you pick, unique within the Sketch.',
 ].join(' ');
 
@@ -134,13 +163,18 @@ export function sketchIssues(
   raw.pieces.forEach((p, i) => {
     if (!pieces.has(idOf(p)))
       issues.push(
-        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, or component and props).`
+        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, shape, or component and props).`
       );
   });
   raw.instructions.forEach((n, i) => {
     if (!notes.has(idOf(n)))
       issues.push(
         `instructions[${i}] was not understood: it needs an id and kind 'note' or 'arrow'.`
+      );
+    const pointers = n.pointers;
+    if (Array.isArray(pointers) && pointers.length > MAX_NOTE_POINTERS)
+      issues.push(
+        `instructions[${i}] has more than ${MAX_NOTE_POINTERS} pointers.`
       );
   });
   const seen = new Set<string>();
@@ -175,15 +209,59 @@ export function sketchIssues(
           : `Piece "${piece.id}" has a parentId that is not a Piece in the same Frame.`
       );
   });
+  raw.pieces.forEach((p) => {
+    const piece = pieces.get(idOf(p));
+    if (piece?.kind !== 'shape') return;
+    if (p.direction !== undefined && piece.direction !== p.direction)
+      issues.push(
+        `Piece "${piece.id}" direction must be one of ${SHAPE_DIRECTIONS.join(', ')}.`
+      );
+    if (
+      p.direction !== undefined &&
+      piece.shape !== 'line' &&
+      piece.shape !== 'arrow'
+    )
+      issues.push(
+        `Piece "${piece.id}" direction only applies to a line or arrow.`
+      );
+    if (p.thickness !== undefined && piece.thickness !== p.thickness)
+      issues.push(
+        `Piece "${piece.id}" thickness must be a whole number from 1 to 24.`
+      );
+  });
+  raw.pieces.forEach((p) => {
+    const piece = pieces.get(idOf(p));
+    const open = (p.link as { open?: unknown } | null | undefined)?.open;
+    if (piece?.link && open !== undefined && open !== piece.link.open)
+      issues.push(
+        `Piece "${piece.id}" link.open must be 'view', 'menu' or 'dialog'.`
+      );
+    if (piece && p.link !== undefined && p.link !== null && !piece.link)
+      issues.push(
+        `Piece "${piece.id}" link must name another Frame in this Sketch: { frameId, open: 'view' | 'menu' | 'dialog' }.`
+      );
+  });
   for (const piece of parsed.pieces) {
+    // Unpacked Pieces keep the exact values measured from the real widget.
+    const allowed = piece.origin ? measuredClasses : tokenClasses;
     for (const [key, value] of Object.entries(piece.style ?? {}) as [
       string,
       string,
     ][]) {
-      if (!tokenClasses(value))
+      if (!allowed(value))
         issues.push(
           `Piece "${piece.id}" style.${key} "${value}" is not made of token classes.`
         );
+    }
+    for (const run of piece.kind === 'text' ? (piece.runs ?? []) : []) {
+      for (const [key, value] of Object.entries(run.style ?? {}) as [
+        string,
+        string,
+      ][])
+        if (!allowed(value))
+          issues.push(
+            `Piece "${piece.id}" run style.${key} "${value}" is not made of token classes.`
+          );
     }
     if (piece.layout && !tokenClasses(piece.layout.gap))
       issues.push(`Piece "${piece.id}" layout.gap must be a gap class.`);
@@ -246,11 +324,13 @@ export function frameOutline(
             ? `icon ${p.icon}`
             : p.kind === 'component'
               ? `${p.component} ${JSON.stringify(p.props)}`
-              : p.kind;
+              : p.kind === 'shape'
+                ? `shape ${p.shape}${p.direction ? ` ${p.direction}` : ''}${p.thickness ? ` ${p.thickness}px` : ''}`
+                : p.kind;
       const layout = p.layout ? ` ${p.layout.direction} ${p.layout.gap}` : '';
       const style = Object.values(p.style ?? {}).join(' ');
       lines.push(
-        `${'  '.repeat(depth)}- ${p.name ? `${p.name}: ` : ''}${what} [${p.id}] ${p.w}x${p.h}${layout}${style ? ` ${style}` : ''}${p.origin ? ` from ${p.origin.file ?? p.origin.widgetType}` : ''}`
+        `${'  '.repeat(depth)}- ${p.name ? `${p.name}: ` : ''}${what} [${p.id}] ${p.w}x${p.h}${layout}${style ? ` ${style}` : ''}${p.origin ? ` from ${p.origin.file ?? p.origin.widgetType}` : ''}${p.link ? ` opens ${p.link.frameId} as ${p.link.open}` : ''}`
       );
       walk(p.id, depth + 1, seen);
     }
@@ -475,7 +555,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
             ...f,
             outline: frameOutline(sketch.pieces, f.id),
           })),
-          pieces: sketch.pieces,
+          pieces: sketch.pieces.map(hidePicture),
           instructions: sketch.instructions,
         };
       });
@@ -586,7 +666,9 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           { ...sketch, title: input.title ?? sketch.title },
           {
             frames: (input.frames ?? sketch.frames) as Raw[],
-            pieces: (input.pieces ?? sketch.pieces) as Raw[],
+            pieces: input.pieces
+              ? keepPictures(input.pieces, sketch.pieces)
+              : (sketch.pieces as unknown as Raw[]),
             instructions: (input.instructions ?? sketch.instructions) as Raw[],
           },
           input.chosen_frame_id ??

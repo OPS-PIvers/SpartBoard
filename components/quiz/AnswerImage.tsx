@@ -1,8 +1,20 @@
-import React, { useState } from 'react';
-import { ZoomIn } from 'lucide-react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { ImageOff, ZoomIn } from 'lucide-react';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { plainMathText } from '@/utils/promptMath';
 import { tourAttr } from '@/config/tourAnchors';
+import {
+  IMAGE_AUTO_RETRIES,
+  IMAGE_RETRY_DELAY_MS,
+  StimulusErrorCard,
+} from './QuizStimulusView';
 
 /** Tile: picture across the top of a word-bank chip. Row: beside an answer row. Compact: smaller row for placed items and terms. */
 export type AnswerImageLayout = 'tile' | 'row' | 'compact';
@@ -13,18 +25,110 @@ const SIZE: Record<AnswerImageLayout, string> = {
   compact: 'h-16 w-20 sm:h-24 sm:w-32',
 };
 
+interface ReloadState {
+  nonce: number;
+  reportFailed: (src: string) => void;
+}
+
+const AnswerImageReloadContext = createContext<ReloadState | null>(null);
+
+/** Wraps a question's answers and shows one Reload card when any answer picture fails. */
+export const AnswerImageReloadArea: React.FC<{
+  light: boolean;
+  /** A new value (the question id) clears the card without remounting the answers. */
+  resetKey?: string;
+  children: React.ReactNode;
+}> = ({ light, resetKey, children }) => {
+  const [nonce, setNonce] = useState(0);
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setFailed(new Set());
+  }
+  const reportFailed = useCallback(
+    (src: string) =>
+      setFailed((prev) => (prev.has(src) ? prev : new Set(prev).add(src))),
+    []
+  );
+  const value = useMemo(() => ({ nonce, reportFailed }), [nonce, reportFailed]);
+  return (
+    <AnswerImageReloadContext.Provider value={value}>
+      {failed.size > 0 && (
+        <div className="mb-3">
+          <StimulusErrorCard
+            light={light}
+            message={
+              failed.size === 1
+                ? "A picture didn't load. You can keep answering."
+                : `${failed.size} pictures didn't load. You can keep answering.`
+            }
+            anchor={tourAttr('student.quiz.picture-retry')}
+            onRetry={() => {
+              setFailed(new Set());
+              setNonce((n) => n + 1);
+            }}
+          />
+        </div>
+      )}
+      {children}
+    </AnswerImageReloadContext.Provider>
+  );
+};
+
 /** Picture on an answer; the text names it, and chips must not start a native image drag. */
 export const AnswerImage: React.FC<{
   src: string;
   layout?: AnswerImageLayout;
-}> = ({ src, layout = 'row' }) => (
-  <img
-    src={src}
-    alt=""
-    draggable={false}
-    className={`rounded-lg object-contain bg-white shrink-0 pointer-events-none ${SIZE[layout]}`}
-  />
-);
+}> = ({ src, layout = 'row' }) => {
+  const reload = useContext(AnswerImageReloadContext);
+  const nonce = reload?.nonce ?? 0;
+  const [errors, setErrors] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [prev, setPrev] = useState({ src, nonce });
+  if (prev.src !== src || prev.nonce !== nonce) {
+    setPrev({ src, nonce });
+    setErrors(0);
+    setAttempt(0);
+  }
+  const failed = errors > IMAGE_AUTO_RETRIES;
+  const waiting = errors > attempt && !failed;
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(
+      () => setAttempt(errors),
+      IMAGE_RETRY_DELAY_MS * errors
+    );
+    return () => window.clearTimeout(timer);
+  }, [waiting, errors]);
+
+  if (failed || waiting) {
+    return (
+      <span
+        aria-hidden="true"
+        data-testid={failed ? 'answer-image-failed' : 'answer-image-retrying'}
+        className={`inline-flex items-center justify-center rounded-lg bg-slate-100 text-slate-400 shrink-0 pointer-events-none ${SIZE[layout]}`}
+      >
+        {failed && <ImageOff className="h-6 w-6" aria-hidden="true" />}
+      </span>
+    );
+  }
+  return (
+    <img
+      key={`${nonce}-${attempt}`}
+      src={src}
+      alt=""
+      draggable={false}
+      className={`rounded-lg object-contain bg-white shrink-0 pointer-events-none ${SIZE[layout]}`}
+      onError={() => {
+        const next = errors + 1;
+        setErrors(next);
+        if (next > IMAGE_AUTO_RETRIES) reload?.reportFailed(src);
+      }}
+    />
+  );
+};
 
 /** An answer's text, with its picture when it has one; `pictureOnly` shows the picture and speaks the label. */
 export const AnswerLabel: React.FC<{

@@ -339,8 +339,9 @@ describe('batch 5A: deactivated teachers lose session data access', () => {
             )
           )
         );
+        // Next Up joins are staff-only, so a no-org teacher is refused too (4xQ7U).
         await expectRule(
-          t.allowed,
+          t.allowed && t.name !== 'no-org',
           getDocs(collection(db, `nextup_sessions/${t.uid}_n1/entries`))
         );
         await expectRule(

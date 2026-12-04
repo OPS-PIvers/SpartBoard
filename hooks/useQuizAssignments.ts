@@ -198,6 +198,7 @@ import {
   buildRevealedRubricExamples,
   buildRevealedRubrics,
   classPublishPatch,
+  classPublishPatcher,
   gradeResponseForPublish,
   hiddenResultsPatch,
   limitKeyToServed,
@@ -223,7 +224,11 @@ import {
   HAND_RAISE_GATE_TIMEOUT_MS,
   hasPaperWrittenAnswer,
   isHandRaiseGatePending,
+  previousAnswersSessionFields,
   sessionOptionsToSessionPatch,
+  submitProtectionField,
+  submitProtectionEdit,
+  publishSubmitLevelWrites,
 } from './quizAssignments/sessionPatch';
 
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
@@ -336,6 +341,13 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.('tab-away-timer') === true;
   const scoreOnSubmitOn =
     authContext?.canAccessFeature?.('quiz-score-on-submit') === true;
+  const previousAnswersOn =
+    authContext?.canAccessFeature?.('previous-attempt-answers') === true;
+  const submitPublishOn =
+    scoreOnSubmitOn &&
+    authContext?.canAccessFeature?.('submit-results-publish') === true;
+  const extraPicksOn =
+    authContext?.canAccessFeature?.('choose-all-extra-picks') === true;
   const timeLimitOn =
     authContext?.canAccessFeature?.(QUIZ_TIME_LIMIT_FEATURE) === true;
   const stimulusQuotesOn =
@@ -583,6 +595,8 @@ export const useQuizAssignments = (
       const assignment: QuizAssignment = {
         id: assignmentId,
         ...(widgetKind ? { widgetKind } : {}),
+        ...(submitPublishOn ? { answerPoints: true } : {}),
+        ...(extraPicksOn ? { extraPickScoring: true } : {}),
         quizId: quiz.id,
         quizTitle: quiz.title,
         quizDriveFileId: quiz.driveFileId,
@@ -792,6 +806,8 @@ export const useQuizAssignments = (
           : {}),
         ...(crossOutOn ? { allowCrossOut: true } : {}),
         recapAllOptions: true,
+        ...(submitPublishOn ? { answerPoints: true } : {}),
+        ...(extraPicksOn ? { extraPickScoring: true } : {}),
         ...(inputSignalsOn ? { inputSignals: true } : {}),
         ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
@@ -812,8 +828,14 @@ export const useQuizAssignments = (
               ...(opts.showRightWrongOnSubmit
                 ? { showRightWrongOnSubmit: true }
                 : {}),
+              ...(submitPublishOn ? submitProtectionField(opts) : {}),
             }
           : {}),
+        ...previousAnswersSessionFields(
+          previousAnswersOn && mode === 'student',
+          opts,
+          settings.attemptLimit
+        ),
         ...(timeLimitOn && mode === 'student' && sessionTimeLimit != null
           ? { timeLimitMinutes: sessionTimeLimit }
           : {}),
@@ -1043,6 +1065,9 @@ export const useQuizAssignments = (
       tabAwayTimerOn,
       allowAnonymousJoin,
       scoreOnSubmitOn,
+      previousAnswersOn,
+      submitPublishOn,
+      extraPicksOn,
       timeLimitOn,
       stimulusQuotesOn,
       crossOutOn,
@@ -1418,6 +1443,14 @@ export const useQuizAssignments = (
       const priorRow = assignmentsRef.current.find(
         (a) => a.id === assignmentId
       );
+      // On-submit Protection lands on both docs, as Publish writes it.
+      const protectionWrite = submitProtectionEdit(
+        priorRow,
+        sessionOptionEdits,
+        submitPublishOn
+      );
+      if (protectionWrite !== undefined)
+        assignmentPatch.protection = protectionWrite;
       const batch = writeBatch(db);
       const assignmentRef = doc(
         db,
@@ -1453,11 +1486,14 @@ export const useQuizAssignments = (
               scoreOnSubmitOn,
               stimulusQuotesOn,
               pageProtectionsOn,
+              previousAnswersOn,
               reviewGame: editedRow ? isReviewGame(editedRow) : true,
             },
             true
           )
         );
+        if (protectionWrite !== undefined)
+          sessionPatch.protection = protectionWrite;
       }
       // Clearing `plc` must also drop the session's plcId/syncGroupId/plcLinkedAt (mirrors stopSharingAssignmentWithPlc) — markPlcAssessmentDirty reads those, not assignment.plc, to keep pooling responses.
       if (clearingPlc) {
@@ -1524,6 +1560,8 @@ export const useQuizAssignments = (
       userId,
       timeLimitOn,
       scoreOnSubmitOn,
+      previousAnswersOn,
+      submitPublishOn,
       stimulusQuotesOn,
       pageProtectionsOn,
       setAssignmentTargets,
@@ -2553,6 +2591,7 @@ export const useQuizAssignments = (
                 scoreOnSubmitOn,
                 stimulusQuotesOn,
                 pageProtectionsOn,
+                previousAnswersOn,
                 reviewGame: isReviewGame({
                   ...assignment,
                   sessionMode: behavior.sessionMode,
@@ -2672,6 +2711,7 @@ export const useQuizAssignments = (
       userId,
       projectPublicQuestionForMode,
       scoreOnSubmitOn,
+      previousAnswersOn,
       timeLimitOn,
       stimulusQuotesOn,
       pageProtectionsOn,
@@ -2700,6 +2740,11 @@ export const useQuizAssignments = (
       // the teacher may immediately undo. Using `deleteField()` for
       // `scoreVisibility` on both docs collapses the "unpublished" and
       // "never published" states into a single shape on disk.
+      const unpublishLevel = publishSubmitLevelWrites(
+        'none',
+        undefined,
+        submitPublishOn
+      );
       const batch = writeBatch(db);
       batch.update(assignmentRef, {
         scoreVisibility: deleteField(),
@@ -2710,6 +2755,7 @@ export const useQuizAssignments = (
         // the teacher may have already disabled.
         protection: deleteField(),
         writtenReturnMode: deleteField(),
+        ...unpublishLevel.assignment,
         updatedAt: now,
       });
       batch.update(sessionRef, {
@@ -2724,6 +2770,7 @@ export const useQuizAssignments = (
         // would keep rendering against a no-longer-published result set.
         protection: deleteField(),
         writtenReturnMode: deleteField(),
+        ...unpublishLevel.session,
       });
       // The answer key also sits on each response since D4; clear it there too.
       const keyedRefs = (
@@ -2767,7 +2814,7 @@ export const useQuizAssignments = (
         throw err;
       }
     },
-    [userId]
+    [userId, submitPublishOn]
   );
 
   const countPendingPaperTranscriptsFor = useCallback<
@@ -2826,6 +2873,7 @@ export const useQuizAssignments = (
         ...buildResponseGradingContext(quizData, assignmentSnap.data()),
         sections,
       };
+      if (submitPublishOn) ctx.answerPoints = true;
       // A frozen key is fixed at assign; refresh the server's copy so it grades like this publish.
       const serverKey =
         typeof assignmentFrozenFileId(assignmentSnap.data()) === 'string' &&
@@ -2836,26 +2884,6 @@ export const useQuizAssignments = (
         ? mergeScoreOnSubmitKey(serverKey.data()?.questions, quizData.questions)
         : null;
       const refreshServerKey = refreshedServerKey !== null;
-      const answerKey =
-        visibility === 'score-responses-and-answers'
-          ? buildRevealedAnswers(quizData)
-          : null;
-      const rubricExamples =
-        visibility === 'score-responses-and-answers'
-          ? buildRevealedRubricExamples(quizData)
-          : null;
-      const rubrics = visibilityShowsResponses(visibility)
-        ? buildRevealedRubrics(quizData)
-        : null;
-      const explanations =
-        visibility === 'score-responses-and-answers' &&
-        (
-          assignmentSnap.data() as
-            { sessionOptions?: QuizSessionOptions } | undefined
-        )?.sessionOptions?.showExplanations === true
-          ? buildRevealedExplanations(quizData)
-          : null;
-
       // Read responses in bounded pages (limit + documentId cursor) rather
       // than one unbounded `getDocs` so a PLC-shared assignment with
       // thousands of submissions can't pull the whole subcollection in a
@@ -2869,28 +2897,15 @@ export const useQuizAssignments = (
         )
       );
 
-      const buildPublishPatch = (data: QuizResponse, responseKey: string) =>
-        classPublishPatch(
-          data,
-          gradeResponseForPublish(data, ctx, responseKey),
-          {
-            visibility,
-            now,
-            answerKey: withCalcRevealed(
-              answerKey,
-              ctx.questionsById.values(),
-              responseKey,
-              data,
-              servedModified(ctx, data.studentUid)
-            ),
-            rubricExamples,
-            explanations,
-            rubrics: revealedRubricsFor(
-              rubrics,
-              servedModified(ctx, data.studentUid)
-            ),
-          }
-        );
+      const buildPublishPatch = classPublishPatcher(quizData, ctx, {
+        visibility,
+        now,
+        showExplanations:
+          (
+            assignmentSnap.data() as
+              { sessionOptions?: QuizSessionOptions } | undefined
+          )?.sessionOptions?.showExplanations === true,
+      });
       const updates: ResponsePatch[] = [];
       const paperWrittenRefs: ReturnType<typeof doc>[] = [];
       let paperResponses = 0;
@@ -2931,11 +2946,18 @@ export const useQuizAssignments = (
         ResultsProtection | ReturnType<typeof deleteField> =
         protection ?? deleteField();
       const modeWrite = writtenReturnMode ? { writtenReturnMode } : {};
+      const submitLevel = publishSubmitLevelWrites(
+        visibility,
+        protection,
+        submitPublishOn && !quizNeedsManualGrading(quizData.questions)
+      );
       firstBatch.update(assignmentRef, {
         scoreVisibility: visibility,
         scorePublishedAt: now,
         protection: protectionWrite,
         ...modeWrite,
+        ...submitLevel.assignment,
+        ...(submitPublishOn ? { answerPoints: true } : {}),
         updatedAt: now,
       });
       const sessionPatch: Record<string, unknown> = {
@@ -2953,10 +2975,12 @@ export const useQuizAssignments = (
         // honor them.
         protection: protectionWrite,
         ...modeWrite,
+        ...submitLevel.session,
       };
       // Clears a legacy key; a live-reveal map is moot once results are published.
       sessionPatch.revealedAnswers = deleteField();
       sessionPatch.recapAllOptions = true;
+      if (submitPublishOn) sessionPatch.answerPoints = true;
       firstBatch.update(sessionRef, sessionPatch);
       if (refreshServerKey) {
         firstBatch.set(scoreKeyRef(userId, assignmentId), {
@@ -3030,7 +3054,7 @@ export const useQuizAssignments = (
         paperResponses,
       };
     },
-    [userId]
+    [userId, submitPublishOn]
   );
 
   const publishResultsForStudents = useCallback<

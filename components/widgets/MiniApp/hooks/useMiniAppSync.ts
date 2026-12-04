@@ -3,6 +3,7 @@ import { useAuth } from '@/context/useAuth';
 import { MiniAppItem, GlobalMiniAppItem } from '@/types';
 import { db } from '@/config/firebase';
 import { canonicalizeBuildingIds } from '@/config/buildings';
+import { withSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import {
   collection,
   onSnapshot,
@@ -35,8 +36,9 @@ export const useMiniAppSync = (
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const apps = snapshot.docs.map(
-        (d) => ({ ...d.data(), id: d.id }) as MiniAppItem
+      // Apps saved before the submit check get it here, once per snapshot.
+      const apps = snapshot.docs.map((d) =>
+        withSubmitCheck({ ...d.data(), id: d.id } as MiniAppItem)
       );
       setLibrary(apps);
 
@@ -88,8 +90,8 @@ export const useMiniAppSync = (
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      const allApps = snap.docs.map(
-        (d) => ({ ...d.data(), id: d.id }) as GlobalMiniAppItem
+      const allApps = snap.docs.map((d) =>
+        withSubmitCheck({ ...d.data(), id: d.id } as GlobalMiniAppItem)
       );
       const filtered = allApps.filter((app) => {
         // Treat absent or empty buildings as "all buildings"

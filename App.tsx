@@ -690,6 +690,14 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const PlaygroundEditorDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundEditorDevHarness').then((module) => ({
+        default: module.PlaygroundEditorDevHarness,
+      }))
+    )
+  : null;
+
 const PlaygroundWidgetsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
@@ -2076,6 +2084,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: the Playground editor on an in-memory Sketch, for screenshots.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundEditorDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-editor-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundEditorDevHarness />
       </Suspense>
     );
   }

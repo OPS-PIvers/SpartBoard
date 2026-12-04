@@ -24,9 +24,8 @@
 //   - CAN read the global/shared catalogs the app reads for everyone
 //     (feature_permissions, global_permissions, instructional_routines,
 //     dashboard_templates, global_video_activities, global_pdfs,
-//     global_mini_apps, a public custom_widget, and getById on
-//     shared_quizzes / shared_assignments; not synced_quizzes, which only its
-//     participants, verified staff and admins read).
+//     global_mini_apps and a public custom_widget; not share docs or
+//     synced_quizzes, which hold answer keys for staff, authors and admins).
 //   - CANNOT read another org's /organizations/** subtree (members, buildings,
 //     domains, invitations) — EXCEPT the own-absent-member self-probe, which
 //     mirrors the existing organizations suite (useAuth bootstraps with it).
@@ -280,10 +279,10 @@ describe('external (no-org) user — reads global/shared catalogs', () => {
     await assertSucceeds(getDoc(doc(asExternal(), 'custom_widgets/widget-1')));
   });
 
-  it('can get-by-id shared_quizzes and shared_assignments', async () => {
+  it('cannot get-by-id shared_quizzes or shared_assignments (they hold answer keys)', async () => {
     const db = asExternal();
-    await assertSucceeds(getDoc(doc(db, 'shared_quizzes/share-1')));
-    await assertSucceeds(getDoc(doc(db, 'shared_assignments/share-2')));
+    await assertFails(getDoc(doc(db, 'shared_quizzes/share-1')));
+    await assertFails(getDoc(doc(db, 'shared_assignments/share-2')));
   });
 
   it('cannot get a synced_quizzes group they are not in (it holds the answer key)', async () => {

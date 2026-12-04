@@ -1154,21 +1154,25 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['district.org']).toEqual({
       total: 2,
       monthly: 2,
+      weekly: 1,
       daily: 1,
     });
     expect(capturedData.users.buildings.north).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
     expect(capturedData.users.buildings.none).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 0,
       daily: 0,
     });
     expect(capturedData.users.domainBuilding['district.org'].none).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 0,
       daily: 0,
     });
     expect(capturedData.api.totalCalls).toBe(10);
@@ -1865,6 +1869,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['school.org']).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -1968,6 +1973,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['school.org']).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -2039,6 +2045,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['district.org']).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -2046,6 +2053,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.buildings.north).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -2389,10 +2397,13 @@ describe('adminAnalytics', () => {
           registered: 7,
           registeredIsFallback: false,
           monthly: 5,
+          weekly: 3,
           daily: 2,
           withDashboards: 6,
-          domains: { 'district.org': { total: 7, monthly: 5, daily: 2 } },
-          buildings: { north: { total: 7, monthly: 5, daily: 2 } },
+          domains: {
+            'district.org': { total: 7, monthly: 5, weekly: 3, daily: 2 },
+          },
+          buildings: { north: { total: 7, monthly: 5, weekly: 3, daily: 2 } },
           domainBuilding: {},
           userList: [],
         },
@@ -4000,6 +4011,7 @@ describe('index barrel — deployed export set', () => {
     // Quiz score on submit
     'scoreQuizOnSubmitV1',
     'getMyQuizAttemptsV1',
+    'getMyPreviousAnswersV1',
     // Review self-paced game
     'checkQuizGameAnswerV1',
     // Bank-slot quiz draws
@@ -4101,6 +4113,9 @@ describe('index barrel — deployed export set', () => {
     'migratePlcs',
     'mirrorPlcIndex',
     'cascadePlcDeleteV1',
+    'stampPlcSeatsOnQuizHeaderDelete',
+    'stampPlcSeatsOnAssignmentHeaderDelete',
+    'stampPlcSeatsOnVideoHeaderDelete',
     'createBuildingGroupV1',
     'syncBuildingGroupV1',
     'syncedBankOwnerRegistry',
@@ -4145,6 +4160,7 @@ describe('index barrel — deployed export set', () => {
     'focusReportV1',
     // Dev-only prod → dev materials sync
     'syncMyMaterialsFromProdV1',
+    'devSyncExportV1',
     'syncConfigFromProdV1',
     'gradebookDemoV1',
     // Guided Learning Storage slide GC

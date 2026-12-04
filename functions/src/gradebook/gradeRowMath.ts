@@ -322,6 +322,8 @@ export interface QuestionScoreInput {
   responseKey?: string;
   /** The student gets the modified version; a typed-number answer on the key grades them. */
   modified?: boolean;
+  /** The session uses the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 export interface QuestionScore {
@@ -343,6 +345,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     manualGrades: input.manualGrades,
     fibAnswersFor: (id) => input.fibAnswersByQuestion?.[id],
     paperAttested: input.paperAttested,
+    extraPickScoring: input.extraPickScoring,
     paperWrittenQuestionIds: input.paperWrittenQuestionIds,
     calcKey: input.responseKey,
     modified: input.modified === true,
@@ -474,6 +477,7 @@ export function scoreQuizResponse(
     modified: ctx.modifiedStudent?.(studentUid) === true,
     sectionsRaw: session.sections,
     countedChoices: parsed.countedChoices,
+    extraPickScoring: session.extraPickScoring === true,
     paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
       session.paperWrittenQuestionIds
     ),

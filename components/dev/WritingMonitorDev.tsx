@@ -119,12 +119,10 @@ const PERIOD_BAR = {
   dueAt: null,
 };
 
-export const WritingMonitorDev: React.FC = () => {
+/** The Writing monitor on fake responses, filling its parent. */
+export const WritingMonitorScene: React.FC = () => {
   const [classId, setClassId] = useState('');
-  const [width, setWidth] = useState(520);
   const [words, setWords] = useState(false);
-  if (import.meta.env.VITE_AUTH_BYPASS !== 'true')
-    return <p className="p-6">Set VITE_AUTH_BYPASS=true for this page.</p>;
   const names = new Map(
     NAMES.map(([uid, givenName, familyName]) => [
       uid,
@@ -134,6 +132,42 @@ export const WritingMonitorDev: React.FC = () => {
   const rosterUids = NAMES.map(([uid]) => uid).filter(
     (uid) => !classId || uid !== 's8'
   );
+  return (
+    <WritingMonitorView
+      session={SESSION}
+      pageViews={
+        new URLSearchParams(window.location.search).has('page') ? (
+          <AssignmentPageViews
+            view="students"
+            onView={() => undefined}
+            tourWidgetType="writing"
+          />
+        ) : undefined
+      }
+      periodBar={
+        new URLSearchParams(window.location.search).get('classes') === 'manual'
+          ? PERIOD_BAR
+          : null
+      }
+      fallbackClasses={{ classIds: [], periodNames: [] }}
+      responses={RESPONSES}
+      names={names}
+      rosterUids={rosterUids}
+      loading={false}
+      missing={false}
+      classId={classId}
+      onClassChange={setClassId}
+      showWordCounts={words}
+      onShowWordCounts={setWords}
+      onBack={() => undefined}
+    />
+  );
+};
+
+export const WritingMonitorDev: React.FC = () => {
+  const [width, setWidth] = useState(520);
+  if (import.meta.env.VITE_AUTH_BYPASS !== 'true')
+    return <p className="p-6">Set VITE_AUTH_BYPASS=true for this page.</p>;
   return (
     <DialogProvider>
       <AuthProvider>
@@ -163,38 +197,7 @@ export const WritingMonitorDev: React.FC = () => {
                     containerType: 'size',
                   }}
                 >
-                  <WritingMonitorView
-                    session={SESSION}
-                    pageViews={
-                      new URLSearchParams(window.location.search).has(
-                        'page'
-                      ) ? (
-                        <AssignmentPageViews
-                          view="students"
-                          onView={() => undefined}
-                          tourWidgetType="writing"
-                        />
-                      ) : undefined
-                    }
-                    periodBar={
-                      new URLSearchParams(window.location.search).get(
-                        'classes'
-                      ) === 'manual'
-                        ? PERIOD_BAR
-                        : null
-                    }
-                    fallbackClasses={{ classIds: [], periodNames: [] }}
-                    responses={RESPONSES}
-                    names={names}
-                    rosterUids={rosterUids}
-                    loading={false}
-                    missing={false}
-                    classId={classId}
-                    onClassChange={setClassId}
-                    showWordCounts={words}
-                    onShowWordCounts={setWords}
-                    onBack={() => undefined}
-                  />
+                  <WritingMonitorScene />
                 </div>
               </div>
             </DashboardProvider>

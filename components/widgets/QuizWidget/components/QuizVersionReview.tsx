@@ -6,6 +6,7 @@ import type {
   ExtractedImage,
   ImportedTestSet,
 } from '@/utils/quizDocumentImport';
+import { rasterPreviewUrl } from '@/utils/quizDocumentImport/rasterPicture';
 import {
   countMismatchFlag,
   planImportedRubrics,
@@ -43,11 +44,11 @@ const KIND_LABEL: Record<PlanGroupKind, string> = {
 
 // One URL per picture for the life of the read; a crop is a few KB, and revoking breaks remounts.
 const previewUrls = new WeakMap<Blob, string>();
-const previewUrl = (blob: Blob): string => {
+const previewUrl = (blob: Blob): string | undefined => {
   let url = previewUrls.get(blob);
   if (!url) {
-    url = URL.createObjectURL(blob);
-    previewUrls.set(blob, url);
+    url = rasterPreviewUrl(blob);
+    if (url) previewUrls.set(blob, url);
   }
   return url;
 };

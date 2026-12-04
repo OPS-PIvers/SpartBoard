@@ -2,7 +2,11 @@
 
 import React, { useId } from 'react';
 import { icons } from 'lucide-react';
-import { LUCIDE_ICON_NAMES, lucideIconByName } from './pieceHelpers';
+import {
+  LUCIDE_ICON_NAMES,
+  lucideIconByName,
+  moveRadioFocus,
+} from './pieceHelpers';
 import { Button, type ButtonVariant } from '@/components/common/Button';
 import {
   IconButton,
@@ -21,16 +25,28 @@ import { FontSelect } from '@/components/common/FontSelect';
 import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButton';
 import { MathText } from '@/components/common/MathText';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
+import { Spinner } from '@/components/common/Spinner';
+import { Checkbox } from '@/components/common/Checkbox';
+import {
+  OverflowMenuPanel,
+  type OverflowMenuPanelRow,
+} from '@/components/common/OverflowMenu';
+import { tourAttr } from '@/config/tourAnchors';
 import {
   BUTTON_VARIANTS,
   ICON_BUTTON_VARIANTS,
   PIECE_MANIFEST,
   isPieceName,
+  pieceHugs,
   type PieceName,
   type PiecePropSpec,
   type PiecePropValue,
 } from '@/config/pieceManifest';
-import type { ComponentPiece as ComponentPieceData } from '@/types/sketch';
+import type {
+  ComponentPiece as ComponentPieceData,
+  PieceStyle,
+} from '@/types/sketch';
+import { recolorProps } from './recolor';
 
 type Props = Readonly<Record<string, PiecePropValue>>;
 type SetProp = (name: string, value: PiecePropValue) => void;
@@ -75,6 +91,28 @@ const parseBarRows = (v: PiecePropValue | undefined) =>
     const label = at === -1 ? body : body.slice(0, at).trim();
     const count = at === -1 ? 0 : Number(body.slice(at + 1)) || 0;
     return { key: `${i}`, label, count, isCorrect: correct };
+  });
+
+// "Pencil: Edit >" is a row with an icon and a side menu; " *" checks it and " !" makes it red.
+const parseMenuRows = (v: PiecePropValue | undefined): OverflowMenuPanelRow[] =>
+  lines(v).map((line) => {
+    let label = line;
+    const row: OverflowMenuPanelRow = { label };
+    for (;;) {
+      const mark = /\s([*!>])$/.exec(label);
+      if (!mark) break;
+      if (mark[1] === '*') row.checked = true;
+      else if (mark[1] === '!') row.destructive = true;
+      else row.hasSub = true;
+      label = label.slice(0, mark.index).trimEnd();
+    }
+    const at = label.indexOf(':');
+    const icon = at > 0 ? lucideIconByName(label.slice(0, at).trim()) : null;
+    if (icon) {
+      row.icon = icon;
+      label = label.slice(at + 1).trim();
+    }
+    return { ...row, label };
   });
 
 const noop = (): void => undefined;
@@ -230,10 +268,31 @@ const RENDERERS: Record<
   ),
   MathText: (p) => <MathText text={str(p.text)} format={bool(p.format)} />,
   GoogleDriveIcon: () => <GoogleDriveIcon className="w-full h-full" />,
+  Spinner: (p) => (
+    <Spinner
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
+      className="text-slate-400"
+    />
+  ),
+  Checkbox: (p, set) => (
+    <Checkbox
+      checked={bool(p.checked)}
+      onChange={(v) => set('checked', v)}
+      label={str(p.label) || undefined}
+      disabled={bool(p.disabled)}
+    />
+  ),
+  OverflowMenuPanel: (p) => (
+    <div className="w-full self-start">
+      <OverflowMenuPanel rows={parseMenuRows(p.rows)} />
+    </div>
+  ),
 };
 
 export interface ComponentPieceProps {
-  piece: Pick<ComponentPieceData, 'component' | 'props'>;
+  piece: Pick<ComponentPieceData, 'component' | 'props'> & {
+    style?: PieceStyle;
+  };
   /** Interacting with a live control (a Toggle, a segment) writes its new props here. */
   onPropsChange?: (props: Record<string, PiecePropValue>) => void;
 }
@@ -259,10 +318,16 @@ export const ComponentPiece: React.FC<ComponentPieceProps> = ({
   };
   const set: SetProp = (name, value) =>
     onPropsChange?.({ ...piece.props, [name]: value });
+  const hug = pieceHugs(piece.component);
+  const recolor = recolorProps(piece.component, piece.style);
   return (
     <div
-      className="w-full h-full flex items-center"
+      className={`${
+        hug ? 'inline-flex w-max h-max' : 'w-full h-full flex items-center'
+      } ${recolor.className}`}
+      style={recolor.style}
       data-component-piece={piece.component}
+      data-hug={hug ? '' : undefined}
     >
       {RENDERERS[piece.component](props, set)}
     </div>
@@ -400,6 +465,70 @@ const PropControl: React.FC<{
   }
 };
 
+const GALLERY_COMPONENTS = new Set<PieceName>(['Button', 'IconButton']);
+
+/** Each variant drawn as the real component, so the look is picked by sight. */
+const VariantGallery: React.FC<{
+  component: PieceName;
+  spec: Extract<PiecePropSpec, { kind: 'choice' }>;
+  values: Props;
+  onChange: (value: PiecePropValue) => void;
+  labelId: string;
+}> = ({ component, spec, values, onChange, labelId }) => (
+  <div
+    {...tourAttr('playground.piece-variant')}
+    role="radiogroup"
+    aria-labelledby={labelId}
+    onKeyDown={moveRadioFocus}
+    className="grid grid-cols-2 gap-1.5"
+  >
+    {spec.options.map((opt, i) => {
+      const selected = values[spec.name] === opt;
+      const label = spec.optionLabels?.[i] ?? choiceLabel(opt);
+      const pick = () => onChange(opt);
+      return (
+        // no-tour-anchor: one tile per variant; the gallery carries the anchor
+        <div
+          key={opt}
+          role="radio"
+          aria-checked={selected}
+          aria-label={label}
+          tabIndex={selected ? 0 : -1}
+          onClick={pick}
+          onKeyDown={(e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault();
+              pick();
+            }
+          }}
+          className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border px-1.5 pb-1 pt-2 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-blue-primary ${
+            selected
+              ? 'border-brand-blue-primary bg-brand-blue-lighter/60 ring-1 ring-brand-blue-primary'
+              : 'border-slate-200'
+          }`}
+        >
+          <div
+            inert
+            aria-hidden
+            className="pointer-events-none flex h-9 w-full items-center justify-center"
+          >
+            {RENDERERS[component](
+              {
+                ...values,
+                [spec.name]: opt,
+                isLoading: false,
+                disabled: false,
+              },
+              noop
+            )}
+          </div>
+          <span className="text-xs font-semibold text-slate-600">{label}</span>
+        </div>
+      );
+    })}
+  </div>
+);
+
 export interface ComponentPieceInspectorProps {
   piece: Pick<ComponentPieceData, 'component' | 'props'>;
   onChange: (props: Record<string, PiecePropValue>) => void;
@@ -411,7 +540,8 @@ export const ComponentPieceInspector: React.FC<
 > = ({ piece, onChange }) => {
   const uid = useId();
   if (!isPieceName(piece.component)) return null;
-  const entry = PIECE_MANIFEST[piece.component];
+  const component = piece.component;
+  const entry = PIECE_MANIFEST[component];
   const specs: readonly PiecePropSpec[] = entry.props;
   const values: Props = { ...entry.defaults, ...piece.props };
   const iconListId = `${uid}-icons`;
@@ -422,6 +552,27 @@ export const ComponentPieceInspector: React.FC<
     >
       {specs.map((spec) => {
         const id = `${uid}-${spec.name}`;
+        const onSpecChange = (v: PiecePropValue) =>
+          onChange({ ...piece.props, [spec.name]: v });
+        if (
+          spec.kind === 'choice' &&
+          spec.name === 'variant' &&
+          GALLERY_COMPONENTS.has(component)
+        )
+          return (
+            <div key={spec.name} className="flex flex-col gap-1.5 py-2.5">
+              <span id={id} className="text-xs font-semibold text-slate-600">
+                {spec.label}
+              </span>
+              <VariantGallery
+                component={component}
+                spec={spec}
+                values={values}
+                onChange={onSpecChange}
+                labelId={id}
+              />
+            </div>
+          );
         return (
           <div key={spec.name} className="flex flex-col gap-1.5 py-2.5">
             <label

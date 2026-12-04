@@ -5,10 +5,12 @@ import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
 import { PieceView } from './PieceView';
 import { shellZones } from './shells';
-import { GRID_PX } from './canvasGeometry';
+import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
+import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
 import { widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
+import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 
 interface Props {
   frame: SketchFrame;
@@ -27,6 +29,10 @@ interface Props {
   onPieceHover: (id: string | null) => void;
   onPieceDoubleClick: (piece: SketchPiece) => void;
   onComponentProps: (id: string, props: Record<string, PiecePropValue>) => void;
+  /** Sits after the Frame's name and size, e.g. the Packed/Unpacked toggle. */
+  labelExtra?: React.ReactNode;
+  /** A Packed Shell Frame's live preview, drawn in place of its editable Pieces. */
+  packedView?: React.ReactNode;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -42,6 +48,8 @@ export const FrameView: React.FC<Props> = ({
   onPieceHover,
   onPieceDoubleClick,
   onComponentProps,
+  labelExtra,
+  packedView,
 }) => {
   const zones = useMemo(() => shellZones(frame), [frame]);
   const byParent = useMemo(() => {
@@ -64,6 +72,9 @@ export const FrameView: React.FC<Props> = ({
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
   const widget = frame.content.kind === 'widget' ? frame.content : null;
   const win = widget ? widgetWindowSize(frame) : null;
+  // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
+  const unpack = widget?.unpack;
+  const step = gridStep(zoom);
 
   return (
     <div
@@ -95,16 +106,29 @@ export const FrameView: React.FC<Props> = ({
         <span className="text-xs tabular-nums text-slate-400">
           {frame.w} × {frame.h}
         </span>
+        {labelExtra}
       </div>
       <div
         ref={bodyRef}
         data-frame-body={frame.id}
         onPointerDown={(e) => onFramePointerDown(e, frame, 'body')}
+        style={
+          !widget && frame.fill
+            ? { backgroundColor: tokenColor(frame.fill) }
+            : undefined
+        }
         className={`absolute inset-0 overflow-hidden bg-white [container-type:size] ${fill ? '' : 'rounded-xl'} ${
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
       >
-        {widget && win && (
+        {unpack && (
+          // The working widget's page background, so the window reads as it does live.
+          <div
+            aria-hidden
+            className={`absolute inset-0 pointer-events-none ${frame.showChrome ? WORKING_WIDGET_BACKGROUND : 'bg-slate-50'}`}
+          />
+        )}
+        {widget && win && !unpack && (
           <WorkingWidgetFrame
             widgetType={widget.widgetType}
             fixture={widget.fixture}
@@ -112,34 +136,74 @@ export const FrameView: React.FC<Props> = ({
             h={win.h}
             showChrome={frame.showChrome}
             showSettings={frame.showSettings}
+            showToolbar={widget.toolbar === true}
+            view={widget.view}
+            windowColor={tokenHex(frame.fill)}
             className="bg-slate-50"
           />
         )}
-        {zones.map((z) => (
+        {packedView}
+        {!packedView &&
+          zones.map((z) => (
+            <div
+              key={z.label}
+              aria-hidden
+              data-copy-image="exclude"
+              className="absolute pointer-events-none rounded-md border border-dashed border-slate-300"
+              style={{
+                left: z.rect.x,
+                top: z.rect.y,
+                width: z.rect.w,
+                height: z.rect.h,
+              }}
+            >
+              {roots.length === 0 && (
+                <span
+                  className="absolute left-1 top-0.5 text-slate-400 select-none"
+                  style={{ fontSize: 11 / Math.max(zoom, 0.6) }}
+                >
+                  {z.label}
+                </span>
+              )}
+            </div>
+          ))}
+        {packedView ? null : unpack?.state === 'locked' ? (
           <div
-            key={z.label}
-            aria-hidden
-            className="absolute pointer-events-none rounded-md border border-dashed border-slate-300"
-            style={{
-              left: z.rect.x,
-              top: z.rect.y,
-              width: z.rect.w,
-              height: z.rect.h,
-            }}
+            className="absolute inset-0 pointer-events-none"
+            data-frame-locked={frame.id}
           >
-            {roots.length === 0 && (
-              <span
-                className="absolute left-1 top-0.5 text-slate-400 select-none"
-                style={{ fontSize: 11 / Math.max(zoom, 0.6) }}
-              >
-                {z.label}
-              </span>
-            )}
+            {roots.map((p) => (
+              <PieceView
+                key={p.id}
+                piece={p}
+                childrenOf={childrenOf}
+                inFlow={false}
+                onPointerDown={() => undefined}
+                onHover={() => undefined}
+                onDoubleClick={() => undefined}
+              />
+            ))}
           </div>
-        ))}
-        {showGrid && !widget && zoom >= 0.5 && (
+        ) : (
+          roots.map((p) => (
+            <PieceView
+              key={p.id}
+              piece={p}
+              childrenOf={childrenOf}
+              inFlow={false}
+              onPointerDown={onPiecePointerDown}
+              onHover={onPieceHover}
+              onDoubleClick={onPieceDoubleClick}
+              onComponentProps={onComponentProps}
+            />
+          ))
+        )}
+        {showGrid && !packedView && (
+          // Above the Pieces, so it shows on a widget too; it is also the snap step.
           <svg
             aria-hidden
+            data-sketch-picture="exclude"
+            data-testid="playground-grid"
             className="absolute inset-0 pointer-events-none"
             width={frame.w}
             height={frame.h}
@@ -147,33 +211,21 @@ export const FrameView: React.FC<Props> = ({
             <defs>
               <pattern
                 id={`grid-${frame.id}`}
-                width={zoom >= 2 ? GRID_PX : GRID_PX * 4}
-                height={zoom >= 2 ? GRID_PX : GRID_PX * 4}
+                width={step}
+                height={step}
                 patternUnits="userSpaceOnUse"
               >
                 <path
-                  d={`M ${zoom >= 2 ? GRID_PX : GRID_PX * 4} 0 L 0 0 0 ${zoom >= 2 ? GRID_PX : GRID_PX * 4}`}
+                  d={`M ${step} 0 L 0 0 0 ${step}`}
                   fill="none"
-                  stroke="rgb(203 213 225)"
-                  strokeWidth={0.5 / zoom}
+                  stroke="rgb(100 116 139 / 0.35)"
+                  strokeWidth={1 / zoom}
                 />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill={`url(#grid-${frame.id})`} />
           </svg>
         )}
-        {roots.map((p) => (
-          <PieceView
-            key={p.id}
-            piece={p}
-            childrenOf={childrenOf}
-            inFlow={false}
-            onPointerDown={onPiecePointerDown}
-            onHover={onPieceHover}
-            onDoubleClick={onPieceDoubleClick}
-            onComponentProps={onComponentProps}
-          />
-        ))}
       </div>
     </div>
   );

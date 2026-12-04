@@ -500,6 +500,10 @@ describe('commitProjectGroupsV1 ClassLink check', () => {
   });
 
   it('keeps an existing group in its stored class without a ClassLink check', async () => {
+    h.docStore.set(RUN_PATH, {
+      ...h.docStore.get(RUN_PATH),
+      classIds: ['legacy-class'],
+    });
     h.docStore.set(`${RUN_PATH}/groups/g1`, {
       id: 'g1',
       classId: 'legacy-class',
@@ -520,6 +524,58 @@ describe('commitProjectGroupsV1 ClassLink check', () => {
     expect(h.docStore.get(`${RUN_PATH}/groups/g1`).memberUids).toEqual([
       'kept',
     ]);
+  });
+
+  it('refuses a pre-created group whose stored class the run never vetted', async () => {
+    h.docStore.set(`${RUN_PATH}/groups/g1`, {
+      id: 'g1',
+      classId: 'class-other',
+      memberUids: [],
+    });
+    await expect(
+      call({
+        runId: RUN_ID,
+        groups: [
+          groupEntry({ classId: 'class-other', classLinkSourcedIds: [] }),
+        ],
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(h.writes).toEqual([]);
+    expect(h.docStore.get(RUN_PATH).classIds).toEqual([]);
+  });
+
+  it('keeps an untouched pre-created group in an untaught class off the run', async () => {
+    h.docStore.set(`${RUN_PATH}/groups/g2`, {
+      id: 'g2',
+      classId: 'class-other',
+      memberUids: [],
+    });
+    const result = await call({
+      runId: RUN_ID,
+      groups: [groupEntry({ classLinkSourcedIds: [] })],
+    });
+    expect(result.classIds).toEqual(['class-a']);
+    expect(h.docStore.get(RUN_PATH).classIds).toEqual(['class-a']);
+  });
+
+  it('keeps an untouched stored group in a class the run already has', async () => {
+    h.docStore.set(RUN_PATH, {
+      ...h.docStore.get(RUN_PATH),
+      classIds: ['class-dropped'],
+    });
+    h.docStore.set(`${RUN_PATH}/groups/g2`, {
+      id: 'g2',
+      classId: 'class-dropped',
+      memberUids: [],
+    });
+    const result = await call({
+      runId: RUN_ID,
+      groups: [
+        groupEntry({ classId: 'local:roster-1', classLinkSourcedIds: [] }),
+      ],
+    });
+    expect(h.teacherLookups).toEqual([]);
+    expect(result.classIds).toEqual(['local:roster-1', 'class-dropped']);
   });
 
   it('mints a uid for a student of any taught class, whatever class id the group carries', async () => {

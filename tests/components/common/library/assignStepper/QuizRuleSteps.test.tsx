@@ -252,6 +252,49 @@ describe('QuizFeedbackStep', () => {
     expect(lastOptions(onChange)?.showRightWrongOnSubmit).toBe(false);
   });
 
+  it('shows Protection under the per-question row only with submit-results-publish', () => {
+    const onChange = changeSpy();
+    const value = make({
+      showScoreOnSubmit: true,
+      showRightWrongOnSubmit: true,
+    });
+    const { rerender } = render(
+      withFlags(
+        ALL_FLAGS,
+        <QuizFeedbackStep value={value} onChange={onChange} />
+      )
+    );
+    expect(screen.queryByText('Watermark')).not.toBeInTheDocument();
+    rerender(
+      withFlags(
+        [...ALL_FLAGS, 'submit-results-publish'],
+        <QuizFeedbackStep value={value} onChange={onChange} />
+      )
+    );
+    expect(screen.getByText('Watermark')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Tab-switch warning/ })
+    );
+    expect(lastOptions(onChange)?.resultsProtection).toEqual({
+      watermarkEnabled: true,
+      tabWarningEnabled: true,
+      tabWarningThreshold: 3,
+    });
+  });
+
+  it('hides Protection while per-question results are off', () => {
+    render(
+      withFlags(
+        [...ALL_FLAGS, 'submit-results-publish'],
+        <QuizFeedbackStep
+          value={make({ showScoreOnSubmit: true })}
+          onChange={vi.fn()}
+        />
+      )
+    );
+    expect(screen.queryByText('Watermark')).not.toBeInTheDocument();
+  });
+
   it('keeps the per-answer rows while an old assignment has them on', () => {
     render(
       withFlags(

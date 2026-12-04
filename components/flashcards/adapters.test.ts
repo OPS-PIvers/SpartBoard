@@ -137,12 +137,12 @@ describe('TrackedFlashcardAdapter', () => {
 
   it('writes attempt fields at once, with the base fields a new doc needs', async () => {
     const { adapter, writes } = setup();
-    await adapter.writeAttemptFields({ attemptStartedAt: 500 });
+    await adapter.writeAttemptFields({ attemptStartedAt: 'server' });
     expect(writes[0]).toMatchObject({
       classId: 'class-a',
       cards: {},
       round: 1,
-      attemptStartedAt: 500,
+      attemptStartedAt: 'server',
     });
     await adapter.writeAttemptFields({ handRaisedAt: null });
     expect(writes[1]).toMatchObject({ handRaisedAt: null });

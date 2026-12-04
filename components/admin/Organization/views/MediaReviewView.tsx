@@ -245,9 +245,9 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
               </div>
               {failures.length > 0 && (
                 <ul className="mt-2 space-y-1 text-xs text-rose-900">
-                  {failures.map((failure) => (
+                  {failures.map((failure, index) => (
                     <li
-                      key={`${failure.responseKey}-${failure.artifactId}`}
+                      key={`${failure.responseKey}-${failure.questionId}-${failure.artifactId}-${index}`}
                       className="flex items-start gap-1.5"
                     >
                       <XCircle

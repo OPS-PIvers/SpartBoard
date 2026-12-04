@@ -11993,6 +11993,16 @@ export const TOUR_ANCHORS = {
     creates: true,
     panel: true,
   },
+  'admin.playground.delete': {
+    label: 'Delete button on a Playground sketch row',
+    perField: true,
+    persists: true,
+    destructive: true,
+    panel: true,
+  },
+  'playground.exit': {
+    label: 'Admin Settings back link on the Playground page',
+  },
   'playground.title': {
     label: 'Sketch name field on the Playground page',
   },
@@ -12027,7 +12037,11 @@ export const TOUR_ANCHORS = {
     label: 'Fit button on the Playground page',
   },
   'playground.add-piece': {
-    label: 'Add box, text, line, divider or icon button on the Playground page',
+    label: 'A piece in the Playground add gallery',
+    perField: true,
+  },
+  'playground.add-category': {
+    label: 'A category of pieces in the Playground add panel',
     perField: true,
   },
   'playground.frame-name': {
@@ -12058,8 +12072,24 @@ export const TOUR_ANCHORS = {
     label: 'Settings panel toggle for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-toolbar': {
+    label: 'Toolbar toggle for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-widget-view': {
+    label: 'View select for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-unpack': {
-    label: 'Unpack button for a working widget Playground frame',
+    label: 'Packed or Unpacked control for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-reset': {
+    label: 'Reset to live widget button for an edited Playground widget frame',
+    panel: true,
+  },
+  'playground.frame-color': {
+    label: 'Fill or window color swatches for a Playground frame',
     panel: true,
   },
   'playground.frame-chosen': {
@@ -12079,6 +12109,10 @@ export const TOUR_ANCHORS = {
     label: 'Duplicate button for a Playground frame',
     panel: true,
   },
+  'playground.frame-copy-image': {
+    label: 'Copy image button for a Playground frame',
+    panel: true,
+  },
   'playground.frame-delete': {
     label: 'Delete button for a Playground frame',
     panel: true,
@@ -12086,6 +12120,14 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-name': {
     label: 'Layer name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.piece-link': {
+    label: 'On click frame select for a Playground layer link',
+    panel: true,
+  },
+  'playground.piece-link-open': {
+    label: 'Opens as View, Menu or Dialog control for a Playground layer link',
     panel: true,
   },
   'playground.piece-text': {
@@ -12096,6 +12138,18 @@ export const TOUR_ANCHORS = {
     label: 'Change icon button for a Playground icon layer',
     panel: true,
   },
+  'playground.piece-shape': {
+    label: 'Shape select for a Playground shape layer',
+    panel: true,
+  },
+  'playground.piece-direction': {
+    label: 'Direction select for a Playground line or arrow',
+    panel: true,
+  },
+  'playground.piece-thickness': {
+    label: 'Thickness field for a Playground shape layer',
+    panel: true,
+  },
   'playground.piece-rect': {
     label: 'Position or size field for a Playground layer',
     perField: true,
@@ -12104,6 +12158,10 @@ export const TOUR_ANCHORS = {
   'playground.piece-pin': {
     label: 'Pin to edge button for a Playground layer',
     perField: true,
+    panel: true,
+  },
+  'playground.piece-variant': {
+    label: 'Variant previews for a Playground button layer',
     panel: true,
   },
   'playground.style': {
@@ -12149,13 +12207,21 @@ export const TOUR_ANCHORS = {
     label: 'Duplicate button for a Playground layer',
     panel: true,
   },
+  'playground.piece-copy-image': {
+    label: 'Copy image button for a Playground layer',
+    panel: true,
+  },
+  'playground.copy-image': {
+    label: 'Copy image button on a Playground gallery tile',
+    perField: true,
+  },
   'playground.piece-delete': {
     label: 'Delete button for Playground layers',
     panel: true,
     destructive: true,
   },
-  'playground.instruction-text': {
-    label: 'Text field for a Playground note or arrow for Claude',
+  'playground.instruction-color': {
+    label: 'Color swatches for a Playground note or arrow for Claude',
     panel: true,
   },
   'playground.instruction-delete': {
@@ -20377,6 +20443,9 @@ export const TOUR_ANCHORS = {
   'student.quiz.picture-enlarge': {
     label: 'Enlarge picture button on an answer picture',
   },
+  'student.quiz.picture-retry': {
+    label: 'Reload button when an answer picture does not load',
+  },
   'student.quiz.supports': {
     label: 'Supports button on a question',
   },
@@ -20513,6 +20582,12 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.read-aloud-speed': {
     label: 'Speed button on the read-aloud bar',
+  },
+  'student.quiz.read-aloud-mute': {
+    label: 'Mute button on the read-aloud bar',
+  },
+  'student.quiz.read-aloud-volume': {
+    label: 'Volume slider on the read-aloud bar',
   },
   'student.quiz.read-aloud-auto': {
     label: 'Auto-read switch on the read-aloud bar',
@@ -20662,6 +20737,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.rubric-view': {
     label: 'View rubric button on a scored written answer in results',
+  },
+  'student.quiz.previous-answer': {
+    label: 'Show past attempts button on a question during a later attempt',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

@@ -306,6 +306,9 @@ async function reopenQuiz(
       (a) => {
         const rest = { ...a };
         delete rest.isCorrect;
+        delete rest.earnedPoints;
+        delete rest.possiblePoints;
+        delete rest.rightPicks;
         return revived.has(a.questionId)
           ? { ...rest, unresponded: 'passed' }
           : rest;

@@ -14,7 +14,9 @@ import type { ExtractedImage } from '@/utils/quizDocumentImport/types';
 
 const image: ExtractedImage = {
   id: 'img-1',
-  blob: new Blob(['PNGDATA']),
+  blob: new Blob([
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  ]),
   contentType: 'image/png',
   name: 'image 1.png',
 };
@@ -53,6 +55,38 @@ describe('driveStimulusUploader', () => {
     const [file, storedName] = vi.mocked(d.uploadFile).mock.calls[0];
     expect((file as File).name).toBe('image_1.png');
     expect(storedName).toContain('image_1.png');
+  });
+
+  it('uploads with the type its bytes prove', async () => {
+    const d = drive();
+    await driveStimulusUploader(d).upload({
+      ...image,
+      blob: new Blob([image.blob], { type: 'image/svg+xml' }),
+      contentType: 'image/svg+xml',
+    });
+    const [file] = vi.mocked(d.uploadFile).mock.calls[0];
+    expect((file as File).type).toBe('image/png');
+  });
+
+  it('never uploads an SVG, however it is labelled', async () => {
+    const svg = new Blob(
+      [
+        '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      ],
+      { type: 'image/svg+xml' }
+    );
+    for (const contentType of ['image/svg+xml', 'image/png']) {
+      const d = drive();
+      await expect(
+        driveStimulusUploader(d).upload({
+          ...image,
+          blob: svg,
+          contentType,
+          name: 'evil.png',
+        })
+      ).rejects.toThrow();
+      expect(d.uploadFile).not.toHaveBeenCalled();
+    }
   });
 
   it('deletes the file it just uploaded when sharing fails', async () => {

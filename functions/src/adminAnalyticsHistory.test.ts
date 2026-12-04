@@ -45,12 +45,26 @@ describe('adminAnalyticsHistory', () => {
     expect(series[1]).toEqual({
       date: '2026-01-02',
       dau: 0,
+      wau: 2,
       mau: 2,
       estimated: true,
     });
-    expect(series[2]).toMatchObject({ dau: 1, mau: 3, estimated: false });
+    expect(series[2]).toMatchObject({
+      dau: 1,
+      wau: 3,
+      mau: 3,
+      estimated: false,
+    });
+    // Jan 1 leaves the 7-day window on Jan 8; Jan 3 leaves it on Jan 10.
+    expect(series[7]).toMatchObject({ date: '2026-01-08', wau: 1, mau: 3 });
+    expect(series[9]).toMatchObject({ date: '2026-01-10', wau: 0, mau: 3 });
     // Jan 1 has left the window by Feb 1; Jan 3 has not.
-    expect(series[31]).toMatchObject({ date: '2026-02-01', dau: 1, mau: 2 });
+    expect(series[31]).toMatchObject({
+      date: '2026-02-01',
+      dau: 1,
+      wau: 1,
+      mau: 2,
+    });
   });
 
   it('counts sign-ups per month including empty months', () => {

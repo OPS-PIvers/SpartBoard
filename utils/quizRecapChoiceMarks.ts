@@ -10,7 +10,9 @@ export function recapChoiceMarks(
   choices: readonly string[],
   studentAnswer: string,
   verdict: boolean | undefined,
-  correctAnswer: string | undefined
+  correctAnswer: string | undefined,
+  /** Choose-all picks the grader marked right; marks each pick without showing missed options. */
+  rightPicks?: readonly string[]
 ): RecapChoiceMark[] {
   const split = (v: string) =>
     type === 'MA' ? parseMultiAnswer(v) : v ? [v] : [];
@@ -18,6 +20,7 @@ export function recapChoiceMarks(
   const key = correctAnswer
     ? new Set(split(correctAnswer).map(normalizeAnswer))
     : null;
+  const rightSet = rightPicks ? new Set(rightPicks.map(normalizeAnswer)) : null;
   return choices.map((c) => {
     const n = normalizeAnswer(c);
     const isPicked = picked.has(n);
@@ -27,6 +30,7 @@ export function recapChoiceMarks(
     }
     if (!isPicked) return 'none';
     if (verdict === true) return 'right';
+    if (type === 'MA' && rightSet) return rightSet.has(n) ? 'right' : 'wrong';
     // A wrong MC has one pick, so it is the wrong one; a wrong MA can't say which.
     if (verdict === false && type === 'MC') return 'wrong';
     return 'picked';

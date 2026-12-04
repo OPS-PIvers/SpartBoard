@@ -5,6 +5,7 @@ import {
   revokeDepartedSyncSeats,
 } from './plcDepartedSyncSeats';
 import { isEmptyGroup } from './gcPlcOrphans';
+import { stampSeatsForDeletedHeader } from './plcHeaderSeatStamp';
 
 type Db = Parameters<typeof revokeDepartedSyncSeats>[0];
 
@@ -325,10 +326,164 @@ describe('revokeDepartedSyncSeats', () => {
     await expect(revoke(s)).resolves.toBe(3);
   });
 
+  it('ends a seat stamped by this PLC after every header naming the group is gone', async () => {
+    const s = seed();
+    s.store.set('synced_quizzes/orphan', {
+      participants: {
+        lead: owner,
+        leaver: { joinedAt: 300, via: 'plc', plcId: 'p1' },
+      },
+    });
+    s.store.set('synced_video_activities/vorphan', {
+      participants: {
+        lead: owner,
+        leaver: { joinedAt: 300, via: 'plc', plcId: 'p1' },
+      },
+    });
+    s.store.set('synced_quizzes/other', {
+      participants: {
+        lead: owner,
+        leaver: { joinedAt: 300, via: 'plc', plcId: 'p9' },
+      },
+    });
+    expect(await revoke(s)).toBe(5);
+    expect(participantsOf(s, 'synced_quizzes/orphan')).toEqual(['lead']);
+    expect(participantsOf(s, 'synced_video_activities/vorphan')).toEqual([
+      'lead',
+    ]);
+    expect(participantsOf(s, 'synced_quizzes/other')).toEqual([
+      'lead',
+      'leaver',
+    ]);
+  });
+
+  it('still revokes header-linked seats when the stamp lookup fails', async () => {
+    const s = seed();
+    s.hooks.beforeQuery = (label) => {
+      if (label.startsWith('synced_')) throw new Error('blip');
+    };
+    expect(await revoke(s)).toBe(3);
+  });
+
   it('does nothing for a non-participant or an empty list', async () => {
     const s = seed();
     expect(await revoke(s, ['stranger'])).toBe(0);
     expect(await revoke(s, [])).toBe(0);
     expect(s.writes).toEqual([]);
+  });
+});
+
+describe('stampSeatsForDeletedHeader', () => {
+  const del = async (
+    s: Stub,
+    path: string,
+    kind: 'quiz' | 'video-activity'
+  ) => {
+    const parts = path.split('/');
+    const snap = await (s.db as unknown as Db)
+      .collection(parts[0])
+      .doc(parts[1])
+      .collection(parts[2])
+      .doc(parts[3])
+      .get();
+    s.store.delete(path);
+    return stampSeatsForDeletedHeader(
+      s.db as unknown as Db,
+      parts[1],
+      kind,
+      snap
+    );
+  };
+
+  it('stamps the legacy seats the header granted, so a later departure still ends them', async () => {
+    const s = seed();
+    s.store.set('plcs/p1', { memberUids: ['lead', 'leaver'] });
+    expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(1);
+    expect(seatOf(s, 'synced_quizzes/g1')).toEqual({
+      joinedAt: 300,
+      via: 'plc',
+      plcId: 'p1',
+    });
+    // The lead created the group before the PLC had it.
+    expect(seatOf(s, 'synced_quizzes/g1', 'lead')).toEqual(owner);
+    s.store.set('plcs/p1', { memberUids: ['lead'] });
+    // A re-share by the leaver no longer changes the verdict.
+    put(
+      s,
+      'plcs/p1/quizzes/again',
+      { syncGroupId: 'g1', sharedBy: 'leaver' },
+      500
+    );
+    await revoke(s);
+    expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead']);
+  });
+
+  it('stamps video groups too', async () => {
+    const s = seed();
+    s.store.set('plcs/p1', { memberUids: ['lead', 'leaver'] });
+    expect(await del(s, 'plcs/p1/video_activities/v1', 'video-activity')).toBe(
+      1
+    );
+    s.store.set('plcs/p1', { memberUids: ['lead'] });
+    await revoke(s);
+    expect(participantsOf(s, 'synced_video_activities/vg1')).toEqual(['lead']);
+  });
+
+  it('leaves seats the PLC did not grant and stamped seats alone', async () => {
+    const s = seed();
+    s.store.set('plcs/p1', {
+      memberUids: ['lead', 'leaver', 'early', 'sharer', 'other'],
+    });
+    s.store.set('synced_quizzes/g1', {
+      participants: {
+        lead: owner,
+        early: { joinedAt: 150 },
+        sharer: { joinedAt: 300, via: 'share' },
+        other: { joinedAt: 300, via: 'plc', plcId: 'p9' },
+      },
+    });
+    expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(0);
+    expect(s.writes).toEqual([]);
+    // The member who brought the group in stays unstamped; the teammate who joined is stamped.
+    expect(await del(s, 'plcs/p1/quizzes/h2', 'quiz')).toBe(1);
+    expect(seatOf(s, 'synced_quizzes/g2')).toEqual(owner);
+    expect(seatOf(s, 'synced_quizzes/g2', 'lead')).toMatchObject({
+      via: 'plc',
+      plcId: 'p1',
+    });
+  });
+
+  it('never stamps a participant who was only ever in another PLC', async () => {
+    const s = seed();
+    s.store.set('plcs/p1', {
+      memberUids: ['lead', 'leaver'],
+      members: { gone: { role: 'member', status: 'removed' } },
+    });
+    s.store.set('synced_quizzes/g1', {
+      participants: {
+        lead: owner,
+        leaver: joined,
+        gone: joined,
+        cal: joined,
+      },
+    });
+    put(s, 'plcs/pB', { memberUids: ['cal', 'lead'] }, 100);
+    put(s, 'plcs/pB/quizzes/hB', { syncGroupId: 'g1', sharedBy: 'lead' });
+    expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(2);
+    expect(seatOf(s, 'synced_quizzes/g1', 'cal')).toEqual(joined);
+    expect(seatOf(s, 'synced_quizzes/g1', 'gone')).toMatchObject({
+      plcId: 'p1',
+    });
+    // Cal leaving the other PLC still ends the seat it granted.
+    s.store.set('plcs/pB', { memberUids: ['lead'] });
+    expect(await revoke(s, ['cal'], 7, 'pB')).toBe(1);
+    expect(seatOf(s, 'synced_quizzes/g1', 'cal')).toBeUndefined();
+  });
+
+  it('does nothing once the PLC root is gone', async () => {
+    const s = seed();
+    s.store.delete('plcs/p1');
+    expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(0);
+    expect(seatOf(s, 'synced_quizzes/g1')).toEqual(joined);
   });
 });
