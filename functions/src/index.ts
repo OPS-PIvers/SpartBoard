@@ -393,6 +393,11 @@ export {
 // exposes teacher emails/displayNames. Decision 1.1 hardening. ──────────────
 export { mirrorPlcIndex } from './mirrorPlcIndex';
 export { cascadePlcDeleteV1 } from './plcDeleteCascade';
+export {
+  stampPlcSeatsOnQuizHeaderDelete,
+  stampPlcSeatsOnAssignmentHeaderDelete,
+  stampPlcSeatsOnVideoHeaderDelete,
+} from './plcHeaderSeatStamp';
 
 // My Groups: admin-made building groups and their auto-roster (docs/plans/shipped/MY_GROUPS.md).
 export {

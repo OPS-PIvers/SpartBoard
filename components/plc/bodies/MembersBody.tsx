@@ -506,26 +506,31 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                         </option>
                       ))}
                     </select>
-                    <button
-                      {...tourFieldAttr(
-                        'plc-members.transfer-lead',
-                        'plc',
-                        m.uid
-                      )}
-                      type="button"
-                      onClick={() => void handleTransferLead(m)}
-                      disabled={rowBusy}
-                      className="p-1.5 text-slate-400 hover:text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      aria-label={t('plcDashboard.members.makeLeadAriaLabel', {
-                        defaultValue: 'Make {{email}} the lead',
-                        email: m.email || m.uid,
-                      })}
-                      title={t('plcDashboard.members.makeLead', {
-                        defaultValue: 'Make lead',
-                      })}
-                    >
-                      <Crown aria-hidden="true" className="w-4 h-4" />
-                    </button>
+                    {myRole === 'lead' && (
+                      <button
+                        {...tourFieldAttr(
+                          'plc-members.transfer-lead',
+                          'plc',
+                          m.uid
+                        )}
+                        type="button"
+                        onClick={() => void handleTransferLead(m)}
+                        disabled={rowBusy}
+                        className="p-1.5 text-slate-400 hover:text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label={t(
+                          'plcDashboard.members.makeLeadAriaLabel',
+                          {
+                            defaultValue: 'Make {{email}} the lead',
+                            email: m.email || m.uid,
+                          }
+                        )}
+                        title={t('plcDashboard.members.makeLead', {
+                          defaultValue: 'Make lead',
+                        })}
+                      >
+                        <Crown aria-hidden="true" className="w-4 h-4" />
+                      </button>
+                    )}
                     {myRole === 'lead' && (
                       <button
                         {...tourFieldAttr('plc-members.remove', 'plc', m.uid)}
