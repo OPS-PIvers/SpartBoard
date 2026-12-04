@@ -72,6 +72,25 @@ const CHOICE = buildSession([
   },
 ]);
 
+const MIXED = buildSession([
+  {
+    id: 'q1',
+    type: 'MC',
+    text: 'First question?',
+    timeLimit: 0,
+    correctAnswer: 'Right',
+    incorrectAnswers: ['Wrong'],
+  },
+  {
+    id: 'q2',
+    type: 'free-response',
+    text: 'Write your essay.',
+    timeLimit: 0,
+    correctAnswer: '',
+    incorrectAnswers: [],
+  },
+]);
+
 const revisited = (
   answer: string,
   extra: Partial<QuizResponse> = {}
@@ -167,5 +186,58 @@ describe('ActiveQuiz keeps edits to a submitted answer', () => {
         liveRevisit: true,
       })
     );
+  });
+
+  it('saves the essay edit when the student taps Back to a choice before the debounce', async () => {
+    const onAnswer = vi.fn(() => Promise.resolve());
+    render(
+      renderQuiz(
+        MIXED,
+        revisited('Right', {
+          answers: [
+            {
+              questionId: 'q1',
+              answer: 'Right',
+              answeredAt: 5,
+              status: 'submitted',
+            },
+            {
+              questionId: 'q2',
+              answer: '<p>Ayer</p>',
+              answeredAt: 6,
+              status: 'submitted',
+            },
+          ],
+        }),
+        onAnswer
+      )
+    );
+    await screen.findByText('First question?');
+    fireEvent.click(screen.getByRole('button', { name: /^Next/i }));
+    const box = await screen.findByLabelText('Essay');
+    onAnswer.mockClear();
+    fireEvent.change(box, { target: { value: '<p>Ayer y hoy</p>' } });
+    fireEvent.click(screen.getByRole('button', { name: /previous/i }));
+
+    await screen.findByText('First question?');
+    expect(onAnswer).toHaveBeenCalledWith(
+      'q2',
+      '<p>Ayer y hoy</p>',
+      undefined,
+      {
+        isDraft: true,
+        liveRevisit: true,
+      }
+    );
+  });
+
+  it('still waits for Next on a changed choice nobody watches', async () => {
+    const onAnswer = vi.fn(() => Promise.resolve());
+    render(renderQuiz(CHOICE, revisited('Wrong'), onAnswer));
+    await screen.findByText('First question?');
+    fireEvent.click(screen.getByRole('button', { name: /^Right/ }));
+    await new Promise((r) => setTimeout(r, 700));
+    document.dispatchEvent(new Event('spartboard:quiz:flush-written'));
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 });
