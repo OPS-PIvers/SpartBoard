@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitImage, youTubeId } from './unpackPicture';
+import { fitImage, svgDataUrl, youTubeId } from './unpackPicture';
 
 describe('fitImage', () => {
   const natural = { w: 200, h: 100 };
@@ -51,5 +51,15 @@ describe('youTubeId', () => {
       'abc123XYZ'
     );
     expect(youTubeId('https://example.com/embed/abc123XYZ')).toBeUndefined();
+  });
+});
+
+describe('svgDataUrl', () => {
+  it('single-quotes attributes, escapes what a URL can not hold and leaves text alone', () => {
+    const url = svgDataUrl('<svg a="1"><text>say "x=1" 50% #2 é</text></svg>');
+    expect(url).toBe(
+      "data:image/svg+xml;charset=utf-8,%3Csvg a='1'%3E%3Ctext%3Esay %22x=1%22 50%25 %232 %C3%A9%3C/text%3E%3C/svg%3E"
+    );
+    expect(/[^ -~\r\n\t]/.test(url)).toBe(false);
   });
 });

@@ -518,9 +518,17 @@ export function unpackWidget(
   const ownScale = new WeakMap<CSSStyleDeclaration, number>();
   // A turned or slanted part's linear transform, or null for none or a plain scale.
   const turnOf = (cs: CSSStyleDeclaration): DOMMatrix | null => {
-    if (!cs.transform || cs.transform === 'none') return null;
     if (typeof DOMMatrix === 'undefined') return null;
-    const m = new DOMMatrix(cs.transform);
+    // CSS turns by rotate, then scale, then transform (Tailwind 4 sets the first two on their own).
+    const deg = /^(-?[\d.]+)deg$/.exec(cs.rotate ?? '');
+    const sc = (cs.scale ?? 'none').split(/\s+/).map(Number);
+    const hasTransform = !!cs.transform && cs.transform !== 'none';
+    if (!deg && !hasTransform) return null;
+    let m = new DOMMatrix();
+    if (deg) m = m.rotate(Number(deg[1]));
+    if (sc.length && sc.every(Number.isFinite))
+      m = m.scale(sc[0], sc[1] ?? sc[0]);
+    if (hasTransform) m = m.multiply(new DOMMatrix(cs.transform));
     return m.is2D && (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6) ? m : null;
   };
   // A turned leaf keeps its own size and takes its turn as style, centred where it shows.
@@ -536,6 +544,8 @@ export function unpackWidget(
     if (!m || drafts.length !== 1 || one.children.length || !ow || !oh)
       return drafts;
     if (one.kind !== 'box' && one.kind !== 'text') return drafts;
+    // A copied picture already shows the turn.
+    if (one.kind === 'box' && one.picture) return drafts;
     const sx = Math.hypot(m.a, m.b);
     if (!sx) return drafts;
     const angle = (Math.atan2(m.b, m.a) * 180) / Math.PI;
@@ -551,8 +561,14 @@ export function unpackWidget(
       .filter(Boolean)
       .join(' ');
     const r = el.getBoundingClientRect();
-    const w = ow * vs(cs);
-    const h = oh * vs(cs);
+    // The part's own size, at the scale its parent is shown at.
+    const p = el.parentElement;
+    const k =
+      p && p.offsetWidth > 0
+        ? p.getBoundingClientRect().width / p.offsetWidth
+        : vs(cs);
+    const w = ow * k;
+    const h = oh * k;
     return [
       {
         ...one,
@@ -596,7 +612,6 @@ export function unpackWidget(
     const extra = lh - firstLine;
     return { ...r, top: r.top - extra / 2, height: r.height + extra };
   };
-  // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
   // The back of a flip card: its turns add up to showing its reverse side.
   const facesAway = (el: Element): boolean => {
     if (typeof DOMMatrix === 'undefined') return false;
@@ -615,6 +630,7 @@ export function unpackWidget(
   const centresText = (el: Element, cs: CSSStyleDeclaration): boolean =>
     el.tagName.toUpperCase() === 'BUTTON' ||
     (cs.display === 'table-cell' && cs.verticalAlign === 'middle');
+  // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
   const flowLines = (
     el: Element,
     cs: CSSStyleDeclaration,

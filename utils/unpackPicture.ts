@@ -175,6 +175,13 @@ const SVG_PAINT = [
   'dominant-baseline',
 ];
 
+/** SVG markup as a compact data URL: attribute quotes turn single, and only what a URL can't hold is escaped. */
+export const svgDataUrl = (xml: string): string =>
+  `data:image/svg+xml;charset=utf-8,${xml
+    .replace(/<[^<>]+>/g, (tag) => tag.replace(/="([^"'<>]*)"/g, "='$1'"))
+    // Non-ASCII is escaped too, so the length is the size Firestore stores.
+    .replace(/[%#<>"\r\n]|[^ -~\r\n\t]/gu, encodeURIComponent)}`;
+
 /** A drawing as a standalone SVG data URL, painted the way the widget shows it; `turn` keeps its own rotation. */
 export const drawingUrl = (
   el: Element,
@@ -203,7 +210,12 @@ export const drawingUrl = (
         ([p, v]) =>
           v !== '' &&
           !(p === 'opacity' && (i === 0 || v === '1')) &&
-          !(up && p !== 'opacity' && up.getPropertyValue(p) === v)
+          !(
+            up &&
+            p !== 'opacity' &&
+            !src.hasAttribute(p) &&
+            up.getPropertyValue(p) === v
+          )
       )
       .map(([p, v]) => `${p}:${v}`);
     if (i > 0 && s.transform && s.transform !== 'none')
@@ -226,10 +238,7 @@ export const drawingUrl = (
       : '';
   const inner = new XMLSerializer().serializeToString(copy);
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g${wrap}>${inner}</g></svg>`;
-  // Single quotes and only the characters a data URL needs escaped keep big drawings small.
-  return `data:image/svg+xml;charset=utf-8,${xml
-    .replace(/="([^"']*)"/g, "='$1'")
-    .replace(/[%#<>"\r\n]/g, encodeURIComponent)}`;
+  return svgDataUrl(xml);
 };
 
 /** The video id of a YouTube player's address, or undefined. */
@@ -252,9 +261,7 @@ const pageUrl = (frame: HTMLIFrameElement): string | undefined => {
   doc.querySelectorAll('script').forEach((s) => s.remove());
   const page = new XMLSerializer().serializeToString(doc.documentElement);
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${page}</foreignObject></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${xml
-    .replace(/="([^"']*)"/g, "='$1'")
-    .replace(/[%#<>"\r\n]/g, encodeURIComponent)}`;
+  return svgDataUrl(xml);
 };
 
 /** Reads another site's image again with CORS, which most image services allow. */
