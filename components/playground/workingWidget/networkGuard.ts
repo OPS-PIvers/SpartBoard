@@ -22,6 +22,25 @@ const isQuiet = (url: string): boolean => {
   }
 };
 
+// Google Drive and Docs APIs: the page runs on a placeholder Drive token, so their reads fail quietly instead of going out.
+const DRIVE_HOSTS = [
+  'www.googleapis.com',
+  'content.googleapis.com',
+  'docs.googleapis.com',
+  'sheets.googleapis.com',
+  'slides.googleapis.com',
+];
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url, 'http://localhost').hostname;
+  } catch {
+    return '';
+  }
+};
+/** True for a request to a Drive or Docs API, which the page never sends. */
+export const isDriveRequest = (url: string): boolean =>
+  DRIVE_HOSTS.includes(hostOf(url));
+
 const urlOf = (input: RequestInfo | URL): string =>
   input instanceof Request ? input.url : String(input);
 
@@ -59,6 +78,8 @@ export const installNetworkGuard = (
       if (!isQuiet(urlOf(input))) onBlocked();
       return Promise.reject(new TypeError(BLOCKED_MESSAGE));
     }
+    if (isDriveRequest(urlOf(input)))
+      return Promise.reject(new TypeError(BLOCKED_MESSAGE));
     return originalFetch.call(win, input, init);
   };
 
@@ -80,11 +101,12 @@ export const installNetworkGuard = (
     body?: Document | XMLHttpRequestBodyInit | null
   ) {
     const request = requests.get(this);
-    if (!isBlockedRequest(request?.method)) {
+    const write = isBlockedRequest(request?.method);
+    if (!write && !(request && isDriveRequest(request.url))) {
       originalSend.call(this, body);
       return;
     }
-    if (!request || !isQuiet(request.url)) onBlocked();
+    if (write && (!request || !isQuiet(request.url))) onBlocked();
     // Same shape as a dropped connection: status 0, then error and loadend.
     queueMicrotask(() => {
       this.dispatchEvent(new ProgressEvent('error'));

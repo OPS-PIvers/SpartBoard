@@ -72,6 +72,7 @@ import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
 import { MeasureMarks } from './MeasureMarks';
+import { marqueePick, rectFromPoints } from './marquee';
 
 export type Selection =
   | { kind: 'frame'; id: string }
@@ -132,6 +133,19 @@ type Gesture =
       abs0: Rect;
       parentAbs: { x: number; y: number };
       others: GuideRect[];
+    }
+  | {
+      type: 'marquee';
+      sx: number;
+      sy: number;
+      /** Start corner in canvas units, so a pan mid-drag keeps it in place. */
+      start: { x: number; y: number };
+      /** The Frame whose empty area the drag started on; null on bare canvas. */
+      frameId: string | null;
+      /** Pieces already selected when Shift was held. */
+      base: { frameId: string; ids: string[] } | null;
+      started: boolean;
+      rects: Map<string, Map<string, Rect>> | null;
     }
   | {
       type: 'ins';
@@ -272,6 +286,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
   const [focusText, setFocusText] = useState(0);
+  const [marquee, setMarquee] = useState<Rect | null>(null);
 
   const piecesByFrame = useMemo(() => {
     const m = new Map<string, SketchPiece[]>();
@@ -466,9 +481,40 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
 
-  const onFramePointerDown = (e: React.PointerEvent, frame: SketchFrame) => {
+  const startMarquee = (e: React.PointerEvent, frameId: string | null) => {
+    gesture.current = {
+      type: 'marquee',
+      sx: e.clientX,
+      sy: e.clientY,
+      start: toCanvas(view, viewportPoint(e).x, viewportPoint(e).y),
+      frameId,
+      base:
+        e.shiftKey && liveSelection?.kind === 'pieces'
+          ? { frameId: liveSelection.frameId, ids: liveSelection.ids }
+          : null,
+      started: false,
+      rects: null,
+    };
+  };
+
+  const onFramePointerDown = (
+    e: React.PointerEvent,
+    frame: SketchFrame,
+    part: 'label' | 'body'
+  ) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
+    // Dragging the empty part of a Frame with Pieces selects; once the Frame is selected it moves.
+    const frameSelected =
+      liveSelection?.kind === 'frame' && liveSelection.id === frame.id;
+    if (
+      part === 'body' &&
+      !frameSelected &&
+      (piecesByFrame.get(frame.id)?.length ?? 0) > 0
+    ) {
+      startMarquee(e, frame.id);
+      return;
+    }
     setSelection({ kind: 'frame', id: frame.id });
     gesture.current = {
       type: 'frame-move',
@@ -549,7 +595,64 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       };
       return;
     }
-    if (e.button === 0 && e.target === e.currentTarget) setSelection(null);
+    if (e.button === 0 && e.target === e.currentTarget) startMarquee(e, null);
+  };
+
+  /** Every Piece's rect per Frame, read once when a selection box starts. */
+  const measureAll = (frameId: string | null) => {
+    const out = new Map<string, Map<string, Rect>>();
+    for (const f of sketch.frames) {
+      if (frameId && f.id !== frameId) continue;
+      const body = frameBodies.current.get(f.id) ?? null;
+      const m = new Map<string, Rect>();
+      for (const p of piecesByFrame.get(f.id) ?? []) {
+        const r = measurePiece(body, p.id, zoom);
+        if (r) m.set(p.id, r);
+      }
+      if (m.size) out.set(f.id, m);
+    }
+    return out;
+  };
+
+  /** Selects what the box covers: in its own Frame, or the Frame it picks most from. */
+  const applyMarquee = (
+    g: Extract<Gesture, { type: 'marquee' }>,
+    box: Rect
+  ) => {
+    let best: { frameId: string; ids: string[] } | null = null;
+    for (const [frameId, rects] of g.rects ?? []) {
+      const f = sketch.frames.find((x) => x.id === frameId);
+      if (!f) continue;
+      const local = { ...box, x: box.x - f.x, y: box.y - f.y };
+      const ids = marqueePick(
+        sketch.pieces,
+        frameId,
+        local,
+        (id) => rects.get(id) ?? null
+      );
+      // Shift keeps adding inside the Frame that already has the selection.
+      if (g.base && g.base.frameId !== frameId) continue;
+      if (ids.length > (best?.ids.length ?? 0)) best = { frameId, ids };
+    }
+    if (best && g.base?.frameId === best.frameId) {
+      const picked = best.ids;
+      best = {
+        frameId: best.frameId,
+        ids: [
+          ...g.base.ids,
+          ...picked.filter((id) => !g.base?.ids.includes(id)),
+        ],
+      };
+    }
+    if (best?.ids.length)
+      setSelection({ kind: 'pieces', frameId: best.frameId, ids: best.ids });
+    else if (g.base)
+      setSelection({
+        kind: 'pieces',
+        frameId: g.base.frameId,
+        ids: g.base.ids,
+      });
+    else setSelection(null);
   };
 
   const onPointerMove = useEffectEvent((e: PointerEvent) => {
@@ -565,6 +668,23 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'pan':
         setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
         return;
+      case 'marquee': {
+        if (e.buttons === 0) {
+          gesture.current = null;
+          setMarquee(null);
+          return;
+        }
+        if (!g.started) {
+          if (!far) return;
+          g.started = true;
+          g.rects = measureAll(g.frameId);
+        }
+        const p = viewportPoint(e);
+        const box = rectFromPoints(g.start, toCanvas(view, p.x, p.y));
+        setMarquee(box);
+        applyMarquee(g, box);
+        return;
+      }
       case 'frame-move': {
         if (!g.started) {
           if (!far) return;
@@ -755,7 +875,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     gesture.current = null;
     setGuides(null);
     setPanning(false);
+    setMarquee(null);
     if (!g) return;
+    if (g.type === 'marquee') {
+      // A click without a drag: on a Frame it selects the Frame, on bare canvas it clears.
+      if (!g.started) {
+        if (g.frameId) setSelection({ kind: 'frame', id: g.frameId });
+        else if (!g.base) setSelection(null);
+      }
+      return;
+    }
     if (g.type === 'frame-resize') {
       preview((s) => recordFrameSize(s, g.frame0.id));
       endGesture();
@@ -980,6 +1109,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (e.key === 'Escape') {
+      if (gesture.current?.type === 'marquee') {
+        gesture.current = null;
+        setMarquee(null);
+      }
       setSelection(null);
       return;
     }
@@ -1216,6 +1349,22 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             )}
             {pieceOverlay}
             {frameHandles}
+            {marquee && (
+              <div
+                aria-hidden
+                data-sketch-picture="exclude"
+                data-testid="playground-marquee"
+                className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+                style={{
+                  left: marquee.x,
+                  top: marquee.y,
+                  width: marquee.w,
+                  height: marquee.h,
+                  borderWidth: 1 / zoom,
+                  borderStyle: 'solid',
+                }}
+              />
+            )}
             <InstructionsLayer
               instructions={sketch.instructions}
               selectedId={

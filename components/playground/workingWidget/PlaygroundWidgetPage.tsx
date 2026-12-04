@@ -49,6 +49,8 @@ const BARE_STYLE: GlobalStyle = {
   ...DEFAULT_GLOBAL_STYLE,
   windowBorderRadius: 'none',
 };
+// Passes the widgets' Drive sign-in check; the network guard keeps every Drive request from going out.
+const OFFLINE_DRIVE_TOKEN = 'playground-offline';
 const BLOCKED_TOAST_KEY = 'playground-blocked-save';
 const PENDING_PROBE_MS = 1000;
 // The window stays where the Frame put it; the canvas moves and resizes Frames.
@@ -337,7 +339,12 @@ export const PlaygroundWidgetPage: React.FC = () => {
   const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
   const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
   return (
-    <AuthContext.Provider value={buildHarnessAuth(fixture?.auth)}>
+    <AuthContext.Provider
+      value={{
+        ...buildHarnessAuth(fixture?.auth),
+        googleAccessToken: OFFLINE_DRIVE_TOKEN,
+      }}
+    >
       <DialogProvider>
         <Wrapper>
           <WorkingBoard params={params} />
