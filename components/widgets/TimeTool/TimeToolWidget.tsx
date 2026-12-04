@@ -25,13 +25,6 @@ import { useAuth } from '@/context/useAuth';
 import { followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { LaunchLinkedWidgetButton } from '@/components/connections/LaunchLinkedWidgetButton';
-import {
-  CORNER_BOTTOM_PX,
-  MAX_CTRL_PX,
-  MIN_CTRL_PX,
-  cornerSideInset,
-  ringCtrlSizes,
-} from './ringGeometry';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -40,6 +33,43 @@ const PRESETS = [60, 180, 300] as const;
 const presetLabel = (s: number) => (s >= 60 ? `${s / 60}m` : `${s}s`);
 
 const DEFAULT_ADJUST_STEP_SECONDS = 60;
+
+const CORNER_BOTTOM_PX = 16;
+// The window's corner resize grip covers the inner 24px, so the side inset keeps the button (and its 44px hit area) clear of it.
+const cornerSideInset = (size: number): number => Math.max(26, 46 - size / 2);
+const MIN_CTRL_PX = 24;
+const MAX_CTRL_PX = 56;
+
+// Largest square that fits in a bottom corner without touching the visual ring (outer radius 101/220 of 96% of the short side).
+const ringCornerFit = (w: number, h: number): number => {
+  const clearance = (101 / 220) * 0.96 * Math.min(w, h) + 4;
+  let lo = 0;
+  let hi = Math.min(w, h) / 2;
+  for (let i = 0; i < 16; i++) {
+    const s = (lo + hi) / 2;
+    const dx = Math.max(0, w / 2 - cornerSideInset(s) - s);
+    const dy = Math.max(0, h / 2 - CORNER_BOTTOM_PX - s);
+    if (Math.hypot(dx, dy) >= clearance) lo = s;
+    else hi = s;
+  }
+  return lo;
+};
+
+const ringCtrlSizes = (w: number, h: number) => {
+  const center = Math.max(
+    MIN_CTRL_PX,
+    Math.min(0.12 * Math.min(w, h), MAX_CTRL_PX)
+  );
+  const fit = ringCornerFit(w, h);
+  // Too small to clear the ring, the +/- buttons join play/reset inside it.
+  const inCorners = fit >= MIN_CTRL_PX;
+  const corner = inCorners ? Math.min(center, fit) : center;
+  return {
+    center: Math.round(center),
+    corner: Math.round(corner),
+    inCorners,
+  };
+};
 
 // ─── Adjust Button ──────────────────────────────────────────────────────────
 
@@ -502,7 +532,6 @@ export const TimeToolWidget: React.FC<{
     center: MIN_CTRL_PX,
     corner: MIN_CTRL_PX,
     inCorners: true,
-    rowGap: 2,
   });
 
   const isVisual = config.visualType === 'visual';
@@ -520,8 +549,7 @@ export const TimeToolWidget: React.FC<{
       setRingSizes((prev) =>
         prev.center === next.center &&
         prev.corner === next.corner &&
-        prev.inCorners === next.inCorners &&
-        prev.rowGap === next.rowGap
+        prev.inCorners === next.inCorners
           ? prev
           : next
       );
@@ -617,12 +645,6 @@ export const TimeToolWidget: React.FC<{
   const ctrlGap = expandHitArea
     ? `max(${ctrlSize} * 0.15, 44px - ${ctrlSize})`
     : `calc(${ctrlSize} * 0.15)`;
-
-  // With all four buttons under the time, shrink the gap until the row stays inside the ring.
-  const ringRowGap =
-    isVisual && !ringSizes.inCorners
-      ? `min(${ctrlGap}, ${ringSizes.rowGap}px)`
-      : ctrlGap;
 
   const subtractButton = showAdjustControls ? (
     <AdjustButton
@@ -819,7 +841,7 @@ export const TimeToolWidget: React.FC<{
                   {isVisual && (
                     <div
                       className="absolute z-10 flex items-center justify-center"
-                      style={{ top: '115%', gap: ringRowGap }}
+                      style={{ top: '115%', gap: ctrlGap }}
                     >
                       {!ringSizes.inCorners && subtractButton}
                       {startPauseButton}

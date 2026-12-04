@@ -1,1 +1,1 @@
-claude/backlog-ab-90-20261203 (AB-90, AB-106 part 1, AB-111, AB-368: stale flag removed, legacy LTI unlink, ring button row, Previews tab order)
+claude/backlog-ab-90-20261203 (AB-90, AB-111, AB-368: stale flag removed, legacy LTI unlink, Previews tab order)
