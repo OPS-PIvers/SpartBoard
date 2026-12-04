@@ -7016,8 +7016,7 @@ export interface PaperScoreRow {
   points?: number;
 }
 
-/** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
-/** `blank`: a drop-down or drag fill in the blank, one row per blank. */
+/** How a grouped question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`), `blank` one row per drop-down or drag blank. */
 export type PaperRowGroup = 'all' | 'match' | 'order' | 'blank';
 
 /** Positions of everything on one physical page; `page` is 1-based and absolute. */
