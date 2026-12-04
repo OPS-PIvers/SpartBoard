@@ -37,8 +37,11 @@ import {
 } from './overviewMetrics';
 
 const NAVY = '#2d3f89';
+const WEEKLY = '#7486cc';
+const BRAND_RED = '#ad2122';
 const SKY = '#0ea5e9';
 const AMBER_DARK = '#b45309';
+const ORANGE = '#ea580c';
 const AMBER = '#f59e0b';
 const STUDENT_DASH = '6 4';
 const MUTED = '#94a3b8';
@@ -113,8 +116,10 @@ const ActivityTooltip = ({
       {(
         [
           ['Staff monthly active', point.mau],
+          ['Staff weekly active', point.wau],
           ['Staff avg daily active', point.dau],
           ['Student monthly active', point.studentMau],
+          ['Student weekly active', point.studentWau],
           ['Student avg daily active', point.studentDau],
         ] as const
       ).map(([label, value]) =>
@@ -142,6 +147,8 @@ export const ActiveUsersPanel: React.FC<{
     [days, studentDays, range]
   );
   const hasStudents = (studentDays?.length ?? 0) > 0;
+  const hasWeekly = weeks.some((w) => w.wau !== undefined);
+  const hasStudentWeekly = weeks.some((w) => w.studentWau !== undefined);
   const stats = useMemo(() => activityStats(days), [days]);
   const estimatedWeeks = weeks.filter((w) => w.estimated);
   const hasEstimated = estimatedWeeks.length > 0;
@@ -152,6 +159,9 @@ export const ActiveUsersPanel: React.FC<{
       actions={
         <div className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
           <LegendLine color={NAVY} label="Staff monthly active" />
+          {hasWeekly && (
+            <LegendLine color={WEEKLY} label="Staff weekly active" />
+          )}
           <LegendLine color={SKY} label="Staff avg daily active" />
           {hasStudents && (
             <>
@@ -160,6 +170,13 @@ export const ActiveUsersPanel: React.FC<{
                 label="Student monthly active"
                 dashed
               />
+              {hasStudentWeekly && (
+                <LegendLine
+                  color={ORANGE}
+                  label="Student weekly active"
+                  dashed
+                />
+              )}
               <LegendLine
                 color={AMBER}
                 label="Student avg daily active"
@@ -248,6 +265,17 @@ export const ActiveUsersPanel: React.FC<{
             dot={false}
             isAnimationActive={false}
           />
+          {hasWeekly && (
+            <Line
+              type="monotone"
+              dataKey="wau"
+              name="Staff weekly active"
+              stroke={WEEKLY}
+              strokeWidth={2.2}
+              dot={false}
+              isAnimationActive={false}
+            />
+          )}
           <Line
             type="monotone"
             dataKey="dau"
@@ -264,6 +292,18 @@ export const ActiveUsersPanel: React.FC<{
               name="Student monthly active"
               stroke={AMBER_DARK}
               strokeWidth={2.4}
+              strokeDasharray={STUDENT_DASH}
+              dot={false}
+              isAnimationActive={false}
+            />
+          )}
+          {hasStudentWeekly && (
+            <Line
+              type="monotone"
+              dataKey="studentWau"
+              name="Student weekly active"
+              stroke={ORANGE}
+              strokeWidth={2.2}
               strokeDasharray={STUDENT_DASH}
               dot={false}
               isAnimationActive={false}
@@ -755,52 +795,117 @@ export const CohortPanel: React.FC<{
   );
 };
 
+export interface BuildingAdoptionRow {
+  name: string;
+  total: number;
+  monthly: number;
+  weekly: number;
+  daily: number;
+}
+
+const ADOPTION_SERIES = [
+  {
+    key: 'daily',
+    color: BRAND_RED,
+    label: 'Daily active',
+    col: 'col-start-2 @xl:col-start-3',
+  },
+  {
+    key: 'weekly',
+    color: WEEKLY,
+    label: 'Weekly active',
+    col: 'col-start-3 @xl:col-start-4',
+  },
+  {
+    key: 'monthly',
+    color: NAVY,
+    label: 'Monthly active',
+    col: 'col-start-4 @xl:col-start-5',
+  },
+  {
+    key: 'total',
+    color: GRID,
+    label: 'Members',
+    col: 'col-start-5 @xl:col-start-6',
+  },
+] as const;
+
+// Widest first so each narrower bar paints on top.
+const ADOPTION_BARS = [...ADOPTION_SERIES].reverse();
+
+// Narrow panels put the bar under the name and numbers; wide ones keep one line per building.
+const ADOPTION_GRID =
+  'grid grid-cols-[minmax(0,1fr)_repeat(4,2.25rem)] @xl:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-2 @xl:gap-x-3 gap-y-1';
+
 export const BuildingAdoptionPanel: React.FC<{
-  rows: { name: string; total: number; monthly: number }[];
+  rows: BuildingAdoptionRow[];
 }> = ({ rows }) => {
   const max = Math.max(1, ...rows.map((r) => r.total));
   return (
     <Panel
       title="Adoption by Building"
       actions={
-        <div className="flex gap-4 text-xs text-slate-600">
-          <LegendSwatch color={NAVY} label="Monthly active" />
-          <LegendSwatch color={GRID} label="Members" />
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+          {ADOPTION_SERIES.map((s) => (
+            <LegendSwatch key={s.key} color={s.color} label={s.label} />
+          ))}
         </div>
       }
     >
-      <div className="space-y-3">
-        {rows.map((r) => (
-          <div
-            key={r.name}
-            className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-xs"
-          >
-            <span className="text-right text-slate-700 truncate" title={r.name}>
-              {r.name}
+      <div className="@container">
+        <div className={`${ADOPTION_GRID} mb-1`} aria-hidden="true">
+          {ADOPTION_SERIES.map((s) => (
+            <span
+              key={s.key}
+              className={`${s.col} row-start-1 flex justify-end`}
+            >
+              <span
+                className="inline-block w-3 h-3 rounded-xs"
+                style={{ background: s.color }}
+              />
             </span>
-            <div className="relative h-5">
-              <div
-                className="absolute inset-y-0 left-0 rounded-sm"
-                style={{ width: `${(r.total / max) * 100}%`, background: GRID }}
-              />
-              <div
-                className="absolute inset-y-0 left-0 rounded-sm"
-                style={{
-                  width: `${(r.monthly / max) * 100}%`,
-                  background: NAVY,
-                }}
-              />
-            </div>
-            <span className="whitespace-nowrap tabular-nums">
-              <b className="text-slate-900">
-                {r.total > 0 ? Math.round((r.monthly / r.total) * 100) : 0}%
-              </b>{' '}
-              <span className="text-slate-500">
-                {r.monthly}/{r.total}
+          ))}
+        </div>
+        <div className="space-y-3">
+          {rows.map((r) => (
+            <div
+              key={r.name}
+              className={`${ADOPTION_GRID} text-xs`}
+              title={`${r.name}: ${r.daily} daily, ${r.weekly} weekly, ${r.monthly} monthly active of ${r.total} members`}
+            >
+              <span
+                className="col-start-1 row-start-1 text-slate-700 @xl:truncate @xl:text-right"
+                title={r.name}
+              >
+                {r.name}
               </span>
-            </span>
-          </div>
-        ))}
+              <div className="relative h-5 col-span-full row-start-2 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
+                {ADOPTION_BARS.map((s) => (
+                  <div
+                    key={s.key}
+                    className="absolute inset-y-0 left-0 rounded-sm"
+                    style={{
+                      width: `${(r[s.key] / max) * 100}%`,
+                      background: s.color,
+                    }}
+                  />
+                ))}
+              </div>
+              {ADOPTION_SERIES.map((s) => (
+                <span
+                  key={s.key}
+                  className={`${s.col} row-start-1 text-right tabular-nums ${
+                    s.key === 'total'
+                      ? 'text-slate-500'
+                      : 'font-semibold text-slate-900'
+                  }`}
+                >
+                  {NUMBER.format(r[s.key])}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </Panel>
   );
