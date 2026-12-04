@@ -124,6 +124,7 @@ export const STUDENT_QUIZ_STATES = [
   'sq-results',
   'sq-right-wrong-on-submit',
   'sq-right-wrong-on-submit-protected',
+  'sq-previous-answers',
 ] as const;
 export type StudentQuizStateKey = (typeof STUDENT_QUIZ_STATES)[number];
 

@@ -5211,5 +5211,14 @@
       "hint": "Les quiz de cet élève dans cette classe attendent qu’un adulte les démarre.",
       "title": "Le démarrage montre qu’un adulte était présent au début du quiz. Il ne montre pas que l’adulte est resté."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Afficher les réponses des élèves aux tentatives précédentes",
+    "hint": "Les élèves peuvent voir ce qu'ils ont répondu à la dernière tentative pour chaque question.",
+    "marksLabel": "Inclure les marques correct ou incorrect",
+    "marksHint": "Les élèves peuvent voir si leur réponse à cette question était correcte ou incorrecte en consultant les tentatives précédentes. Les réponses écrites affichent une note une fois corrigées.",
+    "show": "Afficher les tentatives précédentes",
+    "hide": "Masquer les tentatives précédentes",
+    "heading": "Ta dernière réponse"
   }
 }

@@ -60,6 +60,8 @@ export interface SketchEditor {
   endGesture: () => void;
   undo: () => void;
   redo: () => void;
+  /** Saves pending edits now; false when they couldn't be saved. */
+  saveNow: () => Promise<boolean>;
 }
 
 export function useSketchEditor(
@@ -78,6 +80,7 @@ export function useSketchEditor(
   const gestureBase = useRef<Sketch | null>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlight = useRef<Promise<unknown> | null>(null);
   const personRef = useRef(person);
 
   useEffect(() => {
@@ -99,8 +102,9 @@ export function useSketchEditor(
       updatedBy: personRef.current,
     };
     present.current = stamped;
+    let write: Promise<void> | null = null;
     try {
-      await setDoc(
+      write = setDoc(
         doc(db, SKETCHES_COLLECTION, s.id),
         {
           ...toStored(stamped),
@@ -108,11 +112,15 @@ export function useSketchEditor(
         },
         { mergeFields: EDITOR_FIELDS }
       );
+      inFlight.current = write;
+      await write;
       if (!dirty.current) setSave('saved');
     } catch (err) {
       dirty.current = true;
       setSave('error');
       logError('playground.saveSketch', err);
+    } finally {
+      if (inFlight.current === write) inFlight.current = null;
     }
   }, []);
 
@@ -127,6 +135,12 @@ export function useSketchEditor(
     setSave('saving');
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
+  }, [flush]);
+
+  const saveNow = useCallback(async () => {
+    await inFlight.current?.catch(() => undefined);
+    await flush();
+    return !dirty.current;
   }, [flush]);
 
   useEffect(() => {
@@ -270,5 +284,6 @@ export function useSketchEditor(
     endGesture,
     undo,
     redo,
+    saveNow,
   };
 }

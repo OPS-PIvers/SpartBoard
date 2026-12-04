@@ -83,7 +83,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
       type="button"
       aria-pressed={open === id}
       onClick={() => setOpen(id)}
-      className="flex w-full flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold leading-tight text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary"
+      className="flex w-full flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold leading-tight text-white/75 hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 aria-pressed:bg-white aria-pressed:text-brand-blue-dark aria-pressed:shadow-xs"
     >
       <Icon className="h-5 w-5" aria-hidden />
       <span className="text-center">{label}</span>
@@ -93,10 +93,10 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
     <aside className="flex shrink-0 border-r border-slate-200 bg-white">
       <nav
         aria-label="Add pieces"
-        className="flex w-[76px] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 p-1.5 pb-6"
+        className="flex w-[76px] shrink-0 flex-col gap-0.5 overflow-y-auto bg-brand-blue-dark p-1.5 pb-6"
       >
         {GALLERY.map((c) => railBtn(c.id, c.label, c.icon))}
-        <div className="my-1 border-t border-slate-200" aria-hidden />
+        <div className="my-1 border-t border-white/15" aria-hidden />
         {railBtn('layers', 'Layers', Layers)}
       </nav>
       <div className="flex w-[248px] flex-col">

@@ -44,6 +44,43 @@ describe('parseSketch', () => {
     expect(s.status).toBe('open');
   });
 
+  it('reads note callout arrows and block arrow sizes', () => {
+    const s = parseSketch('s1', {
+      instructions: [
+        {
+          id: 'n',
+          kind: 'note',
+          text: 'Bigger',
+          pointers: [{ x: 1, y: 2, pieceId: 'p' }, 'bad', { x: 'no' }],
+        },
+        {
+          id: 'a',
+          kind: 'arrow',
+          toX: 9,
+          thickness: 1,
+          shaft: 3,
+          head: 'x',
+          color: 'bg-brand-blue-primary',
+        },
+        { id: 'b', kind: 'arrow', color: 'url(evil)' },
+      ],
+    });
+    const [note, arrow, other] = s.instructions;
+    expect(other).not.toHaveProperty('color');
+    expect(note).toMatchObject({
+      pointers: [
+        { x: 1, y: 2, pieceId: 'p' },
+        { x: 0, y: 0 },
+      ],
+    });
+    expect(arrow).toMatchObject({
+      thickness: 8,
+      shaft: 0.95,
+      color: 'bg-brand-blue-primary',
+    });
+    expect(arrow).not.toHaveProperty('head');
+  });
+
   it('orders children within a parent', () => {
     const s = parseSketch('s1', {
       frames: [{ id: 'f1' }],

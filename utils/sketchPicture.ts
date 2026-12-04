@@ -39,7 +39,7 @@ export async function renderSketchPicture(element: HTMLElement): Promise<Blob> {
     // Never let the library read web-font sheets itself: it writes every rule into the live page.
     fontEmbedCSS: await snapshotFontEmbedCss(document),
     filter: (node) =>
-      !(node instanceof HTMLElement) ||
+      !(node instanceof Element) ||
       node.getAttribute(PICTURE_EXCLUDE_ATTR) !== 'exclude',
   });
   const blob = await (await fetch(dataUrl)).blob();

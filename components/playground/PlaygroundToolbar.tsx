@@ -1,6 +1,7 @@
-// Top bar of the Playground page: title, save state, undo, frames, Tell Claude, canvas aids and zoom.
+// Brand blue top bar of the Playground page: exit, title, save state, undo, frames, Tell Claude, canvas aids and zoom.
 import React from 'react';
 import {
+  ArrowLeft,
   Frame,
   Grid3x3,
   Magnet,
@@ -19,6 +20,7 @@ import type { SketchEditor } from './useSketchEditor';
 import { addFrame, addWidgetFrame } from './sketchOps';
 import { SHELL_LABELS } from './shells';
 import { CopyForClaudeButton } from './CopyForClaudeButton';
+import { adminSettingsHref } from '@/components/admin/adminSettingsLink';
 
 interface Props {
   editor: SketchEditor;
@@ -38,13 +40,26 @@ interface Props {
 }
 
 const iconBtn =
-  'relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-40 aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary';
+  'relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-white/80 hover:bg-white/15 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 aria-pressed:bg-white aria-pressed:text-brand-blue-dark';
+
+const outlineBtn =
+  'whitespace-nowrap rounded-md border border-white/40 text-white hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70';
 
 const SAVE_LABEL = {
   saved: 'Saved',
   saving: 'Saving',
   error: "Couldn't save",
 } as const;
+
+/** Saves, then closes this tab to reveal Admin Settings behind it, or opens it here when the tab can't close. */
+const leaveToAdminSettings = async (editor: SketchEditor) => {
+  if (!(await editor.saveNow())) return;
+  window.close();
+  setTimeout(
+    () => window.location.assign(adminSettingsHref('playground')),
+    300
+  );
+};
 
 export const PlaygroundToolbar: React.FC<Props> = ({
   editor,
@@ -82,7 +97,23 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   };
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">
+    <header className="flex h-12 shrink-0 items-center gap-2 bg-brand-blue-dark px-3 text-white">
+      <a
+        {...tourAttr('playground.exit')}
+        href={adminSettingsHref('playground')}
+        onClick={(e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          void leaveToAdminSettings(editor);
+        }}
+        aria-label="Back to Admin Settings"
+        title="Back to Admin Settings"
+        className="relative touch-target-expand inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        <span className="hidden xl:inline">Admin Settings</span>
+      </a>
+      <span className="h-5 w-px bg-white/25" aria-hidden />
       <input
         {...tourAttr('playground.title')}
         aria-label="Sketch name"
@@ -96,19 +127,19 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
-        className="min-w-0 w-64 rounded-md border border-transparent px-2 py-1 text-sm font-semibold text-slate-900 hover:border-slate-200 focus:border-slate-300 focus:outline-hidden"
+        className="w-36 shrink-0 2xl:w-64 rounded-md border border-transparent px-2 py-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/60 hover:border-white/30 focus:border-white/60 focus:bg-white/10 focus:outline-hidden"
       />
-      <span className="text-xs text-slate-500">
+      <span className="whitespace-nowrap text-xs text-white/75">
         {sketch.status === 'built' ? 'Built' : 'Open'}
       </span>
       <span
         role="status"
-        className={`text-xs ${editor.save === 'error' ? 'text-red-600' : 'text-slate-500'}`}
+        className={`text-xs ${editor.save === 'error' ? 'font-semibold text-red-200' : 'text-white/75'}`}
       >
         {SAVE_LABEL[editor.save]}
       </span>
 
-      <div className="ml-4 flex items-center gap-1">
+      <div className="ml-2 flex items-center gap-1">
         <button
           {...tourAttr('playground.undo')}
           type="button"
@@ -137,9 +168,9 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         <OverflowMenu
           ariaLabel="Add frame"
           triggerAnchor={tourAttr('playground.add-frame')}
-          triggerClassName="rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+          triggerClassName={outlineBtn}
           triggerContent={
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold">
               <Frame className="h-4 w-4" aria-hidden />
               Add frame
             </span>
@@ -158,9 +189,9 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         <OverflowMenu
           ariaLabel="Tell Claude"
           triggerAnchor={tourAttr('playground.tell-claude')}
-          triggerClassName="rounded-md bg-amber-100 text-amber-900 hover:bg-amber-200"
+          triggerClassName="rounded-md bg-amber-100 text-amber-900 hover:bg-amber-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
           triggerContent={
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold">
               <MessageSquarePlus className="h-4 w-4" aria-hidden />
               Tell Claude
             </span>
@@ -174,7 +205,11 @@ export const PlaygroundToolbar: React.FC<Props> = ({
             },
           ]}
         />
-        <CopyForClaudeButton sketch={sketch} />
+        <CopyForClaudeButton
+          sketch={sketch}
+          className={outlineBtn}
+          labelClassName="hidden xl:inline"
+        />
       </div>
 
       <div className="ml-auto flex items-center gap-1">
@@ -211,7 +246,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         >
           <Ruler className="h-4 w-4" aria-hidden />
         </button>
-        <span className="mx-2 h-5 w-px bg-slate-200" aria-hidden />
+        <span className="mx-2 h-5 w-px bg-white/25" aria-hidden />
         <button
           {...tourAttr('playground.zoom-out')}
           type="button"
@@ -222,7 +257,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         >
           <Minus className="h-4 w-4" aria-hidden />
         </button>
-        <span className="w-12 text-center text-xs tabular-nums text-slate-600">
+        <span className="w-12 text-center text-xs tabular-nums text-white/85">
           {Math.round(zoom * 100)}%
         </span>
         <button
@@ -239,7 +274,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
           {...tourAttr('playground.fit')}
           type="button"
           onClick={onFit}
-          className="ml-1 inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className={`ml-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold ${outlineBtn}`}
         >
           <Maximize className="h-4 w-4" aria-hidden />
           Fit

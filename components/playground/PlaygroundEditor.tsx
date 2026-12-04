@@ -42,6 +42,9 @@ import {
   recordFrameSize,
   removeFrame,
   removeInstruction,
+  removePointer,
+  addPointer,
+  setPointer,
   removePieces,
   reparentPiece,
   resizeFrame,
@@ -56,15 +59,25 @@ import {
 } from './sketchOps';
 import { FrameView } from './FrameView';
 import { FramePackToggle } from './FramePackToggle';
-import { InstructionsLayer } from './InstructionsLayer';
+import { MAX_NOTE_POINTERS } from '@/utils/sketch';
+import { InstructionsLayer, type InstructionPart } from './InstructionsLayer';
+import {
+  MIN_ARROW_LENGTH,
+  adjustArrow,
+  insideNote,
+  rotateArrow,
+  widenArrow,
+} from './calloutGeometry';
 import { shellZones } from './shells';
 import {
   clampZoom,
   fitView,
   measurePiece,
   measurePieceInner,
+  gridStep,
   snapToGrid,
   toCanvas,
+  unionRect,
   zoomAt,
   type View,
 } from './canvasGeometry';
@@ -73,6 +86,7 @@ import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
 import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
+import { clickTarget } from './clickTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
 import { marqueePick, rectFromPoints } from './marquee';
@@ -159,7 +173,9 @@ type Gesture =
       sx: number;
       sy: number;
       ins0: SketchInstruction;
-      part: 'body' | 'resize' | 'start' | 'end';
+      part: InstructionPart;
+      /** The callout arrow being dragged, once a new one exists. */
+      index: number;
       started: boolean;
     };
 
@@ -280,7 +296,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
   const [selection, setSelection] = useState<Selection>(null);
   const [guides, setGuides] = useState<{
-    frameId: string;
+    /** Null when the guides are in canvas coordinates, between Frames. */
+    frameId: string | null;
     guides: Guides;
   } | null>(null);
   const [showGrid, setShowGrid] = useState(false);
@@ -293,6 +310,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
   const [focusText, setFocusText] = useState(0);
+  /** The note or arrow whose text is being typed on the canvas. */
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
 
   const piecesByFrame = useMemo(() => {
@@ -443,15 +462,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return out;
   };
 
-  const onPiecePointerDown = (e: React.PointerEvent, piece: SketchPiece) => {
+  const onPiecePointerDown = (e: React.PointerEvent, hit: SketchPiece) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
     let ids: string[];
     const cur =
-      liveSelection?.kind === 'pieces' &&
-      liveSelection.frameId === piece.frameId
+      liveSelection?.kind === 'pieces' && liveSelection.frameId === hit.frameId
         ? liveSelection.ids
         : [];
+    const piece = cur.includes(hit.id)
+      ? hit
+      : clickTarget(piecesByFrame.get(hit.frameId) ?? [], hit, {
+          onEmpty: e.target === e.currentTarget,
+          deep: e.metaKey || e.ctrlKey,
+        });
     if (e.shiftKey) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
@@ -594,20 +618,47 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const onInstructionPointerDown = (
     e: React.PointerEvent,
     ins: SketchInstruction,
-    part: 'body' | 'resize' | 'start' | 'end'
+    part: InstructionPart
   ) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
-    setSelection({ kind: 'instruction', id: ins.id });
     if (isTyping(e.target)) return;
+    setSelection({ kind: 'instruction', id: ins.id });
     gesture.current = {
       type: 'ins',
       sx: e.clientX,
       sy: e.clientY,
       ins0: ins,
       part,
+      index: part.type === 'pointer' ? part.index : -1,
       started: false,
     };
+  };
+
+  /** The Piece, or else the Frame, under a canvas point: what a dropped arrow tip points at. */
+  const targetAt = (p: { x: number; y: number }) => {
+    const r = viewportRef.current?.getBoundingClientRect();
+    if (r) {
+      const hit = document
+        .elementsFromPoint(
+          r.left + view.x + p.x * zoom,
+          r.top + view.y + p.y * zoom
+        )
+        .map((el) =>
+          el instanceof HTMLElement
+            ? el.closest<HTMLElement>('[data-piece-id]')
+            : null
+        )
+        .find((el) => el !== null);
+      const piece = sketch.pieces.find((x) => x.id === hit?.dataset.pieceId);
+      if (piece) return { frameId: piece.frameId, pieceId: piece.id };
+    }
+    const frame = [...sketch.frames]
+      .reverse()
+      .find(
+        (f) => p.x >= f.x && p.x <= f.x + f.w && p.y >= f.y && p.y <= f.y + f.h
+      );
+    return frame ? { frameId: frame.id } : {};
   };
 
   const onViewportPointerDown = (e: React.PointerEvent) => {
@@ -691,6 +742,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const dy = dys / zoom;
     const far = Math.hypot(dxs, dys) >= DRAG_START_PX;
     const threshold = GUIDE_SNAP_PX / zoom;
+    const step = gridStep(zoom);
+    const grid = (n: number) => snapToGrid(n, step);
     switch (g.type) {
       case 'pan':
         setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
@@ -727,19 +780,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         if (snapOn) {
           const others = sketch.frames.filter((f) => f.id !== g.frame0.id);
           r = { ...r, ...snapMove(r, others, threshold) };
+          setGuides({ frameId: null, guides: computeGuides(r, others) });
         }
         preview((s) => moveFrame(s, g.frame0.id, r.x, r.y));
         return;
       }
       case 'frame-resize': {
         let r = resizeRect(g.frame0, g.handle, dx, dy, 80);
-        if (showGrid)
-          r = {
-            x: snapToGrid(r.x),
-            y: snapToGrid(r.y),
-            w: snapToGrid(r.w),
-            h: snapToGrid(r.h),
-          };
+        if (showGrid) {
+          // Only the dragged edges move to the grid; the size stays whole steps.
+          const edges = resizeEdges(g.handle);
+          if (edges.x === 'start') {
+            const x = r.x + r.w - grid(r.w);
+            r = { ...r, x, w: grid(r.w) };
+          }
+          if (edges.x === 'end') r = { ...r, w: grid(r.w) };
+          if (edges.y === 'start') {
+            const y = r.y + r.h - grid(r.h);
+            r = { ...r, y, h: grid(r.h) };
+          }
+          if (edges.y === 'end') r = { ...r, h: grid(r.h) };
+        }
         preview((s) => resizeFrame(s, g.frame0.id, r));
         return;
       }
@@ -766,7 +827,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           const a = g.abs0.get(id);
           if (!a) return;
           let r: Rect = { ...a, x: a.x + dx, y: a.y + dy };
-          if (showGrid) r = { ...r, x: snapToGrid(r.x), y: snapToGrid(r.y) };
+          if (showGrid) r = { ...r, x: grid(r.x), y: grid(r.y) };
           if (snapOn) r = { ...r, ...snapMove(r, g.others, threshold) };
           g.last = r;
           setGuides(
@@ -788,10 +849,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           });
           return;
         }
+        // Several Pieces snap as one box around them all.
+        const box = unionRect([...g.abs0.values()]);
+        let ddx = dx;
+        let ddy = dy;
+        if (box) {
+          let r: Rect = { ...box, x: box.x + dx, y: box.y + dy };
+          if (showGrid) r = { ...r, x: grid(r.x), y: grid(r.y) };
+          if (snapOn) r = { ...r, ...snapMove(r, g.others, threshold) };
+          ddx = r.x - box.x;
+          ddy = r.y - box.y;
+          setGuides(
+            snapOn
+              ? { frameId: g.frameId, guides: computeGuides(r, g.others) }
+              : null
+          );
+        } else if (showGrid) {
+          ddx = grid(dx);
+          ddy = grid(dy);
+        }
+        ddx = Math.round(ddx);
+        ddy = Math.round(ddy);
         preview((s) => {
           let next = s;
-          const ddx = showGrid ? snapToGrid(dx) : Math.round(dx);
-          const ddy = showGrid ? snapToGrid(dy) : Math.round(dy);
           for (const [id, p] of g.local0) {
             next = updatePiece(next, id, (q) => ({
               ...q,
@@ -807,13 +887,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         let r = resizeRect(g.abs0, g.handle, dx, dy);
         const edges = resizeEdges(g.handle);
         if (showGrid) {
-          const x2 = snapToGrid(r.x + r.w);
-          const y2 = snapToGrid(r.y + r.h);
+          const x2 = grid(r.x + r.w);
+          const y2 = grid(r.y + r.h);
           if (edges.x === 'start')
-            r = { ...r, x: snapToGrid(r.x), w: r.x + r.w - snapToGrid(r.x) };
+            r = { ...r, x: grid(r.x), w: r.x + r.w - grid(r.x) };
           if (edges.x === 'end') r = { ...r, w: x2 - r.x };
           if (edges.y === 'start')
-            r = { ...r, y: snapToGrid(r.y), h: r.y + r.h - snapToGrid(r.y) };
+            r = { ...r, y: grid(r.y), h: r.y + r.h - grid(r.y) };
           if (edges.y === 'end') r = { ...r, h: y2 - r.y };
         }
         if (snapOn) {
@@ -856,40 +936,102 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'ins': {
         if (!g.started) {
           if (!far) return;
+          if (
+            g.part.type === 'new-pointer' &&
+            g.ins0.kind === 'note' &&
+            (g.ins0.pointers?.length ?? 0) >= MAX_NOTE_POINTERS
+          ) {
+            gesture.current = null;
+            return;
+          }
           g.started = true;
           beginGesture();
         }
         const i0 = g.ins0;
+        const part = g.part;
+        const vp = viewportPoint(e);
+        const p = toCanvas(view, vp.x, vp.y);
+        if (i0.kind === 'note') {
+          if (part.type === 'new-pointer' && g.index < 0) {
+            const index = i0.pointers?.length ?? 0;
+            g.index = index;
+            preview((s) => addPointer(s, i0.id, p).sketch);
+            return;
+          }
+          if (part.type === 'pointer' || part.type === 'new-pointer') {
+            const index = g.index;
+            preview((s) => setPointer(s, i0.id, index, p));
+            return;
+          }
+        }
         preview((s) =>
           updateInstruction(s, i0.id, (i) => {
-            if (g.part === 'resize' && i0.kind === 'note' && i.kind === 'note')
-              return {
-                ...i,
-                w: Math.max(120, Math.round(i0.w + dx)),
-                h: Math.max(60, Math.round(i0.h + dy)),
-              };
-            if (i0.kind === 'arrow' && i.kind === 'arrow') {
-              if (g.part === 'start')
+            if (i0.kind === 'note' && i.kind === 'note') {
+              if (part.type === 'resize') {
+                const hd = part.handle;
+                let { x, y, w, h } = i0;
+                if (hd.includes('e')) w = Math.max(80, i0.w + dx);
+                if (hd.includes('s')) h = Math.max(40, i0.h + dy);
+                if (hd.includes('w')) {
+                  w = Math.max(80, i0.w - dx);
+                  x = i0.x + i0.w - w;
+                }
+                if (hd.includes('n')) {
+                  h = Math.max(40, i0.h - dy);
+                  y = i0.y + i0.h - h;
+                }
                 return {
                   ...i,
-                  x: Math.round(i0.x + dx),
-                  y: Math.round(i0.y + dy),
+                  x: Math.round(x),
+                  y: Math.round(y),
+                  w: Math.round(w),
+                  h: Math.round(h),
                 };
-              if (g.part === 'end')
-                return {
-                  ...i,
-                  toX: Math.round(i0.toX + dx),
-                  toY: Math.round(i0.toY + dy),
-                };
+              }
               return {
                 ...i,
                 x: Math.round(i0.x + dx),
                 y: Math.round(i0.y + dy),
-                toX: Math.round(i0.toX + dx),
-                toY: Math.round(i0.toY + dy),
               };
             }
-            return { ...i, x: Math.round(i0.x + dx), y: Math.round(i0.y + dy) };
+            if (i0.kind !== 'arrow' || i.kind !== 'arrow') return i;
+            switch (part.type) {
+              case 'tail':
+              case 'tip': {
+                const end =
+                  part.type === 'tail'
+                    ? {
+                        x: Math.round(p.x),
+                        y: Math.round(p.y),
+                        toX: i0.toX,
+                        toY: i0.toY,
+                      }
+                    : {
+                        x: i0.x,
+                        y: i0.y,
+                        toX: Math.round(p.x),
+                        toY: Math.round(p.y),
+                      };
+                return Math.hypot(end.toX - end.x, end.toY - end.y) <
+                  MIN_ARROW_LENGTH
+                  ? i
+                  : { ...i, ...end };
+              }
+              case 'width':
+                return widenArrow(i0, p);
+              case 'rotate':
+                return rotateArrow(i0, p, e.shiftKey);
+              case 'adjust':
+                return adjustArrow(i0, p);
+              default:
+                return {
+                  ...i,
+                  x: Math.round(i0.x + dx),
+                  y: Math.round(i0.y + dy),
+                  toX: Math.round(i0.toX + dx),
+                  toY: Math.round(i0.toY + dy),
+                };
+            }
           })
         );
         return;
@@ -958,6 +1100,35 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           );
         }
       }
+    }
+    if (g.type === 'ins' && g.started) {
+      const id = g.ins0.id;
+      const part = g.part.type;
+      const index = g.index;
+      // preview runs at once on the latest Sketch, so the tip is where the drag left it.
+      preview((s) => {
+        const ins = s.instructions.find((i) => i.id === id);
+        if (
+          ins?.kind === 'note' &&
+          (part === 'pointer' || part === 'new-pointer')
+        ) {
+          const tip = ins.pointers?.[index];
+          if (!tip) return s;
+          return insideNote(ins, tip)
+            ? removePointer(s, id, index)
+            : setPointer(s, id, index, {
+                x: tip.x,
+                y: tip.y,
+                ...targetAt(tip),
+              });
+        }
+        if (ins?.kind === 'arrow' && part !== 'width' && part !== 'adjust') {
+          const links = targetAt({ x: ins.toX, y: ins.toY });
+          const { frameId: _f, pieceId: _p, ...rest } = ins;
+          return updateInstruction(s, id, () => ({ ...rest, ...links }));
+        }
+        return s;
+      });
     }
     endGesture();
   });
@@ -1105,47 +1276,100 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   };
 
   const tellClaude = (kind: 'note' | 'arrow') => {
-    let link: { frameId?: string; pieceId?: string } = {};
-    let at = viewCenter();
     const frameOf = (id: string) => sketch.frames.find((f) => f.id === id);
+    const c = viewCenter();
+    let link: { frameId?: string; pieceId?: string } = {};
+    let target: { x: number; y: number } | undefined;
+    let box: Rect | null = null;
+    let outer: Rect | null = null;
     if (liveSelection?.kind === 'frame') {
       const f = frameOf(liveSelection.id);
       if (f) {
         link = { frameId: f.id };
-        at = { x: f.x + f.w + 32, y: f.y };
+        box = { x: f.x, y: f.y, w: f.w, h: f.h };
+        outer = box;
+        target = { x: f.x + f.w - 24, y: f.y + 40 };
       }
     } else if (liveSelection?.kind === 'pieces') {
       const f = frameOf(liveSelection.frameId);
       const r = selRects.get(liveSelection.ids[0]);
-      if (f) {
+      if (f && r) {
         link = { frameId: f.id, pieceId: liveSelection.ids[0] };
-        at = { x: f.x + f.w + 32, y: f.y + (r?.y ?? 0) };
+        box = { x: f.x + r.x, y: f.y + r.y, w: r.w, h: r.h };
+        outer = { x: f.x, y: f.y, w: f.w, h: f.h };
       }
+    }
+    // A spot beside what it points at that stays on screen and off the target.
+    const v0 = toCanvas(view, 0, 0);
+    const v1 = toCanvas(view, viewportSize.w, viewportSize.h);
+    const [bw, bh] = kind === 'note' ? [260, 110] : [280, 96];
+    const fits = (x: number, y: number) =>
+      x >= v0.x + 8 &&
+      y >= v0.y + 8 &&
+      x + bw <= v1.x - 8 &&
+      y + bh <= v1.y - 8;
+    let at = { x: c.x - bw / 2, y: c.y - bh / 2 };
+    if (box && outer) {
+      const cy = box.y + box.h / 2;
+      const cx = box.x + box.w / 2;
+      const gap = 60;
+      // Outside the Frame, lined up with the target.
+      const spots = [
+        {
+          x: outer.x + outer.w + gap,
+          y: cy - bh / 2,
+          tip: { x: box.x + box.w + 4, y: cy },
+        },
+        {
+          x: cx - bw / 2,
+          y: outer.y + outer.h + gap,
+          tip: { x: cx, y: box.y + box.h + 4 },
+        },
+        { x: outer.x - gap - bw, y: cy - bh / 2, tip: { x: box.x - 4, y: cy } },
+        {
+          x: cx - bw / 2,
+          y: outer.y - 28 - gap - bh,
+          tip: { x: cx, y: box.y - 4 },
+        },
+      ];
+      const shown = (p: { x: number; y: number }) =>
+        Math.max(0, Math.min(p.x + bw, v1.x) - Math.max(p.x, v0.x)) *
+        Math.max(0, Math.min(p.y + bh, v1.y) - Math.max(p.y, v0.y));
+      const spot =
+        spots.find((p) => fits(p.x, p.y)) ??
+        [...spots].sort((a, b) => shown(b) - shown(a))[0];
+      at = {
+        x: Math.max(v0.x + 8, Math.min(spot.x, v1.x - bw - 8)),
+        y: Math.max(v0.y + 8, Math.min(spot.y, v1.y - bh - 8)),
+      };
+      if (liveSelection?.kind === 'pieces')
+        target = kind === 'note' ? { x: cx, y: cy } : spot.tip;
+      if (kind === 'arrow' && target) {
+        // The arrow runs from the spot's far side straight at the target.
+        const tip = liveSelection?.kind === 'pieces' ? spot.tip : target;
+        const mid = { x: at.x + bw / 2, y: at.y + bh / 2 };
+        const len = Math.hypot(tip.x - mid.x, tip.y - mid.y) || 1;
+        const reach = Math.max(len, 200);
+        target = tip;
+        at = {
+          x: tip.x - ((tip.x - mid.x) / len) * reach,
+          y: tip.y - ((tip.y - mid.y) / len) * reach,
+        };
+      }
+    } else if (kind === 'arrow') {
+      at = { x: c.x - 140, y: c.y };
+      target = { x: c.x + 140, y: c.y };
     }
     let id = '';
     commit((s) => {
-      const res = addInstruction(s, kind, at, link);
+      const res = addInstruction(s, kind, at, link, target);
       id = res.id;
-      if (kind === 'arrow' && liveSelection?.kind === 'pieces') {
-        const f = frameOf(liveSelection.frameId);
-        const r = selRects.get(liveSelection.ids[0]);
-        if (f && r) {
-          return updateInstruction(res.sketch, id, (i) =>
-            i.kind === 'arrow'
-              ? {
-                  ...i,
-                  toX: Math.round(f.x + r.x + r.w),
-                  toY: Math.round(f.y + r.y + r.h / 2),
-                  x: Math.round(at.x + 60),
-                  y: Math.round(at.y),
-                }
-              : i
-          );
-        }
-      }
       return res.sketch;
     });
-    if (id) setSelection({ kind: 'instruction', id });
+    if (id) {
+      setSelection({ kind: 'instruction', id });
+      setEditingId(id);
+    }
   };
 
   const zoomBy = (k: number) =>
@@ -1186,6 +1410,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (mod && e.key.toLowerCase() === 'd') {
       e.preventDefault();
       duplicateSelection();
+      return;
+    }
+    if (
+      e.key === 'Enter' &&
+      liveSelection?.kind === 'instruction' &&
+      !(
+        e.target instanceof Element &&
+        e.target.closest('button, [role], a, select')
+      )
+    ) {
+      e.preventDefault();
+      setEditingId(liveSelection.id);
       return;
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -1339,12 +1575,35 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       </div>
     ) : null;
 
-  const guideFrame = guides
+  const guideFrame = guides?.frameId
     ? sketch.frames.find((f) => f.id === guides.frameId)
     : undefined;
+  const guideOrigin = guides
+    ? guides.frameId === null
+      ? { x: 0, y: 0 }
+      : guideFrame
+        ? { x: guideFrame.x, y: guideFrame.y }
+        : null
+    : null;
   const rulerOrigin = selFrame
     ? { x: selFrame.x, y: selFrame.y }
     : { x: 0, y: 0 };
+  const rulerSelection: Rect | null =
+    liveSelection?.kind === 'frame' && selFrame
+      ? { x: selFrame.x, y: selFrame.y, w: selFrame.w, h: selFrame.h }
+      : liveSelection?.kind === 'pieces' && selFrame
+        ? (() => {
+            const r = unionRect(
+              liveSelection.ids.flatMap((id) => {
+                const m = selRects.get(id);
+                return m ? [m] : [];
+              })
+            );
+            return r
+              ? { ...r, x: r.x + selFrame.x, y: r.y + selFrame.y }
+              : null;
+          })()
+        : null;
 
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
@@ -1379,6 +1638,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           }`}
           onPointerDown={onViewportPointerDown}
           onPointerMove={onCanvasPointerMove}
+          // Typing near an edge must not scroll the canvas out from under the view.
+          onScroll={(e) => {
+            e.currentTarget.scrollTop = 0;
+            e.currentTarget.scrollLeft = 0;
+          }}
           onDragOver={onCanvasDragOver}
           onDrop={onCanvasDrop}
           data-testid="playground-canvas"
@@ -1429,11 +1693,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 }}
               />
             ))}
-            {guides && guideFrame && (
+            {guides && guideOrigin && (
               <div
                 className="absolute pointer-events-none"
                 data-sketch-picture="exclude"
-                style={{ left: guideFrame.x, top: guideFrame.y }}
+                style={{ left: guideOrigin.x, top: guideOrigin.y }}
               >
                 <GuideMarks
                   guides={guides.guides ?? EMPTY_GUIDES}
@@ -1464,11 +1728,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               selectedId={
                 liveSelection?.kind === 'instruction' ? liveSelection.id : null
               }
+              editingId={editingId}
               zoom={zoom}
               onPointerDown={onInstructionPointerDown}
               onTextChange={(id, text) =>
                 commit((s) => updateInstruction(s, id, (i) => ({ ...i, text })))
               }
+              onEdit={setEditingId}
             />
           </div>
           {showRulers && (
@@ -1477,6 +1743,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               width={viewportSize.w}
               height={viewportSize.h}
               origin={rulerOrigin}
+              frames={sketch.frames}
+              selection={rulerSelection}
             />
           )}
         </div>

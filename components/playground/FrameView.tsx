@@ -5,7 +5,7 @@ import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
 import { PieceView } from './PieceView';
 import { shellZones } from './shells';
-import { GRID_PX } from './canvasGeometry';
+import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
 import { widgetWindowSize } from './sketchOps';
@@ -71,6 +71,7 @@ export const FrameView: React.FC<Props> = ({
   const win = widget ? widgetWindowSize(frame) : null;
   // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
   const unpack = widget?.unpack;
+  const step = gridStep(zoom);
 
   return (
     <div
@@ -160,31 +161,6 @@ export const FrameView: React.FC<Props> = ({
             )}
           </div>
         ))}
-        {showGrid && !widget && zoom >= 0.5 && (
-          <svg
-            aria-hidden
-            className="absolute inset-0 pointer-events-none"
-            width={frame.w}
-            height={frame.h}
-          >
-            <defs>
-              <pattern
-                id={`grid-${frame.id}`}
-                width={zoom >= 2 ? GRID_PX : GRID_PX * 4}
-                height={zoom >= 2 ? GRID_PX : GRID_PX * 4}
-                patternUnits="userSpaceOnUse"
-              >
-                <path
-                  d={`M ${zoom >= 2 ? GRID_PX : GRID_PX * 4} 0 L 0 0 0 ${zoom >= 2 ? GRID_PX : GRID_PX * 4}`}
-                  fill="none"
-                  stroke="rgb(203 213 225)"
-                  strokeWidth={0.5 / zoom}
-                />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill={`url(#grid-${frame.id})`} />
-          </svg>
-        )}
         {unpack?.state === 'locked' ? (
           <div
             className="absolute inset-0 pointer-events-none"
@@ -215,6 +191,34 @@ export const FrameView: React.FC<Props> = ({
               onComponentProps={onComponentProps}
             />
           ))
+        )}
+        {showGrid && (
+          // Above the Pieces, so it shows on a widget too; it is also the snap step.
+          <svg
+            aria-hidden
+            data-sketch-picture="exclude"
+            data-testid="playground-grid"
+            className="absolute inset-0 pointer-events-none"
+            width={frame.w}
+            height={frame.h}
+          >
+            <defs>
+              <pattern
+                id={`grid-${frame.id}`}
+                width={step}
+                height={step}
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d={`M ${step} 0 L 0 0 0 ${step}`}
+                  fill="none"
+                  stroke="rgb(100 116 139 / 0.35)"
+                  strokeWidth={1 / zoom}
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#grid-${frame.id})`} />
+          </svg>
         )}
       </div>
     </div>

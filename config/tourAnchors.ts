@@ -11993,6 +11993,9 @@ export const TOUR_ANCHORS = {
     creates: true,
     panel: true,
   },
+  'playground.exit': {
+    label: 'Admin Settings back link on the Playground page',
+  },
   'playground.title': {
     label: 'Sketch name field on the Playground page',
   },
@@ -12190,8 +12193,8 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  'playground.instruction-text': {
-    label: 'Text field for a Playground note or arrow for Claude',
+  'playground.instruction-color': {
+    label: 'Color swatches for a Playground note or arrow for Claude',
     panel: true,
   },
   'playground.instruction-delete': {
@@ -20707,6 +20710,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.rubric-view': {
     label: 'View rubric button on a scored written answer in results',
+  },
+  'student.quiz.previous-answer': {
+    label: 'Show past attempts button on a question during a later attempt',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

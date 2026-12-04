@@ -6605,6 +6605,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#focus-mode",
       "assign#learning-targets",
       "assign#mini-app-show-results",
+      "assign#previous-answer-marks",
+      "assign#previous-answers",
       "assign#raise-hand",
       "assign#read-aloud",
       "assign#require-fullscreen",
@@ -50378,6 +50380,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.exit",
+    "label": "Admin Settings back link on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.title",
     "label": "Sketch name field on the Playground page",
     "scope": "board",
@@ -51231,8 +51249,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "playground.instruction-text",
-    "label": "Text field for a Playground note or arrow for Claude",
+    "id": "playground.instruction-color",
+    "label": "Color swatches for a Playground note or arrow for Claude",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -88498,6 +88516,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.rubric-view",
     "label": "View rubric button on a scored written answer in results",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.previous-answer",
+    "label": "Show past attempts button on a question during a later attempt",
     "scope": "board",
     "routes": [
       {
