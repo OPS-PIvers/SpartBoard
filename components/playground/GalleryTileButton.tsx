@@ -19,8 +19,7 @@ const noChildren = () => [];
 const drawsBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
   cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
   (cs.borderTopStyle !== 'none' && cs.borderTopWidth !== '0px') ||
-  el.tagName === 'svg' ||
-  el.tagName === 'IMG';
+  ['svg', 'IMG', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
 
 /** Moves a preview so what it actually draws sits in the middle of its tile. */
 const centerDrawing = (box: HTMLElement): void => {
