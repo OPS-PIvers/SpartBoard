@@ -1,0 +1,200 @@
+// Playground Sketch wire shape (docs/plans/UI_PLAYGROUND.md, ADR 0019); mirrored in functions/src/mcp/sketchTypes.ts.
+
+import type { WidgetType } from '../types';
+
+/** Firestore collection holding every Sketch, admin-only. */
+export const SKETCHES_COLLECTION = 'playground_sketches';
+
+export const SKETCH_SCHEMA_VERSION = 1;
+
+export type SketchStatus = 'open' | 'built';
+
+/** D14: the empty structure a blank Frame starts from. */
+export type ShellKind = 'standard' | 'library' | 'assignment' | 'fill';
+
+export type AssignmentView = 'monitor' | 'live' | 'results' | 'grader';
+
+/** Widget grader fixture names (components/dev/widgetGrader/fixtures/types.ts). */
+export type SketchFixture = 'empty' | 'typical' | 'stress';
+
+/** What a Frame holds: a blank Shell, a working widget (D24) or an Unpacked copy (D28). */
+export type FrameContent =
+  | { kind: 'shell'; shell: ShellKind; assignmentView?: AssignmentView }
+  | { kind: 'widget'; widgetType: WidgetType; fixture: SketchFixture }
+  | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
+
+export interface SketchSize {
+  w: number;
+  h: number;
+}
+
+export interface SketchFrame {
+  id: string;
+  name: string;
+  /** Canvas position and size in canvas pixels. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  content: FrameContent;
+  /** D15: real window chrome around the Frame. */
+  showChrome: boolean;
+  /** D15: the widget's settings drawer beside the Frame. */
+  showSettings: boolean;
+  /** D13: every size this Frame was designed at, newest last. */
+  sizesDesignedAt: SketchSize[];
+}
+
+/** D19: every style value is real Tailwind classes (space-separated where one isn't enough), never a raw colour or pixel value. */
+export interface PieceStyle {
+  bg?: string;
+  textColor?: string;
+  border?: string;
+  radius?: string;
+  shadow?: string;
+  padding?: string;
+  font?: string;
+  textSize?: string;
+  weight?: string;
+  align?: string;
+  /** `uppercase`, `lowercase`, `capitalize` or `normal-case`. */
+  case?: string;
+  /** A `tracking-*` class. */
+  tracking?: string;
+  /** A `leading-*` class. */
+  leading?: string;
+}
+
+/** D20: how a parent lays out its children. Absent means children sit where they were placed. */
+export interface PieceLayout {
+  direction: 'row' | 'column';
+  /** A Tailwind gap class, e.g. `gap-2`. */
+  gap: string;
+  align?: 'start' | 'center' | 'end' | 'stretch';
+  justify?: 'start' | 'center' | 'end' | 'between';
+}
+
+/** D21: edges a Piece is pinned to; pinning both opposite edges stretches it. */
+export interface PiecePins {
+  left?: boolean;
+  right?: boolean;
+  top?: boolean;
+  bottom?: boolean;
+}
+
+/** D23: where a run of text came from, so the builder reuses the exact string. */
+export type PieceCopy =
+  | { source: 'locale'; key: string }
+  | { source: 'say-list'; key: string }
+  | { source: 'new' };
+
+/** D28: where an Unpacked Piece came from. */
+export interface PieceOrigin {
+  widgetType: WidgetType;
+  /** Repo-relative file the markup came from, when known. */
+  file?: string;
+}
+
+interface PieceBase {
+  id: string;
+  frameId: string;
+  /** Null for a Piece sitting directly in its Frame. Stored flat to stay clear of Firestore's nesting limit. */
+  parentId: string | null;
+  /** Order among siblings, lowest first. */
+  order: number;
+  /** Position and size in the Frame's design pixels, relative to the parent. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  pins?: PiecePins;
+  style?: PieceStyle;
+  layout?: PieceLayout;
+  name?: string;
+  origin?: PieceOrigin;
+}
+
+/** D18: a section or container. */
+export interface BoxPiece extends PieceBase {
+  kind: 'box';
+}
+export interface LinePiece extends PieceBase {
+  kind: 'line';
+}
+export interface DividerPiece extends PieceBase {
+  kind: 'divider';
+}
+export interface TextPiece extends PieceBase {
+  kind: 'text';
+  text: string;
+  copy: PieceCopy;
+}
+export interface IconPiece extends PieceBase {
+  kind: 'icon';
+  /** lucide-react export name, e.g. `Trash2`. */
+  icon: string;
+}
+/** D17: a real shared component with its props, named in the Piece manifest. */
+export interface ComponentPiece extends PieceBase {
+  kind: 'component';
+  component: string;
+  props: Record<string, string | number | boolean | null>;
+}
+
+export type SketchPiece =
+  BoxPiece | LinePiece | DividerPiece | TextPiece | IconPiece | ComponentPiece;
+
+export type PieceKind = SketchPiece['kind'];
+
+/** D16: a sticky note or an arrow for the agent; never part of the layout. Canvas coordinates. */
+export type SketchInstruction =
+  | {
+      id: string;
+      kind: 'note';
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      text: string;
+      frameId?: string;
+      pieceId?: string;
+    }
+  | {
+      id: string;
+      kind: 'arrow';
+      x: number;
+      y: number;
+      toX: number;
+      toY: number;
+      text?: string;
+      frameId?: string;
+      pieceId?: string;
+    };
+
+export interface SketchPerson {
+  uid: string;
+  email: string;
+  name: string;
+}
+
+/** `playground_sketches/{id}`. Timestamps are epoch ms. */
+export interface Sketch {
+  id: string;
+  schemaVersion: number;
+  title: string;
+  status: SketchStatus;
+  /** D7: set with status 'built'. */
+  builtPrUrl?: string;
+  createdBy: SketchPerson;
+  updatedBy: SketchPerson;
+  createdAt: number;
+  updatedAt: number;
+  frames: SketchFrame[];
+  pieces: SketchPiece[];
+  instructions: SketchInstruction[];
+  /** D12: the Frame marked as the chosen one. */
+  chosenFrameId?: string;
+  /** D10: Storage path of the latest picture. */
+  picturePath?: string;
+  pictureUpdatedAt?: number;
+}

@@ -15,6 +15,7 @@ const IGNORED_FILE = /\.test\.|devSyncFromProd|[\\/]scripts[\\/]/;
 const SOURCE_ROOTS = [
   'App.tsx',
   'types.ts',
+  'types',
   'components',
   'context',
   'hooks',

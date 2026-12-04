@@ -1,0 +1,332 @@
+import type { WidgetType } from '../types';
+import {
+  SKETCH_SCHEMA_VERSION,
+  type BoxPiece,
+  type FrameContent,
+  type PieceCopy,
+  type PieceStyle,
+  type ShellKind,
+  type Sketch,
+  type SketchFixture,
+  type SketchFrame,
+  type SketchInstruction,
+  type SketchPerson,
+  type SketchPiece,
+  type SketchStatus,
+} from '../types/sketch';
+
+const SHELLS: readonly ShellKind[] = [
+  'standard',
+  'library',
+  'assignment',
+  'fill',
+];
+const FIXTURES: readonly SketchFixture[] = ['empty', 'typical', 'stress'];
+const VIEWS = ['monitor', 'live', 'results', 'grader'] as const;
+const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
+  'bg',
+  'textColor',
+  'border',
+  'radius',
+  'shadow',
+  'padding',
+  'font',
+  'textSize',
+  'weight',
+  'align',
+  'case',
+  'tracking',
+  'leading',
+];
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown, fallback = ''): string =>
+  typeof v === 'string' ? v : fallback;
+const num = (v: unknown, fallback = 0): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const optStr = (v: unknown): string | undefined =>
+  typeof v === 'string' && v !== '' ? v : undefined;
+
+/** A fresh id for a Frame, Piece or Instruction. */
+export const newSketchId = (): string => crypto.randomUUID();
+
+const parseContent = (v: unknown): FrameContent => {
+  if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
+  const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
+  if ((v.kind === 'widget' || v.kind === 'unpacked') && isStr(v.widgetType)) {
+    return {
+      kind: v.kind,
+      widgetType: v.widgetType as WidgetType,
+      fixture,
+    };
+  }
+  const shell = SHELLS.find((s) => s === v.shell) ?? 'standard';
+  const view = VIEWS.find((x) => x === v.assignmentView);
+  return view
+    ? { kind: 'shell', shell, assignmentView: view }
+    : { kind: 'shell', shell };
+};
+
+function isStr(v: unknown): v is string {
+  return typeof v === 'string' && v !== '';
+}
+
+const parseFrame = (v: unknown): SketchFrame | null => {
+  if (!isObj(v) || !isStr(v.id)) return null;
+  return {
+    id: v.id,
+    name: str(v.name, 'Frame'),
+    x: num(v.x),
+    y: num(v.y),
+    w: Math.max(1, num(v.w, 400)),
+    h: Math.max(1, num(v.h, 300)),
+    content: parseContent(v.content),
+    showChrome: v.showChrome !== false,
+    showSettings: v.showSettings === true,
+    sizesDesignedAt: arr(v.sizesDesignedAt)
+      .filter(isObj)
+      .map((s) => ({ w: num(s.w), h: num(s.h) }))
+      .filter((s) => s.w > 0 && s.h > 0),
+  };
+};
+
+const parseStyle = (v: unknown): PieceStyle | undefined => {
+  if (!isObj(v)) return undefined;
+  const out: PieceStyle = {};
+  for (const k of STYLE_KEYS) {
+    const val = optStr(v[k]);
+    if (val) out[k] = val;
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+
+const parseCopy = (v: unknown): PieceCopy => {
+  if (
+    isObj(v) &&
+    (v.source === 'locale' || v.source === 'say-list') &&
+    isStr(v.key)
+  ) {
+    return { source: v.source, key: v.key };
+  }
+  return { source: 'new' };
+};
+
+const parsePiece = (v: unknown): SketchPiece | null => {
+  if (!isObj(v) || !isStr(v.id) || !isStr(v.frameId)) return null;
+  const base: Omit<BoxPiece, 'kind'> = {
+    id: v.id,
+    frameId: v.frameId,
+    parentId: isStr(v.parentId) ? v.parentId : null,
+    order: num(v.order),
+    x: num(v.x),
+    y: num(v.y),
+    w: Math.max(0, num(v.w, 40)),
+    h: Math.max(0, num(v.h, 20)),
+    ...(isObj(v.pins)
+      ? {
+          pins: {
+            left: v.pins.left === true,
+            right: v.pins.right === true,
+            top: v.pins.top === true,
+            bottom: v.pins.bottom === true,
+          },
+        }
+      : {}),
+    ...(parseStyle(v.style) ? { style: parseStyle(v.style) } : {}),
+    ...(isObj(v.layout) &&
+    (v.layout.direction === 'row' || v.layout.direction === 'column')
+      ? {
+          layout: {
+            direction: v.layout.direction,
+            gap: str(v.layout.gap, 'gap-2'),
+            ...(['start', 'center', 'end', 'stretch'].includes(
+              str(v.layout.align)
+            )
+              ? {
+                  align: v.layout.align as
+                    'start' | 'center' | 'end' | 'stretch',
+                }
+              : {}),
+            ...(['start', 'center', 'end', 'between'].includes(
+              str(v.layout.justify)
+            )
+              ? {
+                  justify: v.layout.justify as
+                    'start' | 'center' | 'end' | 'between',
+                }
+              : {}),
+          },
+        }
+      : {}),
+    ...(optStr(v.name) ? { name: optStr(v.name) } : {}),
+    ...(isObj(v.origin) && isStr(v.origin.widgetType)
+      ? {
+          origin: {
+            widgetType: v.origin.widgetType as WidgetType,
+            ...(optStr(v.origin.file) ? { file: optStr(v.origin.file) } : {}),
+          },
+        }
+      : {}),
+  };
+  switch (v.kind) {
+    case 'box':
+    case 'line':
+    case 'divider':
+      return { ...base, kind: v.kind };
+    case 'text':
+      return {
+        ...base,
+        kind: 'text',
+        text: str(v.text),
+        copy: parseCopy(v.copy),
+      };
+    case 'icon':
+      return isStr(v.icon) ? { ...base, kind: 'icon', icon: v.icon } : null;
+    case 'component': {
+      if (!isStr(v.component)) return null;
+      const props: Record<string, string | number | boolean | null> = {};
+      if (isObj(v.props)) {
+        for (const [k, p] of Object.entries(v.props)) {
+          if (
+            p === null ||
+            typeof p === 'string' ||
+            typeof p === 'boolean' ||
+            (typeof p === 'number' && Number.isFinite(p))
+          ) {
+            props[k] = p;
+          }
+        }
+      }
+      return { ...base, kind: 'component', component: v.component, props };
+    }
+    default:
+      return null;
+  }
+};
+
+const parseInstruction = (v: unknown): SketchInstruction | null => {
+  if (!isObj(v) || !isStr(v.id)) return null;
+  const links = {
+    ...(optStr(v.frameId) ? { frameId: optStr(v.frameId) } : {}),
+    ...(optStr(v.pieceId) ? { pieceId: optStr(v.pieceId) } : {}),
+  };
+  if (v.kind === 'arrow') {
+    return {
+      id: v.id,
+      kind: 'arrow',
+      x: num(v.x),
+      y: num(v.y),
+      toX: num(v.toX),
+      toY: num(v.toY),
+      ...(optStr(v.text) ? { text: optStr(v.text) } : {}),
+      ...links,
+    };
+  }
+  if (v.kind !== 'note') return null;
+  return {
+    id: v.id,
+    kind: 'note',
+    x: num(v.x),
+    y: num(v.y),
+    w: Math.max(1, num(v.w, 200)),
+    h: Math.max(1, num(v.h, 120)),
+    text: str(v.text),
+    ...links,
+  };
+};
+
+const parsePerson = (v: unknown): SketchPerson =>
+  isObj(v)
+    ? { uid: str(v.uid), email: str(v.email), name: str(v.name) }
+    : { uid: '', email: '', name: '' };
+
+const isPresent = <T>(v: T | null): v is T => v !== null;
+
+/** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
+export function parseSketch(id: string, data: unknown): Sketch {
+  const d = isObj(data) ? data : {};
+  const frames = arr(d.frames).map(parseFrame).filter(isPresent);
+  const frameIds = new Set(frames.map((f) => f.id));
+  const pieces = arr(d.pieces)
+    .map(parsePiece)
+    .filter(isPresent)
+    .filter((p) => frameIds.has(p.frameId));
+  const pieceIds = new Map(pieces.map((p) => [p.id, p.frameId]));
+  const fixedPieces = pieces.map((p) =>
+    p.parentId !== null && pieceIds.get(p.parentId) !== p.frameId
+      ? { ...p, parentId: null }
+      : p
+  );
+  const status: SketchStatus = d.status === 'built' ? 'built' : 'open';
+  const chosen = optStr(d.chosenFrameId);
+  return {
+    id,
+    schemaVersion: num(d.schemaVersion, SKETCH_SCHEMA_VERSION),
+    title: str(d.title, 'Untitled sketch'),
+    status,
+    ...(optStr(d.builtPrUrl) ? { builtPrUrl: optStr(d.builtPrUrl) } : {}),
+    createdBy: parsePerson(d.createdBy),
+    updatedBy: parsePerson(d.updatedBy),
+    createdAt: num(d.createdAt),
+    updatedAt: num(d.updatedAt),
+    frames,
+    pieces: fixedPieces,
+    instructions: arr(d.instructions).map(parseInstruction).filter(isPresent),
+    ...(chosen && frameIds.has(chosen) ? { chosenFrameId: chosen } : {}),
+    ...(optStr(d.picturePath) ? { picturePath: optStr(d.picturePath) } : {}),
+    ...(typeof d.pictureUpdatedAt === 'number'
+      ? { pictureUpdatedAt: d.pictureUpdatedAt }
+      : {}),
+  };
+}
+
+/** A new, empty Sketch with one Standard Frame. */
+export function createEmptySketch(
+  id: string,
+  person: SketchPerson,
+  now: number,
+  title = 'Untitled sketch'
+): Sketch {
+  const frameId = newSketchId();
+  return {
+    id,
+    schemaVersion: SKETCH_SCHEMA_VERSION,
+    title,
+    status: 'open',
+    createdBy: person,
+    updatedBy: person,
+    createdAt: now,
+    updatedAt: now,
+    frames: [
+      {
+        id: frameId,
+        name: 'Frame 1',
+        x: 0,
+        y: 0,
+        w: 400,
+        h: 300,
+        content: { kind: 'shell', shell: 'standard' },
+        showChrome: true,
+        showSettings: false,
+        sizesDesignedAt: [{ w: 400, h: 300 }],
+      },
+    ],
+    pieces: [],
+    instructions: [],
+    chosenFrameId: frameId,
+  };
+}
+
+/** Children of a parent (or a Frame's top level when parentId is null), in order. */
+export function childPieces(
+  pieces: readonly SketchPiece[],
+  frameId: string,
+  parentId: string | null
+): SketchPiece[] {
+  return pieces
+    .filter((p) => p.frameId === frameId && p.parentId === parentId)
+    .sort((a, b) => a.order - b.order);
+}
