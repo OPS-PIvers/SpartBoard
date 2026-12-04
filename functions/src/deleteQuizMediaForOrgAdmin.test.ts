@@ -1138,6 +1138,18 @@ describe('two-phase delete claim', () => {
     });
   });
 
+  it('releases the claim when a step after it throws, so a retry can re-claim', async () => {
+    const { results } = await runDelete(
+      makeDeps(db, {
+        getAccessToken: vi.fn(() => Promise.reject(new Error('token boom'))),
+      })
+    );
+    expect(results[0]?.status).toBe('failed');
+    expect(entry().archiveStatus).toBe('delete-failed');
+    const retry = await runDelete(makeDeps(db));
+    expect(retry.results[0]?.status).toBe('deleted');
+  });
+
   it('still deletes the Storage copy when the Drive folder check refuses the file', async () => {
     const deps = makeDeps(db, {
       deleteDriveFile: vi.fn(() =>

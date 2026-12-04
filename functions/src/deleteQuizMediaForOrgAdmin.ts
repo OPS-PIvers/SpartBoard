@@ -1167,6 +1167,7 @@ export async function deleteOrgQuizMediaSets(
     }
 
     for (const artifact of artifacts) {
+      let claimed = false;
       try {
         const pathInput = {
           kind: artifact.kind,
@@ -1210,6 +1211,7 @@ export async function deleteOrgQuizMediaSets(
           });
           continue;
         }
+        claimed = true;
         // A crop this response cannot prove is its own is left, so the item must not read as deleted.
         const cropLeft = !owned && isArtifactStoragePathValid(pathInput);
 
@@ -1246,6 +1248,23 @@ export async function deleteOrgQuizMediaSets(
           '[deleteQuizMediaForOrgAdmin] take delete failed',
           safeErr(err)
         );
+        // Release the claim so a retry can re-claim instead of reading in-flight.
+        if (claimed) {
+          try {
+            await writeDeleteFailedEntry(
+              db,
+              responseRef,
+              artifact.id,
+              TAKE_FAILED_MESSAGE,
+              deps.now()
+            );
+          } catch (releaseErr) {
+            console.error(
+              '[deleteQuizMediaForOrgAdmin] releasing claim failed',
+              safeErr(releaseErr)
+            );
+          }
+        }
         results.push({
           ...base,
           artifactId: artifact.id,
