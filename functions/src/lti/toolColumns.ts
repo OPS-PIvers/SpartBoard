@@ -538,6 +538,11 @@ const fingerprintOf = (entry: GradeEntry, maxPoints: number): string | null => {
   return `s:${Math.max(0, Math.min(maxPoints, entry.pointsEarned))}`;
 };
 
+/** A score the gradebook API wrote carries `|g`; a bare `s:` one went as a rounded LTI score. */
+const GRADEBOOK_MARK = '|g';
+const gradebookMark = (entry: GradeEntry, fingerprint: string): string =>
+  entry.missing === true ? fingerprint : fingerprint + GRADEBOOK_MARK;
+
 /** Push one section: ensure its column, then write only the cells that changed (D12). */
 export async function pushSection(
   deps: ToolColumnDeps,
@@ -610,8 +615,13 @@ export async function pushSection(
     if (claimedSubs.has(member.subUid)) return skip(SKIP.DUPLICATE);
     claimedSubs.add(member.subUid);
     const matched = { index, entry, ...member, fingerprint };
-    if (!totalFixed && record.lastPushed[member.subUid] === fingerprint) {
-      if (entry.missing !== true) unchanged.push(matched);
+    const last = record.lastPushed[member.subUid];
+    if (!totalFixed && last === gradebookMark(entry, fingerprint)) {
+      return skip(SKIP.UNCHANGED);
+    }
+    // Sent before as an LTI score, which Schoology rounded; rewrite it once as exact points.
+    if (!totalFixed && last === fingerprint) {
+      unchanged.push(matched);
       return skip(SKIP.UNCHANGED);
     }
     (entry.missing === true ? toMiss : toScore).push(matched);
@@ -746,9 +756,19 @@ const enrollmentFor = (
   return uid ? view.enrollmentByUid.get(uid) : undefined;
 };
 
-/** The value Schoology shows after rounding an LTI score to a whole percent (30/43 shows 30.1). */
-const roundedPercentOf = (points: number, maxPoints: number): number =>
-  (Math.round((points / maxPoints) * 100) / 100) * maxPoints;
+/** Whether a cell holds what an LTI score left (30, 30.1 or 70 for 30/43) rather than a teacher's own grade. */
+const fromLtiScore = (
+  grade: number,
+  exact: number,
+  maxPoints: number
+): boolean => {
+  const percent = (exact / maxPoints) * 100;
+  return (
+    Math.abs(grade - exact) <= maxPoints * 0.005 + 0.01 ||
+    Math.abs(grade - Math.round(percent)) < 0.005 ||
+    Math.abs(grade - percent) < 0.005
+  );
+};
 
 const GRADE_BATCH = 50;
 
@@ -768,7 +788,8 @@ async function restScores(
 ): Promise<MatchedEntry[]> {
   if (!deps.rest || !view) return work.toScore;
   const fallback: MatchedEntry[] = [];
-  const rows: { write: GradeWrite; entry: MatchedEntry | null }[] = [];
+  const rows: { write: GradeWrite; entry: MatchedEntry; legacy: boolean }[] =
+    [];
   for (const m of work.toScore) {
     const enrollmentId = enrollmentFor(view, m);
     if (!enrollmentId) {
@@ -785,21 +806,33 @@ async function restScores(
       grade: Number(m.fingerprint.slice(2)),
     };
     if (ourFlag) write.exception = SCHOOLOGY_EXCEPTION.NONE;
-    rows.push({ write, entry: m });
+    rows.push({ write, entry: m, legacy: false });
   }
-  // Earlier pushes left cells like 30.1; fix only that exact value so a teacher's own edit stays.
+  let kept = 0;
+  const samples: string[] = [];
   for (const m of work.unchanged) {
     const enrollmentId = enrollmentFor(view, m);
-    const cell = enrollmentId ? view.cells.get(enrollmentId) : undefined;
-    if (!enrollmentId || !cell || cell.grade === null) continue;
-    if (cell.exception !== SCHOOLOGY_EXCEPTION.NONE) continue;
+    if (!enrollmentId) continue;
+    const cell = view.cells.get(enrollmentId);
     const exact = Number(m.fingerprint.slice(2));
-    const rounded = roundedPercentOf(exact, work.maxPoints);
-    if (Math.abs(cell.grade - exact) < 0.005) continue;
-    if (Math.abs(cell.grade - rounded) >= 0.005) continue;
+    if (samples.length < 5) {
+      samples.push(
+        `${cell?.grade ?? 'none'}/${cell?.exception ?? '-'}>${exact}`
+      );
+    }
+    if (cell && cell.exception !== SCHOOLOGY_EXCEPTION.NONE) continue;
+    if (
+      cell &&
+      cell.grade !== null &&
+      !fromLtiScore(cell.grade, exact, work.maxPoints)
+    ) {
+      kept++;
+      continue;
+    }
     rows.push({
       write: { columnId: view.columnId, enrollmentId, grade: exact },
-      entry: null,
+      entry: m,
+      legacy: true,
     });
   }
 
@@ -819,22 +852,22 @@ async function restScores(
     }
     batch.forEach((r, j) => {
       const m = r.entry;
-      if (!m) {
-        if (oks[j]) corrected++;
+      if (!oks[j]) {
+        if (!r.legacy) fallback.push(m);
         return;
       }
-      if (!oks[j]) {
-        fallback.push(m);
+      pushed[m.subUid] = m.fingerprint + GRADEBOOK_MARK;
+      if (r.legacy) {
+        corrected++;
         return;
       }
       written++;
       results[m.index] = { pseudonymUid: m.entry.pseudonymUid, ok: true };
-      pushed[m.subUid] = m.fingerprint;
     });
   }
-  if (rows.length > 0) {
+  if (rows.length > 0 || work.unchanged.length > 0) {
     console.log(
-      `[toolColumns] gradebook scores section=${contextId} written=${written} corrected=${corrected} ltiFallback=${fallback.length}`
+      `[toolColumns] gradebook scores section=${contextId} written=${written} corrected=${corrected} kept=${kept} ltiFallback=${fallback.length} max=${work.maxPoints} cells=${samples.join(',')}`
     );
   }
   return fallback;
@@ -865,7 +898,8 @@ async function markMissing(
     // The teacher's own flag or hand-entered grade wins over Missing; a score SpartBoard wrote doesn't.
     const ours =
       cell?.grade !== null &&
-      record.lastPushed[m.subUid] === `s:${cell?.grade}`;
+      (record.lastPushed[m.subUid] ?? '').replace(GRADEBOOK_MARK, '') ===
+        `s:${cell?.grade}`;
     const reason =
       cell && cell.exception !== SCHOOLOGY_EXCEPTION.NONE
         ? SKIP.FLAGGED
