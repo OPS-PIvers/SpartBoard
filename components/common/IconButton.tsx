@@ -89,7 +89,14 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       <button
         ref={ref}
         type={type}
-        {...pieceMarker('IconButton', { label, variant, size, shape, active })}
+        {...pieceMarker('IconButton', {
+          label,
+          variant,
+          size,
+          shape,
+          active,
+          disabled,
+        })}
         className={computedClass}
         aria-label={label}
         title={label}
