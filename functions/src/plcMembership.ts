@@ -303,13 +303,11 @@ export function planPlcChange(
       };
     }
     case 'transferLead': {
-      if (!isMembershipManager(data, me))
-        throw new MembershipError('notAllowed', 'permission-denied');
       const toUid = action.uid;
       const members = readMembersForWrite(data, ts);
       const fromUid = currentLead(data, members);
-      // Only the sitting lead or an org admin (adminReassignLead) can hand the lead to the caller.
-      if (toUid === me && fromUid !== me)
+      // Only the sitting lead hands over the lead; org admins use adminReassignLead.
+      if (fromUid !== me || !strUids(data).includes(me))
         throw new MembershipError('notAllowed', 'permission-denied');
       backfillArrayMember(members, data, toUid, ts);
       const target = members[toUid];

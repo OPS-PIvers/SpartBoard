@@ -50,6 +50,16 @@ export async function stampSeatsForDeletedHeader(
       .get();
     headers.push(...snap.docs);
   }
+  const plcData: Data | undefined = plc.data();
+  const members: unknown = plcData?.members;
+  const memberUids: unknown = plcData?.memberUids;
+  // Current or former members only; a seat from another PLC must keep its own provenance.
+  const everMember = new Set([
+    ...(isRecord(members) ? Object.keys(members) : []),
+    ...(Array.isArray(memberUids)
+      ? memberUids.filter((u): u is string => typeof u === 'string')
+      : []),
+  ]);
   const groupRef = db.collection(GROUP_COLLECTION[kind]).doc(groupId);
   return db.runTransaction(async (tx) => {
     const group = await tx.get(groupRef);
@@ -58,7 +68,8 @@ export async function stampSeatsForDeletedHeader(
     const next: Data = { ...participants };
     let stamped = 0;
     for (const [uid, seat] of Object.entries(participants)) {
-      if (!isRecord(seat) || seat.via !== undefined) continue;
+      if (!isRecord(seat) || seat.via !== undefined || !everMember.has(uid))
+        continue;
       if (seatSource(plcId, plc, headers, group, uid, seat) !== 'this-plc')
         continue;
       next[uid] = { ...seat, via: 'plc', plcId };

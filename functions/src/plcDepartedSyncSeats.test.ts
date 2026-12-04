@@ -397,6 +397,7 @@ describe('stampSeatsForDeletedHeader', () => {
 
   it('stamps the legacy seats the header granted, so a later departure still ends them', async () => {
     const s = seed();
+    s.store.set('plcs/p1', { memberUids: ['lead', 'leaver'] });
     expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(1);
     expect(seatOf(s, 'synced_quizzes/g1')).toEqual({
       joinedAt: 300,
@@ -405,6 +406,7 @@ describe('stampSeatsForDeletedHeader', () => {
     });
     // The lead created the group before the PLC had it.
     expect(seatOf(s, 'synced_quizzes/g1', 'lead')).toEqual(owner);
+    s.store.set('plcs/p1', { memberUids: ['lead'] });
     // A re-share by the leaver no longer changes the verdict.
     put(
       s,
@@ -418,15 +420,20 @@ describe('stampSeatsForDeletedHeader', () => {
 
   it('stamps video groups too', async () => {
     const s = seed();
+    s.store.set('plcs/p1', { memberUids: ['lead', 'leaver'] });
     expect(await del(s, 'plcs/p1/video_activities/v1', 'video-activity')).toBe(
       1
     );
+    s.store.set('plcs/p1', { memberUids: ['lead'] });
     await revoke(s);
     expect(participantsOf(s, 'synced_video_activities/vg1')).toEqual(['lead']);
   });
 
   it('leaves seats the PLC did not grant and stamped seats alone', async () => {
     const s = seed();
+    s.store.set('plcs/p1', {
+      memberUids: ['lead', 'leaver', 'early', 'sharer', 'other'],
+    });
     s.store.set('synced_quizzes/g1', {
       participants: {
         lead: owner,
@@ -444,6 +451,33 @@ describe('stampSeatsForDeletedHeader', () => {
       via: 'plc',
       plcId: 'p1',
     });
+  });
+
+  it('never stamps a participant who was only ever in another PLC', async () => {
+    const s = seed();
+    s.store.set('plcs/p1', {
+      memberUids: ['lead', 'leaver'],
+      members: { gone: { role: 'member', status: 'removed' } },
+    });
+    s.store.set('synced_quizzes/g1', {
+      participants: {
+        lead: owner,
+        leaver: joined,
+        gone: joined,
+        cal: joined,
+      },
+    });
+    put(s, 'plcs/pB', { memberUids: ['cal', 'lead'] }, 100);
+    put(s, 'plcs/pB/quizzes/hB', { syncGroupId: 'g1', sharedBy: 'lead' });
+    expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(2);
+    expect(seatOf(s, 'synced_quizzes/g1', 'cal')).toEqual(joined);
+    expect(seatOf(s, 'synced_quizzes/g1', 'gone')).toMatchObject({
+      plcId: 'p1',
+    });
+    // Cal leaving the other PLC still ends the seat it granted.
+    s.store.set('plcs/pB', { memberUids: ['lead'] });
+    expect(await revoke(s, ['cal'], 7, 'pB')).toBe(1);
+    expect(seatOf(s, 'synced_quizzes/g1', 'cal')).toBeUndefined();
   });
 
   it('does nothing once the PLC root is gone', async () => {
