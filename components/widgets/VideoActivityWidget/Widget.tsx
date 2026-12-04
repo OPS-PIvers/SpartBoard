@@ -146,6 +146,8 @@ import { copyLessonPictures } from '@/utils/videoActivityImportPictures';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
 import { driveStimulusUploader } from '@/utils/quizDocumentImport/driveStimulusUploader';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
+import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
+import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
 
 /**
  * Shared clipboard helper — centralizes the feature-detection + toast flow
@@ -257,6 +259,33 @@ const TeacherVideoActivityWidget: React.FC<{
   } = useVideoActivityAssignments(user?.uid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
+  // Published scores follow short-answer marks and resubmits while the activity is open.
+  const syncedAssignment = liveSession
+    ? assignments.find((a) => a.id === liveSession.id)
+    : undefined;
+  const syncedVisibility = syncedAssignment?.scoreVisibility;
+  const publishedSyncVersion = useMemo(
+    () => ({ visibility: syncedVisibility }),
+    [syncedVisibility]
+  );
+  usePublishedScoreSync({
+    assignmentId:
+      uid &&
+      canAccessFeature('published-score-sync') &&
+      syncedVisibility &&
+      syncedVisibility !== 'none'
+        ? syncedAssignment?.id
+        : undefined,
+    responses,
+    loadSource: async () => {
+      if (!uid || !syncedAssignment) return null;
+      const data = await loadActivityData(syncedAssignment.activityDriveFileId);
+      return data
+        ? videoActivityPublishedSource(uid, syncedAssignment.id, data.questions)
+        : null;
+    },
+    version: publishedSyncVersion,
+  });
   const assignedTabLifecycle = useMemo(
     () =>
       videoActivityLifecycle(

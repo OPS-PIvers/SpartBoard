@@ -645,3 +645,45 @@ export function hiddenResultsPatch(
       : {}),
   };
 }
+
+/** The class publish's per-response patch builder; Publish and the published-score sync share it. */
+export function classPublishPatcher(
+  quizData: QuizData,
+  ctx: ResponseGradingContext,
+  opts: {
+    visibility: QuizScoreVisibility;
+    now: number;
+    /** The assignment's own `sessionOptions.showExplanations`. */
+    showExplanations: boolean;
+  }
+): (data: QuizResponse, responseKey: string) => Record<string, unknown> {
+  const { visibility, now } = opts;
+  const answers = visibility === 'score-responses-and-answers';
+  const answerKey = answers ? buildRevealedAnswers(quizData) : null;
+  const rubricExamples = answers ? buildRevealedRubricExamples(quizData) : null;
+  const rubrics = visibilityShowsResponses(visibility)
+    ? buildRevealedRubrics(quizData)
+    : null;
+  const explanations =
+    answers && opts.showExplanations
+      ? buildRevealedExplanations(quizData)
+      : null;
+  return (data, responseKey) =>
+    classPublishPatch(data, gradeResponseForPublish(data, ctx, responseKey), {
+      visibility,
+      now,
+      answerKey: withCalcRevealed(
+        answerKey,
+        ctx.questionsById.values(),
+        responseKey,
+        data,
+        servedModified(ctx, data.studentUid)
+      ),
+      rubricExamples,
+      explanations,
+      rubrics: revealedRubricsFor(
+        rubrics,
+        servedModified(ctx, data.studentUid)
+      ),
+    });
+}

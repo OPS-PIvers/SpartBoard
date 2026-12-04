@@ -221,6 +221,32 @@ export function vaPublishPatch(
   };
 }
 
+/** A VA class publish's per-response patch builder; Publish and the published-score sync share it. */
+export function vaClassPublishPatcher(
+  session: Partial<VideoActivitySession> | undefined,
+  questions: VideoActivityQuestion[],
+  visibility: QuizScoreVisibility,
+  now: number
+): (
+  data: VideoActivityResponse,
+  responseKey: string
+) => Record<string, unknown> {
+  // Dedupe first-wins before indexing; last-wins can grade against a duplicate's differing correctAnswer.
+  const questionsById = new Map(
+    scoredVideoActivityQuestions(session, dedupeQuestionsById(questions)).map(
+      (q) => [q.id, q]
+    )
+  );
+  const live = isLiveVideoActivitySession(session);
+  const sessionShowsResults = vaSessionShowsResults(session);
+  return (data, responseKey) =>
+    vaPublishPatch(
+      data,
+      gradeVideoActivityResponseForPublish(data, questionsById, live),
+      { visibility, now, sessionShowsResults, responseKey }
+    );
+}
+
 /** Grades one GL response the way a class publish does. */
 export function gradeGuidedLearningResponseForPublish(
   data: GuidedLearningResponse,
