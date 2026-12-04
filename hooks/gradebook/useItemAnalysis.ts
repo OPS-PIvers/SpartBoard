@@ -20,7 +20,12 @@ import type {
   VideoActivitySession,
 } from '@/types';
 import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
-import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
+import {
+  assignmentFrozenFileId,
+  keyFixOptionsFor,
+  loadAssignmentAnswerKeyQuiz,
+} from '@/utils/quizAssignBankDraw';
+import type { BankContent } from '@/utils/questionBanks';
 
 export interface ItemAnalysisRow {
   id: string;
@@ -135,12 +140,24 @@ export function useItemAnalysis(
           doc(db, 'users', teacherUid, 'quiz_assignments', sessionId)
         );
         const assignment = a.data() as QuizAssignment | undefined;
-        const fileId =
-          assignmentFrozenFileId(assignment) ?? assignment?.quizDriveFileId;
+        const frozenId = assignmentFrozenFileId(assignment);
+        const fileId = frozenId ?? assignment?.quizDriveFileId;
         if (!fileId || !googleAccessToken || isAuthBypass) return done('none');
+        const drive = new QuizDriveService(
+          googleAccessToken,
+          refreshGoogleToken
+        );
+        // The frozen copy under the quiz's current keys and points, as the results view grades it.
         const [quiz, snap] = await Promise.all([
-          new QuizDriveService(googleAccessToken, refreshGoogleToken).loadQuiz(
-            fileId
+          loadAssignmentAnswerKeyQuiz(
+            assignment?.quizDriveFileId ?? fileId,
+            frozenId,
+            {
+              loadQuizData: (id) => drive.loadQuiz(id),
+              loadBankContentsForQuiz: () =>
+                Promise.resolve(new Map<string, BankContent>()),
+            },
+            keyFixOptionsFor(assignment)
           ),
           getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
         ]);
