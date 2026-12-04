@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import type { Sketch } from '@/types/sketch';
 import { sketchHandoffLine } from '@/utils/sketchHandoff';
+import { copyText } from '@/utils/copyText';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -33,12 +34,9 @@ export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   const copy = async (e: React.MouseEvent) => {
     // A list row opens the Sketch on click; copying must not.
     e.stopPropagation();
-    let next: CopyState = 'copied';
-    try {
-      await navigator.clipboard.writeText(sketchHandoffLine(sketch));
-    } catch {
-      next = 'failed';
-    }
+    const next: CopyState = (await copyText(sketchHandoffLine(sketch)))
+      ? 'copied'
+      : 'failed';
     setState(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setState('idle'), 2000);
