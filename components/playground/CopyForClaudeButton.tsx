@@ -12,6 +12,8 @@ interface CopyForClaudeButtonProps {
   /** Icon only, for a Sketch list row. */
   compact?: boolean;
   className?: string;
+  /** Classes for the text label, such as hiding it on narrow screens. */
+  labelClassName?: string;
 }
 
 /** D31: copies one line naming the Sketch for pasting into a chat with Claude. */
@@ -19,6 +21,7 @@ export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   sketch,
   compact = false,
   className,
+  labelClassName,
 }) => {
   const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,10 +77,12 @@ export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
       type="button"
       onClick={(e) => void copy(e)}
       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold ${className ?? 'rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+      aria-label={label}
+      title={label}
       aria-live="polite"
     >
       {icon}
-      {label}
+      <span className={labelClassName}>{label}</span>
     </button>
   );
 };

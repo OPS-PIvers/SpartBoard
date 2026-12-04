@@ -51,6 +51,16 @@ const SAVE_LABEL = {
   error: "Couldn't save",
 } as const;
 
+/** Saves, then closes this tab to reveal Admin Settings behind it, or opens it here when the tab can't close. */
+const leaveToAdminSettings = async (editor: SketchEditor) => {
+  await editor.saveNow();
+  window.close();
+  setTimeout(
+    () => window.location.assign(adminSettingsHref('playground')),
+    300
+  );
+};
+
 export const PlaygroundToolbar: React.FC<Props> = ({
   editor,
   sketch,
@@ -91,12 +101,17 @@ export const PlaygroundToolbar: React.FC<Props> = ({
       <a
         {...tourAttr('playground.exit')}
         href={adminSettingsHref('playground')}
+        onClick={(e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          void leaveToAdminSettings(editor);
+        }}
         aria-label="Back to Admin Settings"
         title="Back to Admin Settings"
         className="relative touch-target-expand inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
-        Admin Settings
+        <span className="hidden xl:inline">Admin Settings</span>
       </a>
       <span className="h-5 w-px bg-white/25" aria-hidden />
       <input
@@ -112,7 +127,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
-        className="min-w-0 w-44 xl:w-64 rounded-md border border-transparent px-2 py-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/60 hover:border-white/30 focus:border-white/60 focus:bg-white/10 focus:outline-hidden"
+        className="w-36 shrink-0 2xl:w-64 rounded-md border border-transparent px-2 py-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/60 hover:border-white/30 focus:border-white/60 focus:bg-white/10 focus:outline-hidden"
       />
       <span className="whitespace-nowrap text-xs text-white/75">
         {sketch.status === 'built' ? 'Built' : 'Open'}
@@ -124,7 +139,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         {SAVE_LABEL[editor.save]}
       </span>
 
-      <div className="ml-4 flex items-center gap-1">
+      <div className="ml-2 flex items-center gap-1">
         <button
           {...tourAttr('playground.undo')}
           type="button"
@@ -190,7 +205,11 @@ export const PlaygroundToolbar: React.FC<Props> = ({
             },
           ]}
         />
-        <CopyForClaudeButton sketch={sketch} className={outlineBtn} />
+        <CopyForClaudeButton
+          sketch={sketch}
+          className={outlineBtn}
+          labelClassName="hidden xl:inline"
+        />
       </div>
 
       <div className="ml-auto flex items-center gap-1">
