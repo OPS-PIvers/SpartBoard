@@ -4824,6 +4824,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'student.quiz.back-to-list': ['student-quiz.page'],
     'student.quiz.rubric-toggle': ['student-quiz.page'],
     'student.quiz.rubric-view': ['student-quiz.page'],
+    'student.quiz.previous-answer': ['student-quiz.page'],
     'student.quiz.choice': ['student-quiz.page'],
     'student.quiz.language-english': ['student-quiz.page'],
     'student.quiz.language-native': ['student-quiz.page'],

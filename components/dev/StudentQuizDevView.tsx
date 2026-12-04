@@ -32,6 +32,7 @@ import {
   makeSpokenQuizFixture,
 } from './sessionViewsMocks';
 import { type StudentQuizStateKey } from './devViewStates';
+import { PreviousAnswersDevView } from './PreviousAnswersDevView';
 
 // Each tab exit counts one more warning, like the server.
 let devStrikes = 0;
@@ -475,6 +476,7 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                           : makeTimedQuizSession('active'),
     [state]
   );
+  if (state === 'sq-previous-answers') return <PreviousAnswersDevView />;
   if (state === 'sq-recap-responses' || state === 'sq-recap-answers') {
     const { session: s, response: r } = recapFixture();
     const answers = state === 'sq-recap-answers';

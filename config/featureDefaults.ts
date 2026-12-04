@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  History,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -1118,6 +1119,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
     requires: 'quiz-score-on-submit',
+  },
+  // Paul (Dec 4 2026): students can show their last attempt's answers during a retake.
+  'previous-attempt-answers': {
+    label: 'Previous answers on retakes',
+    icon: History,
+    description:
+      'Students can show their answers from the last attempt during a retake. Teachers turn it on when assigning.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Previous answers on retakes',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
   },
   // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
   'quiz-roster-grading': {

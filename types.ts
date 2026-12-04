@@ -5483,6 +5483,10 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   showScoreOnSubmit?: boolean;
   /** With score on submit, students also see which answers were right or wrong. */
   showRightWrongOnSubmit?: boolean;
+  /** On a later attempt, students can show their answer from the last attempt (flag previous-attempt-answers). */
+  showPreviousAnswers?: boolean;
+  /** With `showPreviousAnswers`, those answers are marked right or wrong, and graded typed answers show a score. */
+  showPreviousVerdicts?: boolean;
   /** Results protection set at assign; mirrored to the session's `protection` (flag submit-results-publish). */
   resultsProtection?: ResultsProtection | null;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
@@ -5982,6 +5986,10 @@ export interface QuizSession
   showScoreOnSubmit?: boolean;
   /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
   showRightWrongOnSubmit?: boolean;
+  /** Students can show their last attempt's answers during a later attempt (getMyPreviousAnswersV1). */
+  showPreviousAnswers?: boolean;
+  /** With `showPreviousAnswers`, the callable also returns marks and graded scores. */
+  showPreviousVerdicts?: boolean;
   /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
   answerPoints?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
@@ -12320,6 +12328,8 @@ export type GlobalFeature =
   | 'quiz-score-on-submit'
   /** Score on submit and Publish scores share one results level and one Protection setting. */
   | 'submit-results-publish'
+  /** Students can show their answers from the last attempt during a retake. */
+  | 'previous-attempt-answers'
   /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */

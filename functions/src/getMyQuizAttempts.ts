@@ -113,7 +113,10 @@ const nonEmptyIds = (v: unknown): string[] =>
     : [];
 
 /** Class gate (stricter than the rules' list gate: also honors a legacy classId); a PIN token must also match a targeted class. */
-function passesClassGate(session: Doc, claims: MyAttemptsClaims): boolean {
+export function passesClassGate(
+  session: Doc,
+  claims: MyAttemptsClaims
+): boolean {
   if (claims.studentRole !== true && claims.pinLogin !== true) return true;
   const listed = Array.isArray(session.classIds) && session.classIds.length > 0;
   const sessionClasses = listed

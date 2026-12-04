@@ -5209,5 +5209,14 @@
       "hint": "Los cuestionarios de este estudiante en esta clase esperan hasta que un adulto los inicie.",
       "title": "El inicio muestra que un adulto estaba presente cuando empezó el cuestionario. No muestra que el adulto se quedó."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Mostrar respuestas anteriores",
+    "hint": "Los estudiantes pueden ver su respuesta del último intento en cada pregunta.",
+    "marksLabel": "Marcar las respuestas anteriores como correctas o incorrectas",
+    "marksHint": "Las respuestas escritas muestran una puntuación cuando se califican.",
+    "show": "Mostrar última respuesta",
+    "hide": "Ocultar última respuesta",
+    "heading": "Tu última respuesta"
   }
 }

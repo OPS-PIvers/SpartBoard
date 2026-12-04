@@ -5208,5 +5208,14 @@
       "hint": "Die Quizze dieser Person in dieser Klasse warten, bis ein Erwachsener sie startet.",
       "title": "Der Start zeigt, dass ein Erwachsener beim Beginn des Quiz dabei war. Er zeigt nicht, dass der Erwachsene geblieben ist."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Vorherige Antworten anzeigen",
+    "hint": "Schüler können bei jeder Frage ihre Antwort aus dem letzten Versuch sehen.",
+    "marksLabel": "Vorherige Antworten als richtig oder falsch markieren",
+    "marksHint": "Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
+    "show": "Letzte Antwort anzeigen",
+    "hide": "Letzte Antwort ausblenden",
+    "heading": "Deine letzte Antwort"
   }
 }

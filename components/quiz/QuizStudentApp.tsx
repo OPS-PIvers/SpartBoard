@@ -256,6 +256,7 @@ import {
 } from '@/utils/quizMediaUpload';
 import { defaultRecordingOutbox } from '@/utils/recordingOutbox';
 import { sanitizeQuizResponse } from '@/utils/security';
+import { formatAnswerForDisplay } from '@/utils/quizAnswerDisplay';
 import { RubricGuideExamples } from './RubricGuideExamples';
 import { StudentRubricButton } from './StudentRubricButton';
 import { RubricScaleTable } from './RubricScaleTable';
@@ -356,10 +357,7 @@ import {
   toDisplayAnswer,
 } from '@/utils/quizLocalizedAnswer';
 import { encodeMultiAnswer, parseMultiAnswer } from '@/utils/quizMultiAnswer';
-import {
-  formatRevealedAnswer,
-  splitRevealedAnswer,
-} from '@/utils/quizFibAlternates';
+import { splitRevealedAnswer } from '@/utils/quizFibAlternates';
 import {
   cleanBlankAnswer,
   FIB_BLANK_SEP,
@@ -384,6 +382,8 @@ import {
   resolveResultsVisibility,
 } from '@/utils/quizResultsVisibility';
 import { useQuizScoreOnSubmit } from '@/hooks/useQuizScoreOnSubmit';
+import { useMyPreviousAnswers } from '@/hooks/useMyPreviousAnswers';
+import { PreviousAnswerPanel } from './PreviousAnswerPanel';
 import {
   DEFAULT_WRITTEN_RETURN_MODE,
   isPaperWrittenAnswer,
@@ -3708,6 +3708,19 @@ export const ActiveQuiz: React.FC<{
     if (gatedQuestionId) markDeviceGated(gatedQuestionId);
   }, [gatedQuestionId]);
 
+  // Last attempt's answers, only during a later attempt the teacher allowed them on.
+  const previousAttempts = myResponse?.completedAttempts ?? 0;
+  const previousAnswers = useMyPreviousAnswers(
+    session.id,
+    myResponse?._responseKey,
+    isStudentPaced &&
+      session.showPreviousAnswers === true &&
+      previousAttempts >= 1 &&
+      !isAttemptSubmitted(myResponse)
+      ? `${previousAttempts}:${session.showPreviousVerdicts === true}`
+      : null
+  );
+
   if (!currentQuestion) {
     return (
       <div
@@ -4267,6 +4280,7 @@ export const ActiveQuiz: React.FC<{
   // when `light`, so they use the light palette directly; the violet teacher-
   // paced affordances and the gamified AnswerFeedbackBanner stay dark.
   const light = isStudentPaced;
+  const previousAnswer = previousAnswers?.get(currentQuestion.id);
   const supports = override?.supports ?? [];
   const supportsPanelOpen = supportsOpen && supports.length > 0;
   const sectionAnswers = myResponse?.answers ?? [];
@@ -4995,6 +5009,18 @@ export const ActiveQuiz: React.FC<{
                   onAudioView={recordPromptAudioView}
                 />
               </div>
+            )}
+
+            {previousAnswer && (
+              <PreviousAnswerPanel
+                key={currentQuestion.id}
+                question={currentQuestion}
+                displayQuestion={displayQuestion}
+                locale={activeLocale}
+                previous={previousAnswer}
+                showMarks={session.showPreviousVerdicts === true}
+                light={light}
+              />
             )}
 
             {/* Answer area */}
@@ -8072,35 +8098,6 @@ export const WrittenAnswerReview: React.FC<{
     </div>
   );
 };
-
-/**
- * Format pipe-encoded matching/ordering answers for human display. MC/FIB
- * answers come through as plain strings and pass through untouched.
- *
- * Branch on `type` rather than sniffing the string for `:` — Ordering
- * items can legitimately contain colons (e.g. "9:00 AM", "H:O ratio")
- * that would otherwise be reformatted as "left → right" pairs.
- */
-function formatAnswerForDisplay(
-  raw: string,
-  type: QuizPublicQuestion['type']
-): string {
-  if (type === 'Matching') {
-    return raw
-      .split('|')
-      .map((pair) => {
-        const sep = pair.indexOf(':');
-        if (sep < 0) return pair;
-        return `${pair.slice(0, sep)} → ${pair.slice(sep + 1)}`;
-      })
-      .join(', ');
-  }
-  if (type === 'Ordering' || type === 'MA') {
-    return raw.split('|').join(', ');
-  }
-  if (type === 'FIB') return formatRevealedAnswer(raw);
-  return raw;
-}
 
 /** Revealed key as shown to the student; MA lists its options. */
 function revealedForDisplay(
