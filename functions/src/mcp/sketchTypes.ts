@@ -188,6 +188,8 @@ export type SketchInstruction =
       pieceId?: string;
       /** Callout arrows from the note's edge to what it points at. */
       pointers?: SketchPointer[];
+      /** A `bg-*` colour token; amber when unset. */
+      color?: string;
     }
   | {
       id: string;
@@ -207,6 +209,8 @@ export type SketchInstruction =
       shaft?: number;
       /** Head length, canvas px. */
       head?: number;
+      /** A `bg-*` colour token; amber when unset. */
+      color?: string;
     };
 
 /** One callout arrow on a note: its tip and what the tip lands on. */
@@ -484,6 +488,9 @@ const parseLinks = (v: Obj) => ({
   ...(optStr(v.pieceId) ? { pieceId: optStr(v.pieceId) } : {}),
 });
 
+const parseColor = (v: Obj) =>
+  optStr(v.color)?.startsWith('bg-') ? { color: optStr(v.color) } : {};
+
 const parsePointer = (v: unknown): SketchPointer | null =>
   isObj(v) ? { x: num(v.x), y: num(v.y), ...parseLinks(v) } : null;
 
@@ -511,6 +518,7 @@ const parseInstruction = (v: unknown): SketchInstruction | null => {
       ...(thickness !== undefined ? { thickness } : {}),
       ...(shaft !== undefined ? { shaft } : {}),
       ...(head !== undefined ? { head } : {}),
+      ...parseColor(v),
     };
   }
   if (v.kind !== 'note') return null;
@@ -523,6 +531,7 @@ const parseInstruction = (v: unknown): SketchInstruction | null => {
     h: Math.max(1, num(v.h, 120)),
     text: str(v.text),
     ...links,
+    ...parseColor(v),
     ...(Array.isArray(v.pointers)
       ? {
           pointers: v.pointers

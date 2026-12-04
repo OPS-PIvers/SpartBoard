@@ -57,6 +57,7 @@ import {
   reorderPiece,
   resizeFrame,
   updateFrame,
+  updateInstruction,
   updatePiece,
   type AlignEdge,
   type Rect,
@@ -72,6 +73,7 @@ import {
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
+import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
 import { FramePackToggle } from './FramePackToggle';
@@ -1089,7 +1091,7 @@ const PieceInspector: React.FC<{
 };
 
 export const PlaygroundInspector: React.FC<Props> = (props) => {
-  const { sketch, selection, onDelete, onAlign, onDistribute } = props;
+  const { sketch, selection, commit, onDelete, onAlign, onDistribute } = props;
   let body: React.ReactNode;
   if (!selection) {
     body = (
@@ -1113,6 +1115,22 @@ export const PlaygroundInspector: React.FC<Props> = (props) => {
       <Section
         title={ins.kind === 'note' ? 'Note for Claude' : 'Arrow for Claude'}
       >
+        <SwatchGrid
+          label="Color"
+          options={BG_TOKENS}
+          value={ins.color ?? DEFAULT_CALLOUT_COLOR}
+          onChange={(v) =>
+            commit((s) =>
+              updateInstruction(s, ins.id, (i) => {
+                const { color: _c, ...rest } = i;
+                return v && v !== DEFAULT_CALLOUT_COLOR
+                  ? { ...rest, color: v }
+                  : rest;
+              })
+            )
+          }
+          anchor={tourAttr('playground.instruction-color')}
+        />
         <button
           {...tourAttr('playground.instruction-delete')}
           type="button"

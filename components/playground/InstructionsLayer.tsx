@@ -7,13 +7,13 @@ import {
   arrowBounds,
   arrowFrame,
   arrowPolygon,
+  calloutColors,
   fromLocal,
   noteEdgePoint,
   noteSidePoints,
   textAngle,
 } from './calloutGeometry';
 
-export const CALLOUT_RED = '#dc2626';
 const HANDLE_BLUE = '#2563eb';
 const ROTATE_GREEN = '#16a34a';
 const ADJUST_YELLOW = '#facc15';
@@ -80,7 +80,7 @@ const CalloutText: React.FC<{
   onEdit: Props['onEdit'];
 }> = ({ ins, editing, fontSize, onTextChange, onEdit }) => {
   const text = ins.text ?? '';
-  const style = { fontSize, lineHeight: 1.2 };
+  const style = { fontSize, lineHeight: 1.2, color: calloutColors(ins).text };
   if (editing) {
     return (
       <textarea
@@ -106,18 +106,18 @@ const CalloutText: React.FC<{
           if (e.target.value !== text) onTextChange(ins.id, e.target.value);
           onEdit(null);
         }}
-        className="pointer-events-auto max-h-full w-full resize-none overflow-hidden bg-transparent text-center font-semibold text-white placeholder:text-white/70 focus:outline-hidden [field-sizing:content]"
+        className="pointer-events-auto max-h-full w-full resize-none overflow-hidden bg-transparent text-center font-semibold placeholder:text-current placeholder:opacity-60 focus:outline-hidden [field-sizing:content]"
         style={style}
       />
     );
   }
   return (
     <div
-      className="w-full whitespace-pre-wrap break-words text-center font-semibold text-white"
+      className="w-full whitespace-pre-wrap break-words text-center font-semibold"
       style={style}
     >
       {text || (
-        <span data-sketch-picture="exclude" className="text-white/70">
+        <span data-sketch-picture="exclude" className="opacity-60">
           Type here
         </span>
       )}
@@ -179,6 +179,7 @@ const Note: React.FC<{
   const L = (p: { x: number; y: number }) => ({ x: p.x - left, y: p.y - top });
   const click = useEditClick(selected, () => onEdit(note.id));
   const head = 16;
+  const { fill } = calloutColors(note);
   return (
     <div
       data-instruction-id={note.id}
@@ -213,7 +214,7 @@ const Note: React.FC<{
                 y1={from.y}
                 x2={bx}
                 y2={by}
-                stroke={CALLOUT_RED}
+                stroke={fill}
                 strokeWidth={4}
                 strokeLinecap="round"
                 pointerEvents="none"
@@ -226,7 +227,7 @@ const Note: React.FC<{
                 ]
                   .map((q) => q.join(','))
                   .join(' ')}
-                fill={CALLOUT_RED}
+                fill={fill}
                 pointerEvents="none"
               />
             </g>
@@ -243,7 +244,7 @@ const Note: React.FC<{
           top: note.y - top,
           width: note.w,
           height: note.h,
-          background: CALLOUT_RED,
+          background: fill,
           pointerEvents: 'auto',
         }}
         onPointerDown={(e) => onPointerDown(e, note, { type: 'body' })}
@@ -377,6 +378,7 @@ const Arrow: React.FC<{
   const textH = Math.max(f.shaftW, f.thickness * 0.8);
   const fontSize = Math.min(40, Math.max(12, f.shaftW * 0.3));
   const click = useEditClick(selected, () => onEdit(arrow.id));
+  const { fill } = calloutColors(arrow);
   const outline = [at(0, -half), at(f.len, -half), at(f.len, half), at(0, half)]
     .map((p) => `${p.x},${p.y}`)
     .join(' ');
@@ -414,7 +416,7 @@ const Arrow: React.FC<{
         <polygon
           {...click}
           points={poly}
-          fill={CALLOUT_RED}
+          fill={fill}
           style={{ pointerEvents: 'all', cursor: editing ? 'text' : 'move' }}
           onPointerDown={(e) => onPointerDown(e, arrow, { type: 'body' })}
         />

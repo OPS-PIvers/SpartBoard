@@ -255,6 +255,9 @@ const parseLinks = (v: Obj) => ({
   ...(optStr(v.pieceId) ? { pieceId: optStr(v.pieceId) } : {}),
 });
 
+const parseColor = (v: Obj) =>
+  optStr(v.color)?.startsWith('bg-') ? { color: optStr(v.color) } : {};
+
 const parsePointer = (v: unknown): SketchPointer | null =>
   isObj(v) ? { x: num(v.x), y: num(v.y), ...parseLinks(v) } : null;
 
@@ -282,6 +285,7 @@ const parseInstruction = (v: unknown): SketchInstruction | null => {
       ...(thickness !== undefined ? { thickness } : {}),
       ...(shaft !== undefined ? { shaft } : {}),
       ...(head !== undefined ? { head } : {}),
+      ...parseColor(v),
     };
   }
   if (v.kind !== 'note') return null;
@@ -294,6 +298,7 @@ const parseInstruction = (v: unknown): SketchInstruction | null => {
     h: Math.max(1, num(v.h, 120)),
     text: str(v.text),
     ...links,
+    ...parseColor(v),
     ...(Array.isArray(v.pointers)
       ? {
           pointers: v.pointers

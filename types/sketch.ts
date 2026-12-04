@@ -189,6 +189,8 @@ export type SketchInstruction =
       pieceId?: string;
       /** Callout arrows from the note's edge to what it points at. */
       pointers?: SketchPointer[];
+      /** A `bg-*` colour token; amber when unset. */
+      color?: string;
     }
   | {
       id: string;
@@ -208,6 +210,8 @@ export type SketchInstruction =
       shaft?: number;
       /** Head length, canvas px. */
       head?: number;
+      /** A `bg-*` colour token; amber when unset. */
+      color?: string;
     };
 
 /** One callout arrow on a note: its tip and what the tip lands on. */

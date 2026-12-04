@@ -1,5 +1,6 @@
 // Geometry for the Tell Claude note callouts and block arrows, in canvas coordinates.
 import type { SketchInstruction } from '@/types/sketch';
+import { tokenHex } from '@/config/playgroundTokens';
 
 type Pt = { x: number; y: number };
 export type NoteIns = Extract<SketchInstruction, { kind: 'note' }>;
@@ -141,3 +142,18 @@ export function widenArrow(a: ArrowIns, p: Pt): ArrowIns {
 /** Text upright: an arrow pointing left gets its text turned half a turn. */
 export const textAngle = (angle: number) =>
   Math.cos(angle) < 0 ? angle + Math.PI : angle;
+
+/** Amber, like the Tell Claude button. */
+export const DEFAULT_CALLOUT_COLOR = 'bg-amber-500';
+
+/** The fill and a readable text colour for a note or arrow. */
+export function calloutColors(ins: SketchInstruction) {
+  const fill =
+    tokenHex(ins.color) ?? tokenHex(DEFAULT_CALLOUT_COLOR) ?? '#f59e0b';
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(fill);
+  const [r, g, b] = m
+    ? [m[1], m[2], m[3]].map((h) => parseInt(h, 16) / 255)
+    : [0, 0, 0];
+  const light = 0.299 * r + 0.587 * g + 0.114 * b > 0.6;
+  return { fill, text: light ? '#0f172a' : '#ffffff' };
+}
