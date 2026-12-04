@@ -474,6 +474,8 @@ export interface GradeWrite {
   columnId: string;
   enrollmentId: string;
   grade: number;
+  /** Set to clear a flag, such as the Missing flag SpartBoard set earlier. */
+  exception?: number;
 }
 
 /** Write exact point grades; returns whether each row (in order) was accepted. */
@@ -502,6 +504,7 @@ export async function setGrades(
           assignment_id: Number(r.columnId),
           enrollment_id: Number(r.enrollmentId),
           grade: r.grade,
+          ...(r.exception === undefined ? {} : { exception: r.exception }),
         })),
       },
     }

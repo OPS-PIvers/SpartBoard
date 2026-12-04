@@ -383,7 +383,12 @@ describe('exact grades', () => {
     await expect(
       setGrades(CREDS, SECTION, [
         { columnId: '8604205395', enrollmentId: '11', grade: 30 },
-        { columnId: '8604205395', enrollmentId: '12', grade: 12.5 },
+        {
+          columnId: '8604205395',
+          enrollmentId: '12',
+          grade: 12.5,
+          exception: 0,
+        },
       ])
     ).resolves.toEqual([true, false]);
     expect(fetchMock.mock.calls[0][0]).toBe(
@@ -404,6 +409,7 @@ describe('exact grades', () => {
             assignment_id: 8604205395,
             enrollment_id: 12,
             grade: 12.5,
+            exception: 0,
           },
         ],
       },

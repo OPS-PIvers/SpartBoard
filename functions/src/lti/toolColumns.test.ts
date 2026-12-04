@@ -189,6 +189,11 @@ const posted = () =>
     (c) => (c[0] as { score: Record<string, unknown> }).score
   );
 
+const graded = () =>
+  (deps.rest?.setGrades as ReturnType<typeof vi.fn>).mock.calls.flatMap(
+    (c) => c[1] as unknown[]
+  );
+
 describe('pushSection: creating the column', () => {
   it('creates once, sets the category, and writes scores and Missing', async () => {
     const out = await pushSection(deps, input());
@@ -207,11 +212,12 @@ describe('pushSection: creating the column', () => {
     );
     expect(store.records.get(CTX)?.categoryId).toBe('222');
     expect(store.prefs.get(CTX)).toBe('222');
-    // Direct sub match and bridge match get scores, clamped to the total.
-    expect(posted()).toEqual([
-      { userId: '1::hash1', scoreGiven: 8, scoreMaximum: 10 },
-      { userId: '2::hash2', scoreGiven: 10, scoreMaximum: 10 },
+    // Direct sub match and bridge match get exact points through the gradebook API, clamped to the total.
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 8 },
+      { columnId: '8604205395', enrollmentId: 'e2', grade: 10 },
     ]);
+    expect(posted()).toEqual([]);
     // Email match gets the real Missing flag through REST.
     expect(deps.rest?.setExceptions).toHaveBeenCalledWith(CTX, [
       { columnId: '8604205395', enrollmentId: 'e3', exception: 3 },
@@ -251,14 +257,14 @@ describe('pushSection: creating the column', () => {
       setColumnDue: vi.fn(async () => {
         order.push('due');
       }),
+      setGrades: vi.fn(async (_s: string, rows: unknown[]) => {
+        order.push('score');
+        return rows.map(() => true);
+      }),
     });
     deps.updateLineItemMaximum = vi.fn(async () => {
       order.push('total');
       return 'updated' as const;
-    });
-    deps.postScore = vi.fn(async () => {
-      order.push('score');
-      return { ok: true, status: 200, isRedirect: false };
     });
     await pushSection(deps, {
       ...input({ maxPoints: 43 }),
@@ -459,9 +465,10 @@ describe('pushSection: an existing column', () => {
         ],
       })
     );
-    expect(posted()).toEqual([
-      { userId: '2::hash2', scoreGiven: 7, scoreMaximum: 10 },
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e2', grade: 7 },
     ]);
+    expect(posted()).toEqual([]);
     expect(deps.rest?.setExceptions).not.toHaveBeenCalled();
     expect(out.results.map((r) => r.reason)).toEqual([
       SKIP.UNCHANGED,
@@ -472,6 +479,7 @@ describe('pushSection: an existing column', () => {
   });
 
   it('does not record a failed post, so the next push retries it', async () => {
+    deps.rest = makeRest({ setGrades: vi.fn(async () => [false]) });
     deps.postScore = vi.fn(async () => ({
       ok: false,
       status: 503,
@@ -515,9 +523,9 @@ describe('pushSection: an existing column', () => {
       43,
       '222'
     );
-    expect(posted()).toEqual([
-      { userId: '1::hash1', scoreGiven: 8, scoreMaximum: 43 },
-      { userId: '2::hash2', scoreGiven: 12, scoreMaximum: 43 },
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 8 },
+      { columnId: '8604205395', enrollmentId: 'e2', grade: 12 },
     ]);
     expect(out.results.some((r) => r.reason === SKIP.UNCHANGED)).toBe(false);
   });
@@ -547,7 +555,7 @@ describe('pushSection: an existing column', () => {
       fixedColumnIds: new Set(['8604205395']),
     });
     expect(deps.rest.setColumnMaxPoints).not.toHaveBeenCalled();
-    expect(posted()).toHaveLength(2);
+    expect(graded()).toHaveLength(2);
   });
 
   it('treats a total within rounding as matching', async () => {
@@ -583,26 +591,82 @@ describe('pushSection: an existing column', () => {
     expect(out.results[0]).toMatchObject({ ok: true });
   });
 
-  it('writes the exact points over Schoology’s percent rounding', async () => {
-    deps.rest = makeRest({
-      listColumnGrades: vi.fn(async () => [
-        { enrollmentId: 'e1', grade: 30.1, exception: 0, comment: '' },
-        { enrollmentId: 'e2', grade: 25, exception: 0, comment: '' },
-      ]),
-    });
+  it('writes a new score as exact points, never through the LTI score', async () => {
     await pushSection(
       deps,
       input({
         maxPoints: 43,
+        grades: [{ pseudonymUid: 'su-1', pointsEarned: 30 }],
+      })
+    );
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 30 },
+    ]);
+    expect(posted()).toEqual([]);
+  });
+
+  it('falls back to the LTI score when the gradebook API is off or refuses a row', async () => {
+    deps.rest = null;
+    await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'su-1', pointsEarned: 3 }] })
+    );
+    expect(posted()).toEqual([
+      { userId: '1::hash1', scoreGiven: 3, scoreMaximum: 10 },
+    ]);
+    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
+    deps.rest = makeRest({
+      setGrades: vi.fn(async (_s: string, rows: unknown[]) =>
+        rows.map((_, i) => i === 0)
+      ),
+    });
+    const out = await pushSection(
+      deps,
+      input({
         grades: [
-          { pseudonymUid: 'su-1', pointsEarned: 30 },
-          { pseudonymUid: 'cl-bob', pointsEarned: 30 },
+          { pseudonymUid: 'su-1', pointsEarned: 4 },
+          { pseudonymUid: 'cl-bob', pointsEarned: 5 },
         ],
       })
     );
-    // e2 differs by more than rounding, so the teacher's own grade stays.
-    expect(deps.rest.setGrades).toHaveBeenCalledWith(CTX, [
-      { columnId: '8604205395', enrollmentId: 'e1', grade: 30 },
+    expect(posted()).toEqual([
+      { userId: '2::hash2', scoreGiven: 5, scoreMaximum: 10 },
+    ]);
+    expect(out.results.map((r) => r.ok)).toEqual([true, true]);
+  });
+
+  it('clears the Missing flag SpartBoard set once a score arrives', async () => {
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e3', grade: null, exception: 3, comment: '' },
+      ]),
+    });
+    await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'cl-carol', pointsEarned: 6 }] })
+    );
+    expect(graded()).toEqual([
+      {
+        columnId: '8604205395',
+        enrollmentId: 'e3',
+        grade: 6,
+        exception: 0,
+      },
+    ]);
+  });
+
+  it('keeps a flag the teacher set when writing a new score', async () => {
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e1', grade: null, exception: 1, comment: '' },
+      ]),
+    });
+    await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'su-1', pointsEarned: 6 }] })
+    );
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 6 },
     ]);
   });
 
@@ -633,11 +697,16 @@ describe('pushSection: an existing column', () => {
     ]);
   });
 
-  it('leaves exact, flagged and empty cells alone', async () => {
+  it('leaves exact, flagged, empty and hand-edited cells alone', async () => {
+    store.records.set(CTX, {
+      ...store.records.get(CTX)!,
+      lastPushed: { 'su-1': 's:30', 'su-2': 's:30', 'su-3': 's:30' },
+    });
     deps.rest = makeRest({
       listColumnGrades: vi.fn(async () => [
         { enrollmentId: 'e1', grade: 30, exception: 0, comment: '' },
         { enrollmentId: 'e2', grade: 30.1, exception: 1, comment: '' },
+        { enrollmentId: 'e3', grade: 30.5, exception: 0, comment: '' },
       ]),
     });
     await pushSection(
@@ -647,13 +716,14 @@ describe('pushSection: an existing column', () => {
         grades: [
           { pseudonymUid: 'su-1', pointsEarned: 30 },
           { pseudonymUid: 'cl-bob', pointsEarned: 30 },
+          { pseudonymUid: 'cl-carol', pointsEarned: 30 },
         ],
       })
     );
     expect(deps.rest.setGrades).not.toHaveBeenCalled();
   });
 
-  it('still reports the push when the exact write fails', async () => {
+  it('sends the LTI score instead when the gradebook write fails', async () => {
     deps.rest = makeRest({
       listColumnGrades: vi.fn(async () => [
         { enrollmentId: 'e1', grade: 30.1, exception: 0, comment: '' },
@@ -671,6 +741,7 @@ describe('pushSection: an existing column', () => {
     );
     expect(out.status).toBe('pushed');
     expect(out.results[0]).toMatchObject({ ok: true });
+    expect(posted()).toHaveLength(1);
   });
 
   it('still skips unchanged cells when the total was already right', async () => {
@@ -686,7 +757,7 @@ describe('pushSection: an existing column', () => {
     expect(deps.createLineItem).toHaveBeenCalledTimes(1);
     expect(out.columnCreated).toBe(true);
     // A new column starts with no history, so every cell is written.
-    expect(posted()).toHaveLength(2);
+    expect(graded()).toHaveLength(2);
   });
 
   it('does not recreate a deleted column from Publish = Push', async () => {
@@ -845,8 +916,8 @@ describe('pushSection: matching', () => {
       SKIP.DUPLICATE,
       SKIP.DUPLICATE,
     ]);
-    expect(posted()).toEqual([
-      { userId: '1::hash1', scoreGiven: 5, scoreMaximum: 10 },
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 5 },
     ]);
   });
 

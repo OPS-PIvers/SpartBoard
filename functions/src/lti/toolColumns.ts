@@ -596,7 +596,7 @@ export async function pushSection(
   const toScore: MatchedEntry[] = [];
   const toMiss: MatchedEntry[] = [];
   const claimedSubs = new Set<string>();
-  const scored: MatchedEntry[] = [];
+  const unchanged: MatchedEntry[] = [];
   input.grades.forEach((entry, index) => {
     const uid = entry.pseudonymUid;
     const skip = (reason: string) => {
@@ -610,8 +610,8 @@ export async function pushSection(
     if (claimedSubs.has(member.subUid)) return skip(SKIP.DUPLICATE);
     claimedSubs.add(member.subUid);
     const matched = { index, entry, ...member, fingerprint };
-    if (entry.missing !== true) scored.push(matched);
     if (!totalFixed && record.lastPushed[member.subUid] === fingerprint) {
+      if (entry.missing !== true) unchanged.push(matched);
       return skip(SKIP.UNCHANGED);
     }
     (entry.missing === true ? toMiss : toScore).push(matched);
@@ -642,7 +642,21 @@ export async function pushSection(
     if (r.ok) pushed[m.subUid] = 'mc';
   };
 
-  await mapLimit(toScore, SCORE_CONCURRENCY, async (m) => {
+  const view =
+    toScore.length + toMiss.length + unchanged.length > 0
+      ? await readSection(deps, section.contextId, record)
+      : null;
+  const agsScores = await restScores(
+    deps,
+    section.contextId,
+    record,
+    view,
+    { toScore, unchanged, maxPoints: input.maxPoints },
+    results,
+    pushed
+  );
+
+  await mapLimit(agsScores, SCORE_CONCURRENCY, async (m) => {
     const r = await deps.postScore({
       lineitemUrl: record.lineitemUrl,
       accessToken: token,
@@ -667,22 +681,13 @@ export async function pushSection(
       deps,
       section.contextId,
       record,
+      view,
       toMiss,
       results,
       pushed
     );
     await mapLimit(fallback, SCORE_CONCURRENCY, postComment);
   }
-
-  await exactScores(
-    deps,
-    section.contextId,
-    record,
-    scored.filter(
-      (m) => results[m.index].ok || results[m.index].reason === SKIP.UNCHANGED
-    ),
-    input.maxPoints
-  );
 
   if (
     Object.keys(pushed).length > 0 ||
@@ -700,38 +705,158 @@ export async function pushSection(
   };
 }
 
+interface SectionView {
+  columnId: string;
+  enrollmentByUid: Map<string, string>;
+  cells: Map<string, ColumnGrade>;
+}
+
+/** One REST read of the section's enrollments and this column's cells, or null without REST. */
+async function readSection(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord
+): Promise<SectionView | null> {
+  if (!deps.rest || !record.columnId) return null;
+  try {
+    const [enrollments, grades] = await Promise.all([
+      deps.rest.listEnrollments(contextId),
+      deps.rest.listColumnGrades(contextId, record.columnId),
+    ]);
+    return {
+      columnId: record.columnId,
+      enrollmentByUid: new Map(
+        enrollments
+          .filter((e) => !e.isAdmin)
+          .map((e) => [e.uid, e.enrollmentId])
+      ),
+      cells: new Map(grades.map((g) => [g.enrollmentId, g])),
+    };
+  } catch (err) {
+    console.warn('[toolColumns] REST gradebook read failed:', safeErr(err));
+    return null;
+  }
+}
+
+const enrollmentFor = (
+  view: SectionView,
+  m: MatchedEntry
+): string | undefined => {
+  const uid = schoologyUidFromSub(m.sub);
+  return uid ? view.enrollmentByUid.get(uid) : undefined;
+};
+
+/** The value Schoology shows after rounding an LTI score to a whole percent (30/43 shows 30.1). */
+const roundedPercentOf = (points: number, maxPoints: number): number =>
+  (Math.round((points / maxPoints) * 100) / 100) * maxPoints;
+
+const GRADE_BATCH = 50;
+
+/** Write exact points through the gradebook API (LTI scores land as a whole percent); returns LTI fallbacks. */
+async function restScores(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord,
+  view: SectionView | null,
+  work: {
+    toScore: MatchedEntry[];
+    unchanged: MatchedEntry[];
+    maxPoints: number;
+  },
+  results: PushResult[],
+  pushed: Record<string, string>
+): Promise<MatchedEntry[]> {
+  if (!deps.rest || !view) return work.toScore;
+  const fallback: MatchedEntry[] = [];
+  const rows: { write: GradeWrite; entry: MatchedEntry | null }[] = [];
+  for (const m of work.toScore) {
+    const enrollmentId = enrollmentFor(view, m);
+    if (!enrollmentId) {
+      fallback.push(m);
+      continue;
+    }
+    const cell = view.cells.get(enrollmentId);
+    const ourFlag = ['m', 'mc'].includes(record.lastPushed[m.subUid] ?? '');
+    const write: GradeWrite = {
+      columnId: view.columnId,
+      enrollmentId,
+      grade: Number(m.fingerprint.slice(2)),
+    };
+    if (cell && cell.exception !== SCHOOLOGY_EXCEPTION.NONE && ourFlag) {
+      write.exception = SCHOOLOGY_EXCEPTION.NONE;
+    }
+    rows.push({ write, entry: m });
+  }
+  // Earlier pushes left cells like 30.1; fix only that exact value so a teacher's own edit stays.
+  for (const m of work.unchanged) {
+    const enrollmentId = enrollmentFor(view, m);
+    const cell = enrollmentId ? view.cells.get(enrollmentId) : undefined;
+    if (!enrollmentId || !cell || cell.grade === null) continue;
+    if (cell.exception !== SCHOOLOGY_EXCEPTION.NONE) continue;
+    const exact = Number(m.fingerprint.slice(2));
+    const rounded = roundedPercentOf(exact, work.maxPoints);
+    if (Math.abs(cell.grade - exact) < 0.005) continue;
+    if (Math.abs(cell.grade - rounded) >= 0.005) continue;
+    rows.push({
+      write: { columnId: view.columnId, enrollmentId, grade: exact },
+      entry: null,
+    });
+  }
+
+  let written = 0;
+  let corrected = 0;
+  for (let i = 0; i < rows.length; i += GRADE_BATCH) {
+    const batch = rows.slice(i, i + GRADE_BATCH);
+    let oks: boolean[];
+    try {
+      oks = await deps.rest.setGrades(
+        contextId,
+        batch.map((r) => r.write)
+      );
+    } catch (err) {
+      console.warn('[toolColumns] REST grade write failed:', safeErr(err));
+      oks = batch.map(() => false);
+    }
+    batch.forEach((r, j) => {
+      const m = r.entry;
+      if (!m) {
+        if (oks[j]) corrected++;
+        return;
+      }
+      if (!oks[j]) {
+        fallback.push(m);
+        return;
+      }
+      written++;
+      results[m.index] = { pseudonymUid: m.entry.pseudonymUid, ok: true };
+      pushed[m.subUid] = m.fingerprint;
+    });
+  }
+  if (rows.length > 0) {
+    console.log(
+      `[toolColumns] gradebook scores section=${contextId} written=${written} corrected=${corrected} ltiFallback=${fallback.length}`
+    );
+  }
+  return fallback;
+}
+
 /** Set Schoology's Missing flag through REST; returns the entries that need the comment fallback. */
 async function markMissing(
   deps: ToolColumnDeps,
   contextId: string,
   record: ToolColumnRecord,
+  view: SectionView | null,
   entries: MatchedEntry[],
   results: PushResult[],
   pushed: Record<string, string>
 ): Promise<MatchedEntry[]> {
-  if (!deps.rest || !record.columnId) return entries;
-  const columnId = record.columnId;
-  let enrollmentByUid: Map<string, string>;
-  let cells: Map<string, ColumnGrade>;
-  try {
-    const [enrollments, grades] = await Promise.all([
-      deps.rest.listEnrollments(contextId),
-      deps.rest.listColumnGrades(contextId, columnId),
-    ]);
-    enrollmentByUid = new Map(
-      enrollments.filter((e) => !e.isAdmin).map((e) => [e.uid, e.enrollmentId])
-    );
-    cells = new Map(grades.map((g) => [g.enrollmentId, g]));
-  } catch (err) {
-    console.warn('[toolColumns] REST read for Missing failed:', safeErr(err));
-    return entries;
-  }
+  if (!deps.rest || !view) return entries;
+  const { columnId, cells } = view;
 
   const fallback: MatchedEntry[] = [];
   const rows: { entry: MatchedEntry; enrollmentId: string }[] = [];
   for (const m of entries) {
-    const uid = schoologyUidFromSub(m.sub);
-    const enrollmentId = uid ? enrollmentByUid.get(uid) : undefined;
+    const enrollmentId = enrollmentFor(view, m);
     if (!enrollmentId) {
       fallback.push(m);
       continue;
@@ -786,50 +911,6 @@ async function markMissing(
     pushed[r.entry.subUid] = 'm';
   });
   return fallback;
-}
-
-/** Schoology turns an AGS score into a whole percent, so 30/43 lands as 30.1; write the exact points through REST. */
-async function exactScores(
-  deps: ToolColumnDeps,
-  contextId: string,
-  record: ToolColumnRecord,
-  entries: MatchedEntry[],
-  maxPoints: number
-): Promise<void> {
-  if (!deps.rest || !record.columnId || entries.length === 0) return;
-  const columnId = record.columnId;
-  try {
-    const [enrollments, grades] = await Promise.all([
-      deps.rest.listEnrollments(contextId),
-      deps.rest.listColumnGrades(contextId, columnId),
-    ]);
-    const enrollmentByUid = new Map(
-      enrollments.filter((e) => !e.isAdmin).map((e) => [e.uid, e.enrollmentId])
-    );
-    const cells = new Map(grades.map((g) => [g.enrollmentId, g]));
-    // Only the percent rounding gap is corrected; a grade the teacher changed by hand stays.
-    const roundingGap = maxPoints * 0.005 + 0.01;
-    const rows: GradeWrite[] = [];
-    for (const m of entries) {
-      const uid = schoologyUidFromSub(m.sub);
-      const enrollmentId = uid ? enrollmentByUid.get(uid) : undefined;
-      const cell = enrollmentId ? cells.get(enrollmentId) : undefined;
-      if (!enrollmentId || !cell || cell.grade === null) continue;
-      if (cell.exception !== SCHOOLOGY_EXCEPTION.NONE) continue;
-      const exact = Number(m.fingerprint.slice(2));
-      const gap = Math.abs(cell.grade - exact);
-      if (gap < 0.005 || gap > roundingGap) continue;
-      rows.push({ columnId, enrollmentId, grade: exact });
-    }
-    if (rows.length === 0) return;
-    const oks = await deps.rest.setGrades(contextId, rows);
-    const failed = oks.filter((ok) => !ok).length;
-    console.log(
-      `[toolColumns] exact scores section=${contextId} written=${rows.length - failed} failed=${failed}`
-    );
-  } catch (err) {
-    console.warn('[toolColumns] exact score write failed:', safeErr(err));
-  }
 }
 
 const REASON_RANK: Record<string, number> = {
