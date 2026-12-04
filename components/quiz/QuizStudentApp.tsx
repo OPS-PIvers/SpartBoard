@@ -3455,8 +3455,15 @@ export const ActiveQuiz: React.FC<{
     const snapshot = cachedDraft;
     const capturedQid = qid;
     const liveRevisit = submitted;
+    // Captured for this question: the ref may already hold the next question's value on Back.
+    const alwaysSave = revisitAlwaysSaves;
     const writeNow = () => {
-      if (liveRevisit && liveRevisitRef.current.until <= getServerNow()) return;
+      if (
+        liveRevisit &&
+        !alwaysSave &&
+        liveRevisitRef.current.until <= getServerNow()
+      )
+        return;
       void onAnswerRef
         .current(
           capturedQid,
