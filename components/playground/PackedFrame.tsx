@@ -1,0 +1,201 @@
+// A Packed Shell Frame: its Pieces run as a live preview, and linked Pieces open other Frames as views, menus or dialogs.
+import React, { useMemo, useState } from 'react';
+import { ChevronRight, RotateCcw } from 'lucide-react';
+import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import { followLink, menuPosition, type PackedNav } from './prototypeLinks';
+import type { PiecePropValue } from '@/config/pieceManifest';
+import { tokenColor } from '@/config/playgroundTokens';
+import { childPieces } from '@/utils/sketch';
+import { PieceView } from './PieceView';
+
+interface Props {
+  frame: SketchFrame;
+  frames: readonly SketchFrame[];
+  piecesByFrame: ReadonlyMap<string, SketchPiece[]>;
+  zoom: number;
+  nav: PackedNav;
+  onNav: (nav: PackedNav) => void;
+  /** A press anywhere in the preview selects the Frame. */
+  onSelect: () => void;
+}
+
+export const PackedFrame: React.FC<Props> = ({
+  frame,
+  frames,
+  piecesByFrame,
+  zoom,
+  nav,
+  onNav,
+  onSelect,
+}) => {
+  // Toggles and fields change here only, so trying the preview never edits the design.
+  const [localProps, setLocalProps] = useState<
+    Record<string, Record<string, PiecePropValue>>
+  >({});
+  const byId = useMemo(() => {
+    const m = new Map<string, SketchPiece>();
+    for (const list of piecesByFrame.values())
+      for (const p of list) m.set(p.id, p);
+    return m;
+  }, [piecesByFrame]);
+  const frameById = (id: string) => frames.find((f) => f.id === id);
+  const page = frameById(nav.page) ?? frame;
+  const overlayFrame = nav.overlay ? frameById(nav.overlay.frameId) : undefined;
+
+  const withLocal = (p: SketchPiece): SketchPiece =>
+    p.kind === 'component' && localProps[p.id]
+      ? { ...p, props: localProps[p.id] }
+      : p;
+
+  const renderPieces = (f: SketchFrame) => {
+    const list = (piecesByFrame.get(f.id) ?? []).map(withLocal);
+    const childrenOf = (id: string) =>
+      list.filter((p) => p.parentId === id).sort((a, b) => a.order - b.order);
+    return childPieces(list, f.id, null).map((p) => (
+      <PieceView
+        key={p.id}
+        piece={p}
+        childrenOf={childrenOf}
+        inFlow={false}
+        onPointerDown={(e) => e.stopPropagation()}
+        onHover={() => undefined}
+        onDoubleClick={() => undefined}
+        onComponentProps={(id, props) =>
+          setLocalProps((m) => ({ ...m, [id]: props }))
+        }
+      />
+    ));
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const root = e.currentTarget;
+    let el = e.target instanceof Element ? e.target : null;
+    while (el && el !== root) {
+      const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
+      const link = id ? byId.get(id)?.link : undefined;
+      if (link && frameById(link.frameId)) {
+        const r = el.getBoundingClientRect();
+        const b = root.getBoundingClientRect();
+        onNav(
+          followLink(nav, link, {
+            x: (r.left - b.left) / zoom,
+            y: (r.top - b.top) / zoom,
+            w: r.width / zoom,
+            h: r.height / zoom,
+          })
+        );
+        return;
+      }
+      el = el.parentElement;
+    }
+  };
+
+  const linkedIds = useMemo(
+    () => [...byId.values()].filter((p) => p.link).map((p) => p.id),
+    [byId]
+  );
+  const scope = `packed-${frame.id}`;
+  const cursorCss = linkedIds.length
+    ? `${linkedIds.map((id) => `[data-packed="${CSS.escape(scope)}"] [data-piece-id="${CSS.escape(id)}"]`).join(',')}{cursor:pointer}`
+    : '';
+
+  const overlay = nav.overlay;
+  const overlayBox =
+    overlay && overlayFrame
+      ? overlay.open === 'menu'
+        ? menuPosition(overlay.anchor, overlayFrame, frame)
+        : {
+            x: Math.max(0, (frame.w - overlayFrame.w) / 2),
+            y: Math.max(0, (frame.h - overlayFrame.h) / 2),
+          }
+      : null;
+  const close = () => onNav({ page: nav.page, overlay: null });
+
+  return (
+    <div
+      className="absolute inset-0"
+      data-packed={scope}
+      data-testid="playground-packed"
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+      onClick={onClick}
+    >
+      {cursorCss && <style>{cursorCss}</style>}
+      {page.id !== frame.id && (
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-white"
+          style={
+            page.fill ? { backgroundColor: tokenColor(page.fill) } : undefined
+          }
+        />
+      )}
+      {renderPieces(page)}
+      {overlay && overlayFrame && overlayBox && (
+        <>
+          <div
+            aria-hidden
+            data-testid="playground-packed-backdrop"
+            className={`absolute inset-0 ${overlay.open === 'dialog' ? 'bg-slate-900/40' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              close();
+            }}
+          />
+          <div
+            role={overlay.open === 'dialog' ? 'dialog' : 'menu'}
+            aria-label={overlayFrame.name}
+            className={`absolute overflow-hidden bg-white ${
+              overlay.open === 'dialog'
+                ? 'rounded-2xl shadow-2xl'
+                : 'rounded-lg shadow-lg ring-1 ring-slate-200'
+            }`}
+            style={{
+              left: overlayBox.x,
+              top: overlayBox.y,
+              width: overlayFrame.w,
+              height: overlayFrame.h,
+              ...(overlayFrame.fill
+                ? { backgroundColor: tokenColor(overlayFrame.fill) }
+                : {}),
+            }}
+          >
+            {renderPieces(overlayFrame)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+/** Beside a Packed Frame's name: the view it is showing, and a way back to its own view. */
+export const PackedCrumb: React.FC<{
+  frame: SketchFrame;
+  frames: readonly SketchFrame[];
+  nav: PackedNav | undefined;
+  onRestart: () => void;
+}> = ({ frame, frames, nav, onRestart }) => {
+  if (!nav) return null;
+  const shown = nav.overlay?.frameId ?? nav.page;
+  const name = frames.find((f) => f.id === shown)?.name;
+  if (!name || shown === frame.id) return null;
+  return (
+    <span className="flex items-center gap-1 text-xs text-slate-600">
+      <ChevronRight className="h-3 w-3" aria-hidden />
+      <span className="font-semibold">{name}</span>
+      {/* no-tour-anchor: a canvas label control that only shows mid-preview */}
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={onRestart}
+        title={`Back to ${frame.name}`}
+        aria-label={`Back to ${frame.name}`}
+        className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+      >
+        <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+      </button>
+    </span>
+  );
+};

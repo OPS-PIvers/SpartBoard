@@ -173,6 +173,30 @@ const SAMPLES: unknown[] = [
       { kind: 'note' },
     ],
   },
+  {
+    frames: [
+      { id: 'p1', content: { kind: 'shell', shell: 'blank', packed: true } },
+      { id: 'p2', content: { kind: 'shell', shell: 'blank', packed: 'yes' } },
+    ],
+    pieces: [
+      { id: 'l1', frameId: 'p1', kind: 'box', link: { frameId: 'p2' } },
+      {
+        id: 'l2',
+        frameId: 'p1',
+        kind: 'box',
+        link: { frameId: 'p2', open: 'dialog' },
+      },
+      { id: 'l3', frameId: 'p1', kind: 'box', link: { frameId: 'p1' } },
+      { id: 'l4', frameId: 'p1', kind: 'box', link: { frameId: 'gone' } },
+      { id: 'l5', frameId: 'p2', kind: 'box', link: 'p1' },
+      {
+        id: 'l6',
+        frameId: 'p2',
+        kind: 'box',
+        link: { frameId: 'p1', open: 'popover' },
+      },
+    ],
+  },
 ];
 
 describe('connector Sketch mirror', () => {
