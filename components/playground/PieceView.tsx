@@ -1,8 +1,10 @@
 // Draws one Piece and its children with their real token classes (D18 to D21).
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
-import { join, styleClasses } from './pieceStyle';
+import { join, pieceLook } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
+import type { PiecePropValue } from '@/config/pieceManifest';
+import { ComponentPiece } from './ComponentPiece';
 
 const ALIGN_CLASS = {
   start: 'items-start',
@@ -27,6 +29,10 @@ interface Props {
   onPointerDown: (e: React.PointerEvent, piece: SketchPiece) => void;
   onHover: (id: string | null) => void;
   onDoubleClick: (piece: SketchPiece) => void;
+  onComponentProps?: (
+    id: string,
+    props: Record<string, PiecePropValue>
+  ) => void;
 }
 
 export const PieceView: React.FC<Props> = ({
@@ -38,6 +44,7 @@ export const PieceView: React.FC<Props> = ({
   onPointerDown,
   onHover,
   onDoubleClick,
+  onComponentProps,
 }) => {
   const stretch = inFlow && parentAlign === 'stretch';
   const position: React.CSSProperties = inFlow
@@ -71,9 +78,11 @@ export const PieceView: React.FC<Props> = ({
       onPointerDown={onPointerDown}
       onHover={onHover}
       onDoubleClick={onDoubleClick}
+      onComponentProps={onComponentProps}
     />
   ));
 
+  const look = pieceLook(piece.style);
   const common = {
     'data-piece-id': piece.id,
     onPointerDown: (e: React.PointerEvent) => onPointerDown(e, piece),
@@ -90,9 +99,9 @@ export const PieceView: React.FC<Props> = ({
       return (
         <div
           {...common}
-          style={position}
+          style={{ ...position, ...look.style }}
           className={join(
-            styleClasses(piece.style),
+            look.className,
             'box-border',
             layout
               ? join(
@@ -113,18 +122,20 @@ export const PieceView: React.FC<Props> = ({
       return (
         <div
           {...common}
-          style={position}
-          className={join(styleClasses(piece.style), 'box-border')}
+          style={{ ...position, ...look.style }}
+          className={join(look.className, 'box-border')}
         />
       );
     case 'text':
       return (
         <div
           {...common}
-          style={position}
+          style={{ ...position, ...look.style }}
           className={join(
-            styleClasses(piece.style),
-            'box-border overflow-hidden whitespace-pre-wrap break-words'
+            look.className,
+            'box-border',
+            !piece.style?.overflow && 'overflow-hidden',
+            !piece.style?.wrap && 'whitespace-pre-wrap break-words'
           )}
         >
           {piece.text || ' '}
@@ -138,11 +149,8 @@ export const PieceView: React.FC<Props> = ({
       return (
         <div
           {...common}
-          style={position}
-          className={join(
-            styleClasses(piece.style),
-            'flex items-center justify-center'
-          )}
+          style={{ ...position, ...look.style }}
+          className={join(look.className, 'flex items-center justify-center')}
         >
           {icon
             ? React.createElement(icon, {
@@ -156,12 +164,11 @@ export const PieceView: React.FC<Props> = ({
     }
     case 'component':
       return (
-        <div
-          {...common}
-          style={position}
-          className="relative box-border flex items-center justify-center rounded-md border border-dashed border-slate-400 text-xs font-semibold text-slate-600"
-        >
-          {piece.component}
+        <div {...common} style={position} className="relative">
+          <ComponentPiece
+            piece={piece}
+            onPropsChange={(props) => onComponentProps?.(piece.id, props)}
+          />
           {childNodes}
         </div>
       );

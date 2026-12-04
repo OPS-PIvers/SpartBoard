@@ -20,7 +20,14 @@ export type SketchFixture = 'empty' | 'typical' | 'stress';
 /** What a Frame holds: a blank Shell, a working widget (D24) or an Unpacked copy (D28). */
 export type FrameContent =
   | { kind: 'shell'; shell: ShellKind; assignmentView?: AssignmentView }
-  | { kind: 'widget'; widgetType: WidgetType; fixture: SketchFixture }
+  | {
+      kind: 'widget';
+      widgetType: WidgetType;
+      fixture: SketchFixture;
+      /** The widget window's own size, which the Frame's page size can't always give back. */
+      windowW?: number;
+      windowH?: number;
+    }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
 
 export interface SketchSize {

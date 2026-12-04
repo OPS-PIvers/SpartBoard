@@ -8,10 +8,22 @@ import type {
   SketchInstruction,
   SketchPiece,
   AssignmentView,
+  SketchFixture,
 } from '@/types/sketch';
+import type { WidgetType } from '@/types';
 import { childPieces, newSketchId } from '@/utils/sketch';
-import { LARGE_SIZE, MAXIMIZED_SIZE } from '@/config/widgetEnvelopes';
-import { LIBRARY_WIDGET_SIZE } from '@/config/widgetDefaults';
+import {
+  LARGE_SIZE,
+  MAXIMIZED_SIZE,
+  getWidgetMinSize,
+} from '@/config/widgetEnvelopes';
+import { LIBRARY_WIDGET_SIZE, WIDGET_DEFAULTS } from '@/config/widgetDefaults';
+import { PIECE_MANIFEST, type PieceName } from '@/config/pieceManifest';
+import {
+  workingWidgetFrameSize,
+  workingWidgetLayout,
+} from './workingWidget/frameParams';
+import { DRAWER_DEFAULT_WIDTH } from '@/components/settings/drawerConstants';
 import { GAP_PX } from '@/config/playgroundTokens';
 
 export interface Rect {
@@ -110,6 +122,149 @@ export function addFrame(
   };
 }
 
+/** The widget window's size inside a working-widget Frame. */
+export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
+  if (
+    f.content.kind === 'widget' &&
+    f.content.windowW !== undefined &&
+    f.content.windowH !== undefined
+  )
+    return { w: f.content.windowW, h: f.content.windowH };
+  // Older Frames kept only the page size; work the window back out of it.
+  const l = workingWidgetLayout({
+    w: 0,
+    h: 0,
+    showChrome: f.showChrome,
+    showSettings: false,
+  });
+  const drawer = f.showSettings ? DRAWER_DEFAULT_WIDTH : 0;
+  return {
+    w: Math.max(80, f.w - l.pageW - drawer),
+    h: Math.max(80, f.h - l.pageH),
+  };
+}
+
+/** D24: a Frame holding a working widget on the Typical fixture. */
+export function addWidgetFrame(
+  s: Sketch,
+  widgetType: WidgetType
+): { sketch: Sketch; frameId: string } {
+  const r = addFrame(s, 'standard');
+  const win = {
+    w: WIDGET_DEFAULTS[widgetType]?.w ?? 400,
+    h: WIDGET_DEFAULTS[widgetType]?.h ?? 400,
+  };
+  const page = workingWidgetFrameSize({
+    ...win,
+    showChrome: true,
+    showSettings: false,
+  });
+  const sketch = replaceFrame(r.sketch, r.frameId, (f) => ({
+    ...f,
+    w: page.w,
+    h: page.h,
+    content: {
+      kind: 'widget',
+      widgetType,
+      fixture: 'typical',
+      windowW: win.w,
+      windowH: win.h,
+    },
+    sizesDesignedAt: [win],
+  }));
+  return { sketch, frameId: r.frameId };
+}
+
+/** Changes a working widget's fixture, window or settings drawer, keeping the widget's own size. */
+export function setWidgetOptions(
+  s: Sketch,
+  frameId: string,
+  patch: {
+    fixture?: SketchFixture;
+    showChrome?: boolean;
+    showSettings?: boolean;
+  }
+): Sketch {
+  const before = s.frames.find((f) => f.id === frameId);
+  const next = replaceFrame(s, frameId, (f) => {
+    if (f.content.kind !== 'widget') return f;
+    const win = widgetWindowSize(f);
+    const showChrome = patch.showChrome ?? f.showChrome;
+    const showSettings = patch.showSettings ?? f.showSettings;
+    const page = workingWidgetFrameSize({ ...win, showChrome, showSettings });
+    return {
+      ...f,
+      showChrome,
+      showSettings,
+      w: page.w,
+      h: page.h,
+      content: {
+        ...f.content,
+        fixture: patch.fixture ?? f.content.fixture,
+        windowW: win.w,
+        windowH: win.h,
+      },
+    };
+  });
+  const after = next.frames.find((f) => f.id === frameId);
+  if (!before || !after || after.w === before.w) return next;
+  // Frames to the right move with the Frame's edge, so the drawer never covers them.
+  const edge = before.x + before.w;
+  const dx = after.w - before.w;
+  return {
+    ...next,
+    frames: next.frames.map((f) =>
+      f.id !== frameId && f.x >= edge ? { ...f, x: f.x + dx } : f
+    ),
+  };
+}
+
+/** Resizes a working widget's window; the Frame grows or shrinks around it. */
+export function setWidgetWindow(
+  s: Sketch,
+  frameId: string,
+  win: { w: number; h: number }
+): Sketch {
+  return replaceFrame(s, frameId, (f) => {
+    if (f.content.kind !== 'widget') return f;
+    const size = {
+      w: Math.max(80, round(win.w)),
+      h: Math.max(80, round(win.h)),
+    };
+    const page = workingWidgetFrameSize({
+      ...size,
+      showChrome: f.showChrome,
+      showSettings: f.showSettings,
+    });
+    const designed = f.sizesDesignedAt.some(
+      (z) => z.w === size.w && z.h === size.h
+    );
+    return {
+      ...f,
+      w: page.w,
+      h: page.h,
+      content: { ...f.content, windowW: size.w, windowH: size.h },
+      sizesDesignedAt: designed
+        ? f.sizesDesignedAt
+        : [...f.sizesDesignedAt, size],
+    };
+  });
+}
+
+/** D24: a working widget's window size for a preset. */
+export function widgetPresetSize(
+  type: WidgetType,
+  preset: SizePreset
+): { w: number; h: number } {
+  if (preset === 'small') return getWidgetMinSize(type);
+  if (preset === 'large') return LARGE_SIZE;
+  if (preset === 'projector') return MAXIMIZED_SIZE;
+  return {
+    w: WIDGET_DEFAULTS[type]?.w ?? 400,
+    h: WIDGET_DEFAULTS[type]?.h ?? 400,
+  };
+}
+
 /** D12: a copy of a Frame and its Pieces beside it, to try a variant. */
 export function duplicateFrame(
   s: Sketch,
@@ -144,6 +299,27 @@ export function duplicateFrame(
       pieces: [...s.pieces, ...copies],
     },
     frameId: id,
+  };
+}
+
+/** Adds an Unpacked Frame beside its source, shifting later Frames right so nothing overlaps. */
+export function insertUnpacked(
+  s: Sketch,
+  srcId: string,
+  frame: SketchFrame,
+  pieces: SketchPiece[]
+): Sketch {
+  const src = s.frames.find((f) => f.id === srcId);
+  const gap = src ? frame.x - (src.x + src.w) : 0;
+  const shifted = src
+    ? s.frames.map((f) =>
+        f.x > src.x && f.id !== src.id ? { ...f, x: f.x + frame.w + gap } : f
+      )
+    : s.frames;
+  return {
+    ...s,
+    frames: [...shifted, frame],
+    pieces: [...s.pieces, ...pieces],
   };
 }
 
@@ -211,6 +387,26 @@ export function resizeFrame(
 ): Sketch {
   const frame = s.frames.find((f) => f.id === frameId);
   if (!frame) return s;
+  if (frame.content.kind === 'widget') {
+    // Dragging a working widget's Frame resizes its window by the same amount.
+    const win = widgetWindowSize(frame);
+    const sized = setWidgetWindow(s, frameId, {
+      w: win.w + next.w - frame.w,
+      h: win.h + next.h - frame.h,
+    });
+    const after = sized.frames.find((f) => f.id === frameId) ?? frame;
+    const x = next.x === frame.x ? frame.x : frame.x + frame.w - after.w;
+    const y = next.y === frame.y ? frame.y : frame.y + frame.h - after.h;
+    const moved = replaceFrame(sized, frameId, (f) => ({ ...f, x, y }));
+    return record
+      ? moved
+      : replaceFrame(moved, frameId, () => ({
+          ...after,
+          x,
+          y,
+          sizesDesignedAt: frame.sizesDesignedAt,
+        }));
+  }
   const w = Math.max(MIN_FRAME, round(next.w));
   const h = Math.max(MIN_FRAME, round(next.h));
   const updates = new Map<string, SketchPiece>();
@@ -236,7 +432,13 @@ export function resizeFrame(
 }
 
 export const recordFrameSize = (s: Sketch, frameId: string) =>
-  replaceFrame(s, frameId, withDesignedSize);
+  replaceFrame(s, frameId, (f) => {
+    if (f.content.kind !== 'widget') return withDesignedSize(f);
+    const win = widgetWindowSize(f);
+    return f.sizesDesignedAt.some((z) => z.w === win.w && z.h === win.h)
+      ? f
+      : { ...f, sizesDesignedAt: [...f.sizesDesignedAt, win] };
+  });
 
 export const DEFAULT_PIECE_SIZE: Record<
   Exclude<PieceKind, 'component'>,
@@ -252,7 +454,8 @@ export const DEFAULT_PIECE_SIZE: Record<
 export type NewPiece =
   | { kind: 'box' | 'line' | 'divider' }
   | { kind: 'text'; text: string }
-  | { kind: 'icon'; icon: string };
+  | { kind: 'icon'; icon: string }
+  | { kind: 'component'; component: PieceName };
 
 const nextOrder = (s: Sketch, frameId: string, parentId: string | null) =>
   childPieces(s.pieces, frameId, parentId).reduce(
@@ -268,7 +471,10 @@ export function addPiece(
   at: { x: number; y: number }
 ): { sketch: Sketch; pieceId: string } {
   const id = newSketchId();
-  const size = DEFAULT_PIECE_SIZE[spec.kind];
+  const size =
+    spec.kind === 'component'
+      ? PIECE_MANIFEST[spec.component].size
+      : DEFAULT_PIECE_SIZE[spec.kind];
   const base = {
     id,
     frameId,
@@ -314,6 +520,14 @@ export function addPiece(
         kind: 'icon',
         icon: spec.icon,
         style: { textColor: 'text-slate-700' },
+      };
+      break;
+    case 'component':
+      piece = {
+        ...base,
+        kind: 'component',
+        component: spec.component,
+        props: { ...PIECE_MANIFEST[spec.component].defaults },
       };
       break;
   }

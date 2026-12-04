@@ -1172,6 +1172,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 onFramePointerDown={onFramePointerDown}
                 onPiecePointerDown={onPiecePointerDown}
                 onPieceHover={() => undefined}
+                onComponentProps={(id, props) =>
+                  commit((s) =>
+                    updatePiece(s, id, (p) =>
+                      p.kind === 'component' ? { ...p, props } : p
+                    )
+                  )
+                }
                 onPieceDoubleClick={(p) => {
                   setSelection({
                     kind: 'pieces',

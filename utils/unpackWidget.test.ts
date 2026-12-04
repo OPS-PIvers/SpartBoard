@@ -93,7 +93,7 @@ describe('unpackWidget', () => {
         <div data-r="100,50,400,300">
           <header data-r="110,60,380,40" class="flex items-center gap-2 border-b border-slate-200">
             <svg class="lucide lucide-trash lucide-trash-2 w-4 h-4 text-red-500" data-r="110,70,16,16"></svg>
-            <h3 data-r="130,60,200,40" class="text-sm font-bold text-slate-700">Saved</h3>
+            <h3 data-r="134,60,196,40" class="text-sm font-bold text-slate-700">Saved</h3>
           </header>
         </div>
         <button data-piece="${marker['data-piece']}" data-piece-props='${marker['data-piece-props']}' data-piece-text="children" data-r="120,250,80,30">
@@ -280,6 +280,16 @@ describe('unpackWidget', () => {
         .filter((p) => p.kind === 'icon')
         .map((p) => (p.kind === 'icon' ? p.icon : ''))
     ).toEqual(['CircleCheck', 'X']);
+  });
+
+  it('drops a flex layout whose children overlap, like an inset layer', () => {
+    const root = mount(`
+      <div data-root data-r="0,0,320,320" class="flex flex-col bg-white">
+        <div data-r="1,1,318,318" class="bg-slate-50 rounded-2xl"></div>
+        <div data-r="1,1,318,318" class="bg-white"><span data-r="10,10,100,20">Poll</span><span data-r="10,40,100,20">Vote</span></div>
+      </div>`);
+    const [top] = unpackWidget(root, 'f1', 'poll', { newId: ids });
+    expect(top.kind === 'box' && top.layout).toBeFalsy();
   });
 
   it('keeps pure red inline backgrounds', () => {

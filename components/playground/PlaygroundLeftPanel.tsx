@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Minus,
   SeparatorHorizontal,
+  Puzzle,
   Shapes,
   Star,
   Type,
@@ -17,6 +18,7 @@ import type { NewPiece } from './sketchOps';
 import type { Selection } from './PlaygroundEditor';
 import { IconSearch } from './IconSearch';
 import { lucideIcon, pieceLabel } from './pieceStyle';
+import { PIECE_MANIFEST, PIECE_NAMES } from '@/config/pieceManifest';
 
 interface Props {
   sketch: Sketch;
@@ -32,7 +34,7 @@ const KIND_ICON: Record<SketchPiece['kind'], LucideIcon> = {
   divider: SeparatorHorizontal,
   text: Type,
   icon: Shapes,
-  component: Box,
+  component: Puzzle,
 };
 
 const ADD: {
@@ -68,6 +70,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   canAdd,
 }) => {
   const [iconsOpen, setIconsOpen] = useState(false);
+  const [partsOpen, setPartsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const toggle = (id: string) =>
@@ -157,7 +160,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
     <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-200 p-3">
         <h2 className="mb-2 text-xs font-bold text-slate-500">Add</h2>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-6 gap-1.5">
           {ADD.map((a) => (
             <button
               {...tourFieldAttr('playground.add-piece', 'playground', a.id)}
@@ -177,14 +180,59 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
             type="button"
             disabled={!canAdd}
             aria-expanded={iconsOpen}
-            onClick={() => setIconsOpen((v) => !v)}
+            onClick={() => {
+              setIconsOpen((v) => !v);
+              setPartsOpen(false);
+            }}
             className={addBtn}
             title="Icon"
           >
             <Shapes className="h-4 w-4" aria-hidden />
             <span className="sr-only">Icon</span>
           </button>
+          <button
+            {...tourFieldAttr(
+              'playground.add-piece',
+              'playground',
+              'component'
+            )}
+            type="button"
+            disabled={!canAdd}
+            aria-expanded={partsOpen}
+            onClick={() => {
+              setPartsOpen((v) => !v);
+              setIconsOpen(false);
+            }}
+            className={addBtn}
+            title="App component"
+          >
+            <Puzzle className="h-4 w-4" aria-hidden />
+            <span className="sr-only">App component</span>
+          </button>
         </div>
+        {partsOpen && (
+          <ul className="scroll-inset mt-3 max-h-64 overflow-y-auto pb-1">
+            {[...PIECE_NAMES]
+              .sort((a, b) =>
+                PIECE_MANIFEST[a].label.localeCompare(PIECE_MANIFEST[b].label)
+              )
+              .map((name) => (
+                <li key={name}>
+                  <button
+                    // no-tour-anchor: one row per app component in the add list
+                    type="button"
+                    onClick={() => {
+                      onAdd({ kind: 'component', component: name });
+                      setPartsOpen(false);
+                    }}
+                    className="w-full rounded-md px-2 py-1 text-left text-sm text-slate-700 hover:bg-slate-100"
+                  >
+                    {PIECE_MANIFEST[name].label}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        )}
         {iconsOpen && (
           <div className="mt-3">
             <IconSearch

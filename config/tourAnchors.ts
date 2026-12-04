@@ -12042,6 +12042,26 @@ export const TOUR_ANCHORS = {
     label: 'Assignment view select for a Playground frame',
     panel: true,
   },
+  'playground.frame-widget': {
+    label: 'Widget select for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-fixture': {
+    label: 'Sample data select for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-window': {
+    label: 'Window toggle for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-settings': {
+    label: 'Settings panel toggle for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-unpack': {
+    label: 'Unpack button for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-chosen': {
     label: 'Mark as chosen button for a Playground frame',
     panel: true,
