@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   AgsRequestError,
+  alignLineItemMaximums,
   createLineItem,
   deleteLineItem,
   getLineItem,
@@ -210,6 +211,34 @@ describe('updateLineItemMaximum', () => {
     await expect(updateLineItemMaximum(ITEM_URL, 'tok', 9)).resolves.toBe(
       'not-found'
     );
+  });
+});
+
+describe('alignLineItemMaximums', () => {
+  it('sets each distinct column total once and keeps going past a failure', async () => {
+    const update = vi.fn((url: string) =>
+      url === 'b'
+        ? Promise.reject(new Error('403'))
+        : Promise.resolve(
+            url === 'a' ? ('updated' as const) : ('unchanged' as const)
+          )
+    );
+    await expect(
+      alignLineItemMaximums(['a', 'b', 'a', 'c'], 'tok', 43, update)
+    ).resolves.toEqual({ updated: 1, failed: 1 });
+    expect(update.mock.calls.map((c) => c[0])).toEqual(['a', 'b', 'c']);
+    expect(update).toHaveBeenCalledWith('a', 'tok', 43);
+  });
+
+  it('changes a 100-point column to the quiz total', async () => {
+    const current = { id: ITEM_URL, label: 'Quiz', scoreMaximum: 100 };
+    const fetchMock = stubFetch(json(current), json(current));
+    await expect(alignLineItemMaximums([ITEM_URL], 'tok', 43)).resolves.toEqual(
+      { updated: 1, failed: 0 }
+    );
+    expect(
+      JSON.parse(fetchMock.mock.calls[1][1]?.body as string)
+    ).toMatchObject({ scoreMaximum: 43 });
   });
 });
 

@@ -275,3 +275,25 @@ export async function deleteLineItem(
   }
   return 'deleted';
 }
+
+/** Set every column's total to `scoreMaximum` before scores post, so Schoology shows raw points instead of rescaling. */
+export async function alignLineItemMaximums(
+  lineitemUrls: Iterable<string>,
+  accessToken: string,
+  scoreMaximum: number,
+  update: typeof updateLineItemMaximum = updateLineItemMaximum
+): Promise<{ updated: number; failed: number }> {
+  let updated = 0;
+  let failed = 0;
+  for (const url of new Set(lineitemUrls)) {
+    try {
+      const r = await update(url, accessToken, scoreMaximum);
+      if (r === 'updated') updated++;
+      else if (r === 'not-found') failed++;
+    } catch (err) {
+      failed++;
+      console.warn('[lineItems] setting a column total failed:', safeErr(err));
+    }
+  }
+  return { updated, failed };
+}

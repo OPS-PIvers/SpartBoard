@@ -130,6 +130,12 @@ vi.mock('./ags', async (orig) => ({
   postScore: postScoreMock,
 }));
 
+const { alignMock } = vi.hoisted(() => ({ alignMock: vi.fn() }));
+vi.mock('./lineItems', async (orig) => ({
+  ...(await orig<typeof import('./lineItems')>()),
+  alignLineItemMaximums: alignMock,
+}));
+
 // Real RSA signing is irrelevant to the auth-gate + payload-shaping tests
 // below — stub it so the fake secret value doesn't need to be a real PEM.
 const { signToolJwtMock } = vi.hoisted(() => ({
@@ -186,6 +192,7 @@ const UNTRUSTED_TOKENS = [
 beforeEach(() => {
   vi.clearAllMocks();
   postScoreMock.mockResolvedValue({ ok: true, status: 200, isRedirect: false });
+  alignMock.mockResolvedValue({ updated: 0, failed: 0 });
   sessionDoc = { exists: true, data: () => ({ teacherUid: 'teacher-1' }) };
   contextDocs = [];
   gradeLinks = new Map();
@@ -579,6 +586,78 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
       scoreGiven: 20,
       scoreMaximum: 20,
     });
+  });
+
+  it('sets each column total to the quiz total before posting raw points', async () => {
+    for (const [uid, item] of [
+      ['uid-A', 'https://lms/lineitems/1'],
+      ['uid-B', 'https://lms/lineitems/1'],
+      ['uid-C', 'https://lms/lineitems/2'],
+    ]) {
+      gradeLinks.set(`lti_grade_links/${uid}/resources/rl-1`, {
+        teacherUid: 'teacher-1',
+        sub: `sub-${uid}`,
+        ags: { lineitem: item },
+      });
+    }
+    const order: string[] = [];
+    alignMock.mockImplementation(async () => {
+      order.push('align');
+      return { updated: 2, failed: 0 };
+    });
+    postScoreMock.mockImplementation(async () => {
+      order.push('post');
+      return { ok: true, status: 200, isRedirect: false };
+    });
+
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 43,
+        grades: [
+          { pseudonymUid: 'uid-A', pointsEarned: 30 },
+          { pseudonymUid: 'uid-B', pointsEarned: 43 },
+          { pseudonymUid: 'uid-C', pointsEarned: 12.5 },
+          { pseudonymUid: 'never', pointsEarned: 10 },
+        ],
+      },
+    });
+
+    expect(res.pushed).toBe(3);
+    expect(alignMock).toHaveBeenCalledTimes(1);
+    expect(alignMock).toHaveBeenCalledWith(
+      [
+        'https://lms/lineitems/1',
+        'https://lms/lineitems/1',
+        'https://lms/lineitems/2',
+      ],
+      'ags-access-token',
+      43
+    );
+    expect(order[0]).toBe('align');
+    const first = postScoreMock.mock.calls[0][0] as {
+      score: { scoreGiven: number; scoreMaximum: number };
+    };
+    expect(first.score).toMatchObject({ scoreGiven: 30, scoreMaximum: 43 });
+  });
+
+  it('still posts scores when the column total cannot be set', async () => {
+    gradeLinks.set('lti_grade_links/uid-A/resources/rl-1', {
+      teacherUid: 'teacher-1',
+      sub: 'sub-A',
+      ags: { lineitem: 'https://lms/lineitems/1' },
+    });
+    alignMock.mockResolvedValue({ updated: 0, failed: 1 });
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 43,
+        grades: [{ pseudonymUid: 'uid-A', pointsEarned: 30 }],
+      },
+    });
+    expect(res.pushed).toBe(1);
   });
 
   // Regression (#2433 round-4 review): the conditional spread

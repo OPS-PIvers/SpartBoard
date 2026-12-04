@@ -19,6 +19,7 @@ import * as admin from '../firebaseAdmin';
 import {
   getLtiPlatformConfig,
   TOOL_LAUNCH_URL,
+  AGS_SCOPE_LINEITEM,
   AGS_SCOPE_SCORE,
   NRPS_SCOPE,
 } from './config';
@@ -34,6 +35,7 @@ import {
   pacedScorePoster,
   postScore as postOnce,
 } from './ags';
+import { alignLineItemMaximums } from './lineItems';
 import { fetchNrpsMembers } from './nrps';
 import { ltiStudentUid } from './identity';
 import { LTI_IDENTITY_BRIDGE_COLLECTION } from './classlinkBridge';
@@ -291,7 +293,7 @@ export const ltiPushGradesForAssignmentV1 = onCall(
         clientId: cfg.clientId,
         tokenUrl: cfg.tokenUrl,
         privatePem: LTI_TOOL_PRIVATE_KEY.value(),
-        scopes: [AGS_SCOPE_SCORE],
+        scopes: [AGS_SCOPE_LINEITEM, AGS_SCOPE_SCORE],
       });
     } catch (err) {
       // The one network dependency most likely to fail org-wide (Schoology
@@ -304,16 +306,19 @@ export const ltiPushGradesForAssignmentV1 = onCall(
         'Could not authorize the Schoology gradebook service.'
       );
     }
-    const timestamp = new Date().toISOString();
-    const postScore = pacedScorePoster({
-      deadline: Date.now() + 120_000,
-      post: postOnce,
-    });
-
+    type Resolved =
+      | { kind: 'done'; result: GradeResult }
+      | {
+          kind: 'post';
+          pseudonymUid: string;
+          lineitem: string;
+          sub: string;
+          scoreGiven: number;
+        };
     // Resolve each student's OWN line item (per-section for linked/merged courses)
-    // from the grade-sync key written at their launch, then POST the score.
-    const results: GradeResult[] = await Promise.all(
-      rawGrades.map(async (g): Promise<GradeResult> => {
+    // from the grade-sync key written at their launch.
+    const resolved: Resolved[] = await Promise.all(
+      rawGrades.map(async (g): Promise<Resolved> => {
         const entry = (g ?? {}) as {
           pseudonymUid?: unknown;
           pointsEarned?: unknown;
@@ -322,26 +327,18 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           typeof entry.pseudonymUid === 'string' ? entry.pseudonymUid : '';
         const pointsEarned =
           typeof entry.pointsEarned === 'number' ? entry.pointsEarned : NaN;
+        const skip = (reason: string): Resolved => ({
+          kind: 'done',
+          result: { pseudonymUid, ok: false, reason, isRedirect: false },
+        });
         if (!pseudonymUid || !Number.isFinite(pointsEarned)) {
-          return {
-            pseudonymUid,
-            ok: false,
-            reason: 'invalid entry',
-            isRedirect: false,
-          };
+          return skip('invalid entry');
         }
 
         const snap = await db
           .doc(`lti_grade_links/${pseudonymUid}/resources/${resourceLinkId}`)
           .get();
-        if (!snap.exists) {
-          return {
-            pseudonymUid,
-            ok: false,
-            reason: 'student never launched',
-            isRedirect: false,
-          };
-        }
+        if (!snap.exists) return skip('student never launched');
         const link = snap.data() as {
           sub?: string;
           teacherUid?: string;
@@ -352,41 +349,56 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           link.teacherUid !== undefined &&
           link.teacherUid !== sessTeacherUid
         ) {
-          return {
-            pseudonymUid,
-            ok: false,
-            reason: 'student never launched',
-            isRedirect: false,
-          };
+          return skip('student never launched');
         }
         const lineitem = link.ags?.lineitem;
-        if (!lineitem || !link.sub) {
-          return {
-            pseudonymUid,
-            ok: false,
-            reason: 'no line item for student',
-            isRedirect: false,
-          };
-        }
+        if (!lineitem || !link.sub) return skip('no line item for student');
+        return {
+          kind: 'post',
+          pseudonymUid,
+          lineitem,
+          sub: link.sub,
+          scoreGiven: Math.max(0, Math.min(maxPoints, pointsEarned)),
+        };
+      })
+    );
 
-        const scoreGiven = Math.max(0, Math.min(maxPoints, pointsEarned));
-        const r = await postScore({
-          lineitemUrl: lineitem,
+    // Schoology rescales a score onto the column's own total, so the total must match first.
+    const toPost = resolved.flatMap((r) => (r.kind === 'post' ? [r] : []));
+    const aligned = await alignLineItemMaximums(
+      toPost.map((r) => r.lineitem),
+      accessToken,
+      maxPoints
+    );
+    if (aligned.failed > 0) {
+      console.warn(
+        `[ltiPushGrades] column total not set session=${sessionId} failed=${aligned.failed}`
+      );
+    }
+
+    const timestamp = new Date().toISOString();
+    const postScore = pacedScorePoster({
+      deadline: Date.now() + 120_000,
+      post: postOnce,
+    });
+    const results: GradeResult[] = await Promise.all(
+      resolved.map(async (r): Promise<GradeResult> => {
+        if (r.kind === 'done') return r.result;
+        const res = await postScore({
+          lineitemUrl: r.lineitem,
           accessToken,
-          score: { userId: link.sub, scoreGiven, scoreMaximum: maxPoints },
+          score: {
+            userId: r.sub,
+            scoreGiven: r.scoreGiven,
+            scoreMaximum: maxPoints,
+          },
           timestamp,
         });
         return {
-          pseudonymUid,
-          ok: r.ok,
-          status: r.status,
-          // Always set explicitly — postScore's isRedirect is never
-          // undefined, so the previous conditional spread only ever
-          // omitted the key on `false`, leaving result.isRedirect
-          // `undefined` for ordinary failures instead of `false`. Any
-          // future retry guard written as `result.isRedirect === false`
-          // would silently never fire against an `undefined` value.
-          isRedirect: r.isRedirect,
+          pseudonymUid: r.pseudonymUid,
+          ok: res.ok,
+          status: res.status,
+          isRedirect: res.isRedirect,
         };
       })
     );
