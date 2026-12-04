@@ -70,7 +70,7 @@ export const FileSourceButtons: React.FC<{
   );
 };
 
-/** "Paste a link" field with its Add button. */
+/** "Paste a link" field with its Add button; `onAdd` resolving false keeps the link. */
 export const UrlAddRow: React.FC<{
   onAdd: (url: string) => Promise<unknown>;
   busy: boolean;
@@ -80,8 +80,8 @@ export const UrlAddRow: React.FC<{
   const [url, setUrl] = useState('');
   const submit = async () => {
     if (!url.trim()) return;
-    await onAdd(url);
-    setUrl('');
+    // false means nothing was added, so the link stays to fix or retry.
+    if ((await onAdd(url)) !== false) setUrl('');
   };
   return (
     <div className="flex gap-2">

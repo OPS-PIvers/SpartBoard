@@ -190,4 +190,55 @@ describe('SupportsEditor file support', () => {
       ])
     );
   });
+
+  it('says when files past the limit were left out and keeps the form open', async () => {
+    render(<Harness />);
+    await openFileForm();
+    const files = Array.from(
+      { length: 6 },
+      (_, i) => new File(['x'], `p${i}.pdf`, { type: 'application/pdf' })
+    );
+    fireEvent.change(screen.getByTestId('support-file-input'), {
+      target: { files },
+    });
+    await waitFor(() => expect(latest).toHaveLength(5));
+    expect(await screen.findByText('Only 5 more can be added.')).toBeVisible();
+    expect(screen.getByTestId('support-file-input')).toBeInTheDocument();
+  });
+
+  it('keeps the form and the error when one of several uploads fails', async () => {
+    mocks.uploadFile
+      .mockResolvedValueOnce({ id: 'up1' })
+      .mockRejectedValueOnce(new Error('nope'));
+    render(<Harness />);
+    await openFileForm();
+    fireEvent.change(screen.getByTestId('support-file-input'), {
+      target: {
+        files: [
+          new File(['x'], 'a.pdf', { type: 'application/pdf' }),
+          new File(['x'], 'b.pdf', { type: 'application/pdf' }),
+        ],
+      },
+    });
+    await waitFor(() => expect(latest).toHaveLength(1));
+    expect(
+      await screen.findByText('Couldn’t upload that file. Try again.')
+    ).toBeVisible();
+    expect(screen.getByTestId('support-file-input')).toBeInTheDocument();
+  });
+
+  it('keeps a pasted link when adding it failed', async () => {
+    mocks.copyFile.mockRejectedValue(new Error('nope'));
+    render(<Harness />);
+    await openFileForm();
+    const input = screen.getByPlaceholderText('Paste a link');
+    await userEvent.type(
+      input,
+      'https://drive.google.com/file/d/abc123DEF/view{Enter}'
+    );
+    expect(
+      await screen.findByText('Couldn’t share that file. Try again.')
+    ).toBeVisible();
+    expect(input).toHaveValue('https://drive.google.com/file/d/abc123DEF/view');
+  });
 });
