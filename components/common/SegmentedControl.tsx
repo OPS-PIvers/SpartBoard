@@ -1,6 +1,7 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from './radioGroupKeyNav';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 /**
  * Shared segmented (pill) control. A row of mutually-exclusive options
@@ -49,6 +50,11 @@ export const SegmentedControl: <T extends string>(props: {
 
   return (
     <div
+      {...pieceMarker('SegmentedControl', {
+        value: options.find((o) => o.value === value)?.label ?? value,
+        options: options.map((o) => o.label).join('\n'),
+        fullWidth,
+      })}
       {...anchor}
       role={role}
       aria-label={ariaLabel}

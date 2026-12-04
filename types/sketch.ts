@@ -63,6 +63,12 @@ export interface PieceStyle {
   tracking?: string;
   /** A `leading-*` class. */
   leading?: string;
+  /** `overflow-hidden`, `overflow-clip` or `overflow-auto`. */
+  overflow?: string;
+  /** `truncate`, `whitespace-nowrap`, `line-clamp-N`, `break-words` or `break-all`. */
+  wrap?: string;
+  /** `line-through`, `underline` or `italic`. */
+  decoration?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */

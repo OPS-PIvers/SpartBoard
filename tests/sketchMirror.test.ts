@@ -18,6 +18,9 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   case: 'uppercase',
   tracking: 'tracking-wide',
   leading: 'leading-tight',
+  overflow: 'overflow-hidden',
+  wrap: 'truncate',
+  decoration: 'line-through',
 };
 
 const SAMPLES: unknown[] = [
