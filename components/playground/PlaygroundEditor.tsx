@@ -68,10 +68,7 @@ import {
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
-import {
-  PlaygroundLeftPanel,
-  type LeftPanelLayout,
-} from './PlaygroundLeftPanel';
+import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
 import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
@@ -229,15 +226,9 @@ const Handles: React.FC<{
 interface Props {
   editor: SketchEditor;
   sketch: Sketch;
-  /** Left panel arrangement; the dev harness compares the options. */
-  leftPanelLayout?: LeftPanelLayout;
 }
 
-export const PlaygroundEditor: React.FC<Props> = ({
-  editor,
-  sketch,
-  leftPanelLayout,
-}) => {
+export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const { commit, preview, beginGesture, endGesture } = editor;
   const viewportRef = useRef<HTMLDivElement>(null);
   const pictureSaver = useRef<SketchPictureSaver | null>(null);
@@ -1209,7 +1200,6 @@ export const PlaygroundEditor: React.FC<Props> = ({
           onSelect={setSelection}
           onAdd={insertPiece}
           canAdd={sketch.frames.length > 0}
-          layout={leftPanelLayout}
         />
         <div
           ref={viewportRef}

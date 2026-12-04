@@ -1,7 +1,6 @@
-// The Playground editor on an in-memory Sketch at /playground-editor-dev, for screenshots. ?layout=rail|list|sections
-import React, { useMemo, useState } from 'react';
+// The Playground editor on an in-memory Sketch at /playground-editor-dev, for screenshots.
+import React, { useState } from 'react';
 import { PlaygroundEditor } from '@/components/playground/PlaygroundEditor';
-import type { LeftPanelLayout } from '@/components/playground/PlaygroundLeftPanel';
 import type { SketchEditor } from '@/components/playground/useSketchEditor';
 import { addFrame, addPiece } from '@/components/playground/sketchOps';
 import { SKETCH_SCHEMA_VERSION, type Sketch } from '@/types/sketch';
@@ -45,8 +44,6 @@ const seed = (): Sketch => {
   return s;
 };
 
-const LAYOUTS: LeftPanelLayout[] = ['rail', 'list', 'sections'];
-
 const useLocalEditor = (): SketchEditor => {
   const [state, setState] = useState<{ sketch: Sketch; past: Sketch[] }>(
     () => ({ sketch: seed(), past: [] })
@@ -76,17 +73,7 @@ const useLocalEditor = (): SketchEditor => {
 };
 
 export const PlaygroundEditorDevHarness: React.FC = () => {
-  const layout = useMemo(() => {
-    const v = new URLSearchParams(window.location.search).get('layout');
-    return LAYOUTS.find((l) => l === v) ?? 'rail';
-  }, []);
   const editor = useLocalEditor();
   if (!editor.sketch) return null;
-  return (
-    <PlaygroundEditor
-      editor={editor}
-      sketch={editor.sketch}
-      leftPanelLayout={layout}
-    />
-  );
+  return <PlaygroundEditor editor={editor} sketch={editor.sketch} />;
 };
