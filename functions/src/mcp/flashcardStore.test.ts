@@ -257,7 +257,7 @@ describe('Speak carry-through', () => {
         }),
       }) as unknown as Parameters<typeof guardPublicShare>[0];
     await expect(guardPublicShare(dbFor(), 'me', 's')).rejects.toThrow(
-      /share link for this set is broken/
+      /share link is broken/
     );
     await expect(
       guardPublicShare(dbFor({ teacherUid: 'me' }), 'me', 's')

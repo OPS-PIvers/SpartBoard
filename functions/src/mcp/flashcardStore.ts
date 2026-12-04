@@ -172,7 +172,7 @@ export async function guardPublicShare(
   // A revoke deletes the snapshot first, so a missing one must not be re-created from a stale read.
   if (!snap.exists)
     throw new ToolError(
-      'The share link for this set is broken. Turn sharing off in SpartBoard, or share the set again, then try again.'
+      "This set's share link is broken. Turn sharing off or share the set again. Then try again."
     );
   if (snap.get('teacherUid') !== uid)
     throw new ToolError(

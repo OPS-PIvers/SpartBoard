@@ -1331,7 +1331,7 @@ describe('restore_revision', () => {
       set_id: id,
       title: 'Renamed',
     });
-    expect(res.error).toMatch(/share link for this set is broken/);
+    expect(res.error).toMatch(/share link is broken/);
     expect(fx.docs.has(share)).toBe(false);
     expect(fx.docs.get(setPath(id))).toMatchObject({
       title: 'Mine',
