@@ -81,7 +81,7 @@ export async function resolveQuizAssignContent(
   };
 }
 
-/** The fields every grader reads as the answer key; points stay with the slot. */
+/** The fields every grader reads as the answer key; points are handled apart, since a bank slot owns its own. */
 const ANSWER_KEY_FIELDS = [
   'correctAnswer',
   'incorrectAnswers',
@@ -146,6 +146,17 @@ function withKeyFrom(
   return out;
 }
 
+/** The frozen question with the current question's points, or none when it now uses the default. */
+function withPointsOf(
+  frozen: QuizQuestion,
+  current: QuizQuestion
+): QuizQuestion {
+  const { points: _old, ...rest } = frozen;
+  return current.points === undefined
+    ? rest
+    : { ...rest, points: current.points };
+}
+
 /** Lays the library quiz's and banks' current answer keys over a bank-draw assignment's frozen copy. */
 export function applyCurrentAnswerKeys(
   frozen: QuizData,
@@ -154,6 +165,7 @@ export function applyCurrentAnswerKeys(
   opts: KeyFixOptions = {}
 ): QuizData {
   const current = new Map<string, QuizQuestion>();
+  const fixedIds = new Set<string>();
   let allBanksLoaded = true;
   const questionsById = new Map(
     (library.questions ?? []).map((q) => [q.id, q])
@@ -166,7 +178,10 @@ export function applyCurrentAnswerKeys(
   })) {
     if (entry.kind === 'question') {
       const q = questionsById.get(entry.id);
-      if (q && !current.has(q.id)) current.set(q.id, q);
+      if (q && !current.has(q.id)) {
+        current.set(q.id, q);
+        fixedIds.add(q.id);
+      }
       continue;
     }
     const slot = slotsById.get(entry.id);
@@ -191,10 +206,16 @@ export function applyCurrentAnswerKeys(
     if (!now || now.type !== q.type) return q;
     // Frozen at assign only: a reworded question is a different question, so its new key can't grade old answers.
     if (opts.sameTextOnly && norm(now.text) !== norm(q.text)) return q;
+    // A fixed question's points follow the quiz; a bank question's stay with its slot.
+    const withPoints =
+      fixedIds.has(q.id) && now.points !== q.points ? withPointsOf(q, now) : q;
     const shape = presentedChoices(q);
-    if (shape === null || shape !== presentedChoices(now)) return q;
+    if (shape === null || shape !== presentedChoices(now)) {
+      if (withPoints !== q) changed = true;
+      return withPoints;
+    }
     changed = true;
-    return withKeyFrom(q, now);
+    return withKeyFrom(withPoints, now);
   });
   const out = changed ? { ...frozen, questions } : frozen;
   if (allBanksLoaded) keyedWithAllBanks.add(out);
