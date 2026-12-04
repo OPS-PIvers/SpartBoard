@@ -231,6 +231,7 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
 
   const images: ExtractedImage[] = [];
   const imageIdByTarget = new Map<string, string>();
+  const rejected = new Set<string>();
 
   const imagesOf = async (paragraph: Element): Promise<string[]> => {
     const imageIds: string[] = [];
@@ -239,7 +240,7 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
       if (!target) continue;
       const path = target.startsWith('word/') ? target : `word/${target}`;
       const named = ownEntry(IMAGE_TYPES, extensionOf(path));
-      if (!named) continue;
+      if (!named || rejected.has(path)) continue;
 
       // One picture used by several questions stays one stimulus (D14).
       let id = imageIdByTarget.get(path);
@@ -249,7 +250,10 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
         const verified = await verifiedRaster(
           new Blob(await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE))
         );
-        if (!verified) continue;
+        if (!verified) {
+          rejected.add(path);
+          continue;
+        }
         id = `img-${images.length + 1}`;
         imageIdByTarget.set(path, id);
         images.push({

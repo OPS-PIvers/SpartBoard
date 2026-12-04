@@ -18,7 +18,9 @@ const stimulus = (
 });
 
 const deps = (over: Partial<StimulusImageDeps> = {}): StimulusImageDeps => ({
-  downloadAsBlob: vi.fn(() => Promise.resolve(new Blob(['x']))),
+  downloadAsBlob: vi.fn(() =>
+    Promise.resolve(new Blob(['x'], { type: 'image/png' }))
+  ),
   preload: vi.fn(() => Promise.resolve(true)),
   createObjectUrl: vi.fn((blob: Blob) => `blob:${blob.size}`),
   revokeObjectUrl: vi.fn(),
@@ -56,6 +58,15 @@ describe('resolveStimulusImages', () => {
           })
         )
       ),
+    });
+    const result = await resolveStimulusImages([stimulus()], d);
+    expect(d.createObjectUrl).not.toHaveBeenCalled();
+    expect(result.src['stim-1']).toBe(driveImageUrl('drive-1'));
+  });
+
+  it('prints an untyped download from its link too', async () => {
+    const d = deps({
+      downloadAsBlob: vi.fn(() => Promise.resolve(new Blob(['<html>']))),
     });
     const result = await resolveStimulusImages([stimulus()], d);
     expect(d.createObjectUrl).not.toHaveBeenCalled();

@@ -68,8 +68,11 @@ export async function resolveStimulusImages(
         const blob = await deps
           .downloadAsBlob(stimulus.driveFileId)
           .catch(() => null);
-        // An SVG blob URL opened as a page would run its script, so it prints from its link instead.
-        if (blob && !isActiveDocumentType(blob.type)) {
+        // An SVG or untyped blob URL could open as a script-running page; those print from their link.
+        if (
+          blob?.type.startsWith('image/') &&
+          !isActiveDocumentType(blob.type)
+        ) {
           const url = deps.createObjectUrl(blob);
           objectUrls.push(url);
           src[stimulus.id] = url;
