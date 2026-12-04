@@ -224,6 +224,9 @@ import {
   hasPaperWrittenAnswer,
   isHandRaiseGatePending,
   sessionOptionsToSessionPatch,
+  submitResultsProtection,
+  submitProtectionEdit,
+  publishSubmitLevelWrites,
 } from './quizAssignments/sessionPatch';
 
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
@@ -336,6 +339,9 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.('tab-away-timer') === true;
   const scoreOnSubmitOn =
     authContext?.canAccessFeature?.('quiz-score-on-submit') === true;
+  const submitPublishOn =
+    scoreOnSubmitOn &&
+    authContext?.canAccessFeature?.('submit-results-publish') === true;
   const timeLimitOn =
     authContext?.canAccessFeature?.(QUIZ_TIME_LIMIT_FEATURE) === true;
   const stimulusQuotesOn =
@@ -812,6 +818,9 @@ export const useQuizAssignments = (
               ...(opts.showRightWrongOnSubmit
                 ? { showRightWrongOnSubmit: true }
                 : {}),
+              ...(submitPublishOn && submitResultsProtection(opts)
+                ? { protection: submitResultsProtection(opts) }
+                : {}),
             }
           : {}),
         ...(timeLimitOn && mode === 'student' && sessionTimeLimit != null
@@ -1043,6 +1052,7 @@ export const useQuizAssignments = (
       tabAwayTimerOn,
       allowAnonymousJoin,
       scoreOnSubmitOn,
+      submitPublishOn,
       timeLimitOn,
       stimulusQuotesOn,
       crossOutOn,
@@ -1458,6 +1468,15 @@ export const useQuizAssignments = (
             true
           )
         );
+        const protectionWrite = submitProtectionEdit(
+          editedRow,
+          sessionOptionEdits,
+          submitPublishOn
+        );
+        if (protectionWrite !== undefined) {
+          sessionPatch.protection = protectionWrite;
+          assignmentPatch.protection = protectionWrite;
+        }
       }
       // Clearing `plc` must also drop the session's plcId/syncGroupId/plcLinkedAt (mirrors stopSharingAssignmentWithPlc) — markPlcAssessmentDirty reads those, not assignment.plc, to keep pooling responses.
       if (clearingPlc) {
@@ -1524,6 +1543,7 @@ export const useQuizAssignments = (
       userId,
       timeLimitOn,
       scoreOnSubmitOn,
+      submitPublishOn,
       stimulusQuotesOn,
       pageProtectionsOn,
       setAssignmentTargets,
@@ -2700,6 +2720,11 @@ export const useQuizAssignments = (
       // the teacher may immediately undo. Using `deleteField()` for
       // `scoreVisibility` on both docs collapses the "unpublished" and
       // "never published" states into a single shape on disk.
+      const unpublishLevel = publishSubmitLevelWrites(
+        'none',
+        undefined,
+        submitPublishOn
+      );
       const batch = writeBatch(db);
       batch.update(assignmentRef, {
         scoreVisibility: deleteField(),
@@ -2710,6 +2735,7 @@ export const useQuizAssignments = (
         // the teacher may have already disabled.
         protection: deleteField(),
         writtenReturnMode: deleteField(),
+        ...unpublishLevel.assignment,
         updatedAt: now,
       });
       batch.update(sessionRef, {
@@ -2724,6 +2750,7 @@ export const useQuizAssignments = (
         // would keep rendering against a no-longer-published result set.
         protection: deleteField(),
         writtenReturnMode: deleteField(),
+        ...unpublishLevel.session,
       });
       // The answer key also sits on each response since D4; clear it there too.
       const keyedRefs = (
@@ -2767,7 +2794,7 @@ export const useQuizAssignments = (
         throw err;
       }
     },
-    [userId]
+    [userId, submitPublishOn]
   );
 
   const countPendingPaperTranscriptsFor = useCallback<
@@ -2931,11 +2958,17 @@ export const useQuizAssignments = (
         ResultsProtection | ReturnType<typeof deleteField> =
         protection ?? deleteField();
       const modeWrite = writtenReturnMode ? { writtenReturnMode } : {};
+      const submitLevel = publishSubmitLevelWrites(
+        visibility,
+        protection,
+        submitPublishOn && !quizNeedsManualGrading(quizData.questions)
+      );
       firstBatch.update(assignmentRef, {
         scoreVisibility: visibility,
         scorePublishedAt: now,
         protection: protectionWrite,
         ...modeWrite,
+        ...submitLevel.assignment,
         updatedAt: now,
       });
       const sessionPatch: Record<string, unknown> = {
@@ -2953,6 +2986,7 @@ export const useQuizAssignments = (
         // honor them.
         protection: protectionWrite,
         ...modeWrite,
+        ...submitLevel.session,
       };
       // Clears a legacy key; a live-reveal map is moot once results are published.
       sessionPatch.revealedAnswers = deleteField();
@@ -3030,7 +3064,7 @@ export const useQuizAssignments = (
         paperResponses,
       };
     },
-    [userId]
+    [userId, submitPublishOn]
   );
 
   const publishResultsForStudents = useCallback<

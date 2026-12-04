@@ -42,6 +42,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-live-view-nudge-note',
   'quiz-live-view-screenshot',
   'quiz-score-on-submit',
+  'submit-results-publish',
   'quiz-roster-grading',
   'gradebook',
   'student-gradebook',

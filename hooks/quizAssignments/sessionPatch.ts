@@ -1,7 +1,13 @@
 import { deleteField } from 'firebase/firestore';
+import type { QuizScoreVisibility } from '@/types';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 import { isFocusLevel } from '@/utils/pageProtections';
-import type { QuizResponse, QuizSessionOptions } from '@/types';
+import {
+  RESULTS_PROTECTION_DEFAULTS,
+  type QuizResponse,
+  type QuizSessionOptions,
+  type ResultsProtection,
+} from '@/types';
 
 export const HAND_RAISE_GATE_TIMEOUT_MS = 5000;
 
@@ -107,6 +113,72 @@ export function sessionOptionsToSessionPatch(
   // switch raise hand on inside a force-off building. Running sessions keep
   // the value they were created with.
   return patch;
+}
+
+/** Protection for results shown on submit: only with per-question results on (flag submit-results-publish). */
+export function submitResultsProtection(
+  o: Pick<
+    QuizSessionOptions,
+    'showScoreOnSubmit' | 'showRightWrongOnSubmit' | 'resultsProtection'
+  >
+): ResultsProtection | null {
+  if (o.showScoreOnSubmit !== true || o.showRightWrongOnSubmit !== true)
+    return null;
+  return o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS;
+}
+
+/** Settings edit: the new results protection, a clear, or undefined to leave it alone. */
+export function submitProtectionEdit(
+  row:
+    | {
+        sessionOptions?: QuizSessionOptions;
+        scoreVisibility?: QuizScoreVisibility;
+      }
+    | undefined,
+  edits: Partial<QuizSessionOptions> | undefined,
+  on: boolean
+): ResultsProtection | ReturnType<typeof deleteField> | undefined {
+  if (!on || !row || !edits) return undefined;
+  const touched = (
+    [
+      'showScoreOnSubmit',
+      'showRightWrongOnSubmit',
+      'resultsProtection',
+    ] as const
+  ).some((k) => k in edits);
+  if (!touched) return undefined;
+  const merged = { ...row.sessionOptions, ...edits };
+  const next = submitResultsProtection(merged);
+  if (next) return next;
+  // A published class keeps the protection it was published with.
+  const published = (row.scoreVisibility ?? 'none') !== 'none';
+  return published ? undefined : deleteField();
+}
+
+/** Publish and Unpublish set the matching on-submit switches, so the Results step reads the same level. */
+export function publishSubmitLevelWrites(
+  visibility: QuizScoreVisibility,
+  protection: ResultsProtection | undefined,
+  apply: boolean
+): { session: Record<string, unknown>; assignment: Record<string, unknown> } {
+  if (!apply) return { session: {}, assignment: {} };
+  const score = visibility !== 'none';
+  const perQuestion =
+    visibility === 'score-and-responses' ||
+    visibility === 'score-responses-and-answers';
+  return {
+    session: {
+      showScoreOnSubmit: score,
+      showRightWrongOnSubmit: perQuestion,
+    },
+    assignment: {
+      'sessionOptions.showScoreOnSubmit': score,
+      'sessionOptions.showRightWrongOnSubmit': perQuestion,
+      ...(score
+        ? { 'sessionOptions.resultsProtection': protection ?? null }
+        : {}),
+    },
+  };
 }
 
 /** True when a response holds a handwritten paper answer the worker or an edit can rewrite. */

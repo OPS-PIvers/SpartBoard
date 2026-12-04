@@ -9,6 +9,8 @@ import { useQuizRuleGates } from './QuizRuleStepGates';
 import { patchQuizSessionOptions } from './QuizRuleStepValues';
 import { StepToggleRow } from './QuizStepRows';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { ResultsProtectionFieldset } from '../ResultsProtectionFieldset';
+import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 
 export interface QuizFeedbackStepProps extends QuizRuleStepProps {
   /** A question needs a teacher grade, so "Show score on submit" is unavailable. */
@@ -33,7 +35,8 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
 }) => {
   const { t } = useTranslation();
   // Flashcards always scored on submit, so the row needs no Quiz flag there.
-  const scoreOnSubmitOn = useQuizRuleGates().scoreOnSubmitOn || flashcards;
+  const gates = useQuizRuleGates();
+  const scoreOnSubmitOn = gates.scoreOnSubmitOn || flashcards;
   const o = value.sessionOptions;
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
@@ -42,6 +45,10 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   // Per-answer rows show for Quiz only while an old assignment still has them on.
   const onSubmitRows = scoreOnSubmitOn && !flashcards;
   const perAnswerRows = !onSubmitRows || rightWrong;
+  const perQuestionOn = scoreOn && o.showRightWrongOnSubmit === true;
+  // Publish's Protection options follow the per-question row, as on Publish scores.
+  const protectionRows =
+    onSubmitRows && gates.submitPublishOn === true && perQuestionOn;
 
   return (
     <div className="space-y-1.5">
@@ -99,7 +106,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
             'assign',
             'right-wrong-on-submit'
           )}
-          checked={scoreOn && o.showRightWrongOnSubmit === true}
+          checked={perQuestionOn}
           disabled={hasManualGrading}
           onChange={(showRightWrongOnSubmit) =>
             patch(
@@ -109,6 +116,14 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
             )
           }
         />
+      )}
+      {protectionRows && (
+        <div className="pb-1.5 pt-0.5">
+          <ResultsProtectionFieldset
+            value={o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS}
+            onChange={(resultsProtection) => patch({ resultsProtection })}
+          />
+        </div>
       )}
       {perAnswerRows && (
         <StepToggleRow

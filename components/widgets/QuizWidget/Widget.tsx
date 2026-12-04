@@ -184,6 +184,7 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ViewAsDriveEmptyState } from '@/components/viewAs/ViewAsDriveEmptyState';
 import { useViewAsDriveStatus } from '@/hooks/useViewAsDriveStatus';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
+import { sharedSubmitResults } from '@/utils/submitResultsLevel';
 import { sharedVisibility } from '@/components/common/library/assigned/bulkPublish';
 import { PublishInProgressDialog } from '@/components/common/library/PublishInProgressDialog';
 import { AssignToClassroomModal } from '@/components/classroomAddon/AssignToClassroomModal';
@@ -3186,6 +3187,10 @@ const TeacherQuizWidget: React.FC<{
     />
   ) : null;
 
+  // Publish opens on the assign-time on-submit level and Protection.
+  const submitResults = canAccessFeature('submit-results-publish')
+    ? sharedSubmitResults(publishTargets)
+    : {};
   const publishScoresModal =
     publishTargets.length > 0 ? (
       <PublishScoresModal
@@ -3195,9 +3200,12 @@ const TeacherQuizWidget: React.FC<{
             : `${publishTargets.length} assignments`
         }
         currentVisibility={sharedVisibility(publishTargets)}
+        suggestedVisibility={submitResults.level}
         showProtection
         initialProtection={
-          appSettings?.lastResultsProtection ?? RESULTS_PROTECTION_DEFAULTS
+          submitResults.protection ??
+          appSettings?.lastResultsProtection ??
+          RESULTS_PROTECTION_DEFAULTS
         }
         writtenReturn={publishWrittenReturn}
         onClose={closePublish}

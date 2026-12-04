@@ -487,7 +487,10 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       />
     );
   }
-  if (state === 'sq-right-wrong-on-submit') {
+  if (
+    state === 'sq-right-wrong-on-submit' ||
+    state === 'sq-right-wrong-on-submit-protected'
+  ) {
     const { session: s, response: r } = attemptsFixture(false);
     return (
       <ResultsScreen
@@ -497,6 +500,15 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           revealedAnswers: undefined,
           showScoreOnSubmit: true,
           showRightWrongOnSubmit: true,
+          ...(state === 'sq-right-wrong-on-submit-protected'
+            ? {
+                protection: {
+                  watermarkEnabled: true,
+                  tabWarningEnabled: true,
+                  tabWarningThreshold: 3,
+                },
+              }
+            : {}),
         }}
         myResponse={r}
         answeredCount={5}
