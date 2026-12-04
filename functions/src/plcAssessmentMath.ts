@@ -80,6 +80,8 @@ export interface GroupQuestion {
   calc?: CalcSpec;
   /** Set only on a copy graded for one student (`withCalcValues`). */
   calcValues?: Record<string, number>;
+  /** Set on a copy graded for an assignment using the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 function parseDok(raw: unknown): number | undefined {
@@ -179,6 +181,8 @@ export interface SessionInput {
   sections?: ChooseSection[];
   /** Hybrid paper quiz: written questions answered on a printed sheet. */
   paperWrittenQuestionIds?: string[];
+  /** The session uses the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 /** Locale key for answers a teacher accepted in results; they count for every student. */
@@ -652,7 +656,8 @@ function multiAnswerParts(value: string): string[] {
 export function scoreMultiAnswerServer(
   correctAnswer: string,
   incorrectAnswers: readonly string[],
-  studentAnswer: string
+  studentAnswer: string,
+  extraPicks = false
 ): { fraction: number; exact: boolean } {
   const right = new Set(multiAnswerParts(correctAnswer).map(normalizeAnswer));
   const wrongTotal = new Set(
@@ -675,6 +680,18 @@ export function scoreMultiAnswerServer(
   }
   if (right.size === 0) return { fraction: 0, exact: false };
   const exact = rightPicked === right.size && wrongPicked === 0;
+  if (extraPicks) {
+    if (exact) return { fraction: 1, exact };
+    // Mirrors utils/quizMultiAnswer.ts extraPickFraction.
+    if (
+      wrongTotal > 0 &&
+      rightPicked === right.size &&
+      wrongPicked >= wrongTotal
+    )
+      return { fraction: 0, exact };
+    const extra = Math.max(0, rightPicked + wrongPicked - right.size);
+    return { fraction: Math.max(0, (rightPicked - extra) / right.size), exact };
+  }
   const wrongDenominator = Math.max(wrongTotal, wrongPicked);
   const penalty = wrongDenominator === 0 ? 0 : wrongPicked / wrongDenominator;
   const fraction = Math.max(0, rightPicked / right.size - penalty);
@@ -917,7 +934,8 @@ export function gradeGroupAnswer(
     const score = scoreMultiAnswerServer(
       question.correctAnswer,
       question.choices.filter((c) => !right.has(normalizeAnswer(c))),
-      studentAnswer
+      studentAnswer,
+      question.extraPickScoring === true
     );
     const earned = partial ? score.fraction : score.exact ? 1 : 0;
     return {
@@ -1284,6 +1302,7 @@ export function computeAssessmentAggregate(
         fibAnswersFor: (id) => servedFibAnswers(session, r.studentUid, id),
         paperAttested: r.paperAttested,
         paperWrittenQuestionIds: session.paperWrittenQuestionIds,
+        extraPickScoring: session.extraPickScoring === true,
         // Numbers come from the question id the student was served.
         prepare: (q) => {
           if (!q.calc) return q;

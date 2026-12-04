@@ -886,7 +886,8 @@ export function gradeAnswer(
       question.correctAnswer,
       question.incorrectAnswers,
       studentAnswer,
-      normalizeAnswer
+      normalizeAnswer,
+      question.extraPickScoring === true
     );
     if (!partial) {
       return {

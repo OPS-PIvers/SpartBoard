@@ -58,6 +58,8 @@ export interface ScoreContext {
   paperWrittenQuestionIds?: string[];
   /** Session opted into per-question points and choose-all marks. */
   answerPoints?: boolean;
+  /** The session uses the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 const isId = (value: unknown): value is string =>
@@ -148,6 +150,7 @@ export function scoreAttempt(
     sections: ctx.sections,
     countedChoices: parseCountedChoices(response),
     fibAnswersFor: (id) => ctx.fibAnswersByQuestion[id],
+    extraPickScoring: ctx.extraPickScoring === true,
     paperWrittenQuestionIds: ctx.paperWrittenQuestionIds,
     calcKey: responseKey ? calcAttemptKey(responseKey, response) : undefined,
     modified: ctx.modified === true,
@@ -291,6 +294,7 @@ export async function handleScoreQuizOnSubmit(
       session.paperWrittenQuestionIds
     ),
     answerPoints: session.answerPoints === true,
+    extraPickScoring: session.extraPickScoring === true,
     // Only a student-paced session shows the modified prompt.
     modified:
       session.sessionMode === 'student' &&

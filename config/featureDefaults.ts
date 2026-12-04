@@ -1119,6 +1119,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     requires: 'quiz-score-on-submit',
   },
+  // Paul (Dec 4 2026): choose-all picks past the number of right options cost a point.
+  'choose-all-extra-picks': {
+    label: 'Stricter choose-all scoring',
+    icon: ListChecks,
+    description:
+      'Each extra pick on a choose-all question costs a point. Selecting every option scores 0.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Stricter choose-all scoring',
+    group: 'questions',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
   'quiz-roster-grading': {
     label: 'Quiz roster grading',

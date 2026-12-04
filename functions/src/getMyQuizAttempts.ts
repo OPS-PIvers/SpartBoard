@@ -302,6 +302,7 @@ export async function handleGetMyQuizAttempts(
   const byId = new Map((ctx?.quiz?.questions ?? []).map((q) => [q.id, q]));
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
   const modified = ctx?.quiz?.modifiedStudent?.(callerUid) === true;
+  const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
   const column = parseColumn(columnSnap.data());
   const policyCounts =
@@ -355,7 +356,10 @@ export async function handleGetMyQuizAttempts(
       const g =
         q && judged
           ? gradeGroupAnswer(
-              withCalcValues(q, attemptKey, modified),
+              {
+                ...withCalcValues(q, attemptKey, modified),
+                ...(extraPicks ? { extraPickScoring: true } : {}),
+              },
               a.answer,
               parsed.manualGrades?.[q.id],
               q.type === 'FIB' ? fib[q.id] : undefined,
