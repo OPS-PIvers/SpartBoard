@@ -470,6 +470,49 @@ export async function setExceptions(
   return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
 }
 
+export interface GradeWrite {
+  columnId: string;
+  enrollmentId: string;
+  grade: number;
+  /** Set to clear a flag, such as the Missing flag SpartBoard set earlier. */
+  exception?: number;
+}
+
+/** Write exact point grades; returns whether each row (in order) was accepted. */
+export async function setGrades(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  rows: GradeWrite[]
+): Promise<boolean[]> {
+  assertId(sectionId, 'section id');
+  if (rows.length === 0) return [];
+  for (const r of rows) {
+    assertId(r.columnId, 'column id');
+    assertId(r.enrollmentId, 'enrollment id');
+    if (!Number.isFinite(r.grade) || r.grade < 0) {
+      throw new Error('Invalid grade.');
+    }
+  }
+  const { json } = await sgyFetch(
+    creds,
+    'PUT',
+    `/sections/${sectionId}/grades`,
+    {
+      grades: {
+        grade: rows.map((r) => ({
+          type: 'assignment',
+          assignment_id: Number(r.columnId),
+          enrollment_id: Number(r.enrollmentId),
+          grade: r.grade,
+          ...(r.exception === undefined ? {} : { exception: r.exception }),
+        })),
+      },
+    }
+  );
+  const results = asArray(asRecord(asRecord(json).grades).grade);
+  return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
+}
+
 export interface Enrollment {
   enrollmentId: string;
   /** The Schoology user id; the prefix of the LTI `sub`. */
