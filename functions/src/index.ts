@@ -478,6 +478,7 @@ export {
   syncConfigFromProdV1,
   syncMyMaterialsFromProdV1,
 } from './devSyncFromProd';
+export { devSyncExportV1 } from './devSyncExport';
 export { gradebookDemoV1 } from './devGradebookDemo';
 export { recomputeAdminAnalytics } from './adminAnalyticsSnapshot';
 export { expireSubShares } from './expireSubShares';

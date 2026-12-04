@@ -6,13 +6,14 @@ import {
 } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
-import { GoogleAuth, Impersonated } from 'google-auth-library';
+import { GoogleAuth } from 'google-auth-library';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 
 export const DEV_PROJECT_ID = 'spartboard-dev';
-const PROD_PROJECT_ID = 'spartboard';
-const PROD_READER_SA = 'prod-reader@spartboard-dev.iam.gserviceaccount.com';
+export const PROD_PROJECT_ID = 'spartboard';
+// Prod-side export (devSyncExport.ts) that hands dev only allowlisted config and an admin's own materials.
+export const DEV_SYNC_EXPORT_URL = `https://us-central1-${PROD_PROJECT_ID}.cloudfunctions.net/devSyncExportV1`;
 const PROD_DOCS = `https://firestore.googleapis.com/v1/projects/${PROD_PROJECT_ID}/databases/(default)/documents`;
 
 // The teacher's own materials and settings. OAuth tokens, assignments, PLC state and alert schedules (dev would email twice) stay out.
@@ -105,13 +106,13 @@ export interface RestValue {
   mapValue?: { fields?: Record<string, RestValue> };
 }
 
-interface RestDocument {
+export interface RestDocument {
   name: string;
   fields?: Record<string, RestValue>;
   createTime?: string;
 }
 
-interface ProdEntry {
+export interface ProdEntry {
   path: string;
   fields: Record<string, RestValue> | null;
 }
@@ -169,21 +170,74 @@ export function fromRestFields(
   return out;
 }
 
-async function prodToken(): Promise<string> {
-  const sourceClient = await new GoogleAuth({
-    scopes: ['https://www.googleapis.com/auth/cloud-platform'],
-  }).getClient();
-  const impersonated = new Impersonated({
-    sourceClient,
-    targetPrincipal: PROD_READER_SA,
-    lifetime: 600,
-    delegates: [],
-    targetScopes: ['https://www.googleapis.com/auth/datastore'],
-  });
-  const { token } = await impersonated.getAccessToken();
-  if (!token) throw new HttpsError('internal', 'Could not get a prod token.');
-  return token;
+// Lists one collection's docs; prod reads Firestore directly, dev goes through the prod export.
+export type Lister = (
+  path: string,
+  showMissing?: boolean
+) => Promise<RestDocument[]>;
+
+export function restLister(token: string): Lister {
+  return (path, showMissing) => listProdDocs(token, path, showMissing);
 }
+
+export type ExportRequest =
+  | { op: 'list'; path: string; pageToken?: string }
+  | {
+      op: 'materials';
+      email: string;
+      collection: string;
+      pageToken?: string;
+    };
+
+export interface MaterialsPage {
+  prodUid: string;
+  entries: ProdEntry[];
+  nextPageToken?: string;
+}
+
+async function callProdExport<T>(body: ExportRequest): Promise<T> {
+  const client = await new GoogleAuth().getIdTokenClient(DEV_SYNC_EXPORT_URL);
+  try {
+    const res = await client.request<T>({
+      url: DEV_SYNC_EXPORT_URL,
+      method: 'POST',
+      data: body,
+    });
+    return res.data;
+  } catch (err) {
+    const status = (err as { response?: { status?: number } }).response?.status;
+    if (status === 404 && body.op === 'materials') {
+      throw new HttpsError(
+        'not-found',
+        `No prod account found for ${body.email}.`
+      );
+    }
+    if (status === 403 && body.op === 'materials') {
+      throw new HttpsError(
+        'permission-denied',
+        `Prod does not allow a materials sync for ${body.email}.`
+      );
+    }
+    throw new HttpsError(
+      'internal',
+      `Prod export failed (${status ?? 'no response'}).`
+    );
+  }
+}
+
+const exportLister: Lister = async (path) => {
+  const docs: RestDocument[] = [];
+  let pageToken: string | undefined;
+  do {
+    const page = await callProdExport<{
+      docs: RestDocument[];
+      nextPageToken?: string;
+    }>({ op: 'list', path, pageToken });
+    docs.push(...page.docs);
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return docs;
+};
 
 async function prodFetch<T>(
   token: string,
@@ -207,32 +261,24 @@ async function prodFetch<T>(
   return (await res.json()) as T;
 }
 
-async function findProdUid(token: string, email: string): Promise<string> {
-  const rows = await prodFetch<{ document?: RestDocument }[]>(
-    token,
-    `${PROD_DOCS}:runQuery`,
-    {
-      structuredQuery: {
-        from: [{ collectionId: 'users' }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: 'email' },
-            op: 'EQUAL',
-            value: { stringValue: email },
-          },
-        },
-        limit: 1,
-      },
-    }
-  );
-  const name = rows.find((r) => r.document)?.document?.name;
-  if (!name) {
-    throw new HttpsError('not-found', `No prod account found for ${email}.`);
-  }
-  return name.split('/').pop() ?? '';
+export interface ProdPage {
+  documents?: RestDocument[];
+  nextPageToken?: string;
 }
 
-async function listProdDocs(
+export function listProdPage(
+  token: string,
+  path: string,
+  opts: { showMissing?: boolean; pageToken?: string; pageSize?: number } = {}
+): Promise<ProdPage> {
+  const { showMissing, pageToken, pageSize = 300 } = opts;
+  return prodFetch<ProdPage>(
+    token,
+    `${PROD_DOCS}/${path}?pageSize=${pageSize}${showMissing ? '&showMissing=true' : ''}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`
+  );
+}
+
+export async function listProdDocs(
   token: string,
   path: string,
   showMissing = false
@@ -240,13 +286,7 @@ async function listProdDocs(
   const docs: RestDocument[] = [];
   let pageToken = '';
   do {
-    const page = await prodFetch<{
-      documents?: RestDocument[];
-      nextPageToken?: string;
-    }>(
-      token,
-      `${PROD_DOCS}/${path}?pageSize=300${showMissing ? '&showMissing=true' : ''}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`
-    );
+    const page = await listProdPage(token, path, { showMissing, pageToken });
     docs.push(...(page.documents ?? []));
     pageToken = page.nextPageToken ?? '';
   } while (pageToken);
@@ -269,11 +309,19 @@ export function currentProjectId(): string | undefined {
 
 // Lists a prod collection and its allowlisted nested subcollections; drawings/{widgetId} parents may be missing docs.
 export async function readProdTree(
-  token: string,
+  list: Lister,
   path: string,
   name: string
 ): Promise<ProdEntry[]> {
-  const docs = await listProdDocs(token, path, name === 'drawings');
+  return entriesWithChildren(list, await list(path, name === 'drawings'), name);
+}
+
+/** Each doc as an entry, followed by its allowlisted nested subcollections. */
+export async function entriesWithChildren(
+  list: Lister,
+  docs: RestDocument[],
+  name: string
+): Promise<ProdEntry[]> {
   const entries: ProdEntry[] = [];
   for (const doc of docs) {
     const docPath = doc.name.split('/documents/')[1] ?? '';
@@ -282,9 +330,7 @@ export async function readProdTree(
       fields: doc.createTime ? (doc.fields ?? {}) : null,
     });
     for (const child of NESTED_COLLECTIONS[name] ?? []) {
-      entries.push(
-        ...(await readProdTree(token, `${docPath}/${child}`, child))
-      );
+      entries.push(...(await readProdTree(list, `${docPath}/${child}`, child)));
     }
   }
   return entries;
@@ -317,18 +363,26 @@ export const syncMyMaterialsFromProdV1 = onCall(
   async (request): Promise<{ copied: Record<string, number> }> => {
     await assertViewAsAllowed(request);
     const { email, devUid, db } = await assertDevAdmin(request);
-    const token = await prodToken();
-    const prodUid = await findProdUid(token, email);
-    const swapUid = (s: string) => s.split(prodUid).join(devUid);
-
     // Read everything from prod first so a failed read never leaves a dev collection emptied.
+    let prodUid = '';
     const prodByCollection = new Map<string, ProdEntry[]>();
     for (const name of SYNCED_USER_COLLECTIONS) {
-      prodByCollection.set(
-        name,
-        await readProdTree(token, `users/${prodUid}/${name}`, name)
-      );
+      const entries: ProdEntry[] = [];
+      let pageToken: string | undefined;
+      do {
+        const page = await callProdExport<MaterialsPage>({
+          op: 'materials',
+          email,
+          collection: name,
+          pageToken,
+        });
+        prodUid = page.prodUid;
+        entries.push(...page.entries);
+        pageToken = page.nextPageToken;
+      } while (pageToken);
+      prodByCollection.set(name, entries);
     }
+    const swapUid = (s: string) => s.split(prodUid).join(devUid);
 
     const copied: Record<string, number> = {};
     for (const [name, entries] of prodByCollection) {
@@ -451,7 +505,7 @@ export function withoutFields(
   );
 }
 
-export async function readProdConfig(token: string): Promise<{
+export async function readProdConfig(list: Lister): Promise<{
   orgs: RestDocument[];
   plan: ConfigPlan[];
 }> {
@@ -459,13 +513,13 @@ export async function readProdConfig(token: string): Promise<{
   for (const name of CONFIG_COLLECTIONS) {
     plan.push({
       path: name,
-      docs: await listProdDocs(token, name),
+      docs: await list(name),
       prune: !NO_PRUNE.has(name),
     });
   }
   plan.push({
     path: SKETCHES_COLLECTION,
-    docs: await listProdDocs(token, SKETCHES_COLLECTION),
+    docs: await list(SKETCHES_COLLECTION),
     prune: false,
     dropFields: SKETCH_DROPPED_FIELDS,
   });
@@ -474,19 +528,19 @@ export async function readProdConfig(token: string): Promise<{
       docId(d).toLowerCase()
     )
   );
-  const orgs = await listProdDocs(token, 'organizations');
+  const orgs = await list('organizations');
   for (const org of orgs) {
     const orgPath = relPath(org);
     for (const sub of ORG_SUBCOLLECTIONS) {
       plan.push({
         path: `${orgPath}/${sub}`,
-        docs: await listProdDocs(token, `${orgPath}/${sub}`),
+        docs: await list(`${orgPath}/${sub}`),
         prune: true,
       });
     }
     plan.push({
       path: `${orgPath}/members`,
-      docs: (await listProdDocs(token, `${orgPath}/members`)).filter((m) =>
+      docs: (await list(`${orgPath}/members`)).filter((m) =>
         isAdminMember(m, adminEmails)
       ),
       prune: false,
@@ -500,10 +554,8 @@ export const syncConfigFromProdV1 = onCall(
   async (request): Promise<{ copied: Record<string, number> }> => {
     await assertViewAsAllowed(request);
     const { db } = await assertDevAdmin(request);
-    const token = await prodToken();
-
     // Read everything from prod first so a failed read never leaves dev config half-pruned.
-    const { orgs, plan } = await readProdConfig(token);
+    const { orgs, plan } = await readProdConfig(exportLister);
 
     const copied: Record<string, number> = {};
     const writer = db.bulkWriter();
