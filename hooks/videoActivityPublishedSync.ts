@@ -29,11 +29,14 @@ export const videoActivityPublishedSource = (
     const visibility = assignment.data()?.scoreVisibility as
       QuizScoreVisibility | undefined;
     if (!visibility || visibility === 'none') return null;
-    return vaClassPublishPatcher(
-      session.data(),
-      questions,
+    return {
       visibility,
-      Date.now()
-    );
+      patch: vaClassPublishPatcher(
+        session.data(),
+        questions,
+        visibility,
+        Date.now
+      ),
+    };
   },
 });

@@ -259,33 +259,6 @@ const TeacherVideoActivityWidget: React.FC<{
   } = useVideoActivityAssignments(user?.uid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  // Published scores follow short-answer marks and resubmits while the activity is open.
-  const syncedAssignment = liveSession
-    ? assignments.find((a) => a.id === liveSession.id)
-    : undefined;
-  const syncedVisibility = syncedAssignment?.scoreVisibility;
-  const publishedSyncVersion = useMemo(
-    () => ({ visibility: syncedVisibility }),
-    [syncedVisibility]
-  );
-  usePublishedScoreSync({
-    assignmentId:
-      uid &&
-      canAccessFeature('published-score-sync') &&
-      syncedVisibility &&
-      syncedVisibility !== 'none'
-        ? syncedAssignment?.id
-        : undefined,
-    responses,
-    loadSource: async () => {
-      if (!uid || !syncedAssignment) return null;
-      const data = await loadActivityData(syncedAssignment.activityDriveFileId);
-      return data
-        ? videoActivityPublishedSource(uid, syncedAssignment.id, data.questions)
-        : null;
-    },
-    version: publishedSyncVersion,
-  });
   const assignedTabLifecycle = useMemo(
     () =>
       videoActivityLifecycle(
@@ -380,6 +353,42 @@ const TeacherVideoActivityWidget: React.FC<{
   const [editingMeta, setEditingMeta] = useState<VideoActivityMetadata | null>(
     null
   );
+  // Published scores follow short-answer marks, resubmits and saved edits; paused while the editor is open.
+  const syncedAssignment = liveSession
+    ? assignments.find((a) => a.id === liveSession.id)
+    : undefined;
+  const syncedVisibility = syncedAssignment?.scoreVisibility;
+  const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
+  const syncedContentAt = activities.find(
+    (a) => a.id === syncedAssignment?.activityId
+  )?.updatedAt;
+  const publishedSyncVersion = useMemo(
+    () => ({
+      visibility: syncedVisibility,
+      publishedAt: syncedPublishedAt,
+      contentAt: syncedContentAt,
+    }),
+    [syncedVisibility, syncedPublishedAt, syncedContentAt]
+  );
+  usePublishedScoreSync({
+    assignmentId:
+      uid &&
+      !editingActivity &&
+      canAccessFeature('published-score-sync') &&
+      syncedVisibility &&
+      syncedVisibility !== 'none'
+        ? syncedAssignment?.id
+        : undefined,
+    responses,
+    loadSource: async () => {
+      if (!uid || !syncedAssignment) return null;
+      const data = await loadActivityData(syncedAssignment.activityDriveFileId);
+      return data
+        ? videoActivityPublishedSource(uid, syncedAssignment.id, data.questions)
+        : null;
+    },
+    version: publishedSyncVersion,
+  });
   // The activity in the editor came from Import (D34); its handoff completes on the first save.
   const [importedActivityId, setImportedActivityId] = useState<string | null>(
     null

@@ -41,7 +41,13 @@ export interface PublishedScoreSource<T> {
   /** Only a submitted response is synced; an open one is the student's to write. */
   syncs: (data: T) => boolean;
   /** The publish patch builder from the assignment as saved now; null once it is unpublished. */
-  patcher: () => Promise<PublishPatcher<T> | null>;
+  patcher: () => Promise<PublishedPatcher<T> | null>;
+}
+
+/** A patch builder and the published level it was built for. */
+export interface PublishedPatcher<T> {
+  patch: PublishPatcher<T>;
+  visibility: string;
 }
 
 const isDelete = (value: unknown): boolean =>
@@ -72,8 +78,10 @@ export async function syncPublishedResponses<T extends object>(
   /** Only these responses; omitted reads every response. */
   responseKeys?: readonly string[]
 ): Promise<number> {
-  const patcher = await source.patcher();
-  if (!patcher) return 0;
+  const published = await source.patcher();
+  if (!published) return 0;
+  const patcher = published.patch;
+  const sessionRef = doc(db, source.sessionsCollection, assignmentId);
   const responses = collection(
     db,
     source.sessionsCollection,
@@ -93,6 +101,10 @@ export async function syncPublishedResponses<T extends object>(
     const results = await Promise.allSettled(
       refs.slice(i, i + TRANSACTION_CONCURRENCY).map((ref) =>
         runTransaction(db, async (tx) => {
+          // An unpublish or a new level since the patcher loaded stops this write.
+          const session = await tx.get(sessionRef);
+          if (session.data()?.scoreVisibility !== published.visibility)
+            return false;
           const snap = await tx.get(ref);
           const data = snap.data() as T | undefined;
           if (!data || !source.syncs(data)) return false;
@@ -118,7 +130,7 @@ export async function loadPublishedPatcher(
   userId: string,
   assignmentId: string,
   quizData: QuizData
-): Promise<PublishPatcher<QuizResponse> | null> {
+): Promise<PublishedPatcher<QuizResponse> | null> {
   const [assignmentSnap, sections] = await Promise.all([
     getDoc(doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)),
     readSessionSections(assignmentId),
@@ -133,17 +145,21 @@ export async function loadPublishedPatcher(
     !hasEveryCurrentAnswerKey(quizData)
   )
     return null;
-  return classPublishPatcher(
-    quizData,
-    { ...buildResponseGradingContext(quizData, assignment), sections },
-    {
-      visibility,
-      now: Date.now(),
-      showExplanations:
-        (assignment.sessionOptions as QuizSessionOptions | undefined)
-          ?.showExplanations === true,
-    }
-  );
+  return {
+    visibility,
+    patch: classPublishPatcher(
+      quizData,
+      { ...buildResponseGradingContext(quizData, assignment), sections },
+      {
+        visibility,
+        // Read per response, so two tabs agree on whether an override has expired.
+        now: Date.now,
+        showExplanations:
+          (assignment.sessionOptions as QuizSessionOptions | undefined)
+            ?.showExplanations === true,
+      }
+    ),
+  };
 }
 
 /** A published quiz as a sync source. */
@@ -193,6 +209,7 @@ export function usePublishedScoreSync<T extends object>(opts: {
   const { assignmentId, responses, version } = opts;
   const [loaded, setLoaded] = useState<{
     id: string;
+    version: unknown;
     source: PublishedScoreSource<T>;
     patcher: PublishPatcher<T>;
   } | null>(null);
@@ -203,10 +220,17 @@ export function usePublishedScoreSync<T extends object>(opts: {
     void (async () => {
       try {
         const source = await load();
-        const patcher = source ? await source.patcher() : null;
+        const published = source ? await source.patcher() : null;
         if (!stale)
           setLoaded(
-            source && patcher ? { id: assignmentId, source, patcher } : null
+            source && published
+              ? {
+                  id: assignmentId,
+                  version,
+                  source,
+                  patcher: published.patch,
+                }
+              : null
           );
       } catch (err) {
         logError('usePublishedScoreSync.load', err, { assignmentId });
@@ -217,7 +241,11 @@ export function usePublishedScoreSync<T extends object>(opts: {
     };
   }, [assignmentId, version]);
 
-  const current = assignmentId && loaded?.id === assignmentId ? loaded : null;
+  // A load for an older version never syncs, even while its reload is pending or failed.
+  const current =
+    assignmentId && loaded?.id === assignmentId && loaded.version === version
+      ? loaded
+      : null;
   // Responses already checked against this load, by their whole content.
   const checked = useRef<{ load: unknown; seen: Map<string, string> }>({
     load: null,

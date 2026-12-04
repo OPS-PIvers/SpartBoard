@@ -132,6 +132,10 @@ const T = 'teacher';
 const A = 'a1';
 const assignmentPath = `users/${T}/quiz_assignments/${A}`;
 const responsePath = (key: string) => `quiz_sessions/${A}/responses/${key}`;
+const publish = (level: string, extra: object = {}) => {
+  store.set(assignmentPath, { scoreVisibility: level, ...extra });
+  store.set(`quiz_sessions/${A}`, { scoreVisibility: level });
+};
 
 const response = (over: Partial<QuizResponse> = {}): QuizResponse =>
   ({
@@ -180,7 +184,7 @@ describe('publishDrift', () => {
 
 describe('syncPublishedQuizScores', () => {
   it('regrades a published score after a point change', async () => {
-    store.set(assignmentPath, { scoreVisibility: 'score-only' });
+    publish('score-only');
     store.set(
       responsePath('s1'),
       response({
@@ -208,7 +212,7 @@ describe('syncPublishedQuizScores', () => {
   });
 
   it('publishes a score once the teacher grades the last written answer', async () => {
-    store.set(assignmentPath, { scoreVisibility: 'score-and-responses' });
+    publish('score-and-responses');
     store.set(
       responsePath('s1'),
       response({
@@ -232,7 +236,7 @@ describe('syncPublishedQuizScores', () => {
   });
 
   it('keeps an ungraded written answer out of the score', async () => {
-    store.set(assignmentPath, { scoreVisibility: 'score-only' });
+    publish('score-only');
     store.set(
       responsePath('s1'),
       response({
@@ -254,7 +258,7 @@ describe('syncPublishedQuizScores', () => {
   });
 
   it('scores a reopened attempt once it is submitted again', async () => {
-    store.set(assignmentPath, { scoreVisibility: 'score-only' });
+    publish('score-only');
     store.set(responsePath('s1'), response({ score: null }));
     await syncPublishedQuizScores({
       userId: T,
@@ -267,7 +271,7 @@ describe('syncPublishedQuizScores', () => {
   });
 
   it('leaves an open attempt to the student', async () => {
-    store.set(assignmentPath, { scoreVisibility: 'score-only' });
+    publish('score-only');
     store.set(responsePath('s1'), response({ status: 'in-progress' }));
     await syncPublishedQuizScores({
       userId: T,
@@ -278,7 +282,7 @@ describe('syncPublishedQuizScores', () => {
   });
 
   it('writes nothing to a response that is already current', async () => {
-    store.set(assignmentPath, { scoreVisibility: 'score-only' });
+    publish('score-only');
     store.set(responsePath('s1'), response());
     await syncPublishedQuizScores({
       userId: T,
@@ -292,6 +296,21 @@ describe('syncPublishedQuizScores', () => {
         userId: T,
         assignmentId: A,
         quizData: quiz(mc()),
+      })
+    ).toBe(0);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('stops when the session was unpublished after the patcher loaded', async () => {
+    publish('score-only');
+    store.set(`quiz_sessions/${A}`, {});
+    store.set(responsePath('s1'), response());
+    expect(
+      await syncPublishedQuizScores({
+        userId: T,
+        assignmentId: A,
+        quizData: quiz(mc()),
+        responseKeys: ['s1'],
       })
     ).toBe(0);
     expect(writes).toHaveLength(0);
@@ -311,10 +330,7 @@ describe('syncPublishedQuizScores', () => {
   });
 
   it('skips a frozen assignment whose current answer keys did not load', async () => {
-    store.set(assignmentPath, {
-      scoreVisibility: 'score-only',
-      frozenDriveFileId: 'frozen',
-    });
+    publish('score-only', { frozenDriveFileId: 'frozen' });
     store.set(responsePath('s1'), response({ score: 0 }));
     await syncPublishedQuizScores({
       userId: T,
@@ -351,7 +367,9 @@ describe('videoActivityPublishedSource', () => {
     store.set(`users/${T}/video_activity_assignments/${A}`, {
       scoreVisibility: 'score-only',
     });
-    store.set(`video_activity_sessions/${A}`, {});
+    store.set(`video_activity_sessions/${A}`, {
+      scoreVisibility: 'score-only',
+    });
     store.set(`video_activity_sessions/${A}/responses/s1`, {
       studentUid: 's1',
       completedAt: 10,
@@ -376,7 +394,7 @@ describe('usePublishedScoreSync', () => {
   it('writes once for a changed response, then settles', async () => {
     vi.useFakeTimers();
     try {
-      store.set(assignmentPath, { scoreVisibility: 'score-only' });
+      publish('score-only');
       store.set(responsePath('s1'), response());
       const source = quizPublishedSource(T, A, quiz(mc()));
       const live = () => [
@@ -411,6 +429,53 @@ describe('usePublishedScoreSync', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       expect(writes).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never syncs with an older load while a new one is pending', async () => {
+    vi.useFakeTimers();
+    try {
+      publish('score-only');
+      store.set(responsePath('s1'), response({ score: 100 }));
+      const source = quizPublishedSource(T, A, quiz(mc()));
+      const load = vi
+        .fn()
+        .mockResolvedValueOnce(source)
+        .mockReturnValue(new Promise(() => undefined));
+      const { rerender } = renderHook(
+        ({ version, responses }) =>
+          usePublishedScoreSync<QuizResponse>({
+            assignmentId: A,
+            responses,
+            loadSource: load,
+            version,
+          }),
+        {
+          initialProps: {
+            version: 1,
+            responses: [{ ...response({ score: 100 }), _responseKey: 's1' }],
+          },
+        }
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      writes.length = 0;
+      // A saved edit starts a reload that never finishes; the stale load must not write.
+      store.set(responsePath('s1'), response({ score: 0 }));
+      rerender({
+        version: 2,
+        responses: [{ ...response({ score: 0 }), _responseKey: 's1' }],
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(writes).toHaveLength(0);
     } finally {
       vi.useRealTimers();
     }

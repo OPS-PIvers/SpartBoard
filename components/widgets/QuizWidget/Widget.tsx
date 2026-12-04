@@ -2268,14 +2268,24 @@ const TeacherQuizWidget: React.FC<{
   const syncOn = canAccessFeature('published-score-sync');
   const syncUid = syncOn ? user?.uid : undefined;
   const syncedVisibility = syncedAssignment?.scoreVisibility;
-  // A new object reloads the key quiz: after an edit, or a new publish level.
+  const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
+  const syncedContentAt = quizzes.find(
+    (q) => q.id === syncedAssignment?.quizId
+  )?.updatedAt;
+  // A new object reloads the key quiz: a saved edit or a new publish.
   const publishedSyncVersion = useMemo(
-    () => ({ quiz: loadedQuizData, visibility: syncedVisibility }),
-    [loadedQuizData, syncedVisibility]
+    () => ({
+      visibility: syncedVisibility,
+      publishedAt: syncedPublishedAt,
+      contentAt: syncedContentAt,
+    }),
+    [syncedVisibility, syncedPublishedAt, syncedContentAt]
   );
   usePublishedScoreSync({
+    // Paused while the editor is open, so a half-typed answer never reaches students.
     assignmentId:
       syncUid &&
+      !editingQuiz &&
       syncedAssignment?.scoreVisibility &&
       syncedAssignment.scoreVisibility !== 'none'
         ? syncedAssignment.id

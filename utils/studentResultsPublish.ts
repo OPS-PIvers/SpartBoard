@@ -226,7 +226,8 @@ export function vaClassPublishPatcher(
   session: Partial<VideoActivitySession> | undefined,
   questions: VideoActivityQuestion[],
   visibility: QuizScoreVisibility,
-  now: number
+  /** A clock to read per response, or one fixed time. */
+  now: number | (() => number)
 ): (
   data: VideoActivityResponse,
   responseKey: string
@@ -243,7 +244,12 @@ export function vaClassPublishPatcher(
     vaPublishPatch(
       data,
       gradeVideoActivityResponseForPublish(data, questionsById, live),
-      { visibility, now, sessionShowsResults, responseKey }
+      {
+        visibility,
+        now: typeof now === 'number' ? now : now(),
+        sessionShowsResults,
+        responseKey,
+      }
     );
 }
 

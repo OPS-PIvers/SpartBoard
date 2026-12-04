@@ -652,12 +652,14 @@ export function classPublishPatcher(
   ctx: ResponseGradingContext,
   opts: {
     visibility: QuizScoreVisibility;
-    now: number;
+    /** A clock to read per response, or one fixed time. */
+    now: number | (() => number);
     /** The assignment's own `sessionOptions.showExplanations`. */
     showExplanations: boolean;
   }
 ): (data: QuizResponse, responseKey: string) => Record<string, unknown> {
-  const { visibility, now } = opts;
+  const { visibility } = opts;
+  const clock = opts.now;
   const answers = visibility === 'score-responses-and-answers';
   const answerKey = answers ? buildRevealedAnswers(quizData) : null;
   const rubricExamples = answers ? buildRevealedRubricExamples(quizData) : null;
@@ -671,7 +673,7 @@ export function classPublishPatcher(
   return (data, responseKey) =>
     classPublishPatch(data, gradeResponseForPublish(data, ctx, responseKey), {
       visibility,
-      now,
+      now: typeof clock === 'number' ? clock : clock(),
       answerKey: withCalcRevealed(
         answerKey,
         ctx.questionsById.values(),
