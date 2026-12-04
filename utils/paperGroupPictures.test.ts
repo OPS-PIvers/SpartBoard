@@ -6,12 +6,10 @@ import { groupTextsFor } from './paperSheetVersions';
 
 const PIC = (n: string) => `https://example.test/${n}.png`;
 
-const base = {
-  id: 'q',
-  timeLimit: 0,
-  text: 'Q',
-  incorrectAnswers: [],
-} as const;
+const base: Pick<
+  QuizQuestion,
+  'id' | 'timeLimit' | 'text' | 'incorrectAnswers'
+> = { id: 'q', timeLimit: 0, text: 'Q', incorrectAnswers: [] };
 
 describe('groupPictureFields', () => {
   it('pictures select-all options and drops the label of a picture-only one', () => {

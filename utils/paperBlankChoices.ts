@@ -113,7 +113,25 @@ export function withPaperBlankStimuli<
   T extends { questions: readonly QuizQuestion[]; stimuli?: QuizStimulus[] },
 >(quiz: T, words: PaperPrintWords): T {
   const added: QuizStimulus[] = [];
-  const questions = quiz.questions.map((q) => {
+  const isBankId = (id: string) => id.startsWith(BANK_ID_PREFIX);
+  // A quiz that already carries banks gets them rebuilt, never doubled.
+  const hadBanks = (quiz.stimuli ?? []).some(isPaperBlankStimulus);
+  const questions = quiz.questions.map((raw) => {
+    const q = hadBanks
+      ? {
+          ...raw,
+          ...(raw.stimulusIds
+            ? { stimulusIds: raw.stimulusIds.filter((id) => !isBankId(id)) }
+            : {}),
+          ...(raw.modifiedStimulusIds
+            ? {
+                modifiedStimulusIds: raw.modifiedStimulusIds.filter(
+                  (id) => !isBankId(id)
+                ),
+              }
+            : {}),
+        }
+      : raw;
     if (q.type !== 'FIB') return q;
     const banks = paperBlankBanks(q, words);
     if (banks.length === 0) return q;
@@ -140,10 +158,13 @@ export function withPaperBlankStimuli<
         : {}),
     };
   });
-  if (added.length === 0) return quiz;
+  if (added.length === 0 && !hadBanks) return quiz;
   return {
     ...quiz,
     questions,
-    stimuli: [...(quiz.stimuli ?? []), ...added],
+    stimuli: [
+      ...(quiz.stimuli ?? []).filter((s) => !isPaperBlankStimulus(s)),
+      ...added,
+    ],
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { QuizQuestion } from '@/types';
+import type { QuizQuestion, QuizStimulus } from '@/types';
 import {
   isPaperBlankStimulus,
   paperBlankBanks,
@@ -154,6 +154,23 @@ describe('withPaperBlankStimuli', () => {
     });
     expect(html).toContain('<h3>Choices</h3>');
     expect(html).toContain('<span>nucleus</span>');
+  });
+
+  it('rebuilds banks on a quiz that already has them instead of doubling them', () => {
+    const quiz: { questions: QuizQuestion[]; stimuli?: QuizStimulus[] } = {
+      questions: [
+        fib({
+          blankType: 'dropdown',
+          blankChoices: [{ choices: ['wall', 'nucleus'] }],
+        }),
+      ],
+    };
+    const once = withPaperBlankStimuli(quiz, EN);
+    const twice = withPaperBlankStimuli(once, EN);
+    expect(twice.questions[0].stimulusIds).toEqual(
+      once.questions[0].stimulusIds
+    );
+    expect(twice.stimuli).toEqual(once.stimuli);
   });
 
   it('turns banks into test paper word banks', () => {

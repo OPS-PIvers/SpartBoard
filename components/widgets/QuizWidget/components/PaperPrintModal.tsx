@@ -450,18 +450,21 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     [rosters, selectedStudentIds]
   );
 
-  const resolvedForPrint = useMemo(
+  // What the assignment saves: the teacher's box choices, never the print-only banks.
+  const resolvedSetup = useMemo(
     () =>
       resolvedBanks
-        ? withPaperBlankStimuli(
-            withPaperBoxStyles(
-              withPaperBoxSizes(resolvedBanks, boxSizes),
-              boxStyles
-            ),
-            blankWords
+        ? withPaperBoxStyles(
+            withPaperBoxSizes(resolvedBanks, boxSizes),
+            boxStyles
           )
         : null,
-    [resolvedBanks, boxSizes, boxStyles, blankWords]
+    [resolvedBanks, boxSizes, boxStyles]
+  );
+  const resolvedForPrint = useMemo(
+    () =>
+      resolvedSetup ? withPaperBlankStimuli(resolvedSetup, blankWords) : null,
+    [resolvedSetup, blankWords]
   );
   // One random draw per sheet; the seed keeps each sheet's draw steady while the teacher picks.
   const [drawSeed] = useState(() => crypto.randomUUID());
@@ -1555,9 +1558,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           sharing: sharingStepShown ? sharingValue : null,
           ...(savedQuiz ? { quiz: savedQuiz } : {}),
           // Only a stack that printed each sheet's draw freezes the pools it drew from.
-          ...(resolvedForPrint && versionPlan
-            ? { resolved: resolvedForPrint }
-            : {}),
+          ...(resolvedSetup && versionPlan ? { resolved: resolvedSetup } : {}),
         });
         committedRef.current = { batch, sheets, assigned: true, picks };
         setLockedFormCount(formCount);
