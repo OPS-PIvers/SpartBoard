@@ -1,0 +1,1 @@
+hotfix/frozen-quiz-points (hotfix: frozen quiz assignments take current question points)
