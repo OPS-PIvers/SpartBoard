@@ -502,6 +502,7 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           showRightWrongOnSubmit: true,
           ...(state === 'sq-right-wrong-on-submit-protected'
             ? {
+                recapAllOptions: true,
                 protection: {
                   watermarkEnabled: true,
                   tabWarningEnabled: true,
