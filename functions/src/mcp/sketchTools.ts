@@ -16,6 +16,7 @@ import { publicOrigin } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
+  MAX_NOTE_POINTERS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
   childPieces,
@@ -151,6 +152,11 @@ export function sketchIssues(
     if (!notes.has(idOf(n)))
       issues.push(
         `instructions[${i}] was not understood: it needs an id and kind 'note' or 'arrow'.`
+      );
+    const pointers = n.pointers;
+    if (Array.isArray(pointers) && pointers.length > MAX_NOTE_POINTERS)
+      issues.push(
+        `instructions[${i}] has more than ${MAX_NOTE_POINTERS} pointers.`
       );
   });
   const seen = new Set<string>();

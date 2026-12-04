@@ -614,7 +614,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
     if (isTyping(e.target)) return;
-    if (editingId !== ins.id) setEditingId(null);
     setSelection({ kind: 'instruction', id: ins.id });
     gesture.current = {
       type: 'ins',
@@ -899,6 +898,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'ins': {
         if (!g.started) {
           if (!far) return;
+          if (
+            g.part.type === 'new-pointer' &&
+            g.ins0.kind === 'note' &&
+            (g.ins0.pointers?.length ?? 0) >= MAX_NOTE_POINTERS
+          ) {
+            gesture.current = null;
+            return;
+          }
           g.started = true;
           beginGesture();
         }
@@ -909,10 +916,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         if (i0.kind === 'note') {
           if (part.type === 'new-pointer' && g.index < 0) {
             const index = i0.pointers?.length ?? 0;
-            if (index >= MAX_NOTE_POINTERS) {
-              gesture.current = null;
-              return;
-            }
             g.index = index;
             preview((s) => addPointer(s, i0.id, p).sketch);
             return;
@@ -1081,7 +1084,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 ...targetAt(tip),
               });
         }
-        if (ins?.kind === 'arrow' && part === 'tip') {
+        if (ins?.kind === 'arrow' && part !== 'width' && part !== 'adjust') {
           const links = targetAt({ x: ins.toX, y: ins.toY });
           const { frameId: _f, pieceId: _p, ...rest } = ins;
           return updateInstruction(s, id, () => ({ ...rest, ...links }));
@@ -1306,7 +1309,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (kind === 'arrow' && target) {
         // The arrow runs from the spot's far side straight at the target.
         const tip = liveSelection?.kind === 'pieces' ? spot.tip : target;
-        const mid = { x: spot.x + bw / 2, y: spot.y + bh / 2 };
+        const mid = { x: at.x + bw / 2, y: at.y + bh / 2 };
         const len = Math.hypot(tip.x - mid.x, tip.y - mid.y) || 1;
         const reach = Math.max(len, 200);
         target = tip;
@@ -1371,7 +1374,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       duplicateSelection();
       return;
     }
-    if (e.key === 'Enter' && liveSelection?.kind === 'instruction') {
+    if (
+      e.key === 'Enter' &&
+      liveSelection?.kind === 'instruction' &&
+      !(
+        e.target instanceof Element &&
+        e.target.closest('button, [role], a, select')
+      )
+    ) {
       e.preventDefault();
       setEditingId(liveSelection.id);
       return;
