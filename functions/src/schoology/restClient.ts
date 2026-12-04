@@ -332,6 +332,46 @@ export async function getColumnCategory(
   return asIdString(asRecord(item).grading_category) || '0';
 }
 
+/** A column's Out of total as the gradebook shows it, or null when the column isn't in the section. */
+export async function getColumnMaxPoints(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  columnId: string
+): Promise<number | null> {
+  assertId(sectionId, 'section id');
+  assertId(columnId, 'column id');
+  const items = await listAll(
+    creds,
+    `/sections/${sectionId}/grade_items`,
+    'assignment'
+  );
+  const item = items.find((i) => asIdString(asRecord(i).id) === columnId);
+  if (!item) return null;
+  const raw = asRecord(item).max_points;
+  const n = typeof raw === 'string' ? Number(raw) : raw;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/** Set a column's Out of total in the gradebook. */
+export async function setColumnMaxPoints(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  columnId: string,
+  maxPoints: number
+): Promise<void> {
+  assertId(sectionId, 'section id');
+  assertId(columnId, 'column id');
+  if (!Number.isFinite(maxPoints) || maxPoints <= 0) {
+    throw new Error('Invalid max points.');
+  }
+  await sgyFetch(
+    creds,
+    'PUT',
+    `/sections/${sectionId}/assignments/${columnId}`,
+    { max_points: maxPoints }
+  );
+}
+
 export interface ColumnGrade {
   enrollmentId: string;
   grade: number | null;

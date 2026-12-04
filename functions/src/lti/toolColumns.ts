@@ -95,6 +95,15 @@ export interface RestOps {
     columnId: string
   ): Promise<string | null>;
   publishColumn(sectionId: string, columnId: string): Promise<void>;
+  getColumnMaxPoints(
+    sectionId: string,
+    columnId: string
+  ): Promise<number | null>;
+  setColumnMaxPoints(
+    sectionId: string,
+    columnId: string,
+    maxPoints: number
+  ): Promise<void>;
   setColumnDue(
     sectionId: string,
     columnId: string,
@@ -232,6 +241,8 @@ type ColumnResult =
       record: ToolColumnRecord;
       created: boolean;
       uncategorized?: boolean;
+      /** Schoology's total was wrong, so cells pushed on the old total must be resent. */
+      totalFixed?: boolean;
     }
   | { kind: 'skip'; status: SectionStatus; reason: string };
 
@@ -284,7 +295,12 @@ async function ensureColumn(
           );
         });
       }
-      return { kind: 'ready', record: existing, created: false };
+      return {
+        kind: 'ready',
+        record: existing,
+        created: false,
+        totalFixed: r === 'updated',
+      };
     }
     // The teacher deleted the column in Schoology; an explicit push recreates it once.
     await deps.store.clear(contextId);
@@ -496,6 +512,37 @@ export async function pushSection(
   const needsCategory =
     column.uncategorized === true ||
     (await checkCategory(deps, section.contextId, record, input.categoryId));
+  // Schoology's REST column edits (category, due date, publish) can reset the total, so set it last.
+  let totalFixed = column.totalFixed === true;
+  try {
+    const r = await deps.updateLineItemMaximum(
+      record.lineitemUrl,
+      token,
+      input.maxPoints
+    );
+    if (r === 'updated') totalFixed = true;
+  } catch (err) {
+    console.warn('[toolColumns] column total check failed:', safeErr(err));
+  }
+  // The gradebook's own Out of can differ from the AGS total; Schoology rescales scores onto it.
+  if (deps.rest && record.columnId) {
+    try {
+      const shown = await deps.rest.getColumnMaxPoints(
+        section.contextId,
+        record.columnId
+      );
+      if (shown !== null && shown !== input.maxPoints) {
+        await deps.rest.setColumnMaxPoints(
+          section.contextId,
+          record.columnId,
+          input.maxPoints
+        );
+        totalFixed = true;
+      }
+    } catch (err) {
+      console.warn('[toolColumns] gradebook total check failed:', safeErr(err));
+    }
+  }
   const members = await matchMembers(deps, section, token);
 
   const results: PushResult[] = input.grades.map((g) => ({
@@ -518,7 +565,7 @@ export async function pushSection(
     if (!member) return skip(SKIP.NOT_IN_SECTION);
     if (claimedSubs.has(member.subUid)) return skip(SKIP.DUPLICATE);
     claimedSubs.add(member.subUid);
-    if (record.lastPushed[member.subUid] === fingerprint) {
+    if (!totalFixed && record.lastPushed[member.subUid] === fingerprint) {
       return skip(SKIP.UNCHANGED);
     }
     const matched = { index, entry, ...member, fingerprint };
@@ -584,7 +631,8 @@ export async function pushSection(
 
   if (
     Object.keys(pushed).length > 0 ||
-    record.scoreMaximum !== input.maxPoints
+    record.scoreMaximum !== input.maxPoints ||
+    totalFixed
   ) {
     await deps.store.recordPush(section.contextId, pushed, input.maxPoints);
   }

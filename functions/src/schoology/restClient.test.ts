@@ -4,6 +4,8 @@ import {
   getGradingPeriod,
   getSectionBySisId,
   getColumnCategory,
+  getColumnMaxPoints,
+  setColumnMaxPoints,
   isSchoologyApiUrl,
   listColumnGrades,
   listEnrollments,
@@ -207,6 +209,45 @@ describe('column category', () => {
   it('returns null for a column that is gone', async () => {
     stubFetch(json({ assignment: [] }));
     await expect(getColumnCategory(CREDS, SECTION, '1')).resolves.toBeNull();
+  });
+});
+
+describe('column total', () => {
+  it('reads a column Out of, as a string or a number', async () => {
+    stubFetch(
+      json({ assignment: [{ id: 8604205395, max_points: '100.00' }] }),
+      json({ assignment: [{ id: 8604205395, max_points: 43 }] })
+    );
+    await expect(
+      getColumnMaxPoints(CREDS, SECTION, '8604205395')
+    ).resolves.toBe(100);
+    await expect(
+      getColumnMaxPoints(CREDS, SECTION, '8604205395')
+    ).resolves.toBe(43);
+  });
+
+  it('returns null for a missing column or total', async () => {
+    stubFetch(json({ assignment: [] }), json({ assignment: [{ id: 2 }] }));
+    await expect(getColumnMaxPoints(CREDS, SECTION, '1')).resolves.toBeNull();
+    await expect(getColumnMaxPoints(CREDS, SECTION, '2')).resolves.toBeNull();
+  });
+
+  it('sets a column Out of', async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+    await setColumnMaxPoints(CREDS, SECTION, '8604205395', 43);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${API}/sections/${SECTION}/assignments/8604205395`
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({ max_points: 43 });
+  });
+
+  it('refuses a total that is not positive', async () => {
+    const fetchMock = stubFetch();
+    await expect(
+      setColumnMaxPoints(CREDS, SECTION, '8604205395', 0)
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

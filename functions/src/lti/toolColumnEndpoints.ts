@@ -369,6 +369,9 @@ function restOps(): RestOps | null {
       rest.setColumnCategory(creds, s, col, cat),
     getColumnCategory: (s, col) => rest.getColumnCategory(creds, s, col),
     publishColumn: (s, col) => rest.publishColumn(creds, s, col),
+    getColumnMaxPoints: (s, col) => rest.getColumnMaxPoints(creds, s, col),
+    setColumnMaxPoints: (s, col, max) =>
+      rest.setColumnMaxPoints(creds, s, col, max),
     setColumnDue: (s, col, due) => rest.setColumnDue(creds, s, col, due),
     listColumnGrades: (s, col) => rest.listColumnGrades(creds, s, col),
     setExceptions: (s, rows) => rest.setExceptions(creds, s, rows),
