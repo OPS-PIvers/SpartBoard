@@ -1,0 +1,136 @@
+// S3: Packed/Unpacked on a working widget's own Frame, in the inspector and above the Frame on the canvas.
+import React, { useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import type { Sketch, SketchFrame } from '@/types/sketch';
+import { tourAttr } from '@/config/tourAnchors';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { logError } from '@/utils/logError';
+import { packFrame, reopenUnpacked, unpackInPlace } from './sketchOps';
+import { frameWidgetDocument, unpackFrame } from './unpackFrame';
+
+type Mode = 'packed' | 'unpacked';
+
+interface Props {
+  frame: SketchFrame;
+  commit: (fn: (s: Sketch) => Sketch) => void;
+  /** The small version that sits beside the Frame's name on the canvas. */
+  compact?: boolean;
+}
+
+export const FramePackToggle: React.FC<Props> = ({
+  frame,
+  commit,
+  compact = false,
+}) => {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  if (frame.content.kind !== 'widget') return null;
+  const unpack = frame.content.unpack;
+  const mode: Mode = unpack?.state === 'open' ? 'unpacked' : 'packed';
+
+  const toUnpacked = async () => {
+    setMessage(null);
+    if (unpack) {
+      commit((s) => reopenUnpacked(s, frame.id));
+      return;
+    }
+    setBusy(true);
+    try {
+      const doc = frameWidgetDocument(frame.id);
+      if (!doc) throw new Error('The widget has not finished loading');
+      const out = await unpackFrame(frame, doc);
+      commit((s) => unpackInPlace(s, frame.id, out.pieces));
+      if (out.truncated)
+        setMessage('800 piece limit reached. Additional pieces were skipped.');
+    } catch (err) {
+      logError('playground.unpack', err);
+      setMessage("This widget couldn't be unpacked. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const select = (next: Mode) => {
+    if (busy || next === mode) return;
+    if (next === 'unpacked') void toUnpacked();
+    else {
+      setMessage(null);
+      commit((s) => packFrame(s, frame.id).sketch);
+    }
+  };
+
+  const options: { value: Mode; label: string }[] = [
+    { value: 'packed', label: 'Packed' },
+    { value: 'unpacked', label: 'Unpacked' },
+  ];
+  const status = message && (
+    <p role="status" className="text-xs text-slate-700">
+      {message}
+    </p>
+  );
+
+  if (!compact) {
+    return (
+      <div className="grid gap-1.5" data-frame-pack={frame.id}>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SegmentedControl
+              value={mode}
+              onChange={select}
+              options={options}
+              role="radiogroup"
+              ariaLabel="Widget pieces"
+              fullWidth
+              anchor={tourAttr('playground.frame-unpack')}
+            />
+          </div>
+          {busy && (
+            <Loader2
+              className="h-4 w-4 animate-spin text-slate-500"
+              aria-label="Unpacking"
+            />
+          )}
+        </div>
+        {status}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <div
+        role="radiogroup"
+        aria-label="Widget pieces"
+        data-frame-pack={frame.id}
+        className="inline-flex items-center rounded-md bg-slate-100 p-0.5"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        {options.map((o) => {
+          const on = o.value === mode;
+          return (
+            // no-tour-anchor: the inspector's Packed/Unpacked control carries the anchor; tours don't walk the canvas
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={busy}
+              onClick={() => select(o.value)}
+              className={`inline-flex h-6 items-center gap-1 rounded px-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                on
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {busy && o.value === 'unpacked' && (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              )}
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+      {status}
+    </div>
+  );
+};

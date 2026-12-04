@@ -71,11 +71,11 @@ const CONFLICT =
 export const SKETCH_FORMAT = [
   'A Sketch is a tree of real SpartBoard parts, not a drawing (ADR 0019).',
   'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}] }]. x/y place the Frame on the canvas; w/h are its design size in pixels.',
-  "content is one of { kind: 'shell', shell: 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader' } (standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH? } (a working widget; windowW/windowH are the widget window's size inside the Frame) or { kind: 'unpacked', widgetType, fixture }.",
+  "content is one of { kind: 'shell', shell: 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader' } (standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack? } (a working widget; windowW/windowH are the widget window's size inside the Frame; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place, and an admin may have moved or restyled them, so build what the Pieces show) or { kind: 'unpacked', widgetType, fixture }.",
   'pieces are flat: [{ id, frameId, parentId (null at the top of the Frame), order (lowest first), x, y, w, h (relative to the parent, in design pixels), kind, ... }].',
   "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words); 'icon' needs icon (a lucide-react export name such as Trash2); 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
-  "Optional on every Piece: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration }.",
-  'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours.',
+  "Optional on every Piece: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration, opacity }.",
+  'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours. Pieces with an origin came from a real widget and may keep the arbitrary [..] values measured from it; map those to the nearest token when you build.',
   "instructions are notes for the builder, never part of the layout: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId? } or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId? } in canvas coordinates.",
   'chosen_frame_id marks the Frame to build. Ids are any short strings you pick, unique within the Sketch.',
 ].join(' ');
@@ -176,10 +176,10 @@ export function sketchIssues(
       );
   });
   for (const piece of parsed.pieces) {
-    for (const [key, value] of Object.entries(piece.style ?? {}) as [
-      string,
-      string,
-    ][]) {
+    // Unpacked Pieces keep the exact values measured from the real widget.
+    for (const [key, value] of Object.entries(
+      piece.origin ? {} : (piece.style ?? {})
+    ) as [string, string][]) {
       if (!tokenClasses(value))
         issues.push(
           `Piece "${piece.id}" style.${key} "${value}" is not made of token classes.`

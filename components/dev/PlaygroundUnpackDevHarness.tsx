@@ -150,7 +150,11 @@ export const PlaygroundUnpackDevHarness: React.FC = () => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
     try {
-      setResult(await unpackFrame(workingFrame, doc));
+      const out = await unpackFrame(workingFrame, doc);
+      setResult({
+        frame: { ...workingFrame, w: page.w, h: page.h },
+        pieces: out.pieces,
+      });
       setSelectedId(null);
     } catch {
       setError("This widget couldn't be unpacked. Try again.");

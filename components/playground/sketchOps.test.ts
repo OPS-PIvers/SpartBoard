@@ -4,7 +4,11 @@ import type { Sketch, SketchPiece } from '@/types/sketch';
 import {
   addFrame,
   addWidgetFrame,
-  insertUnpacked,
+  packFrame,
+  piecesFingerprint,
+  reopenUnpacked,
+  restoreLiveWidget,
+  unpackInPlace,
   recordFrameSize,
   setWidgetOptions,
   widgetWindowSize,
@@ -314,24 +318,110 @@ describe('working widget frames', () => {
     ]);
   });
 
-  it('puts an Unpacked Frame beside its source and shifts later Frames', () => {
-    const { s, id } = widgetFrame();
-    const src = frame(s, id);
-    const later = addFrame(s, 'standard');
-    const laterX = frame(later.sketch, later.frameId).x;
-    const unpacked = {
-      ...src,
-      id: 'u',
-      x: src.x + src.w + 80,
+  const unpackedPieces = (frameId: string): SketchPiece[] => [
+    {
+      id: 'root',
+      frameId,
+      parentId: null,
+      order: 0,
+      x: 24,
+      y: 56,
       w: 300,
-      content: {
-        kind: 'unpacked' as const,
-        widgetType: 'poll' as const,
-        fixture: 'typical' as const,
-      },
+      h: 200,
+      kind: 'box',
+      style: { bg: 'bg-white', radius: 'rounded-[12px]' },
+    },
+    {
+      id: 'title',
+      frameId,
+      parentId: 'root',
+      order: 0,
+      x: 10,
+      y: 10,
+      w: 100,
+      h: 20,
+      kind: 'text',
+      text: 'Poll',
+      copy: { source: 'new' },
+    },
+  ];
+
+  it('unpacks in place on the same Frame and packs straight back when nothing changed', () => {
+    const { s, id } = widgetFrame();
+    const before = frame(s, id);
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    expect(open.frames).toHaveLength(s.frames.length);
+    expect(frame(open, id)).toMatchObject({ x: before.x, w: before.w });
+    expect(frame(open, id).content).toMatchObject({
+      kind: 'widget',
+      unpack: { state: 'open' },
+    });
+    expect(open.pieces.filter((p) => p.frameId === id)).toHaveLength(2);
+    // Window controls do nothing while the Pieces are out.
+    expect(setWidgetOptions(open, id, { showSettings: true })).toEqual(open);
+    const packed = packFrame(open, id);
+    expect(packed.edited).toBe(false);
+    expect(packed.sketch.pieces).toHaveLength(0);
+    expect(frame(packed.sketch, id)).toEqual(before);
+  });
+
+  it('locks edited Pieces when packed, then reopens or resets them', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const moved = {
+      ...open,
+      pieces: open.pieces.map((p) => (p.id === 'title' ? { ...p, x: 40 } : p)),
     };
-    const out = insertUnpacked(later.sketch, id, unpacked, []);
-    expect(frame(out, 'u').x).toBe(src.x + src.w + 80);
-    expect(frame(out, later.frameId).x).toBe(laterX + 300 + 80);
+    const packed = packFrame(moved, id);
+    expect(packed.edited).toBe(true);
+    expect(frame(packed.sketch, id).content).toMatchObject({
+      unpack: { state: 'locked' },
+    });
+    expect(packed.sketch.pieces).toHaveLength(2);
+    const reopened = reopenUnpacked(packed.sketch, id);
+    expect(frame(reopened, id).content).toMatchObject({
+      unpack: { state: 'open' },
+    });
+    const noted = addInstruction(
+      reopened,
+      'note',
+      { x: 0, y: 0 },
+      { frameId: id, pieceId: 'title' }
+    );
+    const live = restoreLiveWidget(noted.sketch, id);
+    expect(live.pieces).toHaveLength(0);
+    expect(frame(live, id).content).not.toHaveProperty('unpack');
+    expect(live.instructions[0]).not.toHaveProperty('pieceId');
+    expect(live.instructions[0].frameId).toBe(id);
+  });
+
+  it('fingerprints Pieces the same whatever their key or list order', () => {
+    const a = unpackedPieces('f');
+    const b = [...a]
+      .reverse()
+      .map(
+        (p) => Object.fromEntries(Object.entries(p).reverse()) as SketchPiece
+      );
+    expect(piecesFingerprint(b)).toBe(piecesFingerprint(a));
+    expect(piecesFingerprint([{ ...a[0], x: 25 }, a[1]])).not.toBe(
+      piecesFingerprint(a)
+    );
+  });
+
+  it('resizes an unpacked widget Frame like a drawn one', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const f = frame(open, id);
+    const win = widgetWindowSize(f);
+    const out = resizeFrame(open, id, { x: f.x, y: f.y, w: f.w * 2, h: f.h });
+    expect(frame(out, id).w).toBe(f.w * 2);
+    expect(widgetWindowSize(frame(out, id))).toEqual(win);
+  });
+
+  it('keeps an unedited copy of an unpacked Frame packable', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const dup = duplicateFrame(open, id);
+    expect(packFrame(dup.sketch, dup.frameId).edited).toBe(false);
   });
 });

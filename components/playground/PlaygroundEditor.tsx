@@ -54,6 +54,7 @@ import {
   type Rect,
 } from './sketchOps';
 import { FrameView } from './FrameView';
+import { FramePackToggle } from './FramePackToggle';
 import { InstructionsLayer } from './InstructionsLayer';
 import { shellZones } from './shells';
 import {
@@ -293,6 +294,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return sketch.instructions.some((i) => i.id === selection.id)
         ? selection
         : null;
+    // Locked widget Pieces move only with their Frame.
+    const owner = sketch.frames.find((f) => f.id === selection.frameId);
+    if (
+      owner?.content.kind === 'widget' &&
+      owner.content.unpack?.state === 'locked'
+    )
+      return { kind: 'frame', id: owner.id };
     const ids = selection.ids.filter((id) =>
       sketch.pieces.some((p) => p.id === id)
     );
@@ -1178,6 +1186,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                       p.kind === 'component' ? { ...p, props } : p
                     )
                   )
+                }
+                labelExtra={
+                  f.content.kind === 'widget' ? (
+                    <FramePackToggle frame={f} commit={commit} compact />
+                  ) : null
                 }
                 onPieceDoubleClick={(p) => {
                   setSelection({

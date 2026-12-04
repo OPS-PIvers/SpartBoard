@@ -10,6 +10,13 @@ import type {
 } from '@/types/sketch';
 import { newSketchId } from '@/utils/sketch';
 import { readPieceMarker } from '@/utils/pieceMarker';
+import {
+  BOX_KEYS,
+  TEXT_KEYS,
+  createStyleProbe,
+  measureStyle,
+  type MeasuredKey,
+} from '@/utils/unpackMeasure';
 
 export interface UnpackOptions {
   /** Matches on-screen text to its app string (utils/copyIndex). */
@@ -27,6 +34,12 @@ export interface UnpackOptions {
   stats?: { truncated: boolean };
   /** Picks the lucide-react export that exists when an icon carries several names. */
   iconExists?: (name: string) => boolean;
+  /** False keeps the widget's classes as read, without checking them against what it shows. */
+  measure?: boolean;
+  /** False places every Piece where it sits, so each one moves freely; rows and columns aren't kept. */
+  flows?: boolean;
+  /** 'parts' takes shared components apart too, as a named box of measured Pieces, so they keep the widget's look. */
+  components?: 'pieces' | 'parts';
 }
 
 const SKIP_TAGS = new Set([
@@ -364,6 +377,12 @@ const intersects = (a: Rect, b: Rect): boolean =>
   a.top < b.top + b.height &&
   b.top < a.top + a.height;
 
+const inside = (a: Rect, b: Rect): boolean =>
+  a.left >= b.left - 0.5 &&
+  a.top >= b.top - 0.5 &&
+  a.left + a.width <= b.left + b.width + 0.5 &&
+  a.top + a.height <= b.top + b.height + 0.5;
+
 const intersection = (a: Rect, b: Rect): Rect => {
   const left = Math.max(a.left, b.left);
   const top = Math.max(a.top, b.top);
@@ -375,15 +394,21 @@ const intersection = (a: Rect, b: Rect): Rect => {
   };
 };
 
-type Draft =
+type Draft = DraftBody & {
+  /** A shared component taken apart: its name and file. */
+  name?: string;
+  file?: string;
+};
+type DraftBody =
   | {
       kind: 'box' | 'divider';
-      name?: string;
       rect: Rect;
       style: PieceStyle;
       layout?: PieceLayout;
       children: Draft[];
       visual: boolean;
+      /** Border widths, which absolutely placed children sit inside. */
+      inset?: { left: number; top: number };
     }
   | { kind: 'text'; rect: Rect; style: PieceStyle; text: string; children: [] }
   | { kind: 'icon'; rect: Rect; style: PieceStyle; icon: string; children: [] }
@@ -415,6 +440,32 @@ export function unpackWidget(
     root.offsetWidth > 0 && rootBox.width > 0
       ? rootBox.width / root.offsetWidth
       : 1;
+
+  const k = visualScale / scale;
+  const probe =
+    options.measure === false ? null : createStyleProbe(root.ownerDocument);
+  const measure = (
+    candidate: PieceStyle,
+    cs: CSSStyleDeclaration,
+    keys: readonly MeasuredKey[]
+  ): PieceStyle =>
+    probe ? measureStyle(candidate, cs, keys, probe, k) : candidate;
+
+  // A text run's box is its glyphs; a drawn block adds the line's leading, so grow the box to match.
+  const lineBoxes = (
+    r: Rect,
+    firstLine: number | undefined,
+    cs: CSSStyleDeclaration
+  ): Rect => {
+    const lh = parseFloat(cs.lineHeight) * visualScale;
+    if (!probe || !firstLine || !Number.isFinite(lh)) return r;
+    const extra = lh - firstLine;
+    return { ...r, top: r.top - extra / 2, height: r.height + extra };
+  };
+  const firstRect = (target: Range | Element): number | undefined =>
+    typeof target.getClientRects === 'function'
+      ? Array.from(target.getClientRects()).find((x) => x.height > 0)?.height
+      : undefined;
 
   const styleCache = new Map<Element, PieceStyle>();
   const cachedStyle = (el: Element): PieceStyle => {
@@ -482,10 +533,195 @@ export function unpackWidget(
           : undefined),
       decoration: own.decoration,
     };
-    for (const k of Object.keys(out) as (keyof PieceStyle)[]) {
-      if (!out[k]) delete out[k];
+    for (const key of Object.keys(out) as (keyof PieceStyle)[]) {
+      if (!out[key]) delete out[key];
     }
-    return out;
+    const measured = measure(out, cs, TEXT_KEYS);
+    // Measured text keeps its glyphs past a rounded box edge, as the widget does.
+    if (
+      probe &&
+      !measured.overflow &&
+      !/truncate|line-clamp/.test(out.wrap ?? '')
+    )
+      measured.overflow = 'overflow-visible';
+    return measured;
+  };
+
+  // Everything after the visibility and marker checks; `force` keeps a component as one box.
+  const walkElement = (
+    el: Element,
+    cs: CSSStyleDeclaration,
+    rect: Rect,
+    isRoot: boolean,
+    childClip: Rect | null,
+    force: boolean
+  ): Draft[] => {
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'SVG') {
+      budget--;
+      const icon = lucideName(el, options.iconExists);
+      const s = styleFromClasses(classTokens(el));
+      return icon
+        ? [
+            {
+              kind: 'icon',
+              rect,
+              icon,
+              style: measure(
+                s.textColor ? { textColor: s.textColor } : {},
+                cs,
+                ['textColor', 'opacity']
+              ),
+              children: [],
+            },
+          ]
+        : [
+            {
+              kind: 'box',
+              name: 'Drawing',
+              rect,
+              style: measure(s, cs, BOX_KEYS),
+              children: [],
+              visual: true,
+            },
+          ];
+    }
+    if (tag === 'HR') {
+      budget--;
+      return [
+        {
+          kind: 'divider',
+          rect,
+          style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
+          children: [],
+          visual: true,
+        },
+      ];
+    }
+    if (MEDIA_TAGS[tag]) {
+      budget--;
+      const placeholder = el.getAttribute('placeholder');
+      const field = MEDIA_TAGS[tag];
+      return [
+        {
+          kind: 'box',
+          name: placeholder ? `${field}: ${placeholder}` : field,
+          rect,
+          style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
+          children: [],
+          visual: true,
+        },
+      ];
+    }
+
+    const texts = directText(el);
+    const hasElementKids = Array.from(el.children).some(
+      (c) => !SKIP_TAGS.has(c.tagName.toUpperCase())
+    );
+    const style = ownStyle(el, cs);
+    const visual = isRoot || force || hasVisualBox(el, cs);
+
+    // A text-only element with its own background or border becomes a box holding a text run.
+    if (texts.length && !hasElementKids && !hasVisualBox(el, cs)) {
+      const text = visibleText(el, view);
+      budget--;
+      let textRect = rect;
+      if (probe) {
+        // Text wider than its element still shows; keep all of it.
+        const range = root.ownerDocument.createRange();
+        range.selectNodeContents(el);
+        const tr = range.getBoundingClientRect();
+        if (tr.width > rect.width) {
+          const left = Math.min(rect.left, tr.left);
+          const right = Math.max(rect.left + rect.width, tr.left + tr.width);
+          textRect = { ...rect, left, width: right - left };
+        }
+        if (cs.display === 'inline')
+          textRect = lineBoxes(textRect, firstRect(el), cs);
+      }
+      return [
+        {
+          kind: 'text',
+          rect: textRect,
+          text,
+          style: measure(
+            {
+              ...(style.padding ? { padding: style.padding } : {}),
+              ...textStyle(el, cs, el),
+            },
+            cs,
+            [...BOX_KEYS, 'padding']
+          ),
+          children: [],
+        },
+      ];
+    }
+
+    budget--;
+    const children: Draft[] = [];
+    for (const node of Array.from(el.childNodes)) {
+      if (node.nodeType === 3) {
+        const text = cleanText(node.textContent ?? '');
+        if (!text || budget <= 0) continue;
+        const range = root.ownerDocument.createRange();
+        range.selectNodeContents(node);
+        const tr = range.getBoundingClientRect();
+        if (tr.width === 0 || tr.height === 0) continue;
+        budget--;
+        children.push({
+          kind: 'text',
+          rect: lineBoxes(
+            {
+              left: tr.left,
+              top: tr.top,
+              width: tr.width,
+              height: tr.height,
+            },
+            firstRect(range),
+            cs
+          ),
+          text,
+          style: textStyle(el, cs, node),
+          children: [],
+        });
+      } else if (node.nodeType === 1) {
+        children.push(...walk(node as Element, false, childClip));
+      }
+    }
+    // A clipping box with rounded corners, or one that cuts its children short, stays so the clip stays.
+    const clipsKids =
+      !!probe &&
+      ['hidden', 'clip', 'auto', 'scroll'].some(
+        (v) => cs.overflowX === v || cs.overflowY === v
+      ) &&
+      (parseFloat(cs.borderTopLeftRadius) > 0 ||
+        children.some((c) => !inside(c.rect, rect)));
+    if (!visual && !clipsKids && children.length <= 1) {
+      budget++;
+      return children;
+    }
+    const found = layoutFor(el, cs);
+    const layout =
+      options.flows !== false &&
+      found &&
+      flowsInPlace(children, found, rect, cs)
+        ? found
+        : undefined;
+    const borderLeft = (parseFloat(cs.borderLeftWidth) || 0) * visualScale;
+    const borderTop = (parseFloat(cs.borderTopWidth) || 0) * visualScale;
+    return [
+      {
+        kind: 'box',
+        rect,
+        style: measure(style, cs, layout ? [...BOX_KEYS, 'padding'] : BOX_KEYS),
+        layout,
+        children,
+        visual,
+        ...(!layout && (borderLeft || borderTop)
+          ? { inset: { left: borderLeft, top: borderTop } }
+          : {}),
+      },
+    ];
   };
 
   const walk = (el: Element, isRoot: boolean, clip: Rect | null): Draft[] => {
@@ -529,6 +765,11 @@ export function unpackWidget(
     if (empty && !isRoot) return kids();
 
     const marker = isRoot ? null : readPieceMarker(el);
+    if (marker && options.components === 'parts') {
+      const parts = walkElement(el, cs, rect, isRoot, childClip, true);
+      const file = `components/common/${marker.component}.tsx`;
+      return parts.map((d) => ({ ...d, name: marker.component, file }));
+    }
     if (marker) {
       budget--;
       const props = { ...marker.props };
@@ -557,133 +798,15 @@ export function unpackWidget(
       ];
     }
 
-    const tag = el.tagName.toUpperCase();
-    if (tag === 'SVG') {
-      budget--;
-      const icon = lucideName(el, options.iconExists);
-      const s = styleFromClasses(classTokens(el));
-      return icon
-        ? [
-            {
-              kind: 'icon',
-              rect,
-              icon,
-              style: s.textColor ? { textColor: s.textColor } : {},
-              children: [],
-            },
-          ]
-        : [
-            {
-              kind: 'box',
-              name: 'Drawing',
-              rect,
-              style: s,
-              children: [],
-              visual: true,
-            },
-          ];
-    }
-    if (tag === 'HR') {
-      budget--;
-      return [
-        {
-          kind: 'divider',
-          rect,
-          style: styleFromClasses(classTokens(el)),
-          children: [],
-          visual: true,
-        },
-      ];
-    }
-    if (MEDIA_TAGS[tag]) {
-      budget--;
-      const placeholder = el.getAttribute('placeholder');
-      const field = MEDIA_TAGS[tag];
-      return [
-        {
-          kind: 'box',
-          name: placeholder ? `${field}: ${placeholder}` : field,
-          rect,
-          style: styleFromClasses(classTokens(el)),
-          children: [],
-          visual: true,
-        },
-      ];
-    }
-
-    const texts = directText(el);
-    const hasElementKids = Array.from(el.children).some(
-      (c) => !SKIP_TAGS.has(c.tagName.toUpperCase())
-    );
-    const style = ownStyle(el, cs);
-    const visual = isRoot || hasVisualBox(el, cs);
-
-    // A text-only element with its own background or border becomes a box holding a text run.
-    if (texts.length && !hasElementKids && !hasVisualBox(el, cs)) {
-      const text = visibleText(el, view);
-      budget--;
-      return [
-        {
-          kind: 'text',
-          rect,
-          text,
-          style: {
-            ...(style.padding ? { padding: style.padding } : {}),
-            ...textStyle(el, cs, el),
-          },
-          children: [],
-        },
-      ];
-    }
-
-    budget--;
-    const children: Draft[] = [];
-    for (const node of Array.from(el.childNodes)) {
-      if (node.nodeType === 3) {
-        const text = cleanText(node.textContent ?? '');
-        if (!text || budget <= 0) continue;
-        const range = root.ownerDocument.createRange();
-        range.selectNodeContents(node);
-        const tr = range.getBoundingClientRect();
-        if (tr.width === 0 || tr.height === 0) continue;
-        budget--;
-        children.push({
-          kind: 'text',
-          rect: {
-            left: tr.left,
-            top: tr.top,
-            width: tr.width,
-            height: tr.height,
-          },
-          text,
-          style: textStyle(el, cs, node),
-          children: [],
-        });
-      } else if (node.nodeType === 1) {
-        children.push(...walk(node as Element, false, childClip));
-      }
-    }
-    if (!visual && children.length <= 1) {
-      budget++;
-      return children;
-    }
-    const layout = layoutFor(el, cs);
-    return [
-      {
-        kind: 'box',
-        rect,
-        style,
-        layout:
-          layout && flowsInPlace(children, layout, rect, cs)
-            ? layout
-            : undefined,
-        children,
-        visual,
-      },
-    ];
+    return walkElement(el, cs, rect, isRoot, childClip, false);
   };
 
-  const drafts = walk(root, true, null);
+  let drafts: Draft[];
+  try {
+    drafts = walk(root, true, null);
+  } finally {
+    probe?.dispose();
+  }
   const origin = (file?: string): PieceOrigin =>
     file ? { widgetType, file } : { widgetType };
   const out: SketchPiece[] = [];
@@ -709,6 +832,7 @@ export function unpackWidget(
         draft.rect.height / scale
       ),
     };
+    const named = draft.name ? { name: draft.name } : {};
     const withStyle = (s: PieceStyle) =>
       Object.keys(s).length ? { style: s } : {};
     switch (draft.kind) {
@@ -729,7 +853,8 @@ export function unpackWidget(
           text: draft.text,
           copy: matchCopy(draft.text),
           ...withStyle(draft.style),
-          origin: origin(options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile),
+          ...named,
         });
         return;
       case 'icon':
@@ -738,7 +863,8 @@ export function unpackWidget(
           kind: 'icon',
           icon: draft.icon,
           ...withStyle(draft.style),
-          origin: origin(options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile),
+          ...named,
         });
         return;
       case 'divider':
@@ -746,7 +872,8 @@ export function unpackWidget(
           ...base,
           kind: 'divider',
           ...withStyle(draft.style),
-          origin: origin(options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile),
+          ...named,
         });
         return;
       case 'box':
@@ -755,10 +882,25 @@ export function unpackWidget(
           kind: 'box',
           ...withStyle(draft.style),
           ...(draft.layout ? { layout: draft.layout } : {}),
-          ...(draft.name ? { name: draft.name } : {}),
-          origin: origin(options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile),
+          ...named,
         });
-        draft.children.forEach((c, i) => emit(c, { id, rect: draft.rect }, i));
+        draft.children.forEach((c, i) =>
+          emit(
+            c,
+            {
+              id,
+              rect: draft.inset
+                ? {
+                    ...draft.rect,
+                    left: draft.rect.left + draft.inset.left,
+                    top: draft.rect.top + draft.inset.top,
+                  }
+                : draft.rect,
+            },
+            i
+          )
+        );
         return;
     }
   };

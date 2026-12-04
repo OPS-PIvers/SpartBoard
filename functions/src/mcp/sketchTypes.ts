@@ -26,8 +26,16 @@ export type FrameContent =
       /** The widget window's own size, which the Frame's page size can't always give back. */
       windowW?: number;
       windowH?: number;
+      /** Set while the widget's Pieces are out on the Frame in its place. */
+      unpack?: WidgetUnpack;
     }
   | { kind: 'unpacked'; widgetType: string; fixture: SketchFixture };
+
+/** S3: open shows editable Pieces; locked keeps edited Pieces as one picture. `fingerprint` is the Pieces as Unpack left them. */
+export interface WidgetUnpack {
+  state: 'open' | 'locked';
+  fingerprint: string;
+}
 
 export interface SketchSize {
   w: number;
@@ -75,6 +83,8 @@ export interface PieceStyle {
   wrap?: string;
   /** `line-through`, `underline` or `italic`. */
   decoration?: string;
+  /** An `opacity-*` class. */
+  opacity?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
@@ -236,6 +246,7 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'overflow',
   'wrap',
   'decoration',
+  'opacity',
 ];
 
 type Obj = Record<string, unknown>;
@@ -266,6 +277,15 @@ const parseContent = (v: unknown): FrameContent => {
       fixture,
       ...(win
         ? { windowW: v.windowW as number, windowH: v.windowH as number }
+        : {}),
+      ...(isObj(v.unpack) &&
+      (v.unpack.state === 'open' || v.unpack.state === 'locked')
+        ? {
+            unpack: {
+              state: v.unpack.state,
+              fingerprint: str(v.unpack.fingerprint),
+            },
+          }
         : {}),
     };
   }

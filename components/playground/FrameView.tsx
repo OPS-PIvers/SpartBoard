@@ -7,6 +7,7 @@ import { PieceView } from './PieceView';
 import { shellZones } from './shells';
 import { GRID_PX } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
+import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
 import { widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 
@@ -27,6 +28,8 @@ interface Props {
   onPieceHover: (id: string | null) => void;
   onPieceDoubleClick: (piece: SketchPiece) => void;
   onComponentProps: (id: string, props: Record<string, PiecePropValue>) => void;
+  /** Sits after the Frame's name and size, e.g. the Packed/Unpacked toggle. */
+  labelExtra?: React.ReactNode;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -42,6 +45,7 @@ export const FrameView: React.FC<Props> = ({
   onPieceHover,
   onPieceDoubleClick,
   onComponentProps,
+  labelExtra,
 }) => {
   const zones = useMemo(() => shellZones(frame), [frame]);
   const byParent = useMemo(() => {
@@ -64,6 +68,8 @@ export const FrameView: React.FC<Props> = ({
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
   const widget = frame.content.kind === 'widget' ? frame.content : null;
   const win = widget ? widgetWindowSize(frame) : null;
+  // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
+  const unpack = widget?.unpack;
 
   return (
     <div
@@ -95,6 +101,7 @@ export const FrameView: React.FC<Props> = ({
         <span className="text-xs tabular-nums text-slate-400">
           {frame.w} × {frame.h}
         </span>
+        {labelExtra}
       </div>
       <div
         ref={bodyRef}
@@ -104,7 +111,14 @@ export const FrameView: React.FC<Props> = ({
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
       >
-        {widget && win && (
+        {unpack && (
+          // The working widget's page background, so the window reads as it does live.
+          <div
+            aria-hidden
+            className={`absolute inset-0 pointer-events-none ${frame.showChrome ? WORKING_WIDGET_BACKGROUND : 'bg-slate-50'}`}
+          />
+        )}
+        {widget && win && !unpack && (
           <WorkingWidgetFrame
             widgetType={widget.widgetType}
             fixture={widget.fixture}
@@ -162,18 +176,37 @@ export const FrameView: React.FC<Props> = ({
             <rect width="100%" height="100%" fill={`url(#grid-${frame.id})`} />
           </svg>
         )}
-        {roots.map((p) => (
-          <PieceView
-            key={p.id}
-            piece={p}
-            childrenOf={childrenOf}
-            inFlow={false}
-            onPointerDown={onPiecePointerDown}
-            onHover={onPieceHover}
-            onDoubleClick={onPieceDoubleClick}
-            onComponentProps={onComponentProps}
-          />
-        ))}
+        {unpack?.state === 'locked' ? (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            data-frame-locked={frame.id}
+          >
+            {roots.map((p) => (
+              <PieceView
+                key={p.id}
+                piece={p}
+                childrenOf={childrenOf}
+                inFlow={false}
+                onPointerDown={() => undefined}
+                onHover={() => undefined}
+                onDoubleClick={() => undefined}
+              />
+            ))}
+          </div>
+        ) : (
+          roots.map((p) => (
+            <PieceView
+              key={p.id}
+              piece={p}
+              childrenOf={childrenOf}
+              inFlow={false}
+              onPointerDown={onPiecePointerDown}
+              onHover={onPieceHover}
+              onDoubleClick={onPieceDoubleClick}
+              onComponentProps={onComponentProps}
+            />
+          ))
+        )}
       </div>
     </div>
   );
