@@ -395,6 +395,7 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
           <div
             className="absolute inset-0 overflow-hidden bg-white"
             style={{ containerType: 'size' }}
+            data-playground-page=""
           >
             <SceneContent params={params} />
           </div>
