@@ -10,7 +10,8 @@ export const SKETCH_SCHEMA_VERSION = 1;
 export type SketchStatus = 'open' | 'built';
 
 /** D14: the empty structure a blank Frame starts from. */
-export type ShellKind = 'standard' | 'library' | 'assignment' | 'fill';
+export type ShellKind =
+  'blank' | 'standard' | 'library' | 'assignment' | 'fill';
 
 export type AssignmentView = 'monitor' | 'live' | 'results' | 'grader';
 
@@ -181,6 +182,43 @@ export interface IconPiece extends PieceBase {
   /** lucide-react export name, e.g. `Trash2`. */
   icon: string;
 }
+/** A wireframe shape drawn to fill its box; rectangles are boxes. */
+export type ShapeKind = 'ellipse' | 'triangle' | 'diamond' | 'line' | 'arrow';
+export const SHAPE_KINDS: readonly ShapeKind[] = [
+  'ellipse',
+  'triangle',
+  'diamond',
+  'line',
+  'arrow',
+];
+/** Which way a line or arrow runs across its box. */
+export type ShapeDirection =
+  | 'right'
+  | 'left'
+  | 'down'
+  | 'up'
+  | 'down-right'
+  | 'up-right'
+  | 'down-left'
+  | 'up-left';
+export const SHAPE_DIRECTIONS: readonly ShapeDirection[] = [
+  'right',
+  'left',
+  'down',
+  'up',
+  'down-right',
+  'up-right',
+  'down-left',
+  'up-left',
+];
+/** Fill is style.bg and outline is style.border; thickness is the outline in pixels. */
+export interface ShapePiece extends PieceBase {
+  kind: 'shape';
+  shape: ShapeKind;
+  /** Lines and arrows only; absent is right. */
+  direction?: ShapeDirection;
+  thickness?: number;
+}
 /** D17: a real shared component with its props, named in the Piece manifest. */
 export interface ComponentPiece extends PieceBase {
   kind: 'component';
@@ -189,7 +227,13 @@ export interface ComponentPiece extends PieceBase {
 }
 
 export type SketchPiece =
-  BoxPiece | LinePiece | DividerPiece | TextPiece | IconPiece | ComponentPiece;
+  | BoxPiece
+  | LinePiece
+  | DividerPiece
+  | TextPiece
+  | IconPiece
+  | ShapePiece
+  | ComponentPiece;
 
 export type PieceKind = SketchPiece['kind'];
 

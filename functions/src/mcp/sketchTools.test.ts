@@ -470,6 +470,45 @@ describe('sketch tools', () => {
     ).toThrow(/inside itself/);
   });
 
+  it('refuses shape fields it would otherwise change', () => {
+    const shape = (extra: Record<string, unknown>) => () =>
+      buildSketch(
+        's',
+        {},
+        {
+          frames: [FRAME],
+          pieces: [
+            {
+              id: 'sh',
+              frameId: FRAME.id,
+              parentId: null,
+              order: 0,
+              x: 0,
+              y: 0,
+              w: 80,
+              h: 24,
+              kind: 'shape',
+              ...extra,
+            },
+          ],
+          instructions: [],
+        },
+        undefined
+      );
+    expect(
+      shape({ shape: 'arrow', direction: 'down', thickness: 3 })
+    ).not.toThrow();
+    expect(shape({ shape: 'star' })).toThrow(/shape/);
+    expect(shape({ shape: 'arrow', direction: 'sideways' })).toThrow(
+      /direction must be/
+    );
+    expect(shape({ shape: 'ellipse', direction: 'up' })).toThrow(
+      /line or arrow/
+    );
+    expect(shape({ shape: 'line', thickness: 99 })).toThrow(/thickness/);
+    expect(shape({ shape: 'line', thickness: '3' })).toThrow(/thickness/);
+  });
+
   it('updates only the lists sent, keeps a revision and leaves the picture alone', async () => {
     const call = await connect();
     const res = await call('update_sketch', {

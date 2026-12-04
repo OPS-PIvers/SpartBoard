@@ -11993,6 +11993,13 @@ export const TOUR_ANCHORS = {
     creates: true,
     panel: true,
   },
+  'admin.playground.delete': {
+    label: 'Delete button on a Playground sketch row',
+    perField: true,
+    persists: true,
+    destructive: true,
+    panel: true,
+  },
   'playground.exit': {
     label: 'Admin Settings back link on the Playground page',
   },
@@ -12117,6 +12124,18 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-icon': {
     label: 'Change icon button for a Playground icon layer',
+    panel: true,
+  },
+  'playground.piece-shape': {
+    label: 'Shape select for a Playground shape layer',
+    panel: true,
+  },
+  'playground.piece-direction': {
+    label: 'Direction select for a Playground line or arrow',
+    panel: true,
+  },
+  'playground.piece-thickness': {
+    label: 'Thickness field for a Playground shape layer',
     panel: true,
   },
   'playground.piece-rect': {

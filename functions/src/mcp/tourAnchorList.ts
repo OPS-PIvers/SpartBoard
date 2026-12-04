@@ -50380,6 +50380,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.playground.delete",
+    "label": "Delete button on a Playground sketch row",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.playground",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#playground"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.exit",
     "label": "Admin Settings back link on the Playground page",
     "scope": "board",
@@ -50934,6 +50955,57 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.piece-icon",
     "label": "Change icon button for a Playground icon layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-shape",
+    "label": "Shape select for a Playground shape layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-direction",
+    "label": "Direction select for a Playground line or arrow",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-thickness",
+    "label": "Thickness field for a Playground shape layer",
     "scope": "board",
     "panel": true,
     "routes": [

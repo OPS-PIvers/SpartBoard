@@ -7030,8 +7030,8 @@ export interface PaperScoreRow {
   points?: number;
 }
 
-/** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
-export type PaperRowGroup = 'all' | 'match' | 'order';
+/** How a grouped question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`), `blank` one row per drop-down or drag blank. */
+export type PaperRowGroup = 'all' | 'match' | 'order' | 'blank';
 
 /** Positions of everything on one physical page; `page` is 1-based and absolute. */
 export interface PaperPageMap {
@@ -7116,6 +7116,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
   answersOnly?: true;
+  /** Drop-down and drag fill in the blanks printed as bubble rows, or as lines with their choices, so reprints match. */
+  blankChoices?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */

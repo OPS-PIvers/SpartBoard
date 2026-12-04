@@ -17,6 +17,7 @@ import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
   MAX_NOTE_POINTERS,
+  SHAPE_DIRECTIONS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
   childPieces,
@@ -99,9 +100,9 @@ const CONFLICT =
 export const SKETCH_FORMAT = [
   'A Sketch is a tree of real SpartBoard parts, not a drawing (ADR 0019).',
   'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}], fill? }]. x/y place the Frame on the canvas; w/h are its design size in pixels. fill is the Frame surface colour, or the working widget window colour: one of bg-white, bg-slate-50 to bg-slate-900, bg-brand-blue-lighter, bg-brand-blue-light, bg-brand-blue-primary, bg-brand-blue-dark, bg-brand-red, bg-emerald-100, bg-emerald-600, bg-amber-100, bg-amber-500, bg-red-100, bg-red-600, bg-pink-600, bg-teal-600 or bg-orange-600.',
-  "content is one of { kind: 'shell', shell: 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader' } (standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack?, view?, toolbar? } (a working widget; windowW/windowH are the widget window's size inside the Frame; view names the screen it shows on sample data, such as 'library', 'assigned', 'monitor', 'results', 'grader', 'editor', 'assign' or 'student', and absent means the widget's own face; toolbar true means it shows selected with its floating toolbars; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place, and an admin may have moved or restyled them, so build what the Pieces show) or { kind: 'unpacked', widgetType, fixture }.",
+  "content is one of { kind: 'shell', shell: 'blank' | 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader' } (blank is an empty widget with no header, footer or regions, drawn from scratch with Pieces, so build exactly what the Pieces show; standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack?, view?, toolbar? } (a working widget; windowW/windowH are the widget window's size inside the Frame; view names the screen it shows on sample data, such as 'library', 'assigned', 'monitor', 'results', 'grader', 'editor', 'assign' or 'student', and absent means the widget's own face; toolbar true means it shows selected with its floating toolbars; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place, and an admin may have moved or restyled them, so build what the Pieces show) or { kind: 'unpacked', widgetType, fixture }.",
   'pieces are flat: [{ id, frameId, parentId (null at the top of the Frame), order (lowest first), x, y, w, h (relative to the parent, in design pixels), kind, ... }].',
-  "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words), and may carry runs [{ text, style? }] that spell text in order, for words in their own look such as one bold phrase in a sentence; a 'box' may carry picture, a copy of the widget's image or drawing that get_sketch shows as 'kept' (send it back as 'kept' to keep it); 'icon' needs icon (a lucide-react export name such as Trash2); 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
+  "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words), and may carry runs [{ text, style? }] that spell text in order, for words in their own look such as one bold phrase in a sentence; a 'box' may carry picture, a copy of the widget's image or drawing that get_sketch shows as 'kept' (send it back as 'kept' to keep it); 'icon' needs icon (a lucide-react export name such as Trash2); 'shape' is a wireframe shape filling its box and needs shape ('ellipse' | 'triangle' | 'diamond' | 'line' | 'arrow'), with optional direction for lines and arrows ('right' | 'left' | 'down' | 'up' | 'down-right' | 'up-right' | 'down-left' | 'up-left', default right) and thickness (outline pixels, default 2); its style.bg is the fill and style.border the outline colour, and plain rectangles are boxes; 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
   "Optional on every Piece: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration, opacity, outline, fill, stroke, backdrop }.",
   'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours. Pieces with an origin came from a real widget and may keep the arbitrary [..] values measured from it; map those to the nearest token when you build.',
   "instructions are notes for the builder, never part of the layout, in canvas coordinates: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId?, pointers?: [{ x, y, frameId?, pieceId? }], color? }, a callout box whose pointers are arrows from the box to what the note is about (the tip's x, y and the Frame or Piece it lands on), or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId?, thickness?, shaft?, head?, color? }, a block arrow with text on it from tail (x, y) to tip (toX, toY); frameId and pieceId name what the tip points at; color is a bg- token, amber when unset.",
@@ -162,7 +163,7 @@ export function sketchIssues(
   raw.pieces.forEach((p, i) => {
     if (!pieces.has(idOf(p)))
       issues.push(
-        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, or component and props).`
+        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, shape, or component and props).`
       );
   });
   raw.instructions.forEach((n, i) => {
@@ -206,6 +207,26 @@ export function sketchIssues(
         pieces.get(p.parentId)?.frameId === piece.frameId
           ? `Piece "${piece.id}" is inside itself through its parents.`
           : `Piece "${piece.id}" has a parentId that is not a Piece in the same Frame.`
+      );
+  });
+  raw.pieces.forEach((p) => {
+    const piece = pieces.get(idOf(p));
+    if (piece?.kind !== 'shape') return;
+    if (p.direction !== undefined && piece.direction !== p.direction)
+      issues.push(
+        `Piece "${piece.id}" direction must be one of ${SHAPE_DIRECTIONS.join(', ')}.`
+      );
+    if (
+      p.direction !== undefined &&
+      piece.shape !== 'line' &&
+      piece.shape !== 'arrow'
+    )
+      issues.push(
+        `Piece "${piece.id}" direction only applies to a line or arrow.`
+      );
+    if (p.thickness !== undefined && piece.thickness !== p.thickness)
+      issues.push(
+        `Piece "${piece.id}" thickness must be a whole number from 1 to 24.`
       );
   });
   for (const piece of parsed.pieces) {
@@ -291,7 +312,9 @@ export function frameOutline(
             ? `icon ${p.icon}`
             : p.kind === 'component'
               ? `${p.component} ${JSON.stringify(p.props)}`
-              : p.kind;
+              : p.kind === 'shape'
+                ? `shape ${p.shape}${p.direction ? ` ${p.direction}` : ''}${p.thickness ? ` ${p.thickness}px` : ''}`
+                : p.kind;
       const layout = p.layout ? ` ${p.layout.direction} ${p.layout.gap}` : '';
       const style = Object.values(p.style ?? {}).join(' ');
       lines.push(
@@ -633,7 +656,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
             frames: (input.frames ?? sketch.frames) as Raw[],
             pieces: input.pieces
               ? keepPictures(input.pieces, sketch.pieces)
-              : (sketch.pieces as Raw[]),
+              : (sketch.pieces as unknown as Raw[]),
             instructions: (input.instructions ?? sketch.instructions) as Raw[],
           },
           input.chosen_frame_id ??
