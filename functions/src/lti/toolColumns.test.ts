@@ -107,6 +107,8 @@ function makeRest(overrides: Partial<RestOps> = {}): RestOps {
     setColumnCategory: vi.fn(async () => undefined),
     getColumnCategory: vi.fn(async () => '222'),
     publishColumn: vi.fn(async () => undefined),
+    getColumnTotal: vi.fn(async () => null),
+    setColumnMaxPoints: vi.fn(async () => undefined),
     setColumnDue: vi.fn(async () => undefined),
     listColumnGrades: vi.fn(async () => []),
     setExceptions: vi.fn(async (_s: string, rows: unknown[]) =>
@@ -197,7 +199,8 @@ describe('pushSection: creating the column', () => {
     expect(deps.rest?.setColumnCategory).toHaveBeenCalledWith(
       CTX,
       '8604205395',
-      '222'
+      '222',
+      10
     );
     expect(store.records.get(CTX)?.categoryId).toBe('222');
     expect(store.prefs.get(CTX)).toBe('222');
@@ -224,7 +227,8 @@ describe('pushSection: creating the column', () => {
     expect(deps.rest?.setColumnDue).toHaveBeenCalledWith(
       CTX,
       '8604205395',
-      '2026-11-14'
+      '2026-11-14',
+      10
     );
     await pushSection(deps, { ...input(), dueDate: '2026-11-20' });
     expect(deps.rest?.setColumnDue).toHaveBeenCalledTimes(1);
@@ -233,6 +237,37 @@ describe('pushSection: creating the column', () => {
   it('leaves the due date alone when none is picked', async () => {
     await pushSection(deps, input());
     expect(deps.rest?.setColumnDue).not.toHaveBeenCalled();
+  });
+
+  it('sets the total after the REST category and due date edits, before any score', async () => {
+    const order: string[] = [];
+    deps.rest = makeRest({
+      setColumnCategory: vi.fn(async () => {
+        order.push('category');
+      }),
+      setColumnDue: vi.fn(async () => {
+        order.push('due');
+      }),
+    });
+    deps.updateLineItemMaximum = vi.fn(async () => {
+      order.push('total');
+      return 'updated' as const;
+    });
+    deps.postScore = vi.fn(async () => {
+      order.push('score');
+      return { ok: true, status: 200, isRedirect: false };
+    });
+    await pushSection(deps, {
+      ...input({ maxPoints: 43 }),
+      dueDate: '2026-11-14',
+    });
+    expect(order.slice(0, 3)).toEqual(['category', 'due', 'total']);
+    expect(order.indexOf('total')).toBeLessThan(order.indexOf('score'));
+    expect(deps.updateLineItemMaximum).toHaveBeenLastCalledWith(
+      ITEM,
+      'tok',
+      43
+    );
   });
 
   it('still pushes scores when setting the due date fails', async () => {
@@ -273,7 +308,8 @@ describe('pushSection: creating the column', () => {
     expect(deps.rest?.setColumnCategory).toHaveBeenCalledWith(
       CTX,
       '8631284348',
-      '222'
+      '222',
+      10
     );
     expect(deps.rest?.publishColumn).toHaveBeenCalledWith(CTX, '8631284348');
   });
@@ -459,6 +495,98 @@ describe('pushSection: an existing column', () => {
     expect(store.records.get(CTX)?.scoreMaximum).toBe(9);
   });
 
+  it('fixes a gradebook Out of that drifted to 100, keeps its category, and resends every score', async () => {
+    await pushSection(deps, input({ maxPoints: 43 }));
+    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
+    const reads = [
+      { maxPoints: 100, categoryId: '222' },
+      { maxPoints: 43, categoryId: '222' },
+    ];
+    deps.rest = makeRest({
+      getColumnTotal: vi.fn(async () => reads.shift() ?? null),
+    });
+    const out = await pushSection(deps, input({ maxPoints: 43 }));
+    expect(deps.rest.setColumnMaxPoints).toHaveBeenCalledWith(
+      CTX,
+      '8604205395',
+      43,
+      '222'
+    );
+    expect(posted()).toEqual([
+      { userId: '1::hash1', scoreGiven: 8, scoreMaximum: 43 },
+      { userId: '2::hash2', scoreGiven: 12, scoreMaximum: 43 },
+    ]);
+    expect(out.results.some((r) => r.reason === SKIP.UNCHANGED)).toBe(false);
+  });
+
+  it('does not resend when the fixed total does not stick', async () => {
+    await pushSection(deps, input({ maxPoints: 43 }));
+    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
+    deps.rest = makeRest({
+      getColumnTotal: vi.fn(async () => ({
+        maxPoints: 100,
+        categoryId: '222',
+      })),
+    });
+    await pushSection(deps, input({ maxPoints: 43 }));
+    expect(deps.rest.setColumnMaxPoints).toHaveBeenCalledTimes(1);
+    expect(posted()).toEqual([]);
+  });
+
+  it('resends a linked section whose shared column this push already fixed', async () => {
+    await pushSection(deps, input({ maxPoints: 43 }));
+    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
+    deps.rest = makeRest({
+      getColumnTotal: vi.fn(async () => ({ maxPoints: 43, categoryId: '222' })),
+    });
+    await pushSection(deps, {
+      ...input({ maxPoints: 43 }),
+      fixedColumnIds: new Set(['8604205395']),
+    });
+    expect(deps.rest.setColumnMaxPoints).not.toHaveBeenCalled();
+    expect(posted()).toHaveLength(2);
+  });
+
+  it('treats a total within rounding as matching', async () => {
+    deps.rest = makeRest({
+      getColumnTotal: vi.fn(async () => ({
+        maxPoints: 7.33,
+        categoryId: '222',
+      })),
+    });
+    await pushSection(deps, input({ maxPoints: 7.333 }));
+    expect(deps.rest.setColumnMaxPoints).not.toHaveBeenCalled();
+  });
+
+  it('leaves a matching gradebook Out of alone', async () => {
+    deps.rest = makeRest({
+      getColumnTotal: vi.fn(async () => ({ maxPoints: 10, categoryId: '222' })),
+    });
+    await pushSection(deps, input());
+    expect(deps.rest.setColumnMaxPoints).not.toHaveBeenCalled();
+  });
+
+  it('still pushes scores when the gradebook total read fails', async () => {
+    deps.rest = makeRest({
+      getColumnTotal: vi.fn(async () => {
+        throw new Error('500');
+      }),
+    });
+    const out = await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'su-1', pointsEarned: 3 }] })
+    );
+    expect(out.status).toBe('pushed');
+    expect(out.results[0]).toMatchObject({ ok: true });
+  });
+
+  it('still skips unchanged cells when the total was already right', async () => {
+    await pushSection(deps, input());
+    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
+    await pushSection(deps, input());
+    expect(posted()).toEqual([]);
+  });
+
   it('recreates a column the teacher deleted in Schoology', async () => {
     deps.updateLineItemMaximum = vi.fn(async () => 'not-found' as const);
     const out = await pushSection(deps, input());
@@ -487,7 +615,8 @@ describe('pushSection: an existing column', () => {
     expect(deps.rest.setColumnCategory).toHaveBeenCalledWith(
       CTX,
       '8604205395',
-      '111'
+      '111',
+      10
     );
     expect(out.needsCategory).toBe(false);
     expect(store.records.get(CTX)?.categoryId).toBe('111');

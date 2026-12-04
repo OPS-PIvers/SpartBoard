@@ -88,17 +88,29 @@ export interface RestOps {
   setColumnCategory(
     sectionId: string,
     columnId: string,
-    categoryId: string
+    categoryId: string,
+    maxPoints?: number
   ): Promise<void>;
   getColumnCategory(
     sectionId: string,
     columnId: string
   ): Promise<string | null>;
   publishColumn(sectionId: string, columnId: string): Promise<void>;
+  getColumnTotal(
+    sectionId: string,
+    columnId: string
+  ): Promise<{ maxPoints: number | null; categoryId: string } | null>;
+  setColumnMaxPoints(
+    sectionId: string,
+    columnId: string,
+    maxPoints: number,
+    categoryId?: string
+  ): Promise<void>;
   setColumnDue(
     sectionId: string,
     columnId: string,
-    dueDate: string
+    dueDate: string,
+    maxPoints?: number
   ): Promise<void>;
   listColumnGrades(sectionId: string, columnId: string): Promise<ColumnGrade[]>;
   setExceptions(sectionId: string, rows: ExceptionWrite[]): Promise<boolean[]>;
@@ -190,6 +202,8 @@ export interface PushSectionInput {
   categoryId: string | null;
   /** Due date (YYYY-MM-DD) for a new column; null leaves Schoology's default. */
   dueDate?: string | null;
+  /** Column ids whose total this push already fixed; linked sections share one column. */
+  fixedColumnIds?: Set<string>;
 }
 
 /** `spartboard:{kind}:{sessionId}`, the line item's resource id. */
@@ -337,7 +351,12 @@ async function ensureColumn(
     let savedCategory: string | null = null;
     if (deps.rest && categoryId && columnId) {
       try {
-        await deps.rest.setColumnCategory(contextId, columnId, categoryId);
+        await deps.rest.setColumnCategory(
+          contextId,
+          columnId,
+          categoryId,
+          input.maxPoints
+        );
         savedCategory = categoryId;
       } catch (err) {
         console.warn(
@@ -348,7 +367,12 @@ async function ensureColumn(
     }
     if (deps.rest && input.dueDate && columnId) {
       try {
-        await deps.rest.setColumnDue(contextId, columnId, input.dueDate);
+        await deps.rest.setColumnDue(
+          contextId,
+          columnId,
+          input.dueDate,
+          input.maxPoints
+        );
       } catch (err) {
         console.warn(
           '[toolColumns] setting the due date failed:',
@@ -384,7 +408,8 @@ async function checkCategory(
   deps: ToolColumnDeps,
   contextId: string,
   record: ToolColumnRecord,
-  pickedCategoryId: string | null
+  pickedCategoryId: string | null,
+  maxPoints: number
 ): Promise<boolean> {
   if (!deps.rest || !record.columnId) return false;
   let current: string | null;
@@ -403,7 +428,8 @@ async function checkCategory(
     await deps.rest.setColumnCategory(
       contextId,
       record.columnId,
-      pickedCategoryId
+      pickedCategoryId,
+      maxPoints
     );
     await deps.store.setCategoryId(contextId, pickedCategoryId);
     await deps.store.setPref(contextId, pickedCategoryId);
@@ -411,6 +437,46 @@ async function checkCategory(
   } catch (err) {
     console.warn('[toolColumns] category repair failed:', safeErr(err));
     return true;
+  }
+}
+
+const sameTotal = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
+
+/** Schoology rescales scores onto the gradebook's own Out of; true once a wrong one is fixed and read back. */
+async function fixGradebookTotal(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord,
+  input: PushSectionInput
+): Promise<boolean> {
+  const columnId = record.columnId;
+  if (!deps.rest || !columnId) return false;
+  if (input.fixedColumnIds?.has(columnId)) return true;
+  try {
+    const shown = await deps.rest.getColumnTotal(contextId, columnId);
+    if (!shown || shown.maxPoints === null) return false;
+    if (sameTotal(shown.maxPoints, input.maxPoints)) return false;
+    await deps.rest.setColumnMaxPoints(
+      contextId,
+      columnId,
+      input.maxPoints,
+      shown.categoryId
+    );
+    const after = await deps.rest.getColumnTotal(contextId, columnId);
+    if (
+      after?.maxPoints == null ||
+      !sameTotal(after.maxPoints, input.maxPoints)
+    ) {
+      console.warn(
+        `[toolColumns] gradebook total did not stick section=${contextId} shown=${after?.maxPoints ?? null}`
+      );
+      return false;
+    }
+    input.fixedColumnIds?.add(columnId);
+    return true;
+  } catch (err) {
+    console.warn('[toolColumns] gradebook total check failed:', safeErr(err));
+    return false;
   }
 }
 
@@ -495,7 +561,29 @@ export async function pushSection(
   const { record } = column;
   const needsCategory =
     column.uncategorized === true ||
-    (await checkCategory(deps, section.contextId, record, input.categoryId));
+    (await checkCategory(
+      deps,
+      section.contextId,
+      record,
+      input.categoryId,
+      input.maxPoints
+    ));
+  // Schoology's REST column edits (category, due date, publish) can reset the total, so set it last.
+  try {
+    await deps.updateLineItemMaximum(
+      record.lineitemUrl,
+      token,
+      input.maxPoints
+    );
+  } catch (err) {
+    console.warn('[toolColumns] column total check failed:', safeErr(err));
+  }
+  const totalFixed = await fixGradebookTotal(
+    deps,
+    section.contextId,
+    record,
+    input
+  );
   const members = await matchMembers(deps, section, token);
 
   const results: PushResult[] = input.grades.map((g) => ({
@@ -518,7 +606,7 @@ export async function pushSection(
     if (!member) return skip(SKIP.NOT_IN_SECTION);
     if (claimedSubs.has(member.subUid)) return skip(SKIP.DUPLICATE);
     claimedSubs.add(member.subUid);
-    if (record.lastPushed[member.subUid] === fingerprint) {
+    if (!totalFixed && record.lastPushed[member.subUid] === fingerprint) {
       return skip(SKIP.UNCHANGED);
     }
     const matched = { index, entry, ...member, fingerprint };
@@ -584,7 +672,8 @@ export async function pushSection(
 
   if (
     Object.keys(pushed).length > 0 ||
-    record.scoreMaximum !== input.maxPoints
+    record.scoreMaximum !== input.maxPoints ||
+    totalFixed
   ) {
     await deps.store.recordPush(section.contextId, pushed, input.maxPoints);
   }
