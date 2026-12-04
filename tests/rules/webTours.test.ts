@@ -503,6 +503,14 @@ describe('tour authors', () => {
       });
     });
     await assertFails(setDoc(doc(db, `${LINKS}/g1`), link(AUTHOR_EMAIL)));
+    // A web draft that collides with a live tour's id (a draft or a non-web snapshot) gets no link record there.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/g1`), { ...mine, id: 'g1' });
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/s3`), { ...mine, id: 's3' });
+      await setDoc(doc(ctx.firestore(), `${TOURS}/s3`), boardSnapshot);
+    });
+    await assertFails(setDoc(doc(db, `${LINKS}/g1`), link(AUTHOR_EMAIL)));
+    await assertFails(setDoc(doc(db, `${LINKS}/s3`), link(AUTHOR_EMAIL)));
     await assertFails(setDoc(doc(db, `${LINKS}/a2`), link(ADMIN_EMAIL)));
     await assertSucceeds(
       setDoc(doc(db, `${LINKS}/w1`), {
