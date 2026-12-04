@@ -33,6 +33,8 @@ const CLIENT_SDK_WRITES: Record<string, number> = {
   'utils/meetingRecording/backend.ts': 1,
   // Student quiz response media.
   'utils/quizMediaUpload.ts': 1,
+  // Playground Sketch pictures: admin asset; Drive drive.file would block other admins.
+  'utils/sketchPicture.ts': 1,
 };
 
 // References to useStorage's raw Storage helpers and uploadParsedNotebook, in files that import them, per file.
@@ -94,6 +96,8 @@ const WRITABLE_RULE_PATHS = [
   '/district_library/{itemId}/{allPaths=**}',
   '/global_pdfs/{fileName}',
   '/web_tour_pictures/{setId}/{fileName}',
+  // Playground Sketch pictures: admin asset; Drive drive.file would block other admins.
+  '/playground_sketches/{sketchId}/{fileName}',
   // Student work and files a function processes.
   '/activity_wall_media/{sessionId}/{submissionId}/{fileName}',
   '/quiz_response_media/{sessionId}/{responseKey}/{fileName}',
