@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { installNetworkGuard, isBlockedRequest } from './networkGuard';
+import {
+  installNetworkGuard,
+  isBlockedRequest,
+  isDriveRequest,
+} from './networkGuard';
 import {
   parseWorkingWidgetUrl,
   workingWidgetLayout,
@@ -46,6 +50,28 @@ describe('installNetworkGuard', () => {
     xhr.send('data');
     await failed;
     expect(onBlocked).toHaveBeenCalledOnce();
+  });
+
+  it('keeps Drive reads from going out without a save message', async () => {
+    const realFetch = vi.fn(() => Promise.resolve(new Response('ok')));
+    window.fetch = realFetch;
+    const onBlocked = vi.fn();
+    undo = installNetworkGuard(window, onBlocked);
+    await expect(
+      fetch('https://www.googleapis.com/drive/v3/files?q=x')
+    ).rejects.toThrow(TypeError);
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', 'https://sheets.googleapis.com/v4/spreadsheets/1');
+    const failed = new Promise<void>((resolve) => {
+      xhr.onerror = () => resolve();
+    });
+    xhr.send();
+    await failed;
+    expect(realFetch).not.toHaveBeenCalled();
+    expect(onBlocked).not.toHaveBeenCalled();
+    expect(isDriveRequest('https://firebasestorage.googleapis.com/x')).toBe(
+      false
+    );
   });
 
   it('treats only reads as safe', () => {
