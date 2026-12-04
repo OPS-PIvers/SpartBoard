@@ -5308,3 +5308,12 @@ rather than "no data") is also still open.
 - Notes:
   - Left the "unused" `./districtStaff` mock in `lunchCountSubmit.test.ts`. `aiCallerGate` imports that module, so the mock keeps it out of the test.
   - Scoped verification: the functions type-check and `lunchCountSubmit.test.ts` (32/32), with lint through the pre-commit hook. I didn't run a full type-check or lint.
+
+## 2026-12-04
+
+- PRs reviewed: #7277 Debugger log run 143, #7276 active-student list partial at page cap, #7275 Announcements dismissal unit conversion, #7274 idempotent dialog resolve, #7273 orphan Collection reorder, #7272 Calendar past-midnight events, #7267 Unifier run 166 log, #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 1 inline thread and 4 bot summaries across 5 PRs: 0 fixed, 1 resolved. The #7203 inline thread (stripping the URL broke the teacher send) was already fixed in 7e907974 by a callable fallback; I confirmed the callable has no flag gate and resolved the thread. The bot summaries all said "no issues found" and needed no reply.
+- Fixes pushed: none
+- Reviews posted: 8
+  - Ready: #7276, #7275, #7274, #7273, #7272, #7267
+  - Ready with minor notes: #7203 (hold until #7202, merged to dev-paul on 2026-12-03, has soaked on prod; teachers now always use the server send regardless of the flag), #7277 (2026-12-03 backlog rows still list leads tonight's PRs fix)
