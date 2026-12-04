@@ -180,7 +180,7 @@ export const svgDataUrl = (xml: string): string =>
   `data:image/svg+xml;charset=utf-8,${xml
     .replace(/<[^<>]+>/g, (tag) => tag.replace(/="([^"'<>]*)"/g, "='$1'"))
     // Non-ASCII is escaped too, so the length is the size Firestore stores.
-    .replace(/[%#<>"\r\n]|[^ -~\r\n\t]/gu, encodeURIComponent)}`;
+    .replace(/[%#<>"]|[^ -~]/gu, encodeURIComponent)}`;
 
 /** A drawing as a standalone SVG data URL, painted the way the widget shows it; `turn` keeps its own rotation. */
 export const drawingUrl = (

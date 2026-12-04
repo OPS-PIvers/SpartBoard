@@ -60,6 +60,6 @@ describe('svgDataUrl', () => {
     expect(url).toBe(
       "data:image/svg+xml;charset=utf-8,%3Csvg a='1'%3E%3Ctext%3Esay %22x=1%22 50%25 %232 %C3%A9%3C/text%3E%3C/svg%3E"
     );
-    expect(/[^ -~\r\n\t]/.test(url)).toBe(false);
+    expect(/[^ -~]/.test(url)).toBe(false);
   });
 });
