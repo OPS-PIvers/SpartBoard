@@ -75,6 +75,26 @@ describe('createSketchPictureSaver', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('flush waits for the newest picture queued behind a running save', async () => {
+    const done: (() => void)[] = [];
+    const save = vi.fn(() => new Promise<void>((r) => done.push(r)));
+    const saver = createSketchPictureSaver('s1', () => el, 10, save);
+    saver.schedule();
+    await vi.advanceTimersByTimeAsync(10);
+    saver.schedule();
+    let flushed = false;
+    const f = saver.flush().then(() => {
+      flushed = true;
+    });
+    done[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(flushed).toBe(false);
+    done[1]();
+    await f;
+    expect(flushed).toBe(true);
+  });
+
   it('keeps going after a failed save', async () => {
     const save = vi.fn(() => Promise.reject(new Error('offline')));
     const saver = createSketchPictureSaver('s1', () => el, 10, save);

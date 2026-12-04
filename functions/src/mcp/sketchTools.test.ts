@@ -64,6 +64,7 @@ function fakeDb(seed: Record<string, Data>) {
   const collection = (path: string): Data => {
     const query: Data = {
       orderBy: () => query,
+      select: () => query,
       limit: () => query,
       get: () => {
         const rows = [...docs.keys()]
@@ -273,8 +274,6 @@ describe('sketch tools', () => {
         sketch_id: 's1',
         title: 'Poll results',
         status: 'open',
-        frame_count: 1,
-        piece_count: 3,
         open_url: matching(/\/playground\/s1$/),
       }),
     ]);
@@ -307,6 +306,36 @@ describe('sketch tools', () => {
       ),
     ]);
     expect(got.updated_at).toBe(new Date(10).toISOString());
+  });
+
+  it('flags a picture older than the last change', async () => {
+    h.files.set(sketchPicturePath('s1'), {
+      bytes: Buffer.from('png'),
+      contentType: 'image/png',
+    });
+    env.docs.set('playground_sketches/s1', {
+      ...stored(),
+      pictureUpdatedAt: 9,
+    });
+    const call = await connect();
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    expect(got.has_picture).toBe(true);
+    expect(got.picture_is_stale).toBe(true);
+  });
+
+  it('shows no picture when this site never saved one, even if a file is left over', async () => {
+    h.files.set(sketchPicturePath('s1'), {
+      bytes: Buffer.from('png'),
+      contentType: 'image/png',
+    });
+    const { picturePath: _p, pictureUpdatedAt: _u, ...synced } = stored();
+    void _p;
+    void _u;
+    env.docs.set('playground_sketches/s1', synced);
+    const call = await connect();
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    expect(got.has_picture).toBe(false);
+    expect(got.images).toEqual([]);
   });
 
   it('reads a sketch without a picture', async () => {
@@ -474,6 +503,26 @@ describe('sketch tools', () => {
     });
     expect(res.error).toBeTruthy();
     expect(sketchDoc().status).toBe('open');
+  });
+});
+
+describe('buildSketch size', () => {
+  it('counts bytes, not characters', () => {
+    const wide = '\u{1F600}'.repeat(900);
+    const pieces = Array.from({ length: 250 }, (_, i) => ({
+      ...PIECES[1],
+      id: `t${i}`,
+      parentId: null,
+      text: wide,
+    }));
+    expect(() =>
+      buildSketch(
+        's',
+        {},
+        { frames: [FRAME], pieces, instructions: [] },
+        undefined
+      )
+    ).toThrow(/too large/);
   });
 });
 

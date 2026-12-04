@@ -117,10 +117,13 @@ export function createSketchPictureSaver(
       }, delayMs);
     },
     flush: async () => {
-      if (!timer) return running ?? undefined;
-      clearTimeout(timer);
-      timer = null;
-      await take();
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+        void take();
+      }
+      // Wait out the running save and the follow-up a newer change queued behind it.
+      while (running) await running;
     },
     cancel: () => {
       if (timer) clearTimeout(timer);

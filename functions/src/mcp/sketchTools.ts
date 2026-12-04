@@ -11,7 +11,7 @@ import {
   snapshotRevision,
   type ToolContext,
 } from './activity';
-import { isAdmin, MAX_SLIDE_BYTES } from './glTools';
+import { isAdmin } from './glTools';
 import { publicOrigin } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
@@ -38,8 +38,11 @@ export const MAX_PIECES = 2000;
 export const MAX_INSTRUCTIONS = 200;
 export const MAX_TEXT = 2000;
 const MAX_TITLE = 200;
-// Firestore's document cap is 1 MiB; leave room for field names and metadata.
+// Bytes; Firestore's document cap is 1 MiB, so leave room for field names and metadata.
 const MAX_SKETCH_JSON = 800_000;
+
+/** Matches storage.rules and utils/sketchPicture.ts MAX_PICTURE_BYTES. */
+export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
 
 /** The one Storage object a Sketch's picture lives at; must match utils/sketchPicture.ts. */
 export const sketchPicturePath = (sketchId: string): string =>
@@ -78,7 +81,7 @@ export const SKETCH_FORMAT = [
 ].join(' ');
 
 const SITE_NOTE =
-  'Each site (SpartBoard and SpartBoard-Dev) keeps its own Sketches; use the connector for the site the admin names, and prod (SpartBoard) when they name none.';
+  'Each site keeps its own Sketches: use the SpartBoard connector for prod and the SpartBoard-Dev connector for dev. A pasted sketch line names its connector; otherwise use the one the admin names, and SpartBoard when they name none.';
 
 const looseArray = (max: number) =>
   z.array(z.record(z.string(), z.unknown())).max(max);
@@ -227,7 +230,7 @@ export function buildSketch(
   const issues = sketchIssues(raw, parsed, chosenFrameId);
   if (parsed.frames.length === 0)
     issues.push('A Sketch needs at least one Frame.');
-  if (JSON.stringify(parsed).length > MAX_SKETCH_JSON)
+  if (Buffer.byteLength(JSON.stringify(parsed), 'utf8') > MAX_SKETCH_JSON)
     issues.push('This Sketch is too large to save. Use fewer Pieces.');
   if (issues.length)
     throw new ToolError(
@@ -279,6 +282,29 @@ function summary(s: Sketch) {
     updated_at: iso(s.updatedAt),
     open_url: openUrl(s.id),
   };
+}
+
+const LIST_SCAN = 1000;
+const LIST_LIMIT = 200;
+const LIST_FIELDS = [
+  'title',
+  'status',
+  'builtPrUrl',
+  'createdBy',
+  'updatedBy',
+  'updatedAt',
+] as const;
+
+/** A list row from only the summary fields; counts are left out so the list never loads whole Sketches. */
+function listRow(id: string, data: unknown) {
+  const {
+    frame_count: _f,
+    piece_count: _p,
+    ...row
+  } = summary(parseSketch(id, data));
+  void _f;
+  void _p;
+  return row;
 }
 
 const CONTENT_FIELDS = [
@@ -386,7 +412,7 @@ async function readPicture(id: string) {
   if (!exists) return null;
   const [meta] = await file.getMetadata();
   if (String(meta.contentType ?? '') !== 'image/png') return null;
-  if (Number(meta.size ?? 0) > MAX_SLIDE_BYTES) return null;
+  if (Number(meta.size ?? 0) > MAX_PICTURE_BYTES) return null;
   const [data] = await file.download();
   return data;
 }
@@ -411,12 +437,13 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         const snap = await ctx.db
           .collection(SKETCHES_COLLECTION)
           .orderBy('updatedAt', 'desc')
-          .limit(200)
+          .select(...LIST_FIELDS)
+          .limit(LIST_SCAN)
           .get();
         const sketches = snap.docs
-          .map((d) => parseSketch(d.id, d.data()))
+          .map((d) => listRow(d.id, d.data()))
           .filter((s) => !status || s.status === status)
-          .map(summary);
+          .slice(0, LIST_LIMIT);
         return { sketches };
       })
   );
@@ -425,7 +452,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     'get_sketch',
     {
       title: 'Read a Playground sketch',
-      description: `Admins only. Returns a sketch with its picture (when the Playground has saved one), every Frame with an outline of its Pieces, the flat pieces list, the instructions for Claude and updated_at. Build the chosen Frame (chosen_frame_id) from the real Shells, shared components and token classes it names; reuse each text Piece's locale or say-list key exactly, and run "new copy" text through the ui-copy skill. Follow the instructions, which are notes for you and never part of the layout. When the work ships, call mark_sketch_built with the PR link. ${SKETCH_FORMAT}`,
+      description: `Admins only. Returns a sketch with its picture (when the Playground has saved one; picture_is_stale means the pieces changed since, so trust the pieces), every Frame with an outline of its Pieces, the flat pieces list, the instructions for Claude and updated_at. Build the chosen Frame (chosen_frame_id) from the real Shells, shared components and token classes it names; reuse each text Piece's locale or say-list key exactly, and run "new copy" text through the ui-copy skill. Follow the instructions, which are notes for you and never part of the layout. When the work ships, call mark_sketch_built with the PR link. ${SKETCH_FORMAT}`,
       inputSchema: { sketch_id: SKETCH_ID },
       annotations: READ_ONLY,
     },
@@ -434,11 +461,18 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       const result = await run('get_sketch', ctx, async () => {
         await assertSketchAccess(ctx);
         const { sketch } = await loadSketch(ctx, sketch_id);
-        picture = await readPicture(sketch_id).catch(() => null);
+        // No picturePath means none was saved on this site (a synced copy drops prod's).
+        picture = sketch.picturePath
+          ? await readPicture(sketch_id).catch(() => null)
+          : null;
         return {
           ...summary(sketch),
           has_picture: picture !== null,
           picture_updated_at: picture ? iso(sketch.pictureUpdatedAt) : null,
+          // The tree changed after the picture was taken; trust the pieces over the picture.
+          picture_is_stale:
+            picture !== null &&
+            (sketch.pictureUpdatedAt ?? 0) < sketch.updatedAt,
           chosen_frame_id: sketch.chosenFrameId ?? null,
           frames: sketch.frames.map((f) => ({
             ...f,

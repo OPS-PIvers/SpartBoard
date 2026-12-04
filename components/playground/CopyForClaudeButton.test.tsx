@@ -7,13 +7,16 @@ const SKETCH = { id: 'abc-123', title: '  Poll   results ' };
 
 describe('sketchHandoffLine', () => {
   it('names the title, id and site on one line', () => {
-    expect(sketchHandoffLine(SKETCH, 'spartboard-dev.web.app')).toBe(
-      'Playground sketch "Poll results" (sketch_id abc-123) on spartboard-dev.web.app. Read it with get_sketch.'
+    expect(sketchHandoffLine(SKETCH, true)).toBe(
+      'Playground sketch "Poll results" (sketch_id abc-123). Read it with get_sketch on the SpartBoard-Dev connector.'
+    );
+    expect(sketchHandoffLine(SKETCH, false)).toMatch(
+      /on the SpartBoard connector\.$/
     );
   });
 
   it('names an untitled sketch', () => {
-    expect(sketchHandoffLine({ id: 'x', title: ' ' }, 'h')).toContain(
+    expect(sketchHandoffLine({ id: 'x', title: ' ' }, false)).toContain(
       '"Untitled sketch"'
     );
   });
