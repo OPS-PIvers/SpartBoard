@@ -5660,8 +5660,10 @@ service cloud.firestore {
                    'speakSounds', 'staffEmail', 'staffName', 'resultsOverride',
                    'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt',
                    'completedAttempts', 'forcedSubmit', 'attemptStartedAt', 'handRaisedAt',
-                   'tabSwitchWarnings', 'cardSubset'
+                   'tabSwitchWarnings', 'cardSubset', 'tabExits'
                  ])
+                 // Tab-away log: a first write may start it with one exit.
+                 && (noDoc() ? !('tabExits' in data) || (data.tabExits.size() == 1 && tabExitOk(data.tabExits[0])) : tabExitsOk())
                  // The card subset is a copy of the student's own pointer, or cleared.
                  && (fcKept(data, 'cardSubset') || data.get('cardSubset', null) == null ||
                      (ptrOk(studentUid, sessionId, fcSession().teacherUid) &&
