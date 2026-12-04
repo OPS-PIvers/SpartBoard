@@ -20,6 +20,7 @@ import type {
   QuizResponseAnswer,
 } from '@/types';
 import { handwritingArtifact } from '@/utils/paperWritten';
+import { FIB_BLANK_SEP } from '@/utils/quizFibBlanks';
 import {
   PaperCropUnavailableError,
   isScanSuperseded,
@@ -219,7 +220,9 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
   const startEdit = () => {
     setDraft(
       answer.answer
-        ? transcriptHtmlToEditText(answer.answer)
+        ? transcriptHtmlToEditText(
+            answer.answer.split(FIB_BLANK_SEP).join('\n')
+          )
         : (privateDoc?.rawTranscript ?? '')
     );
     setError(null);

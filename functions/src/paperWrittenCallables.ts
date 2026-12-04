@@ -19,7 +19,11 @@ import {
   parsePaperPageArtifactId,
 } from './quizMediaArchive';
 import { downloadDriveFileById } from './getQuizArtifactPlaybackUrl';
-import { MAX_TRANSCRIPT_CHARS, transcriptToHtml } from './paperTranscribe';
+import {
+  MAX_TRANSCRIPT_CHARS,
+  blankAnswerFromTranscript,
+  transcriptToHtml,
+} from './paperTranscribe';
 import { parseJob } from './paperTranscriptionWorker';
 import { studentMaySeeHandwriting } from './quizResultsVisibilityServer';
 import {
@@ -707,12 +711,31 @@ export async function handleUpdatePaperTranscript(
   const expectedScanId =
     typeof data.expectedScanId === 'string' ? data.expectedScanId : undefined;
   const confirm = data.confirmSnapshotRewrite === true;
-  const html = transcriptToHtml(data.text);
 
   await requireSessionTeacher(deps.db, target.sessionId, caller.uid);
   const responseRef = responseRefOf(deps.db, target);
   const privateRef = privateRefOf(responseRef, target.questionId);
   const now = deps.now();
+  // A fill-in-the-blank box stores one line per blank, not paragraphs.
+  const scanOfAnswer = answersOf((await responseRef.get()).data()).find(
+    (a) => a.questionId === target.questionId
+  )?.paperScanId;
+  const blanks =
+    typeof scanOfAnswer === 'string' && scanOfAnswer
+      ? (
+          await findBoxJob(
+            deps.db,
+            caller.uid,
+            scanOfAnswer,
+            null,
+            target.responseKey,
+            target.questionId
+          )
+        )?.blanks
+      : undefined;
+  const html = blanks
+    ? blankAnswerFromTranscript(data.text.split('\u001F').join('\n'), blanks)
+    : transcriptToHtml(data.text);
 
   return deps.db.runTransaction(async (tx) => {
     const [responseSnap, privateSnap] = await Promise.all([

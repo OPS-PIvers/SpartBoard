@@ -636,6 +636,29 @@ describe('updatePaperTranscriptV1', () => {
     });
   });
 
+  it('stores a fill-in-the-blank edit as one answer per blank', async () => {
+    const store = seed({
+      [`${JOBS}/scan1_3_1_0`]: job('scan1', 1, 0, 'done', [], {
+        boxes: [
+          { questionId: 'q1', storagePath: crop('q1'), blanks: 2 },
+          { questionId: 'q2', storagePath: crop('q2') },
+        ],
+      }),
+    });
+    const { deps, stub } = makeDeps(store);
+    await expect(
+      handleUpdatePaperTranscript(deps, TEACHER, {
+        ...target,
+        text: ' cell \n\n wall ',
+      })
+    ).resolves.toEqual({ answer: 'cell\u001Fwall', snapshotRewritten: false });
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(answers[1]).toMatchObject({
+      answer: 'cell\u001Fwall',
+      paperTranscript: 'done',
+    });
+  });
+
   it('asks for confirmation before replacing graded text', async () => {
     const store = seed();
     store[RESPONSE] = {

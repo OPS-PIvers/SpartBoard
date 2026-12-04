@@ -37,11 +37,15 @@ export function distributionFromAnswers<Q extends DistributionQuestion>(
   };
 }
 
-/** Bar rows for one question across responses; a response without an answer is not counted. */
+/** Bar rows for one question across responses; a response without an answer, or a paper answer not read yet, is not counted. */
 export function buildDistribution<
   Q extends DistributionQuestion & { id: string },
   R extends {
-    answers: readonly { questionId: string; answer: string }[];
+    answers: readonly {
+      questionId: string;
+      answer: string;
+      paperTranscript?: string;
+    }[];
   },
 >(
   question: Q,
@@ -55,6 +59,9 @@ export function buildDistribution<
   for (const r of responses) {
     const ans = r.answers.find((a) => a.questionId === question.id);
     if (!ans) continue;
+    // A paper answer not read yet has no text to count.
+    if (ans.paperTranscript === 'pending' || ans.paperTranscript === 'image')
+      continue;
     answers.push(ans.answer);
     if (gradeForResponse?.(r, ans.answer))
       rightAnswers.add(normalizeAnswer(ans.answer));

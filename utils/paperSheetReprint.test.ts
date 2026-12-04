@@ -382,6 +382,22 @@ describe('reprint of a batch with written boxes (layoutVersion 2)', () => {
     expect(html).not.toContain('class="cell"');
   });
 
+  it('letters the blanks of a multi-blank fill-in-the-blank stem', () => {
+    const fib = {
+      ...mc('w', 'a', []),
+      type: 'FIB',
+      text: 'The ___ and the ___ meet.',
+    } as QuizQuestion;
+    const reprint = planSheetReprint(
+      response([{ questionId: 'q1', answer: 'Oslo' }]),
+      v2,
+      quiz([questions[0], fib, questions[2], questions[3]])
+    );
+    expect(reprint?.writtenTexts).toEqual({
+      w: 'The ___ (a) and the ___ (b) meet.',
+    });
+  });
+
   const sheetFor = (
     written?: Parameters<typeof sheetFillFor>[1]['written']
   ) => {
