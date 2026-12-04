@@ -1,0 +1,2 @@
+hotfix/schoology-raw-points-from-quiz (exact quiz points hotfix #7343)
+hotfix/schoology-raw-points-from-quiz-to-dev (carry-back)
