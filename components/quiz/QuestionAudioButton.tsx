@@ -5,6 +5,7 @@ import { Loader2, Play, RotateCcw, Square } from 'lucide-react';
 import type { QuestionAudio } from '@/types';
 import { questionAudioUrl } from '@/utils/questionAudio';
 import { tourAttr } from '@/config/tourAnchors';
+import { useStudentVolumeOn } from '@/utils/studentAudioVolume';
 
 type Status = 'idle' | 'loading' | 'playing' | 'failed';
 
@@ -28,6 +29,8 @@ export const QuestionAudioButton: React.FC<{
 }) => {
   const { t } = useTranslation();
   const ref = useRef<HTMLAudioElement | null>(null);
+  // Student copies only: teacher views keep full volume.
+  useStudentVolumeOn(ref, viewsUsed !== undefined);
   const countedRef = useRef(true);
   const [status, setStatus] = useState<Status>('idle');
   // Counts this device's views too, so a failed save can't hand back a view.

@@ -1,10 +1,11 @@
-// D3 read-aloud controls: Read question, speed pill (D6), Auto-read (D14).
+// D3 read-aloud controls: Read question, speed pill (D6), volume, Auto-read (D14).
 // The sticky chrome around them lives in StudentAccommodationBar (plan §4.6).
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Square, Volume2 } from 'lucide-react';
 import type { QuizReadAloudController } from './useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
+import { ReadAloudVolume } from './ReadAloudVolume';
 
 export const ReadAloudControls: React.FC<{
   controller: QuizReadAloudController;
@@ -65,6 +66,7 @@ export const ReadAloudControls: React.FC<{
       >
         {rateLabel}
       </button>
+      <ReadAloudVolume />
       <div className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600">
         <span id="quiz-read-aloud-auto-label">
           {t('quizReadAloud.autoRead', 'Auto-read')}
