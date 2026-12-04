@@ -167,6 +167,16 @@ describe('stripProdOnlyFields', () => {
       ).toEqual(['title']);
     }
   });
+
+  it('drops the share id from flashcard sets', () => {
+    const fields = {
+      title: { stringValue: 'S' },
+      publicShareId: { stringValue: 'abc' },
+    };
+    expect(Object.keys(stripProdOnlyFields('flashcard_sets', fields))).toEqual([
+      'title',
+    ]);
+  });
 });
 
 describe('readProdConfig', () => {
