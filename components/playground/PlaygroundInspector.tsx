@@ -220,6 +220,7 @@ const SwatchGrid: React.FC<{
   const swatch =
     'relative h-5 w-5 rounded-md border border-slate-300 outline-offset-1 aria-checked:outline-2 aria-checked:outline-brand-blue-primary';
   const noneSwatch = (
+    // no-tour-anchor: one swatch per color; the swatch group carries the anchor
     <button
       type="button"
       role="radio"
@@ -258,6 +259,7 @@ const SwatchGrid: React.FC<{
               <>
                 {noneSwatch}
                 {custom && (
+                  // no-tour-anchor: one swatch per color; the swatch group carries the anchor
                   <button
                     type="button"
                     role="radio"
@@ -270,6 +272,7 @@ const SwatchGrid: React.FC<{
                 )}
               </>
             )}
+            {/* no-tour-anchor: one swatch per color; the swatch group carries the anchor */}
             <button
               type="button"
               role="radio"
