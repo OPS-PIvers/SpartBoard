@@ -2,6 +2,7 @@
 import {
   BarChart3,
   CheckSquare,
+  icons,
   CircleDot,
   LayoutPanelTop,
   ListChecks,
@@ -18,7 +19,6 @@ import {
 } from 'lucide-react';
 import { BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@/config/pieceManifest';
 import type { NewPiece } from './sketchOps';
-import { isPieceName } from '@/config/pieceManifest';
 
 export interface GalleryTile {
   id: string;
@@ -728,9 +728,15 @@ export const startPieceDrag = (
   e.dataTransfer.effectAllowed = 'copy';
 };
 
-/** The Piece a dropped tile carries, or null for anything else. */
+const TILE_SPECS = new Map(
+  GALLERY.flatMap((c) => c.tiles).map((t) => [JSON.stringify(t.spec), t.spec])
+);
+
+/** The Piece a dropped tile carries: only a gallery tile's own spec or a known icon, else null. */
 export const parseDroppedPiece = (raw: string): NewPiece | null => {
   if (!raw) return null;
+  const tile = TILE_SPECS.get(raw);
+  if (tile) return tile;
   let v: unknown;
   try {
     v = JSON.parse(raw);
@@ -738,27 +744,14 @@ export const parseDroppedPiece = (raw: string): NewPiece | null => {
     return null;
   }
   if (!v || typeof v !== 'object') return null;
-  const spec = v as Partial<NewPiece> & Record<string, unknown>;
-  const size = spec.size as { w?: unknown; h?: unknown } | undefined;
+  const spec = v as Record<string, unknown>;
+  const keys = Object.keys(spec).sort().join(',');
   if (
-    size !== undefined &&
-    !(Number.isFinite(size?.w) && Number.isFinite(size?.h))
+    keys === 'icon,kind' &&
+    spec.kind === 'icon' &&
+    typeof spec.icon === 'string' &&
+    Object.hasOwn(icons, spec.icon)
   )
-    return null;
-  switch (spec.kind) {
-    case 'box':
-    case 'line':
-    case 'divider':
-      return spec as NewPiece;
-    case 'text':
-      return typeof spec.text === 'string' ? (spec as NewPiece) : null;
-    case 'icon':
-      return typeof spec.icon === 'string' ? (spec as NewPiece) : null;
-    case 'component':
-      return typeof spec.component === 'string' && isPieceName(spec.component)
-        ? (spec as NewPiece)
-        : null;
-    default:
-      return null;
-  }
+    return { kind: 'icon', icon: spec.icon };
+  return null;
 };

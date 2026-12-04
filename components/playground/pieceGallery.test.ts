@@ -32,7 +32,21 @@ describe('Playground gallery', () => {
 describe('parseDroppedPiece', () => {
   it('accepts a gallery spec and refuses anything else', async () => {
     const { parseDroppedPiece } = await import('./pieceGallery');
-    expect(parseDroppedPiece('{"kind":"box"}')).toEqual({ kind: 'box' });
+    const { GALLERY, startPieceDrag } = await import('./pieceGallery');
+    for (const t of GALLERY.flatMap((c) => c.tiles)) {
+      let raw = '';
+      startPieceDrag(
+        {
+          dataTransfer: {
+            setData: (_: string, d: string) => {
+              raw = d;
+            },
+          } as unknown as DataTransfer,
+        },
+        t.spec
+      );
+      expect(parseDroppedPiece(raw)).toEqual(t.spec);
+    }
     expect(parseDroppedPiece('{"kind":"component","component":"Nope"}')).toBe(
       null
     );
@@ -40,5 +54,15 @@ describe('parseDroppedPiece', () => {
       null
     );
     expect(parseDroppedPiece('not json')).toBe(null);
+    expect(parseDroppedPiece('{"kind":"icon","icon":"Star"}')).toEqual({
+      kind: 'icon',
+      icon: 'Star',
+    });
+    expect(parseDroppedPiece('{"kind":"icon","icon":"Nope"}')).toBe(null);
+    expect(
+      parseDroppedPiece(
+        '{"kind":"component","component":"Button","props":{"x":1}}'
+      )
+    ).toBe(null);
   });
 });
