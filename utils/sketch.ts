@@ -154,6 +154,26 @@ const parseStyle = (v: unknown): PieceStyle | undefined => {
 
 /** Longest picture a box keeps, so a Sketch stays well under the document limit. */
 export const MAX_PICTURE = 40000;
+
+/** All the pictures one Sketch keeps, so its document stays well under Firestore's 1 MiB limit. */
+export const SKETCH_PICTURE_BUDGET = 600_000;
+
+/** Pieces with pictures past the Sketch's budget dropped, in order; they stay plain boxes. */
+export const capPictures = <T extends { kind: string; picture?: string }>(
+  pieces: readonly T[]
+): T[] => {
+  let left = SKETCH_PICTURE_BUDGET;
+  return pieces.map((p) => {
+    if (p.kind !== 'box' || !p.picture) return p;
+    if (p.picture.length <= left) {
+      left -= p.picture.length;
+      return p;
+    }
+    const { picture: _picture, ...rest } = p;
+    void _picture;
+    return rest as T;
+  });
+};
 /** A picture is only ever an image data URL, which an <img> shows without running or loading anything. */
 const parsePicture = (v: unknown): { picture?: string } =>
   typeof v === 'string' &&
@@ -392,8 +412,10 @@ export function parseSketch(id: string, data: unknown): Sketch {
     return false;
   };
   // A parent loop would hide its pieces, so each piece on a loop moves to the top level.
-  const fixedPieces = linked.map((p) =>
-    p.parentId !== null && inCycle(p.id) ? { ...p, parentId: null } : p
+  const fixedPieces = capPictures(
+    linked.map((p) =>
+      p.parentId !== null && inCycle(p.id) ? { ...p, parentId: null } : p
+    )
   );
   const status: SketchStatus = d.status === 'built' ? 'built' : 'open';
   const chosen = optStr(d.chosenFrameId);
