@@ -4,6 +4,7 @@ import { deleteField, doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
   SKETCHES_COLLECTION,
+  SKETCH_SCHEMA_VERSION,
   type Sketch,
   type SketchPerson,
 } from '@/types/sketch';
@@ -12,6 +13,15 @@ import { logError } from '@/utils/logError';
 
 const SAVE_DELAY_MS = 600;
 const RETRY_DELAY_MS = 3000;
+// Firestore refuses a document past 1 MiB; this leaves room for the fields the editor doesn't write.
+const DOC_LIMIT_BYTES = 1_000_000;
+// A retry can't fix these, so the editor stops and says why.
+const REFUSED_CODES = new Set([
+  'permission-denied',
+  'unauthenticated',
+  'invalid-argument',
+  'failed-precondition',
+]);
 
 /** Fields the page writes; status, the picture and the creator are written elsewhere and never overwritten here. */
 const EDITOR_FIELDS = [
@@ -33,6 +43,19 @@ export const editorUpdate = (s: Sketch): Record<string, unknown> => {
   );
 };
 
+const errorCode = (err: unknown): string | null =>
+  typeof err === 'object' &&
+  err !== null &&
+  'code' in err &&
+  typeof err.code === 'string'
+    ? err.code
+    : null;
+
+/** True when the Sketch's editor fields would pass the document size limit. */
+export const isOverDocLimit = (s: Sketch): boolean =>
+  new TextEncoder().encode(JSON.stringify(toStored(s))).length >
+  DOC_LIMIT_BYTES;
+
 const isNotFound = (err: unknown): boolean =>
   typeof err === 'object' &&
   err !== null &&
@@ -51,7 +74,8 @@ const withServerFields = (mine: Sketch, remote: Sketch): Sketch => ({
 });
 const HISTORY_LIMIT = 100;
 
-export type SaveState = 'saved' | 'saving' | 'error';
+export type SaveState =
+  'saved' | 'saving' | 'error' | 'too-big' | 'refused' | 'newer';
 export type LoadState = 'loading' | 'ready' | 'missing' | 'deleted' | 'error';
 
 /** Firestore refuses undefined fields; a JSON round trip drops them. */
@@ -118,6 +142,14 @@ export function useSketchEditor(
     }
     const s = present.current;
     if (!s || !dirty.current || gone.current) return;
+    if (s.schemaVersion > SKETCH_SCHEMA_VERSION) {
+      setSave('newer');
+      return;
+    }
+    if (isOverDocLimit(s)) {
+      setSave('too-big');
+      return;
+    }
     dirty.current = false;
     setSave('saving');
     const stamped: Sketch = {
@@ -142,7 +174,8 @@ export function useSketchEditor(
         return;
       }
       dirty.current = true;
-      setSave('error');
+      const code = errorCode(err);
+      setSave(code && REFUSED_CODES.has(code) ? 'refused' : 'error');
       logError('playground.saveSketch', err);
     } finally {
       if (inFlight.current === write) inFlight.current = null;

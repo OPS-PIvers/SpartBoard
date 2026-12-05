@@ -49,6 +49,9 @@ const SAVE_LABEL = {
   saved: 'Saved',
   saving: 'Saving',
   error: "Couldn't save",
+  'too-big': 'Too big to save. Remove some content.',
+  refused: "Can't save. Reload the page.",
+  newer: "Can't save. This sketch is newer than this page.",
 } as const;
 
 /** Saves, then closes this tab to reveal Admin Settings behind it, or opens it here when the tab can't close. */
@@ -134,7 +137,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
       </span>
       <span
         role="status"
-        className={`text-xs ${editor.save === 'error' ? 'font-semibold text-red-200' : 'text-white/75'}`}
+        className={`text-xs ${editor.save !== 'saved' && editor.save !== 'saving' ? 'font-semibold text-red-200' : 'text-white/75'}`}
       >
         {SAVE_LABEL[editor.save]}
       </span>

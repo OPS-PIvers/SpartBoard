@@ -47,8 +47,17 @@ const urlOf = (input: RequestInfo | URL): string =>
 const methodOf = (input: RequestInfo | URL, init?: RequestInit): string =>
   init?.method ?? (input instanceof Request ? input.method : 'GET');
 
+// Sockets and event streams can carry writes; the page's own origin (dev hot reload) stays open.
+const isForeignSocket = (win: Window, url: string | URL): boolean => {
+  try {
+    return new URL(String(url), win.location.href).host !== win.location.host;
+  } catch {
+    return true;
+  }
+};
+
 /**
- * Patches fetch, XMLHttpRequest and sendBeacon in this window so a write fails like a network error.
+ * Patches fetch, XMLHttpRequest, WebSocket, EventSource and sendBeacon in this window so a write fails like a network error.
  * Reads still go through: chunks, fonts and pictures load as usual. Returns the undo.
  */
 export const installNetworkGuard = (
@@ -68,6 +77,8 @@ export const installNetworkGuard = (
   const originalBeacon = hasBeacon
     ? win.navigator.sendBeacon.bind(win.navigator)
     : null;
+  const OriginalWebSocket = win.WebSocket;
+  const OriginalEventSource = win.EventSource;
   const requests = new WeakMap<
     XMLHttpRequest,
     { method: string; url: string }
@@ -114,6 +125,26 @@ export const installNetworkGuard = (
     });
   };
 
+  const guardCtor = <T extends object>(
+    Original: T | undefined,
+    set: (c: T) => void
+  ) => {
+    if (!Original) return;
+    set(
+      new Proxy(Original as unknown as new (...a: unknown[]) => object, {
+        construct(target, args: [string | URL, ...unknown[]]) {
+          if (isForeignSocket(win, args[0])) {
+            onBlocked();
+            throw new DOMException(BLOCKED_MESSAGE, 'SecurityError');
+          }
+          return Reflect.construct(target, args);
+        },
+      }) as unknown as T
+    );
+  };
+  guardCtor(OriginalWebSocket, (c) => (win.WebSocket = c));
+  guardCtor(OriginalEventSource, (c) => (win.EventSource = c));
+
   if (hasBeacon) {
     win.navigator.sendBeacon = () => {
       onBlocked();
@@ -125,6 +156,8 @@ export const installNetworkGuard = (
     win.fetch = originalFetch;
     proto.open = originalOpen;
     proto.send = originalSend;
+    if (OriginalWebSocket) win.WebSocket = OriginalWebSocket;
+    if (OriginalEventSource) win.EventSource = OriginalEventSource;
     if (originalBeacon) win.navigator.sendBeacon = originalBeacon;
   };
 };

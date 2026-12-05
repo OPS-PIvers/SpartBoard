@@ -90,3 +90,63 @@ describe('useSketchEditor after a delete', () => {
     expect(update).not.toHaveProperty('createdBy');
   });
 });
+
+describe('useSketchEditor save failures', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    h.updateDoc.mockClear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const edit = () => {
+    const hook = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    act(() => hook.result.current.commit((s) => ({ ...s, title: 'Renamed' })));
+    return hook;
+  };
+
+  it('stops retrying a refused save and says so', async () => {
+    h.updateDoc.mockRejectedValue({ code: 'permission-denied' });
+    const { result } = edit();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('refused');
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    expect(h.updateDoc).toHaveBeenCalledTimes(1);
+    h.updateDoc.mockReset();
+    h.updateDoc.mockResolvedValue(undefined);
+  });
+
+  it('keeps retrying a network failure', async () => {
+    h.updateDoc.mockRejectedValueOnce({ code: 'unavailable' });
+    const { result } = edit();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('error');
+    await act(() => vi.advanceTimersByTimeAsync(3500));
+    expect(h.updateDoc).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not write a Sketch past the document limit', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    const big = 'x'.repeat(1_100_000);
+    act(() => result.current.commit((s) => ({ ...s, title: big })));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('too-big');
+    expect(h.updateDoc).not.toHaveBeenCalled();
+    act(() => result.current.commit((s) => ({ ...s, title: 'Short' })));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(h.updateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not save a Sketch from a newer schema', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    h.listener?.({
+      ...snap(true),
+      data: () => ({ ...stored, schemaVersion: 99 }),
+    });
+    act(() => result.current.commit((s) => ({ ...s, title: 'Renamed' })));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('newer');
+    expect(h.updateDoc).not.toHaveBeenCalled();
+  });
+});
