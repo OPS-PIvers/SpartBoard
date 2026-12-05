@@ -163,7 +163,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const testStimulusFiles = usePaperTestStimulusFiles(quizStimuli.stimuli, {
     publicOnly: true,
   });
-  const failedStimulusNames = sheetImages.failed
+  const failedNameList = sheetImages.failed
     .map((stimulus) => {
       if (stimulus.label) return `“${stimulus.label}”`;
       const index = (context?.quiz.questions ?? []).findIndex(
@@ -179,8 +179,8 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           })
         : '';
     })
-    .filter(Boolean)
-    .join(', ');
+    .filter(Boolean);
+  const failedStimulusNames = failedNameList.join(', ');
   const printableStimuli = sheetStimuli.filter(
     (stimulus) => stimulus.source !== 'image' || sheetImages.src[stimulus.id]
   );
@@ -481,14 +481,20 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {ownerName
               ? t('plcDashboard.teammatePrint.stimuliNotShared', {
-                  defaultValue:
-                    '{{images}} aren’t shared with the PLC and won’t print. Ask {{owner}} to share them from Print response sheets.',
+                  defaultValue_one:
+                    'This picture isn’t shared with the PLC: {{images}}. It won’t print. Ask {{owner}} to share it from Print response sheets.',
+                  defaultValue_other:
+                    'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Ask {{owner}} to share them from Print response sheets.',
+                  count: failedNameList.length,
                   images: failedStimulusNames,
                   owner: ownerName,
                 })
               : t('plcDashboard.teammatePrint.stimuliNotSharedNoOwner', {
-                  defaultValue:
-                    '{{images}} aren’t shared with the PLC and won’t print. Whoever added them can share them from Print response sheets.',
+                  defaultValue_one:
+                    'This picture isn’t shared with the PLC: {{images}}. It won’t print. Whoever added it can share it from Print response sheets.',
+                  defaultValue_other:
+                    'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Whoever added them can share them from Print response sheets.',
+                  count: failedNameList.length,
                   images: failedStimulusNames,
                 })}
           </span>
