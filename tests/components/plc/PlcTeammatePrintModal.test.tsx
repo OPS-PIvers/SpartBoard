@@ -774,7 +774,7 @@ describe('PlcTeammatePrintModal — printing', () => {
       pick('Bob Teacher');
       const banner = await screen.findByText(/shared with the PLC/);
       expect(banner).toHaveTextContent(
-        'Some pictures aren’t shared with the PLC and won’t print. Ask Amelia Ruiz to share them'
+        'Some pictures aren’t shared with the PLC. They won’t print. Ask Amelia Ruiz to share them'
       );
       expect(banner).not.toHaveTextContent(':');
     });
