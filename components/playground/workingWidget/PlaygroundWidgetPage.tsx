@@ -498,7 +498,7 @@ export const PlaygroundWidgetPage: React.FC = () => {
   if (gate === 'denied')
     return <PageMessage text="Only admins can open the Playground." />;
   if (gate === 'failed')
-    return <PageMessage text="Couldn't open this widget. Reload the page." />;
+    return <PageMessage text="This widget couldn't open. Reload the page." />;
   if (!PARSED.ok) return <PageMessage text={PARSED.error} />;
   const { params } = PARSED;
   if (
