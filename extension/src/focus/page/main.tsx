@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import { FocusPage, pageMode, PARKED_TITLE } from './FocusPage';
+import { browserLanguage, FocusPage, pageMode } from './FocusPage';
+import { coverCopyFor } from '../pageNotice';
 import css from './focus.css?inline';
 import { loadLexend } from '../../fonts';
 
@@ -8,7 +9,7 @@ style.textContent = css;
 document.head.append(style);
 loadLexend();
 if (pageMode(window.location.search) === 'parked')
-  document.title = PARKED_TITLE;
+  document.title = coverCopyFor(browserLanguage()).parkedTitle;
 
 const root = document.getElementById('root');
 if (root) createRoot(root).render(<FocusPage />);

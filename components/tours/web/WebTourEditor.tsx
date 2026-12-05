@@ -503,6 +503,11 @@ const WebTourEditorBody: React.FC<{
     if (startCheckOnOpen && extensionCanCheck) beginCheck();
   }, [startCheckOnOpen, extensionCanCheck]);
 
+  // A recording whose link dropped never gets its end message, so its Undo group closes here.
+  useEffect(() => {
+    if (recorder.link === 'off' || recorder.link === 'unavailable')
+      recordBatch.current = null;
+  }, [recorder.link]);
   // A link that is gone for good ends a recording on the site, even if its end message never came.
   const siteRecording =
     onSite && recorder.link !== 'off' && recorder.link !== 'unavailable';

@@ -12,13 +12,70 @@ export const FULLSCREEN_BAR = 'Focus time needs fullscreen.';
 export const COVER_TEXT =
   'Focus time needs fullscreen. Time outside fullscreen counts as away.';
 
-const COVER_COPY = {
+export const PARKED_TITLE = 'Paused for focus time';
+export const PARKED_TEXT = 'This tab comes back when focus time ends.';
+
+interface CoverCopy {
+  heading: string;
+  bar: string;
+  notice: string;
+  title: string;
+  text: string;
+  parkedTitle: string;
+  parkedText: string;
+  over: string;
+  released: string;
+  closeTab: string;
+  /** `{name}` is the teacher's name. */
+  teacherNamed: string;
+  teacher: string;
+  minuteOne: string;
+  /** `{n}` is the minutes left. */
+  minutes: string;
+  liveSite: string;
+  sites: string;
+  noSites: string;
+}
+
+const ENGLISH: CoverCopy = {
+  heading: FOCUS_HEADING,
+  bar: FULLSCREEN_BAR,
+  notice: NOTICE_TEXT,
+  title: COVER_TITLE,
+  text: COVER_TEXT,
+  parkedTitle: PARKED_TITLE,
+  parkedText: PARKED_TEXT,
+  over: 'Focus time is over.',
+  released: 'Your teacher released you from focus time.',
+  closeTab: 'You can close this tab.',
+  teacherNamed: '{name} started focus time.',
+  teacher: 'Your teacher started focus time.',
+  minuteOne: '1 minute left.',
+  minutes: '{n} minutes left.',
+  liveSite: "Your teacher can see which site you're on.",
+  sites: 'Your sites',
+  noSites: "Your teacher hasn't added any sites.",
+};
+
+const COVER_COPY: Record<'es' | 'fr' | 'de', CoverCopy> = {
   es: {
     heading: 'Tiempo de enfoque',
     bar: 'El tiempo de enfoque necesita pantalla completa.',
     notice: 'Ese sitio no forma parte del tiempo de enfoque.',
     title: 'Volver a pantalla completa',
     text: 'El tiempo de enfoque necesita pantalla completa. El tiempo fuera de pantalla completa cuenta como ausente.',
+    parkedTitle: 'En pausa por el tiempo de enfoque',
+    parkedText: 'Esta pestaña vuelve cuando termine el tiempo de enfoque.',
+    over: 'El tiempo de enfoque terminó.',
+    released: 'Tu docente te liberó del tiempo de enfoque.',
+    closeTab: 'Puedes cerrar esta pestaña.',
+    teacherNamed: '{name} inició el tiempo de enfoque.',
+    teacher: 'Tu docente inició el tiempo de enfoque.',
+    minuteOne: 'Queda 1 minuto.',
+    minutes: 'Quedan {n} minutos.',
+    liveSite: 'Tu docente puede ver en qué sitio estás.',
+    sites: 'Tus sitios',
+    noSites: 'Tu docente no agregó ningún sitio.',
   },
   fr: {
     heading: 'Temps de concentration',
@@ -26,6 +83,18 @@ const COVER_COPY = {
     notice: 'Ce site ne fait pas partie du temps de concentration.',
     title: 'Revenir en plein écran',
     text: 'Le temps de concentration nécessite le plein écran. Le temps hors du plein écran compte comme une absence.',
+    parkedTitle: 'En pause pour le temps de concentration',
+    parkedText: 'Cet onglet revient à la fin du temps de concentration.',
+    over: 'Le temps de concentration est terminé.',
+    released: 'Ton enseignant t’a libéré du temps de concentration.',
+    closeTab: 'Tu peux fermer cet onglet.',
+    teacherNamed: '{name} a lancé le temps de concentration.',
+    teacher: 'Ton enseignant a lancé le temps de concentration.',
+    minuteOne: 'Il reste 1 minute.',
+    minutes: 'Il reste {n} minutes.',
+    liveSite: 'Ton enseignant peut voir sur quel site tu es.',
+    sites: 'Tes sites',
+    noSites: 'Ton enseignant n’a ajouté aucun site.',
   },
   de: {
     heading: 'Fokuszeit',
@@ -33,27 +102,27 @@ const COVER_COPY = {
     notice: 'Diese Website gehört nicht zur Fokuszeit.',
     title: 'Zurück zum Vollbild',
     text: 'Die Fokuszeit braucht den Vollbildmodus. Zeit außerhalb des Vollbilds zählt als abwesend.',
+    parkedTitle: 'Pausiert für die Fokuszeit',
+    parkedText: 'Dieser Tab kommt zurück, wenn die Fokuszeit endet.',
+    over: 'Die Fokuszeit ist vorbei.',
+    released: 'Deine Lehrkraft hat dich aus der Fokuszeit entlassen.',
+    closeTab: 'Du kannst diesen Tab schließen.',
+    teacherNamed: '{name} hat die Fokuszeit gestartet.',
+    teacher: 'Deine Lehrkraft hat die Fokuszeit gestartet.',
+    minuteOne: 'Noch 1 Minute.',
+    minutes: 'Noch {n} Minuten.',
+    liveSite: 'Deine Lehrkraft kann sehen, auf welcher Website du bist.',
+    sites: 'Deine Websites',
+    noSites: 'Deine Lehrkraft hat keine Websites hinzugefügt.',
   },
-} as const;
+};
 
-/** The notice and cover wording for a browser UI language such as "es-419"; English for anything else. */
-export function coverCopyFor(ui: string | undefined): {
-  heading: string;
-  bar: string;
-  notice: string;
-  title: string;
-  text: string;
-} {
+/** The notice, cover and focus page wording for a browser UI language such as "es-419"; English for anything else. */
+export function coverCopyFor(ui: string | undefined): CoverCopy {
   const base = (ui ?? '').toLowerCase().split('-')[0];
   return base === 'es' || base === 'fr' || base === 'de'
     ? COVER_COPY[base]
-    : {
-        heading: FOCUS_HEADING,
-        bar: FULLSCREEN_BAR,
-        notice: NOTICE_TEXT,
-        title: COVER_TITLE,
-        text: COVER_TEXT,
-      };
+    : ENGLISH;
 }
 
 /**
