@@ -9,7 +9,7 @@ interface CalcState {
   operand1: number | null;
   operator: CalcOp;
   waitingForOperand: boolean;
-  // Sign kept when the next digit replaces a % or +/− operand 2; null when digits append.
+  // Sign kept when the next digit replaces a % or +/− result; null when digits append.
   replaceWith: '' | '-' | null;
   hasError: boolean;
 }
@@ -215,11 +215,12 @@ export const CalculatorTool: React.FC = () => {
         display: toggled,
         expression,
         waitingForOperand: prev.operator === null && prev.waitingForOperand,
-        replaceWith: derivesOperand2(prev)
-          ? toggled.startsWith('-')
-            ? '-'
-            : ''
-          : prev.replaceWith,
+        replaceWith:
+          prev.replaceWith !== null || derivesOperand2(prev)
+            ? toggled.startsWith('-')
+              ? '-'
+              : ''
+            : prev.replaceWith,
       };
     });
   }, []);

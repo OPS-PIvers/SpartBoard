@@ -25,6 +25,7 @@ import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages
 import { usePaperTestStimulusFiles } from '@/hooks/usePaperTestStimulusFiles';
 import {
   teammateTestPaper,
+  isRecord,
   teammateBoxImages,
   teammateQuizStimuli,
 } from '@/utils/paperTestStimuli';
@@ -167,11 +168,16 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
       if (stimulus.label) return `“${stimulus.label}”`;
       const index = (context?.quiz.questions ?? []).findIndex(
         (q) =>
-          typeof q === 'object' &&
-          q !== null &&
-          boxImages.get((q as { id?: string }).id ?? '')?.id === stimulus.id
+          isRecord(q) &&
+          typeof q.id === 'string' &&
+          boxImages.get(q.id)?.id === stimulus.id
       );
-      return index >= 0 ? `Question ${index + 1}` : '';
+      return index >= 0
+        ? t('plcDashboard.teammatePrint.questionN', {
+            defaultValue: 'Question {{n}}',
+            n: index + 1,
+          })
+        : '';
     })
     .filter(Boolean)
     .join(', ');
