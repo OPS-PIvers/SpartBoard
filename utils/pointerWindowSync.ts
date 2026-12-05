@@ -77,6 +77,15 @@ export function clearedWindowRule(patch: {
   };
 }
 
+let failureHandler: (() => void) | null = null;
+
+/** Registers (or clears) the toast the provider shows when a pointer sync fails. */
+export const setPointerWindowSyncFailureHandler = (
+  next: (() => void) | null
+): void => {
+  failureHandler = next;
+};
+
 export interface PointerWindowSyncTarget {
   /** The teacher who owns the row. */
   uid: string;
@@ -158,5 +167,6 @@ export async function syncPointerWindows(
     }
   } catch (err) {
     console.error('Pointer window sync failed', err);
+    failureHandler?.();
   }
 }

@@ -2297,6 +2297,7 @@
       "loading": "Cargando…",
       "loadingQuestions": "Cargando preguntas",
       "lostConnection": "Se perdió la conexión con el quiz. Actualiza la página.",
+      "drawRefused": "Ya no tienes acceso a este quiz. Pide ayuda a tu docente.",
       "loadingQuiz": "Cargando tu quiz…",
       "joinedAs": "Entraste con el PIN",
       "waitingForTeacher": "Esperando a tu maestro…",

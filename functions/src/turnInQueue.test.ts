@@ -4,7 +4,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  firestore: vi.fn(),
+  firestore: Object.assign(vi.fn(), {
+    FieldValue: { delete: () => 'DELETE' },
+    FieldPath: class {
+      segments: string[];
+      constructor(...segs: string[]) {
+        this.segments = segs;
+      }
+    },
+  }),
   auth: vi.fn(),
 }));
 vi.mock('firebase-functions/v2/firestore', () => ({
@@ -18,6 +26,7 @@ vi.mock('firebase-functions', async (importOriginal) => ({
   logger: { info: vi.fn(), warn: vi.fn() },
 }));
 
+import { HELD_KINDS } from './endHeldRuns';
 import {
   CLOSE_NOW_SLACK_MS,
   GIVE_UP_AFTER_MS,
@@ -771,6 +780,36 @@ describe('every kind', () => {
         turnIn: { at, claimed: at },
       });
       expect(markers()).toEqual([]);
+    });
+
+    it('queues and turns in a run the held-run sweep ended', async () => {
+      const before: Doc = {
+        status: 'active',
+        publicQuestions: [{ id: 'q1' }],
+        passHold: { until: 1, students: {} },
+      };
+      const after: Doc = { ...before };
+      const w = HELD_KINDS.quiz.end(before, undefined, CLOSED_AT);
+      for (let i = 0; i < w.session.length; i += 2) {
+        const [key] = (w.session[i] as { segments: string[] }).segments;
+        if (w.session[i + 1] === 'DELETE') delete after[key];
+        else after[key] = w.session[i + 1];
+      }
+      expect(
+        await queueSessionTurnIns(
+          db as never,
+          'quiz',
+          'q1',
+          before,
+          after,
+          CLOSED_AT
+        )
+      ).toBe(1);
+      store.docs.set(Q, after);
+      quizResp('a', {});
+      const r = await runVideoClassTurnIns(db as never, NOW);
+      expect(r).toMatchObject({ markers: 1, turnedIn: 1 });
+      expect(store.docs.get(`${Q}/responses/a`)?.status).toBe('completed');
     });
 
     it('still sweeps a marker queued under the old id format', async () => {
