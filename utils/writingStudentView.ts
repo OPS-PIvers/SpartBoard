@@ -110,6 +110,7 @@ export function writingClosed(
       ? session.periodAccess?.[pointer.classId]
       : undefined;
   const letIn = isNum(pointer?.letInUntil) && pointer.letInUntil > now;
+  if (!letIn && row?.state === 'closed' && row.closedAt != null) return true;
   const rowClose = !letIn && isNum(row?.closeAt) ? row.closeAt : null;
   const closeAt =
     own === null ? rowClose : rowClose === null ? own : Math.min(own, rowClose);

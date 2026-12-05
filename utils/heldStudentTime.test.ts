@@ -1,9 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
+const getDocMock = vi.hoisted(() => vi.fn());
+vi.mock('firebase/firestore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase/firestore')>()),
+  doc: vi.fn(() => ({})),
+  getDoc: getDocMock,
+}));
 
 import {
   nextHold,
+  readPasses,
+  restorePasses,
   scheduleStudents,
   setHeldStudentTime,
   unscheduleStudents,
@@ -82,6 +90,38 @@ describe('passes for a kind only the server writes', () => {
     await setHeldStudentTime(docs, null, 'b', { from: 30, until: 40 });
     expect(server).toHaveBeenLastCalledWith(
       { studentAccess: { b: 40 }, studentAccessFrom: { b: 30 } },
+      false
+    );
+  });
+});
+
+describe('cancelling a Schedule keeps passes students already had', () => {
+  const server = vi.fn((_patch: unknown, _hold: boolean) => Promise.resolve());
+  const docs: PassDocs = {
+    sessionCollection: 'writing_assignment_sessions',
+    sessionId: 'w1',
+    assignmentCollection: 'writing_assignment_records',
+    assignmentId: 'w1',
+    teacherUid: 't1',
+    server,
+  };
+
+  it('reads each pass before it is overwritten', async () => {
+    getDocMock.mockResolvedValue({
+      get: (f: string) =>
+        f === 'studentAccess' ? { a: 900, b: 700 } : { a: 100 },
+    });
+    expect(await readPasses(docs, ['a', 'b', 'c'])).toEqual({
+      a: { from: 100, until: 900 },
+      b: { from: null, until: 700 },
+      c: null,
+    });
+  });
+
+  it('puts the old pass back and removes only the ones this dialog added', async () => {
+    await restorePasses(docs, { a: { from: 100, until: 900 }, c: null });
+    expect(server).toHaveBeenLastCalledWith(
+      { studentAccess: { a: 900, c: null }, studentAccessFrom: { a: 100 } },
       false
     );
   });

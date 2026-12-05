@@ -2,8 +2,14 @@ import { logger } from 'firebase-functions';
 import * as admin from './firebaseAdmin';
 import { safeErr } from './safeLog';
 import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
+import { PERIOD_WINDOW_GRACE_MS } from './quizSessionContent';
 
 const MAX_PER_RUN = 200;
+
+/** Session field set when a quiz run ends here: when to turn in what is still open. */
+export const TURN_IN_OPEN_AT = 'turnInOpenAt';
+export const turnInOpenAtFor = (at: number): number =>
+  at + PERIOD_WINDOW_GRACE_MS;
 
 /** What the sweep does with a run kept live for passes after every class closed. */
 export type HeldRunStep =
@@ -66,7 +72,7 @@ export const HELD_KINDS: Record<HeldKind, KindSpec> = {
       if (typeof raw !== 'string' || raw === '') return id;
       return isDocId(raw) ? raw : null;
     },
-    // commitQuizLifecycle's End, plus the reopened students' passes.
+    // commitQuizLifecycle's End, plus the reopened students' passes and a mark to turn in open work.
     end: (s, _a, at) => {
       const reopened = Array.isArray(s.reopenedFor)
         ? new Set(
@@ -96,6 +102,7 @@ export const HELD_KINDS: Record<HeldKind, KindSpec> = {
             revealedAnswers: del(),
             reopenedFor: del(),
             passHold: del(),
+            [TURN_IN_OPEN_AT]: turnInOpenAtFor(at),
           }),
           ...passes,
         ],
