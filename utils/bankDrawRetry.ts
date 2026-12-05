@@ -1,7 +1,11 @@
 /** True when the server refused this student's draw, which a retry or refresh can't fix. */
 export function isDrawRefused(err: unknown): boolean {
-  const code = (err as { code?: string } | null)?.code;
-  return code === 'functions/permission-denied' || code === 'permission-denied';
+  const e = err as { code?: string; message?: string } | null;
+  const denied =
+    e?.code === 'functions/permission-denied' ||
+    e?.code === 'permission-denied';
+  // The join write can reach the server after the first draw call, so that denial is retried.
+  return denied && e?.message !== 'Join the quiz first.';
 }
 
 interface BankDrawRun {
