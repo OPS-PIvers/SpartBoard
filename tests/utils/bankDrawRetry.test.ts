@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isDrawRefused, runBankDraw } from '@/utils/bankDrawRetry';
 
-const refused = Object.assign(new Error('denied'), {
+const refused = Object.assign(new Error('This quiz is not for you.'), {
   code: 'functions/permission-denied',
 });
 
@@ -58,7 +58,12 @@ describe('runBankDraw', () => {
   });
 
   it('treats a bare permission-denied code as refused', () => {
-    expect(isDrawRefused({ code: 'permission-denied' })).toBe(true);
+    expect(
+      isDrawRefused({
+        code: 'permission-denied',
+        message: 'Not your response.',
+      })
+    ).toBe(true);
   });
 
   it('stops when onFailure returns true', async () => {

@@ -1,11 +1,16 @@
 /** True when the server refused this student's draw, which a retry or refresh can't fix. */
+// drawQuizBankQuestionsV1's final refusals; any other denial (such as a join still in flight) retries.
+const REFUSED_MESSAGES = new Set([
+  'This quiz is not for you.',
+  'Not your response.',
+]);
+
 export function isDrawRefused(err: unknown): boolean {
   const e = err as { code?: string; message?: string } | null;
   const denied =
     e?.code === 'functions/permission-denied' ||
     e?.code === 'permission-denied';
-  // The join write can reach the server after the first draw call, so that denial is retried.
-  return denied && e?.message !== 'Join the quiz first.';
+  return denied && REFUSED_MESSAGES.has(e?.message ?? '');
 }
 
 interface BankDrawRun {
