@@ -234,12 +234,14 @@ export async function resendRecording(
     job.artifactId,
     job.mimeType
   );
+  let uploadRefused = false;
   try {
     await deps.uploadBlob(storagePath, job.blob, job.mimeType);
   } catch (error) {
     // Storage refuses a second create of the same object; anything else is the network.
     if ((error as { code?: unknown })?.code !== 'storage/unauthorized')
       return 'retry';
+    uploadRefused = true;
   }
   try {
     await deps.archiveArtifact(job);
@@ -250,6 +252,8 @@ export async function resendRecording(
       details?: { artifactLost?: unknown };
     };
     if (details?.artifactLost === true) return 'refused';
+    // An upload refused for a reason other than "exists" leaves nothing to archive, so keep the local copy.
+    if (uploadRefused && code === 'functions/not-found') return 'retry';
     return typeof code === 'string' && PERMANENT_ARCHIVE_CODES.has(code)
       ? 'refused'
       : 'retry';

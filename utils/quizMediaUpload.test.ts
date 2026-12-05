@@ -268,6 +268,16 @@ describe('resendRecording', () => {
     expect(deps.archiveArtifact).toHaveBeenCalled();
   });
 
+  it('keeps the recording when the upload is refused and the archive finds nothing', async () => {
+    const deps = makeDeps({
+      uploadBlob: vi.fn(() => Promise.reject(coded('storage/unauthorized'))),
+      archiveArtifact: vi.fn(() =>
+        Promise.reject(coded('functions/not-found'))
+      ),
+    });
+    await expect(resendRecording(job(), deps)).resolves.toBe('retry');
+  });
+
   it('keeps the recording and skips the archive when the upload fails on the network', async () => {
     const deps = makeDeps({
       uploadBlob: vi.fn(() =>
