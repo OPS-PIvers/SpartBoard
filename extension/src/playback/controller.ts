@@ -815,7 +815,8 @@ export function createPlaybackController(host: PlaybackHost) {
   function postEnd(
     rec: TabRecord,
     kind: 'done' | 'exit' | 'closed',
-    stepIndex: number
+    stepIndex: number,
+    refocus = true
   ) {
     const setId = rec.state.tour.id;
     if (rec.check) {
@@ -833,7 +834,7 @@ export function createPlaybackController(host: PlaybackHost) {
         end,
       ]);
       // The results are waiting in SpartBoard, so the author is taken back to them.
-      if (rec.editorTabId !== undefined)
+      if (refocus && rec.editorTabId !== undefined)
         void host.focusTab(rec.editorTabId).catch(() => false);
     } else if (kind === 'done') {
       host.post(setId, { type: 'web-tour/done', setId });
@@ -1185,7 +1186,8 @@ export function createPlaybackController(host: PlaybackHost) {
         if (!rec) return;
         if (rec.state.status !== 'done') {
           postWrongPageMiss(rec, rec.state);
-          postEnd(rec, 'exit', rec.state.index);
+          // A run replaced by a new start must not pull the editor over the new site tab.
+          postEnd(rec, 'exit', rec.state.index, false);
         }
         await stopTab(rec);
       });

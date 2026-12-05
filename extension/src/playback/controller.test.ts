@@ -817,6 +817,16 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.focused).toContain(4);
   });
 
+  it('does not bring the editor back when a new check replaces a running one', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.start(autoStart());
+    await flush();
+    expect(h.focused).not.toContain(4);
+  });
+
   it('says on the tip why a check that runs itself stopped on a found step', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);
