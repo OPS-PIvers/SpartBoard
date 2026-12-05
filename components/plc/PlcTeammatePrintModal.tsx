@@ -479,24 +479,44 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             aria-hidden="true"
           />
           <span>
-            {ownerName
-              ? t('plcDashboard.teammatePrint.stimuliNotShared', {
-                  defaultValue_one:
-                    'This picture isn’t shared with the PLC: {{images}}. It won’t print. Ask {{owner}} to share it from Print response sheets.',
-                  defaultValue_other:
-                    'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Ask {{owner}} to share them from Print response sheets.',
-                  count: failedNameList.length,
-                  images: failedStimulusNames,
-                  owner: ownerName,
-                })
-              : t('plcDashboard.teammatePrint.stimuliNotSharedNoOwner', {
-                  defaultValue_one:
-                    'This picture isn’t shared with the PLC: {{images}}. It won’t print. Whoever added it can share it from Print response sheets.',
-                  defaultValue_other:
-                    'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Whoever added them can share them from Print response sheets.',
-                  count: failedNameList.length,
-                  images: failedStimulusNames,
-                })}
+            {failedNameList.length === 0
+              ? ownerName
+                ? t('plcDashboard.teammatePrint.stimuliNotSharedUnnamed', {
+                    defaultValue_one:
+                      'A picture isn’t shared with the PLC and won’t print. Ask {{owner}} to share it from Print response sheets.',
+                    defaultValue_other:
+                      'Some pictures aren’t shared with the PLC and won’t print. Ask {{owner}} to share them from Print response sheets.',
+                    count: sheetImages.failed.length,
+                    owner: ownerName,
+                  })
+                : t(
+                    'plcDashboard.teammatePrint.stimuliNotSharedUnnamedNoOwner',
+                    {
+                      defaultValue_one:
+                        'A picture isn’t shared with the PLC and won’t print. Whoever added it can share it from Print response sheets.',
+                      defaultValue_other:
+                        'Some pictures aren’t shared with the PLC and won’t print. Whoever added them can share them from Print response sheets.',
+                      count: sheetImages.failed.length,
+                    }
+                  )
+              : ownerName
+                ? t('plcDashboard.teammatePrint.stimuliNotShared', {
+                    defaultValue_one:
+                      'This picture isn’t shared with the PLC: {{images}}. It won’t print. Ask {{owner}} to share it from Print response sheets.',
+                    defaultValue_other:
+                      'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Ask {{owner}} to share them from Print response sheets.',
+                    count: sheetImages.failed.length,
+                    images: failedStimulusNames,
+                    owner: ownerName,
+                  })
+                : t('plcDashboard.teammatePrint.stimuliNotSharedNoOwner', {
+                    defaultValue_one:
+                      'This picture isn’t shared with the PLC: {{images}}. It won’t print. Whoever added it can share it from Print response sheets.',
+                    defaultValue_other:
+                      'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Whoever added them can share them from Print response sheets.',
+                    count: sheetImages.failed.length,
+                    images: failedStimulusNames,
+                  })}
           </span>
         </p>
       )}

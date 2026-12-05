@@ -763,6 +763,22 @@ describe('PlcTeammatePrintModal — printing', () => {
       );
     });
 
+    it('drops the name list when no unshared image can be named', async () => {
+      open(
+        withStimuli(
+          { ...priv, label: '' },
+          { ...priv, id: 'stim-two', label: '' }
+        ),
+        'Amelia Ruiz'
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/shared with the PLC/);
+      expect(banner).toHaveTextContent(
+        'Some pictures aren’t shared with the PLC and won’t print. Ask Amelia Ruiz to share them'
+      );
+      expect(banner).not.toHaveTextContent(':');
+    });
+
     it('says nothing when the quiz has no sheet images at all', async () => {
       await printBobsPeriod1();
       expect(screen.queryByText(/shared with the PLC/)).toBeNull();
