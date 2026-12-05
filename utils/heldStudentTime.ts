@@ -1,4 +1,10 @@
-import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
+import {
+  deleteField,
+  doc,
+  FieldPath,
+  getDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
@@ -43,8 +49,10 @@ export function runPassDocs(
   };
 }
 
+type PassTime = { from: number | null; until: number };
+
 const serverPatch = (
-  times: Readonly<Record<string, { from: number; until: number } | null>>
+  times: Readonly<Record<string, PassTime | null>>
 ): PeriodAccessPatch => {
   const entries = Object.entries(times);
   return {
@@ -52,7 +60,7 @@ const serverPatch = (
       entries.map(([u, t]) => [u, t ? t.until : null])
     ),
     studentAccessFrom: Object.fromEntries(
-      entries.flatMap(([u, t]) => (t ? [[u, t.from]] : []))
+      entries.flatMap(([u, t]) => (t && t.from != null ? [[u, t.from]] : []))
     ),
   };
 };
@@ -138,9 +146,39 @@ export async function unscheduleStudents(
   await writePasses(docs, Object.fromEntries(uids.map((u) => [u, null])));
 }
 
+/** The passes these students hold now (null for none), read before a Schedule overwrites them. */
+export async function readPasses(
+  docs: PassDocs,
+  uids: readonly string[]
+): Promise<Record<string, HeldPass | null>> {
+  const snap = await getDoc(doc(db, docs.sessionCollection, docs.sessionId));
+  const access = (snap.get('studentAccess') ?? {}) as Record<string, unknown>;
+  const from = (snap.get('studentAccessFrom') ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    uids.map((u) => {
+      const until = access[u];
+      const f = from[u];
+      return [
+        u,
+        typeof until === 'number'
+          ? { from: typeof f === 'number' ? f : null, until }
+          : null,
+      ];
+    })
+  );
+}
+
+/** Puts back what `readPasses` saw, so a cancel keeps a pass the student already had. */
+export async function restorePasses(
+  docs: PassDocs,
+  prior: Readonly<Record<string, HeldPass | null>>
+): Promise<void> {
+  await writePasses(docs, prior);
+}
+
 async function writePasses(
   docs: PassDocs,
-  times: Readonly<Record<string, { from: number; until: number } | null>>,
+  times: Readonly<Record<string, PassTime | null>>,
   hold?: { current: PassHold | null | undefined }
 ): Promise<void> {
   const entries = Object.entries(times);
@@ -157,7 +195,7 @@ async function writePasses(
     new FieldPath('studentAccess', uid),
     t ? t.until : deleteField(),
     new FieldPath('studentAccessFrom', uid),
-    t ? t.from : deleteField(),
+    t && t.from != null ? t.from : deleteField(),
   ]);
   if (hold && next) pairs.push(new FieldPath('passHold'), next);
   const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];

@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
+const getDocMock = vi.hoisted(() => vi.fn());
+const writeBatchMock = vi.hoisted(() => vi.fn());
+vi.mock('firebase/firestore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase/firestore')>()),
+  doc: vi.fn(() => ({})),
+  getDoc: getDocMock,
+  writeBatch: writeBatchMock,
+  deleteField: () => ({ _delete: true }),
+}));
 
 import {
   nextHold,
+  readPasses,
+  restorePasses,
   scheduleStudents,
   setHeldStudentTime,
   unscheduleStudents,
@@ -84,5 +95,74 @@ describe('passes for a kind only the server writes', () => {
       { studentAccess: { b: 40 }, studentAccessFrom: { b: 30 } },
       false
     );
+  });
+});
+
+describe('cancelling a Schedule keeps passes students already had', () => {
+  const server = vi.fn((_patch: unknown, _hold: boolean) => Promise.resolve());
+  const docs: PassDocs = {
+    sessionCollection: 'writing_assignment_sessions',
+    sessionId: 'w1',
+    assignmentCollection: 'writing_assignment_records',
+    assignmentId: 'w1',
+    teacherUid: 't1',
+    server,
+  };
+
+  it('reads each pass before it is overwritten', async () => {
+    getDocMock.mockResolvedValue({
+      get: (f: string) =>
+        f === 'studentAccess' ? { a: 900, b: 700 } : { a: 100 },
+    });
+    expect(await readPasses(docs, ['a', 'b', 'c'])).toEqual({
+      a: { from: 100, until: 900 },
+      b: { from: null, until: 700 },
+      c: null,
+    });
+  });
+
+  it('puts the old pass back and removes only the ones this dialog added', async () => {
+    await restorePasses(docs, { a: { from: 100, until: 900 }, c: null });
+    expect(server).toHaveBeenLastCalledWith(
+      { studentAccess: { a: 900, c: null }, studentAccessFrom: { a: 100 } },
+      false
+    );
+  });
+});
+
+const clientDocs: PassDocs = {
+  sessionCollection: 'quiz_sessions',
+  sessionId: 'q1',
+  assignmentCollection: 'quiz_assignments',
+  assignmentId: 'q1',
+  teacherUid: 't1',
+};
+
+describe('the client batch restore path', () => {
+  it('deletes the start for a pass with none and writes a numeric one back', async () => {
+    const update = vi.fn();
+    const commit = vi.fn(() => Promise.resolve());
+    writeBatchMock.mockReturnValue({ update, commit });
+    await restorePasses(
+      { ...clientDocs },
+      { a: { from: null, until: 900 }, b: { from: 100, until: 700 }, c: null }
+    );
+    const args = update.mock.calls[0].slice(1) as unknown[];
+    const at = (field: string, uid: string) => {
+      const i = args.findIndex(
+        (x) =>
+          typeof x === 'object' &&
+          x !== null &&
+          '_internalPath' in x &&
+          (
+            x as { _internalPath: { segments: string[] } }
+          )._internalPath.segments.join('/') === `${field}/${uid}`
+      );
+      return args[i + 1];
+    };
+    expect(at('studentAccess', 'a')).toBe(900);
+    expect(at('studentAccessFrom', 'a')).toMatchObject({ _delete: true });
+    expect(at('studentAccessFrom', 'b')).toBe(100);
+    expect(at('studentAccess', 'c')).toMatchObject({ _delete: true });
   });
 });
