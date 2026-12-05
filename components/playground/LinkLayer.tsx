@@ -63,7 +63,10 @@ export const LinkLayer: React.FC<Props> = ({
           markerHeight="5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d3f89" />
+          <path
+            d="M 0 0 L 10 5 L 0 10 z"
+            fill="var(--spart-primary, #2d3f89)"
+          />
         </marker>
       </defs>
       {dragTarget && (
@@ -74,7 +77,7 @@ export const LinkLayer: React.FC<Props> = ({
           height={dragTarget.h}
           rx={12}
           fill="rgb(45 63 137 / 0.08)"
-          stroke="#2d3f89"
+          stroke="var(--spart-primary, #2d3f89)"
           strokeWidth={stroke}
         />
       )}
@@ -83,7 +86,7 @@ export const LinkLayer: React.FC<Props> = ({
           key={l.key}
           d={l.d}
           fill="none"
-          stroke="#2d3f89"
+          stroke="var(--spart-primary, #2d3f89)"
           strokeWidth={stroke}
           markerEnd="url(#playground-link-head)"
         />

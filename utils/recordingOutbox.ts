@@ -8,6 +8,9 @@ const STORE = 'uploads';
 /** How long an unsent recording waits on the device for the student to come back. */
 export const RECORDING_OUTBOX_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
+/** How long another student's unsent recording stays once a different student signs in on the device. */
+export const RECORDING_OUTBOX_OTHER_STUDENT_TTL_MS = 2 * 24 * 60 * 60 * 1000;
+
 export interface OutboxEntry extends QuizMediaUploadJob {
   savedAt: number;
 }
@@ -37,8 +40,12 @@ export function parseOutboxEntry(raw: unknown): OutboxEntry | null {
   return r as unknown as OutboxEntry;
 }
 
-const isExpired = (entry: OutboxEntry, now: number) =>
-  now - entry.savedAt >= RECORDING_OUTBOX_TTL_MS;
+// Past the 14-day TTL for anyone, or past the shorter one when a different student is signed in.
+const isExpired = (entry: OutboxEntry, now: number, studentUid: string) =>
+  now - entry.savedAt >=
+  (entry.studentUid === studentUid
+    ? RECORDING_OUTBOX_TTL_MS
+    : RECORDING_OUTBOX_OTHER_STUDENT_TTL_MS);
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -103,7 +110,7 @@ export const indexedDbRecordingOutbox: RecordingOutbox = {
         const cursor = cursorReq.result;
         if (!cursor) return;
         const entry = parseOutboxEntry(cursor.value);
-        if (!entry || isExpired(entry, now)) cursor.delete();
+        if (!entry || isExpired(entry, now, studentUid)) cursor.delete();
         else if (entry.studentUid === studentUid) found.push(entry);
         cursor.continue();
       };
@@ -125,7 +132,7 @@ export const memoryRecordingOutbox = (): RecordingOutbox => {
     list: (studentUid, now) => {
       const found: OutboxEntry[] = [];
       for (const [id, entry] of [...byId.entries()]) {
-        if (isExpired(entry, now)) byId.delete(id);
+        if (isExpired(entry, now, studentUid)) byId.delete(id);
         else if (entry.studentUid === studentUid) found.push(entry);
       }
       return Promise.resolve(found);

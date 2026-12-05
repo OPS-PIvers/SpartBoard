@@ -267,7 +267,7 @@ const RENDERERS: Record<
     />
   ),
   MathText: (p) => <MathText text={str(p.text)} format={bool(p.format)} />,
-  GoogleDriveIcon: () => <GoogleDriveIcon className="w-full h-full" />,
+  GoogleDriveIcon: () => <GoogleDriveIcon className="h-6 w-6" />,
   Spinner: (p) => (
     <Spinner
       size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}

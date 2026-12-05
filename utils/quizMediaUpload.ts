@@ -250,6 +250,13 @@ export async function resendRecording(
       details?: { artifactLost?: unknown };
     };
     if (details?.artifactLost === true) return 'refused';
+    // Only a gone session or response can never succeed; a missing object keeps the local copy.
+    if (code === 'functions/not-found')
+      return /^Quiz (session|response) not found/.test(
+        (error as { message?: unknown })?.message?.toString() ?? ''
+      )
+        ? 'refused'
+        : 'retry';
     return typeof code === 'string' && PERMANENT_ARCHIVE_CODES.has(code)
       ? 'refused'
       : 'retry';

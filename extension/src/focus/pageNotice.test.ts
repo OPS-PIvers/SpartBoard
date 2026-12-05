@@ -136,7 +136,7 @@ describe('coverCopyFor', () => {
     expect(coverCopyFor('de').bar).toBe(
       'Die Fokuszeit braucht den Vollbildmodus.'
     );
-    expect(coverCopyFor('ja')).toEqual({
+    expect(coverCopyFor('ja')).toMatchObject({
       heading: FOCUS_HEADING,
       bar: FULLSCREEN_BAR,
       notice: NOTICE_TEXT,
@@ -144,5 +144,18 @@ describe('coverCopyFor', () => {
       text: COVER_TEXT,
     });
     expect(coverCopyFor(undefined).title).toBe(COVER_TITLE);
+  });
+});
+
+describe('coverCopyFor page wording', () => {
+  it('has every line in every language, and English for any other', () => {
+    const english = coverCopyFor('en-US');
+    for (const lang of ['es', 'fr', 'de']) {
+      const copy = coverCopyFor(lang);
+      expect(Object.keys(copy)).toEqual(Object.keys(english));
+      expect(copy.minutes).toContain('{n}');
+      expect(copy.teacherNamed).toContain('{name}');
+    }
+    expect(coverCopyFor(undefined).over).toBe('Focus time is over.');
   });
 });
