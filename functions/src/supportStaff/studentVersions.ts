@@ -248,11 +248,7 @@ async function assertTeacherClass(
   }
 }
 
-/**
- * Staff (S3, S4): the students they hold live grants for in this Class, and only when
- * this quiz is assigned to one of those grants' rosters. The roster must still exist,
- * and for a ClassLink Class, ClassLink must still list the teacher and the student.
- */
+/** Staff (S3, S4): their live-grant students in this Class whom a run of this quiz reaches, by Caseload's assignedInClass rule. */
 async function staffStudentsForQuiz(
   db: Firestore,
   staffEmail: string,
@@ -631,11 +627,12 @@ export async function handleGetMyStudentVersions(
   const teacherUid: unknown = session.get('teacherUid');
   const quizId: unknown = session.get('quizId');
   if (!str(teacherUid) || !str(quizId)) return { versions: {} };
-  if (!(await featureOn(teacherUid))) return { versions: {} };
-  const [served, response] = await Promise.all([
+  const [on, served, response] = await Promise.all([
+    featureOn(teacherUid).catch(() => false),
     servedRef.get(),
     session.ref.collection('responses').doc(studentUid).get(),
   ]);
+  if (!on) return { versions: {} };
   const joinedAt: unknown = response.get('joinedAt');
   const startedAt =
     response.exists && typeof joinedAt === 'number' ? joinedAt : null;
