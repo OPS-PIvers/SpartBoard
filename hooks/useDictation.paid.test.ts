@@ -8,6 +8,7 @@ import {
   FakeRecognition,
   installFakeRecognition,
 } from '@/utils/speechToText/fakeRecognition';
+import { preloadHybridEngine } from '@/utils/speechToText/lazyHybridEngine';
 import { resetPaidDictationState } from '@/utils/speechToText/paidCalls';
 import type { UseDictationOptions } from '@/utils/speechToText/types';
 import { DEFAULT_SPEECH_TO_TEXT_SETTINGS } from '@/config/speechToText';
@@ -77,7 +78,9 @@ describe('useDictation with the paid engine', () => {
   let uninstallRecognition: () => void;
   let uninstallRecorder: () => void;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // The paid engine's chunk is loaded before start, as the hook's prefetch does in the browser.
+    await preloadHybridEngine();
     vi.useFakeTimers();
     mocks.engine = 'hybrid';
     mocks.settingsEnabled = [];

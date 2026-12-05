@@ -14,7 +14,10 @@ import {
   createBrowserEngine,
   isBrowserEngineSupported,
 } from '@/utils/speechToText/browserEngine';
-import { createHybridEngine } from '@/utils/speechToText/hybridEngine';
+import {
+  createLazyHybridEngine,
+  preloadHybridEngine,
+} from '@/utils/speechToText/lazyHybridEngine';
 import { isPaidTranscribeOff } from '@/utils/speechToText/paidCalls';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
 import { applyTextRules } from '@/utils/speechToText/textRules';
@@ -84,6 +87,12 @@ export function useDictation(
       ? options.paid.assignmentId
       : null;
 
+  // Fetch the paid engine's code ahead of the first click, so start stays immediate.
+  useEffect(() => {
+    if (hybridFor !== null && !isPaidTranscribeOff())
+      void preloadHybridEngine();
+  }, [hybridFor]);
+
   const latest = useRef(options);
   const hybridRef = useRef(hybridFor);
   useLayoutEffect(() => {
@@ -122,7 +131,7 @@ export function useDictation(
             engine:
               assignmentId === null
                 ? base
-                : createHybridEngine(base, { assignmentId }),
+                : createLazyHybridEngine(base, { assignmentId }),
           };
         }
         const engine = engineRef.current.engine;

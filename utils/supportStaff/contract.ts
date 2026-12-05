@@ -221,12 +221,19 @@ export const supportAccommodationsId = (
 ) => [studentSourcedId, classlinkClassId ?? '_all'].map(part).join('__');
 
 export const studentVersionId = (
+  teacherUid: string,
   quizId: string,
   questionId: string,
   studentSourcedId: string,
   authorEmail: string
 ) =>
-  [quizId, questionId, studentSourcedId, authorEmail.trim().toLowerCase()]
+  [
+    teacherUid,
+    quizId,
+    questionId,
+    studentSourcedId,
+    authorEmail.trim().toLowerCase(),
+  ]
     .map(part)
     .join('__');
 
@@ -372,7 +379,7 @@ export interface StudentVersionContent {
   stimuli: StudentVersionStimulus[];
 }
 
-/** One doc per (quiz, question, student, author) at `studentVersionId`. Functions write it; clients never read it. */
+/** One doc per (teacher, quiz, question, student, author) at `studentVersionId`. Functions write it; clients never read it. */
 export interface StudentVersionDoc extends StudentVersionContent {
   teacherUid: string;
   quizId: string;

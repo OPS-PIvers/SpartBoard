@@ -103,6 +103,24 @@ describe('useWebTourCheck', () => {
     ).toEqual({ s1: '' });
   });
 
+  it('checks from a Message step at the next step on the site', async () => {
+    const { hook } = setup();
+    const s1 = tour.steps[0];
+    const set: GuidedLearningSet = {
+      ...tour,
+      steps: [
+        s1,
+        { ...s1, id: 'm', message: true, web: undefined },
+        { ...s1, id: 's2' },
+      ],
+    };
+    await act(() => hook.result.current.start(set, 21, 'm'));
+    const sent = (
+      ext.startWebTour.mock.calls.at(-1) as unknown as [{ fastTo?: number }]
+    )[0];
+    expect(sent.fastTo).toBe(1);
+  });
+
   it('does not start a check on an extension too old for Message steps or site switches', async () => {
     const { handlers, hook } = setup();
     const withMessage: GuidedLearningSet = {

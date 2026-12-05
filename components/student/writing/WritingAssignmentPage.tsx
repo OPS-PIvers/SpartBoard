@@ -77,6 +77,7 @@ const WritingPiecePage: React.FC<{
     dueAt: pointer?.dueAt ?? null,
     classId,
     letInUntil: session.studentAccess?.[studentUid] ?? null,
+    letInFrom: session.studentAccessFrom?.[studentUid] ?? null,
   };
   const piece = useWritingPiece({
     sessionId: session.id,
