@@ -235,7 +235,7 @@ export const CalculatorTool: React.FC = () => {
         display: displayResult,
         expression,
         waitingForOperand: prev.operator === null && prev.waitingForOperand,
-        replaceWith: derivesOperand2(prev) ? '' : prev.replaceWith,
+        replaceWith: '',
       };
     });
   }, []);

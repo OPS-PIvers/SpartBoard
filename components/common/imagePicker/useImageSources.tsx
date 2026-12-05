@@ -236,7 +236,7 @@ export function useImageSources({
         const res = await fetch(link, {
           signal: AbortSignal.timeout(LINK_TIMEOUT_MS),
         }).catch(() => null);
-        const blob = res?.ok ? await res.blob() : null;
+        const blob = res?.ok ? await res.blob().catch(() => null) : null;
         const file =
           blob && new File([blob], linkFileName(link), { type: blob.type });
         if (!file || !takes(file)) {

@@ -719,6 +719,33 @@ describe('PlcTeammatePrintModal — printing', () => {
       });
     });
 
+    it('names an unlabeled unshared answer box image by its question number', async () => {
+      features.add('paper-handwritten-responses');
+      open(
+        makeContext({
+          quiz: {
+            id: 'their-quiz',
+            title: 'Unit 3 CFA',
+            questions: [
+              { id: 'q-a' },
+              {
+                id: 'q-b',
+                paperBoxStyle: 'image',
+                paperBoxImage: {
+                  id: 'img-b',
+                  source: 'image',
+                  driveFileId: 'drive-nope',
+                },
+              },
+            ],
+          },
+        })
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/aren’t shared with the PLC/);
+      expect(banner).toHaveTextContent('Question 2 aren’t shared');
+    });
+
     it('says nothing when the quiz has no sheet images at all', async () => {
       await printBobsPeriod1();
       expect(screen.queryByText(/aren’t shared with the PLC/)).toBeNull();

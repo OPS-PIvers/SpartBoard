@@ -163,8 +163,17 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     publicOnly: true,
   });
   const failedStimulusNames = sheetImages.failed
-    .filter((stimulus) => stimulus.label)
-    .map((stimulus) => `“${stimulus.label}”`)
+    .map((stimulus) => {
+      if (stimulus.label) return `“${stimulus.label}”`;
+      const index = (context?.quiz.questions ?? []).findIndex(
+        (q) =>
+          typeof q === 'object' &&
+          q !== null &&
+          boxImages.get((q as { id?: string }).id ?? '')?.id === stimulus.id
+      );
+      return index >= 0 ? `Question ${index + 1}` : '';
+    })
+    .filter(Boolean)
     .join(', ');
   const printableStimuli = sheetStimuli.filter(
     (stimulus) => stimulus.source !== 'image' || sheetImages.src[stimulus.id]
