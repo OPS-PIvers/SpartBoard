@@ -1,0 +1,101 @@
+// The views a working widget Frame can show besides the widget itself, each on sample data.
+
+import type { WidgetType } from '@/types';
+
+/** `window` sits inside the widget window; `page` fills the Frame like a student's screen. */
+export type WidgetViewSurface = 'window' | 'page';
+
+export interface WidgetViewOption {
+  id: string;
+  label: string;
+  surface: WidgetViewSurface;
+}
+
+/** The working widget on its Data fixture. */
+export const WIDGET_VIEW_DEFAULT = 'widget';
+
+const w = (id: string, label: string): WidgetViewOption => ({
+  id,
+  label,
+  surface: 'window',
+});
+const page = (id: string, label: string): WidgetViewOption => ({
+  id,
+  label,
+  surface: 'page',
+});
+
+export const WIDGET_VIEWS: Partial<
+  Record<WidgetType, readonly WidgetViewOption[]>
+> = {
+  quiz: [
+    w('library', 'Library'),
+    w('assigned', 'Assigned'),
+    w('monitor', 'Monitor'),
+    w('monitor-classes', 'Monitor by class'),
+    w('present', 'Present'),
+    w('results', 'Results'),
+    w('results-written', 'Results with written answers'),
+    w('grader', 'Grader'),
+    w('editor', 'Editor'),
+    w('assign', 'Assign'),
+    page('student', 'Student view'),
+  ],
+  'video-activity': [
+    w('library', 'Library'),
+    w('assigned', 'Assigned'),
+    w('monitor', 'Monitor'),
+    w('results', 'Results'),
+    w('editor', 'Editor'),
+    w('assign', 'Assign'),
+    page('student', 'Student view'),
+  ],
+  writing: [
+    w('assigned', 'Assigned'),
+    w('monitor', 'Monitor'),
+    w('results', 'Results'),
+    w('grader', 'Grader'),
+    w('assign', 'Assign'),
+    page('student', 'Student view'),
+    page('feedback', 'Student feedback'),
+  ],
+  flashcards: [
+    w('library', 'Library'),
+    w('assigned', 'Assigned'),
+    w('editor', 'Editor'),
+    w('assign', 'Assign'),
+  ],
+  miniApp: [
+    w('library', 'Library'),
+    w('assigned', 'Assigned'),
+    w('editor', 'Editor'),
+    w('assign', 'Assign'),
+    w('results', 'Results'),
+  ],
+  'guided-learning': [
+    w('library', 'Library'),
+    w('assigned', 'Assigned'),
+    page('editor', 'Editor'),
+    w('assign', 'Assign'),
+    w('results', 'Results'),
+    page('student', 'Student view'),
+    page('question', 'Student question'),
+  ],
+  'activity-wall': [w('library', 'Library')],
+  review: [w('library', 'Library')],
+};
+
+const VIEW_ID = /^[a-z0-9-]{1,40}$/;
+
+/** The views a widget offers, or none when only the widget itself exists. */
+export const widgetViewsFor = (type: WidgetType): readonly WidgetViewOption[] =>
+  WIDGET_VIEWS[type] ?? [];
+
+/** The view a Frame asked for when the widget has it; null means the widget itself. */
+export const findWidgetView = (
+  type: WidgetType,
+  id: string | null | undefined
+): WidgetViewOption | null => {
+  if (!id || !VIEW_ID.test(id) || id === WIDGET_VIEW_DEFAULT) return null;
+  return widgetViewsFor(type).find((v) => v.id === id) ?? null;
+};

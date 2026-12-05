@@ -83,7 +83,7 @@ export interface StimulusRendererProps {
   playsUsed?: number;
   /** Called once each time a play-limited stimulus finishes a complete play. */
   onPlayCompleted?: (stimulusId: string) => void;
-  /** Called when the stimulus fails to load (once per failed load). */
+  /** Called when the stimulus fails to load, after any quiet retries. */
   onLoadError?: (stimulusId: string) => void;
   /** False in teacher/review contexts — renders without play limits. */
   enforcePlayLimit?: boolean;
@@ -107,12 +107,20 @@ const surfaceCls = (light: boolean) =>
 const mutedTextCls = (light: boolean) =>
   light ? 'text-slate-500' : 'text-slate-300';
 
-/** Inline warning card with a reload scoped to this stimulus only. */
-const StimulusErrorCard: React.FC<{
+/** Inline warning card with a reload scoped to what failed. */
+export const StimulusErrorCard: React.FC<{
   light: boolean;
   onRetry: () => void;
   cqScaled?: boolean;
-}> = ({ light, onRetry, cqScaled }) => (
+  message?: string;
+  anchor?: ReturnType<typeof tourAttr>;
+}> = ({
+  light,
+  onRetry,
+  cqScaled,
+  message = "This attachment didn't load. You can keep answering.",
+  anchor = tourAttr('student.quiz.source-retry'),
+}) => (
   <div
     className={`flex items-center rounded-xl ${cqScaled ? '' : 'gap-3 px-4 py-3 text-sm'} ${
       light
@@ -135,11 +143,9 @@ const StimulusErrorCard: React.FC<{
       style={cqScaled ? { width: mm(16, 4), height: mm(16, 4) } : undefined}
       aria-hidden
     />
-    <span className="flex-1">
-      This attachment didn&apos;t load. You can keep answering.
-    </span>
+    <span className="flex-1">{message}</span>
     <button
-      {...tourAttr('student.quiz.source-retry')}
+      {...anchor}
       type="button"
       onClick={onRetry}
       className={`inline-flex items-center rounded-lg font-bold transition-colors ${
@@ -203,6 +209,9 @@ const PlaysRemainingNote: React.FC<{
 
 // ─── Image ───────────────────────────────────────────────────────────────────
 
+export const IMAGE_AUTO_RETRIES = 2;
+export const IMAGE_RETRY_DELAY_MS = 1500;
+
 const ImageStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
 > = ({ stimulus, onLoadError, retryNonce, cqScaled, light = false, fill }) => {
@@ -215,12 +224,26 @@ const ImageStimulus: React.FC<
   } | null>(null);
   const { zoom, scrollerRef, scroller, zoomIn, zoomOut, resetZoom } =
     useStimulusZoom({ dragPan: true });
+  // Quiet retries before the Reload card; Drive pictures often fail once and then load.
+  const [errors, setErrors] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   // Reset failure state when a retry remounts the element.
   const [prevNonce, setPrevNonce] = useState(retryNonce);
   if (prevNonce !== retryNonce) {
     setPrevNonce(retryNonce);
     setFailed(false);
+    setErrors(0);
+    setAttempt(0);
   }
+  const waiting = errors > attempt && !failed;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(
+      () => setAttempt(errors),
+      IMAGE_RETRY_DELAY_MS * errors
+    );
+    return () => window.clearTimeout(timer);
+  }, [waiting, errors]);
 
   useEffect(() => {
     if (!scroller) return;
@@ -293,28 +316,33 @@ const ImageStimulus: React.FC<
           ...(cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined),
         }}
       >
-        <img
-          key={retryNonce}
-          src={stimulusMediaUrl(stimulus)}
-          alt="Question stimulus"
-          draggable={false}
-          className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
-            size ? 'max-w-none' : `max-w-full ${capCls}`
-          }`}
-          style={
-            size ?? (cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined)
-          }
-          onLoad={(e) =>
-            setNatural({
-              w: e.currentTarget.naturalWidth,
-              h: e.currentTarget.naturalHeight,
-            })
-          }
-          onError={() => {
-            setFailed(true);
-            onLoadError?.(stimulus.id);
-          }}
-        />
+        {!waiting && (
+          <img
+            key={`${retryNonce}-${attempt}`}
+            src={stimulusMediaUrl(stimulus)}
+            alt="Question stimulus"
+            draggable={false}
+            className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
+              size ? 'max-w-none' : `max-w-full ${capCls}`
+            }`}
+            style={
+              size ?? (cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined)
+            }
+            onLoad={(e) =>
+              setNatural({
+                w: e.currentTarget.naturalWidth,
+                h: e.currentTarget.naturalHeight,
+              })
+            }
+            onError={() => {
+              const next = errors + 1;
+              setErrors(next);
+              if (next <= IMAGE_AUTO_RETRIES) return;
+              setFailed(true);
+              onLoadError?.(stimulus.id);
+            }}
+          />
+        )}
       </div>
     </div>
   );

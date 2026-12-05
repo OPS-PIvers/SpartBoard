@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { StimulusRenderer } from './QuizStimulusView';
 import { WordBankFillContext } from './wordBankFill';
@@ -276,5 +282,58 @@ describe('StimulusRenderer word bank', () => {
     expect(
       screen.queryByText('Tap a choice to add it to your answer.')
     ).toBeNull();
+  });
+});
+
+describe('StimulusRenderer image retries', () => {
+  afterEach(() => vi.useRealTimers());
+  const image: QuizStimulus = {
+    id: 'stim-img',
+    type: 'image',
+    url: 'https://example.com/a.png',
+    label: 'Picture',
+  };
+  const img = (c: HTMLElement) => c.querySelector('img');
+
+  it('retries quietly twice before showing the Reload card', () => {
+    vi.useFakeTimers();
+    const onLoadError = vi.fn();
+    const { container } = render(
+      <StimulusRenderer stimulus={image} onLoadError={onLoadError} />
+    );
+    for (let i = 0; i < 2; i++) {
+      const el = img(container);
+      if (!el) throw new Error('expected an image');
+      fireEvent.error(el);
+      expect(img(container)).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
+    const last = img(container);
+    if (!last) throw new Error('expected an image');
+    fireEvent.error(last);
+    expect(onLoadError).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /reload/i }));
+    expect(img(container)).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('stops retrying once the picture loads', () => {
+    vi.useFakeTimers();
+    const onLoadError = vi.fn();
+    const { container } = render(
+      <StimulusRenderer stimulus={image} onLoadError={onLoadError} />
+    );
+    fireEvent.error(img(container) as HTMLImageElement);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    fireEvent.load(img(container) as HTMLImageElement);
+    expect(img(container)).not.toBeNull();
+    expect(onLoadError).not.toHaveBeenCalled();
   });
 });

@@ -21,6 +21,12 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   overflow: 'overflow-hidden',
   wrap: 'truncate',
   decoration: 'line-through',
+  opacity: 'opacity-60',
+  outline: 'outline-[4px] outline-[rgb(250,204,21)]',
+  fill: 'fill-[rgb(255,255,255)]',
+  stroke: 'stroke-[2.5px]',
+  backdrop: 'backdrop-blur-[4px]',
+  turn: 'rotate-[45deg] scale-[0.5_0.5]',
 };
 
 const SAMPLES: unknown[] = [
@@ -49,10 +55,13 @@ const SAMPLES: unknown[] = [
           fixture: 'stress',
           windowW: 320,
           windowH: 300,
+          view: 'results',
+          toolbar: true,
         },
         showChrome: false,
         showSettings: true,
         sizesDesignedAt: [{ w: 10, h: 10 }, { w: 0, h: 3 }, 'x'],
+        fill: 'bg-amber-100',
       },
       {
         id: 'f2',
@@ -62,8 +71,26 @@ const SAMPLES: unknown[] = [
           assignmentView: 'grader',
         },
       },
+      { id: 'f5', content: { kind: 'shell', shell: 'blank' } },
       { content: {} },
+      { id: 'f4', fill: 'bg-white border' },
       { id: 'f3', content: { kind: 'unpacked', widgetType: 'quiz' } },
+      {
+        id: 'f4',
+        content: {
+          kind: 'widget',
+          widgetType: 'clock',
+          unpack: { state: 'locked', fingerprint: 'abc' },
+        },
+      },
+      {
+        id: 'f5',
+        content: {
+          kind: 'widget',
+          widgetType: 'clock',
+          unpack: { state: 'bogus', fingerprint: 'abc' },
+        },
+      },
     ],
     pieces: [
       {
@@ -100,7 +127,39 @@ const SAMPLES: unknown[] = [
         text: 'Moved',
         copy: { source: 'locale' },
       },
+      {
+        id: 'r1',
+        frameId: 'f1',
+        kind: 'text',
+        text: 'We value skill.',
+        copy: { source: 'new' },
+        runs: [
+          { text: 'We value ' },
+          { text: 'skill', style: { weight: 'font-black', bogus: 'x' } },
+          { text: '.' },
+        ],
+      },
+      {
+        id: 'r2',
+        frameId: 'f1',
+        kind: 'text',
+        text: 'Edited',
+        copy: { source: 'new' },
+        runs: [{ text: 'Old words' }],
+      },
       { id: 'd', frameId: 'f1', kind: 'icon' },
+      {
+        id: 'pic',
+        frameId: 'f1',
+        kind: 'box',
+        picture: 'data:image/png;base64,AAAA',
+      },
+      {
+        id: 'web',
+        frameId: 'f1',
+        kind: 'box',
+        picture: 'https://x.test/a.png',
+      },
       { id: 'e', frameId: 'f1', kind: 'icon', icon: 'Trash2' },
       {
         id: 'f',
@@ -108,6 +167,29 @@ const SAMPLES: unknown[] = [
         kind: 'component',
         component: 'Button',
         props: { a: 1, b: NaN, c: {}, d: null, e: 'x', f: true },
+      },
+      {
+        id: 's1',
+        frameId: 'f1',
+        kind: 'shape',
+        shape: 'arrow',
+        direction: 'down-left',
+        thickness: 99,
+      },
+      {
+        id: 's2',
+        frameId: 'f1',
+        kind: 'shape',
+        shape: 'ellipse',
+        thickness: 2.4,
+      },
+      { id: 's3', frameId: 'f1', kind: 'shape', shape: 'star' },
+      {
+        id: 's4',
+        frameId: 'f1',
+        kind: 'shape',
+        shape: 'line',
+        direction: 'sideways',
       },
       { id: 'g', frameId: 'gone', kind: 'line' },
       { id: 'h', frameId: 'f1', kind: 'mystery' },
@@ -126,6 +208,30 @@ const SAMPLES: unknown[] = [
       },
       { id: 'q', kind: 'other' },
       { kind: 'note' },
+    ],
+  },
+  {
+    frames: [
+      { id: 'p1', content: { kind: 'shell', shell: 'blank', packed: true } },
+      { id: 'p2', content: { kind: 'shell', shell: 'blank', packed: 'yes' } },
+    ],
+    pieces: [
+      { id: 'l1', frameId: 'p1', kind: 'box', link: { frameId: 'p2' } },
+      {
+        id: 'l2',
+        frameId: 'p1',
+        kind: 'box',
+        link: { frameId: 'p2', open: 'dialog' },
+      },
+      { id: 'l3', frameId: 'p1', kind: 'box', link: { frameId: 'p1' } },
+      { id: 'l4', frameId: 'p1', kind: 'box', link: { frameId: 'gone' } },
+      { id: 'l5', frameId: 'p2', kind: 'box', link: 'p1' },
+      {
+        id: 'l6',
+        frameId: 'p2',
+        kind: 'box',
+        link: { frameId: 'p1', open: 'popover' },
+      },
     ],
   },
 ];

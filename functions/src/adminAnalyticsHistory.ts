@@ -20,6 +20,8 @@ export interface DayActivityDoc {
 export interface ActivityPoint {
   date: string;
   dau: number;
+  // Trailing 7 days.
+  wau: number;
   mau: number;
   estimated: boolean;
 }
@@ -80,6 +82,7 @@ export interface AnalyticsHistory {
 }
 
 const MAU_WINDOW_DAYS = 30;
+const WAU_WINDOW_DAYS = 7;
 const MAX_COHORT_ROWS = 12;
 const MAX_COHORT_MONTHS = 12;
 const MAX_SEASON_ROWS = 6;
@@ -145,7 +148,7 @@ const addMonths = (month: string, n: number): string => {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 };
 
-/** Daily DAU plus trailing 30-day MAU for every date from the first doc to the last. */
+/** Daily DAU plus trailing 7-day WAU and 30-day MAU for every date from the first doc to the last. */
 export function buildActivitySeries(docs: DayActivityDoc[]): ActivityPoint[] {
   if (docs.length === 0) return [];
   const byDate = new Map(docs.map((d) => [d.date, d]));
@@ -160,9 +163,11 @@ export function buildActivitySeries(docs: DayActivityDoc[]): ActivityPoint[] {
     window.push(uids);
     if (window.length > MAU_WINDOW_DAYS) window.shift();
     const mau = new Set(window.flat()).size;
+    const wau = new Set(window.slice(-WAU_WINDOW_DAYS).flat()).size;
     points.push({
       date,
       dau: uids.length,
+      wau,
       mau,
       estimated: firstMeasured === undefined || date < firstMeasured,
     });

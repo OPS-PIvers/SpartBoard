@@ -44,15 +44,12 @@ import {
 } from './useSyncedVideoActivityGroups';
 import { logError } from '@/utils/logError';
 import { importedPlcLinkage } from '@/utils/plc';
-import {
-  gradeVideoActivityResponseForPublish,
-  vaPublishPatch,
-  vaSessionShowsResults,
-} from '@/utils/studentResultsPublish';
+import { vaClassPublishPatcher } from '@/utils/studentResultsPublish';
 import {
   isLiveVideoActivitySession,
   scoredVideoActivityQuestions,
 } from '@/utils/videoActivityLive';
+import { dedupeQuestionsById } from '@/utils/videoActivityGrading';
 import {
   mirrorPlcAssignmentStatus,
   writePlcAssignmentIndexEntry,
@@ -76,7 +73,6 @@ import type {
   VideoActivitySession,
   VideoActivitySessionOptions,
 } from '@/types';
-import { dedupeQuestionsById } from '@/utils/videoActivityGrading';
 import {
   VA_KEY_DOC_ID,
   VA_KEY_SUBCOLLECTION,
@@ -1242,15 +1238,20 @@ export const useVideoActivityAssignments = (
         assignmentId
       );
 
-      // Dedupe first-wins before indexing — mirrors useQuizAssignments; last-wins can grade against a duplicate's differing correctAnswer.
       const sessionSnap = await getDoc(sessionRef);
+      const sessionData = sessionSnap.data() as
+        Partial<VideoActivitySession> | undefined;
       const scoredQuestions = scoredVideoActivityQuestions(
-        sessionSnap.data() as Partial<VideoActivitySession> | undefined,
+        sessionData,
         dedupeQuestionsById(activityData.questions)
       );
-      const questionsById = new Map(scoredQuestions.map((q) => [q.id, q]));
-      const live = isLiveVideoActivitySession(sessionSnap.data());
-      const sessionShowsResults = vaSessionShowsResults(sessionSnap.data());
+      const live = isLiveVideoActivitySession(sessionData);
+      const publishPatch = vaClassPublishPatcher(
+        sessionData,
+        activityData.questions,
+        visibility,
+        now
+      );
 
       // Read responses in bounded pages (limit + documentId cursor) rather
       // than one unbounded `getDocs` so a PLC-shared assignment with
@@ -1275,16 +1276,7 @@ export const useVideoActivityAssignments = (
         const data = d.data() as VideoActivityResponse;
         updates.push({
           ref: d.ref,
-          patch: vaPublishPatch(
-            data,
-            gradeVideoActivityResponseForPublish(data, questionsById, live),
-            {
-              visibility,
-              now,
-              sessionShowsResults,
-              responseKey: d.id,
-            }
-          ),
+          patch: publishPatch(data, d.id),
         });
       }
 

@@ -8,6 +8,30 @@ const OPTIONS = [
 ] as const;
 
 describe('SegmentedControl', () => {
+  it('skips a disabled option for clicks and arrow keys', () => {
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl
+        value="a"
+        onChange={onChange}
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B', disabled: true, title: 'Why not' },
+          { value: 'c', label: 'C' },
+        ]}
+      />
+    );
+    const b = screen.getByRole('tab', { name: 'B' });
+    expect(b).toHaveAttribute('aria-disabled', 'true');
+    expect(b).toHaveAttribute('title', 'Why not');
+    fireEvent.click(b);
+    expect(onChange).not.toHaveBeenCalled();
+    const a = screen.getByRole('tab', { name: 'A' });
+    a.focus();
+    fireEvent.keyDown(a, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith('c');
+  });
+
   it('marks the active option with aria-selected', () => {
     render(
       <SegmentedControl

@@ -47,6 +47,8 @@ import {
   QUESTION_STEM_MAX_LINES,
   QUESTION_STEM_W_MM,
   QUESTION_STEM_X_MM,
+  ACROSS_TERM_W_MM,
+  BLANK_TERM_W_MM,
   ROW_PITCH_MM,
   ROWS_PER_COLUMN,
   STIMULUS_RECT_MM,
@@ -83,6 +85,8 @@ export type PaperSheetEntry =
       group?: PaperRowGroup;
       parts?: number;
       choices?: number;
+      /** Drop-down blanks: each row's own bubble count. */
+      partChoices?: readonly number[];
     }
   | {
       kind: 'written';
@@ -104,6 +108,8 @@ export interface PlanPaperPagesInput {
   stems: boolean;
   /** Question-text sheets: bubbles printed per row, so each row is only as tall as it needs. */
   choiceCount?: number;
+  /** Question-text sheets: width of a blank's row label ("Blank a") in the printed language. */
+  blankTermMm?: number;
   /** Question-text sheets: printed stem lines per question id; a missing id takes the most. */
   stemLines?: Readonly<Record<string, number>>;
   /** Header rows per written question that prints its whole prompt above its box, on a page of its own. */
@@ -132,6 +138,9 @@ export const GROUP_LIST_LINE_MM = 5;
 export const GROUP_LEGEND_MM = 5;
 /** Question-text sheets: pitch of rows that run across. */
 export const GROUP_ROW_MM = ACROSS_LINE_MM;
+/** Drop-down blanks: the "Blank a" line over each blank's choices, and the gap after them. */
+export const BLANK_LABEL_MM = 5.5;
+export const BLANK_GAP_MM = 2.5;
 
 /** The fields a grouped question's answer row carries. */
 function groupFields(
@@ -141,7 +150,9 @@ function groupFields(
   return {
     ...(entry.group ? { group: entry.group } : {}),
     ...(entry.group && entry.group !== 'all' ? { part } : {}),
-    ...(entry.choices ? { choices: entry.choices } : {}),
+    ...(entry.choices
+      ? { choices: entry.partChoices?.[part] ?? entry.choices }
+      : {}),
   };
 }
 
@@ -150,13 +161,20 @@ const rectsOverlap = (a: RectMm, b: RectMm): boolean =>
 
 /** Height of a grouped question's head on a question-text sheet: stem, instruction, list and legend. */
 export function groupHeadMm(
-  entry: Pick<Extract<PaperSheetEntry, { kind: 'mc' }>, 'group' | 'choices'>,
+  entry: Pick<
+    Extract<PaperSheetEntry, { kind: 'mc' }>,
+    'group' | 'choices' | 'partChoices'
+  >,
   stemLines: number
 ): number {
   const stem = stemLines * QUESTION_STEM_LINE_MM + GROUP_INSTRUCTION_MM;
   if (entry.group === 'all') return stem + 1;
+  // Drop-down blanks list each blank's choices beside its own row.
+  if (entry.partChoices) return stem + 2;
   const list =
-    entry.group === 'match' ? (entry.choices ?? 0) * GROUP_LIST_LINE_MM : 0;
+    entry.group === 'match' || entry.group === 'blank'
+      ? (entry.choices ?? 0) * GROUP_LIST_LINE_MM
+      : 0;
   return stem + list + GROUP_LEGEND_MM;
 }
 
@@ -703,7 +721,20 @@ function planQuestionTextPages(
           ? ((entry.choices ?? 2) - 1) * QUESTION_CHOICE_LINE_MM +
             BUBBLE_DIAMETER_MM
           : partBody;
-      const top = place(head + room + body);
+      // Drop-down blanks print like multiple choice: a label, then each choice down the page.
+      const listed = entry.partChoices;
+      const labelMm = listed && parts > 1 ? BLANK_LABEL_MM : 0;
+      const extentOf = (part: number): number =>
+        listed
+          ? labelMm +
+            ((listed[part] ?? 1) - 1) * QUESTION_CHOICE_LINE_MM +
+            BUBBLE_DIAMETER_MM
+          : partBody;
+      const stepOf = (part: number): number =>
+        listed ? extentOf(part) + BLANK_GAP_MM : partMm;
+      const top = place(
+        head + room + (entry.group === 'all' ? body : extentOf(0))
+      );
       const rowsTop = top + head + room;
       if (entry.group === 'all') {
         current().push({
@@ -723,8 +754,8 @@ function planQuestionTextPages(
       let rowY = rowsTop;
       for (let part = 0; part < parts; part += 1) {
         if (part > 0) {
-          rowY += partMm;
-          if (rowY + partBody > QUESTION_GRID_BOTTOM_MM) {
+          rowY += stepOf(part - 1);
+          if (rowY + extentOf(part) > QUESTION_GRID_BOTTOM_MM) {
             newPage();
             rowY = QUESTION_GRID_TOP_MM;
           }
@@ -734,14 +765,28 @@ function planQuestionTextPages(
           questionId: entry.questionId,
           sheetRow: sheetRow++,
           label: entry.label,
-          originMm: { x: QUESTION_STEM_X_MM, y: rowY },
+          // A blank's label is short, so its origin moves left and its bubbles sit near it.
+          originMm: listed
+            ? {
+                x: COLUMN_X_MM[0],
+                y: rowY + labelMm - QUESTION_CHOICE_TOP_MM,
+              }
+            : {
+                x:
+                  entry.group === 'blank'
+                    ? QUESTION_STEM_X_MM -
+                      ACROSS_TERM_W_MM +
+                      (input.blankTermMm ?? BLANK_TERM_W_MM)
+                    : QUESTION_STEM_X_MM,
+                y: rowY,
+              },
           ...groupFields(entry, part),
-          across: true,
-          ...(wrap ? { wrap } : {}),
+          ...(listed ? {} : { across: true }),
+          ...(wrap && !listed ? { wrap } : {}),
           ...(part === 0 ? { headTopMm: top, stemMm, ...sectionField() } : {}),
         });
       }
-      y = rowY + partBody + QUESTION_ROW_GAP_MM;
+      y = rowY + extentOf(parts - 1) + QUESTION_ROW_GAP_MM;
       continue;
     }
     if (entry.kind === 'mc') {
@@ -793,7 +838,8 @@ function planQuestionTextPages(
       continue;
     }
     const size = entry.size;
-    const lines = questionSlotLines(questionSlotsFor(size));
+    // A typed fill in the blank gets exactly one line per blank.
+    const lines = entry.blanks ?? questionSlotLines(questionSlotsFor(size));
     const room = stimulusRoom(input.stimulusMm?.[entry.questionId]);
     const top = place(
       QUESTION_CHOICE_TOP_MM + room + lines * WRITTEN_LINE_PITCH_MM

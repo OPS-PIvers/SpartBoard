@@ -720,6 +720,7 @@ export const RosterList: React.FC<RosterListProps> = ({
                 score={s.displayScore}
                 suffix={isGamified ? ' pts' : '%'}
                 awaitingGrade={s.awaitingGrade}
+                points={s.points}
               />
             )}
             {onLiveView && bucket === 'inProgress' && (

@@ -1,0 +1,1 @@
+claude/backlog-ab-376-20261204 (AB-376: substitute-sharing switch gates sub share and launched-run reads in rules)

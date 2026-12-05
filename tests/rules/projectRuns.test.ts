@@ -464,8 +464,32 @@ describe('group document', () => {
     await assertSucceeds(
       setDoc(
         doc(teacherDb, `project_runs/${RUN_ID}/groups/group-3`),
-        group({ id: 'group-3', memberUids: [] })
+        group({ id: 'group-3', memberUids: [], classId: 'local:roster-1' })
       )
+    );
+  });
+
+  it('denies the run teacher creating a group in a non-local class', async () => {
+    await seed();
+    const teacherDb = asTeacher(TEACHER_UID);
+    await assertFails(
+      setDoc(
+        doc(teacherDb, `project_runs/${RUN_ID}/groups/group-4`),
+        group({ id: 'group-4', memberUids: [], classId: OTHER_CLASS_ID })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, `project_runs/${RUN_ID}/groups/group-5`),
+        group({ id: 'group-5', memberUids: [], classId: CLASS_ID })
+      )
+    );
+    const { classId: _omit, ...noClass } = group({
+      id: 'group-6',
+      memberUids: [],
+    });
+    await assertFails(
+      setDoc(doc(teacherDb, `project_runs/${RUN_ID}/groups/group-6`), noClass)
     );
   });
 

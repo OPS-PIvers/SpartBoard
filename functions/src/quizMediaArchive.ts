@@ -65,6 +65,7 @@ import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { safeErr } from './safeLog';
+import { isSafeArtifactMapKey } from './pendingTakes';
 
 const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET');
 const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
@@ -141,6 +142,8 @@ export const STUCK_ARCHIVE_AGE_MS = 2 * 60 * 60 * 1000;
  * every hourly sweep forever (GitHub issue #2735).
  */
 export const MAX_ARCHIVE_ATTEMPTS = 5;
+/** How long a recording waits in Storage for its teacher to reconnect Drive before it settles at 'lost'. */
+export const RECORDING_DRIVE_HOLD_MS = 60 * 24 * 60 * 60 * 1000;
 const ABANDONED_ARCHIVE_MESSAGE =
   'Archiving never finished after repeated attempts.';
 const QUIZ_DRIVE_FOLDER = 'Quiz Responses';
@@ -934,6 +937,17 @@ export function resolveFailedArchiveStatus(
   return attemptCount >= MAX_ARCHIVE_ATTEMPTS ? 'lost' : 'failed';
 }
 
+/** True when the attempt failed only because the teacher's Drive is not connected; `firstNotice` marks the first such failure. */
+export function noDriveArchiveNotice(
+  error: unknown
+): { firstNotice: boolean } | null {
+  if (!(error instanceof HttpsError)) return null;
+  const details = error.details as
+    { needsDrive?: unknown; firstNotice?: unknown } | undefined;
+  if (details?.needsDrive !== true) return null;
+  return { firstNotice: details.firstNotice === true };
+}
+
 /** True when the rejected attempt settled the artifact at the terminal 'lost'. */
 export function isLostArchiveError(error: unknown): boolean {
   if (!(error instanceof HttpsError)) return false;
@@ -971,6 +985,7 @@ async function settleRefusedArchive(
               lastAttemptAt: admin.firestore.FieldValue.delete(),
               archiveError: admin.firestore.FieldValue.delete(),
               awaitingDriveSince: admin.firestore.FieldValue.delete(),
+              driveNoticeSent: admin.firestore.FieldValue.delete(),
             },
           },
           hasStuckArchive: computeHasStuckArchive(archive),
@@ -1027,6 +1042,7 @@ function toArchiveFailure(error: unknown, lost: boolean): HttpsError {
 type ArchiveEntryShape = {
   archiveStatus?: unknown;
   awaitingDriveSince?: unknown;
+  driveNoticeSent?: unknown;
   driveFileId?: unknown;
   sourcePath?: unknown;
   archiveStartedAt?: unknown;
@@ -1390,6 +1406,9 @@ export async function archiveQuizArtifactCore(
               archiveError: message.slice(0, 180),
               lastAttemptAt: deps.now(),
               attemptCount,
+              // Drive answered this attempt, so a later lapse starts a fresh hold and notice.
+              awaitingDriveSince: admin.firestore.FieldValue.delete(),
+              driveNoticeSent: admin.firestore.FieldValue.delete(),
               ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
             },
           },
@@ -1446,6 +1465,54 @@ export async function archiveQuizArtifactCore(
       return false;
     });
     return { archiveStatus: tombstoned ? 'deleted' : 'awaiting-drive' };
+  };
+
+  /** A recording whose teacher has no Drive grant waits in Storage: no attempt is counted until the hold runs out. */
+  const writeNoDrive = async (error: unknown): Promise<ArchiveResult> => {
+    const message =
+      error instanceof Error ? error.message : 'Google Drive is not connected';
+    const outcome = await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(responseRef);
+      const archive = readArchiveMap(fresh.data());
+      const previous = archive[artifactId] ?? {};
+      if (isDeleteTombstoned(previous)) return null;
+      const now = deps.now();
+      const since =
+        typeof previous.awaitingDriveSince === 'number'
+          ? previous.awaitingDriveSince
+          : now;
+      // Only the sweep mails the teacher, so only a sweep call spends the one notice.
+      const firstNotice =
+        callerUid === null && previous.driveNoticeSent !== true;
+      const archiveStatus =
+        now - since >= RECORDING_DRIVE_HOLD_MS ? 'lost' : 'failed';
+      archive[artifactId] = { ...previous, archiveStatus };
+      tx.set(
+        responseRef,
+        {
+          artifactArchive: {
+            [artifactId]: {
+              archiveStatus,
+              archiveError: message.slice(0, 180),
+              lastAttemptAt: now,
+              awaitingDriveSince: since,
+              ...(firstNotice ? { driveNoticeSent: true } : {}),
+            },
+          },
+          hasStuckArchive: computeHasStuckArchive(archive),
+        },
+        { merge: true }
+      );
+      return { lost: archiveStatus === 'lost', firstNotice };
+    });
+    const code =
+      error instanceof HttpsError ? error.code : 'failed-precondition';
+    if (!outcome) return { archiveStatus: 'deleted' };
+    if (outcome.lost) throw toArchiveFailure(error, true);
+    throw new HttpsError(code, message, {
+      needsDrive: true,
+      firstNotice: outcome.firstNotice,
+    });
   };
 
   try {
@@ -1519,9 +1586,7 @@ export async function archiveQuizArtifactCore(
     }
 
     // Checked before any download, so a teacher without Drive costs one token read.
-    const accessToken = paperImage
-      ? await deps.getAccessToken(teacherUid)
-      : null;
+    const accessToken = await deps.getAccessToken(teacherUid);
 
     const sourceBytes = await deps.downloadObject(storagePath);
     const archiveBytes =
@@ -1563,7 +1628,7 @@ export async function archiveQuizArtifactCore(
         : '') || 'Untitled Quiz';
 
     const driveFile = await deps.uploadToDrive(
-      accessToken ?? (await deps.getAccessToken(teacherUid)),
+      accessToken,
       archiveBytes,
       kind === 'audio'
         ? 'audio/mp4'
@@ -1575,8 +1640,9 @@ export async function archiveQuizArtifactCore(
     );
     driveFileId = driveFile.id;
   } catch (error: unknown) {
-    if (paperImage && !driveFileId && isNeedsConsentError(error)) {
-      return writeAwaitingDrive();
+    if (!driveFileId && isNeedsConsentError(error)) {
+      if (paperImage) return writeAwaitingDrive();
+      return writeNoDrive(error);
     }
     throw toArchiveFailure(error, await writeFailure(error));
   }
@@ -1716,6 +1782,7 @@ async function finalizeArchivedEntry(
             lastAttemptAt: admin.firestore.FieldValue.delete(),
             archiveError: admin.firestore.FieldValue.delete(),
             awaitingDriveSince: admin.firestore.FieldValue.delete(),
+            driveNoticeSent: admin.firestore.FieldValue.delete(),
           },
         },
         hasStuckArchive: computeHasStuckArchive(archive),
@@ -1885,7 +1952,7 @@ async function loadSessionTeacherUid(
   return typeof uid === 'string' ? uid : '';
 }
 
-function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
+export function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
   const data = (raw ?? {}) as Record<string, unknown>;
   const read = (key: string): string =>
     typeof data[key] === 'string' ? data[key].trim() : '';
@@ -1899,7 +1966,10 @@ function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
       'sessionId, responseKey, questionId and artifactId are required.'
     );
   }
-  if ([sessionId, responseKey, artifactId].some((v) => v.includes('/'))) {
+  if (
+    [sessionId, responseKey].some((v) => v.includes('/')) ||
+    !isSafeArtifactMapKey(artifactId)
+  ) {
     throw new HttpsError('invalid-argument', 'Malformed identifier.');
   }
   return { sessionId, responseKey, questionId, artifactId };

@@ -917,11 +917,11 @@ export const SURFACES: TourSurfaceMap = {
         'admin.analytics.tab:admin#widgets',
       'admin.analytics.table-sort': 'admin.analytics.tab:admin#users',
       'admin.analytics.user-search':
-        'admin.analytics.kpi-card:admin#Users with Dashboards',
+        'admin.analytics.kpi-card:admin#Monthly Active',
       'admin.analytics.user-building-filter':
-        'admin.analytics.kpi-card:admin#Users with Dashboards',
+        'admin.analytics.kpi-card:admin#Monthly Active',
       'admin.analytics.user-sort':
-        'admin.analytics.kpi-card:admin#Users with Dashboards',
+        'admin.analytics.kpi-card:admin#Monthly Active',
     },
   },
   'admin.analytics.widget-users': {

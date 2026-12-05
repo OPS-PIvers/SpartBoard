@@ -1,0 +1,2 @@
+claude/project-thread-2ez6gi (Written answers keep every edit)
+hotfix/written-revisit-autosave (Written answers keep every edit, hotfix #7298)

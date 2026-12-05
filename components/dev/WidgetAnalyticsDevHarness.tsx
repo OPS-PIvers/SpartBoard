@@ -61,6 +61,7 @@ const buildFixture = (): AnalyticsData => {
     lastEditMs: now - i * DAY,
     hasDashboard: true,
     isMonthlyActive: true,
+    isWeeklyActive: i < 12,
     isDailyActive: i < 10,
   }));
   const totalInstances: Record<string, number> = {};
@@ -104,6 +105,7 @@ const buildFixture = (): AnalyticsData => {
       total: NAMES.length,
       registered: NAMES.length,
       monthly: NAMES.length,
+      weekly: 12,
       daily: 10,
       withDashboards: NAMES.length,
       domains: {},

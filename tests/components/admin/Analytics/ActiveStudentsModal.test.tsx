@@ -47,6 +47,19 @@ describe('studentsForCategory', () => {
     expect(monthly[0].teachers).toEqual(['Mr. Adams', 'Ms. Zed']);
     expect(monthly).toHaveLength(3);
   });
+
+  it('keeps the last 7 days for the weekly list', () => {
+    const weekly = studentsForCategory(
+      [
+        ...rows,
+        { name: 'Cy Old', teachers: [], lastSignInMs: NOW - 8 * 24 * HOUR },
+      ],
+      'weeklyStudents',
+      NOW
+    );
+    expect(weekly.map((r) => r.name)).toEqual(['Ana Lee', 'Ben Ortiz', '']);
+    expect(weekly[0].teachers).toEqual(['Mr. Adams', 'Ms. Zed']);
+  });
 });
 
 describe('ActiveStudentsModal', () => {

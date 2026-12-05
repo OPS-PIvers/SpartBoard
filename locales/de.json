@@ -2296,6 +2296,7 @@
       "loading": "Wird geladen…",
       "loadingQuestions": "Fragen werden geladen",
       "lostConnection": "Die Verbindung zum Quiz ist abgebrochen. Lade die Seite neu.",
+      "drawRefused": "Du hast keinen Zugriff mehr auf dieses Quiz. Bitte deine Lehrkraft um Hilfe.",
       "loadingQuiz": "Dein Quiz wird geladen…",
       "joinedAs": "Beigetreten mit PIN",
       "waitingForTeacher": "Warten auf die Lehrkraft…",
@@ -2480,7 +2481,7 @@
     "tryAgain": "Erneut versuchen",
     "recordingSavingTitle": "Deine Aufnahme wird noch gespeichert",
     "recordingSavingBody": "Warte ein paar Sekunden. Wähle dann erneut Abgeben.",
-    "recordingSlowBody": "Wenn du jetzt abgibst, bekommt deine Lehrkraft deine Aufnahme vielleicht nicht.",
+    "recordingSlowBody": "Wenn du jetzt abgibst, lass diese Seite offen, bis deine Aufnahme gespeichert ist.",
     "recordingFailedTitle": "Eine Aufnahme wurde nicht gespeichert",
     "recordingFailedBody_one": "Frage {{numbers}} hat keine gespeicherte Aufnahme. Geh zurück und nimm sie erneut auf.",
     "recordingFailedBody_other": "Die Fragen {{numbers}} haben keine gespeicherten Aufnahmen. Geh zurück und nimm sie erneut auf.",
@@ -2513,6 +2514,9 @@
     "stop": "Stopp",
     "speed": "Tempo {{rate}}",
     "autoRead": "Automatisch vorlesen",
+    "volume": "Lautstärke",
+    "mute": "Stummschalten",
+    "unmute": "Ton einschalten",
     "loadError": "Audio konnte nicht geladen werden. Zum Wiederholen tippen.",
     "unavailable": "Vorlesen ist derzeit nicht verfügbar.",
     "preparing": "Vorlesen wird vorbereitet…",
@@ -5208,5 +5212,14 @@
       "hint": "Die Quizze dieser Person in dieser Klasse warten, bis ein Erwachsener sie startet.",
       "title": "Der Start zeigt, dass ein Erwachsener beim Beginn des Quiz dabei war. Er zeigt nicht, dass der Erwachsene geblieben ist."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Schülerantworten aus vorherigen Versuchen anzeigen",
+    "hint": "Schüler können bei jeder Frage sehen, was sie im letzten Versuch geantwortet haben.",
+    "marksLabel": "Richtig- oder Falsch-Markierungen anzeigen",
+    "marksHint": "Schüler können sehen, ob ihre Antwort auf diese Frage richtig oder falsch war, wenn sie vorherige Versuche ansehen. Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
+    "show": "Vorherige Versuche anzeigen",
+    "hide": "Vorherige Versuche ausblenden",
+    "heading": "Deine letzte Antwort"
   }
 }

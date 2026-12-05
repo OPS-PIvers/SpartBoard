@@ -2,7 +2,13 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  setDoc,
+} from 'firebase/firestore';
 import { useProjectRun } from '@/hooks/useProjectRun';
 import type { ProjectDefinition } from '@/types';
 
@@ -10,6 +16,7 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   deleteField: vi.fn(() => ({ __deleteFieldSentinel: true })),
   doc: vi.fn(),
+  getDoc: vi.fn(),
   onSnapshot: vi.fn(),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
@@ -28,6 +35,7 @@ const mockCollection = collection as Mock;
 const mockDoc = doc as Mock;
 const mockOnSnapshot = onSnapshot as Mock;
 const mockSetDoc = setDoc as Mock;
+const mockGetDoc = getDoc as Mock;
 
 const TEACHER_UID = 'teacher-1';
 const PROJECT_ID = 'proj-1';
@@ -74,6 +82,82 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
       }
     );
     mockSetDoc.mockResolvedValue(undefined);
+    mockGetDoc.mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+  });
+
+  it('writes empty classIds only when the run does not exist yet', async () => {
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    expect(
+      (mockSetDoc.mock.calls[0][1] as Record<string, unknown>).classIds
+    ).toEqual([]);
+  });
+
+  it('creates the run when the first read is permission-denied (no doc yet)', async () => {
+    mockGetDoc.mockRejectedValue({ code: 'permission-denied' });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    expect(
+      (mockSetDoc.mock.calls[0][1] as Record<string, unknown>).classIds
+    ).toEqual([]);
+  });
+
+  it('rejects without writing when the read fails for another reason', async () => {
+    mockGetDoc.mockRejectedValue({ code: 'unavailable' });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await expect(result.current.ensureRun(baseProject)).rejects.toEqual({
+        code: 'unavailable',
+      });
+    });
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
+  it('never resets classIds on a run whose snapshot has not arrived', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ id: RUN_ID, classIds: ['class-a'], createdAt: 42 }),
+    });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    const payload = mockSetDoc.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('classIds');
+    expect(payload.createdAt).toBe(42);
+  });
+
+  it('leaves classIds to the server on a loaded run', async () => {
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    act(() => {
+      runDocListener?.({
+        exists: () => true,
+        id: RUN_ID,
+        data: () => ({ id: RUN_ID, classIds: ['class-a'], createdAt: 42 }),
+      });
+    });
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    expect(mockGetDoc).not.toHaveBeenCalled();
+    expect(mockSetDoc.mock.calls[0][1]).not.toHaveProperty('classIds');
   });
 
   it('does not clear rubric/rubricMaxPoints/dueAt on the first launch (nothing to clear)', async () => {

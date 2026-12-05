@@ -457,7 +457,16 @@ service cloud.firestore {
       let sh = get(/databases/$(database)/documents/shared_collections/$(id)).data;
       return sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid == t &&
              request.auth.token.get('email', '').lower() in sh.get('subEmails', []) &&
-             get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true;
+             get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true &&
+             subSharingOn();
+    }
+    // global_permissions/substitute-sharing: a missing doc is on, as featureDefaults says; Admin only shuts subs out.
+    function subSharingOn() {
+      return !dbExists('global_permissions', 'substitute-sharing') ||
+             subSwitchOk(dbGet('global_permissions', 'substitute-sharing').data);
+    }
+    function subSwitchOk(g) {
+      return g.get('enabled', false) == true && g.get('accessLevel', 'public') in ['public', 'beta'];
     }
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the
@@ -1202,9 +1211,9 @@ service cloud.firestore {
     // function; same readers as the full sets, and no client write rule.
     // building_guided_learning_index: rules are in the shared match /{coll}/{collDocId} under its parent path.
 
-    // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads and edits every Sketch; nobody deletes from the client.
+    // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads, edits and deletes every Sketch.
     match /playground_sketches/{sketchId} {
-      allow read, create, update: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     // The web tour author list (WEB_TOUR_AUTHORS.md A1): admins manage it; a person reads only their own doc.
@@ -1217,20 +1226,28 @@ service cloud.firestore {
 
     // Web tour drafts (CHROME_EXTENSION.md T6): admins and tour authors, never anonymous or student sessions.
     // An author's new draft carries their own uid, no author edit changes it, and an author deletes only their own (L1, L3).
+    // An author never claims the id of a SpartBoard tour, drafted or published (finding 6L8Vk).
+    // An id no live tour holds: no SpartBoard draft, and a published snapshot (if any) is a web one.
+    function freeTourId(id) {
+      return !exists(/databases/$(database)/documents/building_guided_learning/$(id)) &&
+        (!exists(/databases/$(database)/documents/building_guided_learning_tours/$(id)) ||
+         get(/databases/$(database)/documents/building_guided_learning_tours/$(id)).data.get('surface', 'spartboard') == 'web');
+    }
     match /building_web_tours/{setId} {
-      allow create: if isAdmin() || (isTourAuthor() && myAuthorUid());
+      allow create: if isAdmin() || (isTourAuthor() && myAuthorUid() && freeTourId(setId));
       allow update: if isAdmin() || (isTourAuthor() && incoming().get('authorUid', '') == existing().get('authorUid', ''));
       allow delete: if isAdmin() || (isTourAuthor() && existing().authorUid == authUid());
     }
 
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on
-    // under their own email (never over a SpartBoard tour's record), and may otherwise only switch a link off.
+    // under their own email (never over a SpartBoard tour's record, and a new one only at a web tour draft's id),
+    // and may otherwise only switch a link off.
     // Admins write through /admin_settings. On a create the last test reads a missing doc and fails closed.
     match /admin_settings/tour_public_links/tours/{setId} {
       allow read: if isTourAuthor();
       allow create, update: if isTourAuthor() &&
         ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
-          (noDoc() || existing().get('kind', '') == 'web')) ||
+          (noDoc() ? exists(/databases/$(database)/documents/building_web_tours/$(setId)) && freeTourId(setId) : existing().get('kind', '') == 'web')) ||
          (changedOnly(['off']) && linkOffOk(incoming().off)));
       // An off marker the server reads as off: an allowed reason and a numeric time.
       function linkOffOk(o) {
@@ -1556,9 +1573,9 @@ service cloud.firestore {
     // subcollection holds frozen Board snapshots. Mirrors /shared_boards
     // substitute gating + 14-day expiresAt cap.
     match /shared_collections/{shareId} {
-      // A sub share opens on its first day (availableFrom, absent = now) and closes at expiresAt.
+      // A sub share opens on its first day (availableFrom, absent = now) and closes at expiresAt, while substitute sharing is on.
       function subOpen(sh) {
-        return sh.get('expiresAt', 0) > nowMs() && sh.get('availableFrom', 0) <= nowMs();
+        return sh.get('expiresAt', 0) > nowMs() && sh.get('availableFrom', 0) <= nowMs() && subSharingOn();
       }
       // Shape the doc must hold after any write: a non-empty, capped board list,
       // a named collection, and capped tree lists. Enforced on create AND update
@@ -1602,6 +1619,7 @@ service cloud.firestore {
         || (
           existing().get('intendedMode', null) == 'substitute'
           && isDistrictStaff()
+          && subSharingOn()
         )
       );
 
@@ -1797,6 +1815,23 @@ service cloud.firestore {
     // = canonical building id (config/buildings.ts).
     match /preset_sub_emails/{buildingId} {
       allow read: if signedIn();
+      // A site admin edits any building; a building admin only the buildings on their own Orono member doc.
+      allow create, update: if psAdmin() &&
+        (noDoc() ? newKeys().hasOnly(['emails', 'updatedAt', 'updatedBy'])
+                 : changedOnly(['emails', 'updatedAt', 'updatedBy'])) &&
+        isList('emails') && incoming().emails.size() <= 50 &&
+        (incoming().emails.size() == 0 ||
+         incoming().emails.join(',').matches('^[^,@ ]+@orono[.]k12[.]mn[.]us(,[^,@ ]+@orono[.]k12[.]mn[.]us)*$'));
+      allow delete: if psAdmin();
+      function psAdmin() {
+        return isAdmin() && (siteAdminDoc(dbGet('admins', myEmail()).data) ||
+          psBldOk(dbGet4('organizations', 'orono', 'members', myEmail()), buildingId));
+      }
+      function psBldOk(m, b) {
+        return m != null && liveStatus(m.data) && m.data.get('roleId', '') == 'building_admin' &&
+          m.data.get('buildingIds', []).hasAny([b, {'high': 'orono-high-school', 'middle': 'orono-middle-school',
+            'intermediate': 'orono-intermediate-school', 'schumann': 'schumann-elementary'}.get(b, b)]);
+      }
     }
 
     // originalAuthor is the import dialog's trust signal; immutable after create.
@@ -1805,13 +1840,13 @@ service cloud.firestore {
     }
 
     // Shared quizzes - Same pattern as shared_boards.
+    // Read by id: see the shared get rule at the bottom.
     match /shared_quizzes/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor();
     }
 
-    // Shared rubrics (M12) — link-based rubric sharing, same get/author-write
+    // Shared rubrics (M12) — link-based rubric sharing, same author-write
     // posture as shared_quizzes plus a schema lock (full rubric payload is
     // inlined so recipients import without a second read). No list — share docs
     // are fetched only by known id, preventing enumeration.
@@ -1834,7 +1869,6 @@ service cloud.firestore {
     // colleague imports from the link. Staff only, since the doc carries the key.
     // No list: fetched only by known id. Author or admin may delete (shared match below).
     match /shared_mini_apps/{shareId} {
-      allow get: if staffSignedIn();
       allow create: if staffSignedIn()
                     && myOrigAuthor()
                     && newKeys().hasOnly([
@@ -1860,7 +1894,6 @@ service cloud.firestore {
     }
 
     match /shared_assignments/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor() &&
         shareSyncGroupOk('synced_quizzes');
@@ -1868,7 +1901,7 @@ service cloud.firestore {
 
     // Shared notebooks — a SMART Notebook published for staff sharing (carries
     // token-bearing asset URLs + title/sections; recipient pastes link to copy).
-    // Same owner-write / authed-read pattern as shared_quizzes.
+    // Owner-write, any signed-in reader by id.
     match /shared_notebooks/{shareId} {
       allow get: if signedIn();
       // District staff or admins share, with only the fields a share carries.
@@ -2341,7 +2374,6 @@ service cloud.firestore {
     // and VA's schema can drift independently.
 
     match /shared_video_activity_assignments/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor() &&
         shareSyncGroupOk('synced_video_activities');
@@ -4223,8 +4255,12 @@ service cloud.firestore {
       function nuKeys() {
         return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease'];
       }
-      allow create, update: if (isSiteAdmin() || (staffSignedIn() && mySid(sessionId))) &&
+      // Hosting is staff-only (sessionStaff), and the owner's teacherUid is pinned to the caller.
+      allow create, update: if nuOk(authUid()) &&
                    (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
+      function nuOk(u) {
+        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && incoming().get('teacherUid', u) == u);
+      }
       allow delete: if signedIn() && (isSiteAdmin() || mySid(sessionId));
 
       match /entries/{entryId} {
@@ -4246,7 +4282,7 @@ service cloud.firestore {
         // Only teacher and admin can read/delete entries (buffer processing)
         // Path-based ownership check ensures query safety for the teacher's listener
         allow read, delete: if signedIn() &&
-                            (isSiteAdmin() || mySid(sessionId));
+                            (isSiteAdmin() || (sessionStaff() && mySid(sessionId)));
       }
     }
 
@@ -5652,8 +5688,14 @@ service cloud.firestore {
         function fcKept(data, k) {
           return data.get(k, null) == (noDoc() ? null : existing().get(k, null));
         }
+        // Previous clients never stamp a start for an unlimited-time student; the server-written pointer says so.
+        function fcUnlimitedTime() {
+          return dbExists4('student_assignments', studentUid, 'items', sessionId) &&
+            dbGet4('student_assignments', studentUid, 'items', sessionId).data.get('override', {}).get('timeMultiplier', null) == 'unlimited';
+        }
         function fcValidProgress() {
           let data = incoming();
+          let lim = fcSession().get('rules', {}).get('sessionOptions', {}).get('timeLimitMinutes', null);
           return data.keys().hasOnly([
                    'classId', 'cards', 'starred', 'round', 'studyMs', 'modesUsed',
                    'tests', 'lastActiveAt', 'checkLog', 'speak', 'speakRound',
@@ -5672,11 +5714,15 @@ service cloud.firestore {
                  && fcKept(data, 'resultsOverride') && fcKept(data, 'resultsTabWarnings')
                  && fcKept(data, 'resultsLockedOut') && fcKept(data, 'resultsLockedOutAt')
                  && fcKept(data, 'completedAttempts') && fcKept(data, 'forcedSubmit')
-                 // The time limit's start is stamped once per attempt, never later than now.
+                 // The time limit's start is the server's time, stamped once per attempt (as Quiz).
                  && (fcKept(data, 'attemptStartedAt') ||
                      ((noDoc() || existing().get('attemptStartedAt', null) == null)
-                      && data.attemptStartedAt is int
-                      && data.attemptStartedAt <= nowMs() + 60000))
+                      && (data.attemptStartedAt == request.time ||
+                          // Previous clients send ms, never ahead of the server; an earlier start only shortens the student's time.
+                          (data.attemptStartedAt is int && data.attemptStartedAt < nowMs() + 60000))))
+                 // A timed Check saves answers only once its clock has started.
+                 && (data.get('checkLog', null) == null || data.get('attemptStartedAt', null) != null ||
+                     !(lim is number && lim > 0) || fcUnlimitedTime())
                  && (data.get('handRaisedAt', null) == null || data.handRaisedAt is int)
                  && data.get('tabSwitchWarnings', 0) >= (noDoc() ? 0 : existing().get('tabSwitchWarnings', 0))
                  && data.classId is string && claimClassOk(data)
@@ -5990,8 +6036,11 @@ service cloud.firestore {
                               && pjStudentStepWrite()
                               && pjOpenFor(existing())));
         }
+        // Only commitProjectGroupsV1 vets a ClassLink or test class, so a client create stays local.
         allow create: if pjIsRunTeacher(authUid())
-                      && incoming().get('memberUids', []).size() == 0;
+                      && incoming().get('memberUids', []).size() == 0
+                      && incoming().get('classId', '') is string
+                      && incoming().get('classId', '').matches('local:.+');
         allow delete: if pjIsRunTeacher(authUid());
 
         // D24: the event log is the teacher's audit trail, never student-visible.
@@ -6114,13 +6163,13 @@ service cloud.firestore {
         return liveStaffSignedIn() &&
                (u in s.get('teacherUids', []) || (isSubMonitor(s, u) && focusSubShareLive(s, u)));
       }
-      // A sub's stamp holds only while the share it names is live and names them; stamps without one are pre-AB-97.
+      // A sub's stamp holds only while substitute sharing is on and the share it names is live and names them; stamps without one are pre-AB-97.
       function focusSubShareLive(s, u) {
         let m = s.get('subMonitorShares', {});
         let sh = !(u in m) ? null : dbGet('shared_collections', m[u]).data;
-        return sh == null ||
+        return subSharingOn() && (sh == null ||
                (sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid in s.teacherUids &&
-                request.auth.token.get('email', '').lower() in sh.get('subEmails', []));
+                request.auth.token.get('email', '').lower() in sh.get('subEmails', [])));
       }
       allow get: if focusReader(existing());
       // Only the teacher query where('teacherUids', 'array-contains', uid) is provable; a sub reads by id.
@@ -6137,6 +6186,9 @@ service cloud.firestore {
     match /{coll}/{collDocId} {
       allow delete: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
+      // Share docs carry answer keys: district staff, the author or an admin read them by id.
+      allow get: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
+        (isDistrictStaff() || authorOrAdmin()));
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));
       allow get: if coll in ['synced_quizzes', 'synced_video_activities'] && (staffSignedIn() && syncedGetOk(authUid()));
@@ -6156,7 +6208,7 @@ service cloud.firestore {
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
         shareAuthorKept());
-      allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'preset_sub_emails', 'standards_catalog'] && (isAdmin());
+      allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin());
     }
   }
 }

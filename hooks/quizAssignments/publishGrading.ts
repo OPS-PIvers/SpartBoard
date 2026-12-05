@@ -1,3 +1,4 @@
+import { answerVerdict, withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import {
   calcAttemptKey,
   calcModifiedNeedsAnswer,
@@ -88,6 +89,8 @@ export interface ResponseGradingContext {
   bankDraw?: boolean;
   /** Student-paced, the only pace that shows the modified prompt. */
   modifiedWording?: boolean;
+  /** Write per-question points and choose-all marks (flag submit-results-publish). */
+  answerPoints?: boolean;
 }
 
 /** True when this student was shown the modified prompt of each question. */
@@ -110,11 +113,16 @@ export function buildResponseGradingContext(
 ): ResponseGradingContext {
   // Dedupe first-wins (matches session creation) — last-wins can grade against a duplicate's differing correctAnswer.
   const questionsById = new Map<string, QuizQuestion>();
+  const extraPicks = assignmentData?.extraPickScoring === true;
   for (const q of dedupeQuestionsById(quizData.questions))
-    questionsById.set(q.id, q);
+    questionsById.set(
+      q.id,
+      extraPicks && q.type === 'MA' ? { ...q, extraPickScoring: true } : q
+    );
   return {
     questionsById,
     modifiedWording: assignmentData?.sessionMode === 'student',
+    answerPoints: assignmentData?.answerPoints === true,
     overridesByStudentUid: (assignmentData?.overridesByStudentUid ??
       {}) as Record<string, StudentOverride>,
     servedLanguageByStudentUid: (assignmentData?.servedLanguageByStudentUid ??
@@ -347,9 +355,7 @@ export function gradeResponseForPublish(
       // claim correctness any more. Strip any stale `isCorrect`
       // from a prior publish so the response doesn't carry a
       // value the canonical quiz no longer supports.
-      const { isCorrect: _stale, ...rest } = a;
-      void _stale;
-      return rest;
+      return withoutAnswerVerdict(a);
     }
     // Pull manual grades for written types so a teacher's stored
     // grade survives the archive snapshot. Without this, archiving
@@ -384,9 +390,7 @@ export function gradeResponseForPublish(
       (baseServed && !baseServed.has(a.questionId))
     ) {
       // Only the graded answer per served question gets a verdict, so extra entries can't probe the key.
-      const { isCorrect: _extra, ...rest } = a;
-      void _extra;
-      return rest;
+      return withoutAnswerVerdict(a);
     }
     if (!servedIds || servedIds.has(a.questionId)) {
       pointsEarned += result.pointsEarned;
@@ -394,7 +398,15 @@ export function gradeResponseForPublish(
       // An ungraded extra answer in a choose-N section is not scored, so it can't hold the score.
       if (result.state === 'awaiting-grade') awaitingGrade = true;
     }
-    return { ...a, isCorrect: result.isCorrect };
+    return {
+      ...withoutAnswerVerdict(a),
+      ...answerVerdict(
+        q,
+        a.answer,
+        result,
+        ctx.answerPoints === true && (!servedIds || servedIds.has(a.questionId))
+      ),
+    };
   });
   // Count questions the student didn't answer toward the denominator
   // so a blank response scores 0%, not undefined. Use a Set lookup
@@ -644,4 +656,48 @@ export function hiddenResultsPatch(
       ? { answers: answersWithoutVerdicts(data.answers) }
       : {}),
   };
+}
+
+/** The class publish's per-response patch builder; Publish and the published-score sync share it. */
+export function classPublishPatcher(
+  quizData: QuizData,
+  ctx: ResponseGradingContext,
+  opts: {
+    visibility: QuizScoreVisibility;
+    /** A clock to read per response, or one fixed time. */
+    now: number | (() => number);
+    /** The assignment's own `sessionOptions.showExplanations`. */
+    showExplanations: boolean;
+  }
+): (data: QuizResponse, responseKey: string) => Record<string, unknown> {
+  const { visibility } = opts;
+  const clock = opts.now;
+  const answers = visibility === 'score-responses-and-answers';
+  const answerKey = answers ? buildRevealedAnswers(quizData) : null;
+  const rubricExamples = answers ? buildRevealedRubricExamples(quizData) : null;
+  const rubrics = visibilityShowsResponses(visibility)
+    ? buildRevealedRubrics(quizData)
+    : null;
+  const explanations =
+    answers && opts.showExplanations
+      ? buildRevealedExplanations(quizData)
+      : null;
+  return (data, responseKey) =>
+    classPublishPatch(data, gradeResponseForPublish(data, ctx, responseKey), {
+      visibility,
+      now: typeof clock === 'number' ? clock : clock(),
+      answerKey: withCalcRevealed(
+        answerKey,
+        ctx.questionsById.values(),
+        responseKey,
+        data,
+        servedModified(ctx, data.studentUid)
+      ),
+      rubricExamples,
+      explanations,
+      rubrics: revealedRubricsFor(
+        rubrics,
+        servedModified(ctx, data.studentUid)
+      ),
+    });
 }

@@ -5,6 +5,7 @@ import type {
   PaperPageMap,
   PaperRowGroup,
   QuizData,
+  QuizQuestion,
   QuizResponse,
   Rubric,
 } from '@/types';
@@ -23,7 +24,19 @@ import {
   rubricOfQuestion,
   rubricsJobField,
 } from './paperRubricPage';
-import { analyzePaperQuiz, matchingPairs } from './paperSheetPlan';
+import {
+  analyzePaperQuiz,
+  matchingPairs,
+  paperBlankLetters,
+  paperGroupShape,
+} from './paperSheetPlan';
+
+const partChoicesOf = (
+  q: QuizQuestion
+): { partChoices?: readonly number[] } => {
+  const partChoices = paperGroupShape(q)?.partChoices;
+  return partChoices ? { partChoices } : {};
+};
 import { pageMapsForSeat } from './paperSheetVersions';
 import { letteredBlanks } from './paperWritten';
 import type {
@@ -188,13 +201,21 @@ export function planSheetReprint(
       if (Array.isArray(got)) filledSets[i] = got;
       if (Array.isArray(key)) correctSets[i] = key;
       groupTexts[row.questionId] ??= {
-        text: promptLabelOf(question),
+        text:
+          row.group === 'blank'
+            ? letteredBlanks(promptLabelOf(question))
+            : promptLabelOf(question),
         options,
         ...(row.group === 'match'
           ? {
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),
             }
-          : {}),
+          : row.group === 'blank'
+            ? {
+                terms: paperBlankLetters(question),
+                ...partChoicesOf(question),
+              }
+            : {}),
       };
       return;
     }

@@ -136,8 +136,10 @@ function setupMocks({
   (firestore.query as unknown as Mock).mockReturnValue('query-ref');
   (firestore.orderBy as unknown as Mock).mockReturnValue('orderby-ref');
   (firestore.doc as unknown as Mock).mockReturnValue('doc-ref');
+  (firestore.updateDoc as unknown as Mock).mockResolvedValue(undefined);
   (firestore.writeBatch as unknown as Mock).mockReturnValue({
     set: vi.fn(),
+    update: vi.fn(),
     commit: vi.fn().mockResolvedValue(undefined),
   });
 
@@ -499,6 +501,100 @@ describe('PdfWidget', () => {
       call('onClearAll');
       await waitFor(() => expect(mockShowConfirm).toHaveBeenCalled());
       expect(mockUpdateWidget).not.toHaveBeenCalled();
+    });
+
+    it('a reopened widget shows the drawing saved on the PDF', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
+      });
+      render(<PdfWidget widget={openWidget()} />);
+      expect(viewerProps.current?.strokes).toEqual([stroke(3)]);
+    });
+
+    it('a reopened widget copies the PDF’s drawing onto the board for shares', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
+      });
+      render(<PdfWidget widget={openWidget()} />);
+      expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+        config: { pageStrokes: { 'pdf-1': [stroke(3)] } },
+      });
+    });
+
+    it('leaves the board copy alone when it already matches', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
+      });
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(3)] })} />);
+      expect(mockUpdateWidget).not.toHaveBeenCalled();
+    });
+
+    it('the PDF’s saved drawing wins over an older board copy', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [] })],
+      });
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(1)] })} />);
+      expect(viewerProps.current?.strokes).toEqual([]);
+    });
+
+    it('saves a new stroke on the PDF as well as the board', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(1)] })],
+      });
+      render(<PdfWidget widget={openWidget()} />);
+      call('onAddStroke', stroke(2));
+      expect(firestore.doc).toHaveBeenCalledWith(
+        {},
+        'users',
+        'test-uid',
+        'pdfs',
+        'pdf-1'
+      );
+      expect(firestore.updateDoc).toHaveBeenCalledWith('doc-ref', {
+        pageStrokes: [stroke(1), stroke(2)],
+      });
+      expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+        config: expect.objectContaining({
+          pageStrokes: { 'pdf-1': [stroke(1), stroke(2)] },
+        }) as unknown,
+      });
+    });
+
+    it('clearing saves an empty drawing on the PDF', async () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(1)] })],
+      });
+      render(<PdfWidget widget={openWidget()} />);
+      call('onClearAll');
+      await waitFor(() =>
+        expect(firestore.updateDoc).toHaveBeenCalledWith('doc-ref', {
+          pageStrokes: [],
+        })
+      );
+    });
+
+    it('holds drawing until the library has loaded', () => {
+      setupMocks({ pageDrawing: true });
+      (firestore.onSnapshot as unknown as Mock).mockImplementation(() =>
+        vi.fn()
+      );
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(2)] })} />);
+      let saved: unknown;
+      act(() => {
+        saved = (viewerProps.current?.onAddStroke as (s: unknown) => unknown)(
+          stroke(1)
+        );
+      });
+      expect(saved).toBe(false);
+      call('onUndo');
+      expect(mockUpdateWidget).not.toHaveBeenCalled();
+      expect(firestore.updateDoc).not.toHaveBeenCalled();
     });
 
     it('removing a PDF from the library drops its drawing', async () => {

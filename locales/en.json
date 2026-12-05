@@ -3563,6 +3563,7 @@
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
       "lostConnection": "Lost connection to the quiz. Please refresh.",
+      "drawRefused": "You no longer have access to this quiz. Ask your teacher for help.",
       "loadingQuiz": "Loading your quiz…",
       "joinedAs": "Joined as PIN",
       "waitingForTeacher": "Waiting for teacher…",
@@ -3747,7 +3748,7 @@
     "tryAgain": "Try again",
     "recordingSavingTitle": "Your recording is still saving",
     "recordingSavingBody": "Wait a few seconds. Then select Submit again.",
-    "recordingSlowBody": "If you submit now, your teacher might not get your recording.",
+    "recordingSlowBody": "If you submit now, keep this page open until your recording saves.",
     "recordingFailedTitle": "A recording wasn't saved",
     "recordingFailedBody_one": "Question {{numbers}} has no saved recording. Go back and record it again.",
     "recordingFailedBody_other": "Questions {{numbers}} have no saved recordings. Go back and record them again.",
@@ -3831,6 +3832,9 @@
     "stop": "Stop",
     "speed": "Speed {{rate}}",
     "autoRead": "Auto-read",
+    "volume": "Volume",
+    "mute": "Mute",
+    "unmute": "Unmute",
     "loadError": "Couldn't load audio. Tap to try again.",
     "unavailable": "Read-aloud isn't available right now.",
     "preparing": "Preparing read-aloud…",
@@ -6683,5 +6687,14 @@
       "hint": "This student's quizzes in this class wait until an adult starts them.",
       "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Show responses from previous attempts",
+    "hint": "Students can show their response from the last attempt on each question.",
+    "marksLabel": "Include correct or incorrect marks",
+    "marksHint": "Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.",
+    "show": "Show past attempts",
+    "hide": "Hide past attempts",
+    "heading": "Your last answer"
   }
 }

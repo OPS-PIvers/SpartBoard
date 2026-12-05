@@ -7,6 +7,7 @@
  * useQuizSessionStudent — Student joins and submits answers.
  */
 
+import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
@@ -885,7 +886,8 @@ export function gradeAnswer(
       question.correctAnswer,
       question.incorrectAnswers,
       studentAnswer,
-      normalizeAnswer
+      normalizeAnswer,
+      question.extraPickScoring === true
     );
     if (!partial) {
       return {
@@ -1527,12 +1529,11 @@ export const useQuizSessionTeacher = (
       // A reopened attempt must not carry the published key or verdicts (#5811).
       const baseAnswers = restoredAnswers ?? target.answers ?? [];
       const answersPatch =
-        restoredAnswers || baseAnswers.some((a) => a.isCorrect !== undefined)
-          ? {
-              answers: baseAnswers.map(
-                ({ isCorrect: _verdict, ...rest }) => rest
-              ),
-            }
+        restoredAnswers ||
+        baseAnswers.some(
+          (a) => a.isCorrect !== undefined || a.earnedPoints !== undefined
+        )
+          ? { answers: baseAnswers.map(withoutAnswerVerdict) }
           : {};
 
       // Probe the ledger BEFORE the batch so we don't blindly create a
@@ -3458,6 +3459,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         };
         delete newAnswer.speedBonus;
         delete newAnswer.isCorrect;
+        delete newAnswer.earnedPoints;
+        delete newAnswer.possiblePoints;
+        delete newAnswer.rightPicks;
+        // Words over an unanswered marker (e.g. a close-time finalize) are an answer now.
+        if (answer.trim() !== '') delete newAnswer.unresponded;
         // Per-answer flag: the student write whitelist admits no new top-level
         // response field, and a re-submit must not carry the stale marker.
         delete newAnswer.timedOutUnderMinimum;

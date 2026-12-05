@@ -86,6 +86,79 @@ const rowClass = (destructive?: boolean) =>
       : 'text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100'
   }`;
 
+/** One row's icon, label, shortcut, check and side-menu arrow; shared by the live menu and the Playground's still copy. */
+const MenuRowContent: React.FC<{
+  icon?: MenuIcon;
+  loading?: boolean;
+  label: string;
+  hint?: string;
+  checked?: boolean;
+  hasSub?: boolean;
+}> = ({ icon: Icon, loading, label, hint, checked, hasSub }) => (
+  <>
+    {loading ? (
+      <Loader2 size={14} className="shrink-0 animate-spin" />
+    ) : (
+      Icon && <Icon size={14} className="shrink-0" />
+    )}
+    <span className="min-w-0 flex-1 truncate">{label}</span>
+    {hint && (
+      <kbd className="shrink-0 font-sans text-xxs text-slate-400">{hint}</kbd>
+    )}
+    {checked && (
+      <Check
+        size={14}
+        className="shrink-0 text-brand-blue-primary"
+        aria-label="Selected"
+      />
+    )}
+    {hasSub && (
+      <ChevronRight
+        size={14}
+        className="shrink-0 text-slate-400"
+        aria-hidden="true"
+      />
+    )}
+  </>
+);
+
+export interface OverflowMenuPanelRow {
+  label: string;
+  icon?: MenuIcon;
+  destructive?: boolean;
+  checked?: boolean;
+  hint?: string;
+  hasSub?: boolean;
+}
+
+/** The open menu drawn in place with no trigger or behavior, for the Playground gallery. */
+export const OverflowMenuPanel: React.FC<{ rows: OverflowMenuPanelRow[] }> = ({
+  rows,
+}) => (
+  <div
+    role="menu"
+    className={`${PANEL_CLASS} w-full`}
+    style={{ minWidth: MENU_MIN_WIDTH }}
+  >
+    {rows.map((row, i) => (
+      // no-tour-anchor: a still picture of a menu row in the admin Playground gallery
+      <div
+        key={`${i}-${row.label}`}
+        role="menuitem"
+        className={rowClass(row.destructive)}
+      >
+        <MenuRowContent
+          icon={row.icon}
+          label={row.label}
+          hint={row.hint}
+          checked={row.checked}
+          hasSub={row.hasSub}
+        />
+      </div>
+    ))}
+  </div>
+);
+
 const keyOf = (item: OverflowMenuItem) => item.id ?? item.label;
 const menuHeight = (count: number) => count * ROW_HEIGHT + CHROME_HEIGHT;
 const menuItems = (el: HTMLElement | null) =>
@@ -361,33 +434,14 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           expanded ? 'bg-slate-100' : ''
         }`}
       >
-        {item.loading ? (
-          <Loader2 size={14} className="shrink-0 animate-spin" />
-        ) : (
-          Icon && <Icon size={14} className="shrink-0" />
-        )}
-        <span className="min-w-0 flex-1 truncate">
-          {asking ? item.confirmLabel : item.label}
-        </span>
-        {item.hint && (
-          <kbd className="shrink-0 font-sans text-xxs text-slate-400">
-            {item.hint}
-          </kbd>
-        )}
-        {item.checked && (
-          <Check
-            size={14}
-            className="shrink-0 text-brand-blue-primary"
-            aria-label="Selected"
-          />
-        )}
-        {hasSub && (
-          <ChevronRight
-            size={14}
-            className="shrink-0 text-slate-400"
-            aria-hidden="true"
-          />
-        )}
+        <MenuRowContent
+          icon={Icon}
+          loading={item.loading}
+          label={asking ? (item.confirmLabel ?? item.label) : item.label}
+          hint={item.hint}
+          checked={item.checked}
+          hasSub={hasSub}
+        />
       </button>
     );
   };

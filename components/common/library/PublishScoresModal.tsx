@@ -62,6 +62,8 @@ interface PublishScoresModalProps {
   assignmentTitle: string;
   /** Currently-published level (or 'none' / undefined when nothing is published yet). */
   currentVisibility: PublishScoresVisibility | undefined;
+  /** Level to open on when nothing is published yet, such as the assign-time on-submit level. */
+  suggestedVisibility?: PublishScoresVisibility;
   onClose: () => void;
   onConfirm: (
     visibility: PublishScoresVisibility,
@@ -86,6 +88,7 @@ interface PublishScoresModalProps {
 export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
   assignmentTitle,
   currentVisibility,
+  suggestedVisibility,
   onClose,
   onConfirm,
   showProtection = false,
@@ -97,7 +100,9 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
   const initial: PublishScoresVisibility =
     currentVisibility && currentVisibility !== 'none'
       ? currentVisibility
-      : 'score-only';
+      : suggestedVisibility && suggestedVisibility !== 'none'
+        ? suggestedVisibility
+        : 'score-only';
   const [selected, setSelected] = useState<PublishScoresVisibility>(initial);
   const [submitting, setSubmitting] = useState(false);
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);

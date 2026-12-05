@@ -2297,6 +2297,7 @@
       "loading": "Cargando…",
       "loadingQuestions": "Cargando preguntas",
       "lostConnection": "Se perdió la conexión con el quiz. Actualiza la página.",
+      "drawRefused": "Ya no tienes acceso a este quiz. Pide ayuda a tu docente.",
       "loadingQuiz": "Cargando tu quiz…",
       "joinedAs": "Entraste con el PIN",
       "waitingForTeacher": "Esperando a tu maestro…",
@@ -2481,7 +2482,7 @@
     "tryAgain": "Intentar de nuevo",
     "recordingSavingTitle": "Tu grabación todavía se está guardando",
     "recordingSavingBody": "Espera unos segundos. Luego selecciona Entregar otra vez.",
-    "recordingSlowBody": "Si entregas ahora, es posible que tu maestro no reciba tu grabación.",
+    "recordingSlowBody": "Si entregas ahora, deja esta página abierta hasta que se guarde tu grabación.",
     "recordingFailedTitle": "No se guardó una grabación",
     "recordingFailedBody_one": "La pregunta {{numbers}} no tiene una grabación guardada. Vuelve y grábala otra vez.",
     "recordingFailedBody_other": "Las preguntas {{numbers}} no tienen grabaciones guardadas. Vuelve y grábalas otra vez.",
@@ -2514,6 +2515,9 @@
     "stop": "Detener",
     "speed": "Velocidad {{rate}}",
     "autoRead": "Lectura automática",
+    "volume": "Volumen",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
     "loadError": "No se pudo cargar el audio. Toca para reintentar.",
     "unavailable": "La lectura en voz alta no está disponible ahora.",
     "preparing": "Preparando la lectura en voz alta…",
@@ -5209,5 +5213,14 @@
       "hint": "Los cuestionarios de este estudiante en esta clase esperan hasta que un adulto los inicie.",
       "title": "El inicio muestra que un adulto estaba presente cuando empezó el cuestionario. No muestra que el adulto se quedó."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Mostrar respuestas de los estudiantes de intentos anteriores",
+    "hint": "Los estudiantes pueden ver lo que respondieron en el último intento de cada pregunta.",
+    "marksLabel": "Incluir marcas de correcto o incorrecto",
+    "marksHint": "Los estudiantes pueden ver si su respuesta a esta pregunta fue correcta o incorrecta al ver intentos anteriores. Las respuestas escritas muestran una puntuación cuando se califican.",
+    "show": "Mostrar intentos anteriores",
+    "hide": "Ocultar intentos anteriores",
+    "heading": "Tu última respuesta"
   }
 }

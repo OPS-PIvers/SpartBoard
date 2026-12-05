@@ -690,6 +690,17 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const PlaygroundEditorDevHarness =
+  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
+    ? lazy(() =>
+        import('./components/dev/PlaygroundEditorDevHarness').then(
+          (module) => ({
+            default: module.PlaygroundEditorDevHarness,
+          })
+        )
+      )
+    : null;
+
 const PlaygroundWidgetsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
@@ -2076,6 +2087,19 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // The Playground editor on an in-memory Sketch, for screenshots and the Copy image test; auth-bypass only.
+  if (
+    PlaygroundEditorDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-editor-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundEditorDevHarness />
       </Suspense>
     );
   }

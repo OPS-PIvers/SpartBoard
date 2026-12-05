@@ -1,4 +1,4 @@
-// Storage rules for Playground Sketch pictures: only admins read or write, never delete.
+// Storage rules for Playground Sketch pictures: only admins read, write or delete them.
 // The emulator cannot resolve firestore.exists(), so the admin allow branch is pinned by source.
 //
 // Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
@@ -103,7 +103,7 @@ describe('playground_sketches/** storage', () => {
     }
   });
 
-  it('no one lists or deletes pictures', async () => {
+  it('no one but an admin deletes a picture, and no one lists them', async () => {
     const path = await seedPicture();
     for (const ctx of others()) {
       await assertFails(listAll(ref(ctx.storage(), 'playground_sketches')));
@@ -111,7 +111,7 @@ describe('playground_sketches/** storage', () => {
     }
   });
 
-  it('the admin branch reads and writes only picture.png PNGs up to 5 MB, and never deletes or lists', () => {
+  it('the admin branch reads and writes only picture.png PNGs up to 5 MB, deletes only picture.png and never lists', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     const from = rules.indexOf(
       'match /playground_sketches/{sketchId}/{fileName}'
@@ -122,6 +122,11 @@ describe('playground_sketches/** storage', () => {
     expect(block).toContain("fileName == 'picture.png'");
     expect(block).toContain('request.resource.size <= 5 * 1024 * 1024');
     expect(block).toContain("request.resource.contentType == 'image/png'");
-    expect(block).not.toMatch(/delete|list|read|write/);
+    expect(block).toContain(
+      "allow delete: if isAdmin() && fileName == 'picture.png';"
+    );
+    expect(block.replace(/allow delete:[^;]*;/, '')).not.toMatch(
+      /delete|list|read|write/
+    );
   });
 });

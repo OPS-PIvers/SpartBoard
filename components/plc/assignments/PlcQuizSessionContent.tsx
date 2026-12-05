@@ -18,13 +18,19 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { QuizAssignment, QuizConfig, QuizData } from '@/types';
+import type { BankContent } from '@/utils/questionBanks';
 import { useAuth } from '@/context/useAuth';
+import { useReopenWithCurrentKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import { useDashboard } from '@/context/useDashboard';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
 import { logError } from '@/utils/logError';
-import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
+import {
+  assignmentFrozenFileId,
+  keyFixOptionsFor,
+  loadAssignmentAnswerKeyQuiz,
+} from '@/utils/quizAssignBankDraw';
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 
@@ -57,6 +63,9 @@ const buildConfig = (
   periodName: assignment.periodName ?? '',
   periodNames: assignment.periodNames ?? [],
 });
+
+/** Bank keys aren't loaded here; bank questions keep their as-assigned keys. */
+const noBanks = () => Promise.resolve(new Map<string, BankContent>());
 
 export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   assignmentId,
@@ -118,14 +127,24 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     [assignment, view, configOverrides]
   );
 
-  // Hydrate the answer key from Drive once the assignment doc is known.
-  // Frozen assignments grade against the copy saved at assign.
-  const driveFileId =
-    assignmentFrozenFileId(assignment) ?? assignment?.quizDriveFileId;
+  // Frozen assignments grade against the copy saved at assign, under the quiz's current keys and points.
+  const libraryFileId = assignment?.quizDriveFileId;
+  const frozenFileId = assignmentFrozenFileId(assignment);
+  const keyFixSameText = keyFixOptionsFor(assignment).sameTextOnly;
+  const driveFileId = frozenFileId ?? libraryFileId;
   useEffect(() => {
     if (!driveFileId) return;
     let cancelled = false;
-    void loadQuizData(driveFileId)
+    void (
+      libraryFileId
+        ? loadAssignmentAnswerKeyQuiz(
+            libraryFileId,
+            frozenFileId,
+            { loadQuizData, loadBankContentsForQuiz: noBanks },
+            { sameTextOnly: keyFixSameText }
+          )
+        : loadQuizData(driveFileId)
+    )
       .then((data) => {
         if (cancelled) return;
         setQuizData(data);
@@ -143,7 +162,23 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [driveFileId, loadQuizData, assignmentId, t]);
+  }, [
+    driveFileId,
+    libraryFileId,
+    frozenFileId,
+    keyFixSameText,
+    loadQuizData,
+    assignmentId,
+    t,
+  ]);
+
+  // The owner's reopen grades the resubmit with today's answer settings.
+  const reopenWithCurrentKey = useReopenWithCurrentKey(
+    reopenStudentAttempt,
+    session,
+    user?.uid,
+    () => Promise.resolve(quizData)
+  );
 
   const handleUpdateConfig = useCallback((updates: Partial<QuizConfig>) => {
     setConfigOverrides((prev) => ({ ...prev, ...updates }));
@@ -284,7 +319,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
         onUpdateConfig={handleUpdateConfig}
         onRemoveStudent={removeStudent}
         onUnlockStudent={unlockStudentAttempt}
-        onReopenStudent={reopenStudentAttempt}
+        onReopenStudent={reopenWithCurrentKey}
         onSubmitForStudent={submitForStudent}
         onUnlockResultsForStudent={unlockResultsForStudent}
         onClearHand={clearHandForStudent}
