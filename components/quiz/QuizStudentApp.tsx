@@ -1670,10 +1670,12 @@ const QuizJoinFlow: React.FC<{
       case 'loadingQuestions':
         return (
           <div className="min-h-screen bg-brand-blue-dark flex flex-col items-center justify-center gap-4 p-6">
-            <Loader2
-              className="w-8 h-8 text-white/70 animate-spin"
-              aria-label={t('quizStudent.common.loadingQuestions')}
-            />
+            {!(dealPending && drawRefusedKey === drawKey) && (
+              <Loader2
+                className="w-8 h-8 text-white/70 animate-spin"
+                aria-label={t('quizStudent.common.loadingQuestions')}
+              />
+            )}
             {dealPending && drawRefusedKey === drawKey && (
               <p className="text-sm text-center text-white/80 max-w-sm">
                 {t('quizStudent.common.drawRefused')}

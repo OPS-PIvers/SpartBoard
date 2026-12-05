@@ -453,7 +453,7 @@ describe('useQuizPublish', () => {
         );
         expect(addToast.mock.calls).toEqual([
           [
-            '2 paper responses were skipped. Those students already have another assignment at this link.',
+            "2 paper scores were published. They won't show in those students' My Assignments.",
             'info',
           ],
         ]);

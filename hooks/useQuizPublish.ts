@@ -154,7 +154,9 @@ export const useQuizPublish = ({
         }
         if (linked.foreign) {
           toast(
-            `${linked.foreign} paper response${linked.foreign === 1 ? ' was' : 's were'} skipped. ${linked.foreign === 1 ? 'That student already has' : 'Those students already have'} another assignment at this link.`,
+            linked.foreign === 1
+              ? "1 paper score was published. It won't show in that student's My Assignments."
+              : `${linked.foreign} paper scores were published. They won't show in those students' My Assignments.`,
             'info'
           );
         }

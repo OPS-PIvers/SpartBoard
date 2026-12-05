@@ -1386,8 +1386,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     setPointerWindowSyncFailureHandler(() => {
       addToast(
-        "Some students' times did not update. Open the assignment again.",
-        'error'
+        "Some students' times did not save. Try again.",
+        'error',
+        undefined,
+        {
+          replaceKey: 'pointer-window-sync',
+        }
       );
     });
     return () => setPointerWindowSyncFailureHandler(null);
