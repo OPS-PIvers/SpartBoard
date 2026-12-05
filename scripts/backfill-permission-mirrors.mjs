@@ -34,6 +34,18 @@ function credential() {
 initializeApp({ projectId, credential: credential() });
 const db = getFirestore();
 
+// Same keys as PRIVATE_CONFIG_KEYS in functions/src/permissionMirrors.ts.
+const PRIVATE_CONFIG_KEYS = {
+  lunchCount: ['submissionUrl', 'schumannSheetId', 'intermediateSheetId'],
+};
+const publicConfig = (id, config) => {
+  const hidden = PRIVATE_CONFIG_KEYS[id];
+  if (!hidden || !config || typeof config !== 'object') return config;
+  const out = { ...config };
+  for (const k of hidden) delete out[k];
+  return out;
+};
+
 const grants = new Map();
 const emptyGrant = () => ({
   features: new Set(),
@@ -58,13 +70,19 @@ for (const [src, dst, field, exField] of [
     'features',
     'excludedFeatures',
   ],
-  ['global_permissions', 'global_permissions_public', 'global', 'excludedGlobal'],
+  [
+    'global_permissions',
+    'global_permissions_public',
+    'global',
+    'excludedGlobal',
+  ],
 ]) {
   const snap = await db.collection(src).get();
   for (const d of snap.docs) {
     const data = d.data();
     // Same stripping as publicView in functions/src/permissionMirrors.ts.
     const { excludedUsers, ...rest } = data;
+    if ('config' in rest) rest.config = publicConfig(d.id, rest.config);
     if (!dryRun)
       await db
         .collection(dst)
