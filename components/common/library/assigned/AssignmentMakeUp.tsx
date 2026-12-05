@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { ClassRoster, PassHold } from '@/types';
+import type { ClassRoster, HeldPass, PassHold } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { nextMeeting } from '@/hooks/usePeriodAccess';
 import {
   scheduleStudents,
-  unscheduleStudents,
+  readPasses,
+  restorePasses,
   type PassDocs,
 } from '@/utils/heldStudentTime';
 import { MakeUpDialog } from './MakeUpDialog';
@@ -59,8 +60,10 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   close,
   onDone,
 }) => {
-  // Passes already written this time, taken back if the teacher cancels.
-  const [written, setWritten] = useState<string[]>([]);
+  // What these students held before this dialog wrote, put back if the teacher cancels.
+  const [prior, setPrior] = useState<Record<string, HeldPass | null> | null>(
+    null
+  );
   const { featurePermissions } = useAuth();
   const { addToast } = useDashboard();
   const [nowMs] = useState(() => Date.now());
@@ -110,8 +113,10 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
       heading={scheduleOnly ? `Schedule for ${classLabel}` : undefined}
       onSchedule={async (times) => {
         const uids = Object.keys(times);
-        if (written.length === 0) {
+        if (prior === null) {
+          let before: Record<string, HeldPass | null>;
           try {
+            before = await readPasses(docs, uids);
             await beforeSchedule?.();
             await scheduleStudents(
               docs,
@@ -123,13 +128,13 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
             addToast('Could not schedule the students. Try again.', 'error');
             return;
           }
-          setWritten(uids);
+          setPrior(before);
         }
         await finish(close);
       }}
       onCancel={() => {
-        if (written.length === 0) return onDone(false);
-        void unscheduleStudents(docs, written)
+        if (prior === null) return onDone(false);
+        void restorePasses(docs, prior)
           .catch((err: unknown) => logError('AssignmentMakeUp.unschedule', err))
           .finally(() => onDone(false));
       }}
