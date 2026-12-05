@@ -19,16 +19,13 @@ import {
 const siteLabel = (site: { host: string; path: string }) =>
   `${site.host}${site.path}`;
 
-function browserLanguage(): string | undefined {
+export function browserLanguage(): string | undefined {
   try {
     return chrome.i18n.getUILanguage();
   } catch {
     return undefined;
   }
 }
-
-export const PARKED_TITLE = 'Paused for focus time';
-export const PARKED_TEXT = 'This tab comes back when focus time ends.';
 
 /** What the page's own address says: a parked tab (F10) or a blocked site sent here (F2). */
 export function pageMode(search: string): 'parked' | 'notice' | 'plain' {
@@ -50,11 +47,9 @@ export const FocusView: React.FC<{
     return (
       <main className="mx-auto max-w-xl px-6 py-16 text-center">
         <h1 className="text-2xl font-bold text-slate-900">
-          {state?.session.released
-            ? 'Your teacher released you from focus time.'
-            : 'Focus time is over.'}
+          {state?.session.released ? copy.released : copy.over}
         </h1>
-        <p className={`mt-2 ${chromeMuted}`}>You can close this tab.</p>
+        <p className={`mt-2 ${chromeMuted}`}>{copy.closeTab}</p>
       </main>
     );
   }
@@ -76,27 +71,25 @@ export const FocusView: React.FC<{
         </p>
       )}
       <h1 className="text-2xl font-bold text-slate-900">
-        {mode === 'parked' ? PARKED_TITLE : copy.heading}
+        {mode === 'parked' ? copy.parkedTitle : copy.heading}
       </h1>
       {mode === 'parked' && (
-        <p className="mt-1 text-slate-600">{PARKED_TEXT}</p>
+        <p className="mt-1 text-slate-600">{copy.parkedText}</p>
       )}
       <p className="mt-1 text-slate-600">
         {session.teacherName
-          ? `${session.teacherName} started focus time.`
-          : 'Your teacher started focus time.'}{' '}
-        {minutes === 1 ? '1 minute left.' : `${minutes} minutes left.`}
+          ? copy.teacherNamed.replace('{name}', () => session.teacherName ?? '')
+          : copy.teacher}{' '}
+        {minutes === 1
+          ? copy.minuteOne
+          : copy.minutes.replace('{n}', String(minutes))}
       </p>
       {session.showLiveSite && (
-        <p className="mt-1 text-slate-600">
-          Your teacher can see which site you&apos;re on.
-        </p>
+        <p className="mt-1 text-slate-600">{copy.liveSite}</p>
       )}
-      <h2 className="mt-8 font-semibold text-slate-900">Your sites</h2>
+      <h2 className="mt-8 font-semibold text-slate-900">{copy.sites}</h2>
       {session.sites.length === 0 ? (
-        <p className={`mt-2 ${chromeMuted}`}>
-          Your teacher hasn&apos;t added any sites.
-        </p>
+        <p className={`mt-2 ${chromeMuted}`}>{copy.noSites}</p>
       ) : (
         <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200">
           {session.sites.map((site) => (
