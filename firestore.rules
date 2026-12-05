@@ -457,7 +457,13 @@ service cloud.firestore {
       let sh = get(/databases/$(database)/documents/shared_collections/$(id)).data;
       return sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid == t &&
              request.auth.token.get('email', '').lower() in sh.get('subEmails', []) &&
-             get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true;
+             get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true &&
+             subSharingOn();
+    }
+    // global_permissions/substitute-sharing: a missing doc is on, as featureDefaults says.
+    function subSharingOn() {
+      return !dbExists('global_permissions', 'substitute-sharing') ||
+             dbGet('global_permissions', 'substitute-sharing').data.get('enabled', false) == true;
     }
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the
@@ -1564,9 +1570,9 @@ service cloud.firestore {
     // subcollection holds frozen Board snapshots. Mirrors /shared_boards
     // substitute gating + 14-day expiresAt cap.
     match /shared_collections/{shareId} {
-      // A sub share opens on its first day (availableFrom, absent = now) and closes at expiresAt.
+      // A sub share opens on its first day (availableFrom, absent = now) and closes at expiresAt, while substitute sharing is on.
       function subOpen(sh) {
-        return sh.get('expiresAt', 0) > nowMs() && sh.get('availableFrom', 0) <= nowMs();
+        return sh.get('expiresAt', 0) > nowMs() && sh.get('availableFrom', 0) <= nowMs() && subSharingOn();
       }
       // Shape the doc must hold after any write: a non-empty, capped board list,
       // a named collection, and capped tree lists. Enforced on create AND update
@@ -1610,6 +1616,7 @@ service cloud.firestore {
         || (
           existing().get('intendedMode', null) == 'substitute'
           && isDistrictStaff()
+          && subSharingOn()
         )
       );
 
