@@ -1178,7 +1178,10 @@ const WebTourEditorBody: React.FC<{
         onSelect: () => recordFrom(stepId),
       },
       // The steps before it are hurried through, and every step is still checked.
-      ...(playProtocol >= PLAY_TO_PROTOCOL && index > 0 && canCheck
+      ...(playProtocol >= PLAY_TO_PROTOCOL &&
+      index > 0 &&
+      canCheck &&
+      steps.slice(index).some((s) => !!s.web)
         ? [
             {
               id: 'check-from',

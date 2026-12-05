@@ -1529,6 +1529,18 @@ describe('WebTourEditor', () => {
     expect(storage.setWebTourCheckRun).toHaveBeenCalled();
   });
 
+  it('offers no Check from here on a Message step with no site step after it', async () => {
+    ext.protocol = 21;
+    const set = twoSteps();
+    set.steps.push({ ...set.steps[0], id: 'm', message: true, web: undefined });
+    renderEditor(set);
+    await waitFor(() => expect(main()).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 3' }));
+    expect(
+      screen.queryByRole('menuitem', { name: 'Check from here' })
+    ).toBeNull();
+  });
+
   it('says in one sentence what to do next, from first words to Publish', async () => {
     ext.protocol = 6;
     const next = () => screen.queryByTestId('web-tour-next-step');

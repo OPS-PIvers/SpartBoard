@@ -86,7 +86,7 @@ const COVER_COPY: Record<'es' | 'fr' | 'de', CoverCopy> = {
     parkedTitle: 'En pause pour le temps de concentration',
     parkedText: 'Cet onglet revient à la fin du temps de concentration.',
     over: 'Le temps de concentration est terminé.',
-    released: 'Ton enseignant t’a libéré du temps de concentration.',
+    released: 'Le temps de concentration est terminé pour toi.',
     closeTab: 'Tu peux fermer cet onglet.',
     teacherNamed: '{name} a lancé le temps de concentration.',
     teacher: 'Ton enseignant a lancé le temps de concentration.',
