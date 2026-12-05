@@ -59,4 +59,15 @@ describe('createLazyHybridEngine', () => {
     engine.start(start, callbacks());
     expect(base.start).toHaveBeenCalledTimes(2);
   });
+
+  it('falls back to the free engine when the chunk fails to load', async () => {
+    vi.doMock('./hybridEngine', () => {
+      throw new Error('chunk failed');
+    });
+    const base = fakeBase();
+    const engine = await freshEngine(base);
+    engine.start(start, callbacks());
+    await vi.waitFor(() => expect(base.start).toHaveBeenCalledTimes(1));
+    vi.doUnmock('./hybridEngine');
+  });
 });

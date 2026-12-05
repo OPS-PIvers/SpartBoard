@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { ClassRoster, PaperBatch, PaperPageMap } from '@/types';
+import type { ClassRoster, PaperBatch } from '@/types';
 import {
   batchPrintedGroups,
   reprintBlocker,
   quizMissingPrintedQuestions,
   reprintClasses,
-  reprintPromptsChanged,
   reprintSheets,
 } from '@/utils/paperReprint';
 
@@ -191,27 +190,5 @@ describe('paperReprint', () => {
         },
       ])
     ).toBe(true);
-  });
-});
-
-describe('reprintPromptsChanged', () => {
-  const map = (prompt?: string): PaperPageMap => ({
-    page: 1,
-    grid: 2,
-    items: [],
-    ...(prompt ? { prompt } : {}),
-  });
-  const printed = { pageMaps: [map(), map('w1')] };
-
-  it('allows a reprint when the same boxes print on prompt pages', () => {
-    expect(reprintPromptsChanged(printed, new Set(['w1']))).toBe(false);
-  });
-
-  it('refuses when a stimulus edited after print moves a box onto a prompt page', () => {
-    expect(reprintPromptsChanged(printed, new Set(['w1', 'w2']))).toBe(true);
-  });
-
-  it('refuses when a box that printed on a prompt page now sits in the flow', () => {
-    expect(reprintPromptsChanged(printed, new Set())).toBe(true);
   });
 });

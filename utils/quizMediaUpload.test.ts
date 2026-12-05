@@ -268,14 +268,25 @@ describe('resendRecording', () => {
     expect(deps.archiveArtifact).toHaveBeenCalled();
   });
 
-  it('keeps the recording when the upload is refused and the archive finds nothing', async () => {
-    const deps = makeDeps({
+  it('refuses when the session or response is gone, and retries a missing object', async () => {
+    const notFound = (message: string) =>
+      Object.assign(new Error(message), { code: 'functions/not-found' });
+    for (const message of [
+      'Quiz session not found.',
+      'Quiz response not found.',
+    ]) {
+      const deps = makeDeps({
+        archiveArtifact: vi.fn(() => Promise.reject(notFound(message))),
+      });
+      await expect(resendRecording(job(), deps)).resolves.toBe('refused');
+    }
+    const missing = makeDeps({
       uploadBlob: vi.fn(() => Promise.reject(coded('storage/unauthorized'))),
       archiveArtifact: vi.fn(() =>
-        Promise.reject(coded('functions/not-found'))
+        Promise.reject(notFound('Recorded audio is no longer in Storage.'))
       ),
     });
-    await expect(resendRecording(job(), deps)).resolves.toBe('retry');
+    await expect(resendRecording(job(), missing)).resolves.toBe('retry');
   });
 
   it('keeps the recording and skips the archive when the upload fails on the network', async () => {

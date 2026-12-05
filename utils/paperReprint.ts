@@ -96,20 +96,6 @@ export function reprintBlocker(
   return null;
 }
 
-/** Whether the written boxes that print on a prompt page now differ from the page maps the stack printed with. */
-export function reprintPromptsChanged(
-  batch: Pick<PaperBatch, 'pageMaps'>,
-  promptIds: ReadonlySet<string>
-): boolean {
-  const printed = new Set(
-    (batch.pageMaps ?? []).flatMap((m) => (m.prompt ? [m.prompt] : []))
-  );
-  return (
-    printed.size !== promptIds.size ||
-    [...promptIds].some((id) => !printed.has(id))
-  );
-}
-
 /** Whether any saved stack printed a question the quiz no longer has, so a library fallback would grade or print other questions. */
 export function quizMissingPrintedQuestions(
   quiz: Pick<QuizData, 'questions'>,

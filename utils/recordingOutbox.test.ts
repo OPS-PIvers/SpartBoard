@@ -46,6 +46,16 @@ describe('recording outbox', () => {
     ]);
   });
 
+  it("keeps another student's recording younger than the shorter hold", async () => {
+    const outbox = memoryRecordingOutbox();
+    await outbox.put(job('a1', 'other'), 0);
+    const t = RECORDING_OUTBOX_OTHER_STUDENT_TTL_MS - 1;
+    expect(await outbox.list('stu-1', t)).toEqual([]);
+    expect((await outbox.list('other', t)).map((e) => e.artifactId)).toEqual([
+      'a1',
+    ]);
+  });
+
   it('rejects malformed records', () => {
     expect(parseOutboxEntry({ ...job('a1'), savedAt: 1 })).not.toBeNull();
     expect(parseOutboxEntry({ ...job('a1') })).toBeNull();

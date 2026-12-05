@@ -54,7 +54,6 @@ import {
   batchPrintedGroups,
   reprintBlocker,
   reprintClasses,
-  reprintPromptsChanged,
   reprintSheets,
 } from '@/utils/paperReprint';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -311,19 +310,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     [stacks, analyses, prompts, usedTestStimuli, testStimulusFiles]
   );
 
-  // A stimulus edited after printing can move a written box between the page and a prompt page.
-  const promptsChanged = stacks.map(({ batch }, i) => {
-    const layout = stimuliLayouts[i]?.layout;
-    return (
-      !!layout &&
-      !!batch.pageMaps &&
-      reprintPromptsChanged(
-        batch,
-        new Set([...prompts[i].ids, ...layout.promptIds])
-      )
-    );
-  });
-
   const toggle = (key: string) => {
     const next = new Set(picked);
     if (next.has(key)) next.delete(key);
@@ -342,10 +328,8 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     ),
   ].sort((a, b) => a - b);
 
-  const pickedChanged = pickedStacks.some((i) => promptsChanged[i]);
   const canPrint =
     !blocker &&
-    !pickedChanged &&
     picked.size > 0 &&
     !sheetImages.loading &&
     !testStimulusFiles.loading;
@@ -562,12 +546,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
           </p>
         ) : (
           <>
-            {pickedChanged ? (
-              <p className="flex items-start gap-2 text-sm text-slate-700">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                {BLOCKED_MESSAGE.changed}
-              </p>
-            ) : null}
             <p className="text-sm text-slate-700">
               Pick the students who need a new sheet.
             </p>
