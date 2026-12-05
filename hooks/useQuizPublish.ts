@@ -136,6 +136,7 @@ export const useQuizPublish = ({
             pointersWritten: number;
             unlinked: number;
             unplaced: number;
+            foreign?: number;
           }
         >(functions, 'publishPaperResultsV1');
         const linked = (await link({ assignmentId: target.id })).data;
@@ -148,6 +149,12 @@ export const useQuizPublish = ({
         if (linked.unplaced > 0) {
           toast(
             `${linked.unplaced} paper response${linked.unplaced === 1 ? ' belongs' : 's belong'} to a student whose roster has no class link yet; sync the roster and publish again to reach them.`,
+            'info'
+          );
+        }
+        if (linked.foreign) {
+          toast(
+            `${linked.foreign} paper response${linked.foreign === 1 ? ' was' : 's were'} skipped. ${linked.foreign === 1 ? 'That student already has' : 'Those students already have'} another assignment at this link.`,
             'info'
           );
         }

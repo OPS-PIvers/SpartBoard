@@ -196,6 +196,7 @@ import {
 import type { SubShareBundle } from '@/utils/bundleSubShareContent';
 import { authError, setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
 import { setGlobalPermissionsErrorHandler } from '@/utils/globalPermissionsErrors';
+import { setPointerWindowSyncFailureHandler } from '@/utils/pointerWindowSync';
 import {
   setAiModelConfigFallbackHandler,
   resetAiModelConfigFallbackLatch,
@@ -1380,6 +1381,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       );
     });
     return () => setGlobalPermissionsErrorHandler(null);
+  }, [addToast]);
+
+  useEffect(() => {
+    setPointerWindowSyncFailureHandler(() => {
+      addToast(
+        "Some students' times did not update. Open the assignment again.",
+        'error'
+      );
+    });
+    return () => setPointerWindowSyncFailureHandler(null);
   }, [addToast]);
 
   // Fire a toast (and clean the URL) when the user landed on /share-collection/

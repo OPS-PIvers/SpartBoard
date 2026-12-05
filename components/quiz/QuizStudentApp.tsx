@@ -116,6 +116,7 @@ import { QUIZ_SSO_REDIRECT_ENABLED } from '@/config/constants';
 import { AnonymousJoinBlockedScreen } from '@/components/common/AnonymousJoinBlockedScreen';
 import { shouldGateToSso } from '@/utils/studentJoinRouting';
 import { logError } from '@/utils/logError';
+import { runBankDraw } from '@/utils/bankDrawRetry';
 import {
   getStudentPreview,
   studentPreviewBlocksWrite,
@@ -952,47 +953,37 @@ const QuizJoinFlow: React.FC<{
   // Questions stay pending until the server's draw lands, so no attempt runs on an unsaved roll.
   const dealingKeyRef = useRef<string | null>(null);
   const [drawStalledKey, setDrawStalledKey] = useState<string | null>(null);
+  const [drawRefusedKey, setDrawRefusedKey] = useState<string | null>(null);
   useEffect(() => {
     if (!dealPending || !drawKey || !bankSlots) return;
     if (dealingKeyRef.current === drawKey) return;
     dealingKeyRef.current = drawKey;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const attempt = (n: number) => {
-      drawBankQuestions()
-        .then((ids) => {
-          if (cancelled) return;
-          if (ids.length > 0) {
-            setDrawStalledKey(null);
-            setLocalDraw({ key: drawKey, ids, persisted: true });
-          } else {
-            throw new Error('Empty draw');
-          }
-        })
-        .catch((err: unknown) => {
-          if (cancelled) return;
-          // A preview can't save a draw, so it shows a roll; a real attempt waits for the server's.
-          if (studentPreviewBlocksWrite()) {
-            const chosen = chooseServedDraw(
-              undefined,
-              publicQuestionIds,
-              bankSlots
-            );
-            setLocalDraw({ key: drawKey, ids: chosen.ids });
-            return;
-          }
-          if (n === 3) console.warn('[QuizStudentApp] Bank draw failing:', err);
-          if (n >= 3) setDrawStalledKey(drawKey);
-          timer = setTimeout(
-            () => attempt(n + 1),
-            Math.min(1000 * 2 ** n, 15000)
+    const cancel = runBankDraw({
+      draw: drawBankQuestions,
+      onDrawn: (ids) => {
+        setDrawStalledKey(null);
+        setDrawRefusedKey(null);
+        setLocalDraw({ key: drawKey, ids, persisted: true });
+      },
+      onRefused: () => setDrawRefusedKey(drawKey),
+      onFailure: (err, n) => {
+        // A preview can't save a draw, so it shows a roll; a real attempt waits for the server's.
+        if (studentPreviewBlocksWrite()) {
+          const chosen = chooseServedDraw(
+            undefined,
+            publicQuestionIds,
+            bankSlots
           );
-        });
-    };
-    attempt(0);
+          setLocalDraw({ key: drawKey, ids: chosen.ids });
+          return true;
+        }
+        if (n === 3) console.warn('[QuizStudentApp] Bank draw failing:', err);
+        if (n >= 3) setDrawStalledKey(drawKey);
+        return false;
+      },
+    });
     return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
+      cancel();
       dealingKeyRef.current = null;
     };
   }, [dealPending, drawKey, bankSlots, publicQuestionIds, drawBankQuestions]);
@@ -1683,14 +1674,21 @@ const QuizJoinFlow: React.FC<{
               className="w-8 h-8 text-white/70 animate-spin"
               aria-label={t('quizStudent.common.loadingQuestions')}
             />
-            {dealPending && drawStalledKey === drawKey && (
-              <>
-                <p className="text-sm text-center text-white/80 max-w-sm">
-                  {t('quizStudent.common.lostConnection')}
-                </p>
-                <ReloadButton dark />
-              </>
+            {dealPending && drawRefusedKey === drawKey && (
+              <p className="text-sm text-center text-white/80 max-w-sm">
+                {t('quizStudent.common.drawRefused')}
+              </p>
             )}
+            {dealPending &&
+              drawRefusedKey !== drawKey &&
+              drawStalledKey === drawKey && (
+                <>
+                  <p className="text-sm text-center text-white/80 max-w-sm">
+                    {t('quizStudent.common.lostConnection')}
+                  </p>
+                  <ReloadButton dark />
+                </>
+              )}
           </div>
         );
 

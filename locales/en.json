@@ -3563,6 +3563,7 @@
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
       "lostConnection": "Lost connection to the quiz. Please refresh.",
+      "drawRefused": "You no longer have access to this quiz. Ask your teacher for help.",
       "loadingQuiz": "Loading your quiz…",
       "joinedAs": "Joined as PIN",
       "waitingForTeacher": "Waiting for teacher…",

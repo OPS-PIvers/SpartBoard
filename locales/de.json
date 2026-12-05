@@ -2296,6 +2296,7 @@
       "loading": "Wird geladen…",
       "loadingQuestions": "Fragen werden geladen",
       "lostConnection": "Die Verbindung zum Quiz ist abgebrochen. Lade die Seite neu.",
+      "drawRefused": "Du hast keinen Zugriff mehr auf dieses Quiz. Bitte deine Lehrkraft um Hilfe.",
       "loadingQuiz": "Dein Quiz wird geladen…",
       "joinedAs": "Beigetreten mit PIN",
       "waitingForTeacher": "Warten auf die Lehrkraft…",

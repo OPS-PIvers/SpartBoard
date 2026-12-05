@@ -440,6 +440,25 @@ describe('useQuizPublish', () => {
         ]);
       });
 
+      it('reports paper responses skipped for a foreign pointer', async () => {
+        link.mockResolvedValue({
+          data: { pointersWritten: 1, unlinked: 0, unplaced: 0, foreign: 2 },
+        });
+        await render({ paperSheets: { enabled: true } }).publishQuizScoresFor(
+          assignment({ hasPaperResponses: true }),
+          'score-only',
+          undefined,
+          undefined,
+          { quiet: true }
+        );
+        expect(addToast.mock.calls).toEqual([
+          [
+            '2 paper responses were skipped. Those students already have another assignment at this link.',
+            'info',
+          ],
+        ]);
+      });
+
       it('says nothing when every paper response linked', async () => {
         link.mockResolvedValue({
           data: { pointersWritten: 4, unlinked: 0, unplaced: 0 },
