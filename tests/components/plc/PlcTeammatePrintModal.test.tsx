@@ -21,7 +21,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'en' },
     t: (_k: string, o?: Record<string, unknown>) => {
-      let template = (o?.defaultValue as string) ?? _k;
+      const plural = o?.count === 1 ? 'defaultValue_one' : 'defaultValue_other';
+      let template = (o?.[plural] ?? o?.defaultValue ?? _k) as string;
       if (o) {
         for (const [key, value] of Object.entries(o)) {
           template = template.replace(
@@ -632,9 +633,11 @@ describe('PlcTeammatePrintModal — printing', () => {
       loadableUrls.add(driveImageUrl('drive-shared'));
       open(withStimuli(shared, priv), 'Amelia Ruiz');
       pick('Bob Teacher');
-      const banner = await screen.findByText(/aren’t shared with the PLC/);
+      const banner = await screen.findByText(/shared with the PLC/);
       expect(banner).toHaveTextContent("Amelia's map");
-      expect(banner).toHaveTextContent('Ask Amelia Ruiz to share them');
+      expect(banner).toHaveTextContent(
+        "This picture isn’t shared with the PLC: “Amelia's map”. It won’t print. Ask Amelia Ruiz to share it"
+      );
       // The one the owner did share is not named as a problem.
       expect(banner).not.toHaveTextContent('Unit 3 graph');
 
@@ -645,11 +648,23 @@ describe('PlcTeammatePrintModal — printing', () => {
       expect(print.mock.calls[0][0].sheetStimuli).toEqual([shared]);
     });
 
+    it('uses the plural wording when several are unshared', async () => {
+      open(
+        withStimuli(priv, { ...priv, id: 'stim-two', label: 'Second map' }),
+        'Amelia Ruiz'
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/shared with the PLC/);
+      expect(banner).toHaveTextContent(
+        "These pictures aren’t shared with the PLC: “Amelia's map”, “Second map”. They won’t print. Ask Amelia Ruiz to share them"
+      );
+    });
+
     it('falls back to naming nobody when the sharer is unknown', async () => {
       open(withStimuli(priv));
       pick('Bob Teacher');
       expect(
-        await screen.findByText(/Whoever added them can share them/)
+        await screen.findByText(/Whoever added it can share it/)
       ).toBeInTheDocument();
     });
 
@@ -719,9 +734,38 @@ describe('PlcTeammatePrintModal — printing', () => {
       });
     });
 
+    it('names an unlabeled unshared answer box image by its question number', async () => {
+      features.add('paper-handwritten-responses');
+      open(
+        makeContext({
+          quiz: {
+            id: 'their-quiz',
+            title: 'Unit 3 CFA',
+            questions: [
+              { id: 'q-a' },
+              {
+                id: 'q-b',
+                paperBoxStyle: 'image',
+                paperBoxImage: {
+                  id: 'img-b',
+                  source: 'image',
+                  driveFileId: 'drive-nope',
+                },
+              },
+            ],
+          },
+        })
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/shared with the PLC/);
+      expect(banner).toHaveTextContent(
+        'This picture isn’t shared with the PLC: Question 2.'
+      );
+    });
+
     it('says nothing when the quiz has no sheet images at all', async () => {
       await printBobsPeriod1();
-      expect(screen.queryByText(/aren’t shared with the PLC/)).toBeNull();
+      expect(screen.queryByText(/shared with the PLC/)).toBeNull();
       expect(print.mock.calls[0][0]).not.toHaveProperty('sheetStimuli');
     });
   });
