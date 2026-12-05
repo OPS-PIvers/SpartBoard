@@ -1181,6 +1181,40 @@ describe('WebTourEditor', () => {
     ).toBeInTheDocument();
   });
 
+  it('does not fold a later save into the Undo of a recording whose link dropped', async () => {
+    ext.protocol = 18;
+    rec.link = 'connected';
+    const set = checked(tour('Biology 7'));
+    const view = renderEditor(set);
+    await waitFor(() =>
+      expect(screen.getByTestId('tour-shell-check')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record from here' }));
+    const recorded = (id: string): RecordedWebStep => ({
+      id,
+      urlPattern: 'https://orono.schoology.com/home',
+      action: 'click',
+      locator: { role: 'button', name: id },
+    });
+    await act(() => rec.onStep?.(recorded('r1')) ?? Promise.resolve());
+    rec.link = 'off';
+    view.rerender(
+      <DashboardContext.Provider
+        value={
+          { rosters: [] } as unknown as React.ContextType<
+            typeof DashboardContext
+          >
+        }
+      >
+        <WebTourEditor initial={set} onClose={() => undefined} />
+      </DashboardContext.Provider>
+    );
+    await act(() => rec.onStep?.(recorded('r2')) ?? Promise.resolve());
+    expect(rowIds()).toEqual(['s1', 'r1', 'r2']);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rowIds()).toEqual(['s1', 'r1']);
+  });
+
   it('falls back to the side panel, and says so, for a tour with no page to open yet', async () => {
     ext.protocol = 18;
     rec.connect.mockImplementationOnce(() => {
@@ -1493,6 +1527,18 @@ describe('WebTourEditor', () => {
       expect.any(String)
     );
     expect(storage.setWebTourCheckRun).toHaveBeenCalled();
+  });
+
+  it('offers no Check from here on a Message step with no site step after it', async () => {
+    ext.protocol = 21;
+    const set = twoSteps();
+    set.steps.push({ ...set.steps[0], id: 'm', message: true, web: undefined });
+    renderEditor(set);
+    await waitFor(() => expect(main()).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 3' }));
+    expect(
+      screen.queryByRole('menuitem', { name: 'Check from here' })
+    ).toBeNull();
   });
 
   it('says in one sentence what to do next, from first words to Publish', async () => {

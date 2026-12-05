@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { FocusActiveSession } from '@/utils/focus/contract';
 import type { FocusLocalState } from '../focusState';
-import { FocusView, pageMode, PARKED_TITLE } from './FocusPage';
+import { PARKED_TITLE } from '../pageNotice';
+import { FocusView, pageMode } from './FocusPage';
 
 const session: FocusActiveSession = {
   sessionId: 's1',
@@ -61,6 +62,61 @@ describe('FocusView', () => {
     expect(screen.getByText('Focus time is over.')).toBeTruthy();
     rerender(<FocusView state={null} now={0} />);
     expect(screen.getByText('Focus time is over.')).toBeTruthy();
+  });
+});
+
+describe('FocusView in another language', () => {
+  const inLanguage = (lang: string, run: () => void) => {
+    vi.stubGlobal('chrome', { i18n: { getUILanguage: () => lang } });
+    try {
+      run();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+
+  it('translates the teacher, minutes, live-site and sites lines', () => {
+    inLanguage('es-419', () => {
+      render(
+        <FocusView state={state({ showLiveSite: true })} now={9 * 60_000} />
+      );
+      expect(
+        screen.getByText(
+          'Ms. Rivera inició el tiempo de enfoque. Queda 1 minuto.'
+        )
+      ).toBeTruthy();
+      expect(
+        screen.getByText('Tu docente puede ver en qué sitio estás.')
+      ).toBeTruthy();
+      expect(screen.getByText('Tus sitios')).toBeTruthy();
+    });
+  });
+
+  it('translates the parked, ended and released pages', () => {
+    inLanguage('de', () => {
+      const { rerender } = render(
+        <FocusView state={state()} now={0} mode="parked" />
+      );
+      expect(screen.getByText('Pausiert für die Fokuszeit')).toBeTruthy();
+      rerender(<FocusView state={state({ released: true })} now={0} />);
+      expect(
+        screen.getByText(
+          'Deine Lehrkraft hat dich aus der Fokuszeit entlassen.'
+        )
+      ).toBeTruthy();
+      expect(screen.getByText('Du kannst diesen Tab schließen.')).toBeTruthy();
+    });
+  });
+
+  it('keeps a teacher name with $ characters as typed', () => {
+    inLanguage('fr', () => {
+      render(
+        <FocusView state={state({ teacherName: "M. $& O'Neil" })} now={0} />
+      );
+      expect(
+        screen.getByText(/M\. \$& O'Neil a lancé le temps de concentration\./)
+      ).toBeTruthy();
+    });
   });
 });
 
