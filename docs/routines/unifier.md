@@ -1,7 +1,7 @@
 # SpartBoard Unifier — Nightly Consistency Memory
 
-_Run count: 166_
-_Last run: 2026-12-04_
+_Run count: 167_
+_Last run: 2026-12-05_
 _Base branch: dev-paul_
 
 ---
@@ -581,6 +581,7 @@ Ordered roughly by severity. Pick the top OPEN item per dimension each night. On
 
 | Date | Branch | Dimension | Action | PR |
 | ---------- | ------------------------------------------------- | --------------------- | --- | --- |
+| 2026-12-05 | `nightly/unify-d2-brand-colors-2026-12-05` | D1/D2/D3/D4/D5 | D2 shipped (run 167) — `components/playground/LinkLayer.tsx` (new playground link layer) hardcoded `#2d3f89` in 3 SVG attributes → `var(--spart-primary, #2d3f89)`, same precedent as runs 97/135; default render identical. Light probe of `fe9639e2..dev-paul` (147 commits): D4/D5/D3/D1 clean; `OverviewCharts.tsx` `BRAND_RED` is a data-viz palette entry (D2-E6 class, not unified). No subagents dispatched; `validate` not run (CLAUDE.md forbids full-repo runs; CI gates). | #7362 |
 | 2026-12-04 | `nightly/unifier-log-2026-12-04` | D1/D2/D3/D4/D5 | Aligned (run 166) — light probe of `d72d6c16..dev-paul` (83 commits, 212 added/modified non-test client files). Diff-scoped greps over added lines: no `'../../'` imports (the `'../types'`/`'../libraryMenuProps'` hits are sibling-folder or `types/` → `types.ts` imports, same class as prior runs), no brand hex, no new `Widget.tsx`/`Settings.tsx`. Two hand-rolled `text-xxs font-bold uppercase tracking-widest text-slate-500` headings in `components/classes/RosterEditorModal.tsx` and `SupportContactButton.tsx` (popover section headings, not settings panels; same D3 NEEDS REVIEW class as `AccommodationChanges.tsx`, not unified). `PlaygroundWidgetPage.tsx` keeps a local `Toast[]` state in a dev playground page (not an admin component, outside D5). No subagents dispatched, no code shipped; `pnpm run validate` not run (docs-only). | — |
 | 2026-12-03 | `nightly/unifier-log-2026-12-03` | D1/D2/D3/D4/D5 | Aligned (run 165) — light probe of `f5f7a748..dev-paul` (106 commits, 189 added/modified non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` or `'../x'` imports, no `<Toast`/`common/Toast`, no `#2d3f89`/`#ad2122`/`#4356a0`, no hand-rolled `text-xxs font-bold/black uppercase tracking-widest` labels, no new `Widget.tsx`/`Settings.tsx`. New 'No … yet' strings are in `components/supportStaff/` caseload pages and quiz results, outside D1's widget front-face scope. `validate` not run (docs-only, no code change). No conversion shipped. | — |
 | 2026-12-02 | `claude/kind-johnson-yop8cd` | D1/D2/D3/D4/D5 | Aligned (run 164) — light probe of `81295613..dev-paul` (124 commits, 655 added/modified non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no `<Toast`/`common/Toast`, no `#2d3f89`/`#ad2122`/`#4356a0`. The one hand-rolled `text-xxs font-bold uppercase tracking-widest` heading is the already-logged `AccommodationChanges.tsx` (not a settings panel). New `NeedDoPutThen/redesign/RedesignedWidget.tsx`: `MaterialsTray` `aria-pressed` buttons are independent multi-select toggles and `settingsFields.tsx` `role="group"` wrappers are field containers, not exclusive-choice pickers; `PaperImportModal.tsx` `aria-pressed` hits are independent toggles. No subagents dispatched, no code shipped; `pnpm run validate` skipped per CLAUDE.md. | — |
