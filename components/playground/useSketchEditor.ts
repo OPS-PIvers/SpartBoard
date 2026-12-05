@@ -175,7 +175,17 @@ export function useSketchEditor(
       }
       dirty.current = true;
       const code = errorCode(err);
-      setSave(code && REFUSED_CODES.has(code) ? 'refused' : 'error');
+      const tooBig =
+        code === 'invalid-argument' &&
+        err instanceof Error &&
+        /size|too large|exceed|bytes/i.test(err.message);
+      setSave(
+        tooBig
+          ? 'too-big'
+          : code && REFUSED_CODES.has(code)
+            ? 'refused'
+            : 'error'
+      );
       logError('playground.saveSketch', err);
     } finally {
       if (inFlight.current === write) inFlight.current = null;

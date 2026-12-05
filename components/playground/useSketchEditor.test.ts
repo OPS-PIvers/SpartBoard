@@ -94,9 +94,14 @@ describe('useSketchEditor after a delete', () => {
 describe('useSketchEditor save failures', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    h.updateDoc.mockClear();
+    h.updateDoc.mockReset();
+    h.updateDoc.mockResolvedValue(undefined);
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    h.updateDoc.mockReset();
+    h.updateDoc.mockResolvedValue(undefined);
+  });
 
   const edit = () => {
     const hook = renderHook(() => useSketchEditor('s1', person));
@@ -112,8 +117,29 @@ describe('useSketchEditor save failures', () => {
     expect(result.current.save).toBe('refused');
     await act(() => vi.advanceTimersByTimeAsync(10000));
     expect(h.updateDoc).toHaveBeenCalledTimes(1);
-    h.updateDoc.mockReset();
-    h.updateDoc.mockResolvedValue(undefined);
+  });
+
+  it('maps an oversize invalid-argument error to too-big', async () => {
+    h.updateDoc.mockRejectedValue(
+      Object.assign(new Error('Document size exceeds 1048576 bytes'), {
+        code: 'invalid-argument',
+      })
+    );
+    const { result } = edit();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.save).toBe('too-big');
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    expect(h.updateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves a Sketch just under the limit', async () => {
+    const { result } = renderHook(() => useSketchEditor('s1', person));
+    emit(snap(true));
+    const near = 'x'.repeat(900_000);
+    act(() => result.current.commit((s) => ({ ...s, title: near })));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(h.updateDoc).toHaveBeenCalledTimes(1);
+    expect(result.current.save).toBe('saved');
   });
 
   it('keeps retrying a network failure', async () => {

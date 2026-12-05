@@ -50,8 +50,8 @@ const SAVE_LABEL = {
   saving: 'Saving',
   error: "Couldn't save",
   'too-big': 'Too big to save. Remove some content.',
-  refused: "Can't save. Reload the page.",
-  newer: "Can't save. This sketch is newer than this page.",
+  refused: "Can't save right now. Your changes are still here.",
+  newer: "Can't save. Reload to get the newest version.",
 } as const;
 
 /** Saves, then closes this tab to reveal Admin Settings behind it, or opens it here when the tab can't close. */

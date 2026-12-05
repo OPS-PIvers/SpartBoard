@@ -48,11 +48,13 @@ const methodOf = (input: RequestInfo | URL, init?: RequestInit): string =>
   init?.method ?? (input instanceof Request ? input.method : 'GET');
 
 // Sockets and event streams can carry writes; the page's own origin (dev hot reload) stays open.
-const isForeignSocket = (win: Window, url: string | URL): boolean => {
+/** The resolved address when it is on the page's own origin, else null. */
+const ownSocketHref = (win: Window, url: string | URL): string | null => {
   try {
-    return new URL(String(url), win.location.href).host !== win.location.host;
+    const u = new URL(String(url), win.location.href);
+    return u.host === win.location.host ? u.href : null;
   } catch {
-    return true;
+    return null;
   }
 };
 
@@ -132,12 +134,18 @@ export const installNetworkGuard = (
     if (!Original) return;
     set(
       new Proxy(Original as unknown as new (...a: unknown[]) => object, {
-        construct(target, args: [string | URL, ...unknown[]]) {
-          if (isForeignSocket(win, args[0])) {
+        construct(target, args: [string | URL, ...unknown[]], newTarget) {
+          const href = ownSocketHref(win, args[0]);
+          if (href === null) {
             onBlocked();
             throw new DOMException(BLOCKED_MESSAGE, 'SecurityError');
           }
-          return Reflect.construct(target, args);
+          const [, ...rest] = args;
+          return Reflect.construct(
+            target,
+            [href, ...rest],
+            newTarget
+          ) as object;
         },
       }) as unknown as T
     );
