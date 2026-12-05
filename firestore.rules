@@ -460,10 +460,13 @@ service cloud.firestore {
              get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true &&
              subSharingOn();
     }
-    // global_permissions/substitute-sharing: a missing doc is on, as featureDefaults says.
+    // global_permissions/substitute-sharing: a missing doc is on, as featureDefaults says; Admin only shuts subs out.
     function subSharingOn() {
       return !dbExists('global_permissions', 'substitute-sharing') ||
-             dbGet('global_permissions', 'substitute-sharing').data.get('enabled', false) == true;
+             subSwitchOk(dbGet('global_permissions', 'substitute-sharing').data);
+    }
+    function subSwitchOk(g) {
+      return g.get('enabled', false) == true && g.get('accessLevel', 'public') in ['public', 'beta'];
     }
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the
@@ -6160,13 +6163,13 @@ service cloud.firestore {
         return liveStaffSignedIn() &&
                (u in s.get('teacherUids', []) || (isSubMonitor(s, u) && focusSubShareLive(s, u)));
       }
-      // A sub's stamp holds only while the share it names is live and names them; stamps without one are pre-AB-97.
+      // A sub's stamp holds only while substitute sharing is on and the share it names is live and names them; stamps without one are pre-AB-97.
       function focusSubShareLive(s, u) {
         let m = s.get('subMonitorShares', {});
         let sh = !(u in m) ? null : dbGet('shared_collections', m[u]).data;
-        return sh == null ||
+        return subSharingOn() && (sh == null ||
                (sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid in s.teacherUids &&
-                request.auth.token.get('email', '').lower() in sh.get('subEmails', []));
+                request.auth.token.get('email', '').lower() in sh.get('subEmails', [])));
       }
       allow get: if focusReader(existing());
       // Only the teacher query where('teacherUids', 'array-contains', uid) is provable; a sub reads by id.
