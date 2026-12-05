@@ -271,9 +271,6 @@ describe('runEndHeldRuns: quiz', () => {
     const docs = plcSetup('t1', ['t1', 't2']);
     expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
     expect(docs.get('quiz_sessions/s1')?.status).toBe('ended');
-    expect(docs.get('quiz_sessions/s1')?.turnInOpenAt).toEqual(
-      expect.any(Number)
-    );
     expect(docs.get('users/t1/quiz_assignments/a1')?.status).toBe('inactive');
     expect(docs.get('plcs/p1/assignment_index/a1')?.status).toBe('inactive');
   });

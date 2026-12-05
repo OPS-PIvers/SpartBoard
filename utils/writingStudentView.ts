@@ -52,6 +52,8 @@ export interface WritingPointerFacts {
   classId?: string | null;
   /** A Let in now pass's end, which keeps the student in past their class's close. */
   letInUntil?: number | null;
+  /** When that pass starts; a pass set for later doesn't count yet. */
+  letInFrom?: number | null;
 }
 
 export type WritingSessionFacts = Pick<
@@ -109,7 +111,10 @@ export function writingClosed(
     session.accessMode === 'assignment' && pointer?.classId
       ? session.periodAccess?.[pointer.classId]
       : undefined;
-  const letIn = isNum(pointer?.letInUntil) && pointer.letInUntil > now;
+  const letIn =
+    isNum(pointer?.letInUntil) &&
+    pointer.letInUntil > now &&
+    (!isNum(pointer?.letInFrom) || pointer.letInFrom <= now + 120_000);
   if (!letIn && row?.state === 'closed' && row.closedAt != null) return true;
   const rowClose = !letIn && isNum(row?.closeAt) ? row.closeAt : null;
   const closeAt =

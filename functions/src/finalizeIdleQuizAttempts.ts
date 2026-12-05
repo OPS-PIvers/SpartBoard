@@ -59,7 +59,6 @@ import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
 import { runEndHeldRuns } from './endHeldRuns';
-import { finalizeEndedHeldQuizzes } from './finalizeEndedHeldQuiz';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
 
@@ -748,11 +747,6 @@ export const finalizeIdleQuizAttempts = onSchedule(
     // Runs of every kind kept live for scheduled students end once the last pass runs out.
     await runEndHeldRuns(db).catch((err: unknown) =>
       logger.error('[finalizeIdleQuizAttempts] held runs failed', {
-        err: safeErr(err),
-      })
-    );
-    await finalizeEndedHeldQuizzes(db).catch((err: unknown) =>
-      logger.error('[finalizeIdleQuizAttempts] ended held quizzes failed', {
         err: safeErr(err),
       })
     );
