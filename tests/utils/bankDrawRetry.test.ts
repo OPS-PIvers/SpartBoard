@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isDrawRefused, runBankDraw } from '@/utils/bankDrawRetry';
 
-const refused = Object.assign(new Error('denied'), {
+const refused = Object.assign(new Error('This quiz is not for you.'), {
   code: 'functions/permission-denied',
 });
 
@@ -40,8 +40,30 @@ describe('runBankDraw', () => {
     expect(onDrawn).toHaveBeenCalledWith(['q1']);
   });
 
+  it('retries a draw sent before the join write reached the server', async () => {
+    const notJoined = Object.assign(new Error('Join the quiz first.'), {
+      code: 'functions/permission-denied',
+    });
+    expect(isDrawRefused(notJoined)).toBe(false);
+    const draw = vi
+      .fn<() => Promise<string[]>>()
+      .mockRejectedValueOnce(notJoined)
+      .mockResolvedValueOnce(['q1']);
+    const onDrawn = vi.fn();
+    const onRefused = vi.fn();
+    runBankDraw({ draw, onDrawn, onRefused, onFailure: vi.fn(() => false) });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(onDrawn).toHaveBeenCalledWith(['q1']);
+  });
+
   it('treats a bare permission-denied code as refused', () => {
-    expect(isDrawRefused({ code: 'permission-denied' })).toBe(true);
+    expect(
+      isDrawRefused({
+        code: 'permission-denied',
+        message: 'Not your response.',
+      })
+    ).toBe(true);
   });
 
   it('stops when onFailure returns true', async () => {
