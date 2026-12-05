@@ -5317,3 +5317,12 @@ rather than "no data") is also still open.
 - Reviews posted: 8
   - Ready: #7276, #7275, #7274, #7273, #7272, #7267
   - Ready with minor notes: #7203 (hold until #7202, merged to dev-paul on 2026-12-03, has soaked on prod; teachers now always use the server send regardless of the flag), #7277 (2026-12-03 backlog rows still list leads tonight's PRs fix)
+
+## 2026-12-05
+
+- PRs reviewed: #7363 Unifier run 167 log, #7362 Unifier D2 playground LinkLayer brand blue, #7360 AB-412 widgets fixes, #7359 AB-471 (part) Playground editor fixes. #7203 (Lunch Count mirror strip) was skipped: no new commits or comments since the 2026-12-04 review.
+- Comments processed: 8 bot summaries across 2 PRs (#7359, #7360), with no inline threads open: 0 fixed, 0 replies. Each one said "no blocking issues", and the minor notes on #7359 (approximate byte count, same-host-only sockets, stringify on every flush) were marked "no action needed".
+- Fixes pushed: none
+- Reviews posted: 4
+  - Ready: #7363
+  - Ready with minor notes: #7362 (drag-target rect fill is still a hardcoded brand-blue RGB), #7360 (banner `count` uses the named list, not the failed list, so an all-unnamed failure reads "…shared with the PLC: ."; this predates the PR; the copy still needs Paul's OK), #7359 (no test for the `PlaygroundWidgetPage` failed-gate path)
