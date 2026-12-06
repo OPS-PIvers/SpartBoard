@@ -19,12 +19,17 @@ import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import { WIDGET_FRAME_LIST } from './widgetFrameList';
 import {
+  COMPONENTS_COLLECTION,
+  COMPONENT_FRAME_ID,
+  MAX_COMPONENT_PIECES,
   MAX_NOTE_POINTERS,
   SHAPE_DIRECTIONS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
   childPieces,
+  parseSavedComponent,
   parseSketch,
+  type SavedComponent,
   type Sketch,
   type SketchPerson,
   type SketchPiece,
@@ -38,6 +43,11 @@ export const SKETCH_TOOLS: ReadonlySet<string> = new Set([
   'mark_sketch_built',
   'open_sketch_canvas',
   'save_sketch_canvas',
+  'list_sketch_components',
+  'save_sketch_component',
+  'add_component_to_sketch',
+  'save_sketch_component_canvas',
+  'delete_sketch_component',
 ]);
 
 export const MAX_FRAMES = 24;
@@ -582,6 +592,243 @@ async function readPicture(id: string) {
   return data;
 }
 
+/** Where the canvas finds the stored components: in a list result's _meta, which the host gives the canvas and not Claude. */
+export const COMPONENTS_META = 'spartboard/components';
+const MAX_COMPONENT_NAME = 80;
+const COMPONENT_LIST_LIMIT = 200;
+// Bytes; leaves room under Firestore's 1 MiB document cap.
+const MAX_COMPONENT_JSON = 800_000;
+const COMPONENT_ID = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/, 'A component_id from list_sketch_components.');
+
+// Mirrors config/playgroundTokens.ts GAP_PX and components/playground/sketchOps.ts paddingPx and layoutRect.
+const GAP_PX: Record<string, number> = {
+  'gap-0': 0,
+  'gap-1': 4,
+  'gap-2': 8,
+  'gap-3': 12,
+  'gap-4': 16,
+  'gap-6': 24,
+  'gap-8': 32,
+};
+const paddingPx = (cls: string | undefined): number => {
+  const m = cls?.match(/^p-(\d+)$/);
+  if (m) return Number(m[1]) * 4;
+  const measured = cls?.match(/^p-\[([\d.px_]+)\]$/);
+  if (!measured) return 0;
+  const sides = measured[1].split('_').map((v) => Number.parseFloat(v));
+  return sides.every(Number.isFinite) ? Math.min(...sides) : 0;
+};
+
+/** Where a Piece sits inside its parent: its own x/y, or its slot in a row or column. */
+export function layoutRect(
+  s: Sketch,
+  p: SketchPiece
+): { x: number; y: number; w: number; h: number } {
+  const parent = p.parentId
+    ? s.pieces.find((x) => x.id === p.parentId)
+    : undefined;
+  if (!parent?.layout) return { x: p.x, y: p.y, w: p.w, h: p.h };
+  const pad = paddingPx(parent.style?.padding);
+  const gap = GAP_PX[parent.layout.gap] ?? 8;
+  const siblings = childPieces(s.pieces, p.frameId, parent.id);
+  const row = parent.layout.direction === 'row';
+  let offset = pad;
+  for (const c of siblings) {
+    if (c.id === p.id) break;
+    offset += (row ? c.w : c.h) + gap;
+  }
+  const crossSpace = (row ? parent.h : parent.w) - pad * 2;
+  const crossLen = row ? p.h : p.w;
+  const align = parent.layout.align ?? 'start';
+  const cross =
+    align === 'stretch'
+      ? pad
+      : align === 'center'
+        ? pad + (crossSpace - crossLen) / 2
+        : align === 'end'
+          ? pad + crossSpace - crossLen
+          : pad;
+  const stretchLen = align === 'stretch' ? crossSpace : crossLen;
+  return row
+    ? { x: offset, y: cross, w: p.w, h: stretchLen }
+    : { x: cross, y: offset, w: stretchLen, h: p.h };
+}
+
+/** A saved component's top layers placed from the group's corner, or a sentence naming what is wrong. */
+export function componentFromSketch(
+  s: Sketch,
+  pieceIds: readonly string[],
+  name: string
+): { name: string; w: number; h: number; pieces: SketchPiece[] } | string {
+  const byId = new Map(s.pieces.map((p) => [p.id, p]));
+  const roots = [...new Set(pieceIds)].map((id) => byId.get(id));
+  if (roots.some((p) => !p)) return 'A piece_id is not a Piece in this sketch.';
+  const picked = roots as SketchPiece[];
+  if (!picked.length) return 'Send at least one piece_id.';
+  const { frameId, parentId } = picked[0];
+  if (picked.some((p) => p.frameId !== frameId || p.parentId !== parentId))
+    return 'Send Pieces that sit side by side in one box or Frame. The layers inside them come along.';
+  const ordered = [...picked].sort((a, b) => a.order - b.order);
+  // In a row or column the layout places them, as the editor draws them.
+  const placed = new Map(ordered.map((p) => [p.id, layoutRect(s, p)]));
+  const at = (p: SketchPiece) =>
+    placed.get(p.id) ?? { x: p.x, y: p.y, w: p.w, h: p.h };
+  const left = Math.min(...picked.map((p) => at(p).x));
+  const top = Math.min(...picked.map((p) => at(p).y));
+  const right = Math.max(...picked.map((p) => at(p).x + at(p).w));
+  const bottom = Math.max(...picked.map((p) => at(p).y + at(p).h));
+  const keep = new Set(picked.map((p) => p.id));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const p of s.pieces)
+      if (p.parentId && keep.has(p.parentId) && !keep.has(p.id)) {
+        keep.add(p.id);
+        grew = true;
+      }
+  }
+  if (keep.size > MAX_COMPONENT_PIECES)
+    return `A component holds at most ${MAX_COMPONENT_PIECES} Pieces.`;
+  const order = new Map(ordered.map((p, i) => [p.id, i]));
+  const pieces = s.pieces
+    .filter((p) => keep.has(p.id))
+    .map((p): SketchPiece => {
+      const { link: _link, ...rest } = p;
+      void _link;
+      return order.has(p.id)
+        ? {
+            ...rest,
+            frameId: COMPONENT_FRAME_ID,
+            parentId: null,
+            order: order.get(p.id) ?? 0,
+            x: Math.round(at(p).x - left),
+            y: Math.round(at(p).y - top),
+            w: Math.round(at(p).w),
+            h: Math.round(at(p).h),
+          }
+        : { ...rest, frameId: COMPONENT_FRAME_ID };
+    });
+  return {
+    name: name.trim().slice(0, MAX_COMPONENT_NAME) || 'Component',
+    w: Math.max(1, Math.round(right - left)),
+    h: Math.max(1, Math.round(bottom - top)),
+    pieces,
+  };
+}
+
+/** New copies of a component's layers in a Frame, its corner at `at` inside the parent; mirrors components/playground/savedComponents.ts. */
+export function placeComponentInSketch(
+  s: Sketch,
+  c: Pick<SavedComponent, 'pieces'>,
+  frameId: string,
+  parentId: string | null,
+  at: { x: number; y: number }
+): { sketch: Sketch; ids: string[] } {
+  const idMap = new Map(c.pieces.map((p) => [p.id, randomUUID()]));
+  const base = childPieces(s.pieces, frameId, parentId).reduce(
+    (m, p) => Math.max(m, p.order + 1),
+    0
+  );
+  const roots = childPieces(c.pieces, COMPONENT_FRAME_ID, null);
+  const rootOrder = new Map(roots.map((p, i) => [p.id, base + i]));
+  const copies = c.pieces.map((p): SketchPiece => {
+    const isRoot = rootOrder.has(p.id);
+    const parent = p.parentId ? idMap.get(p.parentId) : undefined;
+    return {
+      ...p,
+      id: idMap.get(p.id) as string,
+      frameId,
+      parentId: isRoot ? parentId : (parent ?? parentId),
+      x: isRoot ? Math.round(at.x + p.x) : p.x,
+      y: isRoot ? Math.round(at.y + p.y) : p.y,
+      order: rootOrder.get(p.id) ?? p.order,
+    };
+  });
+  return {
+    sketch: { ...s, pieces: [...s.pieces, ...copies] },
+    ids: roots.map((p) => idMap.get(p.id) as string),
+  };
+}
+
+const componentsRef = (ctx: ToolContext) =>
+  ctx.db.collection(COMPONENTS_COLLECTION);
+
+async function listComponents(ctx: ToolContext): Promise<SavedComponent[]> {
+  const snap = await componentsRef(ctx)
+    .orderBy('updatedAt', 'desc')
+    .limit(COMPONENT_LIST_LIMIT)
+    .get();
+  return snap.docs.map((d) => parseSavedComponent(d.id, d.data()));
+}
+
+/** What Claude reads about a component: its size and an outline, never the copied pictures. */
+const componentRow = (c: SavedComponent) => ({
+  component_id: c.id,
+  name: c.name,
+  w: c.w,
+  h: c.h,
+  piece_count: c.pieces.length,
+  created_by: c.createdBy.name || c.createdBy.email,
+  updated_at: iso(c.updatedAt),
+  outline: frameOutline(c.pieces, COMPONENT_FRAME_ID),
+});
+
+// Bytes of copied pictures the canvas list carries; past it, later components come without their pictures.
+const CANVAS_PICTURE_BUDGET = 3_000_000;
+
+/** The stored components for the canvas, keeping the reply bounded. */
+export function canvasComponents(list: SavedComponent[]): SavedComponent[] {
+  let used = 0;
+  return list.map((c) => {
+    const bytes = c.pieces.reduce(
+      (n, p) => n + (p.kind === 'box' && p.picture ? p.picture.length : 0),
+      0
+    );
+    if (used + bytes <= CANVAS_PICTURE_BUDGET) {
+      used += bytes;
+      return c;
+    }
+    return {
+      ...c,
+      pieces: c.pieces.map((p) => {
+        if (p.kind !== 'box' || !p.picture) return p;
+        const { picture: _pic, ...rest } = p;
+        void _pic;
+        return rest;
+      }),
+    };
+  });
+}
+
+/** A new component doc checked for size and content; throws before any allowance is spent. */
+async function checkedComponent(
+  ctx: ToolContext,
+  draft: { name: string; w: number; h: number; pieces: unknown[] }
+): Promise<SavedComponent> {
+  const now = Date.now();
+  const parsed = parseSavedComponent(randomUUID(), {
+    ...draft,
+    createdBy: await personOf(ctx),
+    createdAt: now,
+    updatedAt: now,
+  });
+  if (!parsed.pieces.length)
+    throw new ToolError('A component needs at least one Piece.');
+  if (Buffer.byteLength(JSON.stringify(parsed), 'utf8') > MAX_COMPONENT_JSON)
+    throw new ToolError(
+      'This component is too large to save. Use fewer Pieces.'
+    );
+  return parsed;
+}
+
+async function storeComponent(ctx: ToolContext, c: SavedComponent) {
+  const { id, ...doc } = c;
+  await componentsRef(ctx).doc(id).set(doc);
+}
+
 export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'list_sketches',
@@ -899,6 +1146,169 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           throw err;
         }
         return { saved: true, updated_at: iso(now) };
+      })
+  );
+
+  server.registerTool(
+    'list_sketch_components',
+    {
+      title: 'List saved Playground components',
+      description: `Admins only. Lists My components: groups of Pieces admins saved in the Playground to reuse, newest first, each with its size, an outline and its pieces. Top-level pieces are placed from the component's top-left corner. Put one in a sketch with add_component_to_sketch. ${SITE_NOTE}`,
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
+    async (): Promise<CallToolResult> => {
+      let list: SavedComponent[] = [];
+      const out = await run('list_sketch_components', ctx, async () => {
+        await assertSketchAccess(ctx);
+        list = await listComponents(ctx);
+        return { components: list.map(componentRow) };
+      });
+      return out.isError
+        ? out
+        : { ...out, _meta: { [COMPONENTS_META]: canvasComponents(list) } };
+    }
+  );
+
+  server.registerTool(
+    'save_sketch_component',
+    {
+      title: 'Save Pieces as a Playground component',
+      description:
+        'Admins only. Saves Pieces from a sketch to My components under a name. Any admin can then add them from the Playground gallery or with add_component_to_sketch. Send Pieces that sit side by side in one box or Frame. The layers inside them come along. Call get_sketch first for the piece ids.',
+      inputSchema: {
+        sketch_id: SKETCH_ID,
+        piece_ids: z.array(z.string().min(1).max(100)).min(1).max(200),
+        name: z.string().trim().min(1).max(MAX_COMPONENT_NAME),
+      },
+      annotations: CREATES,
+    },
+    ({ sketch_id, piece_ids, name }) =>
+      run('save_sketch_component', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const { sketch } = await loadSketch(ctx, sketch_id);
+        const draft = componentFromSketch(sketch, piece_ids, name);
+        if (typeof draft === 'string')
+          throw new ToolError(`The component was not saved. ${draft}`);
+        const saved = await checkedComponent(ctx, draft);
+        await reserveWrite(ctx);
+        await storeComponent(ctx, saved);
+        return componentRow(saved);
+      })
+  );
+
+  server.registerTool(
+    'add_component_to_sketch',
+    {
+      title: 'Add a saved component to a sketch',
+      description: `Admins only. Adds new copies of a saved component's Pieces to a Frame of a sketch, its top-left corner at x, y inside parent_id (a box Piece) or the Frame itself. Call get_sketch first and pass its updated_at. The previous version is kept (list_revisions, restore_revision).`,
+      inputSchema: {
+        sketch_id: SKETCH_ID,
+        updated_at: z.string().min(1).describe('updated_at from get_sketch.'),
+        component_id: COMPONENT_ID,
+        frame_id: z.string().min(1).max(100),
+        parent_id: z.string().min(1).max(100).optional(),
+        x: z.number().min(0).max(10000).default(16),
+        y: z.number().min(0).max(10000).default(16),
+      },
+      annotations: OVERWRITES,
+      _meta: sketchCanvasMeta,
+    },
+    (input) =>
+      runWithCanvas('add_component_to_sketch', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const { snap, sketch } = await loadSketch(ctx, input.sketch_id);
+        if (iso(sketch.updatedAt) !== input.updated_at)
+          throw new ToolError(CONFLICT);
+        if (!sketch.frames.some((f) => f.id === input.frame_id))
+          throw new ToolError('frame_id is not a Frame in this sketch.');
+        const parent = input.parent_id
+          ? sketch.pieces.find((p) => p.id === input.parent_id)
+          : undefined;
+        if (
+          input.parent_id &&
+          (parent?.frameId !== input.frame_id || parent.kind !== 'box')
+        )
+          throw new ToolError(
+            'parent_id is not a box Piece in that Frame. Leave it out to add to the Frame itself.'
+          );
+        const compSnap = await componentsRef(ctx).doc(input.component_id).get();
+        if (!compSnap.exists)
+          throw new ToolError(
+            'No component has that id. list_sketch_components lists every component with its component_id.'
+          );
+        const component = parseSavedComponent(compSnap.id, compSnap.data());
+        const placed = placeComponentInSketch(
+          sketch,
+          component,
+          input.frame_id,
+          input.parent_id ?? null,
+          { x: input.x, y: input.y }
+        );
+        const next = parseSketch(sketch.id, placed.sketch);
+        if (next.pieces.length > MAX_PIECES)
+          throw new ToolError(
+            `A sketch holds at most ${MAX_PIECES} Pieces. Remove some first.`
+          );
+        if (Buffer.byteLength(JSON.stringify(next), 'utf8') > MAX_SKETCH_JSON)
+          throw new ToolError('This Sketch is too large to add the component.');
+        await reserveWrite(ctx);
+        const saved = await saveSketch(ctx, snap, sketch, next, 'update');
+        return {
+          result: { ...saved, piece_ids: placed.ids },
+          sketch: {
+            ...next,
+            updatedAt: saved.updated_at
+              ? Date.parse(saved.updated_at)
+              : Date.now(),
+          },
+        };
+      })
+  );
+
+  server.registerTool(
+    'save_sketch_component_canvas',
+    {
+      title: 'Save a component from the sketch canvas',
+      description:
+        "Only the sketch canvas calls this, to save the admin's own pick. Use save_sketch_component instead.",
+      inputSchema: {
+        name: z.string().trim().min(1).max(MAX_COMPONENT_NAME),
+        w: z.number().min(1).max(10000),
+        h: z.number().min(1).max(10000),
+        pieces: looseArray(MAX_COMPONENT_PIECES),
+      },
+      annotations: CREATES,
+      _meta: sketchCanvasOnlyMeta,
+    },
+    (input) =>
+      run('save_sketch_component_canvas', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const saved = await checkedComponent(ctx, input);
+        await reserveCanvasSave(ctx);
+        await storeComponent(ctx, saved);
+        return { saved: true, component_id: saved.id };
+      })
+  );
+
+  server.registerTool(
+    'delete_sketch_component',
+    {
+      title: 'Delete a saved component',
+      description:
+        'Only the sketch canvas calls this, when the admin deletes one of My components. Sketches keep the copies they already hold.',
+      inputSchema: { component_id: COMPONENT_ID },
+      annotations: OVERWRITES,
+      _meta: sketchCanvasOnlyMeta,
+    },
+    ({ component_id }) =>
+      run('delete_sketch_component', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const ref = componentsRef(ctx).doc(component_id);
+        if (!(await ref.get()).exists) return { deleted: true };
+        await reserveCanvasSave(ctx);
+        await ref.delete();
+        return { deleted: true };
       })
   );
 }

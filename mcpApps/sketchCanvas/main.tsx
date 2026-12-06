@@ -35,6 +35,7 @@ import { ChatBar } from './ChatBar';
 import { InlineCard } from './InlineCard';
 import { canvasMessage } from './canvasMessages';
 import { canvasHost, modelContextText } from './canvasHost';
+import { connectorComponentLibrary } from './componentStore';
 
 installSelectMenus();
 installDatePickers();
@@ -114,6 +115,8 @@ const Sized: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const callTool = async (name: string, args: Record<string, unknown>) =>
   app.callServerTool({ name, arguments: args });
+
+const componentLibrary = connectorComponentLibrary(callTool);
 
 app.ontoolresult = (result) => {
   const view = readCanvasView(result);
@@ -306,7 +309,8 @@ const CanvasEditor: React.FC<{
           onExitFullscreen={() => setFullscreen(false)}
           sendText={sendText}
           open={open}
-        />
+        />,
+        componentLibrary
       ),
     [view.open_url, sendText, open]
   );

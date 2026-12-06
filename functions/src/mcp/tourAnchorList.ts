@@ -50769,6 +50769,108 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.add-component",
+    "label": "A saved component in the Playground My components gallery",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.component-delete",
+    "label": "Delete button on a saved Playground component",
+    "scope": "field",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.component-delete-confirm",
+    "label": "Delete button that confirms removing a saved Playground component",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.save-component",
+    "label": "Save as component button for the selected Playground layers",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.save-component-name",
+    "label": "Name field for a new Playground component",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.save-component-confirm",
+    "label": "Save button for a new Playground component",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.add-category",
     "label": "A category of pieces in the Playground add panel",
     "scope": "field",

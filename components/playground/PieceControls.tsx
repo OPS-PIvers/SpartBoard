@@ -68,6 +68,10 @@ import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { CopyPicker } from './CopyPicker';
 import { ColorPicker } from './ColorPicker';
 import { CopyImageButton } from './CopyImageButton';
+import {
+  SaveComponentButton,
+  type SaveComponentResult,
+} from './SaveComponentButton';
 import { IconSearch } from './IconSearch';
 import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
 import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';
@@ -80,6 +84,8 @@ interface Props {
   commit: (fn: (s: Sketch) => Sketch) => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  /** Keeps the selected layers in My components under this name. */
+  onSaveComponent: (name: string) => Promise<SaveComponentResult>;
   onAlign: (edge: AlignEdge) => void;
   onDistribute: (axis: 'x' | 'y') => void;
 }
@@ -740,6 +746,10 @@ const PieceRow: React.FC<{
         <ArrowDown className="h-4 w-4" aria-hidden />
       </button>
       <Divider />
+      <SaveComponentButton
+        defaultName={piece.name ?? pieceLabel(piece)}
+        onSave={props.onSaveComponent}
+      />
       <button
         {...tourAttr('playground.piece-duplicate')}
         type="button"
@@ -1013,6 +1023,10 @@ export const PieceFormatControls: React.FC<Props> = (props) => {
         <AlignVerticalSpaceAround className="h-4 w-4" aria-hidden />
       </button>
       <Divider />
+      <SaveComponentButton
+        defaultName="Component"
+        onSave={props.onSaveComponent}
+      />
       {deleteBtn(tourAttr('playground.piece-delete'))}
     </>
   );

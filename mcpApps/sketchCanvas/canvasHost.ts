@@ -1,6 +1,7 @@
 // How the Playground editor runs in a Claude chat: widget Frames load from the app's hosting, saves go through the connector.
 import type { ReactNode } from 'react';
 import type { PlaygroundHost } from '@/components/playground/playgroundHost';
+import type { ComponentLibrary } from '@/components/playground/componentLibrary';
 import { WORKING_WIDGET_PATH } from '@/components/playground/workingWidget/frameParams';
 
 /** Where vite.mcp-app.config.ts puts the chat's working widget page. */
@@ -15,11 +16,15 @@ export const chatWidgetSrc = (path: string, origin: string): string =>
     ? `${origin}${CHAT_WIDGET_PAGE}${path.slice(WORKING_WIDGET_PATH.length)}`
     : `${origin}${CHAT_WIDGET_PAGE}`;
 
-export const canvasHost = (toolbarEnd: ReactNode): PlaygroundHost => ({
+export const canvasHost = (
+  toolbarEnd: ReactNode,
+  components: ComponentLibrary
+): PlaygroundHost => ({
   widgetSrc: (path) => chatWidgetSrc(path, appOrigin()),
   widgetOrigin: appOrigin,
   savesPicture: false,
   canUnpack: false,
+  components,
   toolbarEnd,
 });
 

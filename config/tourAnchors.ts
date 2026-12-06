@@ -12070,6 +12070,33 @@ export const TOUR_ANCHORS = {
     label: 'A piece in the Playground add gallery',
     perField: true,
   },
+  'playground.add-component': {
+    label: 'A saved component in the Playground My components gallery',
+    perField: true,
+  },
+  'playground.component-delete': {
+    label: 'Delete button on a saved Playground component',
+    perField: true,
+    destructive: true,
+  },
+  'playground.component-delete-confirm': {
+    label: 'Delete button that confirms removing a saved Playground component',
+    perField: true,
+    panel: true,
+    destructive: true,
+  },
+  'playground.save-component': {
+    label: 'Save as component button for the selected Playground layers',
+    panel: true,
+  },
+  'playground.save-component-name': {
+    label: 'Name field for a new Playground component',
+    panel: true,
+  },
+  'playground.save-component-confirm': {
+    label: 'Save button for a new Playground component',
+    panel: true,
+  },
   'playground.add-category': {
     label: 'A category of pieces in the Playground add panel',
     perField: true,
