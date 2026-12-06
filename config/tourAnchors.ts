@@ -12039,6 +12039,27 @@ export const TOUR_ANCHORS = {
   'playground.fit': {
     label: 'Fit button on the Playground page',
   },
+  'playground.piece-settings': {
+    label: 'Settings button for the selected piece on the Playground page',
+  },
+  'playground.piece-style': {
+    label: 'Style button for the selected piece on the Playground page',
+  },
+  'playground.piece-layout-menu': {
+    label: 'Layout button for the selected box on the Playground page',
+  },
+  'playground.piece-link-menu': {
+    label: 'Link button for the selected piece on the Playground page',
+  },
+  'playground.piece-position': {
+    label: 'Position button for the selected piece on the Playground page',
+  },
+  'playground.align-menu': {
+    label: 'Align menu for the selected piece on the Playground page',
+  },
+  'playground.gallery-resize': {
+    label: 'Drag edge that resizes the piece gallery on the Playground page',
+  },
   'playground.zoom-menu': {
     label: 'Zoom percent menu on the Playground page',
   },
@@ -12052,9 +12073,6 @@ export const TOUR_ANCHORS = {
   },
   'playground.panel-left': {
     label: 'Hide panel button on the Playground add panel',
-  },
-  'playground.panel-right': {
-    label: 'Hide or show button for the Playground layer panel',
   },
   'playground.frame-name': {
     label: 'Frame name field on the Playground canvas',

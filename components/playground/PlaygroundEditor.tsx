@@ -67,8 +67,6 @@ import {
   type Rect,
 } from './sketchOps';
 import { copyElementImage } from '@/utils/copyElementImage';
-import { PanelRightOpen } from 'lucide-react';
-import { tourAttr } from '@/config/tourAnchors';
 import { FrameView } from './FrameView';
 import { FramePackToggle } from './FramePackToggle';
 import { FrameCanvasBar, FrameFormatControls } from './FrameControls';
@@ -106,7 +104,7 @@ import {
 import { PlaygroundToolbar } from './PlaygroundToolbar';
 import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
 import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
-import { PlaygroundInspector } from './PlaygroundInspector';
+import { PieceFormatControls } from './PieceControls';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
 import { MeasureMarks } from './MeasureMarks';
@@ -344,7 +342,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [showRulers, setShowRulers] = useState(true);
   const [showLinks, setShowLinks] = useState(true);
   const [snapOn, setSnapOn] = useState(true);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
   const [spaceDown, setSpaceDown] = useState(false);
   const [altDown, setAltDown] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -1656,6 +1653,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (isTyping(e.target)) return;
+    // Keys in a format popover or colour picker belong to it.
+    if (e.target instanceof Element && e.target.closest('[role="dialog"]'))
+      return;
     // Keys pressed while trying a Packed preview belong to the preview.
     if (e.target instanceof Element && e.target.closest('[data-packed]'))
       return;
@@ -1966,9 +1966,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     liveSelection?.kind === 'frame'
       ? sketch.frames.find((f) => f.id === liveSelection.id)
       : undefined;
-  // The right panel holds only a selected layer's or note's settings.
-  const showInspector =
-    liveSelection?.kind === 'pieces' || liveSelection?.kind === 'instruction';
 
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
@@ -1979,18 +1976,34 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         onFrameAdded={(id) => setSelection({ kind: 'frame', id })}
       />
       <div
-        className="flex h-12 shrink-0 items-center gap-3 overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white px-3"
+        className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
         data-testid="playground-format-bar"
       >
-        {selectedFrame && (
-          <FrameFormatControls
-            key={selectedFrame.id}
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+          {selectedFrame && (
+            <FrameFormatControls
+              key={selectedFrame.id}
+              sketch={sketch}
+              frame={selectedFrame}
+              commit={commit}
+            />
+          )}
+          <PieceFormatControls
             sketch={sketch}
-            frame={selectedFrame}
+            selection={liveSelection}
+            focusTextSignal={focusText}
             commit={commit}
+            onDelete={deleteSelection}
+            onDuplicate={duplicateSelection}
+            onAlign={(edge: AlignEdge) =>
+              commit((s) => alignPieces(s, selectedPieceIds, edge))
+            }
+            onDistribute={(axis) =>
+              commit((s) => distributePieces(s, selectedPieceIds, axis))
+            }
           />
-        )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        </div>
+        <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
           <CanvasAids {...canvasAids} />
         </div>
       </div>
@@ -2185,39 +2198,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             />
           )}
         </div>
-        {showInspector && !inspectorOpen && (
-          <div className="flex w-10 shrink-0 flex-col items-center border-l border-slate-200 bg-white py-2">
-            <button
-              {...tourAttr('playground.panel-right')}
-              type="button"
-              onClick={() => setInspectorOpen(true)}
-              aria-label="Show panel"
-              title="Show panel"
-              className="relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-            >
-              <PanelRightOpen className="h-4 w-4" aria-hidden />
-            </button>
-          </div>
-        )}
-        {showInspector && inspectorOpen && (
-          <PlaygroundInspector
-            onHide={() => setInspectorOpen(false)}
-            sketch={sketch}
-            selection={liveSelection}
-            selRects={selRects}
-            focusTextSignal={focusText}
-            commit={commit}
-            onDelete={deleteSelection}
-            onDuplicate={duplicateSelection}
-            onSelect={setSelection}
-            onAlign={(edge: AlignEdge) =>
-              commit((s) => alignPieces(s, selectedPieceIds, edge))
-            }
-            onDistribute={(axis) =>
-              commit((s) => distributePieces(s, selectedPieceIds, axis))
-            }
-          />
-        )}
       </div>
     </div>
   );
