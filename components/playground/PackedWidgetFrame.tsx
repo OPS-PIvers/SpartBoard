@@ -50,7 +50,8 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       onPointerEnter={() => setMounted(true)}
       // A hidden widget page per Frame the pointer passed would keep running.
       onPointerLeave={() => {
-        if (live) return;
+        // A click still waiting for the widget keeps it loaded.
+        if (live || pending) return;
         setMounted(false);
         setTestClick(null);
       }}

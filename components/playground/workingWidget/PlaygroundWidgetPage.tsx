@@ -66,7 +66,7 @@ import {
   type WorkingWidgetParams,
 } from './frameParams';
 import { findWidgetView, type WidgetViewOption } from './widgetViews';
-import { listenForTestClicks, replayClicks } from './pageClicks';
+import { listenForTestClicks, replayClicks, unblockAudio } from './pageClicks';
 
 const WIDGET_ID = 'playground-widget';
 // Without window chrome the widget sits square-cornered on the canvas itself.
@@ -488,8 +488,10 @@ const PageMessage: React.FC<{ text: string }> = ({ text }) => (
 );
 
 const PARSED = parseWorkingWidgetUrl(window.location.search);
-if (PARSED.ok && window.parent !== window)
+if (PARSED.ok && window.parent !== window) {
+  unblockAudio();
   listenForTestClicks(PARSED.params, IN_CHAT);
+}
 
 type Gate = 'checking' | 'denied' | 'ready';
 
