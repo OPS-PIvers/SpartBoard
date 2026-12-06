@@ -60,6 +60,7 @@ export const FrameView: React.FC<Props> = ({
 }) => {
   const [renaming, setRenaming] = useState(false);
   const floatRef = useRef<HTMLDivElement>(null);
+  const cancelRename = useRef(false);
   // Keeps the floating bars inside the canvas when the Frame sits near its edge.
   useLayoutEffect(() => {
     const el = floatRef.current;
@@ -131,13 +132,18 @@ export const FrameView: React.FC<Props> = ({
             onFocus={(e) => e.currentTarget.select()}
             onBlur={(e) => {
               const name = e.target.value.trim();
-              if (name && name !== frame.name) onRename(name);
+              if (!cancelRename.current && name && name !== frame.name)
+                onRename(name);
+              cancelRename.current = false;
               setRenaming(false);
             }}
             onKeyDown={(e) => {
               e.stopPropagation();
               if (e.key === 'Enter') e.currentTarget.blur();
-              if (e.key === 'Escape') setRenaming(false);
+              if (e.key === 'Escape') {
+                cancelRename.current = true;
+                e.currentTarget.blur();
+              }
             }}
             className="h-6 w-48 rounded-md border border-brand-blue-primary bg-white px-1.5 text-xs font-semibold text-slate-900 focus:outline-hidden"
           />
