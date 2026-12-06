@@ -59,6 +59,8 @@ import {
   updateInstruction,
   updatePiece,
   type AlignEdge,
+  addLinkedFrame,
+  setPieceLink,
 } from './sketchOps';
 import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
@@ -70,7 +72,6 @@ import {
   SaveComponentButton,
   type SaveComponentResult,
 } from './SaveComponentButton';
-import { addLinkedFrame, setPieceLink } from './sketchOps';
 import { IconSearch } from './IconSearch';
 import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
 import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';
