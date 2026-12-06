@@ -25,11 +25,16 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
   const [mounted, setMounted] = useState(false);
   const [run, setRun] = useState(0);
   const [testClick, setTestClick] = useState<
+<<<<<<< HEAD
     (SketchPoint & { n: number; enter?: boolean }) | null
   >(null);
   // A test click waits for its answer, so a double-click doesn't press the button twice.
   const [answered, setAnswered] = useState(0);
   const pending = !!testClick && answered !== testClick.n;
+=======
+    (SketchPoint & { n: number }) | null
+  >(null);
+>>>>>>> 435f712d832da6a3d7dcfa14be4f612d9f9f8be7
   // Back to the edited version: the next test starts from a fresh widget.
   const [wasLive, setWasLive] = useState(live);
   if (wasLive !== live) {
@@ -50,6 +55,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       onPointerEnter={() => setMounted(true)}
       // A hidden widget page per Frame the pointer passed would keep running.
       onPointerLeave={() => {
+<<<<<<< HEAD
         if (live) return;
         setMounted(false);
         setTestClick(null);
@@ -60,6 +66,9 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
         setMounted(true);
         setTestClick((t) => ({ x: 0, y: 0, n: (t?.n ?? 0) + 1, enter: true }));
         onNav({ page: frame.id, overlay: null, live: true });
+=======
+        if (!live) setMounted(false);
+>>>>>>> 435f712d832da6a3d7dcfa14be4f612d9f9f8be7
       }}
     >
       {mounted && (
@@ -86,7 +95,10 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
             windowColor={tokenHex(frame.fill)}
             testClick={testClick}
             onTestClick={(clicked) => {
+<<<<<<< HEAD
               setAnswered(testClick?.n ?? 0);
+=======
+>>>>>>> 435f712d832da6a3d7dcfa14be4f612d9f9f8be7
               if (clicked) onNav({ page: frame.id, overlay: null, live: true });
             }}
             onSelect={onSelect}
@@ -98,7 +110,10 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
         <PackedFrame
           {...props}
           onUnlinkedClick={(at) => {
+<<<<<<< HEAD
             if (pending) return;
+=======
+>>>>>>> 435f712d832da6a3d7dcfa14be4f612d9f9f8be7
             setMounted(true);
             setTestClick((t) => ({ ...at, n: (t?.n ?? 0) + 1 }));
           }}
