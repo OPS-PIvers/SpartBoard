@@ -2,6 +2,7 @@
 
 import type { Sketch, SketchPiece, TextRun } from '@/types/sketch';
 import type { Rect } from './sketchOps';
+import { pieceZoom, withZoom } from '@/utils/pieceStyle';
 
 export type GroupHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
@@ -121,6 +122,12 @@ function scaleTextPiece(
   s: number,
   basePx: number | null
 ): SketchPiece {
+  // A real component can't take a font size, so it zooms as a whole.
+  if (p.kind === 'component') {
+    const { turn: _turn, ...rest } = p.style ?? {};
+    const turn = withZoom(p.style?.turn, pieceZoom(p.style) * s);
+    return { ...p, style: turn ? { ...rest, turn } : rest };
+  }
   if (p.kind !== 'text') return p;
   const style = { ...p.style };
   // Firestore refuses undefined, so a key is set only when it has a value.
@@ -180,7 +187,7 @@ export function resizePieceGroup(
     proportional: boolean;
     /** Text Pieces' drawn font size at the start, for text whose size is inherited. */
     fontPx?: ReadonlyMap<string, number>;
-    /** Pieces that keep their own size, such as components that hug their content. */
+    /** Pieces that keep their own size while stretching, such as components that hug their content. */
     keepsSize?: (p: SketchPiece) => boolean;
   }
 ): Sketch {
@@ -216,8 +223,8 @@ export function resizePieceGroup(
     const p = baseById.get(item.id);
     if (!p) continue;
     let r = mapRect(item.abs0, box0, box1);
-    if (opts.keepsSize?.(p)) {
-      // Its box follows the group's scale by its middle, not its size.
+    if (!opts.proportional && opts.keepsSize?.(p)) {
+      // A stretch can't change its drawn size, so it moves by its middle.
       r = {
         x: r.x + r.w / 2 - item.abs0.w / 2,
         y: r.y + r.h / 2 - item.abs0.h / 2,

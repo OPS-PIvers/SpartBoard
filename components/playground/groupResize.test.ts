@@ -174,13 +174,54 @@ describe('resizePieceGroup', () => {
     expect(twice.pieces).toEqual(once.pieces);
   });
 
-  it('keeps a hugging Piece its own size, centred where it scales to', () => {
+  it('keeps a hugging Piece its own size when stretching, centred where it lands', () => {
     const out = resizePieceGroup(sketchOf(pieces), pieces, items, box0, box1, {
-      proportional: true,
+      proportional: false,
       keepsSize: (p) => p.id === 'title',
     });
     const title = out.pieces.find((p) => p.id === 'title');
     expect(title).toMatchObject({ x: 250, y: 25, w: 100, h: 50 });
+  });
+});
+
+describe('components', () => {
+  const button = {
+    ...piece({ id: 'btn', parentId: 'card', x: 50, y: 10, w: 60, h: 30 }),
+    kind: 'component',
+    component: 'Button',
+    props: {},
+  } as SketchPiece;
+  const card = piece({ id: 'card', w: 120, h: 50 });
+  const items = [
+    {
+      id: 'card',
+      abs0: { x: 0, y: 0, w: 120, h: 50 },
+      parentAbs: { x: 0, y: 0 },
+    },
+  ];
+  const box0 = { x: 0, y: 0, w: 120, h: 50 };
+
+  it('zooms a nested component with the group, and back to none at 1', () => {
+    const half = resizePieceGroup(
+      sketchOf([card, button]),
+      [card, button],
+      items,
+      box0,
+      { x: 0, y: 0, w: 60, h: 25 },
+      { proportional: true }
+    );
+    const btn = half.pieces.find((p) => p.id === 'btn');
+    expect(btn?.style).toEqual({ turn: '[zoom:0.5]' });
+    expect(btn).toMatchObject({ x: 25, y: 5, w: 30, h: 15 });
+    const back = resizePieceGroup(
+      half,
+      [card, btn as SketchPiece],
+      items,
+      { x: 0, y: 0, w: 60, h: 25 },
+      box0,
+      { proportional: true }
+    );
+    expect(back.pieces.find((p) => p.id === 'btn')?.style).toEqual({});
   });
 });
 
