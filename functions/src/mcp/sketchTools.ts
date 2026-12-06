@@ -604,7 +604,7 @@ const COMPONENT_ID = z
   .max(100)
   .regex(/^[A-Za-z0-9_-]+$/, 'A component_id from list_sketch_components.');
 
-// Mirrors config/playgroundTokens.ts GAP_PX and components/playground/sketchOps.ts paddingPx and layoutRect.
+// Mirrors config/playgroundTokens.ts GAP_PX and components/playground/sketchOps.ts paddingPx, layoutRect and growToFit.
 const GAP_PX: Record<string, number> = {
   'gap-0': 0,
   'gap-1': 4,
@@ -720,6 +720,29 @@ export function componentFromSketch(
 }
 
 /** New copies of a component's layers in a Frame, its corner at `at` inside the parent; mirrors components/playground/savedComponents.ts. */
+/** Grows a row or column box, and the boxes around it, so its children fit. */
+export function growToFit(s: Sketch, boxId: string | null): Sketch {
+  if (!boxId) return s;
+  const box = s.pieces.find((p) => p.id === boxId);
+  if (!box?.layout) return s;
+  const kids = childPieces(s.pieces, box.frameId, box.id);
+  const pad = paddingPx(box.style?.padding) * 2;
+  const gap = (GAP_PX[box.layout.gap] ?? 8) * Math.max(0, kids.length - 1);
+  const row = box.layout.direction === 'row';
+  const along = kids.reduce((m, c) => m + (row ? c.w : c.h), 0) + gap + pad;
+  const across = kids.reduce((m, c) => Math.max(m, row ? c.h : c.w), 0) + pad;
+  const w = Math.max(box.w, Math.round(row ? along : across));
+  const h = Math.max(box.h, Math.round(row ? across : along));
+  if (w === box.w && h === box.h) return s;
+  return growToFit(
+    {
+      ...s,
+      pieces: s.pieces.map((p) => (p.id === box.id ? { ...p, w, h } : p)),
+    },
+    box.parentId
+  );
+}
+
 export function placeComponentInSketch(
   s: Sketch,
   c: Pick<SavedComponent, 'pieces'>,
@@ -748,7 +771,7 @@ export function placeComponentInSketch(
     };
   });
   return {
-    sketch: { ...s, pieces: [...s.pieces, ...copies] },
+    sketch: growToFit({ ...s, pieces: [...s.pieces, ...copies] }, parentId),
     ids: roots.map((p) => idMap.get(p.id) as string),
   };
 }
