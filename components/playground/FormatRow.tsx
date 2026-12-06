@@ -60,7 +60,7 @@ export const FormatRow: React.FC<{ children: React.ReactNode }> = ({
       <div
         ref={rowRef}
         data-testid="playground-format-row"
-        className="flex min-w-0 items-center gap-1.5 overflow-hidden"
+        className="flex min-w-0 items-center gap-1.5 overflow-hidden *:shrink-0"
       >
         {children}
       </div>
