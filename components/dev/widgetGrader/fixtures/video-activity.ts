@@ -1,7 +1,8 @@
 import { defineFixtures } from './types';
 import { STRESS } from './stress';
+import { VIDEO_STRESS_DOCS, VIDEO_TYPICAL_DOCS } from './assignmentLibraries';
 
-// The library reads Firestore (empty cache here), so fixtures vary only the persisted view settings.
+// The library reads Firestore, so Typical and Stress seed activities and open assignments.
 export const videoActivityFixtures = defineFixtures<'video-activity'>({
   empty: {
     config: {
@@ -12,6 +13,7 @@ export const videoActivityFixtures = defineFixtures<'video-activity'>({
     },
   },
   typical: {
+    firestoreDocs: VIDEO_TYPICAL_DOCS,
     config: {
       view: 'manager',
       selectedActivityId: null,
@@ -25,6 +27,7 @@ export const videoActivityFixtures = defineFixtures<'video-activity'>({
   },
   stress: {
     customTitle: STRESS.title,
+    firestoreDocs: VIDEO_STRESS_DOCS,
     config: {
       view: 'manager',
       selectedActivityId: 'activity-stress',
