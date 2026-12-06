@@ -56,7 +56,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       }}
       // Double-click anywhere else opens the live widget, ready to use.
       onDoubleClickCapture={() => {
-        if (live || pending) return;
+        if (live) return;
         setMounted(true);
         setTestClick((t) => ({ x: 0, y: 0, n: (t?.n ?? 0) + 1, enter: true }));
         onNav({ page: frame.id, overlay: null, live: true });
