@@ -135,6 +135,7 @@ import {
 import type { SaveComponentResult } from './SaveComponentButton';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
+import { pieceDropTarget } from './dropTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
 import { framesInBox, marqueePick, rectFromPoints } from './marquee';
@@ -1337,12 +1338,19 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           x: (e.clientX - b.left) / zoom,
           y: (e.clientY - b.top) / zoom,
         };
-        const inside = (r: Rect) =>
-          pt.x >= r.x && pt.y >= r.y && pt.x <= r.x + r.w && pt.y <= r.y + r.h;
-        const hits = g.drops
-          .filter((d) => inside(d.rect))
-          .sort((a, b2) => a.rect.w * a.rect.h - b2.rect.w * b2.rect.h);
-        const target = hits[0] ?? null;
+        const hitIds = document
+          .elementsFromPoint(e.clientX, e.clientY)
+          .flatMap((el) =>
+            el instanceof HTMLElement && el.dataset.pieceId
+              ? [el.dataset.pieceId]
+              : []
+          );
+        const target = pieceDropTarget(
+          hitIds,
+          g.drops,
+          subtreeIds(sketch, id),
+          pt
+        );
         const p = sketch.pieces.find((x) => x.id === id);
         if (p && (target?.id ?? null) !== p.parentId) {
           let index: number | undefined;
