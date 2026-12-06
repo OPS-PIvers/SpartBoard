@@ -348,7 +348,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [panning, setPanning] = useState(false);
   const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
-  const [focusText, setFocusText] = useState(0);
+  // A double-clicked text piece's request to open its Settings; dropped once another layer is selected.
+  const [focusText, setFocusText] = useState<{ id: string; n: number } | null>(
+    null
+  );
+  const soleId =
+    selection?.kind === 'pieces' && selection.ids.length === 1
+      ? selection.ids[0]
+      : null;
+  if (focusText && focusText.id !== soleId) setFocusText(null);
   /** The note or arrow whose text is being typed on the canvas. */
   const [editingId, setEditingId] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
@@ -1991,7 +1999,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           <PieceFormatControls
             sketch={sketch}
             selection={liveSelection}
-            focusTextSignal={focusText}
+            focusTextSignal={focusText?.n ?? 0}
             commit={commit}
             onDelete={deleteSelection}
             onDuplicate={duplicateSelection}
@@ -2132,7 +2140,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     frameId: p.frameId,
                     ids: [p.id],
                   });
-                  if (p.kind === 'text') setFocusText((n) => n + 1);
+                  if (p.kind === 'text')
+                    setFocusText((f) => ({ id: p.id, n: (f?.n ?? 0) + 1 }));
                 }}
               />
             ))}
