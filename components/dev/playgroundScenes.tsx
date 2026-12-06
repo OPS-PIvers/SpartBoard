@@ -25,6 +25,11 @@ const gl = () => import('./GlViewsDevHarness');
 const va = () => import('./playgroundVaScenes');
 const gls = () => import('./playgroundGlScenes');
 const quiz = () => import('./playgroundQuizScenes');
+const walls = () => import('./PlaygroundWallScenes');
+const writing = () => import('./PlaygroundWritingScenes');
+const peer = () => import('./WritingPeerDevHarness');
+const wallLayout = (wallId: string | null): Loader =>
+  pick(walls, (m) => <m.WallOnBoard wallId={wallId} />);
 const flashcards = () => import('./FlashcardViewsDev');
 const miniApp = () => import('./MiniAppViewsDev');
 
@@ -134,6 +139,8 @@ const SCENES: Record<string, Loader> = {
   ),
   'video-activity:student': fromSession('va-student', 'vs-today'),
 
+  'writing:library': pick(writing, (m) => <m.WritingLibraryScene />),
+  'writing:editor': pick(writing, (m) => <m.WritingEditorScene />),
   'writing:assigned': fromLibrary('WritingAssignedView'),
   'writing:monitor': pick(
     () => import('./WritingMonitorDev'),
@@ -159,6 +166,22 @@ const SCENES: Record<string, Loader> = {
     () => import('./WritingGraderDevHarness'),
     (m) => <m.WritingGraderDevHarness view="student" fill />
   ),
+  'writing:peer-setup': pick(
+    () =>
+      Promise.all([import('./WritingMonitorDev'), peer()]).then(
+        ([monitor, setup]) => ({ monitor, setup })
+      ),
+    ({ monitor, setup }) => (
+      <>
+        <monitor.WritingMonitorScene />
+        <setup.PeerPairingPreview />
+      </>
+    )
+  ),
+  'writing:peer-review': pick(peer, (m) => <m.StudentView start="partner" />),
+  'writing:peer-feedback': pick(peer, (m) => (
+    <m.StudentView start="feedback" />
+  )),
 
   'flashcards:library': fromLibrary('FlashcardsView'),
   'flashcards:assigned': fromLibrary('FlashcardsAssignedView'),
@@ -220,7 +243,18 @@ const SCENES: Record<string, Loader> = {
   'guided-learning:student': pick(gls, (m) => <m.GlPlayerScene />),
   'guided-learning:question': pick(gls, (m) => <m.GlQuestionScene />),
 
-  'activity-wall:library': fromLibrary('ActivityWallView'),
+  'activity-wall:library': wallLayout(null),
+  'activity-wall:editor': pick(walls, (m) => <m.WallEditorScene />),
+  'activity-wall:share': pick(walls, (m) => <m.WallShareScene />),
+  'activity-wall:moderation': pick(walls, (m) => <m.WallModerationScene />),
+  'activity-wall:columns': wallLayout('wall-columns'),
+  'activity-wall:timeline': wallLayout('wall-timeline'),
+  'activity-wall:table': wallLayout('wall-table'),
+  'activity-wall:word-cloud': wallLayout('wall-wordcloud'),
+  'activity-wall:map': wallLayout('wall-map'),
+  'activity-wall:gallery': pick(walls, (m) => <m.WallGalleryScene />),
+  'activity-wall:student': pick(walls, (m) => <m.WallStudentScene />),
+  'activity-wall:composer': pick(walls, (m) => <m.WallStudentScene composer />),
   'review:library': fromLibrary('ReviewView'),
 };
 

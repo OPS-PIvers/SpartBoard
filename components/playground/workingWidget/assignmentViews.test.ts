@@ -94,48 +94,35 @@ const SCREENS: Partial<Record<WidgetType, readonly string[]>> = {
   writing: Object.values(WRITING_SCREENS),
 };
 
-// Views other threads are adding now; each entry goes in the PR that adds its scene.
-const PENDING: Partial<Record<WidgetType, readonly string[]>> = {
-  writing: ['library', 'editor'],
-  'activity-wall': [
-    'assigned',
-    'editor',
-    'assign',
-    'monitor',
-    'results',
-    'student',
-  ],
-};
+// Activity Wall runs live with a class: it has sharing and moderation, not assigning and results.
+const WALL_VIEWS = [
+  'library',
+  'editor',
+  'share',
+  'moderation',
+  'gallery',
+  'student',
+] as const;
 
 // Widgets whose Typical sample still opens on an empty library.
 const PENDING_SEEDS: readonly WidgetType[] = ['miniApp'];
 
-const expected = (type: WidgetType): string[] => [
-  ...new Set([...CORE_VIEWS, ...(SCREENS[type] ?? [])]),
-];
+const expected = (type: WidgetType): string[] =>
+  type === 'activity-wall'
+    ? [...WALL_VIEWS]
+    : [...new Set([...CORE_VIEWS, ...(SCREENS[type] ?? [])])];
 
 const offered = (type: WidgetType): Set<string> =>
   new Set((WIDGET_VIEWS[type] ?? []).map((v) => v.id));
 
 describe('Playground views for assignment widgets', () => {
   it.each(ASSIGNMENT_WIDGETS)('%s offers every view it has', (type) => {
-    const pending = new Set(PENDING[type] ?? []);
-    const missing = expected(type).filter(
-      (id) => !offered(type).has(id) && !pending.has(id)
-    );
+    const missing = expected(type).filter((id) => !offered(type).has(id));
     expect(
       missing,
       `Add a Playground scene for each of these ${type} views`
     ).toEqual([]);
   });
-
-  it.each(ASSIGNMENT_WIDGETS)(
-    '%s lists no view as pending once it has a scene',
-    (type) => {
-      const done = (PENDING[type] ?? []).filter((id) => offered(type).has(id));
-      expect(done, `Remove these from PENDING for ${type}`).toEqual([]);
-    }
-  );
 
   it.each(ASSIGNMENT_WIDGETS)(
     '%s opens its Typical sample on a library with items in it',
