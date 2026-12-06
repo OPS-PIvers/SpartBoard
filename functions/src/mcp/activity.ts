@@ -1,6 +1,11 @@
 // Write log, daily write cap and pre-edit snapshots for Claude writes (CC-D9, CC-D16).
 import * as admin from '../firebaseAdmin';
-import { DAILY_BOARD_OP_LIMIT, DAILY_WRITE_LIMIT, LOG_TTL_MS } from './config';
+import {
+  DAILY_BOARD_OP_LIMIT,
+  DAILY_CANVAS_SAVE_LIMIT,
+  DAILY_WRITE_LIMIT,
+  LOG_TTL_MS,
+} from './config';
 
 type Firestore = admin.firestore.Firestore;
 type WriteBatch = admin.firestore.WriteBatch;
@@ -34,7 +39,7 @@ const utcDay = (now: number): string =>
 
 async function reserve(
   ctx: ToolContext,
-  field: 'writes' | 'boardOps',
+  field: 'writes' | 'boardOps' | 'canvasSaves',
   limit: number,
   message: string,
   now: number
@@ -63,6 +68,16 @@ export const reserveWrite = (ctx: ToolContext, now = Date.now()) =>
     'writes',
     DAILY_WRITE_LIMIT,
     `Daily limit of ${DAILY_WRITE_LIMIT} Claude changes reached. It resets at midnight UTC.`,
+    now
+  );
+
+/** The sketch canvas in a chat saves the admin's own edits as they work; its allowance is apart from Claude's changes. */
+export const reserveCanvasSave = (ctx: ToolContext, now = Date.now()) =>
+  reserve(
+    ctx,
+    'canvasSaves',
+    DAILY_CANVAS_SAVE_LIMIT,
+    `Daily limit of ${DAILY_CANVAS_SAVE_LIMIT} sketch canvas saves reached. It resets at midnight UTC.`,
     now
   );
 

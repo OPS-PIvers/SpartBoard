@@ -96,6 +96,8 @@ describe('hosting framing policy', () => {
     '/family/share-1',
     '/tour-steps/token-1',
     '/mcp-app/mcpApps/quiz-preview.html',
+    '/mcp-app/mcpApps/sketch-canvas.html',
+    '/mcp-app/mcpApps/playground-widget.html',
   ])('student or public page %s can still be framed anywhere', (path) => {
     expect(frameAncestors(path)).toBe('frame-ancestors *');
   });

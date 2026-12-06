@@ -208,6 +208,10 @@ export default defineSettings<RandomConfig>({
           label: 'avoidRecentPartners',
           help: 'avoidRecentPartnersHelp',
           visibleWhen: isMode('groups'),
+          toPatch: (value) => ({
+            avoidRecentPartners: value,
+            ...(value !== true && { recentGroupings: [] }),
+          }),
         },
         // schema-gap: rosterDerivedSlider
         {

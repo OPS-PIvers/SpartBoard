@@ -1471,6 +1471,8 @@ describe('hiddenToolsFor', () => {
       'list_web_tours',
       'list_writing_assignments',
       'mark_sketch_built',
+      'open_sketch_canvas',
+      'save_sketch_canvas',
       'update_sketch',
       'update_web_tour_settings',
       'update_web_tour_steps',

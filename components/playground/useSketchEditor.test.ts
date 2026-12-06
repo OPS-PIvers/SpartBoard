@@ -176,3 +176,36 @@ describe('useSketchEditor save failures', () => {
     expect(h.updateDoc).not.toHaveBeenCalled();
   });
 });
+
+describe('useSketchEditor with another store', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('saves through the store and stops once it reports a newer save', async () => {
+    const write = vi.fn(() => Promise.resolve('stale' as const));
+    const store = {
+      subscribe: (
+        _id: string,
+        next: (s: {
+          sketch: ReturnType<typeof createEmptySketch>;
+          fromCache: boolean;
+          hasPendingWrites: boolean;
+        }) => void
+      ) => {
+        next({ sketch: stored, fromCache: false, hasPendingWrites: false });
+        return () => undefined;
+      },
+      write,
+    };
+    const { result } = renderHook(() => useSketchEditor('s1', person, store));
+    expect(result.current.load).toBe('ready');
+    act(() => result.current.commit((s) => ({ ...s, title: 'Renamed' })));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(result.current.load).toBe('stale');
+    act(() => result.current.commit((s) => ({ ...s, title: 'Again' })));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(h.updateDoc).not.toHaveBeenCalled();
+  });
+});
