@@ -25,7 +25,12 @@ import {
   type PlaygroundHost,
 } from '@/components/playground/playgroundHost';
 import { createSupersession } from '../quizPreview/supersede';
-import { createChatStore, readCanvasView, type CanvasView } from './chatStore';
+import {
+  createChatStore,
+  readCanvasView,
+  type CanvasView,
+  type ChatStop,
+} from './chatStore';
 import { ChatBar } from './ChatBar';
 import { InlineCard } from './InlineCard';
 import { canvasMessage } from './canvasMessages';
@@ -111,7 +116,7 @@ const callTool = async (name: string, args: Record<string, unknown>) =>
   app.callServerTool({ name, arguments: args });
 
 app.ontoolresult = (result) => {
-  const view = readCanvasView(result.structuredContent);
+  const view = readCanvasView(result);
   if (result.isError || !view) {
     if (state.kind !== 'view') {
       state = {
@@ -159,7 +164,7 @@ const setFullscreen = (want: boolean) => {
 const reload = async (sketchId: string): Promise<boolean> => {
   try {
     const res = await callTool('open_sketch_canvas', { sketch_id: sketchId });
-    const view = readCanvasView(res.structuredContent);
+    const view = readCanvasView(res);
     if (res.isError || !view) return false;
     superseded = false;
     show(view);
@@ -251,7 +256,8 @@ const CanvasEditor: React.FC<{
   fullscreen: boolean;
   superseded: boolean;
 }> = ({ view, fullscreen: isFull, superseded: isOld }) => {
-  const [stopped, setStopped] = useState<'stale' | 'gone' | null>(null);
+  const [stopped, setStopped] = useState<ChatStop | null>(null);
+  const [, setEdits] = useState(0);
   // The full screen editor's saveNow, so a message to Claude goes after the latest edit is saved.
   const saveNow = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
   const store = useMemo(
@@ -265,6 +271,7 @@ const CanvasEditor: React.FC<{
           tellClaude(view.sketch_id, updatedAt);
         },
         onStopped: setStopped,
+        onChange: () => setEdits((n) => n + 1),
         retired: () => superseded,
       }),
     [view]
@@ -272,6 +279,7 @@ const CanvasEditor: React.FC<{
   const sendText = useCallback(
     async (text: string) =>
       (await saveNow.current()) &&
+      !store.stopped() &&
       app
         .sendMessage({
           role: 'user',
@@ -281,7 +289,7 @@ const CanvasEditor: React.FC<{
         })
         .then((r) => !r.isError)
         .catch(() => false),
-    [view.sketch_id]
+    [view.sketch_id, store]
   );
   const open = useCallback(
     (url: string) => void app.openLink({ url }).catch(() => undefined),
@@ -304,6 +312,24 @@ const CanvasEditor: React.FC<{
   );
 
   if (stopped === 'gone') return <Message text="This sketch was deleted." />;
+  if (stopped === 'refused')
+    return (
+      <Message
+        text="This sketch is too large to save here. Open it in SpartBoard."
+        action={
+          view.open_url ? (
+            // no-tour-anchor: the canvas runs in a Claude chat, where live tours can't go
+            <button
+              type="button"
+              onClick={() => open(view.open_url)}
+              className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+            >
+              Open in SpartBoard
+            </button>
+          ) : undefined
+        }
+      />
+    );
   if (stopped === 'stale')
     return (
       <Message

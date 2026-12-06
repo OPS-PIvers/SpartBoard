@@ -63,8 +63,8 @@ export interface SketchSnapshot {
   hasPendingWrites: boolean;
 }
 
-/** gone: the Sketch was deleted; stale: a newer save exists that this editor can't load. */
-export type SketchWriteResult = 'saved' | 'gone' | 'stale';
+/** gone: the Sketch was deleted; stale: a newer save exists that this editor can't load; refused: too large to save there. */
+export type SketchWriteResult = 'saved' | 'gone' | 'stale' | 'refused';
 
 /** Where an open Sketch is read and saved: Firestore here, the connector in a Claude chat. */
 export interface SketchStore {
@@ -189,7 +189,7 @@ export function useSketchEditor(
         markGone();
         return;
       }
-      if (result === 'stale') {
+      if (result === 'stale' || result === 'refused') {
         markStale();
         return;
       }

@@ -696,20 +696,28 @@ describe('sketch canvas', () => {
     const opened = (await client.callTool({
       name: 'open_sketch_canvas',
       arguments: { sketch_id: 's1' },
-    })) as { structuredContent?: Data };
-    expect(opened.structuredContent).toMatchObject({
+    })) as { structuredContent?: Data; _meta?: Data };
+    expect(opened.structuredContent).toEqual({
       view: 'sketch-canvas',
       sketch_id: 's1',
       updated_at: at10,
-      sketch: { id: 's1', title: 'Poll results', frames: [FRAME] },
+      open_url: expect.stringContaining('/playground/s1') as unknown,
+    });
+    // The whole Sketch goes to the canvas only, never into Claude's reply.
+    expect(opened._meta?.['spartboard/sketch']).toMatchObject({
+      id: 's1',
+      title: 'Poll results',
+      frames: [FRAME],
     });
 
     const updated = (await client.callTool({
       name: 'update_sketch',
       arguments: { sketch_id: 's1', updated_at: at10, title: 'Renamed' },
-    })) as { structuredContent?: Data };
+    })) as { structuredContent?: Data; _meta?: Data };
     const view = updated.structuredContent as Data;
-    expect(view.sketch).toMatchObject({ title: 'Renamed' });
+    expect(updated._meta?.['spartboard/sketch']).toMatchObject({
+      title: 'Renamed',
+    });
     expect(view.updated_at).toBe(
       new Date(sketchDoc().updatedAt as number).toISOString()
     );
@@ -806,14 +814,38 @@ describe('sketch canvas', () => {
     });
   });
 
-  it('refuses a layout the connector would refuse from Claude', async () => {
+  it('saves what the Playground editor makes, which Claude input checks would refuse', async () => {
     const call = await connect();
+    const frames = Array.from({ length: 30 }, (_, i) => ({
+      ...FRAME,
+      id: `f${i + 1}`,
+    }));
     const res = await call(
       'save_sketch_canvas',
-      saveArgs({ pieces: [{ ...PIECES[0], style: { bg: '#ff0000' } }] })
+      saveArgs({
+        frames,
+        pieces: [
+          { ...PIECES[0], style: { bg: 'bg-[#123456]' } },
+          { ...PIECES[1], text: 'x'.repeat(3000) },
+        ],
+      })
     );
-    expect(res.error).toMatch(/not made of token classes/);
+    expect(res.saved).toBe(true);
+    expect((sketchDoc().frames as Data[]).length).toBe(30);
+  });
+
+  it('refuses a sketch too large to store, without spending a save', async () => {
+    const call = await connect();
+    const big = Array.from({ length: 12 }, (_, i) => ({
+      ...PIECES[1],
+      id: `t${i}`,
+      parentId: null,
+      text: 'x'.repeat(80_000),
+    }));
+    const res = await call('save_sketch_canvas', saveArgs({ pieces: big }));
+    expect(res).toMatchObject({ saved: false, reason: 'too_large' });
     expect(sketchDoc().pieces).toEqual(PIECES);
+    expect(usage()).toBeUndefined();
   });
 });
 

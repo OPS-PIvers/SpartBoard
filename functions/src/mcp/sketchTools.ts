@@ -46,6 +46,8 @@ export const MAX_TEXT = 2000;
 const MAX_TITLE = 200;
 // Bytes; Firestore's document cap is 1 MiB, so leave room for field names and metadata.
 const MAX_SKETCH_JSON = 800_000;
+/** A list cap for canvas saves, far past any real sketch; the byte cap is the real limit. */
+const CANVAS_MAX_ITEMS = 20_000;
 
 /** Matches storage.rules and utils/sketchPicture.ts MAX_PICTURE_BYTES. */
 export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
@@ -124,13 +126,15 @@ const openUrl = (id: string) => `${publicOrigin()}/playground/${id}`;
 const CANVAS_NOTE =
   'The admin sees this sketch on a canvas in the chat and can move and edit it there. Messages that start with "From the sketch canvas" come from that canvas. Call get_sketch before changing the sketch, since the admin may have edited it.';
 
-/** What the sketch canvas draws: the whole stored Sketch and the updated_at its next save must name. */
+/** Where the canvas finds the whole stored Sketch: in the result's _meta, which the host gives the canvas and not Claude. */
+export const CANVAS_SKETCH_META = 'spartboard/sketch';
+
+/** What the sketch canvas draws: ids and the updated_at its next save must name; the Sketch itself rides in _meta. */
 export const canvasView = (s: Sketch) => ({
   view: 'sketch-canvas',
   sketch_id: s.id,
   updated_at: iso(s.updatedAt),
   open_url: openUrl(s.id),
-  sketch: s,
 });
 
 /** run() plus the canvas data; a failed call shows no canvas. */
@@ -148,7 +152,11 @@ async function runWithCanvas(
   const sketch = shown as Sketch | null;
   return out.isError || !sketch
     ? out
-    : { ...out, structuredContent: canvasView(sketch) };
+    : {
+        ...out,
+        structuredContent: canvasView(sketch),
+        _meta: { [CANVAS_SKETCH_META]: sketch },
+      };
 }
 
 async function assertSketchAccess(ctx: ToolContext): Promise<void> {
@@ -782,13 +790,14 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Save the sketch canvas',
       description:
         "Only the sketch canvas calls this, to save the admin's own edits. Use update_sketch instead.",
+      // The Playground page saves whatever its editor makes, so the canvas takes the same; only the size is capped.
       inputSchema: {
         sketch_id: SKETCH_ID,
         updated_at: z.string().min(1),
         title: z.string().trim().min(1).max(MAX_TITLE),
-        frames: contentInput.frames,
-        pieces: contentInput.pieces,
-        instructions: contentInput.instructions,
+        frames: looseArray(CANVAS_MAX_ITEMS),
+        pieces: looseArray(CANVAS_MAX_ITEMS),
+        instructions: looseArray(CANVAS_MAX_ITEMS),
         chosen_frame_id: contentInput.chosen_frame_id,
       },
       annotations: OVERWRITES,
@@ -803,16 +812,16 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         const sketch = parseSketch(input.sketch_id, snap.data());
         if (iso(sketch.updatedAt) !== input.updated_at)
           return { saved: false, reason: 'conflict' };
-        const next = buildSketch(
-          sketch.id,
-          { ...sketch, title: input.title },
-          {
-            frames: input.frames,
-            pieces: keepPictures(input.pieces, sketch.pieces),
-            instructions: input.instructions,
-          },
-          input.chosen_frame_id
-        );
+        const next = parseSketch(sketch.id, {
+          ...sketch,
+          title: input.title,
+          frames: input.frames,
+          pieces: keepPictures(input.pieces, sketch.pieces),
+          instructions: input.instructions,
+          chosenFrameId: input.chosen_frame_id,
+        });
+        if (Buffer.byteLength(JSON.stringify(next), 'utf8') > MAX_SKETCH_JSON)
+          return { saved: false, reason: 'too_large' };
         await reserveCanvasSave(ctx);
         const now = Date.now();
         // The admin's own edits, saved as the Playground page saves them: no revision and no Claude activity entry.

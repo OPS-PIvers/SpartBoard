@@ -7,6 +7,8 @@ import {
   PICTURE_KEPT,
   readCanvasView,
   saveArgs,
+  CANVAS_SKETCH_META,
+  CHAT_RETRY_MS,
   type CallTool,
   type CanvasView,
 } from './chatStore';
@@ -45,13 +47,17 @@ const reply = (value: unknown) => ({
 });
 
 describe('sketch canvas store', () => {
-  it('reads only a canvas view and parses its Sketch', () => {
-    expect(readCanvasView({ view: 'quiz' })).toBeNull();
-    const got = readCanvasView({
+  it('reads only a canvas view, with its Sketch from _meta, parsed', () => {
+    expect(readCanvasView({ structuredContent: { view: 'quiz' } })).toBeNull();
+    const structuredContent = {
       view: 'sketch-canvas',
       sketch_id: 's1',
       updated_at: 'u',
-      sketch: { ...sketch(), frames: 'junk' },
+    };
+    expect(readCanvasView({ structuredContent })).toBeNull();
+    const got = readCanvasView({
+      structuredContent,
+      _meta: { [CANVAS_SKETCH_META]: { ...sketch(), frames: 'junk' } },
     });
     expect(got?.sketch.frames).toEqual([]);
     expect(got?.open_url).toBe('');
@@ -91,22 +97,47 @@ describe('sketch canvas store', () => {
     expect(onSaved).toHaveBeenLastCalledWith('t2');
   });
 
-  it('turns a conflict into stale, a deleted sketch into gone, and an error into a retry', async () => {
-    const answers = [
-      reply({ saved: false, reason: 'conflict' }),
-      reply({ saved: false, reason: 'missing' }),
-      { isError: true, content: [{ type: 'text', text: 'Daily limit' }] },
-    ];
-    const call: CallTool = () => Promise.resolve(answers.shift() ?? reply({}));
+  it.each([
+    ['conflict', 'stale'],
+    ['missing', 'gone'],
+    ['too_large', 'refused'],
+  ])('stops for good when the server answers %s', async (reason, result) => {
+    const call = vi.fn<CallTool>(() =>
+      Promise.resolve(reply({ saved: false, reason }))
+    );
     const onStopped = vi.fn();
     const store = createChatStore(view(sketch()), call, {
       onSaved: () => undefined,
       onStopped,
     });
-    expect(await store.write(sketch())).toBe('stale');
-    expect(await store.write(sketch())).toBe('gone');
-    expect(onStopped.mock.calls).toEqual([['stale'], ['gone']]);
-    await expect(store.write(sketch())).rejects.toThrow('Daily limit');
+    expect(await store.write(sketch())).toBe(result);
+    expect(await store.write(sketch())).toBe(result);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(onStopped).toHaveBeenCalledWith(result);
+    expect(store.stopped()).toBe(result);
+  });
+
+  it('retries a failed save of the newest edit on its own, after the editor is gone', async () => {
+    vi.useFakeTimers();
+    try {
+      const answers = [
+        { isError: true, content: [{ type: 'text', text: 'Daily limit' }] },
+        reply({ saved: true, updated_at: 't1' }),
+      ];
+      const call = vi.fn<CallTool>(() =>
+        Promise.resolve(answers.shift() ?? reply({}))
+      );
+      const onSaved = vi.fn();
+      const store = createChatStore(view(sketch()), call, { onSaved });
+      const edited = { ...sketch(), title: 'Edited' };
+      await expect(store.write(edited)).rejects.toThrow('Daily limit');
+      await vi.advanceTimersByTimeAsync(CHAT_RETRY_MS + 10);
+      expect(call).toHaveBeenCalledTimes(2);
+      expect(call.mock.lastCall?.[1].title).toBe('Edited');
+      expect(onSaved).toHaveBeenCalledWith('t1');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stops saving once a newer canvas took over', async () => {

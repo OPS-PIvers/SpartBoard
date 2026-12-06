@@ -15,16 +15,28 @@ export interface CanvasView {
   sketch: Sketch;
 }
 
+/** Same as functions/src/mcp/sketchTools.ts CANVAS_SKETCH_META. */
+export const CANVAS_SKETCH_META = 'spartboard/sketch';
+
 /** A tool result the canvas can draw, with the Sketch parsed the way the Playground page parses it. */
-export function readCanvasView(data: unknown): CanvasView | null {
+export function readCanvasView(result: {
+  structuredContent?: unknown;
+  _meta?: unknown;
+}): CanvasView | null {
+  const data = result.structuredContent;
   if (typeof data !== 'object' || data === null) return null;
   const d = data as Record<string, unknown>;
+  const meta =
+    typeof result._meta === 'object' && result._meta !== null
+      ? (result._meta as Record<string, unknown>)
+      : {};
+  const stored = meta[CANVAS_SKETCH_META];
   if (
     d.view !== 'sketch-canvas' ||
     typeof d.sketch_id !== 'string' ||
     typeof d.updated_at !== 'string' ||
-    typeof d.sketch !== 'object' ||
-    d.sketch === null
+    typeof stored !== 'object' ||
+    stored === null
   )
     return null;
   return {
@@ -32,7 +44,7 @@ export function readCanvasView(data: unknown): CanvasView | null {
     sketch_id: d.sketch_id,
     updated_at: d.updated_at,
     open_url: typeof d.open_url === 'string' ? d.open_url : '',
-    sketch: parseSketch(d.sketch_id, d.sketch),
+    sketch: parseSketch(d.sketch_id, stored),
   };
 }
 
@@ -96,41 +108,69 @@ const picturesOf = (s: Sketch): Map<string, string> =>
     )
   );
 
+export type ChatStop = 'stale' | 'gone' | 'refused';
+
 export interface ChatStoreEvents {
   onSaved: (updatedAt: string) => void;
-  /** A newer save exists or the sketch was deleted: this canvas stops saving. */
-  onStopped?: (why: 'stale' | 'gone') => void;
+  /** Each edit the editor hands over, saved or not. */
+  onChange?: () => void;
+  /** A newer save exists, the sketch was deleted, or it is too large to save here: this canvas stops saving. */
+  onStopped?: (why: ChatStop) => void;
   /** True once a newer canvas for this sketch took over; saves stop here. */
   retired?: () => boolean;
 }
+
+/** A failed save is tried again after this long, even after the editor that made it closed. */
+export const CHAT_RETRY_MS = 3000;
+
+export type ChatStore = SketchStore & {
+  /** The last edit the editor handed over. */
+  current: () => Sketch;
+  /** Why saving stopped, or null while it works. */
+  stopped: () => ChatStop | null;
+};
 
 /** One open canvas: hands the editor the latest Sketch it has, then saves through the connector. */
 export function createChatStore(
   view: CanvasView,
   call: CallTool,
   events: ChatStoreEvents
-): SketchStore & { current: () => Sketch } {
+): ChatStore {
   let updatedAt = view.updated_at;
   let saved = picturesOf(view.sketch);
   // The full screen editor mounts again each time it opens, from the last edit it handed over.
   let latest = view.sketch;
+  let stoppedFor: ChatStop | null = null;
+  let retry: ReturnType<typeof setTimeout> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
+  const write = (s: Sketch): Promise<SketchWriteResult> => {
+    latest = s;
+    if (retry) clearTimeout(retry);
+    retry = null;
+    events.onChange?.();
+    const run = queue.then(() => save(s));
+    queue = run.catch(() => {
+      // Saves run one at a time, so the newest edit is retried here when no newer one followed.
+      if (latest === s && !retry && !stoppedFor)
+        retry = setTimeout(() => {
+          retry = null;
+          if (latest === s) void write(s).catch(() => undefined);
+        }, CHAT_RETRY_MS);
+    });
+    return run;
+  };
   return {
     current: () => latest,
+    stopped: () => stoppedFor,
     subscribe: (_id, next) => {
       next({ sketch: latest, fromCache: false, hasPendingWrites: false });
       return () => undefined;
     },
-    // Saves run one at a time: each names the updated_at the one before it returned.
-    write: (s) => {
-      latest = s;
-      const run = queue.then(() => save(s));
-      queue = run.catch(() => undefined);
-      return run;
-    },
+    write,
   };
 
   async function save(s: Sketch): Promise<SketchWriteResult> {
+    if (stoppedFor) return stoppedFor;
     if (events.retired?.()) return stop('stale');
     const res = await call('save_sketch_canvas', saveArgs(s, updatedAt, saved));
     const out = resultJson(res);
@@ -139,14 +179,21 @@ export function createChatStore(
       throw new Error(text ?? 'The sketch could not be saved.');
     }
     if (out.saved !== true)
-      return stop(out.reason === 'missing' ? 'gone' : 'stale');
+      return stop(
+        out.reason === 'missing'
+          ? 'gone'
+          : out.reason === 'too_large'
+            ? 'refused'
+            : 'stale'
+      );
     if (typeof out.updated_at === 'string') updatedAt = out.updated_at;
     saved = picturesOf(s);
     events.onSaved(updatedAt);
     return 'saved';
   }
 
-  function stop(why: 'stale' | 'gone'): SketchWriteResult {
+  function stop(why: ChatStop): SketchWriteResult {
+    stoppedFor = why;
     events.onStopped?.(why);
     return why;
   }
