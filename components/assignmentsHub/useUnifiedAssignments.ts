@@ -228,12 +228,8 @@ export const useUnifiedAssignments = (
       (a) => ({
         id: a.id,
         kind: 'mini-app',
-        title: a.appTitle,
-        className: resolveClassName(
-          a.assignmentName,
-          a.rosterIds,
-          rosterNamesById
-        ),
+        title: a.assignmentName?.trim() ? a.assignmentName : a.appTitle,
+        className: resolveClassName(undefined, a.rosterIds, rosterNamesById),
         status: a.status === 'inactive' ? 'inactive' : 'active',
         targetMode: a.targetMode === 'students' ? 'students' : 'class',
         targetSkippedCount: a.targetSkippedCount ?? 0,
