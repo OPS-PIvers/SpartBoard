@@ -51,6 +51,14 @@ export async function isGrantActive(
   return ok;
 }
 
+/** A JSON-RPC call of the sketch canvas's own save tool. */
+export function isCanvasSave(body: unknown): boolean {
+  if (typeof body !== 'object' || body === null || Array.isArray(body))
+    return false;
+  const b = body as { method?: unknown; params?: { name?: unknown } };
+  return b.method === 'tools/call' && b.params?.name === 'save_sketch_canvas';
+}
+
 /** In-memory per-instance ceiling on calls per teacher per day (CC-D16). */
 export function takeCall(uid: string, now = Date.now()): boolean {
   const day = new Date(now).toISOString().slice(0, 10);
@@ -213,7 +221,9 @@ export const mcpServer = onRequest(
         });
       return;
     }
-    if (!takeCall(claims.uid)) {
+    // Canvas saves count on their own, so an editing session can't use up the admin's connector calls.
+    const bucket = isCanvasSave(req.body) ? `${claims.uid}#canvas` : claims.uid;
+    if (!takeCall(bucket)) {
       res.status(429).json({
         jsonrpc: '2.0',
         error: {

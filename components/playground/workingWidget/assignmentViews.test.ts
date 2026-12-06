@@ -96,8 +96,6 @@ const SCREENS: Partial<Record<WidgetType, readonly string[]>> = {
 
 // Views other threads are adding now; each entry goes in the PR that adds its scene.
 const PENDING: Partial<Record<WidgetType, readonly string[]>> = {
-  flashcards: ['monitor', 'present', 'results', 'student'],
-  miniApp: ['monitor', 'student'],
   writing: ['library', 'editor'],
   'activity-wall': [
     'assigned',
