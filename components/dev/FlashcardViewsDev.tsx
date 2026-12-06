@@ -22,7 +22,10 @@ import { FlashcardResultsScreen } from '@/components/widgets/Flashcards/results/
 import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { LaunchedBySubTag } from '@/components/common/sessionViews/LaunchedBySubTag';
-import { LocalFlashcardAdapter } from '@/components/flashcards/adapters';
+import {
+  LocalFlashcardAdapter,
+  MemoryFlashcardAdapter,
+} from '@/components/flashcards/adapters';
 import { FlashcardPlayer } from '@/components/flashcards/FlashcardPlayer';
 import { FlashcardCheckResults } from '@/components/flashcards/FlashcardCheckResults';
 import {
@@ -494,9 +497,13 @@ export const FlashcardResultsScene: React.FC = () => (
   <AssignmentPage session={CHECK_SESSION} initial="results" />
 );
 
-// A fresh key each mount, so a saved playground run never replaces the sample progress.
-const freshKey = (name: string): string =>
-  `playground.${name}.${Math.random().toString(36).slice(2)}`;
+// Marks like the tracked student page, with no Reset and nothing saved to the browser.
+class SampleStudentAdapter extends LocalFlashcardAdapter {
+  override readonly canReset = false;
+  protected override persist(): void {
+    return undefined;
+  }
+}
 
 const studentState = (s: number) => ({
   cards: Object.fromEntries(
@@ -508,9 +515,7 @@ const studentState = (s: number) => ({
 
 /** Present on the board: the set big on the projector. */
 export const FlashcardPresentScene: React.FC = () => {
-  const [adapter] = useState(
-    () => new LocalFlashcardAdapter(freshKey('present'))
-  );
+  const [adapter] = useState(() => new MemoryFlashcardAdapter());
   return (
     <FlashcardPlayer
       cards={CARDS}
@@ -530,7 +535,7 @@ export const FlashcardPresentScene: React.FC = () => {
 /** A student studying the assigned set, partway through. */
 export const FlashcardStudentScene: React.FC = () => {
   const [adapter] = useState(
-    () => new LocalFlashcardAdapter(freshKey('study'), studentState(6))
+    () => new SampleStudentAdapter('playground.study', studentState(6))
   );
   return (
     <FlashcardAssignmentFrame
@@ -559,7 +564,7 @@ const studentLog = () => checkResults()[STUDENT].answerLog ?? [];
 /** A student partway through the Check, with the clock running and Raise hand on. */
 export const FlashcardStudentCheckScene: React.FC = () => {
   const [adapter] = useState(
-    () => new LocalFlashcardAdapter(freshKey('check'))
+    () => new SampleStudentAdapter('playground.check')
   );
   const [hand, setHand] = useState(false);
   const [deadline] = useState(() => Date.now() + 12 * MIN + 40_000);
