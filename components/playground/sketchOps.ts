@@ -37,6 +37,7 @@ import {
 } from './workingWidget/frameParams';
 import { DRAWER_DEFAULT_WIDTH } from '@/components/settings/drawerConstants';
 import { GAP_PX } from '@/config/playgroundTokens';
+import { frameSpot, type FrameArea } from './framePlacement';
 
 export interface Rect {
   x: number;
@@ -105,17 +106,17 @@ export const withDesignedSize = (f: SketchFrame): SketchFrame =>
 export function addFrame(
   s: Sketch,
   shell: ShellKind,
-  assignmentView?: AssignmentView
+  assignmentView?: AssignmentView,
+  area?: FrameArea | null
 ): { sketch: Sketch; frameId: string } {
   const size = SHELL_DEFAULT_SIZE[shell];
-  const right = s.frames.reduce((m, f) => Math.max(m, f.x + f.w), -80);
-  const top = s.frames.length ? Math.min(...s.frames.map((f) => f.y)) : 0;
+  const spot = frameSpot(s.frames, size, area);
   const id = newSketchId();
   const frame: SketchFrame = {
     id,
     name: `Frame ${s.frames.length + 1}`,
-    x: right + 80,
-    y: top,
+    x: spot.x,
+    y: spot.y,
     w: size.w,
     h: size.h,
     content:
@@ -162,7 +163,8 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
 /** D24: a Frame holding a working widget on the Typical fixture. */
 export function addWidgetFrame(
   s: Sketch,
-  widgetType: WidgetType
+  widgetType: WidgetType,
+  area?: FrameArea | null
 ): { sketch: Sketch; frameId: string } {
   const r = addFrame(s, 'standard');
   const win = {
@@ -174,8 +176,10 @@ export function addWidgetFrame(
     showChrome: true,
     showSettings: false,
   });
+  const spot = frameSpot(s.frames, page, area);
   const sketch = replaceFrame(r.sketch, r.frameId, (f) => ({
     ...f,
+    ...spot,
     w: page.w,
     h: page.h,
     content: {
