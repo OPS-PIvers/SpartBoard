@@ -2765,6 +2765,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onDelete={deleteSelection}
             onAdd={insertPiece}
             canAdd={sketch.frames.length > 0}
+            components={savedComponents}
+            onAddComponent={insertComponent}
+            onRemoveComponent={componentLib.remove}
+            mineSignal={mineSignal}
             canvasAids={canvasAids}
             settings={formatControls}
           />
