@@ -105,7 +105,7 @@ const WALL_VIEWS = [
 ] as const;
 
 // Widgets whose Typical sample still opens on an empty library.
-const PENDING_SEEDS: readonly WidgetType[] = ['miniApp'];
+const PENDING_SEEDS: readonly WidgetType[] = [];
 
 const expected = (type: WidgetType): string[] =>
   type === 'activity-wall'
