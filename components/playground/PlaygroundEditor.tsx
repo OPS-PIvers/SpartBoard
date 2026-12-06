@@ -71,11 +71,7 @@ import { PanelRightOpen } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { FrameView } from './FrameView';
 import { FramePackToggle } from './FramePackToggle';
-import {
-  FrameCanvasBar,
-  FrameFormatControls,
-  floatingRowClass,
-} from './FrameControls';
+import { FrameCanvasBar, FrameFormatControls } from './FrameControls';
 import { CanvasAids, type CanvasAidsProps } from './PlaygroundToolbar';
 import { PackedCrumb, PackedFrame } from './PackedFrame';
 import { LinkHandle, LinkLayer } from './LinkLayer';
@@ -343,12 +339,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [showRulers, setShowRulers] = useState(true);
   const [snapOn, setSnapOn] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  // Two layouts for review: the frame format row under the top bar, or floating above the Frame.
-  const [formatOnCanvas] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('frameBar') === 'canvas'
-  );
   const [spaceDown, setSpaceDown] = useState(false);
   const [altDown, setAltDown] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -1872,28 +1862,25 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       <PlaygroundToolbar
         editor={editor}
         sketch={sketch}
-        canvasAids={formatOnCanvas ? canvasAids : undefined}
         onTellClaude={tellClaude}
         onFrameAdded={(id) => setSelection({ kind: 'frame', id })}
       />
-      {!formatOnCanvas && (
-        <div
-          className="flex h-12 shrink-0 items-center gap-3 overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white px-3"
-          data-testid="playground-format-bar"
-        >
-          {selectedFrame && (
-            <FrameFormatControls
-              key={selectedFrame.id}
-              sketch={sketch}
-              frame={selectedFrame}
-              commit={commit}
-            />
-          )}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <CanvasAids {...canvasAids} light />
-          </div>
+      <div
+        className="flex h-12 shrink-0 items-center gap-3 overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white px-3"
+        data-testid="playground-format-bar"
+      >
+        {selectedFrame && (
+          <FrameFormatControls
+            key={selectedFrame.id}
+            sketch={sketch}
+            frame={selectedFrame}
+            commit={commit}
+          />
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <CanvasAids {...canvasAids} />
         </div>
-      )}
+      </div>
       <div className="flex min-h-0 flex-1">
         <PlaygroundLeftPanel
           sketch={sketch}
@@ -1956,16 +1943,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 floatingBar={
                   selectedFrame?.id === f.id ? (
                     <>
-                      {formatOnCanvas && (
-                        <div className={floatingRowClass}>
-                          <FrameFormatControls
-                            sketch={sketch}
-                            frame={f}
-                            commit={commit}
-                            iconsOnly
-                          />
-                        </div>
-                      )}
                       <FrameCanvasBar
                         sketch={sketch}
                         frame={f}

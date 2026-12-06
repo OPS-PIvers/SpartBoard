@@ -1,4 +1,4 @@
-// Brand blue top bar of the Playground page: exit, title, save state, undo, frames, Tell Claude, canvas aids and zoom.
+// Brand blue top bar of the Playground page (exit, title, save state, undo, frames, Tell Claude), plus the canvas aids for the format row.
 import React from 'react';
 import {
   ArrowLeft,
@@ -26,8 +26,6 @@ import { usePlaygroundHost } from './playgroundHost';
 interface Props {
   editor: SketchEditor;
   sketch: Sketch;
-  /** Smart guides, grid, rulers and zoom at the bar's end; omitted when another bar holds them. */
-  canvasAids?: CanvasAidsProps;
   onTellClaude: (kind: 'note' | 'arrow') => void;
   onFrameAdded: (id: string) => void;
 }
@@ -57,7 +55,6 @@ const leaveToAdminSettings = async (editor: SketchEditor) => {
 export const PlaygroundToolbar: React.FC<Props> = ({
   editor,
   sketch,
-  canvasAids,
   onTellClaude,
   onFrameAdded,
 }) => {
@@ -205,12 +202,6 @@ export const PlaygroundToolbar: React.FC<Props> = ({
           />
         )}
       </div>
-
-      {canvasAids && (
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <CanvasAids {...canvasAids} />
-        </div>
-      )}
     </header>
   );
 };
@@ -226,8 +217,6 @@ export interface CanvasAidsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFit: () => void;
-  /** Drawn on a white bar instead of the brand blue one. */
-  light?: boolean;
 }
 
 const lightIconBtn =
@@ -235,7 +224,7 @@ const lightIconBtn =
 const lightOutlineBtn =
   'whitespace-nowrap rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
-/** Smart guides, grid, rulers and zoom. */
+/** Smart guides, grid, rulers and zoom, at the end of the white format row. */
 export const CanvasAids: React.FC<CanvasAidsProps> = ({
   zoom,
   showGrid,
@@ -247,13 +236,12 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
   onZoomIn,
   onZoomOut,
   onFit,
-  light = false,
 }) => (
   <>
     <button
       {...tourAttr('playground.snap')}
       type="button"
-      className={light ? lightIconBtn : iconBtn}
+      className={lightIconBtn}
       aria-pressed={snapOn}
       onClick={onToggleSnap}
       aria-label="Smart guides"
@@ -264,7 +252,7 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
     <button
       {...tourAttr('playground.grid')}
       type="button"
-      className={light ? lightIconBtn : iconBtn}
+      className={lightIconBtn}
       aria-pressed={showGrid}
       onClick={onToggleGrid}
       aria-label="Grid"
@@ -275,7 +263,7 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
     <button
       {...tourAttr('playground.rulers')}
       type="button"
-      className={light ? lightIconBtn : iconBtn}
+      className={lightIconBtn}
       aria-pressed={showRulers}
       onClick={onToggleRulers}
       aria-label="Rulers"
@@ -283,29 +271,24 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
     >
       <Ruler className="h-4 w-4" aria-hidden />
     </button>
-    <span
-      className={`mx-2 h-5 w-px ${light ? 'bg-slate-200' : 'bg-white/25'}`}
-      aria-hidden
-    />
+    <span className={`mx-2 h-5 w-px bg-slate-200`} aria-hidden />
     <button
       {...tourAttr('playground.zoom-out')}
       type="button"
-      className={light ? lightIconBtn : iconBtn}
+      className={lightIconBtn}
       onClick={onZoomOut}
       aria-label="Zoom out"
       title="Zoom out"
     >
       <Minus className="h-4 w-4" aria-hidden />
     </button>
-    <span
-      className={`w-12 text-center text-xs tabular-nums ${light ? 'text-slate-700' : 'text-white/85'}`}
-    >
+    <span className={`w-12 text-center text-xs tabular-nums text-slate-700`}>
       {Math.round(zoom * 100)}%
     </span>
     <button
       {...tourAttr('playground.zoom-in')}
       type="button"
-      className={light ? lightIconBtn : iconBtn}
+      className={lightIconBtn}
       onClick={onZoomIn}
       aria-label="Zoom in"
       title="Zoom in"
@@ -318,7 +301,7 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
       onClick={onFit}
       aria-label="Fit"
       title="Fit"
-      className={`ml-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold ${light ? lightOutlineBtn : outlineBtn}`}
+      className={`ml-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold ${lightOutlineBtn}`}
     >
       <Maximize className="h-4 w-4" aria-hidden />
       <span className="hidden lg:inline">Fit</span>

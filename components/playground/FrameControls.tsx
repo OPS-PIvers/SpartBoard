@@ -108,9 +108,7 @@ export const FrameFormatControls: React.FC<{
   sketch: Sketch;
   frame: SketchFrame;
   commit: Commit;
-  /** Icons without words, for the bar that floats on the canvas. */
-  iconsOnly?: boolean;
-}> = ({ sketch, frame, commit, iconsOnly = false }) => {
+}> = ({ sketch, frame, commit }) => {
   const widget = unpackedWidget(frame);
   const unpack = frame.content.kind === 'widget' ? frame.content.unpack : null;
   const edited =
@@ -126,7 +124,7 @@ export const FrameFormatControls: React.FC<{
         ? setWidgetWindow(s, frame.id, { w, h })
         : resizeFrame(s, frame.id, { x: frame.x, y: frame.y, w, h }, true)
     );
-  const wordClass = iconsOnly ? 'sr-only' : 'hidden 2xl:inline';
+  const wordClass = 'hidden 2xl:inline';
   const partToggle = (
     anchor: ReturnType<typeof tourAttr>,
     label: string,
@@ -258,11 +256,9 @@ export const FrameFormatControls: React.FC<{
         </>
       )}
       <div className="flex shrink-0 items-center gap-1.5">
-        {!iconsOnly && (
-          <span className={`${smallLabel} hidden xl:inline`}>
-            {widget ? 'Window color' : 'Fill'}
-          </span>
-        )}
+        <span className={`${smallLabel} hidden xl:inline`}>
+          {widget ? 'Window color' : 'Fill'}
+        </span>
         <ColorPicker
           bare
           label={widget ? 'Window color' : 'Fill'}
@@ -316,7 +312,7 @@ export const FrameFormatControls: React.FC<{
 };
 
 /** A white bar that floats over the canvas above the selected Frame. */
-export const floatingRowClass =
+const floatingRowClass =
   'flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-1.5 shadow-sm';
 
 const canvasSelect =
