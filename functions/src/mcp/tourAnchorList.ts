@@ -50561,6 +50561,86 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.phone-add",
+    "label": "Add button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-layers",
+    "label": "Layers button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-category",
+    "label": "Category list in the Add sheet of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-sheet-close",
+    "label": "Close button on the Add and Layers sheets of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-done",
+    "label": "Done button under a selection on the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.view-menu",
     "label": "View menu (guides, grid, rulers, connectors) on the Playground page at phone width",
     "scope": "board",

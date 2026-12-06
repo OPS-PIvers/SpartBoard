@@ -12030,6 +12030,22 @@ export const TOUR_ANCHORS = {
   'playground.connectors': {
     label: 'Connectors switch on the Playground page',
   },
+  'playground.phone-add': {
+    label: 'Add button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-layers': {
+    label: 'Layers button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-category': {
+    label: 'Category list in the Add sheet of the Playground page on a phone',
+  },
+  'playground.phone-sheet-close': {
+    label:
+      'Close button on the Add and Layers sheets of the Playground page on a phone',
+  },
+  'playground.phone-done': {
+    label: 'Done button under a selection on the Playground page on a phone',
+  },
   'playground.view-menu': {
     label:
       'View menu (guides, grid, rulers, connectors) on the Playground page at phone width',

@@ -105,6 +105,7 @@ import {
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
 import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
+import { PlaygroundPhoneBar } from './PlaygroundPhoneBar';
 import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PieceFormatControls } from './PieceControls';
 import { Rulers } from './Rulers';
@@ -2170,6 +2171,33 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ? sketch.frames.find((f) => f.id === liveSelection.id)
       : undefined;
 
+  const formatControls = (
+    <>
+      {selectedFrame && (
+        <FrameFormatControls
+          key={selectedFrame.id}
+          sketch={sketch}
+          frame={selectedFrame}
+          commit={commit}
+        />
+      )}
+      <PieceFormatControls
+        sketch={sketch}
+        selection={liveSelection}
+        focusTextSignal={focusText}
+        commit={commit}
+        onDelete={deleteSelection}
+        onDuplicate={duplicateSelection}
+        onAlign={(edge: AlignEdge) =>
+          commit((s) => alignPieces(s, selectedPieceIds, edge))
+        }
+        onDistribute={(axis) =>
+          commit((s) => distributePieces(s, selectedPieceIds, axis))
+        }
+      />
+    </>
+  );
+
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
       <PlaygroundToolbar
@@ -2191,58 +2219,50 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           };
         }}
       />
-      <div
-        className="relative z-20 flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
-        data-testid="playground-format-bar"
-      >
-        {/* Settings that don't fit wrap onto lines that float over the canvas, so the canvas never moves. */}
-        <div className="relative min-w-0 flex-1 self-stretch">
-          <div
-            ref={formatRowRef}
-            data-testid="playground-format-row"
-            className={`absolute -left-3 right-0 top-0 flex min-h-12 flex-wrap items-center gap-x-1.5 gap-y-1 bg-white py-2 pl-3 ${
-              formatWrapped
-                ? 'rounded-br-xl border-b border-r border-slate-200 pr-2 shadow-md'
-                : ''
-            }`}
-          >
-            {selectedFrame && (
-              <FrameFormatControls
-                key={selectedFrame.id}
-                sketch={sketch}
-                frame={selectedFrame}
-                commit={commit}
-              />
-            )}
-            <PieceFormatControls
-              sketch={sketch}
-              selection={liveSelection}
-              focusTextSignal={focusText}
-              commit={commit}
-              onDelete={deleteSelection}
-              onDuplicate={duplicateSelection}
-              onAlign={(edge: AlignEdge) =>
-                commit((s) => alignPieces(s, selectedPieceIds, edge))
-              }
-              onDistribute={(axis) =>
-                commit((s) => distributePieces(s, selectedPieceIds, axis))
-              }
-            />
+      {!narrow && (
+        <div
+          className="relative z-20 flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
+          data-testid="playground-format-bar"
+        >
+          {/* Settings that don't fit wrap onto lines that float over the canvas, so the canvas never moves. */}
+          <div className="relative min-w-0 flex-1 self-stretch">
+            <div
+              ref={formatRowRef}
+              data-testid="playground-format-row"
+              className={`absolute -left-3 right-0 top-0 flex min-h-12 flex-wrap items-center gap-x-1.5 gap-y-1 bg-white py-2 pl-3 ${
+                formatWrapped
+                  ? 'rounded-br-xl border-b border-r border-slate-200 pr-2 shadow-md'
+                  : ''
+              }`}
+            >
+              {formatControls}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
+            <CanvasAids {...canvasAids} />
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
-          <CanvasAids {...canvasAids} />
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <PlaygroundLeftPanel
-          sketch={sketch}
-          selection={liveSelection}
-          onSelect={setSelection}
-          onAdd={insertPiece}
-          canAdd={sketch.frames.length > 0}
-          narrow={narrow}
-        />
+      )}
+      <div className="relative flex min-h-0 flex-1">
+        {narrow ? (
+          <PlaygroundPhoneBar
+            sketch={sketch}
+            selection={liveSelection}
+            onSelect={setSelection}
+            onAdd={insertPiece}
+            canAdd={sketch.frames.length > 0}
+            canvasAids={canvasAids}
+            settings={formatControls}
+          />
+        ) : (
+          <PlaygroundLeftPanel
+            sketch={sketch}
+            selection={liveSelection}
+            onSelect={setSelection}
+            onAdd={insertPiece}
+            canAdd={sketch.frames.length > 0}
+          />
+        )}
         <div
           ref={viewportRef}
           className={`relative min-w-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none] ${
