@@ -116,9 +116,13 @@ export function sharedStimulusBlob(
   const drop = () => {
     if (sharedBlobs.get(fileId) === p) sharedBlobs.delete(fileId);
   };
+  // A read that never settles is evicted too, so a hung one can't stick.
+  const evict = setTimeout(drop, SHARED_BLOB_TTL_MS);
   void p.then((blob) => {
-    if (blob) setTimeout(drop, SHARED_BLOB_TTL_MS);
-    else drop();
+    if (!blob) {
+      clearTimeout(evict);
+      drop();
+    }
   });
   return p;
 }

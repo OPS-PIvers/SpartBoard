@@ -48,6 +48,7 @@ import {
   planSheetStimuli,
 } from '@/utils/paperSheetStimulusBlocks';
 import {
+  blockPromptRows,
   layoutSheetStimuli,
   type SheetStimuliSet,
 } from '@/utils/paperSheetStimuliLayout';
@@ -284,27 +285,28 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     [stacks, analyses, prompts, usedTestStimuli, testStimulusFiles]
   );
 
-  const blockers = stacks.map(
-    (s, i) =>
-      reprintBlocker(s.batch, analyses[i]) ??
-      reprintPromptBlocker(
-        s.batch,
-        new Set([
-          ...prompts[i].ids,
-          ...(stimuliLayouts[i]?.layout.promptIds ?? []),
-        ]),
-        promptRowsFor(
-          [
-            Object.fromEntries(
-              Object.entries(prompts[i].pages).map(([id, page]) => {
-                const block = stimuliLayouts[i]?.layout.sets[0]?.prompts[id];
-                return [id, { ...page, ...(block ? { block } : {}) }];
-              })
-            ),
-          ],
-          false
-        )
-      )
+  const blockers = useMemo(
+    () =>
+      stacks.map(({ quiz, batch }, i) => {
+        const base = reprintBlocker(batch, analyses[i]);
+        if (base) return base;
+        // The block-sized prompt rows are unknown until the stimulus files load.
+        if (batch.sheetLayout === 'questions' && testStimulusFiles.loading)
+          return null;
+        const layout = stimuliLayouts[i];
+        const byId = new Map(quiz.questions.map((q) => [q.id, q]));
+        return reprintPromptBlocker(
+          batch,
+          new Set([...prompts[i].ids, ...(layout?.layout.promptIds ?? [])]),
+          {
+            ...promptRowsFor([prompts[i].pages], false),
+            ...(layout
+              ? blockPromptRows(layout.layout, [layout.set], byId, false)
+              : {}),
+          }
+        );
+      }),
+    [stacks, analyses, prompts, stimuliLayouts, testStimulusFiles.loading]
   );
   const open = blockers.flatMap((b, i) => (b ? [] : [i]));
   const blocker = open.length === 0 ? blockers[0] : null;
