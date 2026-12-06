@@ -9,7 +9,7 @@ import { shellZones } from './shells';
 import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
-import { widgetWindowSize } from './sketchOps';
+import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 
@@ -94,6 +94,7 @@ export const FrameView: React.FC<Props> = ({
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
   const widget = frame.content.kind === 'widget' ? frame.content : null;
   const win = widget ? widgetWindowSize(frame) : null;
+  const shown = frameShownSize(frame);
   // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
   const unpack = widget?.unpack;
   const step = gridStep(zoom);
@@ -157,7 +158,7 @@ export const FrameView: React.FC<Props> = ({
           </span>
         )}
         <span className="text-xs tabular-nums text-slate-400">
-          {frame.w} × {frame.h}
+          {`${shown.w} × ${shown.h}`}
         </span>
         {labelExtra}
         {floatingBar && (

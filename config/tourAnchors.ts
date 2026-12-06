@@ -12258,6 +12258,11 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
+  'playground.frames-delete': {
+    label: 'Delete button for several selected Playground frames',
+    panel: true,
+    destructive: true,
+  },
   'playground.instruction-color': {
     label: 'Color swatches for a Playground note or arrow for Claude',
     panel: true,

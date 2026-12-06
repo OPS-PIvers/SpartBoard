@@ -161,6 +161,12 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
   };
 }
 
+/** The size a Frame's label and W/H fields show: a working widget's own window, else the Frame. */
+export const frameShownSize = (f: SketchFrame): { w: number; h: number } =>
+  f.content.kind === 'widget' && !f.content.unpack
+    ? widgetWindowSize(f)
+    : { w: f.w, h: f.h };
+
 /** D24: a Frame holding a working widget on the Typical fixture. */
 export function addWidgetFrame(
   s: Sketch,
@@ -533,6 +539,19 @@ function unlinkInstruction(
 
 export const moveFrame = (s: Sketch, frameId: string, x: number, y: number) =>
   replaceFrame(s, frameId, (f) => ({ ...f, x: round(x), y: round(y) }));
+
+/** Moves several Frames by the same amount from where they started. */
+export function moveFrames(
+  s: Sketch,
+  from: readonly { id: string; x: number; y: number }[],
+  dx: number,
+  dy: number
+): Sketch {
+  return from.reduce((acc, f) => moveFrame(acc, f.id, f.x + dx, f.y + dy), s);
+}
+
+export const removeFrames = (s: Sketch, ids: readonly string[]) =>
+  ids.reduce(removeFrame, s);
 
 export const updateFrame = (
   s: Sketch,
