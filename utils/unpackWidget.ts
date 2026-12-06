@@ -10,6 +10,7 @@ import type {
   TextRun,
 } from '@/types/sketch';
 import { newSketchId } from '@/utils/sketch';
+import { isClickable } from '@/utils/clickable';
 import { readPieceMarker } from '@/utils/pieceMarker';
 import { MAX_PICTURE, drawingUrl } from '@/utils/unpackPicture';
 import {
@@ -456,6 +457,8 @@ type Draft = DraftBody & {
   /** A shared component taken apart: its name and file. */
   name?: string;
   file?: string;
+  /** The page point of the clickable element this part draws. */
+  at?: { x: number; y: number };
 };
 /** Credits a taken-apart component's inner Pieces to its file, unless a nested component already claimed them. */
 const fromFile = (d: Draft, file: string): Draft => {
@@ -1378,13 +1381,32 @@ export function unpackWidget(
     if (empty && !isRoot) return kids();
 
     const marker = isRoot ? null : readPieceMarker(el);
+    // A clickable part keeps where it was drawn, so a Packed test can click the live widget there.
+    const at =
+      !isRoot && isClickable(el, cs, view)
+        ? {
+            x: hundredths(rect.left + rect.width / 2),
+            y: hundredths(rect.top + rect.height / 2),
+          }
+        : null;
+    // Every part inside takes the point too, so a part moved out on its own still clicks it.
+    const withAt = (d: Draft, point: Draft['at']): Draft => {
+      const own = d.at ?? point;
+      return d.kind === 'box' || d.kind === 'divider'
+        ? { ...d, at: own, children: d.children.map((c) => withAt(c, own)) }
+        : { ...d, at: own };
+    };
+    const clickAt = (drafts: Draft[]): Draft[] =>
+      at ? drafts.map((d) => withAt(d, at)) : drafts;
     if (marker && options.components === 'parts') {
       const parts = walkElement(el, cs, rect, isRoot, childClip, true);
       const file = `components/common/${marker.component}.tsx`;
-      return parts.map((d) => ({
-        ...fromFile(d, file),
-        name: marker.component,
-      }));
+      return clickAt(
+        parts.map((d) => ({
+          ...fromFile(d, file),
+          name: marker.component,
+        }))
+      );
     }
     if (marker) {
       budget--;
@@ -1403,7 +1425,7 @@ export function unpackWidget(
       ) {
         props.icon = icon;
       }
-      return [
+      return clickAt([
         {
           kind: 'component',
           rect,
@@ -1411,11 +1433,11 @@ export function unpackWidget(
           props,
           children: [],
         },
-      ];
+      ]);
     }
 
     const drafts = walkElement(el, cs, rect, isRoot, childClip, false);
-    return isRoot ? drafts : turned(el, cs, drafts);
+    return isRoot ? drafts : clickAt(turned(el, cs, drafts));
   };
 
   let drafts: Draft[];
@@ -1424,8 +1446,11 @@ export function unpackWidget(
   } finally {
     probe?.dispose();
   }
-  const origin = (file?: string): PieceOrigin =>
-    file ? { widgetType, file } : { widgetType };
+  const origin = (file?: string, at?: Draft['at']): PieceOrigin => ({
+    widgetType,
+    ...(file ? { file } : {}),
+    ...(at ? { at } : {}),
+  });
   const out: SketchPiece[] = [];
 
   const emit = (
@@ -1461,7 +1486,7 @@ export function unpackWidget(
           component: draft.component,
           props: draft.props,
           name: draft.component,
-          origin: origin(`components/common/${draft.component}.tsx`),
+          origin: origin(`components/common/${draft.component}.tsx`, draft.at),
         });
         return;
       case 'text':
@@ -1472,7 +1497,7 @@ export function unpackWidget(
           ...(draft.runs ? { runs: draft.runs } : {}),
           copy: matchCopy(draft.text),
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at),
           ...named,
         });
         return;
@@ -1482,7 +1507,7 @@ export function unpackWidget(
           kind: 'icon',
           icon: draft.icon,
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at),
           ...named,
         });
         return;
@@ -1491,7 +1516,7 @@ export function unpackWidget(
           ...base,
           kind: 'divider',
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at),
           ...named,
         });
         return;
@@ -1504,7 +1529,7 @@ export function unpackWidget(
           ...(draft.kind === 'box' && draft.picture
             ? { picture: draft.picture }
             : {}),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at),
           ...named,
         });
         draft.children.forEach((c, i) =>

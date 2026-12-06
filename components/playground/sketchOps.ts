@@ -10,6 +10,7 @@ import type {
   ShellKind,
   Sketch,
   SketchFrame,
+  SketchPoint,
   SketchInstruction,
   SketchPiece,
   SketchPointer,
@@ -1584,4 +1585,38 @@ export function layerPieces(
     return { ...p, order: o };
   });
   return changed ? { ...s, pieces } : s;
+}
+
+/** A new live widget Frame beside this one, showing the view a click at `at` opens. */
+export function openConnectedView(
+  s: Sketch,
+  frameId: string,
+  at: SketchPoint,
+  name: string
+): { sketch: Sketch; frameId: string } {
+  const src = s.frames.find((f) => f.id === frameId);
+  if (src?.content.kind !== 'widget') return { sketch: s, frameId };
+  const id = newSketchId();
+  const { unpack: _unpack, ...content } = src.content;
+  const page = workingWidgetFrameSize({
+    ...widgetWindowSize(src),
+    showChrome: src.showChrome,
+    showSettings: src.showSettings,
+    showToolbar: content.toolbar === true,
+  });
+  const point = { x: Math.round(at.x), y: Math.round(at.y) };
+  const frame: SketchFrame = {
+    ...src,
+    id,
+    name,
+    x: src.x + src.w + 80,
+    w: page.w,
+    h: page.h,
+    content: { ...content, clicks: [...(content.clicks ?? []), point] },
+  };
+  // Shift Frames to the right of the source so the new one never overlaps one.
+  const shifted = s.frames.map((f) =>
+    f.x > src.x && f.id !== src.id ? { ...f, x: f.x + page.w + 80 } : f
+  );
+  return { sketch: { ...s, frames: [...shifted, frame] }, frameId: id };
 }

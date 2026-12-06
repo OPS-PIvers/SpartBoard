@@ -312,6 +312,34 @@ describe('unpackWidget', () => {
     expect(sketch.pieces).toEqual(pieces);
   });
 
+  it('records where a button was drawn on it and everything inside it', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100"><span data-r="0,0,40,20">Title</span><button data-r="100,40,60,20" class="bg-blue-600 rounded"><span data-r="110,44,40,12" class="text-white">Start</span></button></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'time-tool', {
+      newId: ids,
+      measure: false,
+    });
+    const title = pieces.find((p) => p.kind === 'text' && p.text === 'Title');
+    const start = pieces.find((p) => p.kind === 'text' && p.text === 'Start');
+    const button = pieces.find((p) => p.id === start?.parentId);
+    expect(title?.origin?.at).toBeUndefined();
+    expect(button?.origin?.at).toEqual({ x: 130, y: 50 });
+    // Moved out of the button on its own, the label still clicks the button.
+    expect(start?.origin?.at).toEqual({ x: 130, y: 50 });
+  });
+
+  it('skips a disabled button', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100"><button disabled data-r="100,40,60,20" class="bg-blue-600"><span data-r="110,44,40,12">Go</span></button></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'time-tool', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces.some((p) => p.origin?.at)).toBe(false);
+  });
+
   it('records inline accent colours as arbitrary classes', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" style="background-color: rgb(4, 120, 87)"><span data-r="0,0,50,20" style="color: rgb(255, 255, 255)">Hi</span><span data-r="60,0,50,20" class="text-white">Yo</span></div>`
