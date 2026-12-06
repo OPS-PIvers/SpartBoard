@@ -1,12 +1,13 @@
 // Pieces the wall library dialog and the on-widget library share.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Eraser, Pencil, PlayCircle, Trash2 } from 'lucide-react';
 import {
   collection,
   deleteDoc,
   doc,
   getCountFromServer,
+  getDocsFromCache,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { ActivityWallLibraryEntry } from '@/types';
@@ -112,12 +113,17 @@ export const useWallLibraryActions = ({
   confirm,
 }: WallLibraryActionsOptions) => {
   const [counts, setCounts] = useState<Record<string, number>>({});
+  // Posts already on this device, shown until the server count lands (and offline, where it never does).
+  const [cachedCounts, setCachedCounts] = useState<Record<string, number>>({});
   const [countedWhileActive, setCountedWhileActive] = useState(active);
 
   // Each show starts a fresh count pass so a reopened library never shows stale post totals.
   if (countedWhileActive !== active) {
     setCountedWhileActive(active);
-    if (active) setCounts({});
+    if (active) {
+      setCounts({});
+      setCachedCounts({});
+    }
   }
 
   // One aggregate count per wall, cached by entry id so re-sorting never re-bills it.
@@ -128,19 +134,28 @@ export const useWallLibraryActions = ({
   useEffect(() => {
     if (!active || !uid || !uncountedKey) return;
     let cancelled = false;
+    const ids = uncountedKey.split(',');
+    const postsOf = (id: string) =>
+      collection(
+        db,
+        'activity_wall_sessions',
+        activityWallSessionId(uid, id),
+        'submissions'
+      );
+    for (const id of ids) {
+      void getDocsFromCache(postsOf(id)).then(
+        (snap) => {
+          if (!cancelled)
+            setCachedCounts((prev) => ({ ...prev, [id]: snap.size }));
+        },
+        () => undefined
+      );
+    }
     void (async () => {
-      const ids = uncountedKey.split(',');
       const resolved = await Promise.all(
         ids.map(async (id) => {
           try {
-            const snap = await getCountFromServer(
-              collection(
-                db,
-                'activity_wall_sessions',
-                activityWallSessionId(uid, id),
-                'submissions'
-              )
-            );
+            const snap = await getCountFromServer(postsOf(id));
             return [id, snap.data().count] as const;
           } catch {
             return [id, 0] as const;
@@ -198,5 +213,9 @@ export const useWallLibraryActions = ({
       console.error('[ActivityWall] Failed to delete wall:', err),
   });
 
-  return { counts, clearPosts, wallDelete };
+  const shownCounts = useMemo(
+    () => ({ ...cachedCounts, ...counts }),
+    [cachedCounts, counts]
+  );
+  return { counts: shownCounts, clearPosts, wallDelete };
 };

@@ -51,6 +51,8 @@ export const WIDGET_VIEWS: Partial<
     page('student', 'Student view'),
   ],
   writing: [
+    w('library', 'Library'),
+    w('editor', 'Editor'),
     w('assigned', 'Assigned'),
     w('monitor', 'Monitor'),
     w('results', 'Results'),
@@ -58,6 +60,9 @@ export const WIDGET_VIEWS: Partial<
     w('assign', 'Assign'),
     page('student', 'Student view'),
     page('feedback', 'Student feedback'),
+    w('peer-setup', 'Peer review setup'),
+    page('peer-review', 'Student peer review'),
+    page('peer-feedback', 'Student peer feedback'),
   ],
   flashcards: [
     w('library', 'Library'),
@@ -81,7 +86,20 @@ export const WIDGET_VIEWS: Partial<
     page('student', 'Student view'),
     page('question', 'Student question'),
   ],
-  'activity-wall': [w('library', 'Library')],
+  'activity-wall': [
+    w('library', 'Library'),
+    w('editor', 'Editor'),
+    w('share', 'Share'),
+    w('moderation', 'Moderation'),
+    w('columns', 'Columns layout'),
+    w('timeline', 'Timeline layout'),
+    w('table', 'Table layout'),
+    w('word-cloud', 'Word cloud layout'),
+    w('map', 'Map layout'),
+    page('gallery', 'Public gallery'),
+    page('student', 'Student view'),
+    page('composer', 'Student post composer'),
+  ],
   review: [w('library', 'Library')],
 };
 
