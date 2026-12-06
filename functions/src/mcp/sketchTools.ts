@@ -719,7 +719,6 @@ export function componentFromSketch(
   };
 }
 
-/** New copies of a component's layers in a Frame, its corner at `at` inside the parent; mirrors components/playground/savedComponents.ts. */
 /** Grows a row or column box, and the boxes around it, so its children fit. */
 export function growToFit(s: Sketch, boxId: string | null): Sketch {
   if (!boxId) return s;
@@ -743,6 +742,7 @@ export function growToFit(s: Sketch, boxId: string | null): Sketch {
   );
 }
 
+/** New copies of a component's layers in a Frame, its corner at `at` inside the parent; mirrors components/playground/savedComponents.ts. */
 export function placeComponentInSketch(
   s: Sketch,
   c: Pick<SavedComponent, 'pieces'>,
