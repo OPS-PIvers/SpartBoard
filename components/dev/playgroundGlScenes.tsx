@@ -9,7 +9,7 @@ import { RESUME_PREFIX } from '@/components/widgets/GuidedLearning/components/pl
 import { SharedBoardItemPanel } from '@/components/sharedBoard/SharedBoardItemGate';
 import { ImportWizard } from '@/components/common/library/importer';
 import { createGuidedLearningImportAdapter } from '@/components/widgets/GuidedLearning/adapters/guidedLearningImportAdapter';
-import { toPublicStep } from '@/hooks/useGuidedLearningSession';
+import { toPublicStep } from '@/utils/guidedLearningPublicStep';
 import type { GuidedLearningSet } from '@/types';
 import { GL_SESSION_ID, GL_SET } from './playgroundGlData';
 import { AutoClick, type AutoClickStep } from './playgroundAutoClick';

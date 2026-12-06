@@ -7,7 +7,7 @@ import type {
   GuidedLearningSetMetadata,
   GuidedLearningStep,
 } from '@/types';
-import { toPublicStep } from '@/hooks/useGuidedLearningSession';
+import { toPublicStep } from '@/utils/guidedLearningPublicStep';
 import {
   PERIOD_1,
   PERIOD_1_STUDENTS,
