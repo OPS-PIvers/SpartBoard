@@ -8,6 +8,7 @@ import {
   canvasComponents,
   componentFromSketch,
   frameOutline,
+  placeComponentInSketch,
   registerSketchTools,
   restoreSketchRevision,
   sketchPicturePath,
@@ -1117,6 +1118,21 @@ describe('saved components', () => {
       /side by side/
     );
     expect(componentFromSketch(sketch, ['nope'], 'x')).toMatch(/not a Piece/);
+  });
+
+  it('grows a row to fit a component placed in it', () => {
+    const sketch = parseSketch('s1', stored());
+    const made = componentFromSketch(sketch, ['row'], 'Wide');
+    if (typeof made === 'string') throw new Error(made);
+    const row = sketch.pieces.find((p) => p.id === 'row');
+    const placed = placeComponentInSketch(sketch, made, 'f1', 'row', {
+      x: 0,
+      y: 0,
+    });
+    const grown = placed.sketch.pieces.find((p) => p.id === 'row');
+    // label 80 + go 100 + the 400 wide copy, with two 8px gaps.
+    expect(row?.w).toBe(400);
+    expect(grown?.w).toBe(596);
   });
 
   it('adds new copies of a component to a sketch and keeps a revision', async () => {
