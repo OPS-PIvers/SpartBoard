@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-05_
+_Last audited: 2026-12-06_
 _Last action: 2026-10-07 — LOW `projects` scaling base updated to 620×560 to match its spawn size. Prior: 2026-09-26 — LOW `WIDGET_DEFAULTS` `as XConfig` trio resolved for `specialist-schedule`/`graphic-organizer`/`reveal-grid`: changed all three from `as` to `satisfies` per the skill's Step 5 guidance, with no field changes needed since every required field was already present. Moved to Completed._
+
+_2026-12-06: Daily audit (Sunday), after merging `origin/dev-paul` @ `472bdb98a` (rebase conflicts on unrelated history, so merged). `WidgetType` 72; `WIDGET_COMPONENTS` 71/72 (`sticker`, documented), `WIDGET_SETTINGS_COMPONENTS` 69 (`blooms-detail`/`onboarding`/`sticker` documented), `WIDGET_SCALING_CONFIG`/`WIDGET_DEFAULTS` 72/72, `WIDGET_GRADE_LEVELS` 75 (72 + `magic`/`record`/`remote`); `config/tools.ts` gaps are the 7 documented exclusions. All 69 `lazyNamed()` export names resolve (scripted). 0 new issues._
 
 _2026-12-05: Daily audit (Saturday), after merging `origin/dev-paul` @ `7c9feee89` (rebase conflicts on unrelated history, so merged). `WidgetType` 72; `WIDGET_COMPONENTS`/`WIDGET_DEFAULTS`/`WIDGET_GRADE_LEVELS` cover all 72 (registry `sticker` documented); `config/tools.ts` gaps are the 7 documented exclusions. All 69 `lazyNamed()` export names resolve (scripted, following `export *`). 0 new issues._
 
