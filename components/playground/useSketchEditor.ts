@@ -52,7 +52,54 @@ const withServerFields = (mine: Sketch, remote: Sketch): Sketch => ({
 const HISTORY_LIMIT = 100;
 
 export type SaveState = 'saved' | 'saving' | 'error';
-export type LoadState = 'loading' | 'ready' | 'missing' | 'deleted' | 'error';
+/** `stale`: someone else saved the Sketch where this editor can't follow (the canvas in a Claude chat). */
+export type LoadState =
+  'loading' | 'ready' | 'missing' | 'deleted' | 'stale' | 'error';
+
+export interface SketchSnapshot {
+  /** Null when no Sketch has this id. */
+  sketch: Sketch | null;
+  fromCache: boolean;
+  hasPendingWrites: boolean;
+}
+
+/** gone: the Sketch was deleted; stale: a newer save exists that this editor can't load. */
+export type SketchWriteResult = 'saved' | 'gone' | 'stale';
+
+/** Where an open Sketch is read and saved: Firestore here, the connector in a Claude chat. */
+export interface SketchStore {
+  subscribe: (
+    id: string,
+    next: (snap: SketchSnapshot) => void,
+    fail: (err: unknown) => void
+  ) => () => void;
+  /** Throws when the save may work on a retry. */
+  write: (s: Sketch) => Promise<SketchWriteResult>;
+}
+
+export const firestoreSketchStore: SketchStore = {
+  subscribe: (id, next, fail) =>
+    onSnapshot(
+      doc(db, SKETCHES_COLLECTION, id),
+      (snap) =>
+        next({
+          sketch: snap.exists() ? parseSketch(snap.id, snap.data()) : null,
+          fromCache: snap.metadata.fromCache,
+          hasPendingWrites: snap.metadata.hasPendingWrites,
+        }),
+      fail
+    ),
+  write: async (s) => {
+    try {
+      // updateDoc, never setDoc: a save must fail on a deleted Sketch instead of recreating it.
+      await updateDoc(doc(db, SKETCHES_COLLECTION, s.id), editorUpdate(s));
+      return 'saved';
+    } catch (err) {
+      if (isNotFound(err)) return 'gone';
+      throw err;
+    }
+  },
+};
 
 /** Firestore refuses undefined fields; a JSON round trip drops them. */
 export const toStored = (s: Sketch): Record<string, unknown> => {
@@ -82,7 +129,8 @@ export interface SketchEditor {
 
 export function useSketchEditor(
   sketchId: string,
-  person: SketchPerson
+  person: SketchPerson,
+  store: SketchStore = firestoreSketchStore
 ): SketchEditor {
   const [sketch, setSketch] = useState<Sketch | null>(null);
   const [load, setLoad] = useState<LoadState>('loading');
@@ -106,6 +154,12 @@ export function useSketchEditor(
     if (timer.current) clearTimeout(timer.current);
     setLoad('deleted');
   }, []);
+  const markStale = useCallback(() => {
+    gone.current = true;
+    dirty.current = false;
+    if (timer.current) clearTimeout(timer.current);
+    setLoad('stale');
+  }, []);
 
   useEffect(() => {
     personRef.current = person;
@@ -126,28 +180,28 @@ export function useSketchEditor(
       updatedBy: personRef.current,
     };
     present.current = stamped;
-    let write: Promise<void> | null = null;
+    let write: Promise<SketchWriteResult> | null = null;
     try {
-      // updateDoc, never setDoc: a save must fail on a deleted Sketch instead of recreating it.
-      write = updateDoc(
-        doc(db, SKETCHES_COLLECTION, s.id),
-        editorUpdate(stamped)
-      );
+      write = store.write(stamped);
       inFlight.current = write;
-      await write;
-      if (!dirty.current) setSave('saved');
-    } catch (err) {
-      if (isNotFound(err)) {
+      const result = await write;
+      if (result === 'gone') {
         markGone();
         return;
       }
+      if (result === 'stale') {
+        markStale();
+        return;
+      }
+      if (!dirty.current) setSave('saved');
+    } catch (err) {
       dirty.current = true;
       setSave('error');
       logError('playground.saveSketch', err);
     } finally {
       if (inFlight.current === write) inFlight.current = null;
     }
-  }, [markGone]);
+  }, [markGone, markStale, store]);
 
   useEffect(() => {
     if (save !== 'error') return;
@@ -169,20 +223,18 @@ export function useSketchEditor(
   }, [flush]);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, SKETCHES_COLLECTION, sketchId),
+    const unsub = store.subscribe(
+      sketchId,
       (snap) => {
-        if (!snap.exists()) {
+        const remote = snap.sketch;
+        if (!remote) {
           if (!present.current) setLoad('missing');
-          else if (!snap.metadata.fromCache) markGone();
+          else if (!snap.fromCache) markGone();
           return;
         }
-        const remote = parseSketch(snap.id, snap.data());
         const mine = present.current;
         const busy =
-          snap.metadata.hasPendingWrites ||
-          dirty.current ||
-          !!gestureBase.current;
+          snap.hasPendingWrites || dirty.current || !!gestureBase.current;
         const ownEcho =
           !!mine &&
           remote.updatedAt === mine.updatedAt &&
@@ -213,7 +265,7 @@ export function useSketchEditor(
       unsub();
       void flush();
     };
-  }, [sketchId, flush, markGone]);
+  }, [sketchId, flush, markGone, store]);
 
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {

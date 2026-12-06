@@ -59,6 +59,19 @@ function fakeDb(seed: Record<string, Data>) {
     path,
     id: path.split('/').pop(),
     get: () => Promise.resolve(snap(path)),
+    update: (data: Data, pre?: { lastUpdateTime?: number }) => {
+      if (
+        pre?.lastUpdateTime !== undefined &&
+        pre.lastUpdateTime !== (versions.get(path) ?? 0)
+      )
+        return Promise.reject(Object.assign(new Error('x'), { code: 9 }));
+      const next: Data = { ...docs.get(path), ...data };
+      for (const [k, v] of Object.entries(next))
+        if (v === h.del) delete next[k];
+      docs.set(path, next);
+      versions.set(path, (versions.get(path) ?? 0) + 1);
+      return Promise.resolve();
+    },
   });
   let seq = 0;
   const collection = (path: string): Data => {
@@ -221,12 +234,17 @@ function seed(isAdmin = true) {
   });
 }
 
-async function connect() {
+async function connectClient() {
   const server = new McpServer({ name: 't', version: '1' });
   registerSketchTools(server, ctxFor(env.db));
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'c', version: '1' });
   await Promise.all([server.connect(a), client.connect(b)]);
+  return client;
+}
+
+async function connect() {
+  const client = await connectClient();
   return async (name: string, args: Data): Promise<Data> => {
     const res = (await client.callTool({ name, arguments: args })) as {
       isError?: boolean;
@@ -629,6 +647,173 @@ describe('sketch tools', () => {
     });
     expect(res.error).toBeTruthy();
     expect(sketchDoc().status).toBe('open');
+  });
+});
+
+describe('sketch canvas', () => {
+  const at10 = new Date(10).toISOString();
+  const saveArgs = (over: Data = {}): Data => ({
+    sketch_id: 's1',
+    updated_at: at10,
+    title: 'Poll results',
+    frames: [{ ...FRAME, x: 240, y: 120 }],
+    pieces: PIECES,
+    instructions: [],
+    chosen_frame_id: 'f1',
+    ...over,
+  });
+  const usage = () =>
+    [...env.docs.entries()].find(([k]) =>
+      k.startsWith('users/u1/claude_usage/')
+    )?.[1];
+
+  it('refuses everyone who is not an admin', async () => {
+    seed(false);
+    const call = await connect();
+    expect(
+      (await call('open_sketch_canvas', { sketch_id: 's1' })).error
+    ).toMatch(/Only SpartBoard admins/);
+    expect((await call('save_sketch_canvas', saveArgs())).error).toMatch(
+      /Only SpartBoard admins/
+    );
+    expect(sketchDoc().frames).toEqual([FRAME]);
+  });
+
+  it('shows the canvas on open, create and update, and only the canvas sees its save tool', async () => {
+    const client = await connectClient();
+    const { tools } = await client.listTools();
+    const meta = (name: string) => tools.find((t) => t.name === name)?._meta;
+    for (const name of ['open_sketch_canvas', 'create_sketch', 'update_sketch'])
+      expect(meta(name)?.ui).toEqual({
+        resourceUri: 'ui://spartboard/sketch-canvas-v1',
+      });
+    expect(meta('save_sketch_canvas')?.ui).toEqual({
+      resourceUri: 'ui://spartboard/sketch-canvas-v1',
+      visibility: ['app'],
+    });
+    expect(meta('get_sketch')).toBeUndefined();
+
+    const opened = (await client.callTool({
+      name: 'open_sketch_canvas',
+      arguments: { sketch_id: 's1' },
+    })) as { structuredContent?: Data };
+    expect(opened.structuredContent).toMatchObject({
+      view: 'sketch-canvas',
+      sketch_id: 's1',
+      updated_at: at10,
+      sketch: { id: 's1', title: 'Poll results', frames: [FRAME] },
+    });
+
+    const updated = (await client.callTool({
+      name: 'update_sketch',
+      arguments: { sketch_id: 's1', updated_at: at10, title: 'Renamed' },
+    })) as { structuredContent?: Data };
+    const view = updated.structuredContent as Data;
+    expect(view.sketch).toMatchObject({ title: 'Renamed' });
+    expect(view.updated_at).toBe(
+      new Date(sketchDoc().updatedAt as number).toISOString()
+    );
+  });
+
+  it("saves the admin's edits without a revision and counts them apart from Claude's changes", async () => {
+    const call = await connect();
+    const res = await call('save_sketch_canvas', saveArgs());
+    expect(res.saved).toBe(true);
+    const doc = sketchDoc();
+    expect((doc.frames as Data[])[0]).toMatchObject({ x: 240, y: 120 });
+    expect(doc.instructions).toEqual([]);
+    expect(res.updated_at).toBe(
+      new Date(doc.updatedAt as number).toISOString()
+    );
+    expect(doc.updatedBy).toEqual({
+      uid: 'u1',
+      email: EMAIL,
+      name: 'Pat Admin',
+    });
+    expect(doc.status).toBe('open');
+    expect(doc.picturePath).toBe(sketchPicturePath('s1'));
+    expect(
+      [...env.docs.keys()].some(
+        (k) => k.includes('claude_revisions') || k.includes('claude_activity')
+      )
+    ).toBe(false);
+    expect(usage()).toMatchObject({ canvasSaves: 1 });
+    expect(usage()?.writes).toBeUndefined();
+
+    // The next save names the updated_at the last one returned.
+    const again = await call(
+      'save_sketch_canvas',
+      saveArgs({ updated_at: res.updated_at, title: 'Second' })
+    );
+    expect(again.saved).toBe(true);
+    expect(sketchDoc().title).toBe('Second');
+  });
+
+  it('keeps a picture the canvas sends back as kept', async () => {
+    const data = 'data:image/png;base64,QUJD';
+    env.docs.set('playground_sketches/s1', {
+      ...stored(),
+      pieces: [{ ...PIECES[0], picture: data }],
+    });
+    const call = await connect();
+    const res = await call(
+      'save_sketch_canvas',
+      saveArgs({ pieces: [{ ...PIECES[0], picture: 'kept' }] })
+    );
+    expect(res.saved).toBe(true);
+    expect((sketchDoc().pieces as Data[])[0].picture).toBe(data);
+  });
+
+  it('reports a conflict instead of saving over a newer version', async () => {
+    const call = await connect();
+    const stale = await call(
+      'save_sketch_canvas',
+      saveArgs({ updated_at: new Date(9).toISOString() })
+    );
+    expect(stale).toMatchObject({ saved: false, reason: 'conflict' });
+    expect(usage()).toBeUndefined();
+    const real = env.db.collection;
+    env.db.collection = (path: string) => {
+      const coll = real(path);
+      return {
+        ...coll,
+        doc: (id: string) => {
+          const ref = (coll.doc as (id: string) => Data)(id);
+          const read = ref.get as () => Promise<unknown>;
+          return {
+            ...ref,
+            get: async () => {
+              const snap = await read();
+              env.bump('playground_sketches/s1');
+              return snap;
+            },
+          };
+        },
+      };
+    };
+    const raced = await call('save_sketch_canvas', saveArgs());
+    env.db.collection = real;
+    expect(raced).toMatchObject({ saved: false, reason: 'conflict' });
+    expect(sketchDoc().frames).toEqual([FRAME]);
+  });
+
+  it('reports a deleted sketch as missing', async () => {
+    env.docs.delete('playground_sketches/s1');
+    const call = await connect();
+    expect(await call('save_sketch_canvas', saveArgs())).toMatchObject({
+      saved: false,
+      reason: 'missing',
+    });
+  });
+
+  it('refuses a layout the connector would refuse from Claude', async () => {
+    const call = await connect();
+    const res = await call(
+      'save_sketch_canvas',
+      saveArgs({ pieces: [{ ...PIECES[0], style: { bg: '#ff0000' } }] })
+    );
+    expect(res.error).toMatch(/not made of token classes/);
+    expect(sketchDoc().pieces).toEqual(PIECES);
   });
 });
 

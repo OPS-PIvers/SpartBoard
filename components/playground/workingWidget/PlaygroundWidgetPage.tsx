@@ -172,13 +172,18 @@ const SceneWindow: React.FC<{
   );
 };
 
+// In a Claude chat the canvas frames this page from Claude's origin; only a window colour crosses.
+const IN_CHAT =
+  typeof window !== 'undefined' &&
+  window.location.pathname.startsWith('/mcp-app/');
+
 // The Frame's window colour, posted in by the parent Playground page.
 let windowColor: string | undefined;
 const colorListeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
   window.addEventListener('message', (e) => {
-    if (e.origin !== window.location.origin || e.source !== window.parent)
-      return;
+    if (e.source !== window.parent) return;
+    if (!IN_CHAT && e.origin !== window.location.origin) return;
     const msg = readWindowColorMessage(e.data);
     if (!msg || msg.color === windowColor) return;
     windowColor = msg.color;
@@ -188,7 +193,7 @@ if (typeof window !== 'undefined') {
   if (window.parent !== window)
     window.parent.postMessage(
       { type: WINDOW_COLOR_READY },
-      window.location.origin
+      IN_CHAT ? '*' : window.location.origin
     );
 }
 const subscribeColor = (fn: () => void) => {
@@ -470,20 +475,23 @@ const checkAdmin = (): Promise<boolean> => {
   });
 };
 
-/** The /playground-widget route: admins only, then offline, then the widget. */
-export const PlaygroundWidgetPage: React.FC = () => {
+/** The /playground-widget route: admins only, then offline, then the widget; in a Claude chat the connector checked the admin. */
+export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
+  adminCheck = true,
+}) => {
   const [gate, setGate] = useState<Gate>('checking');
 
   useEffect(() => {
     let cancelled = false;
-    void checkAdmin().then(async (isAdmin) => {
+    const allowed = adminCheck ? checkAdmin() : Promise.resolve(true);
+    void allowed.then(async (isAdmin) => {
       if (isAdmin && PARSED.ok) await isolate(PARSED.params);
       if (!cancelled) setGate(isAdmin ? 'ready' : 'denied');
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [adminCheck]);
 
   if (gate === 'checking') return null;
   if (gate === 'denied')

@@ -9,6 +9,7 @@ import {
   workingWidgetFrameSize,
   workingWidgetUrl,
 } from './workingWidget/frameParams';
+import { usePlaygroundHost } from './playgroundHost';
 
 export interface WorkingWidgetFrameProps {
   widgetType: WidgetType;
@@ -32,6 +33,18 @@ export interface WorkingWidgetFrameProps {
   onEnteredChange?: (entered: boolean) => void;
   className?: string;
 }
+
+/** The widget page's window when this page may read it, else null. */
+const sameOriginWindow = (w: Window | null | undefined): Window | null => {
+  try {
+    return w?.document ? w : null;
+  } catch {
+    return null;
+  }
+};
+
+const openDialog = (w: Window | null | undefined): boolean =>
+  !!sameOriginWindow(w)?.document.querySelector('[aria-modal="true"]');
 
 /**
  * The iframe keeps pointer events off until double-click enters it.
@@ -58,6 +71,7 @@ export const WorkingWidgetFrame = React.forwardRef<
   },
   forwardedRef
 ) {
+  const host = usePlaygroundHost();
   const rootRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [enteredState, setEnteredState] = useState(false);
@@ -65,16 +79,18 @@ export const WorkingWidgetFrame = React.forwardRef<
   const [loads, setLoads] = useState(0);
   if (!interactive && enteredState) setEnteredState(false);
   const entered = enteredState && interactive;
-  const src = workingWidgetUrl({
-    widgetType,
-    fixture,
-    w,
-    h,
-    showChrome,
-    showSettings,
-    showToolbar,
-    view: view ?? null,
-  });
+  const src = host.widgetSrc(
+    workingWidgetUrl({
+      widgetType,
+      fixture,
+      w,
+      h,
+      showChrome,
+      showSettings,
+      showToolbar,
+      view: view ?? null,
+    })
+  );
   const size = workingWidgetFrameSize({
     w,
     h,
@@ -103,17 +119,19 @@ export const WorkingWidgetFrame = React.forwardRef<
     // Esc closes a widget's own open dialog first; the next Esc steps out.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (frameWindow?.document.querySelector('[aria-modal="true"]')) return;
+      if (openDialog(frameWindow)) return;
       exit();
     };
     const onOutside = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) exit();
     };
-    frameWindow?.addEventListener('keydown', onKey, true);
+    // A widget page on another origin (the canvas in a Claude chat) keeps its keys; an outside click still steps out.
+    const ownWindow = sameOriginWindow(frameWindow);
+    ownWindow?.addEventListener('keydown', onKey, true);
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onOutside, true);
     return () => {
-      frameWindow?.removeEventListener('keydown', onKey, true);
+      ownWindow?.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onOutside, true);
     };
@@ -122,23 +140,24 @@ export const WorkingWidgetFrame = React.forwardRef<
   // The window colour goes in by message so a new colour doesn't reload the widget.
   useEffect(() => {
     const target = iframeRef.current?.contentWindow;
+    const origin = host.widgetOrigin();
     const post = () =>
       target?.postMessage(
         { type: WINDOW_COLOR_MESSAGE, color: windowColor },
-        window.location.origin
+        origin
       );
     post();
     const onReady = (e: MessageEvent) => {
       if (
         e.source === target &&
-        e.origin === window.location.origin &&
+        e.origin === origin &&
         (e.data as { type?: unknown } | null)?.type === WINDOW_COLOR_READY
       )
         post();
     };
     window.addEventListener('message', onReady);
     return () => window.removeEventListener('message', onReady);
-  }, [windowColor, loads]);
+  }, [windowColor, loads, host]);
 
   const setIframe = (node: HTMLIFrameElement | null) => {
     iframeRef.current = node;
