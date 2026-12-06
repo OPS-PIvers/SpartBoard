@@ -382,7 +382,7 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                       {t('admin.mediaReview.colTeacher')}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      {t('admin.mediaReview.colTakes')}
+                      {t('admin.mediaReview.colCount')}
                     </th>
                     <th scope="col" className="px-4 py-3">
                       {t('admin.mediaReview.colStatus')}

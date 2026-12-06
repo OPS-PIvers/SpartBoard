@@ -136,6 +136,15 @@ const harnessAdapter = (onSaved: (build: VersionImportBuild) => void) =>
     },
   });
 
+/** The Quiz import wizard, open on its first step, for the Playground. */
+export const QuizImportScene: React.FC = () => (
+  <ImportWizard
+    isOpen
+    onClose={() => undefined}
+    adapter={harnessAdapter(() => undefined)}
+  />
+);
+
 export const QuizVersionImportDevHarness: React.FC = () => {
   const [open, setOpen] = useState(true);
   const [saved, setSaved] = useState<VersionImportBuild | null>(null);

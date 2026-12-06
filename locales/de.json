@@ -1926,7 +1926,7 @@
       "colStudent": "Schüler",
       "colQuestion": "Frage",
       "colTeacher": "Lehrkraft",
-      "colTakes": "Aufnahmen",
+      "colCount": "Elemente",
       "colStatus": "Status",
       "colArchived": "Letzte Aktivität",
       "selectAll": "Alle löschbaren Antworten auswählen",

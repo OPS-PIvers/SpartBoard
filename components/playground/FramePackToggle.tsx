@@ -12,6 +12,7 @@ import {
   unpackInPlace,
 } from './sketchOps';
 import { frameWidgetDocument, unpackFrame } from './unpackFrame';
+import { usePlaygroundHost } from './playgroundHost';
 
 type Mode = 'packed' | 'unpacked';
 
@@ -45,6 +46,7 @@ export const FramePackToggle: React.FC<Props> = ({
 }) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const { canUnpack } = usePlaygroundHost();
   const shell = frame.content.kind === 'shell' ? frame.content : null;
   if (frame.content.kind !== 'widget' && !shell) return null;
   const unpack =
@@ -61,6 +63,10 @@ export const FramePackToggle: React.FC<Props> = ({
     setMessage(null);
     if (unpack) {
       commit((s) => reopenUnpacked(s, frame.id));
+      return;
+    }
+    if (!canUnpack) {
+      setMessage('Open this sketch in SpartBoard to unpack the widget.');
       return;
     }
     if (unpacking.has(frame.id)) return;

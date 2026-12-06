@@ -47,8 +47,6 @@ export const PARTIAL_COVERAGE: Record<string, string> = {
   'blending-board': 'always renders disabled without Firestore data',
   'starter-pack': 'shows no packs without Firestore data',
   music: 'shows only its empty state',
-  'video-activity': 'shows only its empty state',
-  'guided-learning': 'shows only its empty state',
   'specialist-schedule': 'past and current styling depends on the clock',
 };
 

@@ -25,7 +25,12 @@ vi.mock('./eligibility', async (importOriginal) => ({
 
 import { DAILY_CALL_LIMIT_PER_INSTANCE } from './config';
 import { resetSigningKeyCache, signAccessToken } from './tokens';
-import { isGrantActive, mcpServer, takeCall } from './mcpEndpoint';
+import {
+  isCanvasSave,
+  isGrantActive,
+  mcpServer,
+  takeCall,
+} from './mcpEndpoint';
 
 const TEACHER = 'teacher@orono.k12.mn.us';
 const MEMBER_PATH = `organizations/orono/members/${TEACHER}`;
@@ -253,6 +258,28 @@ describe('isGrantActive', () => {
         71_000
       )
     ).toBe(false);
+  });
+});
+
+describe('isCanvasSave', () => {
+  it('matches only a tools/call of the canvas save tool', () => {
+    expect(
+      isCanvasSave({
+        jsonrpc: '2.0',
+        method: 'tools/call',
+        params: { name: 'save_sketch_canvas' },
+      })
+    ).toBe(true);
+    expect(
+      isCanvasSave({ method: 'tools/call', params: { name: 'update_sketch' } })
+    ).toBe(false);
+    expect(isCanvasSave({ method: 'tools/list' })).toBe(false);
+    expect(
+      isCanvasSave([
+        { method: 'tools/call', params: { name: 'save_sketch_canvas' } },
+      ])
+    ).toBe(false);
+    expect(isCanvasSave(null)).toBe(false);
   });
 });
 

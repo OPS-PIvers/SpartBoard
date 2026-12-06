@@ -33,6 +33,7 @@ import {
   blankAnswerFromTranscript,
   transcribePaperPage,
   type PaperPageTranscript,
+  type PaperCropImage,
   type PaperTranscribeBox,
   type PaperTranscribeDeps,
 } from './paperTranscribe';
@@ -77,6 +78,13 @@ export interface WorkerDeps {
   ) => Promise<PaperPageTranscript>;
   archive: (input: ArchiveArtifactRequest) => Promise<ArchiveResult>;
   cropExists: (storagePath: string) => Promise<boolean>;
+  /** A crop already archived to the teacher's Drive, read back; null when there is none. */
+  loadArchivedCrop?: (input: {
+    uid: string;
+    response: Record<string, unknown>;
+    artifactId: string;
+    storagePath: string;
+  }) => Promise<PaperCropImage | null>;
 }
 
 interface StoredAnswer {
@@ -360,13 +368,48 @@ export function findCropArtifactId(
 async function transcribePresentCrops(
   boxes: PaperTranscribeBox[],
   tier: PaperModelTier,
-  deps: WorkerDeps
+  deps: WorkerDeps,
+  archived?: {
+    uid: string;
+    response: Record<string, unknown>;
+    answers: readonly StoredAnswer[];
+  }
 ): Promise<PaperPageTranscript> {
   const exists = await Promise.all(
     boxes.map((b) => deps.cropExists(b.storagePath))
   );
-  const present = boxes.filter((_, i) => exists[i]);
-  const missing = boxes.filter((_, i) => !exists[i]);
+  // A crop already filed to Drive is read back, so Try again still works after the Storage copy is gone.
+  const recovered = await Promise.all(
+    boxes.map(async (b, i): Promise<PaperTranscribeBox | null> => {
+      const artifactId = findCropArtifactId(
+        archived?.answers ?? [],
+        b.questionId,
+        b.storagePath
+      );
+      if (exists[i] || !archived || !deps.loadArchivedCrop || !artifactId)
+        return null;
+      try {
+        const image = await deps.loadArchivedCrop({
+          uid: archived.uid,
+          response: archived.response,
+          artifactId,
+          storagePath: b.storagePath,
+        });
+        return image ? { ...b, image } : null;
+      } catch (error) {
+        console.error(
+          '[paperTranscriptionWorker] archived crop read failed',
+          safeErr(error)
+        );
+        return null;
+      }
+    })
+  );
+  const present = [
+    ...boxes.filter((_, i) => exists[i]),
+    ...recovered.filter((b): b is PaperTranscribeBox => b !== null),
+  ];
+  const missing = boxes.filter((_, i) => !exists[i] && !recovered[i]);
   const page =
     present.length > 0
       ? await deps.transcribe(present, tier)
@@ -557,7 +600,11 @@ export async function runPaperTranscriptionJob(
 
   let transcript: PaperPageTranscript;
   try {
-    transcript = await transcribePresentCrops(live, quota.modelTier, deps);
+    transcript = await transcribePresentCrops(live, quota.modelTier, deps, {
+      uid,
+      response: responseSnap.data() ?? {},
+      answers,
+    });
   } catch (error) {
     console.error(
       '[paperTranscriptionWorker] transcribe failed',
@@ -961,6 +1008,24 @@ export function buildDefaultWorkerDeps(): WorkerDeps {
         .file(storagePath)
         .exists();
       return exists;
+    },
+    loadArchivedCrop: async ({ uid, response, artifactId, storagePath }) => {
+      // Loaded on demand: the callables module imports this one.
+      const { storedImage, buildDefaultPaperWrittenDeps } =
+        await import('./paperWrittenCallables');
+      const result = await storedImage(
+        buildDefaultPaperWrittenDeps(),
+        uid,
+        response,
+        { id: artifactId },
+        storagePath
+      );
+      return result.status === 'ready'
+        ? {
+            data: Buffer.from(result.data, 'base64'),
+            mimeType: result.mimeType,
+          }
+        : null;
     },
   };
 }

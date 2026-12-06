@@ -4,6 +4,10 @@ import type {
 } from '@/types';
 import { defineFixtures, userPath } from './types';
 import { STRESS, makeRoster, range } from './stress';
+import {
+  WRITING_SAMPLE_ASSIGNMENTS,
+  WRITING_SAMPLE_FOLDERS,
+} from './writingSamples';
 
 const T0 = Date.UTC(2026, 8, 1, 14, 0);
 
@@ -75,13 +79,12 @@ export const writingFixtures = defineFixtures<'writing'>({
   typical: {
     rosters: ROSTERS,
     firestoreDocs: {
-      ...docsFor(
-        [
-          'Personal narrative',
-          'Argument essay',
-          'Lab report reflection',
-          'Book review',
-        ].map((title, i) => makeAssignment(`writing-${i}`, title, i))
+      ...docsFor(WRITING_SAMPLE_ASSIGNMENTS),
+      ...Object.fromEntries(
+        WRITING_SAMPLE_FOLDERS.map((f) => [
+          userPath(`writing_folders/${f.id}`),
+          { ...f },
+        ])
       ),
       ...Object.fromEntries(
         RECORDS.map((r) => [
@@ -93,15 +96,29 @@ export const writingFixtures = defineFixtures<'writing'>({
     config: { view: 'manager', managerTab: 'library' },
   },
   stress: {
-    firestoreDocs: docsFor(
-      range(STRESS.itemCount, (i) =>
-        makeAssignment(
-          `writing-${i}`,
-          i % 2 === 0 ? STRESS.title : STRESS.word,
-          i
+    firestoreDocs: {
+      ...docsFor(
+        range(STRESS.itemCount, (i) =>
+          makeAssignment(
+            `writing-${i}`,
+            i % 2 === 0 ? STRESS.title : STRESS.word,
+            i
+          )
         )
-      )
-    ),
+      ),
+      ...Object.fromEntries(
+        range(6, (i) => [
+          userPath(`writing_folders/wf-stress-${i}`),
+          {
+            id: `wf-stress-${i}`,
+            name: i % 2 === 0 ? STRESS.title : STRESS.word,
+            parentId: null,
+            order: i,
+            createdAt: T0,
+          },
+        ])
+      ),
+    },
     config: { view: 'manager', managerTab: 'library' },
   },
 });

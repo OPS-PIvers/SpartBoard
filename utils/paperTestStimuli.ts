@@ -257,7 +257,7 @@ export function attachPaperTestStimuli(
   return { questions, resources, inlineIds };
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
 
 /** A teammate's copy of the owner's quiz stimuli, checked because it arrives untyped. */

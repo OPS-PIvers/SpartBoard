@@ -449,6 +449,7 @@ function usePresenceHeartbeat(
     const onPageHide = (): void => clearPresence();
     const onVisibility = (): void => {
       if (document.visibilityState === 'hidden') clearPresence();
+      else beat();
     };
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibility);

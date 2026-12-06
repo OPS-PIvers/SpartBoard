@@ -3169,7 +3169,7 @@
       "colStudent": "Student",
       "colQuestion": "Question",
       "colTeacher": "Teacher",
-      "colTakes": "Attempts",
+      "colCount": "Items",
       "colStatus": "Status",
       "colArchived": "Last activity",
       "selectAll": "Select every deletable response",

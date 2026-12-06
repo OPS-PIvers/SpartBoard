@@ -376,7 +376,15 @@ export function buildExpiryWarningEmail(items: readonly ExpiringItem[]): {
 }
 
 interface ScanTargets {
-  bySeat: Map<number, { sessionId: string; responseKey: string }>;
+  bySeat: Map<
+    number,
+    {
+      sessionId: string;
+      responseKey: string;
+      /** A job the job pass or a retry can still run; its crop must stay in Storage. */
+      retryable?: boolean;
+    }
+  >;
 }
 
 type ArchiveMapData = Record<string, Record<string, unknown>>;
@@ -428,9 +436,17 @@ export async function runPaperCropSweep(
       const job = parseJob(doc.data());
       const seat = job ? seatFromJobId(doc.id, scanId) : null;
       if (!job || seat === null) continue;
+      const updatedAt = Number(doc.data().updatedAt) || 0;
+      const retryable =
+        job.status === 'queued' ||
+        job.status === 'running' ||
+        (job.status === 'failed' && updatedAt > now - FAILED_RETRY_WINDOW_MS) ||
+        (job.status === 'over-quota' &&
+          updatedAt > now - OVER_QUOTA_RETRY_WINDOW_MS);
       found.bySeat.set(seat, {
         sessionId: job.sessionId,
         responseKey: job.responseKey,
+        retryable: retryable || found.bySeat.get(seat)?.retryable === true,
       });
     }
     scanJobs.set(key, found);
@@ -568,7 +584,11 @@ export async function runPaperCropSweep(
     return 'warned';
   }
 
-  async function sweepOneCrop(path: string, c: ParsedCropPath): Promise<void> {
+  async function sweepOneCrop(
+    path: string,
+    c: ParsedCropPath,
+    createdMs: number
+  ): Promise<void> {
     const jobs = await loadScanJobs(c.uid, c.scanId);
     const target = jobs.bySeat.get(c.seat);
     if (!target) {
@@ -607,7 +627,18 @@ export async function runPaperCropSweep(
     }
     const artifactId = findCropArtifactId(answers, c.questionId, path);
     if (!artifactId) return;
-    const entry = archiveEntryOf(data, artifactId);
+    let entry = archiveEntryOf(data, artifactId);
+    // A crop never transcribed has no entry; stamp it on first sight, as kept pages are.
+    if (entry === undefined) {
+      // A crop a retry can still read stays in Storage until the retry window passes.
+      if (target.retryable) return;
+      entry =
+        (await anchorAwaitingDrive(
+          responseRef,
+          artifactId,
+          createdMs > 0 ? Math.min(createdMs, now) : now
+        )) ?? undefined;
+    }
     if (entry?.archiveStatus !== 'awaiting-drive') return;
     const outcome = await holdForDrive(
       path,
@@ -822,7 +853,7 @@ export async function runPaperCropSweep(
           summary.unimportedDeleted++;
           return;
         }
-        await sweepOneCrop(crop.path, parsed);
+        await sweepOneCrop(crop.path, parsed, crop.createdMs);
       } catch (error) {
         console.error(
           '[paperTranscriptionSweep] crop',

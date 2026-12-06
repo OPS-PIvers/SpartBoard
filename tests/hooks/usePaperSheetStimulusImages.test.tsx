@@ -22,6 +22,7 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
   }),
 }));
 
+import { clearSharedStimulusBlobs } from '@/utils/paperSheetStimulusImages';
 import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages';
 
 const stim = (over: Partial<PaperSheetStimulus> = {}): PaperSheetStimulus => ({
@@ -43,6 +44,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  clearSharedStimulusBlobs();
   getDriveFileAsBlob.mockClear();
   vi.stubGlobal('URL', {
     ...URL,
@@ -91,8 +93,10 @@ describe('usePaperSheetStimulusImages', () => {
 
   it('fetches again when Drive reconnects after being unavailable', async () => {
     drive.service = null;
+    drive.read = vi.fn(() => Promise.resolve(null)) as never;
     const { rerender, findByText } = render(<Probe stimuli={[one]} />);
-    await findByText('1');
+    await findByText('0');
+    drive.read = getDriveFileAsBlob;
     getDriveFileAsBlob.mockClear();
     drive.service = {};
     rerender(<Probe stimuli={[one]} />);

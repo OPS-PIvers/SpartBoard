@@ -155,6 +155,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   addSupportStaffV1: 'outward',
   submitLunchCountV1: 'outward',
   archiveQuizMediaArtifact: 'outward',
+  archivePaperKeptPagesV1: 'outward',
   saveStudentVersionV1: 'outward',
   chooseStudentVersionV1: 'outward',
   assignToClassroomV1: 'outward',

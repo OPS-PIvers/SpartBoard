@@ -101,6 +101,35 @@ export async function resolveStimulusImages(
   };
 }
 
+const SHARED_BLOB_TTL_MS = 30_000;
+const sharedBlobs = new Map<string, Promise<Blob | null>>();
+
+/** One Drive read per file for every hook asking inside the window, so a figure shared by a sheet and a test paper loads once. */
+export function sharedStimulusBlob(
+  fileId: string,
+  read: (fileId: string) => Promise<Blob | null>
+): Promise<Blob | null> {
+  const held = sharedBlobs.get(fileId);
+  if (held) return held;
+  const p = read(fileId).catch(() => null);
+  sharedBlobs.set(fileId, p);
+  const drop = () => {
+    if (sharedBlobs.get(fileId) === p) sharedBlobs.delete(fileId);
+  };
+  // A read that never settles is evicted too, so a hung one can't stick.
+  const evict = setTimeout(drop, SHARED_BLOB_TTL_MS);
+  void p.then((blob) => {
+    if (!blob) {
+      clearTimeout(evict);
+      drop();
+    }
+  });
+  return p;
+}
+
+/** Forgets every held read; for tests. */
+export const clearSharedStimulusBlobs = (): void => sharedBlobs.clear();
+
 /** Browser dependencies for `resolveStimulusImages`. */
 export function browserStimulusImageDeps(
   downloadAsBlob: (fileId: string) => Promise<Blob | null>

@@ -7,6 +7,8 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import axios, { AxiosError } from 'axios';
 import {
   ALLOWED_ORIGINS,
+  CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
+  CLASSLINK_TIMEOUT_MS,
   ONEROSTER_BASE,
   getOAuthHeaders,
   isSafeEmailForOneRosterFilter,
@@ -27,11 +29,12 @@ import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 import * as admin from './firebaseAdmin';
 import { writeVerifiedClasses } from './verifiedClassList';
-import { fetchOneRosterPages } from './oneRosterPages';
+import { fetchOneRosterPages, ONEROSTER_BUDGET_ERROR } from './oneRosterPages';
 
 export const getClassLinkRosterV1 = onCall(
   {
     memory: '256MiB',
+    timeoutSeconds: CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
     secrets: [
       CLASSLINK_CLIENT_ID,
       CLASSLINK_CLIENT_SECRET,
@@ -76,6 +79,7 @@ export const getClassLinkRosterV1 = onCall(
     }
 
     const cleanTenantUrl = tenantUrl.replace(/\/$/, '');
+    const started = Date.now();
 
     try {
       if (!isSafeEmailForOneRosterFilter(userEmail)) {
@@ -97,6 +101,7 @@ export const getClassLinkRosterV1 = onCall(
         {
           params: userParams,
           headers: { ...userHeaders },
+          timeout: CLASSLINK_TIMEOUT_MS,
         }
       );
 
@@ -115,7 +120,9 @@ export const getClassLinkRosterV1 = onCall(
       const classes = await fetchOneRosterPages<ClassLinkClass>(
         `${cleanTenantUrl}${ONEROSTER_BASE}/users/${encodeURIComponent(teacherSourcedId)}/classes`,
         'classes',
-        creds
+        creds,
+        false,
+        started
       );
       // A cut-off list would add only some classes to the verified list, so fail instead.
       if (!classes) throw new Error('class list truncated');
@@ -148,11 +155,17 @@ export const getClassLinkRosterV1 = onCall(
                 `${cleanTenantUrl}${ONEROSTER_BASE}/classes/${encodeURIComponent(cls.sourcedId)}/students`,
                 'users',
                 creds,
-                true
+                true,
+                started
               );
               if (!students) throw new Error('student list truncated');
               studentsByClass[cls.sourcedId] = students;
             } catch (err) {
+              if (
+                err instanceof Error &&
+                err.message === ONEROSTER_BUDGET_ERROR
+              )
+                throw err;
               // Single-class failures aren't fatal (the teacher's other
               // classes should still load), but they must be visible —
               // an empty `[]` here without a log makes ClassLink auth

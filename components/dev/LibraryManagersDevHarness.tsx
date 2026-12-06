@@ -485,10 +485,11 @@ const districtPreview = (source: BankSource): QuizData => ({
 export const QuizView: React.FC<{
   variant?: 'quiz' | 'review';
   assigned?: boolean;
-}> = ({ variant, assigned = false }) => {
+  initialTab?: QuizManagerTab;
+}> = ({ variant, assigned = false, initialTab }) => {
   const [previewing, setPreviewing] = useState<QuizData | null>(null);
   const [tab, setTab] = useState<QuizManagerTab>(
-    assigned ? 'active' : 'library'
+    initialTab ?? (assigned ? 'active' : 'library')
   );
   const [reopening, setReopening] = useState(false);
   const [bulkPub, setBulkPub] = useState(0);

@@ -21,6 +21,7 @@ import { addFrame, addWidgetFrame } from './sketchOps';
 import { SHELL_LABELS } from './shells';
 import { CopyForClaudeButton } from './CopyForClaudeButton';
 import { adminSettingsHref } from '@/components/admin/adminSettingsLink';
+import { usePlaygroundHost } from './playgroundHost';
 
 interface Props {
   editor: SketchEditor;
@@ -77,6 +78,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   onTellClaude,
   onFrameAdded,
 }) => {
+  const chatEnd = usePlaygroundHost().toolbarEnd;
   const add = (shell: keyof typeof SHELL_LABELS) => {
     let id = '';
     editor.commit((s) => {
@@ -98,22 +100,27 @@ export const PlaygroundToolbar: React.FC<Props> = ({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 bg-brand-blue-dark px-3 text-white">
-      <a
-        {...tourAttr('playground.exit')}
-        href={adminSettingsHref('playground')}
-        onClick={(e) => {
-          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-          e.preventDefault();
-          void leaveToAdminSettings(editor);
-        }}
-        aria-label="Back to Admin Settings"
-        title="Back to Admin Settings"
-        className="relative touch-target-expand inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        <span className="hidden xl:inline">Admin Settings</span>
-      </a>
-      <span className="h-5 w-px bg-white/25" aria-hidden />
+      {!chatEnd && (
+        <>
+          <a
+            {...tourAttr('playground.exit')}
+            href={adminSettingsHref('playground')}
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey)
+                return;
+              e.preventDefault();
+              void leaveToAdminSettings(editor);
+            }}
+            aria-label="Back to Admin Settings"
+            title="Back to Admin Settings"
+            className="relative touch-target-expand inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <span className="hidden xl:inline">Admin Settings</span>
+          </a>
+          <span className="h-5 w-px bg-white/25" aria-hidden />
+        </>
+      )}
       <input
         {...tourAttr('playground.title')}
         aria-label="Sketch name"
@@ -205,11 +212,13 @@ export const PlaygroundToolbar: React.FC<Props> = ({
             },
           ]}
         />
-        <CopyForClaudeButton
-          sketch={sketch}
-          className={outlineBtn}
-          labelClassName="hidden xl:inline"
-        />
+        {chatEnd ?? (
+          <CopyForClaudeButton
+            sketch={sketch}
+            className={outlineBtn}
+            labelClassName="hidden xl:inline"
+          />
+        )}
       </div>
 
       <div className="ml-auto flex items-center gap-1">
