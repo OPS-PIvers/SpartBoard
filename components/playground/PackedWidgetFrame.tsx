@@ -29,7 +29,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
   >(null);
   // A test click waits for its answer, so a double-click doesn't press the button twice.
   const [answered, setAnswered] = useState(0);
-  const pending = !!testClick && answered !== testClick.n;
+  const pending = !!testClick && !testClick.enter && answered !== testClick.n;
   // Back to the edited version: the next test starts from a fresh widget.
   const [wasLive, setWasLive] = useState(live);
   if (wasLive !== live) {
