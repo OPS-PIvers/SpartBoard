@@ -32,11 +32,13 @@ export function useSmoothView(
   const shown = useRef<View | null>(null);
   const prevT = useRef(0);
   const raf = useRef(0);
+  // Every view this hook set, so a commit that lags a frame behind is not mistaken for someone else's.
+  const mine = useRef(new WeakSet<View>());
 
   // Another setView (a drag pan, a reset) wins over a glide in progress.
   useLayoutEffect(() => {
     viewRef.current = view;
-    if (target.current && shown.current && view !== shown.current) {
+    if (target.current && shown.current && !mine.current.has(view)) {
       cancelAnimationFrame(raf.current);
       target.current = null;
       shown.current = null;
@@ -64,6 +66,7 @@ export function useSmoothView(
         Math.abs(next.y - to.y) < 0.5;
       const out = done ? to : next;
       shown.current = out;
+      mine.current.add(out);
       setView(out);
       if (done) {
         target.current = null;
@@ -102,6 +105,7 @@ export function useSmoothView(
       if (target.current && shown.current) {
         target.current = move(target.current);
         shown.current = move(shown.current);
+        mine.current.add(shown.current);
         setView(shown.current);
         return;
       }
