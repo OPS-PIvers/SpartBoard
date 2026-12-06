@@ -145,11 +145,15 @@ export function imageMarkupForSave(args: {
   items: readonly PaperMarkupItem[];
   scanId: string | undefined;
   page: number | undefined;
+  /** Marks just cleared; putting the same ones back restores them with their own scan. */
+  restorable?: PaperImageMarkup;
 }): PaperImageMarkup | undefined {
-  const { editable, saved, items, scanId, page } = args;
+  const { editable, saved, items, scanId, page, restorable } = args;
   if (!editable || !scanId || page === undefined) return saved;
   if (markupItemsEqual(items, saved?.items)) return saved;
   if (items.length === 0) return undefined;
+  if (restorable && markupItemsEqual(items, restorable.items))
+    return restorable;
   return { scanId, page, items: [...items] };
 }
 

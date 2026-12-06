@@ -168,6 +168,8 @@ interface PaperImportModalProps {
   loadRemoteCrop?: (path: string) => Promise<string | null>;
   /** `paper-kept-pages` is on for this teacher: offer to keep each student's pages (K6). */
   canKeepPages?: boolean;
+  /** Archives a scan's kept pages to Drive once they are imported; a failure is left to the daily sweep. */
+  onArchiveKeptPages?: (scanId: string) => Promise<void>;
   /** Only changes where the keep-pages hint says the copies go. */
   driveConnected?: boolean;
   /** Read-only transcription quota, shown before import (D25). */
@@ -490,6 +492,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
   lockedAssignmentId,
   onImported,
   onImport,
+  onArchiveKeptPages,
   onUploadCrop,
   loadRemoteCrop,
   checkQuota,
@@ -1544,6 +1547,9 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       setImportedAssignmentId(target);
       setLastPayload(payload);
       setResult(await runImport(payload, target));
+      if (pageScan && keeping) {
+        onArchiveKeptPages?.(pageScan.scanId).catch(() => undefined);
+      }
       onImported?.(target);
       await discardPending();
       setStep('done');

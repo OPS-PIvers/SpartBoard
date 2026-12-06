@@ -274,7 +274,7 @@ async function cropForArtifact(
 }
 
 /** A crop or kept page whose path the caller already proved, from Storage or once archived from Drive. */
-async function storedImage(
+export async function storedImage(
   deps: PaperWrittenDeps,
   teacherUid: string,
   response: Rec,

@@ -1,0 +1,1 @@
+claude/backlog-ab-176-20261205 (AB-176: crop archive stamp, page archive after import, media header, undo restores earlier-scan marks, Alt+arrow box resize; JPEG re-encode left in AB-176)
