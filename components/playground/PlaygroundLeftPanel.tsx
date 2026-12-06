@@ -1,9 +1,11 @@
 // Left panel: a category rail and a gallery of real pieces to add (Canva style), plus the layers tree.
 import React, { useState } from 'react';
 import { useGalleryWidth, GALLERY_GAP, GALLERY_PAD } from './galleryWidth';
-import { Layers, PanelLeftClose } from 'lucide-react';
+import { Layers, Package, PanelLeftClose } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import type { Sketch } from '@/types/sketch';
+import type { SavedComponent, Sketch } from '@/types/sketch';
+import type { ComponentList } from './componentLibrary';
+import { MyComponentsGallery } from './MyComponentsGallery';
 import type { NewPiece } from './sketchOps';
 import type { Selection } from './PlaygroundEditor';
 import { IconSearch } from './IconSearch';
@@ -22,9 +24,14 @@ interface Props {
   onSelect: (s: Selection) => void;
   onAdd: (spec: NewPiece) => void;
   canAdd: boolean;
+  components: ComponentList;
+  onAddComponent: (c: SavedComponent) => void;
+  onRemoveComponent: (id: string) => Promise<void>;
+  /** Opens My components each time it changes, e.g. after a save. */
+  mineSignal: number;
 }
 
-type RailId = GalleryCategoryId | 'layers';
+type RailId = GalleryCategoryId | 'mine' | 'layers';
 
 const Gallery: React.FC<{
   category: GalleryCategory;
@@ -89,11 +96,23 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   onSelect,
   onAdd,
   canAdd,
+  components,
+  onAddComponent,
+  onRemoveComponent,
+  mineSignal,
 }) => {
   const [open, setOpen] = useState<RailId>('buttons');
   const [hidden, setHidden] = useState(false);
+  const [seenSignal, setSeenSignal] = useState(mineSignal);
+  if (seenSignal !== mineSignal) {
+    setSeenSignal(mineSignal);
+    setOpen('mine');
+    setHidden(false);
+  }
   const gallery = useGalleryWidth();
   const category = GALLERY.find((c) => c.id === open);
+  const title =
+    open === 'mine' ? 'My components' : (category?.label ?? 'Layers');
   const railBtn = (
     id: RailId,
     label: string,
@@ -118,8 +137,10 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
     <aside className="flex shrink-0 border-r border-slate-200 bg-white">
       <nav
         aria-label="Add pieces"
-        className="flex w-[76px] shrink-0 flex-col gap-0.5 overflow-y-auto bg-brand-blue-dark p-1.5 pb-6"
+        className="flex w-[92px] shrink-0 flex-col gap-0.5 overflow-y-auto bg-brand-blue-dark p-1.5 pb-6"
       >
+        {railBtn('mine', 'My components', Package)}
+        <div className="my-1 border-t border-white/15" aria-hidden />
         {GALLERY.map((c) => railBtn(c.id, c.label, c.icon))}
         <div className="my-1 border-t border-white/15" aria-hidden />
         {railBtn('layers', 'Layers', Layers)}
@@ -128,15 +149,20 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
         className={`relative flex-col ${hidden ? 'hidden' : 'flex'}`}
         style={{ width: gallery.width }}
       >
-        <PanelHeader
-          title={category?.label ?? 'Layers'}
-          onHide={() => setHidden(true)}
-        />
+        <PanelHeader title={title} onHide={() => setHidden(true)} />
         <div
           className="min-h-0 flex-1 overflow-y-auto pb-6"
           style={{ padding: GALLERY_PAD, paddingBottom: 24 }}
         >
-          {category ? (
+          {open === 'mine' ? (
+            <MyComponentsGallery
+              components={components}
+              canAdd={canAdd}
+              width={gallery.width - GALLERY_PAD * 2}
+              onAdd={onAddComponent}
+              onRemove={onRemoveComponent}
+            />
+          ) : category ? (
             <Gallery
               category={category}
               canAdd={canAdd}

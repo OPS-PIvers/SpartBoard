@@ -1,5 +1,11 @@
 // The Playground editor on an in-memory Sketch at /playground-editor-dev, for screenshots.
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import {
+  PAGE_HOST,
+  PlaygroundHostContext,
+} from '@/components/playground/playgroundHost';
+import { memoryComponentLibrary } from '@/components/playground/componentLibrary';
+import { componentFromSelection } from '@/components/playground/savedComponents';
 import { PlaygroundEditor } from '@/components/playground/PlaygroundEditor';
 import type { SketchEditor } from '@/components/playground/useSketchEditor';
 import {
@@ -11,12 +17,58 @@ import {
   setWidgetOptions,
 } from '@/components/playground/sketchOps';
 import type { WidgetType } from '@/types';
-import { SKETCH_SCHEMA_VERSION, type Sketch } from '@/types/sketch';
+import {
+  SKETCH_SCHEMA_VERSION,
+  type SavedComponent,
+  type Sketch,
+} from '@/types/sketch';
 
 const PERSON = {
   uid: 'mock-user-id',
   email: 'admin@example.com',
   name: 'Admin',
+};
+
+const emptySketch = (): Sketch => ({
+  id: 'harness-sketch',
+  schemaVersion: SKETCH_SCHEMA_VERSION,
+  title: 'Untitled sketch',
+  status: 'open',
+  createdBy: PERSON,
+  updatedBy: PERSON,
+  createdAt: 0,
+  updatedAt: 0,
+  frames: [],
+  pieces: [],
+  instructions: [],
+});
+
+// ?components=1 starts My components with the linked sample's toolbar and first card.
+const seedComponents = (): SavedComponent[] => {
+  if (new URLSearchParams(window.location.search).get('components') !== '1')
+    return [];
+  const s = linkedSeed(emptySketch());
+  const boxes = s.pieces.filter((p) => p.kind === 'box' && !p.parentId);
+  const named: [number, string][] = [
+    [1, 'Assignment card'],
+    [0, 'Filter and Select toolbar'],
+  ];
+  return named.flatMap(([i, name], n) => {
+    const draft = boxes[i]
+      ? componentFromSelection(s, [boxes[i].id], name)
+      : null;
+    return draft
+      ? [
+          {
+            ...draft,
+            id: `seed-${n}`,
+            createdBy: PERSON,
+            createdAt: n,
+            updatedAt: n,
+          },
+        ]
+      : [];
+  });
 };
 
 const seed = (): Sketch => {
@@ -204,6 +256,17 @@ const useLocalEditor = (): SketchEditor => {
 
 export const PlaygroundEditorDevHarness: React.FC = () => {
   const editor = useLocalEditor();
+  const host = useMemo(
+    () => ({
+      ...PAGE_HOST,
+      components: memoryComponentLibrary(seedComponents()),
+    }),
+    []
+  );
   if (!editor.sketch) return null;
-  return <PlaygroundEditor editor={editor} sketch={editor.sketch} />;
+  return (
+    <PlaygroundHostContext value={host}>
+      <PlaygroundEditor editor={editor} sketch={editor.sketch} />
+    </PlaygroundHostContext>
+  );
 };

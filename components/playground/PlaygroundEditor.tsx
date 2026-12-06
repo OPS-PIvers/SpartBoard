@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import type {
+  SavedComponent,
   Sketch,
   SketchFrame,
   SketchInstruction,
@@ -105,6 +106,15 @@ import { PlaygroundToolbar } from './PlaygroundToolbar';
 import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
 import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PieceFormatControls } from './PieceControls';
+import { useComponentList } from './componentLibrary';
+import { logError } from '@/utils/logError';
+import {
+  COMPONENT_DRAG_TYPE,
+  componentFromSelection,
+  componentTooLarge,
+  placeComponent,
+} from './savedComponents';
+import type { SaveComponentResult } from './SaveComponentButton';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
 import { MeasureMarks } from './MeasureMarks';
@@ -299,7 +309,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pictureSaver = useRef<SketchPictureSaver | null>(null);
   const lastSave = useRef(editor.save);
-  const { savesPicture } = usePlaygroundHost();
+  const { savesPicture, components: componentLib } = usePlaygroundHost();
+  const savedComponents = useComponentList(componentLib);
+  const [mineSignal, setMineSignal] = useState(0);
   useEffect(() => {
     if (!savesPicture) return;
     const saver = createSketchPictureSaver(
@@ -1419,17 +1431,49 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return frameId ? { frameId, parentId: null } : null;
   };
 
-  const insertPiece = (spec: NewPiece) => {
-    const t = insertTarget();
-    if (!t) return;
-    let id = '';
-    let at = { x: 16, y: 16 };
+  /** Where a new Piece's corner lands: inside the Shell's content region when it has one. */
+  const insertCorner = (t: { frameId: string; parentId: string | null }) => {
     const frame = sketch.frames.find((f) => f.id === t.frameId);
     const zone =
       !t.parentId && frame
         ? shellZones(frame).find((z) => CONTENT_ZONES.includes(z.label))
         : undefined;
-    if (zone) at = { x: zone.rect.x + 8, y: zone.rect.y + 8 };
+    return zone ? { x: zone.rect.x + 8, y: zone.rect.y + 8 } : { x: 16, y: 16 };
+  };
+
+  const saveSelectionAsComponent = async (
+    name: string
+  ): Promise<SaveComponentResult> => {
+    if (liveSelection?.kind !== 'pieces') return 'failed';
+    const draft = componentFromSelection(sketch, liveSelection.ids, name);
+    if (!draft || componentTooLarge(draft)) return 'too-large';
+    try {
+      await componentLib.save(draft);
+      setMineSignal((n) => n + 1);
+      return 'saved';
+    } catch (err) {
+      logError('playground.saveComponent', err);
+      return 'failed';
+    }
+  };
+
+  const insertComponent = (c: SavedComponent) => {
+    const t = insertTarget();
+    if (!t) return;
+    let ids: string[] = [];
+    commit((s) => {
+      const r = placeComponent(s, c, t.frameId, t.parentId, insertCorner(t));
+      ids = r.ids;
+      return r.sketch;
+    });
+    if (ids.length) setSelection({ kind: 'pieces', frameId: t.frameId, ids });
+  };
+
+  const insertPiece = (spec: NewPiece) => {
+    const t = insertTarget();
+    if (!t) return;
+    let id = '';
+    const at = insertCorner(t);
     commit((s) => {
       const r = addPiece(s, t.frameId, t.parentId, spec, at);
       id = r.pieceId;
@@ -1440,13 +1484,22 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   // A gallery tile dropped on a Frame lands centred under the pointer, inside the box it was dropped on.
   const onCanvasDragOver = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes(GALLERY_DRAG_TYPE)) return;
+    if (
+      !e.dataTransfer.types.includes(GALLERY_DRAG_TYPE) &&
+      !e.dataTransfer.types.includes(COMPONENT_DRAG_TYPE)
+    )
+      return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
   };
   const onCanvasDrop = (e: React.DragEvent) => {
     const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
-    if (!spec) return;
+    const componentId = e.dataTransfer.getData(COMPONENT_DRAG_TYPE);
+    const saved =
+      componentId && savedComponents.state === 'ready'
+        ? savedComponents.list.find((c) => c.id === componentId)
+        : undefined;
+    if (!spec && !saved) return;
     e.preventDefault();
     const inside = (r: DOMRect) =>
       e.clientX >= r.left &&
@@ -1477,18 +1530,31 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       left: r.left + (boxEl?.clientLeft ?? 0) * zoom,
       top: r.top + (boxEl?.clientTop ?? 0) * zoom,
     };
-    const size = buildPiece(spec, {
-      id: '',
-      frameId: frame.id,
-      parentId,
-      order: 0,
-      x: 0,
-      y: 0,
-    });
+    const size = spec
+      ? buildPiece(spec, {
+          id: '',
+          frameId: frame.id,
+          parentId,
+          order: 0,
+          x: 0,
+          y: 0,
+        })
+      : { w: saved?.w ?? 0, h: saved?.h ?? 0 };
     const at = {
       x: Math.max(0, (e.clientX - origin.left) / zoom - size.w / 2),
       y: Math.max(0, (e.clientY - origin.top) / zoom - size.h / 2),
     };
+    if (!spec) {
+      if (!saved) return;
+      let ids: string[] = [];
+      commit((s) => {
+        const r = placeComponent(s, saved, frame.id, parentId, at);
+        ids = r.ids;
+        return r.sketch;
+      });
+      if (ids.length) setSelection({ kind: 'pieces', frameId: frame.id, ids });
+      return;
+    }
     let id = '';
     commit((s) => {
       const r = addPiece(s, frame.id, parentId, spec, at);
@@ -1995,6 +2061,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             commit={commit}
             onDelete={deleteSelection}
             onDuplicate={duplicateSelection}
+            onSaveComponent={saveSelectionAsComponent}
             onAlign={(edge: AlignEdge) =>
               commit((s) => alignPieces(s, selectedPieceIds, edge))
             }
@@ -2014,6 +2081,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onSelect={setSelection}
           onAdd={insertPiece}
           canAdd={sketch.frames.length > 0}
+          components={savedComponents}
+          onAddComponent={insertComponent}
+          onRemoveComponent={componentLib.remove}
+          mineSignal={mineSignal}
         />
         <div
           ref={viewportRef}
