@@ -375,6 +375,29 @@ function needStr(raw: unknown, field: string): string {
   return raw;
 }
 
+/** Docs of the same author, question and student under another id (saved before the id carried the teacher). */
+async function sameKeyRefs(
+  db: Firestore,
+  teacherUid: string,
+  quizId: string,
+  questionId: string,
+  studentSourcedIds: ReadonlySet<string>,
+  authorEmail: string,
+  keepId?: string
+) {
+  const snap = await versionsCol(db)
+    .where('teacherUid', '==', teacherUid)
+    .where('quizId', '==', quizId)
+    .get();
+  return snap.docs.filter(
+    (d) =>
+      d.id !== keepId &&
+      d.get('questionId') === questionId &&
+      d.get('authorEmail') === authorEmail &&
+      studentSourcedIds.has(d.get('studentSourcedId') as string)
+  );
+}
+
 export async function handleSaveStudentVersion(
   db: Firestore,
   caller: Caller,
@@ -409,7 +432,25 @@ export async function handleSaveStudentVersion(
     }
   }
   const batch = db.batch();
+  const old = await sameKeyRefs(
+    db,
+    teacherUid,
+    quizId,
+    questionId,
+    new Set(students),
+    caller.email
+  );
   for (const sid of students) {
+    const id = studentVersionId(
+      teacherUid,
+      quizId,
+      questionId,
+      sid,
+      caller.email
+    );
+    for (const d of old) {
+      if (d.id !== id && d.get('studentSourcedId') === sid) batch.delete(d.ref);
+    }
     const doc: StudentVersionDoc = {
       ...content,
       teacherUid,
@@ -421,12 +462,7 @@ export async function handleSaveStudentVersion(
       updatedAt: now,
       schoolYear: schoolYearOf(now),
     };
-    batch.set(
-      versionsCol(db).doc(
-        studentVersionId(teacherUid, quizId, questionId, sid, caller.email)
-      ),
-      doc
-    );
+    batch.set(versionsCol(db).doc(id), doc);
     addLogEntry(db, batch, {
       action: 'student-version-saved',
       actorEmail: caller.email,
@@ -460,6 +496,16 @@ export async function handleRemoveStudentVersion(
   }
   const batch = db.batch();
   batch.delete(ref);
+  const twins = await sameKeyRefs(
+    db,
+    v.teacherUid,
+    v.quizId,
+    v.questionId,
+    new Set([v.studentSourcedId]),
+    v.authorEmail,
+    id
+  );
+  for (const d of twins) batch.delete(d.ref);
   addLogEntry(db, batch, {
     action: 'student-version-removed',
     actorEmail: caller.email,
@@ -724,7 +770,25 @@ function liveDeps(): VersionDeps {
   };
 }
 
-const liveFeatureOn = async (teacherUid: string): Promise<boolean> => {
+const FEATURE_CACHE_MS = 60_000;
+
+/** Caches one teacher's answer briefly so a class joining at once shares one Auth lookup and flag check. */
+export function cachePerTeacher(
+  check: (teacherUid: string) => Promise<boolean>,
+  now: () => number = Date.now
+): (teacherUid: string) => Promise<boolean> {
+  const seen = new Map<string, { at: number; on: Promise<boolean> }>();
+  return (teacherUid) => {
+    const hit = seen.get(teacherUid);
+    if (hit && now() - hit.at < FEATURE_CACHE_MS) return hit.on;
+    const on = check(teacherUid);
+    seen.set(teacherUid, { at: now(), on });
+    on.catch(() => seen.delete(teacherUid));
+    return on;
+  };
+}
+
+const checkFeatureOn = async (teacherUid: string): Promise<boolean> => {
   const teacher = await admin
     .auth()
     .getUser(teacherUid)
@@ -738,6 +802,8 @@ const liveFeatureOn = async (teacherUid: string): Promise<boolean> => {
     teacherUid
   );
 };
+
+const liveFeatureOn = cachePerTeacher(checkFeatureOn);
 
 const dataOf = (request: CallableRequest) =>
   (request.data ?? {}) as Record<string, unknown>;
