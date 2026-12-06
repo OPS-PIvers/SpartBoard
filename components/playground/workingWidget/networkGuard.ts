@@ -75,7 +75,12 @@ const answered = (url: string, body: unknown): Response | null => {
   if (!name || !callableAnswer) return null;
   const parsed = readData(body);
   if (!parsed.ok) return null;
-  const result = callableAnswer(name, parsed.data);
+  let result: unknown;
+  try {
+    result = callableAnswer(name, parsed.data);
+  } catch {
+    return null;
+  }
   if (result === undefined) return null;
   return new Response(JSON.stringify({ result }), {
     status: 200,
