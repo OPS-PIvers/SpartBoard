@@ -70,6 +70,7 @@ export function useSmoothView(
       setView(out);
       if (done) {
         target.current = null;
+        shown.current = null;
         return;
       }
       raf.current = requestAnimationFrame(loop);
@@ -81,10 +82,12 @@ export function useSmoothView(
 
   const glideTo = useCallback(
     (to: (t: View) => View) => {
-      const next = to(target.current ?? shown.current ?? viewRef.current);
+      // A finished glide never bases the next one: the view may have been panned since.
+      const next = to(target.current ?? viewRef.current);
       if (reducedMotion()) {
         target.current = null;
         shown.current = null;
+        viewRef.current = next;
         setView(next);
         return;
       }
@@ -109,7 +112,11 @@ export function useSmoothView(
         setView(shown.current);
         return;
       }
-      setView(move);
+      // Kept current right away, so a zoom in the same frame starts from the panned view.
+      const next = move(viewRef.current);
+      viewRef.current = next;
+      mine.current.add(next);
+      setView(next);
     },
     [setView]
   );

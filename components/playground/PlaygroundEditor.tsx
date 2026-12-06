@@ -110,6 +110,7 @@ import {
   unionRect,
   wheelZoomFactor,
   zoomAt,
+  zoomFocus,
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
@@ -2313,15 +2314,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  const zoomTo = (z: number | ((zoom: number) => number)) =>
-    glideTo((v) =>
-      zoomAt(
+  const zoomTo = (z: number | ((zoom: number) => number)) => {
+    const sel = selectionBounds();
+    glideTo((v) => {
+      const at = zoomFocus(v, viewportSize.w, viewportSize.h, sel);
+      return zoomAt(
         v,
         clampZoom(typeof z === 'number' ? z : z(v.zoom)),
-        viewportSize.w / 2,
-        viewportSize.h / 2
-      )
-    );
+        at.x,
+        at.y
+      );
+    });
+  };
   const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
 
   /** Ctrl+A: the selected layers' siblings, or every Frame. */
