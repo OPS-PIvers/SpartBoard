@@ -26,6 +26,7 @@ import {
 } from '@/utils/alignmentGuides';
 import { GuideMarks } from '@/components/common/AlignmentGuidesOverlay';
 import type { SketchEditor } from './useSketchEditor';
+import { usePlaygroundHost } from './playgroundHost';
 import {
   createSketchPictureSaver,
   type SketchPictureSaver,
@@ -290,7 +291,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pictureSaver = useRef<SketchPictureSaver | null>(null);
   const lastSave = useRef(editor.save);
+  const { savesPicture } = usePlaygroundHost();
   useEffect(() => {
+    if (!savesPicture) return;
     const saver = createSketchPictureSaver(
       sketch.id,
       () => viewportRef.current
@@ -305,7 +308,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       saver.cancel();
       pictureSaver.current = null;
     };
-  }, [sketch.id]);
+  }, [sketch.id, savesPicture]);
   useEffect(() => {
     // A new picture follows each finished save, not the first load.
     if (lastSave.current === 'saving' && editor.save === 'saved')

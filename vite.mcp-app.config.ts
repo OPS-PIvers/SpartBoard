@@ -1,4 +1,4 @@
-// Builds the Claude connector's quiz preview card (mcpApps/quiz-preview.html) into dist/mcp-app, apart from the app's chunks.
+// Builds the Claude connector's chat pages (quiz preview card, sketch canvas and its widget page) into dist/mcp-app, apart from the app's chunks.
 import path from 'path';
 import { defineConfig, type PluginOption } from 'vite';
 import base from './vite.config';
@@ -29,7 +29,14 @@ export default defineConfig({
     // The card is one page that loads the student player; the main app's 500 kB warning does not apply.
     chunkSizeWarningLimit: 5000,
     rollupOptions: {
-      input: path.resolve(__dirname, 'mcpApps/quiz-preview.html'),
+      input: {
+        'quiz-preview': path.resolve(__dirname, 'mcpApps/quiz-preview.html'),
+        'sketch-canvas': path.resolve(__dirname, 'mcpApps/sketch-canvas.html'),
+        'playground-widget': path.resolve(
+          __dirname,
+          'mcpApps/playground-widget.html'
+        ),
+      },
     },
   },
 });
