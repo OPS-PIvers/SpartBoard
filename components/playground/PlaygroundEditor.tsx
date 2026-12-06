@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import type {
+  SavedComponent,
   Sketch,
   SketchFrame,
   SketchInstruction,
@@ -44,10 +45,14 @@ import {
   pastePieces,
   type PieceClipboard,
   isPackedShell,
-  moveFrame,
+  holdsPieces,
+  layerPieces,
+  replacePiece,
+  type LayerMove,
+  moveFrames,
   nudgePieces,
   recordFrameSize,
-  removeFrame,
+  removeFrames,
   removeInstruction,
   removePointer,
   addPointer,
@@ -87,6 +92,7 @@ import {
 import { shellZones } from './shells';
 import { useSmoothView } from './useSmoothView';
 import { labelRoom } from './framePlacement';
+import { FormatRow } from './FormatRow';
 import {
   clampZoom,
   fitView,
@@ -104,15 +110,37 @@ import {
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
-import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
+import { PlaygroundLeftPanel, type ReplaceMode } from './PlaygroundLeftPanel';
+import {
+  GALLERY_DRAG_TYPE,
+  galleryCategoryFor,
+  parseDroppedPiece,
+} from './pieceGallery';
+import { PlaygroundContextMenu } from './PlaygroundContextMenu';
+import {
+  contextGroups,
+  type ContextAction,
+  type ContextTarget,
+} from './contextMenuItems';
+import { replaceLabel } from './pieceStyle';
 import { PlaygroundPhoneBar } from './PlaygroundPhoneBar';
-import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PieceFormatControls } from './PieceControls';
+import { useComponentList } from './componentLibrary';
+import { logError } from '@/utils/logError';
+import {
+  COMPONENT_DRAG_TYPE,
+  componentFromSelection,
+  componentTooLarge,
+  placeComponent,
+  replaceWithComponent,
+} from './savedComponents';
+import type { SaveComponentResult } from './SaveComponentButton';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
-import { marqueePick, rectFromPoints } from './marquee';
+import { framesInBox, marqueePick, rectFromPoints } from './marquee';
+import { framesSelection, selectedFrameIds, type Selection } from './selection';
 import {
   LONG_PRESS_MS,
   TOUCH_SLOP_PX,
@@ -128,11 +156,7 @@ import {
 const isLockedFrame = (f: SketchFrame): boolean =>
   f.content.kind === 'widget' && f.content.unpack?.state === 'locked';
 
-export type Selection =
-  | { kind: 'frame'; id: string }
-  | { kind: 'pieces'; frameId: string; ids: string[] }
-  | { kind: 'instruction'; id: string }
-  | null;
+export type { Selection } from './selection';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -154,6 +178,8 @@ type Gesture =
       sx: number;
       sy: number;
       frame0: SketchFrame;
+      /** Every Frame moving with it, where each started. */
+      group: SketchFrame[];
       started: boolean;
     }
   | {
@@ -198,6 +224,8 @@ type Gesture =
       frameId: string | null;
       /** Pieces already selected when Shift was held. */
       base: { frameId: string; ids: string[] } | null;
+      /** Frames already selected when Shift was held. */
+      baseFrames: string[];
       started: boolean;
       rects: Map<string, Map<string, Rect>> | null;
     }
@@ -321,7 +349,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pictureSaver = useRef<SketchPictureSaver | null>(null);
   const lastSave = useRef(editor.save);
-  const { savesPicture } = usePlaygroundHost();
+  const { savesPicture, components: componentLib } = usePlaygroundHost();
+  const savedComponents = useComponentList(componentLib);
+  const [mineSignal, setMineSignal] = useState(0);
   useEffect(() => {
     if (!savesPicture) return;
     const saver = createSketchPictureSaver(
@@ -362,7 +392,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   // Ctrl+C holds layers or a Frame here; each Ctrl+V pastes one step further down and right.
   const clipboard = useRef<
     | { kind: 'pieces'; clip: PieceClipboard; pastes: number }
-    | { kind: 'frame'; id: string }
+    | { kind: 'frames'; ids: string[] }
     | null
   >(null);
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
@@ -405,6 +435,24 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   /** What each Packed Shell Frame is showing. */
   const [packedNav, setPackedNav] = useState<Record<string, PackedNav>>({});
   const [linkDrag, setLinkDrag] = useState<LinkDrag | null>(null);
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    target: ContextTarget;
+    canPaste: boolean;
+    /** Paste lands where the menu was opened, in this Frame. */
+    into?: { frameId: string; at: { x: number; y: number } };
+  } | null>(null);
+  /** The Piece the left gallery is replacing; `n` reopens its gallery each time Replace starts. */
+  const [replacing, setReplacing] = useState<{ id: string; n: number } | null>(
+    null
+  );
+  /** The Piece a gallery tile dragged over the canvas would replace. */
+  const [dropReplace, setDropReplace] = useState<{
+    frameId: string;
+    id: string;
+    rect: Rect;
+  } | null>(null);
   // An unpacked Frame starts from its own view the next time it is packed.
   const staleNav = Object.keys(packedNav).filter(
     (id) => !isPackedShell(sketch.frames.find((f) => f.id === id))
@@ -434,6 +482,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return sketch.frames.some((f) => f.id === selection.id)
         ? selection
         : null;
+    if (selection.kind === 'frames') {
+      const ids = selection.ids.filter((id) =>
+        sketch.frames.some((f) => f.id === id)
+      );
+      return ids.length === selection.ids.length
+        ? selection
+        : framesSelection(ids);
+    }
     if (selection.kind === 'instruction')
       return sketch.instructions.some((i) => i.id === selection.id)
         ? selection
@@ -687,6 +743,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         e.shiftKey && liveSelection?.kind === 'pieces'
           ? { frameId: liveSelection.frameId, ids: liveSelection.ids }
           : null,
+      baseFrames:
+        e.shiftKey && frameId === null ? selectedFrameIds(liveSelection) : [],
       started: false,
       rects: null,
     };
@@ -699,9 +757,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   ) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
+    const held = selectedFrameIds(liveSelection);
+    const frameSelected = held.includes(frame.id);
+    // Shift-click on a Frame's name adds it to the selected Frames or takes it out.
+    if (e.shiftKey && part === 'label' && held.length) {
+      setSelection(
+        framesSelection(
+          frameSelected
+            ? held.filter((id) => id !== frame.id)
+            : [...held, frame.id]
+        )
+      );
+      return;
+    }
     // Dragging the empty part of a Frame with Pieces selects; once the Frame is selected it moves.
-    const frameSelected =
-      liveSelection?.kind === 'frame' && liveSelection.id === frame.id;
     if (
       part === 'body' &&
       !frameSelected &&
@@ -711,12 +780,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       startMarquee(e, frame.id);
       return;
     }
-    setSelection({ kind: 'frame', id: frame.id });
+    // A Frame among several selected drags them all.
+    const group =
+      frameSelected && held.length > 1
+        ? sketch.frames.filter((f) => held.includes(f.id))
+        : [frame];
+    if (group.length === 1) setSelection({ kind: 'frame', id: frame.id });
     gesture.current = {
       type: 'frame-move',
       sx: e.clientX,
       sy: e.clientY,
       frame0: frame,
+      group,
       started: false,
     };
   };
@@ -981,6 +1056,19 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     g: Extract<Gesture, { type: 'marquee' }>,
     box: Rect
   ) => {
+    // From bare canvas, a box that covers whole Frames selects those Frames.
+    if (g.frameId === null && !g.base) {
+      const covered = framesInBox(sketch.frames, box);
+      if (covered.length || g.baseFrames.length) {
+        setSelection(
+          framesSelection([
+            ...g.baseFrames,
+            ...covered.filter((id) => !g.baseFrames.includes(id)),
+          ])
+        );
+        return;
+      }
+    }
     let best: { frameId: string; ids: string[] } | null = null;
     for (const [frameId, rects] of g.rects ?? []) {
       const f = sketch.frames.find((x) => x.id === frameId);
@@ -1099,11 +1187,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           h: g.frame0.h,
         };
         if (snapOn) {
-          const others = sketch.frames.filter((f) => f.id !== g.frame0.id);
+          const others = sketch.frames.filter(
+            (f) => !g.group.some((m) => m.id === f.id)
+          );
           r = { ...r, ...snapMove(r, others, threshold) };
           setGuides({ frameId: null, guides: computeGuides(r, others) });
         }
-        preview((s) => moveFrame(s, g.frame0.id, r.x, r.y));
+        preview((s) =>
+          moveFrames(s, g.group, r.x - g.frame0.x, r.y - g.frame0.y)
+        );
         return;
       }
       case 'frame-resize': {
@@ -1410,8 +1502,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       // A click without a drag: on a Frame it selects the Frame, on bare canvas it clears.
       if (!g.started) {
         if (g.frameId) setSelection({ kind: 'frame', id: g.frameId });
-        else if (!g.base) setSelection(null);
+        else if (!g.base && !g.baseFrames.length) setSelection(null);
       }
+      return;
+    }
+    // A click without a drag on one of several selected Frames keeps just that one.
+    if (g.type === 'frame-move' && !g.started && g.group.length > 1) {
+      setSelection({ kind: 'frame', id: g.frame0.id });
       return;
     }
     if (g.type === 'frame-resize') {
@@ -1515,8 +1612,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (!liveSelection) return;
     if (liveSelection.kind === 'pieces')
       commit((s) => removePieces(s, liveSelection.ids));
-    if (liveSelection.kind === 'frame')
-      commit((s) => removeFrame(s, liveSelection.id));
+    if (liveSelection.kind === 'frame' || liveSelection.kind === 'frames')
+      commit((s) => removeFrames(s, selectedFrameIds(liveSelection)));
     if (liveSelection.kind === 'instruction')
       commit((s) => removeInstruction(s, liveSelection.id));
     setSelection(null);
@@ -1552,8 +1649,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setCanPaste(true);
       return true;
     }
+    if (liveSelection?.kind === 'frames') {
+      clipboard.current = { kind: 'frames', ids: liveSelection.ids };
+      return true;
+    }
     if (liveSelection?.kind === 'frame') {
-      clipboard.current = { kind: 'frame', id: liveSelection.id };
+      clipboard.current = { kind: 'frames', ids: [liveSelection.id] };
       setCanPaste(true);
       const el = document.querySelector<HTMLElement>(
         `[data-frame-body="${CSS.escape(liveSelection.id)}"]`
@@ -1564,18 +1665,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return false;
   };
 
-  const pasteClipboard = () => {
+  const pasteClipboard = (into?: {
+    frameId: string;
+    at: { x: number; y: number };
+  }) => {
     const held = clipboard.current;
     if (!held) return false;
-    if (held.kind === 'frame') {
-      if (!sketch.frames.some((f) => f.id === held.id)) return false;
-      let id = '';
+    if (held.kind === 'frames') {
+      const live = held.ids.filter((id) =>
+        sketch.frames.some((f) => f.id === id)
+      );
+      if (!live.length) return false;
+      const ids: string[] = [];
       commit((s) => {
-        const r = duplicateFrame(s, held.id);
-        id = r.frameId;
-        return r.sketch;
+        ids.length = 0;
+        return live.reduce((acc, id) => {
+          const r = duplicateFrame(acc, id);
+          ids.push(r.frameId);
+          return r.sketch;
+        }, s);
       });
-      if (id) setSelection({ kind: 'frame', id });
+      setSelection(framesSelection(ids));
       return true;
     }
     held.pastes += 1;
@@ -1584,7 +1694,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ids: [],
     };
     commit((s) => {
-      const r = pastePieces(s, held.clip, 16 * held.pastes);
+      const r = pastePieces(s, held.clip, 16 * held.pastes, into);
       pasted = r;
       return r.sketch;
     });
@@ -1595,6 +1705,217 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         ids: pasted.ids,
       });
     return true;
+  };
+
+  const cutSelection = () => {
+    if (liveSelection?.kind !== 'pieces') return false;
+    copySelection();
+    deleteSelection();
+    return true;
+  };
+
+  const layerSelection = (move: LayerMove) => {
+    if (liveSelection?.kind !== 'pieces') return false;
+    commit((s) => layerPieces(s, liveSelection.ids, move));
+    return true;
+  };
+
+  const startReplace = () => {
+    if (liveSelection?.kind !== 'pieces' || liveSelection.ids.length !== 1)
+      return;
+    const id = liveSelection.ids[0];
+    setReplacing((r) => ({ id, n: (r?.n ?? 0) + 1 }));
+  };
+
+  // Replace lasts while its Piece is the only one selected.
+  const replaceTarget =
+    replacing &&
+    liveSelection?.kind === 'pieces' &&
+    liveSelection.ids.length === 1 &&
+    liveSelection.ids[0] === replacing.id
+      ? sketch.pieces.find((p) => p.id === replacing.id)
+      : undefined;
+  // Selecting anything else ends Replace, so it never comes back by itself.
+  if (replacing && !replaceTarget) setReplacing(null);
+  const replaceWith = (id: string, spec: NewPiece) => {
+    commit((s) => replacePiece(s, id, spec));
+    setReplacing(null);
+    setEditingId(null);
+  };
+  const replaceWithSaved = (id: string, c: SavedComponent) => {
+    const old = sketch.pieces.find((p) => p.id === id);
+    if (!old) return;
+    let ids: string[] = [];
+    commit((s) => {
+      const r = replaceWithComponent(s, id, c);
+      ids = r.ids;
+      return r.sketch;
+    });
+    setReplacing(null);
+    setEditingId(null);
+    if (ids.length) setSelection({ kind: 'pieces', frameId: old.frameId, ids });
+  };
+  const replaceMode: ReplaceMode | null =
+    replacing && replaceTarget
+      ? {
+          key: `${replacing.id}:${replacing.n}`,
+          label: replaceLabel(replaceTarget),
+          category: galleryCategoryFor(replaceTarget),
+          onPick: (spec) => replaceWith(replacing.id, spec),
+          onCancel: () => setReplacing(null),
+        }
+      : null;
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // A wheel, pan or press anywhere else closes the menu, so it never floats off its target.
+  const menuOpen = menu !== null;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[data-testid="playground-context-menu"]')
+      )
+        return;
+      setMenu(null);
+    };
+    window.addEventListener('wheel', close, { capture: true, passive: true });
+    window.addEventListener('pointerdown', close, true);
+    return () => {
+      window.removeEventListener('wheel', close, { capture: true });
+      window.removeEventListener('pointerdown', close, true);
+    };
+  }, [menuOpen]);
+
+  // Layer order is stacking; in a row or column it would move Pieces along the row instead.
+  const canLayer =
+    liveSelection?.kind === 'pieces' &&
+    liveSelection.ids.every((id) => {
+      const p = sketch.pieces.find((x) => x.id === id);
+      const parent = p?.parentId
+        ? sketch.pieces.find((x) => x.id === p.parentId)
+        : undefined;
+      return !parent?.layout;
+    });
+
+  const onMenuAction = (action: ContextAction) => {
+    switch (action) {
+      case 'replace':
+        return startReplace();
+      case 'cut':
+        return void cutSelection();
+      case 'copy':
+        return void copySelection();
+      case 'paste':
+        return void pasteClipboard(menu?.into);
+      case 'duplicate':
+        if (selectedFrameIds(liveSelection).length) {
+          const from = selectedFrameIds(liveSelection);
+          const ids: string[] = [];
+          commit((s) => {
+            ids.length = 0;
+            return from.reduce((acc, id) => {
+              const r = duplicateFrame(acc, id);
+              ids.push(r.frameId);
+              return r.sketch;
+            }, s);
+          });
+          setSelection(framesSelection(ids));
+          return;
+        }
+        return duplicateSelection();
+      case 'delete':
+        return deleteSelection();
+      default:
+        return void layerSelection(action);
+    }
+  };
+
+  // Right-click selects what is under the pointer, as a click would, then opens the menu.
+  const onCanvasContextMenu = (e: React.MouseEvent) => {
+    if (isTyping(e.target)) return;
+    e.preventDefault();
+    // A Mac Ctrl+click or a long-press also starts a press; it never moved, so drop it.
+    const g = gesture.current;
+    if (g && (('started' in g && !g.started) || (g.type === 'pan' && g.touch)))
+      gesture.current = null;
+    if (gesture.current || !(e.target instanceof Element)) return;
+    const el = e.target;
+    let target: ContextTarget = 'canvas';
+    const pieceEl = el.closest<HTMLElement>(
+      '[data-frame-body] [data-piece-id]'
+    );
+    const hit = pieceEl
+      ? sketch.pieces.find((p) => p.id === pieceEl.dataset.pieceId)
+      : undefined;
+    const hitFrame = hit && sketch.frames.find((f) => f.id === hit.frameId);
+    const frameEl = el.closest<HTMLElement>(
+      '[data-frame-body], [data-frame-label]'
+    );
+    const frameId =
+      frameEl?.dataset.frameBody ?? frameEl?.dataset.frameLabel ?? null;
+    const insEl = el.closest<HTMLElement>('[data-instruction-id]');
+    if (
+      hit &&
+      hitFrame &&
+      !isLockedFrame(hitFrame) &&
+      !isPackedShell(hitFrame)
+    ) {
+      target = 'pieces';
+      const cur =
+        liveSelection?.kind === 'pieces' &&
+        liveSelection.frameId === hit.frameId
+          ? liveSelection.ids
+          : [];
+      if (!cur.includes(hit.id)) {
+        const piece = clickTarget(piecesByFrame.get(hit.frameId) ?? [], hit, {
+          onEmpty: el === pieceEl,
+          deep: false,
+        });
+        if (!cur.includes(piece.id))
+          setSelection({
+            kind: 'pieces',
+            frameId: hit.frameId,
+            ids: [piece.id],
+          });
+      }
+    } else if (insEl?.dataset.instructionId) {
+      target = 'instruction';
+      setSelection({ kind: 'instruction', id: insEl.dataset.instructionId });
+    } else if (frameId && sketch.frames.some((f) => f.id === frameId)) {
+      target = 'frame';
+      // A Frame among several selected keeps the group, so the menu acts on all of them.
+      if (!selectedFrameIds(liveSelection).includes(frameId))
+        setSelection({ kind: 'frame', id: frameId });
+    }
+    const held = clipboard.current;
+    const canPaste =
+      held?.kind === 'pieces' ||
+      (held?.kind === 'frames' &&
+        held.ids.some((id) => sketch.frames.some((f) => f.id === id)));
+    // An empty spot with nothing to paste has no menu.
+    if (target === 'canvas' && !canPaste) return;
+    const pasteFrame = target === 'pieces' ? hitFrame : undefined;
+    const intoId = pasteFrame?.id ?? (target === 'frame' ? frameId : null);
+    const intoFrame = intoId
+      ? sketch.frames.find((f) => f.id === intoId)
+      : undefined;
+    const c = toCanvas(view, viewportPoint(e).x, viewportPoint(e).y);
+    setMenu({
+      x: e.clientX,
+      y: e.clientY,
+      target,
+      canPaste,
+      into: intoFrame
+        ? {
+            frameId: intoFrame.id,
+            at: {
+              x: Math.max(0, c.x - intoFrame.x),
+              y: Math.max(0, c.y - intoFrame.y),
+            },
+          }
+        : undefined,
+    });
   };
 
   const viewCenter = () =>
@@ -1615,21 +1936,55 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (liveSelection?.kind === 'frame')
       return { frameId: liveSelection.id, parentId: null };
+    if (liveSelection?.kind === 'frames')
+      return { frameId: liveSelection.ids[0], parentId: null };
     const frameId = sketch.chosenFrameId ?? sketch.frames[0]?.id;
     return frameId ? { frameId, parentId: null } : null;
+  };
+
+  /** Where a new Piece's corner lands: inside the Shell's content region when it has one. */
+  const insertCorner = (t: { frameId: string; parentId: string | null }) => {
+    const frame = sketch.frames.find((f) => f.id === t.frameId);
+    const zone =
+      !t.parentId && frame
+        ? shellZones(frame).find((z) => CONTENT_ZONES.includes(z.label))
+        : undefined;
+    return zone ? { x: zone.rect.x + 8, y: zone.rect.y + 8 } : { x: 16, y: 16 };
+  };
+
+  const saveSelectionAsComponent = async (
+    name: string
+  ): Promise<SaveComponentResult> => {
+    if (liveSelection?.kind !== 'pieces') return 'failed';
+    const draft = componentFromSelection(sketch, liveSelection.ids, name);
+    if (!draft || componentTooLarge(draft)) return 'too-large';
+    try {
+      await componentLib.save(draft);
+      setMineSignal((n) => n + 1);
+      return 'saved';
+    } catch (err) {
+      logError('playground.saveComponent', err);
+      return 'failed';
+    }
+  };
+
+  const insertComponent = (c: SavedComponent) => {
+    const t = insertTarget();
+    if (!t) return;
+    let ids: string[] = [];
+    commit((s) => {
+      const r = placeComponent(s, c, t.frameId, t.parentId, insertCorner(t));
+      ids = r.ids;
+      return r.sketch;
+    });
+    if (ids.length) setSelection({ kind: 'pieces', frameId: t.frameId, ids });
   };
 
   const insertPiece = (spec: NewPiece) => {
     const t = insertTarget();
     if (!t) return;
     let id = '';
-    let at = { x: 16, y: 16 };
-    const frame = sketch.frames.find((f) => f.id === t.frameId);
-    const zone =
-      !t.parentId && frame
-        ? shellZones(frame).find((z) => CONTENT_ZONES.includes(z.label))
-        : undefined;
-    if (zone) at = { x: zone.rect.x + 8, y: zone.rect.y + 8 };
+    const at = insertCorner(t);
     commit((s) => {
       const r = addPiece(s, t.frameId, t.parentId, spec, at);
       id = r.pieceId;
@@ -1639,37 +1994,79 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   };
 
   // A gallery tile dropped on a Frame lands centred under the pointer, inside the box it was dropped on.
+  /** The Frame and topmost Piece under a point; the Piece is null on an empty spot. */
+  const dropTargetAt = (x: number, y: number) => {
+    const frame = [...sketch.frames].reverse().find((f) => {
+      const r = frameBodies.current.get(f.id)?.getBoundingClientRect();
+      return r
+        ? x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+        : false;
+    });
+    if (!frame) return null;
+    // Pieces of a locked widget move only with their Frame.
+    if (isLockedFrame(frame) || isPackedShell(frame))
+      return { frame, piece: undefined, pieceEl: undefined };
+    const pieceEl = document
+      .elementsFromPoint(x, y)
+      .find(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement &&
+          !!el.dataset.pieceId &&
+          sketch.pieces.some(
+            (p) => p.id === el.dataset.pieceId && p.frameId === frame.id
+          )
+      );
+    const piece = pieceEl
+      ? sketch.pieces.find((p) => p.id === pieceEl.dataset.pieceId)
+      : undefined;
+    return { frame, piece, pieceEl };
+  };
   const onCanvasDragOver = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes(GALLERY_DRAG_TYPE)) return;
+    if (
+      !e.dataTransfer.types.includes(GALLERY_DRAG_TYPE) &&
+      !e.dataTransfer.types.includes(COMPONENT_DRAG_TYPE)
+    )
+      return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
+    const t = dropTargetAt(e.clientX, e.clientY);
+    const id = t?.piece && !holdsPieces(t.piece) ? t.piece.id : null;
+    if ((dropReplace?.id ?? null) === id) return;
+    const rect =
+      id && t
+        ? measurePiece(frameBodies.current.get(t.frame.id) ?? null, id, zoom)
+        : null;
+    setDropReplace(id && t && rect ? { frameId: t.frame.id, id, rect } : null);
+  };
+  const onCanvasDragLeave = (e: React.DragEvent) => {
+    const to = e.relatedTarget;
+    if (!(to instanceof Node) || !e.currentTarget.contains(to))
+      setDropReplace(null);
   };
   const onCanvasDrop = (e: React.DragEvent) => {
+    setDropReplace(null);
     const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
-    if (!spec) return;
+    const componentId = e.dataTransfer.getData(COMPONENT_DRAG_TYPE);
+    const saved =
+      componentId && savedComponents.state === 'ready'
+        ? savedComponents.list.find((c) => c.id === componentId)
+        : undefined;
+    if (!spec && !saved) return;
     e.preventDefault();
-    const inside = (r: DOMRect) =>
-      e.clientX >= r.left &&
-      e.clientX <= r.right &&
-      e.clientY >= r.top &&
-      e.clientY <= r.bottom;
-    const frame = [...sketch.frames].reverse().find((f) => {
-      const el = frameBodies.current.get(f.id);
-      return el ? inside(el.getBoundingClientRect()) : false;
-    });
-    if (!frame) return;
+    const t = dropTargetAt(e.clientX, e.clientY);
+    if (!t) return;
+    const { frame } = t;
     const body = frameBodies.current.get(frame.id);
     if (!body) return;
-    const boxEl = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .find((el): el is HTMLElement => {
-        const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
-        const p = id ? sketch.pieces.find((x) => x.id === id) : undefined;
-        return (
-          (p?.kind === 'box' || p?.kind === 'component') &&
-          p.frameId === frame.id
-        );
-      });
+    // Dropped on a Piece that holds none: the tile takes its place.
+    if (t.piece && !holdsPieces(t.piece)) {
+      if (spec) {
+        replaceWith(t.piece.id, spec);
+        setSelection({ kind: 'pieces', frameId: frame.id, ids: [t.piece.id] });
+      } else if (saved) replaceWithSaved(t.piece.id, saved);
+      return;
+    }
+    const boxEl = t.piece ? t.pieceEl : undefined;
     const parentId = boxEl?.dataset.pieceId ?? null;
     const r = (boxEl ?? body).getBoundingClientRect();
     // Children sit inside the parent's border.
@@ -1677,18 +2074,31 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       left: r.left + (boxEl?.clientLeft ?? 0) * zoom,
       top: r.top + (boxEl?.clientTop ?? 0) * zoom,
     };
-    const size = buildPiece(spec, {
-      id: '',
-      frameId: frame.id,
-      parentId,
-      order: 0,
-      x: 0,
-      y: 0,
-    });
+    const size = spec
+      ? buildPiece(spec, {
+          id: '',
+          frameId: frame.id,
+          parentId,
+          order: 0,
+          x: 0,
+          y: 0,
+        })
+      : { w: saved?.w ?? 0, h: saved?.h ?? 0 };
     const at = {
       x: Math.max(0, (e.clientX - origin.left) / zoom - size.w / 2),
       y: Math.max(0, (e.clientY - origin.top) / zoom - size.h / 2),
     };
+    if (!spec) {
+      if (!saved) return;
+      let ids: string[] = [];
+      commit((s) => {
+        const r = placeComponent(s, saved, frame.id, parentId, at);
+        ids = r.ids;
+        return r.sketch;
+      });
+      if (ids.length) setSelection({ kind: 'pieces', frameId: frame.id, ids });
+      return;
+    }
     let id = '';
     commit((s) => {
       const r = addPiece(s, frame.id, parentId, spec, at);
@@ -1713,6 +2123,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         outer = box;
         target = { x: f.x + f.w - 24, y: f.y + 40 };
       }
+    } else if (liveSelection?.kind === 'frames') {
+      box = unionRect(
+        sketch.frames.filter((f) => liveSelection.ids.includes(f.id))
+      );
+      outer = box;
+      if (box) target = { x: box.x + box.w - 24, y: box.y + 40 };
     } else if (liveSelection?.kind === 'pieces') {
       const f = frameOf(liveSelection.frameId);
       const r = selRects.get(liveSelection.ids[0]);
@@ -1806,9 +2222,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     );
   const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
 
+  /** Ctrl+A: the selected layers' siblings, or every Frame. */
+  const selectAll = (): Selection => {
+    if (liveSelection?.kind === 'pieces') {
+      const first = sketch.pieces.find((p) => p.id === liveSelection.ids[0]);
+      if (first) {
+        const ids = sketch.pieces
+          .filter(
+            (p) => p.frameId === first.frameId && p.parentId === first.parentId
+          )
+          .map((p) => p.id);
+        return { kind: 'pieces', frameId: first.frameId, ids };
+      }
+    }
+    return framesSelection(sketch.frames.map((f) => f.id));
+  };
+
   /** The selection's box in canvas coordinates, for Zoom to selection. */
   const selectionBounds = (): Rect | null => {
     if (!liveSelection) return null;
+    if (liveSelection.kind === 'frames')
+      return unionRect(
+        sketch.frames.filter((f) => liveSelection.ids.includes(f.id))
+      );
     if (liveSelection.kind === 'instruction') {
       const i = sketch.instructions.find((x) => x.id === liveSelection.id);
       if (!i) return null;
@@ -1853,8 +2289,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (isTyping(e.target)) return;
-    // Keys in a format popover or colour picker belong to it.
-    if (e.target instanceof Element && e.target.closest('[role="dialog"]'))
+    // Keys in a format popover, colour picker or the right-click menu belong to it.
+    if (
+      e.target instanceof Element &&
+      e.target.closest('[role="dialog"], [role="menu"]')
+    )
       return;
     // Keys pressed while trying a Packed preview belong to the preview.
     if (e.target instanceof Element && e.target.closest('[data-packed]'))
@@ -1870,7 +2309,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (
       gesture.current &&
       mod &&
-      ['z', 'y', 'd', 'c', 'v'].includes(e.key.toLowerCase())
+      ['z', 'y', 'd', 'c', 'v', 'x', 'a'].includes(e.key.toLowerCase())
     ) {
       e.preventDefault();
       return;
@@ -1917,6 +2356,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (copySelection()) e.preventDefault();
       return;
     }
+    if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') {
+      if (window.getSelection()?.isCollapsed === false) return;
+      if (cutSelection()) e.preventDefault();
+      return;
+    }
+    if (
+      mod &&
+      !e.shiftKey &&
+      (e.code === 'BracketRight' || e.code === 'BracketLeft')
+    ) {
+      // Never the browser's Back or Forward while in the editor.
+      e.preventDefault();
+      const up = e.code === 'BracketRight';
+      const move: LayerMove = e.altKey
+        ? up
+          ? 'front'
+          : 'back'
+        : up
+          ? 'forward'
+          : 'backward';
+      if (canLayer) layerSelection(move);
+      return;
+    }
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
       if (pasteClipboard()) e.preventDefault();
       return;
@@ -1938,11 +2400,21 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setEditingId(liveSelection.id);
       return;
     }
+    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
+      // Selects everything on the canvas instead of the page's text.
+      e.preventDefault();
+      setSelection(selectAll());
+      return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (liveSelection) {
         e.preventDefault();
         deleteSelection();
       }
+      return;
+    }
+    if (e.key === 'Escape' && replacing) {
+      setReplacing(null);
       return;
     }
     if (e.key === 'Escape') {
@@ -1966,9 +2438,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const [ax, ay] = [dir[0] * step, dir[1] * step];
       if (liveSelection.kind === 'pieces')
         commit((s) => nudgePieces(s, liveSelection.ids, ax, ay));
-      if (liveSelection.kind === 'frame') {
-        const f = sketch.frames.find((x) => x.id === liveSelection.id);
-        if (f) commit((s) => moveFrame(s, f.id, f.x + ax, f.y + ay));
+      if (liveSelection.kind === 'frame' || liveSelection.kind === 'frames') {
+        const ids = selectedFrameIds(liveSelection);
+        const from = sketch.frames.filter((f) => ids.includes(f.id));
+        commit((s) => moveFrames(s, from, ax, ay));
       }
       if (liveSelection.kind === 'instruction')
         commit((s) =>
@@ -2121,6 +2594,39 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       </div>
     ) : null;
 
+  const dropFrame = dropReplace
+    ? sketch.frames.find((f) => f.id === dropReplace.frameId)
+    : undefined;
+  const dropOverlay =
+    dropReplace && dropFrame ? (
+      <div
+        aria-hidden
+        data-sketch-picture="exclude"
+        data-testid="playground-drop-replace"
+        className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+        style={{
+          left: dropFrame.x + dropReplace.rect.x,
+          top: dropFrame.y + dropReplace.rect.y,
+          width: dropReplace.rect.w,
+          height: dropReplace.rect.h,
+          borderWidth: 2 / zoom,
+          borderStyle: 'dashed',
+        }}
+      >
+        <span
+          className="absolute left-0 bottom-full whitespace-nowrap bg-brand-blue-primary font-semibold text-white"
+          style={{
+            fontSize: 11 / zoom,
+            padding: `${1 / zoom}px ${5 / zoom}px`,
+            marginBottom: 2 / zoom,
+            borderRadius: 3 / zoom,
+          }}
+        >
+          Replace
+        </span>
+      </div>
+    ) : null;
+
   const guideFrame = guides?.frameId
     ? sketch.frames.find((f) => f.id === guides.frameId)
     : undefined;
@@ -2135,21 +2641,23 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     ? { x: selFrame.x, y: selFrame.y }
     : { x: 0, y: 0 };
   const rulerSelection: Rect | null =
-    liveSelection?.kind === 'frame' && selFrame
-      ? { x: selFrame.x, y: selFrame.y, w: selFrame.w, h: selFrame.h }
-      : liveSelection?.kind === 'pieces' && selFrame
-        ? (() => {
-            const r = unionRect(
-              liveSelection.ids.flatMap((id) => {
-                const m = selRects.get(id);
-                return m ? [m] : [];
-              })
-            );
-            return r
-              ? { ...r, x: r.x + selFrame.x, y: r.y + selFrame.y }
-              : null;
-          })()
-        : null;
+    liveSelection?.kind === 'frames'
+      ? unionRect(sketch.frames.filter((f) => liveSelection.ids.includes(f.id)))
+      : liveSelection?.kind === 'frame' && selFrame
+        ? { x: selFrame.x, y: selFrame.y, w: selFrame.w, h: selFrame.h }
+        : liveSelection?.kind === 'pieces' && selFrame
+          ? (() => {
+              const r = unionRect(
+                liveSelection.ids.flatMap((id) => {
+                  const m = selRects.get(id);
+                  return m ? [m] : [];
+                })
+              );
+              return r
+                ? { ...r, x: r.x + selFrame.x, y: r.y + selFrame.y }
+                : null;
+            })()
+          : null;
 
   const canvasAids: CanvasAidsProps = {
     compact: narrow,
@@ -2190,6 +2698,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         commit={commit}
         onDelete={deleteSelection}
         onDuplicate={duplicateSelection}
+        onSaveComponent={saveSelectionAsComponent}
         onAlign={(edge: AlignEdge) =>
           commit((s) => alignPieces(s, selectedPieceIds, edge))
         }
@@ -2221,19 +2730,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           };
         }}
       />
-      {!narrow && (
-        <div
-          className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
-          data-testid="playground-format-bar"
-        >
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto *:shrink-0">
-            {formatControls}
-          </div>
-          <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
-            <CanvasAids {...canvasAids} />
-          </div>
-        </div>
-      )}
       <div className="relative flex min-h-0 flex-1">
         {narrow ? (
           <PlaygroundPhoneBar
@@ -2271,197 +2767,242 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onSelect={setSelection}
             onAdd={insertPiece}
             canAdd={sketch.frames.length > 0}
+            components={savedComponents}
+            onAddComponent={(c) =>
+              replaceMode && replacing
+                ? replaceWithSaved(replacing.id, c)
+                : insertComponent(c)
+            }
+            onRemoveComponent={componentLib.remove}
+            mineSignal={mineSignal}
+            replacing={replaceMode}
           />
         )}
-        <div
-          ref={viewportRef}
-          className={`relative min-w-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none] ${
-            panning ? 'cursor-grabbing' : spaceDown ? 'cursor-grab' : ''
-          }`}
-          onPointerDownCapture={onViewportPointerDownCapture}
-          onPointerDown={onViewportPointerDown}
-          onPointerMove={onCanvasPointerMove}
-          onContextMenuCapture={onViewportContextMenuCapture}
-          onContextMenu={onViewportContextMenu}
-          // Typing near an edge must not scroll the canvas out from under the view.
-          onScroll={(e) => {
-            e.currentTarget.scrollTop = 0;
-            e.currentTarget.scrollLeft = 0;
-          }}
-          onDragOver={onCanvasDragOver}
-          onDrop={onCanvasDrop}
-          data-testid="playground-canvas"
-        >
+        <div className="flex min-w-0 flex-1 flex-col">
+          {!narrow && (
+            <div
+              className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
+              data-testid="playground-format-bar"
+            >
+              <FormatRow>{formatControls}</FormatRow>
+              <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
+                <CanvasAids {...canvasAids} />
+              </div>
+            </div>
+          )}
           <div
-            className="absolute left-0 top-0 origin-top-left"
-            style={{
-              // Whole pixels, so Unpacked text lands on the same pixel grid the widget's iframe snaps to.
-              transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
+            ref={viewportRef}
+            className={`relative min-h-0 min-w-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none] ${
+              panning ? 'cursor-grabbing' : spaceDown ? 'cursor-grab' : ''
+            }`}
+            onPointerDownCapture={onViewportPointerDownCapture}
+            onPointerDown={onViewportPointerDown}
+            onPointerMove={onCanvasPointerMove}
+            onContextMenuCapture={onViewportContextMenuCapture}
+            // Typing near an edge must not scroll the canvas out from under the view.
+            onScroll={(e) => {
+              e.currentTarget.scrollTop = 0;
+              e.currentTarget.scrollLeft = 0;
             }}
+            onDragOver={onCanvasDragOver}
+            onDragLeave={onCanvasDragLeave}
+            onDrop={onCanvasDrop}
+            onContextMenu={(e) => {
+              onCanvasContextMenu(e);
+              onViewportContextMenu(e);
+            }}
+            data-testid="playground-canvas"
           >
-            {sketch.frames.map((f) => (
-              <FrameView
-                key={f.id}
-                frame={f}
-                pieces={piecesByFrame.get(f.id) ?? []}
-                zoom={zoom}
-                selected={
-                  liveSelection?.kind === 'frame' && liveSelection.id === f.id
-                }
-                chosen={sketch.chosenFrameId === f.id}
-                showGrid={showGrid}
-                bodyRef={(el) => {
-                  if (el) frameBodies.current.set(f.id, el);
-                  else frameBodies.current.delete(f.id);
-                }}
-                onFramePointerDown={onFramePointerDown}
-                onPiecePointerDown={onPiecePointerDown}
-                onPieceHover={() => undefined}
-                onComponentProps={(id, props) =>
-                  commit((s) =>
-                    updatePiece(s, id, (p) =>
-                      p.kind === 'component' ? { ...p, props } : p
+            <div
+              className="absolute left-0 top-0 origin-top-left"
+              style={{
+                // Whole pixels, so Unpacked text lands on the same pixel grid the widget's iframe snaps to.
+                transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
+              }}
+            >
+              {sketch.frames.map((f) => (
+                <FrameView
+                  key={f.id}
+                  frame={f}
+                  pieces={piecesByFrame.get(f.id) ?? []}
+                  zoom={zoom}
+                  selected={selectedFrameIds(liveSelection).includes(f.id)}
+                  chosen={sketch.chosenFrameId === f.id}
+                  showGrid={showGrid}
+                  bodyRef={(el) => {
+                    if (el) frameBodies.current.set(f.id, el);
+                    else frameBodies.current.delete(f.id);
+                  }}
+                  onFramePointerDown={onFramePointerDown}
+                  onPiecePointerDown={onPiecePointerDown}
+                  onPieceHover={() => undefined}
+                  onComponentProps={(id, props) =>
+                    commit((s) =>
+                      updatePiece(s, id, (p) =>
+                        p.kind === 'component' ? { ...p, props } : p
+                      )
                     )
+                  }
+                  onRename={(name) =>
+                    commit((s) => updateFrame(s, f.id, { name }))
+                  }
+                  labelRoom={labelRoom(sketch.frames, f, zoom)}
+                  floatingBar={
+                    selectedFrame?.id === f.id ? (
+                      <>
+                        <FrameCanvasBar
+                          sketch={sketch}
+                          frame={f}
+                          commit={commit}
+                          onDuplicated={(id) =>
+                            setSelection({ kind: 'frame', id })
+                          }
+                          onDelete={deleteSelection}
+                        />
+                      </>
+                    ) : undefined
+                  }
+                  labelExtra={
+                    f.content.kind === 'widget' || showShellToggle(f) ? (
+                      <>
+                        {selectedFrame?.id !== f.id && (
+                          <FramePackToggle frame={f} commit={commit} compact />
+                        )}
+                        {isPackedShell(f) && (
+                          <PackedCrumb
+                            frame={f}
+                            frames={sketch.frames}
+                            nav={packedNav[f.id]}
+                            onRestart={() =>
+                              setPackedNav((m) => {
+                                const next = { ...m };
+                                delete next[f.id];
+                                return next;
+                              })
+                            }
+                          />
+                        )}
+                      </>
+                    ) : null
+                  }
+                  packedView={
+                    isPackedShell(f) ? (
+                      <PackedFrame
+                        frame={f}
+                        frames={sketch.frames}
+                        piecesByFrame={piecesByFrame}
+                        zoom={zoom}
+                        nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
+                        onNav={(nav) =>
+                          setPackedNav((m) => {
+                            const { [f.id]: _gone, ...rest } = m;
+                            // Back at its own view, the Frame needs no entry.
+                            return nav.page === f.id && !nav.overlay
+                              ? rest
+                              : { ...rest, [f.id]: nav };
+                          })
+                        }
+                        onSelect={() =>
+                          setSelection({ kind: 'frame', id: f.id })
+                        }
+                        panning={spaceDown}
+                      />
+                    ) : undefined
+                  }
+                  onPieceDoubleClick={(p) => {
+                    setSelection({
+                      kind: 'pieces',
+                      frameId: p.frameId,
+                      ids: [p.id],
+                    });
+                    if (p.kind === 'text')
+                      setFocusText((f) => ({ id: p.id, n: (f?.n ?? 0) + 1 }));
+                  }}
+                />
+              ))}
+              {guides && guideOrigin && (
+                <div
+                  className="absolute pointer-events-none"
+                  data-sketch-picture="exclude"
+                  style={{ left: guideOrigin.x, top: guideOrigin.y }}
+                >
+                  <GuideMarks
+                    guides={guides.guides ?? EMPTY_GUIDES}
+                    zoom={zoom}
+                  />
+                </div>
+              )}
+              <LinkLayer
+                sketch={sketch}
+                pieceIds={linkIds}
+                zoom={zoom}
+                drag={linkDrag}
+                sources={linkRects.map}
+              />
+              {pieceOverlay}
+              {frameHandles}
+              {dropOverlay}
+              {marquee && (
+                <div
+                  aria-hidden
+                  data-sketch-picture="exclude"
+                  data-testid="playground-marquee"
+                  className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+                  style={{
+                    left: marquee.x,
+                    top: marquee.y,
+                    width: marquee.w,
+                    height: marquee.h,
+                    borderWidth: 1 / zoom,
+                    borderStyle: 'solid',
+                  }}
+                />
+              )}
+              <InstructionsLayer
+                instructions={sketch.instructions}
+                selectedId={
+                  liveSelection?.kind === 'instruction'
+                    ? liveSelection.id
+                    : null
+                }
+                editingId={editingId}
+                zoom={zoom}
+                onPointerDown={onInstructionPointerDown}
+                onTextChange={(id, text) =>
+                  commit((s) =>
+                    updateInstruction(s, id, (i) => ({ ...i, text }))
                   )
                 }
-                onRename={(name) =>
-                  commit((s) => updateFrame(s, f.id, { name }))
-                }
-                labelRoom={labelRoom(sketch.frames, f, zoom)}
-                floatingBar={
-                  selectedFrame?.id === f.id ? (
-                    <>
-                      <FrameCanvasBar
-                        sketch={sketch}
-                        frame={f}
-                        commit={commit}
-                        onDuplicated={(id) =>
-                          setSelection({ kind: 'frame', id })
-                        }
-                        onDelete={deleteSelection}
-                      />
-                    </>
-                  ) : undefined
-                }
-                labelExtra={
-                  f.content.kind === 'widget' || showShellToggle(f) ? (
-                    <>
-                      {selectedFrame?.id !== f.id && (
-                        <FramePackToggle frame={f} commit={commit} compact />
-                      )}
-                      {isPackedShell(f) && (
-                        <PackedCrumb
-                          frame={f}
-                          frames={sketch.frames}
-                          nav={packedNav[f.id]}
-                          onRestart={() =>
-                            setPackedNav((m) => {
-                              const next = { ...m };
-                              delete next[f.id];
-                              return next;
-                            })
-                          }
-                        />
-                      )}
-                    </>
-                  ) : null
-                }
-                packedView={
-                  isPackedShell(f) ? (
-                    <PackedFrame
-                      frame={f}
-                      frames={sketch.frames}
-                      piecesByFrame={piecesByFrame}
-                      zoom={zoom}
-                      nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
-                      onNav={(nav) =>
-                        setPackedNav((m) => {
-                          const { [f.id]: _gone, ...rest } = m;
-                          // Back at its own view, the Frame needs no entry.
-                          return nav.page === f.id && !nav.overlay
-                            ? rest
-                            : { ...rest, [f.id]: nav };
-                        })
-                      }
-                      onSelect={() => setSelection({ kind: 'frame', id: f.id })}
-                      panning={spaceDown}
-                    />
-                  ) : undefined
-                }
-                onPieceDoubleClick={(p) => {
-                  setSelection({
-                    kind: 'pieces',
-                    frameId: p.frameId,
-                    ids: [p.id],
-                  });
-                  if (p.kind === 'text')
-                    setFocusText((f) => ({ id: p.id, n: (f?.n ?? 0) + 1 }));
-                }}
+                onEdit={setEditingId}
               />
-            ))}
-            {guides && guideOrigin && (
-              <div
-                className="absolute pointer-events-none"
-                data-sketch-picture="exclude"
-                style={{ left: guideOrigin.x, top: guideOrigin.y }}
-              >
-                <GuideMarks
-                  guides={guides.guides ?? EMPTY_GUIDES}
-                  zoom={zoom}
-                />
-              </div>
-            )}
-            <LinkLayer
-              sketch={sketch}
-              pieceIds={linkIds}
-              zoom={zoom}
-              drag={linkDrag}
-              sources={linkRects.map}
-            />
-            {pieceOverlay}
-            {frameHandles}
-            {marquee && (
-              <div
-                aria-hidden
-                data-sketch-picture="exclude"
-                data-testid="playground-marquee"
-                className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
-                style={{
-                  left: marquee.x,
-                  top: marquee.y,
-                  width: marquee.w,
-                  height: marquee.h,
-                  borderWidth: 1 / zoom,
-                  borderStyle: 'solid',
-                }}
+            </div>
+            {showRulers && (
+              <Rulers
+                view={view}
+                width={viewportSize.w}
+                height={viewportSize.h}
+                origin={rulerOrigin}
+                frames={sketch.frames}
+                selection={rulerSelection}
               />
             )}
-            <InstructionsLayer
-              instructions={sketch.instructions}
-              selectedId={
-                liveSelection?.kind === 'instruction' ? liveSelection.id : null
-              }
-              editingId={editingId}
-              zoom={zoom}
-              onPointerDown={onInstructionPointerDown}
-              onTextChange={(id, text) =>
-                commit((s) => updateInstruction(s, id, (i) => ({ ...i, text })))
-              }
-              onEdit={setEditingId}
-            />
           </div>
-          {showRulers && (
-            <Rulers
-              view={view}
-              width={viewportSize.w}
-              height={viewportSize.h}
-              origin={rulerOrigin}
-              frames={sketch.frames}
-              selection={rulerSelection}
-            />
-          )}
         </div>
       </div>
+      {menu && (
+        <PlaygroundContextMenu
+          position={menu}
+          groups={contextGroups(menu.target, {
+            canReplace:
+              liveSelection?.kind === 'pieces' &&
+              liveSelection.ids.length === 1,
+            canLayer,
+          })}
+          canPaste={menu.canPaste}
+          onAction={onMenuAction}
+          onClose={closeMenu}
+        />
+      )}
     </div>
   );
 };

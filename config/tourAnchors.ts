@@ -12084,6 +12084,9 @@ export const TOUR_ANCHORS = {
   'playground.fit': {
     label: 'Fit button on the Playground page',
   },
+  'playground.format-more': {
+    label: 'More button at the end of the Playground format row',
+  },
   'playground.piece-settings': {
     label: 'Settings button for the selected piece on the Playground page',
   },
@@ -12112,9 +12115,44 @@ export const TOUR_ANCHORS = {
     label: 'A piece in the Playground add gallery',
     perField: true,
   },
+  'playground.add-component': {
+    label: 'A saved component in the Playground My components gallery',
+    perField: true,
+  },
+  'playground.component-delete': {
+    label: 'Delete button on a saved Playground component',
+    perField: true,
+    destructive: true,
+  },
+  'playground.component-delete-confirm': {
+    label: 'Delete button that confirms removing a saved Playground component',
+    perField: true,
+    panel: true,
+    destructive: true,
+  },
+  'playground.save-component': {
+    label: 'Save as component button for the selected Playground layers',
+    panel: true,
+  },
+  'playground.save-component-name': {
+    label: 'Name field for a new Playground component',
+    panel: true,
+  },
+  'playground.save-component-confirm': {
+    label: 'Save button for a new Playground component',
+    panel: true,
+  },
   'playground.add-category': {
     label: 'A category of pieces in the Playground add panel',
     perField: true,
+  },
+  'playground.context-menu': {
+    label: 'An action in the right-click menu on the Playground canvas',
+    perField: true,
+  },
+  'playground.replace-cancel': {
+    label:
+      'Cancel button that stops replacing a piece in the Playground gallery',
   },
   'playground.panel-left': {
     label: 'Hide panel button on the Playground add panel',
@@ -12292,6 +12330,11 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-delete': {
     label: 'Delete button for Playground layers',
+    panel: true,
+    destructive: true,
+  },
+  'playground.frames-delete': {
+    label: 'Delete button for several selected Playground frames',
     panel: true,
     destructive: true,
   },

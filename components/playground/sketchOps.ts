@@ -28,6 +28,8 @@ import {
 import { LIBRARY_WIDGET_SIZE, WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   PIECE_MANIFEST,
+  isPieceName,
+  type PiecePropSpec,
   type PieceName,
   type PiecePropValue,
 } from '@/config/pieceManifest';
@@ -159,6 +161,12 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
     h: Math.max(80, f.h - l.pageH),
   };
 }
+
+/** The size a Frame's label and W/H fields show: a working widget's own window, else the Frame. */
+export const frameShownSize = (f: SketchFrame): { w: number; h: number } =>
+  f.content.kind === 'widget' && !f.content.unpack
+    ? widgetWindowSize(f)
+    : { w: f.w, h: f.h };
 
 /** D24: a Frame holding a working widget on the Typical fixture. */
 export function addWidgetFrame(
@@ -536,6 +544,19 @@ function unlinkInstruction(
 export const moveFrame = (s: Sketch, frameId: string, x: number, y: number) =>
   replaceFrame(s, frameId, (f) => ({ ...f, x: round(x), y: round(y) }));
 
+/** Moves several Frames by the same amount from where they started. */
+export function moveFrames(
+  s: Sketch,
+  from: readonly { id: string; x: number; y: number }[],
+  dx: number,
+  dy: number
+): Sketch {
+  return from.reduce((acc, f) => moveFrame(acc, f.id, f.x + dx, f.y + dy), s);
+}
+
+export const removeFrames = (s: Sketch, ids: readonly string[]) =>
+  ids.reduce(removeFrame, s);
+
 export const updateFrame = (
   s: Sketch,
   frameId: string,
@@ -887,8 +908,30 @@ export function copyPieces(s: Sketch, ids: readonly string[]): PieceClipboard {
 export function pastePieces(
   s: Sketch,
   clip: PieceClipboard,
-  shift: number
+  shift: number,
+  /** From the right-click menu: paste at this spot in this Frame. */
+  into?: { frameId: string; at: { x: number; y: number } }
 ): { sketch: Sketch; frameId: string | null; ids: string[] } {
+  if (into && s.frames.some((f) => f.id === into.frameId)) {
+    const roots = clip.pieces.filter((p) => clip.roots.includes(p.id));
+    const minX = Math.min(...roots.map((p) => p.x));
+    const minY = Math.min(...roots.map((p) => p.y));
+    const placed: PieceClipboard = {
+      roots: clip.roots,
+      pieces: clip.pieces.map((p) =>
+        clip.roots.includes(p.id)
+          ? {
+              ...p,
+              frameId: into.frameId,
+              parentId: null,
+              x: round(into.at.x + p.x - minX),
+              y: round(into.at.y + p.y - minY),
+            }
+          : p
+      ),
+    };
+    return pastePieces(s, placed, 0);
+  }
   const fallbackFrame = s.chosenFrameId ?? s.frames[0]?.id ?? null;
   const idMap = new Map<string, string>();
   for (const p of clip.pieces) idMap.set(p.id, newSketchId());
@@ -1409,4 +1452,136 @@ export function addLinkedFrame(
     sketch: setPieceLink(next, pieceId, { frameId: id, open }),
     frameId: id,
   };
+}
+
+/** A Piece other Pieces can be dropped into: a box or a Card. */
+export const holdsPieces = (p: SketchPiece): boolean =>
+  p.kind === 'box' || (p.kind === 'component' && p.component === 'Card');
+
+/** A component's first plain text prop, such as a button's label. */
+const textProp = (component: string): PiecePropSpec | undefined =>
+  isPieceName(component)
+    ? (PIECE_MANIFEST[component].props as readonly PiecePropSpec[]).find(
+        (x) => x.kind === 'text'
+      )
+    : undefined;
+
+/** The words a Piece shows: a text's text or a component's first text prop. */
+function pieceWords(p: SketchPiece): string | null {
+  if (p.kind === 'text') return p.text;
+  if (p.kind !== 'component') return null;
+  const spec = textProp(p.component);
+  const v = spec ? p.props[spec.name] : undefined;
+  return typeof v === 'string' && v.trim() ? v : null;
+}
+
+/** Swaps a Piece for a gallery tile in place: same id, spot, size, name, link and children; the tile's look and kind. */
+export function replacePiece(s: Sketch, id: string, spec: NewPiece): Sketch {
+  const old = s.pieces.find((p) => p.id === id);
+  if (!old) return s;
+  const built = buildPiece(spec, {
+    id,
+    frameId: old.frameId,
+    parentId: old.parentId,
+    order: old.order,
+    x: old.x,
+    y: old.y,
+  });
+  let next: SketchPiece = { ...built, w: old.w, h: old.h };
+  const words = pieceWords(old);
+  if (next.kind === 'text' && words !== null)
+    next = {
+      ...next,
+      text: words,
+      copy: old.kind === 'text' ? old.copy : { source: 'new' },
+      ...(old.kind === 'text' && old.runs ? { runs: old.runs } : {}),
+    };
+  if (next.kind === 'component' && words !== null) {
+    const prop = textProp(next.component);
+    if (prop) next = { ...next, props: { ...next.props, [prop.name]: words } };
+  }
+  if (old.name) next.name = old.name;
+  if (old.link) next.link = old.link;
+  if (old.pins) next.pins = old.pins;
+  const keepsKids = holdsPieces(next);
+  if (keepsKids && old.layout) next.layout = old.layout;
+  const kids = keepsKids ? [] : childPieces(s.pieces, old.frameId, id);
+  if (!kids.length)
+    return { ...s, pieces: s.pieces.map((p) => (p.id === id ? next : p)) };
+  // Children of a box that became a leaf move up to its parent, where they were on screen, in the box's stacking slot.
+  const grand = old.parentId
+    ? s.pieces.find((p) => p.id === old.parentId)
+    : undefined;
+  const origin = grand ? absoluteRect(s, grand.id) : null;
+  const border = borderPx(grand?.style?.border);
+  const moved = new Map<string, { x: number; y: number }>();
+  for (const k of kids) {
+    const r = absoluteRect(s, k.id) ?? { x: k.x, y: k.y };
+    moved.set(k.id, {
+      x: round(r.x - (origin ? origin.x + border.left : 0)),
+      y: round(r.y - (origin ? origin.y + border.top : 0)),
+    });
+  }
+  const slots = childPieces(s.pieces, old.frameId, old.parentId).flatMap((c) =>
+    c.id === id ? [c.id, ...kids.map((k) => k.id)] : [c.id]
+  );
+  const orderOf = new Map(slots.map((sid, i) => [sid, i]));
+  return {
+    ...s,
+    pieces: s.pieces.map((p) => {
+      if (p.id === id) return { ...next, order: orderOf.get(id) ?? next.order };
+      const at = moved.get(p.id);
+      const order = orderOf.get(p.id);
+      if (at)
+        return { ...p, parentId: old.parentId, ...at, order: order ?? p.order };
+      return order === undefined || order === p.order ? p : { ...p, order };
+    }),
+  };
+}
+
+export type LayerMove = 'front' | 'forward' | 'backward' | 'back';
+
+/** Bring to front, forward, backward or to back among siblings, for every selected Piece at once. */
+export function layerPieces(
+  s: Sketch,
+  ids: readonly string[],
+  move: LayerMove
+): Sketch {
+  const picked = new Set(topmostIds(s, ids));
+  const groups = new Map<
+    string,
+    { frameId: string; parentId: string | null }
+  >();
+  for (const p of s.pieces)
+    if (picked.has(p.id))
+      groups.set(`${p.frameId}\u0000${p.parentId ?? ''}`, {
+        frameId: p.frameId,
+        parentId: p.parentId,
+      });
+  const orderOf = new Map<string, number>();
+  for (const { frameId, parentId } of groups.values()) {
+    let sib = [...childPieces(s.pieces, frameId, parentId)];
+    if (move === 'front' || move === 'back') {
+      const mine = sib.filter((c) => picked.has(c.id));
+      const rest = sib.filter((c) => !picked.has(c.id));
+      sib = move === 'front' ? [...rest, ...mine] : [...mine, ...rest];
+    } else if (move === 'forward') {
+      for (let i = sib.length - 2; i >= 0; i--)
+        if (picked.has(sib[i].id) && !picked.has(sib[i + 1].id))
+          [sib[i], sib[i + 1]] = [sib[i + 1], sib[i]];
+    } else {
+      for (let i = 1; i < sib.length; i++)
+        if (picked.has(sib[i].id) && !picked.has(sib[i - 1].id))
+          [sib[i], sib[i - 1]] = [sib[i - 1], sib[i]];
+    }
+    sib.forEach((c, k) => orderOf.set(c.id, k));
+  }
+  let changed = false;
+  const pieces = s.pieces.map((p) => {
+    const o = orderOf.get(p.id);
+    if (o === undefined || o === p.order) return p;
+    changed = true;
+    return { ...p, order: o };
+  });
+  return changed ? { ...s, pieces } : s;
 }

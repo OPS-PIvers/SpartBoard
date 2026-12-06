@@ -307,6 +307,27 @@ export interface SketchPointer {
   pieceId?: string;
 }
 
+/** Firestore collection of saved components, admin-only. */
+export const COMPONENTS_COLLECTION = 'playground_components';
+
+/** The Frame id every saved component's Pieces carry; placing one gives them a real Frame. */
+export const COMPONENT_FRAME_ID = 'component';
+
+export const MAX_COMPONENT_PIECES = 400;
+
+/** `playground_components/{id}`: Pieces an admin saved to reuse, top-level ones placed relative to the group's corner. */
+export interface SavedComponent {
+  id: string;
+  name: string;
+  /** The group's size in design pixels. */
+  w: number;
+  h: number;
+  pieces: SketchPiece[];
+  createdBy: SketchPerson;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface SketchPerson {
   uid: string;
   email: string;
