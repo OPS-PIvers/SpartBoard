@@ -182,7 +182,7 @@ export const FramePackToggle: React.FC<Props> = ({
         // Above the name row, so it never widens the row past its Frame.
         <p
           role="status"
-          className="absolute bottom-full left-0 mb-1 w-max rounded-md bg-white px-2 py-1 text-xs text-slate-700 shadow-sm"
+          className="absolute bottom-full left-0 z-10 mb-1 w-max rounded-md bg-white px-2 py-1 text-xs text-slate-700 shadow-sm"
         >
           {message}
         </p>

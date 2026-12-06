@@ -10,7 +10,7 @@ export interface FrameArea {
 
 export const FRAME_GAP = 80;
 // Screen px above a Frame for its name row, and above a new Frame for the selected Frame's bar too.
-const LABEL_PX = 28;
+const LABEL_PX = 32;
 const NEW_LABEL_PX = 72;
 const EDGE_PX = 24;
 

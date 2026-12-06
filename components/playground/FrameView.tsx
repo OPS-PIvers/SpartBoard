@@ -13,6 +13,10 @@ import { widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 
+// Each name-row part's last shown width; the row is scaled by 1/zoom inside a canvas scaled by zoom, so these are screen px.
+const partWidths = new WeakMap<Element, { key: string; w: number }>();
+const LABEL_GAP = 4;
+
 interface Props {
   frame: SketchFrame;
   pieces: SketchPiece[];
@@ -70,16 +74,26 @@ export const FrameView: React.FC<Props> = ({
     const row = labelRef.current;
     if (!row) return;
     const room = renaming ? Infinity : (labelRoom ?? frame.w * zoom);
-    // The row is scaled by 1/zoom inside a canvas scaled by zoom, so screen px are its own px.
+    // Hidden parts keep the width they last had, so only shown parts are read and nothing changes unless a part flips.
     const parts = Array.from(row.children) as (HTMLElement | SVGElement)[];
-    for (const el of parts) el.style.display = '';
-    const left = row.getBoundingClientRect().left;
-    const fit = parts.map((el) => el.getBoundingClientRect().right - left);
+    let right = 0;
     let fits = true;
     parts.forEach((el, k) => {
-      fits = fits && fit[k] <= room + 0.5;
+      const key = el.textContent ?? '';
+      const cached = partWidths.get(el);
+      let w: number;
+      if (el.style.display === 'none' && cached?.key === key) w = cached.w;
+      else {
+        // A part hidden since its text changed is shown once to measure it.
+        if (el.style.display) el.style.display = '';
+        w = el.getBoundingClientRect().width;
+        partWidths.set(el, { key, w });
+      }
+      right += w + (k ? LABEL_GAP : 0);
+      fits = fits && right <= room + 0.5;
       // Out of the row, so a hidden part doesn't make the row taller.
-      el.style.display = fits ? '' : 'none';
+      const display = fits ? '' : 'none';
+      if (el.style.display !== display) el.style.display = display;
     });
   });
   // Keeps the floating bars inside the canvas when the Frame sits near its edge.
