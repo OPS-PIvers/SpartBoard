@@ -8,6 +8,7 @@ import {
   stepZoom,
   wheelZoomFactor,
   zoomAt,
+  zoomFocus,
 } from './canvasGeometry';
 
 describe('stepZoom', () => {
@@ -73,5 +74,22 @@ describe('pinchView', () => {
     expect(pinchView(v0, { x: 0, y: 0 }, 100, { x: 0, y: 0 }, 1).zoom).toBe(
       MIN_ZOOM
     );
+  });
+});
+
+describe('zoomFocus', () => {
+  const v = { x: 0, y: 0, zoom: 1 };
+  it('holds the selection centre when it is on screen', () => {
+    expect(zoomFocus(v, 800, 600, { x: 100, y: 100, w: 200, h: 100 })).toEqual({
+      x: 200,
+      y: 150,
+    });
+  });
+  it('falls back to the view centre when the selection is off screen or missing', () => {
+    expect(zoomFocus(v, 800, 600, { x: 2000, y: 0, w: 10, h: 10 })).toEqual({
+      x: 400,
+      y: 300,
+    });
+    expect(zoomFocus(v, 800, 600, null)).toEqual({ x: 400, y: 300 });
   });
 });

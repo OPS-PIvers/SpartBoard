@@ -53,6 +53,21 @@ export const zoomAt = (
   return { zoom, x: sx - c.x * zoom, y: sy - c.y * zoom };
 };
 
+/** Screen point the zoom buttons hold still: the selection's centre when it is on screen, else the view centre. */
+export const zoomFocus = (
+  v: View,
+  w: number,
+  h: number,
+  sel: Rect | null
+): { x: number; y: number } => {
+  if (sel) {
+    const x = (sel.x + sel.w / 2) * v.zoom + v.x;
+    const y = (sel.y + sel.h / 2) * v.zoom + v.y;
+    if (x >= 0 && x <= w && y >= 0 && y <= h) return { x, y };
+  }
+  return { x: w / 2, y: h / 2 };
+};
+
 /** A view that shows `r` inside a viewport of `w` x `h` with a margin. */
 export const fitView = (
   r: Rect,

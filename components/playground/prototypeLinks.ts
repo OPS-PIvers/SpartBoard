@@ -13,6 +13,8 @@ export interface PackedOverlay {
 export interface PackedNav {
   page: string;
   overlay: PackedOverlay | null;
+  /** An edited widget Frame is showing its live widget after a test click. */
+  live?: boolean;
 }
 
 const MENU_GAP = 4;

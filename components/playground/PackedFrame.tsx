@@ -1,7 +1,7 @@
 // A Packed Shell Frame: its Pieces run as a live preview, and linked Pieces open other Frames as views, menus or dialogs.
 import React, { useMemo, useState } from 'react';
 import { ChevronRight, RotateCcw } from 'lucide-react';
-import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import type { SketchFrame, SketchPiece, SketchPoint } from '@/types/sketch';
 import { followLink, menuPosition, type PackedNav } from './prototypeLinks';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor } from '@/config/playgroundTokens';
@@ -19,6 +19,8 @@ interface Props {
   onSelect: () => void;
   /** Space is held, so a drag pans the canvas. */
   panning: boolean;
+  /** A click on the Frame's own view that no link took, at the widget page point it stands for. */
+  onUnlinkedClick?: (at: SketchPoint) => void;
 }
 
 export const PackedFrame: React.FC<Props> = ({
@@ -30,6 +32,7 @@ export const PackedFrame: React.FC<Props> = ({
   onNav,
   onSelect,
   panning,
+  onUnlinkedClick,
 }) => {
   // Toggles and fields change here only, so trying the preview never edits the design.
   const [localProps, setLocalProps] = useState<
@@ -76,13 +79,24 @@ export const PackedFrame: React.FC<Props> = ({
     ));
   };
 
+  // Frames unpacked before clicks were recorded fall back to the point clicked.
+  const recordsClicks = useMemo(
+    () => (piecesByFrame.get(frame.id) ?? []).some((p) => p.origin?.at),
+    [piecesByFrame, frame.id]
+  );
+
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const root = e.currentTarget;
     let el = e.target instanceof Element ? e.target : null;
+    let at: SketchPoint | undefined;
+    let own = false;
     while (el && el !== root) {
       const id =
         el instanceof HTMLElement ? el.dataset.previewPieceId : undefined;
-      const link = id ? byId.get(id)?.link : undefined;
+      const piece = id ? byId.get(id) : undefined;
+      if (piece?.frameId === frame.id) own = true;
+      at ??= piece?.frameId === frame.id ? piece.origin?.at : undefined;
+      const link = piece?.link;
       if (link && frameById(link.frameId)) {
         const r = el.getBoundingClientRect();
         const b = root.getBoundingClientRect();
@@ -98,11 +112,25 @@ export const PackedFrame: React.FC<Props> = ({
       }
       el = el.parentElement;
     }
+    if (!onUnlinkedClick || !own || page.id !== frame.id || nav.overlay) return;
+    if (!at && !recordsClicks) {
+      const b = root.getBoundingClientRect();
+      at = { x: (e.clientX - b.left) / zoom, y: (e.clientY - b.top) / zoom };
+    }
+    if (at) onUnlinkedClick(at);
   };
 
+  const clickWidget = !!onUnlinkedClick;
   const linkedIds = useMemo(
-    () => [...byId.values()].filter((p) => p.link).map((p) => p.id),
-    [byId]
+    () =>
+      [...byId.values()]
+        .filter(
+          (p) =>
+            !!p.link ||
+            (clickWidget && p.frameId === frame.id && !!p.origin?.at)
+        )
+        .map((p) => p.id),
+    [byId, clickWidget, frame.id]
   );
   const scope = `packed-${frame.id}`;
   const cursorCss = linkedIds.length
@@ -194,8 +222,10 @@ export const PackedCrumb: React.FC<{
 }> = ({ frame, frames, nav, onRestart }) => {
   if (!nav) return null;
   const shown = nav.overlay?.frameId ?? nav.page;
-  const name = frames.find((f) => f.id === shown)?.name;
-  if (!name || shown === frame.id) return null;
+  const name = nav.live
+    ? 'Live widget'
+    : frames.find((f) => f.id === shown)?.name;
+  if (!name || (shown === frame.id && !nav.live)) return null;
   return (
     <span className="flex items-center gap-1 text-xs text-slate-600">
       <ChevronRight className="h-3 w-3" aria-hidden />

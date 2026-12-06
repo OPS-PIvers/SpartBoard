@@ -16,6 +16,9 @@ import { tourAttr } from '@/config/tourAnchors';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import type { Sketch } from '@/types/sketch';
 import type { NewPiece } from './sketchOps';
+import type { SavedComponent } from '@/types/sketch';
+import type { ComponentList } from './componentLibrary';
+import { MyComponentsGallery } from './MyComponentsGallery';
 import type { Selection } from './PlaygroundEditor';
 import { CanvasAids, type CanvasAidsProps } from './PlaygroundToolbar';
 import { Gallery } from './PlaygroundLeftPanel';
@@ -29,6 +32,11 @@ interface Props {
   onSelect: (s: Selection) => void;
   onAdd: (spec: NewPiece) => void;
   canAdd: boolean;
+  components: ComponentList;
+  onAddComponent: (c: SavedComponent) => void;
+  onRemoveComponent: (id: string) => Promise<void>;
+  /** Shows My components in the Add drawer each time it changes, e.g. after a save. */
+  mineSignal: number;
   canvasAids: CanvasAidsProps;
   /** The selection's settings, shown in the Format sheet. */
   settings: React.ReactNode;
@@ -79,6 +87,10 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
   onSelect,
   onAdd,
   canAdd,
+  components,
+  onAddComponent,
+  onRemoveComponent,
+  mineSignal,
   canvasAids,
   settings,
   selectMore,
@@ -90,11 +102,23 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
   onDelete,
 }) => {
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [category, setCategory] = useState<GalleryCategoryId>('buttons');
-  const { cols, cellW } = galleryColumns(useWindowSize().width);
+  const [category, setCategory] = useState<GalleryCategoryId | 'mine'>(
+    'buttons'
+  );
+  const [seenSignal, setSeenSignal] = useState(mineSignal);
+  if (seenSignal !== mineSignal) {
+    setSeenSignal(mineSignal);
+    setCategory('mine');
+  }
+  const width = useWindowSize().width;
+  const { cols, cellW } = galleryColumns(width);
   const open = GALLERY.find((c) => c.id === category) ?? GALLERY[0];
   const add = (spec: NewPiece) => {
     onAdd(spec);
+    setSheet(null);
+  };
+  const addComponent = (c: SavedComponent) => {
+    onAddComponent(c);
     setSheet(null);
   };
 
@@ -118,10 +142,11 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
                   aria-label="Category"
                   value={category}
                   onChange={(e) =>
-                    setCategory(e.target.value as GalleryCategoryId)
+                    setCategory(e.target.value as GalleryCategoryId | 'mine')
                   }
                   className="h-11 min-w-0 flex-1 rounded-lg border border-white/40 bg-white px-3 text-sm font-semibold text-slate-900"
                 >
+                  <option value="mine">My components</option>
                   {GALLERY.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.label}
@@ -145,7 +170,15 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-8">
-              {sheet === 'add' ? (
+              {sheet === 'add' && category === 'mine' ? (
+                <MyComponentsGallery
+                  components={components}
+                  canAdd={canAdd}
+                  width={width - 24}
+                  onAdd={addComponent}
+                  onRemove={onRemoveComponent}
+                />
+              ) : sheet === 'add' ? (
                 <Gallery
                   category={open}
                   canAdd={canAdd}

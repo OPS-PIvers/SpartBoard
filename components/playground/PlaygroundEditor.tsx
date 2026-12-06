@@ -14,6 +14,7 @@ import type {
   SketchFrame,
   SketchInstruction,
   SketchPiece,
+  SketchPoint,
 } from '@/types/sketch';
 import {
   computeGuides,
@@ -41,6 +42,7 @@ import {
   copyPieces,
   distributePieces,
   duplicateFrame,
+  openConnectedView,
   duplicatePieces,
   pastePieces,
   type PieceClipboard,
@@ -77,6 +79,7 @@ import { FramePackToggle } from './FramePackToggle';
 import { FrameCanvasBar, FrameFormatControls } from './FrameControls';
 import { CanvasAids, type CanvasAidsProps } from './PlaygroundToolbar';
 import { PackedCrumb, PackedFrame } from './PackedFrame';
+import { PackedWidgetFrame } from './PackedWidgetFrame';
 import { LinkHandle, LinkLayer } from './LinkLayer';
 import type { LinkDrag, PackedNav } from './prototypeLinks';
 import type { LinkSource } from './LinkLayer';
@@ -107,6 +110,7 @@ import {
   unionRect,
   wheelZoomFactor,
   zoomAt,
+  zoomFocus,
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
@@ -156,6 +160,24 @@ import {
 /** S3: an edited widget packed into one picture; its Pieces move only with the Frame. */
 const isLockedFrame = (f: SketchFrame): boolean =>
   f.content.kind === 'widget' && f.content.unpack?.state === 'locked';
+
+/** A Packed Shell or an edited widget Frame: its Pieces run as a live preview. */
+const isPackedPreview = (f: SketchFrame | undefined): boolean =>
+  !!f && (isPackedShell(f) || isLockedFrame(f));
+
+/** Where a button leads: a linked Frame, or the live widget's view a click there opens. */
+type ConnectedView =
+  | { kind: 'link'; frameId: string }
+  | { kind: 'widget'; frameId: string; at: SketchPoint; name: string };
+
+const PreviewFrame: React.FC<React.ComponentProps<typeof PackedFrame>> = (
+  props
+) =>
+  props.frame.content.kind === 'widget' ? (
+    <PackedWidgetFrame {...props} />
+  ) : (
+    <PackedFrame {...props} />
+  );
 
 export type { Selection } from './selection';
 
@@ -443,6 +465,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     canPaste: boolean;
     /** Paste lands where the menu was opened, in this Frame. */
     into?: { frameId: string; at: { x: number; y: number } };
+    /** The view the right-clicked button opens. */
+    connected?: ConnectedView;
   } | null>(null);
   /** The Piece the left gallery is replacing; `n` reopens its gallery each time Replace starts. */
   const [replacing, setReplacing] = useState<{ id: string; n: number } | null>(
@@ -456,7 +480,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   } | null>(null);
   // An unpacked Frame starts from its own view the next time it is packed.
   const staleNav = Object.keys(packedNav).filter(
-    (id) => !isPackedShell(sketch.frames.find((f) => f.id === id))
+    (id) => !isPackedPreview(sketch.frames.find((f) => f.id === id))
   );
   if (staleNav.length) {
     setPackedNav((m) => {
@@ -506,7 +530,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   }, [selection, sketch]);
 
   const zoom = view.zoom;
-  const { glideTo, panBy } = useSmoothView(view, setView);
+  const { glideTo, panBy, stop: stopGlide } = useSmoothView(view, setView);
 
   // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
@@ -519,13 +543,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return () => ro.disconnect();
   }, []);
 
-  // Buttons and other self-sizing pieces keep their box on the rendered component.
+  // Buttons and other self-sizing pieces keep their box on the rendered component, Packed Frames included.
   useLayoutEffect(() => {
     const root = viewportRef.current;
     if (!root) return;
     const fit = new Map<string, { w: number; h: number }>();
     root.querySelectorAll<HTMLElement>('[data-hug]').forEach((el) => {
-      const id = el.closest('[data-piece-id]')?.getAttribute('data-piece-id');
+      const owner = el.closest('[data-piece-id], [data-preview-piece-id]');
+      const id =
+        owner?.getAttribute('data-piece-id') ??
+        owner?.getAttribute('data-preview-piece-id');
       const p = id ? sketch.pieces.find((q) => q.id === id) : undefined;
       const w = el.offsetWidth;
       const h = el.offsetHeight;
@@ -633,7 +660,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const p = viewportPoint(e);
       if (e.ctrlKey || e.metaKey) {
         const k = wheelZoomFactor(e.deltaY, e.deltaMode);
-        glideTo((v) => zoomAt(v, v.zoom * k, p.x, p.y));
+        // Anchor on the point under the pointer now, so a pan or pointer move mid-glide never drifts.
+        glideTo((t, now) => zoomAt(now, t.zoom * k, p.x, p.y));
       } else {
         const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
         const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
@@ -978,6 +1006,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setSelection(selBeforeTouch.current);
     setMarquee(null);
     setLinkDrag(null);
+    stopGlide();
     gesture.current = {
       type: 'pinch',
       view0: view,
@@ -1012,6 +1041,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       e.target === e.currentTarget
     ) {
       // One finger on bare canvas moves the view; a tap clears the selection.
+      stopGlide();
       setPanning(true);
       gesture.current = {
         type: 'pan',
@@ -1024,6 +1054,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (e.button === 1 || spaceDown) {
       e.preventDefault();
+      stopGlide();
       setPanning(true);
       gesture.current = {
         type: 'pan',
@@ -1806,8 +1837,31 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return !parent?.layout;
     });
 
+  const showFrame = (f: Rect | undefined) => {
+    if (f && viewportSize.w > 0)
+      glideTo(() => fitView(f, viewportSize.w, viewportSize.h, 64, 1));
+  };
+  const openConnected = (c: ConnectedView) => {
+    if (c.kind === 'link') {
+      setSelection({ kind: 'frame', id: c.frameId });
+      showFrame(sketch.frames.find((x) => x.id === c.frameId));
+      return;
+    }
+    let made: SketchFrame | undefined;
+    commit((s) => {
+      const r = openConnectedView(s, c.frameId, c.at, c.name);
+      made = r.sketch.frames.find((f) => f.id === r.frameId);
+      return r.sketch;
+    });
+    if (!made) return;
+    setSelection({ kind: 'frame', id: made.id });
+    showFrame(made);
+  };
+
   const onMenuAction = (action: ContextAction) => {
     switch (action) {
+      case 'open-view':
+        return menu?.connected ? openConnected(menu.connected) : undefined;
       case 'replace':
         return startReplace();
       case 'cut':
@@ -1837,6 +1891,46 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       default:
         return void layerSelection(action);
     }
+  };
+
+  /** The view a right-clicked button opens, if it opens one. */
+  const connectedViewAt = (
+    el: Element,
+    clientX: number,
+    clientY: number
+  ): ConnectedView | undefined => {
+    let fallback: SketchFrame | undefined;
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      if (!(n instanceof HTMLElement)) continue;
+      if (n.dataset.frameBody) break;
+      const id = n.dataset.previewPieceId ?? n.dataset.pieceId;
+      const piece = id ? sketch.pieces.find((p) => p.id === id) : undefined;
+      if (!piece) continue;
+      const link = piece.link;
+      if (link && sketch.frames.some((f) => f.id === link.frameId))
+        return { kind: 'link', frameId: link.frameId };
+      const frame = sketch.frames.find((f) => f.id === piece.frameId);
+      if (frame?.content.kind !== 'widget') continue;
+      const name =
+        (n.textContent ?? '').trim().slice(0, 40) || `${frame.name} copy`;
+      if (piece.origin?.at)
+        return { kind: 'widget', frameId: frame.id, at: piece.origin.at, name };
+      fallback ??= frame;
+    }
+    // Frames unpacked before clicks were recorded use the point itself.
+    if (
+      !fallback ||
+      (piecesByFrame.get(fallback.id) ?? []).some((p) => p.origin?.at)
+    )
+      return undefined;
+    const r = frameBodies.current.get(fallback.id)?.getBoundingClientRect();
+    if (!r) return undefined;
+    return {
+      kind: 'widget',
+      frameId: fallback.id,
+      at: { x: (clientX - r.left) / zoom, y: (clientY - r.top) / zoom },
+      name: `${fallback.name} copy`,
+    };
   };
 
   // Right-click selects what is under the pointer, as a click would, then opens the menu.
@@ -1909,11 +2003,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ? sketch.frames.find((f) => f.id === intoId)
       : undefined;
     const c = toCanvas(view, viewportPoint(e).x, viewportPoint(e).y);
+    const connected =
+      target === 'pieces' || target === 'frame'
+        ? connectedViewAt(el, e.clientX, e.clientY)
+        : undefined;
     setMenu({
       x: e.clientX,
       y: e.clientY,
       target,
       canPaste,
+      connected,
       into: intoFrame
         ? {
             frameId: intoFrame.id,
@@ -2219,15 +2318,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  const zoomTo = (z: number | ((zoom: number) => number)) =>
-    glideTo((v) =>
-      zoomAt(
+  const zoomTo = (z: number | ((zoom: number) => number)) => {
+    const sel = selectionBounds();
+    glideTo((v) => {
+      const at = zoomFocus(v, viewportSize.w, viewportSize.h, sel);
+      return zoomAt(
         v,
         clampZoom(typeof z === 'number' ? z : z(v.zoom)),
-        viewportSize.w / 2,
-        viewportSize.h / 2
-      )
-    );
+        at.x,
+        at.y
+      );
+    });
+  };
   const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
 
   /** Ctrl+A: the selected layers' siblings, or every Frame. */
@@ -2765,6 +2867,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onDelete={deleteSelection}
             onAdd={insertPiece}
             canAdd={sketch.frames.length > 0}
+            components={savedComponents}
+            onAddComponent={insertComponent}
+            onRemoveComponent={componentLib.remove}
+            mineSignal={mineSignal}
             canvasAids={canvasAids}
             settings={formatControls}
           />
@@ -2876,7 +2982,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                         {selectedFrame?.id !== f.id && (
                           <FramePackToggle frame={f} commit={commit} compact />
                         )}
-                        {isPackedShell(f) && (
+                        {isPackedPreview(f) && (
                           <PackedCrumb
                             frame={f}
                             frames={sketch.frames}
@@ -2894,8 +3000,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     ) : null
                   }
                   packedView={
-                    isPackedShell(f) ? (
-                      <PackedFrame
+                    isPackedPreview(f) ? (
+                      <PreviewFrame
                         frame={f}
                         frames={sketch.frames}
                         piecesByFrame={piecesByFrame}
@@ -2905,7 +3011,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                           setPackedNav((m) => {
                             const { [f.id]: _gone, ...rest } = m;
                             // Back at its own view, the Frame needs no entry.
-                            return nav.page === f.id && !nav.overlay
+                            return nav.page === f.id &&
+                              !nav.overlay &&
+                              !nav.live
                               ? rest
                               : { ...rest, [f.id]: nav };
                           })
@@ -3005,6 +3113,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               liveSelection?.kind === 'pieces' &&
               liveSelection.ids.length === 1,
             canLayer,
+            canOpenView: !!menu.connected,
           })}
           canPaste={menu.canPaste}
           onAction={onMenuAction}

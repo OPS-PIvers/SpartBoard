@@ -85,6 +85,12 @@ const SAMPLES: unknown[] = [
               'junk',
             ],
           },
+          clicks: [
+            { x: 10.123, y: 20 },
+            { x: -1, y: 4 },
+            'x',
+            { x: 9000, y: 1 },
+          ],
         },
         showChrome: false,
         showSettings: true,
@@ -145,6 +151,7 @@ const SAMPLES: unknown[] = [
         origin: {
           widgetType: 'poll',
           file: 'components/widgets/Poll/Widget.tsx',
+          at: { x: 40.5, y: 12 },
         },
         name: 'Header',
       },
