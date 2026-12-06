@@ -6,6 +6,8 @@ import {
   addFrame,
   addPiece,
   addWidgetFrame,
+  setPieceLink,
+  setShellPacked,
   setWidgetOptions,
 } from '@/components/playground/sketchOps';
 import type { WidgetType } from '@/types';
@@ -41,6 +43,7 @@ const seed = (): Sketch => {
       showToolbar: q.get('toolbar') === '1',
     });
   }
+  if (q.get('links') === '1') return linkedSeed(s);
   const f = addFrame(s, 'standard');
   s = f.sketch;
   s = addPiece(
@@ -58,6 +61,109 @@ const seed = (): Sketch => {
     { x: 290, y: 250 }
   ).sketch;
   return s;
+};
+
+// ?links=1: a Packed list Frame whose Filter and Monitor buttons open two other Frames.
+const linkedSeed = (start: Sketch): Sketch => {
+  let s = start;
+  const frame = (name: string, box: [number, number, number, number]) => {
+    const r = addFrame(s, 'blank');
+    const [x, y, w, h] = box;
+    s = {
+      ...r.sketch,
+      frames: r.sketch.frames.map((f) =>
+        f.id === r.frameId
+          ? { ...f, name, x, y, w, h, sizesDesignedAt: [{ w, h }] }
+          : f
+      ),
+    };
+    return r.frameId;
+  };
+  const list = frame('Assigned list', [0, 0, 440, 520]);
+  const page = frame('Assignment page', [504, 0, 440, 460]);
+  const filter = frame('Filter', [0, 584, 449, 461]);
+  const add = (
+    parent: string | null,
+    spec: Parameters<typeof addPiece>[3],
+    at: { x: number; y: number }
+  ) => {
+    const r = addPiece(s, list, parent, spec, at);
+    s = r.sketch;
+    return r.pieceId;
+  };
+  const row = (y: number, h: number) =>
+    add(
+      null,
+      {
+        kind: 'box',
+        size: { w: 408, h },
+        style: { padding: 'p-3' },
+      },
+      { x: 16, y }
+    );
+  const toolbar = row(16, 52);
+  add(
+    toolbar,
+    {
+      kind: 'component',
+      component: 'Button',
+      props: { children: 'Filter', variant: 'secondary' },
+    },
+    { x: 0, y: 0 }
+  );
+  add(
+    toolbar,
+    {
+      kind: 'component',
+      component: 'Button',
+      props: { children: 'Select', variant: 'secondary' },
+    },
+    { x: 0, y: 0 }
+  );
+  let monitor = '';
+  [
+    ['Unit 5 Vocabulary Quiz', 'Monitor'],
+    ['Chapter 3 Quiz', 'Publish scores'],
+    ['Cell Structure Exit Ticket', 'Open'],
+  ].forEach(([title, action], i) => {
+    const card = row(84 + i * 132, 116);
+    add(
+      card,
+      { kind: 'text', text: title, size: { w: 200, h: 24 } },
+      { x: 0, y: 0 }
+    );
+    const b = add(
+      card,
+      { kind: 'component', component: 'Button', props: { children: action } },
+      { x: 0, y: 0 }
+    );
+    if (i === 0) monitor = b;
+  });
+  const layouts: Record<
+    string,
+    NonNullable<Sketch['pieces'][number]['layout']>
+  > = {};
+  for (const p of s.pieces)
+    if (p.kind === 'box')
+      layouts[p.id] = {
+        direction: 'row',
+        gap: 'gap-2',
+        align: 'center',
+        justify: p.y === 16 ? 'end' : 'between',
+      };
+  s = {
+    ...s,
+    pieces: s.pieces.map((p) =>
+      layouts[p.id] ? { ...p, layout: layouts[p.id] } : p
+    ),
+  };
+  const filterButton = s.pieces.find(
+    (p) => p.kind === 'component' && p.props?.children === 'Filter'
+  );
+  if (filterButton)
+    s = setPieceLink(s, filterButton.id, { frameId: filter, open: 'view' });
+  s = setPieceLink(s, monitor, { frameId: page, open: 'view' });
+  return setShellPacked(s, list, true);
 };
 
 const useLocalEditor = (): SketchEditor => {

@@ -79,6 +79,38 @@ export function measurePiece(
   };
 }
 
+/** A linked Piece's box as drawn, in its Frame's own view or its Packed preview, and the other leaf Pieces beside it. */
+export function measureLinkSource(
+  frameBody: HTMLElement | null,
+  id: string,
+  zoom: number
+): { rect: Rect; others: Rect[] } | null {
+  if (!frameBody) return null;
+  const sel = CSS.escape(id);
+  const el = frameBody.querySelector<HTMLElement>(
+    `[data-piece-id="${sel}"], [data-preview-piece-id="${sel}"]`
+  );
+  if (!el) return null;
+  const f = frameBody.getBoundingClientRect();
+  const toRect = (n: Element): Rect => {
+    const r = n.getBoundingClientRect();
+    return {
+      x: (r.left - f.left) / zoom,
+      y: (r.top - f.top) / zoom,
+      w: r.width / zoom,
+      h: r.height / zoom,
+    };
+  };
+  const any = '[data-piece-id], [data-preview-piece-id]';
+  const others = [...frameBody.querySelectorAll(any)]
+    .filter(
+      (n) =>
+        n !== el && !n.contains(el) && !el.contains(n) && !n.querySelector(any)
+    )
+    .map(toRect);
+  return { rect: toRect(el), others };
+}
+
 /** Like measurePiece, but from inside the Piece's border, where its children are placed. */
 export function measurePieceInner(
   frameBody: HTMLElement | null,
