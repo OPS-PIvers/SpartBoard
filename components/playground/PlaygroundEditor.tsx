@@ -519,13 +519,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return () => ro.disconnect();
   }, []);
 
-  // Buttons and other self-sizing pieces keep their box on the rendered component.
+  // Buttons and other self-sizing pieces keep their box on the rendered component, Packed Frames included.
   useLayoutEffect(() => {
     const root = viewportRef.current;
     if (!root) return;
     const fit = new Map<string, { w: number; h: number }>();
     root.querySelectorAll<HTMLElement>('[data-hug]').forEach((el) => {
-      const id = el.closest('[data-piece-id]')?.getAttribute('data-piece-id');
+      const owner = el.closest('[data-piece-id], [data-preview-piece-id]');
+      const id =
+        owner?.getAttribute('data-piece-id') ??
+        owner?.getAttribute('data-preview-piece-id');
       const p = id ? sketch.pieces.find((q) => q.id === id) : undefined;
       const w = el.offsetWidth;
       const h = el.offsetHeight;
