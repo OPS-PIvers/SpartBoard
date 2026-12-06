@@ -452,6 +452,27 @@ describe('sketch tools', () => {
     );
   });
 
+  it('keeps the size of a widget Frame sent with only w and h', async () => {
+    const call = await connect();
+    const made = await call('create_sketch', {
+      title: 'Old frame',
+      frames: [
+        {
+          ...FRAME,
+          w: 700,
+          h: 500,
+          content: { kind: 'widget', widgetType: 'quiz', fixture: 'typical' },
+        },
+      ],
+    });
+    const doc = env.docs.get(
+      `playground_sketches/${String(made.sketch_id)}`
+    ) as Data;
+    expect((doc.frames as Data[])[0]).toEqual(
+      expect.objectContaining({ w: 700, h: 500 })
+    );
+  });
+
   it('names the views a widget has when a Frame asks for another', async () => {
     const call = await connect();
     const res = await call('create_sketch', {

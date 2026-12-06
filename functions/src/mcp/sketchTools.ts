@@ -341,7 +341,7 @@ const CHROME_H = 80;
 const windowSide = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
 
-/** Gives a widget Frame sent without a window size the widget's own size, with the Frame sized to hold it. */
+/** Gives a widget Frame sent with no sizes the widget's own size; older Frames sized only by w/h keep theirs. */
 export function sizeWidgetFrames(frames: Raw[]): Raw[] {
   return frames.map((f) => {
     const c = f.content as Raw | undefined;
@@ -350,6 +350,8 @@ export function sizeWidgetFrames(frames: Raw[]): Raw[] {
       c?.kind !== 'widget' ||
       !size ||
       f.showSettings === true ||
+      typeof f.w === 'number' ||
+      typeof f.h === 'number' ||
       (windowSide(c.windowW) && windowSide(c.windowH))
     )
       return f;
