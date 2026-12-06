@@ -12043,6 +12043,30 @@ export const TOUR_ANCHORS = {
     label:
       'Close button on the Add and Layers sheets of the Playground page on a phone',
   },
+  'playground.phone-format': {
+    label: 'Format button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-select-more': {
+    label:
+      'Select button that adds taps to the selection in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-duplicate': {
+    label:
+      'Duplicate button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-copy': {
+    label: 'Copy button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-paste': {
+    label: 'Paste button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-delete': {
+    label: 'Delete button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-paste-idle': {
+    label:
+      'Paste button with nothing selected in the bottom bar of the Playground page on a phone',
+  },
   'playground.phone-done': {
     label: 'Done button under a selection on the Playground page on a phone',
   },

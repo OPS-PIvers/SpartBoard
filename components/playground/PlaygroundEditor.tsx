@@ -369,6 +369,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const coarse = useCoarsePointer();
   const narrow = useNarrowScreen();
   const [selection, setSelection] = useState<Selection>(null);
+  /** Phone: taps add to or remove from the selection, like Shift-click. */
+  const [addMode, setAddMode] = useState(false);
+  const [canPaste, setCanPaste] = useState(false);
   const [guides, setGuides] = useState<{
     /** Null when the guides are in canvas coordinates, between Frames. */
     frameId: string | null;
@@ -621,7 +624,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onEmpty: e.target === e.currentTarget,
           deep: e.metaKey || e.ctrlKey,
         });
-    if (e.shiftKey) {
+    if (e.shiftKey || (addMode && cur.length > 0)) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
         : [...cur, piece.id];
@@ -1549,10 +1552,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             )
           : null;
       if (el) void copyElementImage(el);
+      setCanPaste(true);
       return true;
     }
     if (liveSelection?.kind === 'frame') {
       clipboard.current = { kind: 'frame', id: liveSelection.id };
+      setCanPaste(true);
       const el = document.querySelector<HTMLElement>(
         `[data-frame-body="${CSS.escape(liveSelection.id)}"]`
       );
@@ -2248,7 +2253,26 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           <PlaygroundPhoneBar
             sketch={sketch}
             selection={liveSelection}
-            onSelect={setSelection}
+            onSelect={(sel) => {
+              if (!sel) setAddMode(false);
+              setSelection(sel);
+            }}
+            selectMore={addMode && !!liveSelection}
+            onSelectMore={() => setAddMode((on) => !on)}
+            canPaste={canPaste}
+            onCopy={copySelection}
+            onPaste={pasteClipboard}
+            onDuplicate={() => {
+              if (liveSelection?.kind !== 'frame') return duplicateSelection();
+              let id = '';
+              commit((s) => {
+                const r = duplicateFrame(s, liveSelection.id);
+                id = r.frameId;
+                return r.sketch;
+              });
+              if (id) setSelection({ kind: 'frame', id });
+            }}
+            onDelete={deleteSelection}
             onAdd={insertPiece}
             canAdd={sketch.frames.length > 0}
             canvasAids={canvasAids}

@@ -1,6 +1,17 @@
 // Phone layout: no side rail; a bottom bar opens Add and Layers sheets, and a selection's settings take its place.
 import React, { useState } from 'react';
-import { Layers, Plus, X } from 'lucide-react';
+import {
+  Check,
+  ClipboardPaste,
+  Copy,
+  CopyPlus,
+  Layers,
+  ListChecks,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import type { Sketch } from '@/types/sketch';
@@ -19,11 +30,45 @@ interface Props {
   onAdd: (spec: NewPiece) => void;
   canAdd: boolean;
   canvasAids: CanvasAidsProps;
-  /** The selection's settings, shown in place of the bar. */
+  /** The selection's settings, shown in the Format sheet. */
   settings: React.ReactNode;
+  selectMore: boolean;
+  onSelectMore: () => void;
+  canPaste: boolean;
+  onCopy: () => void;
+  onPaste: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
 }
 
-type Sheet = 'add' | 'layers' | null;
+type Sheet = 'add' | 'layers' | 'format' | null;
+
+const SHEET_TITLE = { add: 'Add', layers: 'Layers', format: 'Format' } as const;
+
+/** An icon over a short word, one tap, sized for a finger. */
+const ActionBtn: React.FC<{
+  anchor: ReturnType<typeof tourAttr>;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onClick: () => void;
+  pressed?: boolean;
+  disabled?: boolean;
+  danger?: boolean;
+}> = ({ anchor, label, icon: Icon, onClick, pressed, disabled, danger }) => (
+  <button
+    {...anchor}
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    aria-pressed={pressed}
+    className={`flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[11px] font-semibold leading-tight [-webkit-tap-highlight-color:transparent] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-40 aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary ${
+      danger ? 'text-red-700' : 'text-slate-700'
+    }`}
+  >
+    <Icon className="h-5 w-5" aria-hidden />
+    {label}
+  </button>
+);
 
 const barBtn =
   'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary [-webkit-tap-highlight-color:transparent]';
@@ -36,6 +81,13 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
   canAdd,
   canvasAids,
   settings,
+  selectMore,
+  onSelectMore,
+  canPaste,
+  onCopy,
+  onPaste,
+  onDuplicate,
+  onDelete,
 }) => {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [category, setCategory] = useState<GalleryCategoryId>('buttons');
@@ -56,8 +108,8 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
             onPointerDown={() => setSheet(null)}
           />
           <section
-            aria-label={sheet === 'add' ? 'Add' : 'Layers'}
-            className="absolute inset-x-0 bottom-0 z-30 flex h-[65%] flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-xl"
+            aria-label={SHEET_TITLE[sheet]}
+            className={`absolute inset-x-0 bottom-0 z-30 flex ${sheet === 'format' ? 'max-h-[65%]' : 'h-[65%]'} flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-xl`}
           >
             <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 px-3">
               {sheet === 'add' ? (
@@ -78,7 +130,7 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
                 </select>
               ) : (
                 <h2 className="min-w-0 flex-1 text-sm font-bold text-slate-900">
-                  Layers
+                  {SHEET_TITLE[sheet]}
                 </h2>
               )}
               <button
@@ -101,6 +153,10 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
                   cols={cols}
                   cellW={cellW}
                 />
+              ) : sheet === 'format' ? (
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+                  {settings}
+                </div>
               ) : (
                 <LayersTree
                   sketch={sketch}
@@ -117,19 +173,55 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
         className="absolute inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2"
       >
         {selection ? (
-          <div
-            data-testid="playground-format-row"
-            className="flex flex-wrap items-center gap-x-1.5 gap-y-1"
-          >
-            {settings}
-            <button
-              {...tourAttr('playground.phone-done')}
-              type="button"
+          <div className="flex items-stretch gap-0.5">
+            <ActionBtn
+              anchor={tourAttr('playground.phone-format')}
+              label="Format"
+              icon={SlidersHorizontal}
+              onClick={() => setSheet('format')}
+            />
+            <ActionBtn
+              anchor={tourAttr('playground.phone-select-more')}
+              label="Select"
+              icon={ListChecks}
+              pressed={selectMore}
+              disabled={selection.kind !== 'pieces'}
+              onClick={onSelectMore}
+            />
+            <ActionBtn
+              anchor={tourAttr('playground.phone-duplicate')}
+              label="Duplicate"
+              icon={CopyPlus}
+              disabled={selection.kind === 'instruction'}
+              onClick={onDuplicate}
+            />
+            <ActionBtn
+              anchor={tourAttr('playground.phone-copy')}
+              label="Copy"
+              icon={Copy}
+              disabled={selection.kind === 'instruction'}
+              onClick={onCopy}
+            />
+            <ActionBtn
+              anchor={tourAttr('playground.phone-paste')}
+              label="Paste"
+              icon={ClipboardPaste}
+              disabled={!canPaste}
+              onClick={onPaste}
+            />
+            <ActionBtn
+              anchor={tourAttr('playground.phone-delete')}
+              label="Delete"
+              icon={Trash2}
+              danger
+              onClick={onDelete}
+            />
+            <ActionBtn
+              anchor={tourAttr('playground.phone-done')}
+              label="Done"
+              icon={Check}
               onClick={() => onSelect(null)}
-              className={`${barBtn} ml-auto text-brand-blue-primary hover:bg-brand-blue-lighter`}
-            >
-              Done
-            </button>
+            />
           </div>
         ) : (
           <div className="flex items-center gap-1">
@@ -152,6 +244,18 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
               <Layers className="h-4 w-4" aria-hidden />
               Layers
             </button>
+            {canPaste && (
+              <button
+                {...tourAttr('playground.phone-paste-idle')}
+                type="button"
+                onClick={onPaste}
+                aria-label="Paste"
+                title="Paste"
+                className={`${barBtn} w-11 justify-center px-0 text-slate-700 hover:bg-slate-100`}
+              >
+                <ClipboardPaste className="h-4 w-4" aria-hidden />
+              </button>
+            )}
             <div className="ml-auto flex items-center gap-1">
               <CanvasAids {...canvasAids} />
             </div>
