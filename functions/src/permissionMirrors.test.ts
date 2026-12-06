@@ -38,7 +38,10 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
+  PRIVATE_CONFIG_KEYS,
   betaEmails,
   publicView,
   sameExceptBeta,
@@ -139,12 +142,88 @@ describe('permissionMirrors', () => {
     expect(v).toEqual({ featureId: 'x', betaUsers: [], config: { k: 1 } });
   });
 
+  it('publicView keeps the Lunch Count submit address and Sheet ids off the mirror', () => {
+    const src = {
+      widgetType: 'lunchCount',
+      enabled: true,
+      accessLevel: 'public',
+      betaUsers: ['a@b.org'],
+      excludedUsers: ['c@d.org'],
+      config: {
+        submissionUrl: 'https://script.google.com/macros/s/abc/exec',
+        schumannSheetId: 'sheet-s',
+        intermediateSheetId: 'sheet-i',
+        other: 'kept',
+      },
+    };
+    const v = publicView(src, 'lunchCount');
+    expect(v).toEqual({
+      widgetType: 'lunchCount',
+      enabled: true,
+      accessLevel: 'public',
+      betaUsers: [],
+      config: { other: 'kept' },
+    });
+    expect(JSON.stringify(v)).not.toMatch(/script\.google|sheet-[si]/);
+    expect(src.config.submissionUrl).toBe(
+      'https://script.google.com/macros/s/abc/exec'
+    );
+  });
+
+  it('publicView leaves the same keys alone on other docs', () => {
+    expect(
+      publicView({ config: { submissionUrl: 'https://x' } }, 'car-rider-pro')
+    ).toEqual({ betaUsers: [], config: { submissionUrl: 'https://x' } });
+    expect(publicView({ betaUsers: [] }, 'lunchCount')).toEqual({
+      betaUsers: [],
+    });
+  });
+
+  it('the deploy backfill strips the same private keys', () => {
+    const src = readFileSync(
+      join(__dirname, '../../scripts/backfill-permission-mirrors.mjs'),
+      'utf8'
+    );
+    for (const [id, keys] of Object.entries(PRIVATE_CONFIG_KEYS))
+      expect(src).toContain(`${id}: [${keys.map((k) => `'${k}'`).join(', ')}]`);
+  });
+
   it('betaEmails lowercases, trims and dedupes, ignoring junk', () => {
     expect(
       betaEmails({ betaUsers: [' A@b.org', 'a@b.org', 3, '', 'c@d.org'] })
     ).toEqual(['a@b.org', 'c@d.org']);
     expect(betaEmails(undefined)).toEqual([]);
     expect(betaEmails({ betaUsers: 'nope' })).toEqual([]);
+  });
+});
+
+describe('sync for Lunch Count', () => {
+  beforeEach(() => {
+    h.sets = [];
+    h.deletes = [];
+  });
+
+  it('writes a public mirror without the submit address or Sheet ids', async () => {
+    h.live = {
+      widgetType: 'lunchCount',
+      enabled: true,
+      betaUsers: [],
+      config: {
+        submissionUrl: 'https://script.google.com/macros/s/abc/exec',
+        schumannSheetId: 'sheet-s',
+        intermediateSheetId: 'sheet-i',
+      },
+    };
+    await sync('feature', 'lunchCount', undefined, h.live);
+    const mirror = h.sets.find(
+      ([p]) => p === 'feature_permissions_public/lunchCount'
+    );
+    expect(mirror?.[1]).toEqual({
+      widgetType: 'lunchCount',
+      enabled: true,
+      betaUsers: [],
+      config: {},
+    });
   });
 });
 
