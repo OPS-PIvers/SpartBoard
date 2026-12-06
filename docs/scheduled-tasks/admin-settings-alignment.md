@@ -32,6 +32,8 @@ _Nothing currently in progress._
 
 _2026-10-04: Weekly D1 (Sunday). No legacy `Settings.tsx` files remain (settings are schema-driven via `settings.schema.ts`). `utils/adminBuildingConfig.ts` has not changed since the 2026-09-27 audit and still has 35 cases against 67 widget types; spot-checked Open items (`random.autoStartTimer`, `projects`, `lunchCount`, `music`) still reproduce. 0 new issues._
 
+_2026-12-06 action: Sunday run. Nothing In Progress; daily journals have no Open items. Top Open item (Randomizer `autoStartTimer`) needs `types.ts`, modified within its last 5 commits (`e5329ce5e`, `a4f224f4b`, `cc27327f6`, `f25239363`, `834a9232a`); skipped, no code change, no PR. Rebase onto `dev-paul` conflicts (unrelated histories, aborted)._
+
 ### LOW Randomizer (`random`): `autoStartTimer` user-configurable but not in admin building config
 
 - **Detected:** 2026-09-27
