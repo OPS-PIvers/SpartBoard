@@ -138,7 +138,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
     </button>
   );
   return (
-    <aside className="relative z-30 flex shrink-0 border-r border-slate-200 bg-white">
+    <aside className="relative z-10 flex shrink-0 border-r border-slate-200 bg-white">
       <nav
         aria-label="Add pieces"
         className="flex w-[76px] shrink-0 flex-col gap-0.5 overflow-y-auto bg-brand-blue-dark p-1.5 pb-6"

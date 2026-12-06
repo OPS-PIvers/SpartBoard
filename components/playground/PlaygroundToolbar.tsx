@@ -20,6 +20,7 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { Sketch } from '@/types/sketch';
 import type { SketchEditor } from './useSketchEditor';
 import { addFrame, addWidgetFrame } from './sketchOps';
+import type { FrameArea } from './framePlacement';
 import { SHELL_LABELS } from './shells';
 import { CopyForClaudeButton } from './CopyForClaudeButton';
 import { adminSettingsHref } from '@/components/admin/adminSettingsLink';
@@ -30,6 +31,8 @@ interface Props {
   sketch: Sketch;
   onTellClaude: (kind: 'note' | 'arrow') => void;
   onFrameAdded: (id: string) => void;
+  /** The canvas area on screen, so a new Frame lands in view. */
+  frameArea: () => FrameArea | null;
 }
 
 const iconBtn =
@@ -59,12 +62,14 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   sketch,
   onTellClaude,
   onFrameAdded,
+  frameArea,
 }) => {
   const chatEnd = usePlaygroundHost().toolbarEnd;
   const add = (shell: keyof typeof SHELL_LABELS) => {
     let id = '';
+    const area = frameArea();
     editor.commit((s) => {
-      const r = addFrame(s, shell);
+      const r = addFrame(s, shell, undefined, area);
       id = r.frameId;
       return r.sketch;
     });
@@ -72,8 +77,9 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   };
   const addWidget = () => {
     let id = '';
+    const area = frameArea();
     editor.commit((s) => {
-      const r = addWidgetFrame(s, 'poll');
+      const r = addWidgetFrame(s, 'poll', area);
       id = r.frameId;
       return r.sketch;
     });

@@ -86,6 +86,7 @@ import {
 } from './calloutGeometry';
 import { shellZones } from './shells';
 import { useSmoothView } from './useSmoothView';
+import { labelRoom } from './framePlacement';
 import {
   clampZoom,
   fitView,
@@ -276,7 +277,9 @@ const Handles: React.FC<{
   coarse: boolean;
 }> = ({ rect, zoom, onHandle, coarse }) => {
   const size = (coarse ? 12 : 8) / zoom;
-  const hit = coarse ? 32 / zoom : size;
+  // The hit area never swallows a small Piece, so a finger can still grab its middle.
+  const side = Math.min(rect.w, rect.h) * zoom;
+  const hit = coarse ? Math.max(12, Math.min(32, side / 3)) / zoom : size;
   return (
     <>
       {HANDLES.map((h) => {
@@ -345,7 +348,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const gesture = useRef<Gesture | null>(null);
   /** Fingers on the canvas, in viewport coordinates. */
   const touches = useRef(new Map<number, Point>());
-  const pointerKind = useRef('mouse');
+  /** The pointer that started the current drag; other fingers and pointers don't move it. */
+  const activePointer = useRef<number | null>(null);
   const longPress = useRef<{
     timer: number;
     start: Point;
@@ -434,6 +438,17 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const zoom = view.zoom;
   const { glideTo, panBy } = useSmoothView(view, setView);
+
+  // The format row wraps on narrow screens; its extra lines get an edge so they read as a panel over the canvas.
+  const formatRowRef = useRef<HTMLDivElement>(null);
+  const [formatWrapped, setFormatWrapped] = useState(false);
+  useLayoutEffect(() => {
+    const el = formatRowRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFormatWrapped(el.offsetHeight > 52));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
@@ -827,6 +842,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     },
     []
   );
+  const dropPressForMenu = () => {
+    gesture.current = null;
+    setMarquee(null);
+    setPanning(false);
+  };
   /** A drag or resize under way owns the finger: no menu opens mid-drag. */
   const dragging = () => {
     const g = gesture.current;
@@ -840,13 +860,22 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   // Fingers are counted before any Frame or Piece sees them, so a second finger always pinches.
   const onViewportPointerDownCapture = (e: React.PointerEvent) => {
-    pointerKind.current = e.pointerType;
-    if (e.pointerType !== 'touch') return;
+    // Menus portaled out of the canvas are not canvas fingers.
+    if (!viewportRef.current?.contains(e.target as Node)) return;
+    if (e.pointerType !== 'touch') {
+      activePointer.current = e.pointerId;
+      return;
+    }
+    // A first finger means no other is down, whatever a lost pointerup left behind.
+    if (e.isPrimary) touches.current.clear();
     if (touches.current.size === 0) selBeforeTouch.current = liveSelection;
     touches.current.set(e.pointerId, viewportPoint(e));
     if (touches.current.size === 1) {
+      activePointer.current = e.pointerId;
       const start = { x: e.clientX, y: e.clientY };
       const target = e.target as Element;
+      // Typing keeps the phone's own select and paste menu.
+      if (isTyping(target)) return;
       longPress.current = {
         start,
         target,
@@ -855,11 +884,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           const lp = longPress.current;
           if (!lp || lp.fired || dragging()) return;
           lp.fired = true;
-          // The press becomes the menu: drop the drag it started.
-          gesture.current = null;
-          setMarquee(null);
-          setPanning(false);
-          openContextMenuAt(lp.target, lp.start);
+          // Only a menu that opened takes over the press; otherwise the finger can still drag.
+          if (!openContextMenuAt(lp.target, lp.start)) dropPressForMenu();
         }, LONG_PRESS_MS),
       };
       return;
@@ -895,9 +921,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     window.clearTimeout(lp.timer);
     lp.fired = true;
-    gesture.current = null;
-    setMarquee(null);
-    setPanning(false);
+  };
+  // Android's own long-press menu: once a handler opened a menu, the press stops dragging.
+  const onViewportContextMenu = (e: React.MouseEvent) => {
+    if (e.nativeEvent.isTrusted && longPress.current && e.defaultPrevented)
+      dropPressForMenu();
   };
 
   const onViewportPointerDown = (e: React.PointerEvent) => {
@@ -1001,6 +1029,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     const g = gesture.current;
     if (!g) return;
+    if (g.type !== 'pinch' && e.pointerId !== activePointer.current) return;
     if (g.type === 'pinch') {
       const two = twoFingers(touches.current.values());
       if (two)
@@ -1011,7 +1040,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const dys = e.clientY - g.sy;
     const dx = dxs / zoom;
     const dy = dys / zoom;
-    const far = Math.hypot(dxs, dys) >= dragStartPx(pointerKind.current);
+    const far = Math.hypot(dxs, dys) >= dragStartPx(e.pointerType);
     const threshold = GUIDE_SNAP_PX / zoom;
     const step = gridStep(zoom);
     const grid = (n: number) => snapToGrid(n, step);
@@ -1341,6 +1370,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       gesture.current = null;
       return;
     }
+    if (g && e.pointerId !== activePointer.current) return;
     gesture.current = null;
     setGuides(null);
     setPanning(false);
@@ -2140,50 +2170,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ? sketch.frames.find((f) => f.id === liveSelection.id)
       : undefined;
 
-  const formatRow = (
-    <div
-      // On a phone the settings wrap onto more lines instead of scrolling out of sight.
-      className={`flex shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3 ${
-        narrow ? 'min-h-12 py-1.5' : 'h-12'
-      }`}
-      data-testid="playground-format-bar"
-    >
-      <div
-        className={`flex min-w-0 flex-1 items-center gap-1.5 ${
-          narrow ? 'flex-wrap gap-y-1.5' : 'overflow-x-auto'
-        }`}
-      >
-        {selectedFrame && (
-          <FrameFormatControls
-            key={selectedFrame.id}
-            sketch={sketch}
-            frame={selectedFrame}
-            commit={commit}
-          />
-        )}
-        <PieceFormatControls
-          sketch={sketch}
-          selection={liveSelection}
-          focusTextSignal={focusText}
-          commit={commit}
-          onDelete={deleteSelection}
-          onDuplicate={duplicateSelection}
-          onAlign={(edge: AlignEdge) =>
-            commit((s) => alignPieces(s, selectedPieceIds, edge))
-          }
-          onDistribute={(axis) =>
-            commit((s) => distributePieces(s, selectedPieceIds, axis))
-          }
-        />
-      </div>
-      {!narrow && (
-        <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
-          <CanvasAids {...canvasAids} />
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
       <PlaygroundToolbar
@@ -2191,8 +2177,63 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         sketch={sketch}
         onTellClaude={tellClaude}
         onFrameAdded={(id) => setSelection({ kind: 'frame', id })}
+        frameArea={() => {
+          const el = viewportRef.current;
+          if (!el) return null;
+          const a = toCanvas(view, 0, 0);
+          return {
+            rect: {
+              ...a,
+              w: el.clientWidth / zoom,
+              h: el.clientHeight / zoom,
+            },
+            zoom,
+          };
+        }}
       />
-      {!narrow && formatRow}
+      <div
+        className="relative z-20 flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
+        data-testid="playground-format-bar"
+      >
+        {/* Settings that don't fit wrap onto lines that float over the canvas, so the canvas never moves. */}
+        <div className="relative min-w-0 flex-1 self-stretch">
+          <div
+            ref={formatRowRef}
+            data-testid="playground-format-row"
+            className={`absolute -left-3 right-0 top-0 flex min-h-12 flex-wrap items-center gap-x-1.5 gap-y-1 bg-white py-2 pl-3 ${
+              formatWrapped
+                ? 'rounded-br-xl border-b border-r border-slate-200 pr-2 shadow-md'
+                : ''
+            }`}
+          >
+            {selectedFrame && (
+              <FrameFormatControls
+                key={selectedFrame.id}
+                sketch={sketch}
+                frame={selectedFrame}
+                commit={commit}
+              />
+            )}
+            <PieceFormatControls
+              sketch={sketch}
+              selection={liveSelection}
+              focusTextSignal={focusText}
+              commit={commit}
+              onDelete={deleteSelection}
+              onDuplicate={duplicateSelection}
+              onAlign={(edge: AlignEdge) =>
+                commit((s) => alignPieces(s, selectedPieceIds, edge))
+              }
+              onDistribute={(axis) =>
+                commit((s) => distributePieces(s, selectedPieceIds, axis))
+              }
+            />
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
+          <CanvasAids {...canvasAids} />
+        </div>
+      </div>
       <div className="flex min-h-0 flex-1">
         <PlaygroundLeftPanel
           sketch={sketch}
@@ -2202,208 +2243,192 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           canAdd={sketch.frames.length > 0}
           narrow={narrow}
         />
-        <div className="relative flex min-w-0 flex-1">
-          {narrow && liveSelection && (
-            <div className="absolute inset-x-0 top-0 z-20 shadow-sm">
-              {formatRow}
-            </div>
-          )}
-          {narrow && (
-            <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-md">
-              <CanvasAids {...canvasAids} />
-            </div>
-          )}
+        <div
+          ref={viewportRef}
+          className={`relative min-w-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none] ${
+            panning ? 'cursor-grabbing' : spaceDown ? 'cursor-grab' : ''
+          }`}
+          onPointerDownCapture={onViewportPointerDownCapture}
+          onPointerDown={onViewportPointerDown}
+          onPointerMove={onCanvasPointerMove}
+          onContextMenuCapture={onViewportContextMenuCapture}
+          onContextMenu={onViewportContextMenu}
+          // Typing near an edge must not scroll the canvas out from under the view.
+          onScroll={(e) => {
+            e.currentTarget.scrollTop = 0;
+            e.currentTarget.scrollLeft = 0;
+          }}
+          onDragOver={onCanvasDragOver}
+          onDrop={onCanvasDrop}
+          data-testid="playground-canvas"
+        >
           <div
-            ref={viewportRef}
-            className={`relative min-w-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none] ${
-              panning ? 'cursor-grabbing' : spaceDown ? 'cursor-grab' : ''
-            }`}
-            onPointerDownCapture={onViewportPointerDownCapture}
-            onPointerDown={onViewportPointerDown}
-            onPointerMove={onCanvasPointerMove}
-            onContextMenuCapture={onViewportContextMenuCapture}
-            // Typing near an edge must not scroll the canvas out from under the view.
-            onScroll={(e) => {
-              e.currentTarget.scrollTop = 0;
-              e.currentTarget.scrollLeft = 0;
+            className="absolute left-0 top-0 origin-top-left"
+            style={{
+              // Whole pixels, so Unpacked text lands on the same pixel grid the widget's iframe snaps to.
+              transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
             }}
-            onDragOver={onCanvasDragOver}
-            onDrop={onCanvasDrop}
-            data-testid="playground-canvas"
           >
-            <div
-              className="absolute left-0 top-0 origin-top-left"
-              style={{
-                // Whole pixels, so Unpacked text lands on the same pixel grid the widget's iframe snaps to.
-                transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
-              }}
-            >
-              {sketch.frames.map((f) => (
-                <FrameView
-                  key={f.id}
-                  frame={f}
-                  pieces={piecesByFrame.get(f.id) ?? []}
-                  zoom={zoom}
-                  selected={
-                    liveSelection?.kind === 'frame' && liveSelection.id === f.id
-                  }
-                  chosen={sketch.chosenFrameId === f.id}
-                  showGrid={showGrid}
-                  bodyRef={(el) => {
-                    if (el) frameBodies.current.set(f.id, el);
-                    else frameBodies.current.delete(f.id);
-                  }}
-                  onFramePointerDown={onFramePointerDown}
-                  onPiecePointerDown={onPiecePointerDown}
-                  onPieceHover={() => undefined}
-                  onComponentProps={(id, props) =>
-                    commit((s) =>
-                      updatePiece(s, id, (p) =>
-                        p.kind === 'component' ? { ...p, props } : p
-                      )
-                    )
-                  }
-                  onRename={(name) =>
-                    commit((s) => updateFrame(s, f.id, { name }))
-                  }
-                  floatingBar={
-                    selectedFrame?.id === f.id ? (
-                      <>
-                        <FrameCanvasBar
-                          sketch={sketch}
-                          frame={f}
-                          commit={commit}
-                          onDuplicated={(id) =>
-                            setSelection({ kind: 'frame', id })
-                          }
-                          onDelete={deleteSelection}
-                        />
-                      </>
-                    ) : undefined
-                  }
-                  labelExtra={
-                    f.content.kind === 'widget' || showShellToggle(f) ? (
-                      <>
-                        {selectedFrame?.id !== f.id && (
-                          <FramePackToggle frame={f} commit={commit} compact />
-                        )}
-                        {isPackedShell(f) && (
-                          <PackedCrumb
-                            frame={f}
-                            frames={sketch.frames}
-                            nav={packedNav[f.id]}
-                            onRestart={() =>
-                              setPackedNav((m) => {
-                                const next = { ...m };
-                                delete next[f.id];
-                                return next;
-                              })
-                            }
-                          />
-                        )}
-                      </>
-                    ) : null
-                  }
-                  packedView={
-                    isPackedShell(f) ? (
-                      <PackedFrame
-                        frame={f}
-                        frames={sketch.frames}
-                        piecesByFrame={piecesByFrame}
-                        zoom={zoom}
-                        nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
-                        onNav={(nav) =>
-                          setPackedNav((m) => {
-                            const { [f.id]: _gone, ...rest } = m;
-                            // Back at its own view, the Frame needs no entry.
-                            return nav.page === f.id && !nav.overlay
-                              ? rest
-                              : { ...rest, [f.id]: nav };
-                          })
-                        }
-                        onSelect={() =>
-                          setSelection({ kind: 'frame', id: f.id })
-                        }
-                        panning={spaceDown}
-                      />
-                    ) : undefined
-                  }
-                  onPieceDoubleClick={(p) => {
-                    setSelection({
-                      kind: 'pieces',
-                      frameId: p.frameId,
-                      ids: [p.id],
-                    });
-                    if (p.kind === 'text') setFocusText((n) => n + 1);
-                  }}
-                />
-              ))}
-              {guides && guideOrigin && (
-                <div
-                  className="absolute pointer-events-none"
-                  data-sketch-picture="exclude"
-                  style={{ left: guideOrigin.x, top: guideOrigin.y }}
-                >
-                  <GuideMarks
-                    guides={guides.guides ?? EMPTY_GUIDES}
-                    zoom={zoom}
-                  />
-                </div>
-              )}
-              <LinkLayer
-                sketch={sketch}
-                pieceIds={linkIds}
+            {sketch.frames.map((f) => (
+              <FrameView
+                key={f.id}
+                frame={f}
+                pieces={piecesByFrame.get(f.id) ?? []}
                 zoom={zoom}
-                drag={linkDrag}
-                sources={linkRects.map}
-              />
-              {pieceOverlay}
-              {frameHandles}
-              {marquee && (
-                <div
-                  aria-hidden
-                  data-sketch-picture="exclude"
-                  data-testid="playground-marquee"
-                  className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
-                  style={{
-                    left: marquee.x,
-                    top: marquee.y,
-                    width: marquee.w,
-                    height: marquee.h,
-                    borderWidth: 1 / zoom,
-                    borderStyle: 'solid',
-                  }}
-                />
-              )}
-              <InstructionsLayer
-                instructions={sketch.instructions}
-                selectedId={
-                  liveSelection?.kind === 'instruction'
-                    ? liveSelection.id
-                    : null
+                selected={
+                  liveSelection?.kind === 'frame' && liveSelection.id === f.id
                 }
-                editingId={editingId}
-                zoom={zoom}
-                onPointerDown={onInstructionPointerDown}
-                onTextChange={(id, text) =>
+                chosen={sketch.chosenFrameId === f.id}
+                showGrid={showGrid}
+                bodyRef={(el) => {
+                  if (el) frameBodies.current.set(f.id, el);
+                  else frameBodies.current.delete(f.id);
+                }}
+                onFramePointerDown={onFramePointerDown}
+                onPiecePointerDown={onPiecePointerDown}
+                onPieceHover={() => undefined}
+                onComponentProps={(id, props) =>
                   commit((s) =>
-                    updateInstruction(s, id, (i) => ({ ...i, text }))
+                    updatePiece(s, id, (p) =>
+                      p.kind === 'component' ? { ...p, props } : p
+                    )
                   )
                 }
-                onEdit={setEditingId}
+                onRename={(name) =>
+                  commit((s) => updateFrame(s, f.id, { name }))
+                }
+                labelRoom={labelRoom(sketch.frames, f, zoom)}
+                floatingBar={
+                  selectedFrame?.id === f.id ? (
+                    <>
+                      <FrameCanvasBar
+                        sketch={sketch}
+                        frame={f}
+                        commit={commit}
+                        onDuplicated={(id) =>
+                          setSelection({ kind: 'frame', id })
+                        }
+                        onDelete={deleteSelection}
+                      />
+                    </>
+                  ) : undefined
+                }
+                labelExtra={
+                  f.content.kind === 'widget' || showShellToggle(f) ? (
+                    <>
+                      {selectedFrame?.id !== f.id && (
+                        <FramePackToggle frame={f} commit={commit} compact />
+                      )}
+                      {isPackedShell(f) && (
+                        <PackedCrumb
+                          frame={f}
+                          frames={sketch.frames}
+                          nav={packedNav[f.id]}
+                          onRestart={() =>
+                            setPackedNav((m) => {
+                              const next = { ...m };
+                              delete next[f.id];
+                              return next;
+                            })
+                          }
+                        />
+                      )}
+                    </>
+                  ) : null
+                }
+                packedView={
+                  isPackedShell(f) ? (
+                    <PackedFrame
+                      frame={f}
+                      frames={sketch.frames}
+                      piecesByFrame={piecesByFrame}
+                      zoom={zoom}
+                      nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
+                      onNav={(nav) =>
+                        setPackedNav((m) => {
+                          const { [f.id]: _gone, ...rest } = m;
+                          // Back at its own view, the Frame needs no entry.
+                          return nav.page === f.id && !nav.overlay
+                            ? rest
+                            : { ...rest, [f.id]: nav };
+                        })
+                      }
+                      onSelect={() => setSelection({ kind: 'frame', id: f.id })}
+                      panning={spaceDown}
+                    />
+                  ) : undefined
+                }
+                onPieceDoubleClick={(p) => {
+                  setSelection({
+                    kind: 'pieces',
+                    frameId: p.frameId,
+                    ids: [p.id],
+                  });
+                  if (p.kind === 'text') setFocusText((n) => n + 1);
+                }}
               />
-            </div>
-            {showRulers && (
-              <Rulers
-                view={view}
-                width={viewportSize.w}
-                height={viewportSize.h}
-                origin={rulerOrigin}
-                frames={sketch.frames}
-                selection={rulerSelection}
+            ))}
+            {guides && guideOrigin && (
+              <div
+                className="absolute pointer-events-none"
+                data-sketch-picture="exclude"
+                style={{ left: guideOrigin.x, top: guideOrigin.y }}
+              >
+                <GuideMarks
+                  guides={guides.guides ?? EMPTY_GUIDES}
+                  zoom={zoom}
+                />
+              </div>
+            )}
+            <LinkLayer
+              sketch={sketch}
+              pieceIds={linkIds}
+              zoom={zoom}
+              drag={linkDrag}
+              sources={linkRects.map}
+            />
+            {pieceOverlay}
+            {frameHandles}
+            {marquee && (
+              <div
+                aria-hidden
+                data-sketch-picture="exclude"
+                data-testid="playground-marquee"
+                className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+                style={{
+                  left: marquee.x,
+                  top: marquee.y,
+                  width: marquee.w,
+                  height: marquee.h,
+                  borderWidth: 1 / zoom,
+                  borderStyle: 'solid',
+                }}
               />
             )}
+            <InstructionsLayer
+              instructions={sketch.instructions}
+              selectedId={
+                liveSelection?.kind === 'instruction' ? liveSelection.id : null
+              }
+              editingId={editingId}
+              zoom={zoom}
+              onPointerDown={onInstructionPointerDown}
+              onTextChange={(id, text) =>
+                commit((s) => updateInstruction(s, id, (i) => ({ ...i, text })))
+              }
+              onEdit={setEditingId}
+            />
           </div>
+          {showRulers && (
+            <Rulers
+              view={view}
+              width={viewportSize.w}
+              height={viewportSize.h}
+              origin={rulerOrigin}
+              frames={sketch.frames}
+              selection={rulerSelection}
+            />
+          )}
         </div>
       </div>
     </div>
