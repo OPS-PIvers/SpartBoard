@@ -110,6 +110,7 @@ import {
   unionRect,
   wheelZoomFactor,
   zoomAt,
+  zoomFocus,
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
@@ -529,7 +530,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   }, [selection, sketch]);
 
   const zoom = view.zoom;
-  const { glideTo, panBy } = useSmoothView(view, setView);
+  const { glideTo, panBy, stop: stopGlide } = useSmoothView(view, setView);
 
   // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
@@ -659,7 +660,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const p = viewportPoint(e);
       if (e.ctrlKey || e.metaKey) {
         const k = wheelZoomFactor(e.deltaY, e.deltaMode);
-        glideTo((v) => zoomAt(v, v.zoom * k, p.x, p.y));
+        // Anchor on the point under the pointer now, so a pan or pointer move mid-glide never drifts.
+        glideTo((t, now) => zoomAt(now, t.zoom * k, p.x, p.y));
       } else {
         const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
         const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
@@ -1004,6 +1006,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setSelection(selBeforeTouch.current);
     setMarquee(null);
     setLinkDrag(null);
+    stopGlide();
     gesture.current = {
       type: 'pinch',
       view0: view,
@@ -1038,6 +1041,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       e.target === e.currentTarget
     ) {
       // One finger on bare canvas moves the view; a tap clears the selection.
+      stopGlide();
       setPanning(true);
       gesture.current = {
         type: 'pan',
@@ -1050,6 +1054,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (e.button === 1 || spaceDown) {
       e.preventDefault();
+      stopGlide();
       setPanning(true);
       gesture.current = {
         type: 'pan',
@@ -2313,15 +2318,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  const zoomTo = (z: number | ((zoom: number) => number)) =>
-    glideTo((v) =>
-      zoomAt(
+  const zoomTo = (z: number | ((zoom: number) => number)) => {
+    const sel = selectionBounds();
+    glideTo((v) => {
+      const at = zoomFocus(v, viewportSize.w, viewportSize.h, sel);
+      return zoomAt(
         v,
         clampZoom(typeof z === 'number' ? z : z(v.zoom)),
-        viewportSize.w / 2,
-        viewportSize.h / 2
-      )
-    );
+        at.x,
+        at.y
+      );
+    });
+  };
   const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
 
   /** Ctrl+A: the selected layers' siblings, or every Frame. */
