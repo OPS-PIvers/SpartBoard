@@ -2,6 +2,7 @@
 import React from 'react';
 import {
   ArrowLeft,
+  Eye,
   Frame,
   Grid3x3,
   Magnet,
@@ -19,6 +20,7 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { Sketch } from '@/types/sketch';
 import type { SketchEditor } from './useSketchEditor';
 import { addFrame, addWidgetFrame } from './sketchOps';
+import type { FrameArea } from './framePlacement';
 import { SHELL_LABELS } from './shells';
 import { CopyForClaudeButton } from './CopyForClaudeButton';
 import { adminSettingsHref } from '@/components/admin/adminSettingsLink';
@@ -29,6 +31,8 @@ interface Props {
   sketch: Sketch;
   onTellClaude: (kind: 'note' | 'arrow') => void;
   onFrameAdded: (id: string) => void;
+  /** The canvas area on screen, so a new Frame lands in view. */
+  frameArea: () => FrameArea | null;
 }
 
 const iconBtn =
@@ -58,12 +62,14 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   sketch,
   onTellClaude,
   onFrameAdded,
+  frameArea,
 }) => {
   const chatEnd = usePlaygroundHost().toolbarEnd;
   const add = (shell: keyof typeof SHELL_LABELS) => {
     let id = '';
+    const area = frameArea();
     editor.commit((s) => {
-      const r = addFrame(s, shell);
+      const r = addFrame(s, shell, undefined, area);
       id = r.frameId;
       return r.sketch;
     });
@@ -71,8 +77,9 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   };
   const addWidget = () => {
     let id = '';
+    const area = frameArea();
     editor.commit((s) => {
-      const r = addWidgetFrame(s, 'poll');
+      const r = addWidgetFrame(s, 'poll', area);
       id = r.frameId;
       return r.sketch;
     });
@@ -80,7 +87,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   };
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap bg-brand-blue-dark px-3 text-white">
+    <header className="flex h-12 shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap bg-brand-blue-dark px-2 text-white sm:gap-2 sm:px-3">
       {!chatEnd && (
         <>
           <a
@@ -99,7 +106,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
             <ArrowLeft className="h-4 w-4" aria-hidden />
             <span className="hidden xl:inline">Admin Settings</span>
           </a>
-          <span className="h-5 w-px bg-white/25" aria-hidden />
+          <span className="hidden h-5 w-px bg-white/25 sm:block" aria-hidden />
         </>
       )}
       <input
@@ -115,19 +122,19 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
-        className="w-36 shrink-0 2xl:w-64 rounded-md border border-transparent px-2 py-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/60 hover:border-white/30 focus:border-white/60 focus:bg-white/10 focus:outline-hidden"
+        className="min-w-0 flex-1 sm:w-36 sm:flex-none sm:shrink-0 2xl:w-64 rounded-md border border-transparent px-2 py-1 bg-transparent text-sm font-semibold text-white placeholder:text-white/60 hover:border-white/30 focus:border-white/60 focus:bg-white/10 focus:outline-hidden"
       />
-      <span className="whitespace-nowrap text-xs text-white/75">
+      <span className="hidden whitespace-nowrap text-xs text-white/75 sm:inline">
         {sketch.status === 'built' ? 'Built' : 'Open'}
       </span>
       <span
         role="status"
-        className={`text-xs ${editor.save === 'error' ? 'font-semibold text-red-200' : 'text-white/75'}`}
+        className={`text-xs ${editor.save === 'error' ? 'font-semibold text-red-200' : 'hidden text-white/75 sm:inline'}`}
       >
         {SAVE_LABEL[editor.save]}
       </span>
 
-      <div className="ml-2 flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 sm:ml-2">
         <button
           {...tourAttr('playground.undo')}
           type="button"
@@ -152,7 +159,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="ml-2 flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:ml-2 sm:gap-2">
         <OverflowMenu
           ariaLabel="Add frame"
           triggerAnchor={tourAttr('playground.add-frame')}
@@ -228,6 +235,8 @@ export interface CanvasAidsProps {
   /** Missing when nothing is selected. */
   onZoomToSelection?: () => void;
   onFit: () => void;
+  /** Phone width: the four switches fold into one View menu. */
+  compact?: boolean;
 }
 
 const lightIconBtn =
@@ -235,9 +244,20 @@ const lightIconBtn =
 const lightOutlineBtn =
   'whitespace-nowrap rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
-/** Smart guides, grid, rulers, connectors and zoom, at the end of the white format row. */
-export const CanvasAids: React.FC<CanvasAidsProps> = ({
-  zoom,
+type ViewSwitchesProps = Pick<
+  CanvasAidsProps,
+  | 'showGrid'
+  | 'showRulers'
+  | 'showLinks'
+  | 'snapOn'
+  | 'onToggleGrid'
+  | 'onToggleRulers'
+  | 'onToggleLinks'
+  | 'onToggleSnap'
+>;
+
+/** Smart guides, grid, rulers and connectors as four switches. */
+const ViewSwitches: React.FC<ViewSwitchesProps> = ({
   showGrid,
   showRulers,
   showLinks,
@@ -246,11 +266,6 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
   onToggleRulers,
   onToggleLinks,
   onToggleSnap,
-  onZoomIn,
-  onZoomOut,
-  onZoomTo,
-  onZoomToSelection,
-  onFit,
 }) => (
   <>
     <button
@@ -297,17 +312,91 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
     >
       <Waypoints className="h-4 w-4" aria-hidden />
     </button>
+  </>
+);
+
+/** Smart guides, grid, rulers, connectors and zoom, at the end of the white format row. */
+export const CanvasAids: React.FC<CanvasAidsProps> = ({
+  zoom,
+  showGrid,
+  showRulers,
+  showLinks,
+  snapOn,
+  onToggleGrid,
+  onToggleRulers,
+  onToggleLinks,
+  onToggleSnap,
+  onZoomIn,
+  onZoomOut,
+  onZoomTo,
+  onZoomToSelection,
+  onFit,
+  compact = false,
+}) => (
+  <>
+    {compact ? (
+      <OverflowMenu
+        ariaLabel="View"
+        triggerAnchor={tourAttr('playground.view-menu')}
+        triggerTitle="View"
+        triggerIcon={Eye}
+        triggerClassName={lightIconBtn}
+        items={[
+          {
+            id: 'snap',
+            label: 'Smart guides',
+            checked: snapOn,
+            keepOpen: true,
+            onClick: onToggleSnap,
+          },
+          {
+            id: 'grid',
+            label: 'Grid',
+            checked: showGrid,
+            keepOpen: true,
+            onClick: onToggleGrid,
+          },
+          {
+            id: 'rulers',
+            label: 'Rulers',
+            checked: showRulers,
+            keepOpen: true,
+            onClick: onToggleRulers,
+          },
+          {
+            id: 'connectors',
+            label: 'Connectors',
+            checked: showLinks,
+            keepOpen: true,
+            onClick: onToggleLinks,
+          },
+        ]}
+      />
+    ) : (
+      <ViewSwitches
+        showGrid={showGrid}
+        showRulers={showRulers}
+        showLinks={showLinks}
+        snapOn={snapOn}
+        onToggleGrid={onToggleGrid}
+        onToggleRulers={onToggleRulers}
+        onToggleLinks={onToggleLinks}
+        onToggleSnap={onToggleSnap}
+      />
+    )}
     <span className={`mx-2 h-5 w-px bg-slate-200`} aria-hidden />
-    <button
-      {...tourAttr('playground.zoom-out')}
-      type="button"
-      className={lightIconBtn}
-      onClick={onZoomOut}
-      aria-label="Zoom out"
-      title="Zoom out"
-    >
-      <Minus className="h-4 w-4" aria-hidden />
-    </button>
+    {!compact && (
+      <button
+        {...tourAttr('playground.zoom-out')}
+        type="button"
+        className={lightIconBtn}
+        onClick={onZoomOut}
+        aria-label="Zoom out"
+        title="Zoom out"
+      >
+        <Minus className="h-4 w-4" aria-hidden />
+      </button>
+    )}
     <OverflowMenu
       ariaLabel="Zoom"
       triggerAnchor={tourAttr('playground.zoom-menu')}
@@ -339,16 +428,18 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
         { id: '200', label: '200%', onClick: () => onZoomTo(2) },
       ]}
     />
-    <button
-      {...tourAttr('playground.zoom-in')}
-      type="button"
-      className={lightIconBtn}
-      onClick={onZoomIn}
-      aria-label="Zoom in"
-      title="Zoom in"
-    >
-      <Plus className="h-4 w-4" aria-hidden />
-    </button>
+    {!compact && (
+      <button
+        {...tourAttr('playground.zoom-in')}
+        type="button"
+        className={lightIconBtn}
+        onClick={onZoomIn}
+        aria-label="Zoom in"
+        title="Zoom in"
+      >
+        <Plus className="h-4 w-4" aria-hidden />
+      </button>
+    )}
     <button
       {...tourAttr('playground.fit')}
       type="button"

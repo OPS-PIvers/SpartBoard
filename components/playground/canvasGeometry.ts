@@ -168,3 +168,16 @@ export const unionRect = (rects: readonly Rect[]): Rect | null => {
   const y2 = Math.max(...rects.map((r) => r.y + r.h));
   return { x, y, w: x2 - x, h: y2 - y };
 };
+
+/** The view for a two-finger gesture: the canvas point under the first midpoint follows the fingers, scaled by their spread. */
+export const pinchView = (
+  v0: View,
+  mid0: { x: number; y: number },
+  spread0: number,
+  mid: { x: number; y: number },
+  spread: number
+): View => {
+  const zoom = clampZoom(v0.zoom * (spread / Math.max(spread0, 1)));
+  const c = toCanvas(v0, mid0.x, mid0.y);
+  return { zoom, x: mid.x - c.x * zoom, y: mid.y - c.y * zoom };
+};

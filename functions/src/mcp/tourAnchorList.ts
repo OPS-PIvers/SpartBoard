@@ -50561,6 +50561,215 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.phone-add",
+    "label": "Add button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-layers",
+    "label": "Layers button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-category",
+    "label": "Category list in the Add sheet of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-sheet-close",
+    "label": "Close button on the Add and Layers sheets of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-format",
+    "label": "Format button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-select-more",
+    "label": "Select button that adds taps to the selection in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-duplicate",
+    "label": "Duplicate button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-copy",
+    "label": "Copy button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-paste",
+    "label": "Paste button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-delete",
+    "label": "Delete button in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-paste-idle",
+    "label": "Paste button with nothing selected in the bottom bar of the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.phone-done",
+    "label": "Done button under a selection on the Playground page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.view-menu",
+    "label": "View menu (guides, grid, rulers, connectors) on the Playground page at phone width",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.zoom-out",
     "label": "Zoom out button on the Playground page",
     "scope": "board",
@@ -50595,6 +50804,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.fit",
     "label": "Fit button on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.format-more",
+    "label": "More button at the end of the Playground format row",
     "scope": "board",
     "routes": [
       {
@@ -50740,6 +50965,108 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.add-piece",
     "label": "A piece in the Playground add gallery",
     "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.add-component",
+    "label": "A saved component in the Playground My components gallery",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.component-delete",
+    "label": "Delete button on a saved Playground component",
+    "scope": "field",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.component-delete-confirm",
+    "label": "Delete button that confirms removing a saved Playground component",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.save-component",
+    "label": "Save as component button for the selected Playground layers",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.save-component-name",
+    "label": "Name field for a new Playground component",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.save-component-confirm",
+    "label": "Save button for a new Playground component",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "board.playground-page",
@@ -51526,6 +51853,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.piece-delete",
     "label": "Delete button for Playground layers",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frames-delete",
+    "label": "Delete button for several selected Playground frames",
     "scope": "board",
     "panel": true,
     "destructive": true,

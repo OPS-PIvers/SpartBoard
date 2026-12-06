@@ -1,5 +1,9 @@
 // Where the Playground editor runs: its own page in SpartBoard, or the canvas in a Claude chat.
 import { createContext, useContext, type ReactNode } from 'react';
+import {
+  lazyComponentLibrary,
+  type ComponentLibrary,
+} from './componentLibrary';
 
 export interface PlaygroundHost {
   /** Turns a working widget page path (`/playground-widget?…`) into the URL its Frame loads. */
@@ -10,6 +14,8 @@ export interface PlaygroundHost {
   savesPicture: boolean;
   /** False where the widget page is on another origin, so its DOM can't be read. */
   canUnpack: boolean;
+  /** Where My components are listed and saved. */
+  components: ComponentLibrary;
   /** Replaces the Admin Settings link and Copy for Claude in the top bar. */
   toolbarEnd?: ReactNode;
 }
@@ -19,6 +25,11 @@ export const PAGE_HOST: PlaygroundHost = {
   widgetOrigin: () => window.location.origin,
   savesPicture: true,
   canUnpack: true,
+  components: lazyComponentLibrary(() =>
+    import('./firestoreComponentLibrary').then(
+      (m) => m.firestoreComponentLibrary
+    )
+  ),
 };
 
 export const PlaygroundHostContext = createContext<PlaygroundHost>(PAGE_HOST);

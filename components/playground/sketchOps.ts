@@ -40,6 +40,7 @@ import {
 } from './workingWidget/frameParams';
 import { DRAWER_DEFAULT_WIDTH } from '@/components/settings/drawerConstants';
 import { GAP_PX } from '@/config/playgroundTokens';
+import { frameSpot, type FrameArea } from './framePlacement';
 
 export interface Rect {
   x: number;
@@ -108,17 +109,17 @@ export const withDesignedSize = (f: SketchFrame): SketchFrame =>
 export function addFrame(
   s: Sketch,
   shell: ShellKind,
-  assignmentView?: AssignmentView
+  assignmentView?: AssignmentView,
+  area?: FrameArea | null
 ): { sketch: Sketch; frameId: string } {
   const size = SHELL_DEFAULT_SIZE[shell];
-  const right = s.frames.reduce((m, f) => Math.max(m, f.x + f.w), -80);
-  const top = s.frames.length ? Math.min(...s.frames.map((f) => f.y)) : 0;
+  const spot = frameSpot(s.frames, size, area);
   const id = newSketchId();
   const frame: SketchFrame = {
     id,
     name: `Frame ${s.frames.length + 1}`,
-    x: right + 80,
-    y: top,
+    x: spot.x,
+    y: spot.y,
     w: size.w,
     h: size.h,
     content:
@@ -162,10 +163,17 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
   };
 }
 
+/** The size a Frame's label and W/H fields show: a working widget's own window, else the Frame. */
+export const frameShownSize = (f: SketchFrame): { w: number; h: number } =>
+  f.content.kind === 'widget' && !f.content.unpack
+    ? widgetWindowSize(f)
+    : { w: f.w, h: f.h };
+
 /** D24: a Frame holding a working widget on the Typical fixture. */
 export function addWidgetFrame(
   s: Sketch,
-  widgetType: WidgetType
+  widgetType: WidgetType,
+  area?: FrameArea | null
 ): { sketch: Sketch; frameId: string } {
   const r = addFrame(s, 'standard');
   const win = {
@@ -177,8 +185,10 @@ export function addWidgetFrame(
     showChrome: true,
     showSettings: false,
   });
+  const spot = frameSpot(s.frames, page, area);
   const sketch = replaceFrame(r.sketch, r.frameId, (f) => ({
     ...f,
+    ...spot,
     w: page.w,
     h: page.h,
     content: {
@@ -534,6 +544,19 @@ function unlinkInstruction(
 
 export const moveFrame = (s: Sketch, frameId: string, x: number, y: number) =>
   replaceFrame(s, frameId, (f) => ({ ...f, x: round(x), y: round(y) }));
+
+/** Moves several Frames by the same amount from where they started. */
+export function moveFrames(
+  s: Sketch,
+  from: readonly { id: string; x: number; y: number }[],
+  dx: number,
+  dy: number
+): Sketch {
+  return from.reduce((acc, f) => moveFrame(acc, f.id, f.x + dx, f.y + dy), s);
+}
+
+export const removeFrames = (s: Sketch, ids: readonly string[]) =>
+  ids.reduce(removeFrame, s);
 
 export const updateFrame = (
   s: Sketch,

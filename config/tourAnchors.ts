@@ -12030,6 +12030,51 @@ export const TOUR_ANCHORS = {
   'playground.connectors': {
     label: 'Connectors switch on the Playground page',
   },
+  'playground.phone-add': {
+    label: 'Add button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-layers': {
+    label: 'Layers button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-category': {
+    label: 'Category list in the Add sheet of the Playground page on a phone',
+  },
+  'playground.phone-sheet-close': {
+    label:
+      'Close button on the Add and Layers sheets of the Playground page on a phone',
+  },
+  'playground.phone-format': {
+    label: 'Format button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-select-more': {
+    label:
+      'Select button that adds taps to the selection in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-duplicate': {
+    label:
+      'Duplicate button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-copy': {
+    label: 'Copy button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-paste': {
+    label: 'Paste button in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-delete': {
+    label: 'Delete button in the bottom bar of the Playground page on a phone',
+    destructive: true,
+  },
+  'playground.phone-paste-idle': {
+    label:
+      'Paste button with nothing selected in the bottom bar of the Playground page on a phone',
+  },
+  'playground.phone-done': {
+    label: 'Done button under a selection on the Playground page on a phone',
+  },
+  'playground.view-menu': {
+    label:
+      'View menu (guides, grid, rulers, connectors) on the Playground page at phone width',
+  },
   'playground.zoom-out': {
     label: 'Zoom out button on the Playground page',
   },
@@ -12038,6 +12083,9 @@ export const TOUR_ANCHORS = {
   },
   'playground.fit': {
     label: 'Fit button on the Playground page',
+  },
+  'playground.format-more': {
+    label: 'More button at the end of the Playground format row',
   },
   'playground.piece-settings': {
     label: 'Settings button for the selected piece on the Playground page',
@@ -12066,6 +12114,33 @@ export const TOUR_ANCHORS = {
   'playground.add-piece': {
     label: 'A piece in the Playground add gallery',
     perField: true,
+  },
+  'playground.add-component': {
+    label: 'A saved component in the Playground My components gallery',
+    perField: true,
+  },
+  'playground.component-delete': {
+    label: 'Delete button on a saved Playground component',
+    perField: true,
+    destructive: true,
+  },
+  'playground.component-delete-confirm': {
+    label: 'Delete button that confirms removing a saved Playground component',
+    perField: true,
+    panel: true,
+    destructive: true,
+  },
+  'playground.save-component': {
+    label: 'Save as component button for the selected Playground layers',
+    panel: true,
+  },
+  'playground.save-component-name': {
+    label: 'Name field for a new Playground component',
+    panel: true,
+  },
+  'playground.save-component-confirm': {
+    label: 'Save button for a new Playground component',
+    panel: true,
   },
   'playground.add-category': {
     label: 'A category of pieces in the Playground add panel',
@@ -12255,6 +12330,11 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-delete': {
     label: 'Delete button for Playground layers',
+    panel: true,
+    destructive: true,
+  },
+  'playground.frames-delete': {
+    label: 'Delete button for several selected Playground frames',
     panel: true,
     destructive: true,
   },
