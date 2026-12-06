@@ -44,6 +44,10 @@ import {
   pastePieces,
   type PieceClipboard,
   isPackedShell,
+  holdsPieces,
+  layerPieces,
+  replacePiece,
+  type LayerMove,
   moveFrames,
   nudgePieces,
   recordFrameSize,
@@ -102,8 +106,19 @@ import {
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
-import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
-import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
+import { PlaygroundLeftPanel, type ReplaceMode } from './PlaygroundLeftPanel';
+import {
+  GALLERY_DRAG_TYPE,
+  galleryCategoryFor,
+  parseDroppedPiece,
+} from './pieceGallery';
+import { PlaygroundContextMenu } from './PlaygroundContextMenu';
+import {
+  contextGroups,
+  type ContextAction,
+  type ContextTarget,
+} from './contextMenuItems';
+import { replaceLabel } from './pieceStyle';
 import { PieceFormatControls } from './PieceControls';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
@@ -364,6 +379,24 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   /** What each Packed Shell Frame is showing. */
   const [packedNav, setPackedNav] = useState<Record<string, PackedNav>>({});
   const [linkDrag, setLinkDrag] = useState<LinkDrag | null>(null);
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    target: ContextTarget;
+    canPaste: boolean;
+    /** Paste lands where the menu was opened, in this Frame. */
+    into?: { frameId: string; at: { x: number; y: number } };
+  } | null>(null);
+  /** The Piece the left gallery is replacing; `n` reopens its gallery each time Replace starts. */
+  const [replacing, setReplacing] = useState<{ id: string; n: number } | null>(
+    null
+  );
+  /** The Piece a gallery tile dragged over the canvas would replace. */
+  const [dropReplace, setDropReplace] = useState<{
+    frameId: string;
+    id: string;
+    rect: Rect;
+  } | null>(null);
   // An unpacked Frame starts from its own view the next time it is packed.
   const staleNav = Object.keys(packedNav).filter(
     (id) => !isPackedShell(sketch.frames.find((f) => f.id === id))
@@ -1426,7 +1459,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return false;
   };
 
-  const pasteClipboard = () => {
+  const pasteClipboard = (into?: {
+    frameId: string;
+    at: { x: number; y: number };
+  }) => {
     const held = clipboard.current;
     if (!held) return false;
     if (held.kind === 'frames') {
@@ -1452,7 +1488,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ids: [],
     };
     commit((s) => {
-      const r = pastePieces(s, held.clip, 16 * held.pastes);
+      const r = pastePieces(s, held.clip, 16 * held.pastes, into);
       pasted = r;
       return r.sketch;
     });
@@ -1463,6 +1499,203 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         ids: pasted.ids,
       });
     return true;
+  };
+
+  const cutSelection = () => {
+    if (liveSelection?.kind !== 'pieces') return false;
+    copySelection();
+    deleteSelection();
+    return true;
+  };
+
+  const layerSelection = (move: LayerMove) => {
+    if (liveSelection?.kind !== 'pieces') return false;
+    commit((s) => layerPieces(s, liveSelection.ids, move));
+    return true;
+  };
+
+  const startReplace = () => {
+    if (liveSelection?.kind !== 'pieces' || liveSelection.ids.length !== 1)
+      return;
+    const id = liveSelection.ids[0];
+    setReplacing((r) => ({ id, n: (r?.n ?? 0) + 1 }));
+  };
+
+  // Replace lasts while its Piece is the only one selected.
+  const replaceTarget =
+    replacing &&
+    liveSelection?.kind === 'pieces' &&
+    liveSelection.ids.length === 1 &&
+    liveSelection.ids[0] === replacing.id
+      ? sketch.pieces.find((p) => p.id === replacing.id)
+      : undefined;
+  // Selecting anything else ends Replace, so it never comes back by itself.
+  if (replacing && !replaceTarget) setReplacing(null);
+  const replaceWith = (id: string, spec: NewPiece) => {
+    commit((s) => replacePiece(s, id, spec));
+    setReplacing(null);
+    setEditingId(null);
+  };
+  const replaceMode: ReplaceMode | null =
+    replacing && replaceTarget
+      ? {
+          key: `${replacing.id}:${replacing.n}`,
+          label: replaceLabel(replaceTarget),
+          category: galleryCategoryFor(replaceTarget),
+          onPick: (spec) => replaceWith(replacing.id, spec),
+          onCancel: () => setReplacing(null),
+        }
+      : null;
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // A wheel, pan or press anywhere else closes the menu, so it never floats off its target.
+  const menuOpen = menu !== null;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[data-testid="playground-context-menu"]')
+      )
+        return;
+      setMenu(null);
+    };
+    window.addEventListener('wheel', close, { capture: true, passive: true });
+    window.addEventListener('pointerdown', close, true);
+    return () => {
+      window.removeEventListener('wheel', close, { capture: true });
+      window.removeEventListener('pointerdown', close, true);
+    };
+  }, [menuOpen]);
+
+  // Layer order is stacking; in a row or column it would move Pieces along the row instead.
+  const canLayer =
+    liveSelection?.kind === 'pieces' &&
+    liveSelection.ids.every((id) => {
+      const p = sketch.pieces.find((x) => x.id === id);
+      const parent = p?.parentId
+        ? sketch.pieces.find((x) => x.id === p.parentId)
+        : undefined;
+      return !parent?.layout;
+    });
+
+  const onMenuAction = (action: ContextAction) => {
+    switch (action) {
+      case 'replace':
+        return startReplace();
+      case 'cut':
+        return void cutSelection();
+      case 'copy':
+        return void copySelection();
+      case 'paste':
+        return void pasteClipboard(menu?.into);
+      case 'duplicate':
+        if (selectedFrameIds(liveSelection).length) {
+          const from = selectedFrameIds(liveSelection);
+          const ids: string[] = [];
+          commit((s) => {
+            ids.length = 0;
+            return from.reduce((acc, id) => {
+              const r = duplicateFrame(acc, id);
+              ids.push(r.frameId);
+              return r.sketch;
+            }, s);
+          });
+          setSelection(framesSelection(ids));
+          return;
+        }
+        return duplicateSelection();
+      case 'delete':
+        return deleteSelection();
+      default:
+        return void layerSelection(action);
+    }
+  };
+
+  // Right-click selects what is under the pointer, as a click would, then opens the menu.
+  const onCanvasContextMenu = (e: React.MouseEvent) => {
+    if (isTyping(e.target)) return;
+    e.preventDefault();
+    // A Mac Ctrl+click also starts a press; it never moved, so drop it.
+    const g = gesture.current;
+    if (g && 'started' in g && !g.started) gesture.current = null;
+    if (gesture.current || !(e.target instanceof Element)) return;
+    const el = e.target;
+    let target: ContextTarget = 'canvas';
+    const pieceEl = el.closest<HTMLElement>(
+      '[data-frame-body] [data-piece-id]'
+    );
+    const hit = pieceEl
+      ? sketch.pieces.find((p) => p.id === pieceEl.dataset.pieceId)
+      : undefined;
+    const hitFrame = hit && sketch.frames.find((f) => f.id === hit.frameId);
+    const frameEl = el.closest<HTMLElement>(
+      '[data-frame-body], [data-frame-label]'
+    );
+    const frameId =
+      frameEl?.dataset.frameBody ?? frameEl?.dataset.frameLabel ?? null;
+    const insEl = el.closest<HTMLElement>('[data-instruction-id]');
+    if (
+      hit &&
+      hitFrame &&
+      !isLockedFrame(hitFrame) &&
+      !isPackedShell(hitFrame)
+    ) {
+      target = 'pieces';
+      const cur =
+        liveSelection?.kind === 'pieces' &&
+        liveSelection.frameId === hit.frameId
+          ? liveSelection.ids
+          : [];
+      if (!cur.includes(hit.id)) {
+        const piece = clickTarget(piecesByFrame.get(hit.frameId) ?? [], hit, {
+          onEmpty: el === pieceEl,
+          deep: false,
+        });
+        if (!cur.includes(piece.id))
+          setSelection({
+            kind: 'pieces',
+            frameId: hit.frameId,
+            ids: [piece.id],
+          });
+      }
+    } else if (insEl?.dataset.instructionId) {
+      target = 'instruction';
+      setSelection({ kind: 'instruction', id: insEl.dataset.instructionId });
+    } else if (frameId && sketch.frames.some((f) => f.id === frameId)) {
+      target = 'frame';
+      // A Frame among several selected keeps the group, so the menu acts on all of them.
+      if (!selectedFrameIds(liveSelection).includes(frameId))
+        setSelection({ kind: 'frame', id: frameId });
+    }
+    const held = clipboard.current;
+    const canPaste =
+      held?.kind === 'pieces' ||
+      (held?.kind === 'frames' &&
+        held.ids.some((id) => sketch.frames.some((f) => f.id === id)));
+    // An empty spot with nothing to paste has no menu.
+    if (target === 'canvas' && !canPaste) return;
+    const pasteFrame = target === 'pieces' ? hitFrame : undefined;
+    const intoId = pasteFrame?.id ?? (target === 'frame' ? frameId : null);
+    const intoFrame = intoId
+      ? sketch.frames.find((f) => f.id === intoId)
+      : undefined;
+    const c = toCanvas(view, viewportPoint(e).x, viewportPoint(e).y);
+    setMenu({
+      x: e.clientX,
+      y: e.clientY,
+      target,
+      canPaste,
+      into: intoFrame
+        ? {
+            frameId: intoFrame.id,
+            at: {
+              x: Math.max(0, c.x - intoFrame.x),
+              y: Math.max(0, c.y - intoFrame.y),
+            },
+          }
+        : undefined,
+    });
   };
 
   const viewCenter = () =>
@@ -1509,37 +1742,68 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   };
 
   // A gallery tile dropped on a Frame lands centred under the pointer, inside the box it was dropped on.
+  /** The Frame and topmost Piece under a point; the Piece is null on an empty spot. */
+  const dropTargetAt = (x: number, y: number) => {
+    const frame = [...sketch.frames].reverse().find((f) => {
+      const r = frameBodies.current.get(f.id)?.getBoundingClientRect();
+      return r
+        ? x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+        : false;
+    });
+    if (!frame) return null;
+    // Pieces of a locked widget move only with their Frame.
+    if (isLockedFrame(frame) || isPackedShell(frame))
+      return { frame, piece: undefined, pieceEl: undefined };
+    const pieceEl = document
+      .elementsFromPoint(x, y)
+      .find(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement &&
+          !!el.dataset.pieceId &&
+          sketch.pieces.some(
+            (p) => p.id === el.dataset.pieceId && p.frameId === frame.id
+          )
+      );
+    const piece = pieceEl
+      ? sketch.pieces.find((p) => p.id === pieceEl.dataset.pieceId)
+      : undefined;
+    return { frame, piece, pieceEl };
+  };
   const onCanvasDragOver = (e: React.DragEvent) => {
     if (!e.dataTransfer.types.includes(GALLERY_DRAG_TYPE)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
+    const t = dropTargetAt(e.clientX, e.clientY);
+    const id = t?.piece && !holdsPieces(t.piece) ? t.piece.id : null;
+    if ((dropReplace?.id ?? null) === id) return;
+    const rect =
+      id && t
+        ? measurePiece(frameBodies.current.get(t.frame.id) ?? null, id, zoom)
+        : null;
+    setDropReplace(id && t && rect ? { frameId: t.frame.id, id, rect } : null);
+  };
+  const onCanvasDragLeave = (e: React.DragEvent) => {
+    const to = e.relatedTarget;
+    if (!(to instanceof Node) || !e.currentTarget.contains(to))
+      setDropReplace(null);
   };
   const onCanvasDrop = (e: React.DragEvent) => {
+    setDropReplace(null);
     const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
     if (!spec) return;
     e.preventDefault();
-    const inside = (r: DOMRect) =>
-      e.clientX >= r.left &&
-      e.clientX <= r.right &&
-      e.clientY >= r.top &&
-      e.clientY <= r.bottom;
-    const frame = [...sketch.frames].reverse().find((f) => {
-      const el = frameBodies.current.get(f.id);
-      return el ? inside(el.getBoundingClientRect()) : false;
-    });
-    if (!frame) return;
+    const t = dropTargetAt(e.clientX, e.clientY);
+    if (!t) return;
+    const { frame } = t;
     const body = frameBodies.current.get(frame.id);
     if (!body) return;
-    const boxEl = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .find((el): el is HTMLElement => {
-        const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
-        const p = id ? sketch.pieces.find((x) => x.id === id) : undefined;
-        return (
-          (p?.kind === 'box' || p?.kind === 'component') &&
-          p.frameId === frame.id
-        );
-      });
+    // Dropped on a Piece that holds none: the tile takes its place.
+    if (t.piece && !holdsPieces(t.piece)) {
+      replaceWith(t.piece.id, spec);
+      setSelection({ kind: 'pieces', frameId: frame.id, ids: [t.piece.id] });
+      return;
+    }
+    const boxEl = t.piece ? t.pieceEl : undefined;
     const parentId = boxEl?.dataset.pieceId ?? null;
     const r = (boxEl ?? body).getBoundingClientRect();
     // Children sit inside the parent's border.
@@ -1749,8 +2013,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (isTyping(e.target)) return;
-    // Keys in a format popover or colour picker belong to it.
-    if (e.target instanceof Element && e.target.closest('[role="dialog"]'))
+    // Keys in a format popover, colour picker or the right-click menu belong to it.
+    if (
+      e.target instanceof Element &&
+      e.target.closest('[role="dialog"], [role="menu"]')
+    )
       return;
     // Keys pressed while trying a Packed preview belong to the preview.
     if (e.target instanceof Element && e.target.closest('[data-packed]'))
@@ -1766,7 +2033,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (
       gesture.current &&
       mod &&
-      ['z', 'y', 'd', 'c', 'v', 'a'].includes(e.key.toLowerCase())
+      ['z', 'y', 'd', 'c', 'v', 'x', 'a'].includes(e.key.toLowerCase())
     ) {
       e.preventDefault();
       return;
@@ -1813,6 +2080,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (copySelection()) e.preventDefault();
       return;
     }
+    if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') {
+      if (window.getSelection()?.isCollapsed === false) return;
+      if (cutSelection()) e.preventDefault();
+      return;
+    }
+    if (
+      mod &&
+      !e.shiftKey &&
+      (e.code === 'BracketRight' || e.code === 'BracketLeft')
+    ) {
+      // Never the browser's Back or Forward while in the editor.
+      e.preventDefault();
+      const up = e.code === 'BracketRight';
+      const move: LayerMove = e.altKey
+        ? up
+          ? 'front'
+          : 'back'
+        : up
+          ? 'forward'
+          : 'backward';
+      if (canLayer) layerSelection(move);
+      return;
+    }
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
       if (pasteClipboard()) e.preventDefault();
       return;
@@ -1845,6 +2135,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         e.preventDefault();
         deleteSelection();
       }
+      return;
+    }
+    if (e.key === 'Escape' && replacing) {
+      setReplacing(null);
       return;
     }
     if (e.key === 'Escape') {
@@ -2019,6 +2313,39 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       </div>
     ) : null;
 
+  const dropFrame = dropReplace
+    ? sketch.frames.find((f) => f.id === dropReplace.frameId)
+    : undefined;
+  const dropOverlay =
+    dropReplace && dropFrame ? (
+      <div
+        aria-hidden
+        data-sketch-picture="exclude"
+        data-testid="playground-drop-replace"
+        className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+        style={{
+          left: dropFrame.x + dropReplace.rect.x,
+          top: dropFrame.y + dropReplace.rect.y,
+          width: dropReplace.rect.w,
+          height: dropReplace.rect.h,
+          borderWidth: 2 / zoom,
+          borderStyle: 'dashed',
+        }}
+      >
+        <span
+          className="absolute left-0 bottom-full whitespace-nowrap bg-brand-blue-primary font-semibold text-white"
+          style={{
+            fontSize: 11 / zoom,
+            padding: `${1 / zoom}px ${5 / zoom}px`,
+            marginBottom: 2 / zoom,
+            borderRadius: 3 / zoom,
+          }}
+        >
+          Replace
+        </span>
+      </div>
+    ) : null;
+
   const guideFrame = guides?.frameId
     ? sketch.frames.find((f) => f.id === guides.frameId)
     : undefined;
@@ -2087,6 +2414,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onSelect={setSelection}
           onAdd={insertPiece}
           canAdd={sketch.frames.length > 0}
+          replacing={replaceMode}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <div
@@ -2134,7 +2462,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               e.currentTarget.scrollLeft = 0;
             }}
             onDragOver={onCanvasDragOver}
+            onDragLeave={onCanvasDragLeave}
             onDrop={onCanvasDrop}
+            onContextMenu={onCanvasContextMenu}
             data-testid="playground-canvas"
           >
             <div
@@ -2264,6 +2594,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               />
               {pieceOverlay}
               {frameHandles}
+              {dropOverlay}
               {marquee && (
                 <div
                   aria-hidden
@@ -2311,6 +2642,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           </div>
         </div>
       </div>
+      {menu && (
+        <PlaygroundContextMenu
+          position={menu}
+          groups={contextGroups(menu.target, {
+            canReplace:
+              liveSelection?.kind === 'pieces' &&
+              liveSelection.ids.length === 1,
+            canLayer,
+          })}
+          canPaste={menu.canPaste}
+          onAction={onMenuAction}
+          onClose={closeMenu}
+        />
+      )}
     </div>
   );
 };
