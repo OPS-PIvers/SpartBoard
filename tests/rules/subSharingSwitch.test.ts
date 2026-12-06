@@ -1,4 +1,4 @@
-// With global_permissions/substitute-sharing off, subs lose share and launched-run reads; hosts and admins keep theirs.
+// global_permissions/substitute-sharing gates sub share and launched-run reads with the server's targeting; hosts keep theirs.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -29,6 +29,7 @@ const ADMIN_UID = 'admin-uid-sw';
 const ADMIN_EMAIL = 'admin.sw@orono.k12.mn.us';
 const STUDENT_UID = 'student-uid-sw';
 const SHARE_ID = 'share-sw';
+const LEGACY_SHARE_ID = 'legacy-share-sw';
 const SESSION_ID = 'session-sw';
 const FOCUS_ID = 'focus-sw';
 const LEGACY_FOCUS_ID = 'focus-legacy-sw';
@@ -57,17 +58,51 @@ const asAdmin = () => as(ADMIN_UID, ADMIN_EMAIL);
 
 type Db = ReturnType<typeof asSub>;
 
-type SwitchState = 'missing' | 'on' | 'off' | 'admin-only' | 'beta';
+type SwitchState =
+  | 'missing'
+  | 'on'
+  | 'off'
+  | 'admin-only'
+  | 'beta'
+  | 'beta-with-sub'
+  | 'excluded'
+  | 'partial-rollout'
+  | 'partial-rollout-with-sub';
+
+const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
+  on: { enabled: true, accessLevel: 'public' },
+  off: { enabled: false, accessLevel: 'public' },
+  'admin-only': { enabled: true, accessLevel: 'admin' },
+  beta: { enabled: true, accessLevel: 'beta', betaUsers: [TEACHER_EMAIL] },
+  'beta-with-sub': {
+    enabled: true,
+    accessLevel: 'beta',
+    betaUsers: [SUB_EMAIL],
+  },
+  excluded: {
+    enabled: true,
+    accessLevel: 'public',
+    betaUsers: [SUB_EMAIL],
+    excludedUsers: [SUB_EMAIL, ADMIN_EMAIL],
+  },
+  'partial-rollout': {
+    enabled: true,
+    accessLevel: 'public',
+    rolloutPercent: 50,
+  },
+  'partial-rollout-with-sub': {
+    enabled: true,
+    accessLevel: 'public',
+    rolloutPercent: 50,
+    betaUsers: [SUB_EMAIL],
+  },
+};
 
 async function setSwitch(state: SwitchState): Promise<void> {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const ref = doc(ctx.firestore(), SWITCH);
     if (state === 'missing') await deleteDoc(ref);
-    else if (state === 'admin-only')
-      await setDoc(ref, { enabled: true, accessLevel: 'admin' });
-    else if (state === 'beta')
-      await setDoc(ref, { enabled: true, accessLevel: 'beta' });
-    else await setDoc(ref, { enabled: state === 'on', accessLevel: 'public' });
+    else await setDoc(ref, SWITCH_DOCS[state]);
   });
 }
 
@@ -110,6 +145,37 @@ const READS: { kind: string; read: (db: Db) => Promise<unknown> }[] = [
     read: (db) => getDoc(doc(db, `focus_sessions/${LEGACY_FOCUS_ID}`)),
   },
   {
+    kind: 'launched guided learning progress',
+    read: (db) =>
+      getDoc(
+        doc(
+          db,
+          `guided_learning_sessions/${SESSION_ID}/progress/${STUDENT_UID}`
+        )
+      ),
+  },
+  {
+    kind: 'launched flashcards progress',
+    read: (db) =>
+      getDoc(
+        doc(db, `flashcard_sessions/${SESSION_ID}/progress/${STUDENT_UID}`)
+      ),
+  },
+  {
+    kind: 'legacy board share',
+    read: (db) => getDoc(doc(db, `shared_boards/${LEGACY_SHARE_ID}`)),
+  },
+  {
+    kind: 'legacy board share list',
+    read: (db) =>
+      getDocs(
+        query(
+          collection(db, 'shared_boards'),
+          where('intendedMode', '==', 'substitute')
+        )
+      ),
+  },
+  {
     kind: 'share answer key',
     read: (db) =>
       getDoc(doc(db, `shared_collections/${SHARE_ID}/keys/quiz_q1`)),
@@ -141,6 +207,13 @@ beforeAll(async () => {
       collection: { name: 'Sub plans', id: 'col-1' },
       buildingId: 'ohs',
       expiresAt: FUTURE,
+      subEmails: [SUB_EMAIL, ADMIN_EMAIL],
+    });
+    await setDoc(doc(db, `shared_boards/${LEGACY_SHARE_ID}`), {
+      originalAuthor: TEACHER_UID,
+      intendedMode: 'substitute',
+      buildingId: 'ohs',
+      expiresAt: FUTURE,
       subEmails: [SUB_EMAIL],
     });
     await setDoc(doc(db, `shared_collections/${SHARE_ID}/boards/board-1`), {
@@ -149,30 +222,51 @@ beforeAll(async () => {
     await setDoc(doc(db, `shared_collections/${SHARE_ID}/keys/quiz_q1`), {
       kind: 'quiz',
     });
-    await setDoc(doc(db, `quiz_sessions/${SESSION_ID}`), {
+    const run = {
       id: SESSION_ID,
       teacherUid: TEACHER_UID,
       status: 'active',
       classIds: [],
-      quizId: 'q1',
-      subMonitorUids: [SUB_UID],
+      subMonitorUids: [SUB_UID, ADMIN_UID],
       subMonitorUntil: FUTURE,
       launchedBy: { uid: SUB_UID, email: SUB_EMAIL, shareId: SHARE_ID },
+    };
+    await setDoc(doc(db, `quiz_sessions/${SESSION_ID}`), {
+      ...run,
+      quizId: 'q1',
     });
     await setDoc(
       doc(db, `quiz_sessions/${SESSION_ID}/responses/${STUDENT_UID}`),
       { studentUid: STUDENT_UID, score: 3 }
     );
+    await setDoc(doc(db, `guided_learning_sessions/${SESSION_ID}`), {
+      ...run,
+      setId: 'gl1',
+    });
+    await setDoc(
+      doc(db, `guided_learning_sessions/${SESSION_ID}/progress/${STUDENT_UID}`),
+      { stepIndex: 2 }
+    );
+    await setDoc(doc(db, `flashcard_sessions/${SESSION_ID}`), {
+      ...run,
+      setId: 'fc1',
+      kind: 'check',
+      cards: [{ term: 'a', definition: 'b' }],
+    });
+    await setDoc(
+      doc(db, `flashcard_sessions/${SESSION_ID}/progress/${STUDENT_UID}`),
+      { classId: 'class-A', round: 1 }
+    );
     const focus = {
       teacherUid: TEACHER_UID,
       teacherUids: [TEACHER_UID],
       studentUids: [STUDENT_UID],
-      subMonitorUids: [SUB_UID],
+      subMonitorUids: [SUB_UID, ADMIN_UID],
       subMonitorUntil: FUTURE,
     };
     await setDoc(doc(db, `focus_sessions/${FOCUS_ID}`), {
       ...focus,
-      subMonitorShares: { [SUB_UID]: SHARE_ID },
+      subMonitorShares: { [SUB_UID]: SHARE_ID, [ADMIN_UID]: SHARE_ID },
     });
     await setDoc(
       doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`),
@@ -181,7 +275,7 @@ beforeAll(async () => {
     // A pre-AB-97 stamp names no share.
     await setDoc(doc(db, `focus_sessions/${LEGACY_FOCUS_ID}`), focus);
   });
-});
+}, 60_000);
 
 afterAll(async () => {
   await testEnv?.cleanup();
@@ -206,8 +300,52 @@ describe('substitute sharing switch', () => {
     }
   });
 
-  describe('open to the Beta list', () => {
+  describe('open to a Beta list without the sub', () => {
     beforeEach(() => setSwitch('beta'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+  });
+
+  describe('open to a Beta list naming the sub', () => {
+    beforeEach(() => setSwitch('beta-with-sub'));
+    for (const { kind, read } of READS) {
+      it(`lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSub()));
+      });
+    }
+  });
+
+  describe('Public with the sub on the exclude list', () => {
+    beforeEach(() => setSwitch('excluded'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+
+    it('denies an excluded admin the focus run they launched as a sub', async () => {
+      const db = asAdmin();
+      await assertFails(getDoc(doc(db, `focus_sessions/${FOCUS_ID}`)));
+      await assertFails(
+        getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`))
+      );
+    });
+  });
+
+  describe('Public at a partial rollout', () => {
+    beforeEach(() => setSwitch('partial-rollout'));
+    for (const { kind, read } of READS) {
+      it(`denies a sub off the Beta list the ${kind}`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+  });
+
+  describe('Public at a partial rollout with the sub on the Beta list', () => {
+    beforeEach(() => setSwitch('partial-rollout-with-sub'));
     for (const { kind, read } of READS) {
       it(`lets the sub read the ${kind}`, async () => {
         await assertSucceeds(read(asSub()));
@@ -222,6 +360,22 @@ describe('substitute sharing switch', () => {
         await assertFails(read(asSub()));
       });
     }
+
+    it('lets an admin read the run they launched as a sub', async () => {
+      const db = asAdmin();
+      await assertSucceeds(
+        getDoc(doc(db, `quiz_sessions/${SESSION_ID}/responses/${STUDENT_UID}`))
+      );
+      await assertSucceeds(
+        getDoc(
+          doc(db, `flashcard_sessions/${SESSION_ID}/progress/${STUDENT_UID}`)
+        )
+      );
+      await assertSucceeds(getDoc(doc(db, `focus_sessions/${FOCUS_ID}`)));
+      await assertSucceeds(
+        getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`))
+      );
+    });
   });
 
   describe('switched off', () => {
