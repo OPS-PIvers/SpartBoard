@@ -1,7 +1,7 @@
 // Where the Playground editor runs: its own page in SpartBoard, or the canvas in a Claude chat.
 import { createContext, useContext, type ReactNode } from 'react';
 import {
-  firestoreComponentLibrary,
+  lazyComponentLibrary,
   type ComponentLibrary,
 } from './componentLibrary';
 
@@ -25,7 +25,11 @@ export const PAGE_HOST: PlaygroundHost = {
   widgetOrigin: () => window.location.origin,
   savesPicture: true,
   canUnpack: true,
-  components: firestoreComponentLibrary,
+  components: lazyComponentLibrary(() =>
+    import('./firestoreComponentLibrary').then(
+      (m) => m.firestoreComponentLibrary
+    )
+  ),
 };
 
 export const PlaygroundHostContext = createContext<PlaygroundHost>(PAGE_HOST);

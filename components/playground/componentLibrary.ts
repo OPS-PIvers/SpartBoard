@@ -1,20 +1,8 @@
-// Where saved components are listed, saved and removed: Firestore on the Playground page, the connector in a Claude chat.
+// Where saved components are listed, saved and removed: Firestore on the Playground page (firestoreComponentLibrary.ts), the connector in a Claude chat.
 import { useEffect, useState } from 'react';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  setDoc,
-} from 'firebase/firestore';
-import { auth, db } from '@/config/firebase';
-import { COMPONENTS_COLLECTION, type SavedComponent } from '@/types/sketch';
-import { newSketchId, parseSavedComponent } from '@/utils/sketch';
+import type { SavedComponent } from '@/types/sketch';
+import { newSketchId } from '@/utils/sketch';
 import type { ComponentDraft } from './savedComponents';
-import { sketchPerson } from './sketchPerson';
 
 export const COMPONENT_LIST_LIMIT = 200;
 
@@ -27,36 +15,28 @@ export interface ComponentLibrary {
   remove: (id: string) => Promise<void>;
 }
 
-/** Firestore refuses undefined fields; a JSON round trip drops them. */
-const stored = (v: unknown) => JSON.parse(JSON.stringify(v)) as object;
-
-export const firestoreComponentLibrary: ComponentLibrary = {
-  subscribe: (next, fail) =>
-    onSnapshot(
-      query(
-        collection(db, COMPONENTS_COLLECTION),
-        orderBy('updatedAt', 'desc'),
-        limit(COMPONENT_LIST_LIMIT)
-      ),
-      (snap) => next(snap.docs.map((d) => parseSavedComponent(d.id, d.data()))),
-      fail
-    ),
-  save: async (draft) => {
-    const user = auth.currentUser;
-    if (!user) throw new Error('Not signed in');
-    const now = Date.now();
-    await setDoc(
-      doc(db, COMPONENTS_COLLECTION, newSketchId()),
-      stored({
-        ...draft,
-        createdBy: sketchPerson(user),
-        createdAt: now,
-        updatedAt: now,
-      })
-    );
-  },
-  remove: (id) => deleteDoc(doc(db, COMPONENTS_COLLECTION, id)),
-};
+/** A library whose code loads on first use, so a host that never uses it never loads it. */
+export function lazyComponentLibrary(
+  load: () => Promise<ComponentLibrary>
+): ComponentLibrary {
+  let loaded: Promise<ComponentLibrary> | null = null;
+  const get = () => (loaded ??= load());
+  return {
+    subscribe: (next, fail) => {
+      let stop: (() => void) | null = null;
+      let done = false;
+      get().then((lib) => {
+        if (!done) stop = lib.subscribe(next, fail);
+      }, fail);
+      return () => {
+        done = true;
+        stop?.();
+      };
+    },
+    save: async (draft) => (await get()).save(draft),
+    remove: async (id) => (await get()).remove(id),
+  };
+}
 
 /** A library kept in memory, for harness pages and tests. */
 export function memoryComponentLibrary(
