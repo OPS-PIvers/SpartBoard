@@ -1,4 +1,5 @@
 // Mirror of types/sketch.ts and utils/sketch.ts parseSketch for the connector; tests/sketchMirror.test.ts keeps them in step.
+import { capBases } from './sketchChanges.gen';
 import { randomUUID } from 'node:crypto';
 
 /** Firestore collection holding every Sketch, admin-only. */
@@ -48,6 +49,8 @@ export type FrameContent =
 export interface WidgetUnpack {
   state: 'open' | 'locked';
   fingerprint: string;
+  /** The Pieces as Unpack left them, without pictures, to list what was changed from the live widget. */
+  base?: SketchPiece[];
 }
 
 export interface SketchSize {
@@ -458,6 +461,9 @@ const parseContent = (v: unknown): FrameContent => {
             unpack: {
               state: v.unpack.state,
               fingerprint: str(v.unpack.fingerprint),
+              ...(Array.isArray(v.unpack.base)
+                ? { base: parseBase(v.unpack.base) }
+                : {}),
             },
           }
         : {}),
@@ -763,6 +769,22 @@ const parsePerson = (v: unknown): SketchPerson =>
 
 const isPresent = <T>(v: T | null): v is T => v !== null;
 
+const MAX_BASE_PIECES = 800;
+
+/** An Unpack baseline: plain Pieces with no pictures, capped like a Sketch's own list. */
+function parseBase(v: unknown[]): SketchPiece[] {
+  return v
+    .slice(0, MAX_BASE_PIECES)
+    .map(parsePiece)
+    .filter(isPresent)
+    .map((p) => {
+      if (p.kind !== 'box' || !p.picture) return p;
+      const { picture: _picture, ...rest } = p;
+      void _picture;
+      return rest;
+    });
+}
+
 const dropBadLink =
   (frameIds: ReadonlySet<string>) =>
   (p: SketchPiece): SketchPiece => {
@@ -776,7 +798,7 @@ const dropBadLink =
 /** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
 export function parseSketch(id: string, data: unknown): Sketch {
   const d = isObj(data) ? data : {};
-  const frames = arr(d.frames).map(parseFrame).filter(isPresent);
+  const frames = capBases(arr(d.frames).map(parseFrame).filter(isPresent));
   const frameIds = new Set(frames.map((f) => f.id));
   const pieces = arr(d.pieces)
     .map(parsePiece)

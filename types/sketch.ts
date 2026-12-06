@@ -49,6 +49,8 @@ export type FrameContent =
 export interface WidgetUnpack {
   state: 'open' | 'locked';
   fingerprint: string;
+  /** The Pieces as Unpack left them, without pictures, to list what was changed from the live widget. */
+  base?: SketchPiece[];
 }
 
 export interface SketchPoint {

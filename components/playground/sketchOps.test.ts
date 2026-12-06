@@ -510,6 +510,28 @@ describe('working widget frames', () => {
     expect(frame(live, id).sizesDesignedAt).toEqual(f.sizesDesignedAt);
   });
 
+  it('keeps the Pieces as unpacked, and a copy keeps them under its own ids', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const content = frame(open, id).content;
+    expect(content.kind === 'widget' && content.unpack?.base).toEqual(
+      unpackedPieces(id)
+    );
+    const edited = {
+      ...open,
+      pieces: open.pieces.filter((p) => p.id !== 'title'),
+    };
+    const dup = duplicateFrame(edited, id);
+    const copy = frame(dup.sketch, dup.frameId).content;
+    const base = copy.kind === 'widget' ? (copy.unpack?.base ?? []) : [];
+    const root = dup.sketch.pieces.find((p) => p.frameId === dup.frameId);
+    expect(base.map((p) => p.frameId)).toEqual([dup.frameId, dup.frameId]);
+    expect(base[0].id).toBe(root?.id);
+    // The removed title gets a fresh id that still points at the copied root.
+    expect(base[1].id).not.toBe('title');
+    expect(base[1].parentId).toBe(root?.id);
+  });
+
   it('keeps an unedited copy of an unpacked Frame packable', () => {
     const { s, id } = widgetFrame();
     const open = unpackInPlace(s, id, unpackedPieces(id));

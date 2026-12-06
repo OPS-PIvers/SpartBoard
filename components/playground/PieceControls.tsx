@@ -60,6 +60,7 @@ import {
   updatePiece,
   type AlignEdge,
   addLinkedFrame,
+  pieceAndBase,
   setPieceLink,
 } from './sketchOps';
 import { ComponentPieceInspector } from './ComponentPiece';
@@ -67,7 +68,7 @@ import { recolorFields } from './recolor';
 import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { CopyPicker } from './CopyPicker';
 import { ColorPicker } from './ColorPicker';
-import { CopyImageButton } from './CopyImageButton';
+import { CopyImageMenu } from './CopyImageMenu';
 import {
   SaveComponentButton,
   type SaveComponentResult,
@@ -513,6 +514,8 @@ const PieceRow: React.FC<{
     ? sketch.pieces.find((p) => p.id === piece.parentId)
     : undefined;
   const inFlow = !!parent?.layout;
+  const frame = sketch.frames.find((f) => f.id === piece.frameId);
+  const part = pieceAndBase(sketch, piece.id);
   const set = (fn: (p: SketchPiece) => SketchPiece) =>
     commit((s) => updatePiece(s, piece.id, fn));
   const setStyle = (field: keyof PieceStyle, v: string | undefined) =>
@@ -760,9 +763,11 @@ const PieceRow: React.FC<{
       >
         <CopyPlus className="h-4 w-4" aria-hidden />
       </button>
-      <CopyImageButton
+      <CopyImageMenu
+        sketch={sketch}
+        frame={frame}
+        part={part}
         anchor={tourAttr('playground.piece-copy-image')}
-        compact
         className={iconBtn}
         getElement={() =>
           document.querySelector<HTMLElement>(
