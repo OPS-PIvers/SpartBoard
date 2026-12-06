@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clickAt } from './pageClicks';
+import { clickAt, unblockAudio } from './pageClicks';
 import {
   parseWorkingWidgetUrl,
   readClickAtMessage,
@@ -103,5 +103,25 @@ describe('click messages and saved clicks', () => {
     ).toMatchObject({ ok: true, params: { widgetType: 'time-tool' } });
     const bad = parseWorkingWidgetUrl('?type=time-tool&click=-5,3&click=x,1');
     expect(bad.ok && bad.params.clicks).toBeFalsy();
+  });
+});
+
+describe('unblockAudio', () => {
+  it('lets a widget go on when sound is waiting for a real click', async () => {
+    vi.useFakeTimers();
+    class FakeCtx {
+      resume() {
+        return new Promise<void>(() => undefined);
+      }
+    }
+    const win = { AudioContext: FakeCtx, setTimeout } as unknown as Window;
+    unblockAudio(win);
+    let done = false;
+    void new FakeCtx().resume().then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(150);
+    expect(done).toBe(true);
+    vi.useRealTimers();
   });
 });

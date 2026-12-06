@@ -25,8 +25,11 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
   const [mounted, setMounted] = useState(false);
   const [run, setRun] = useState(0);
   const [testClick, setTestClick] = useState<
-    (SketchPoint & { n: number }) | null
+    (SketchPoint & { n: number; enter?: boolean }) | null
   >(null);
+  // A test click waits for its answer, so a double-click doesn't press the button twice.
+  const [answered, setAnswered] = useState(0);
+  const pending = !!testClick && !testClick.enter && answered !== testClick.n;
   // Back to the edited version: the next test starts from a fresh widget.
   const [wasLive, setWasLive] = useState(live);
   if (wasLive !== live) {
@@ -34,6 +37,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
     if (!live) {
       setRun((r) => r + 1);
       setTestClick(null);
+      setAnswered(0);
     }
   }
   if (frame.content.kind !== 'widget') return null;
@@ -47,7 +51,18 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       onPointerEnter={() => setMounted(true)}
       // A hidden widget page per Frame the pointer passed would keep running.
       onPointerLeave={() => {
-        if (!live) setMounted(false);
+        // A click still waiting for the widget keeps it loaded.
+        if (live || pending) return;
+        setMounted(false);
+        setTestClick(null);
+        setAnswered(0);
+      }}
+      // Double-click anywhere else opens the live widget, ready to use.
+      onDoubleClickCapture={() => {
+        if (live) return;
+        setMounted(true);
+        setTestClick((t) => ({ x: 0, y: 0, n: (t?.n ?? 0) + 1, enter: true }));
+        onNav({ page: frame.id, overlay: null, live: true });
       }}
     >
       {mounted && (
@@ -74,6 +89,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
             windowColor={tokenHex(frame.fill)}
             testClick={testClick}
             onTestClick={(clicked) => {
+              setAnswered(testClick?.n ?? 0);
               if (clicked) onNav({ page: frame.id, overlay: null, live: true });
             }}
             onSelect={onSelect}
@@ -85,6 +101,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
         <PackedFrame
           {...props}
           onUnlinkedClick={(at) => {
+            if (pending) return;
             setMounted(true);
             setTestClick((t) => ({ ...at, n: (t?.n ?? 0) + 1 }));
           }}

@@ -95,6 +95,24 @@ export const replayClicks = (params: WorkingWidgetParams): Promise<void> => {
   return replay;
 };
 
+const AUDIO_WAIT_MS = 100;
+
+/** A click made from the Frame can't start sound, so a widget that waits for sound to start goes on silently. */
+export const unblockAudio = (win: Window = window): void => {
+  const Ctx = (win as Window & { AudioContext?: typeof AudioContext })
+    .AudioContext;
+  if (!Ctx) return;
+  const resume = Object.getOwnPropertyDescriptor(Ctx.prototype, 'resume')
+    ?.value as ((this: AudioContext) => Promise<void>) | undefined;
+  if (!resume) return;
+  Ctx.prototype.resume = function (this: AudioContext) {
+    return Promise.race([
+      resume.call(this),
+      new Promise<void>((r) => win.setTimeout(r, AUDIO_WAIT_MS)),
+    ]);
+  };
+};
+
 /** Answers the Frame's test clicks once the saved clicks are done. */
 export const listenForTestClicks = (
   params: WorkingWidgetParams,

@@ -35,8 +35,8 @@ export interface WorkingWidgetFrameProps {
   onEnteredChange?: (entered: boolean) => void;
   /** Page points clicked in order once the widget loads. */
   clicks?: readonly SketchPoint[];
-  /** A click to make on the live widget; a new `n` sends another. */
-  testClick?: (SketchPoint & { n: number }) | null;
+  /** A click to make on the live widget; a new `n` sends another. With `enter`, it only enters the widget. */
+  testClick?: (SketchPoint & { n: number; enter?: boolean }) | null;
   /** Whether anything responded to the test click; when it did, the widget is entered. */
   onTestClick?: (clicked: boolean) => void;
   className?: string;
@@ -89,6 +89,11 @@ export const WorkingWidgetFrame = React.forwardRef<
   // Bumps on every page load, so the Esc listener follows a reloaded page.
   const [loads, setLoads] = useState(0);
   if (!interactive && enteredState) setEnteredState(false);
+  const [enterN, setEnterN] = useState<number | undefined>(undefined);
+  if (testClick?.enter && testClick.n !== enterN) {
+    setEnterN(testClick.n);
+    setEnteredState(true);
+  }
   const entered = enteredState && interactive;
   const src = host.widgetSrc(
     workingWidgetUrl({
@@ -129,6 +134,7 @@ export const WorkingWidgetFrame = React.forwardRef<
   // Esc inside the widget or a press anywhere outside the Frame steps out.
   useEffect(() => {
     if (!entered) return;
+    iframeRef.current?.focus();
     const frameWindow = iframeRef.current?.contentWindow;
     const exit = () => {
       setEnteredState(false);
@@ -158,6 +164,7 @@ export const WorkingWidgetFrame = React.forwardRef<
   const testN = testClick?.n;
   const testX = testClick?.x;
   const testY = testClick?.y;
+  const testEnter = testClick?.enter === true;
   useEffect(() => {
     const target = iframeRef.current?.contentWindow;
     const origin = host.widgetOrigin();
@@ -176,7 +183,12 @@ export const WorkingWidgetFrame = React.forwardRef<
     };
     window.addEventListener('message', onMessage);
     // Each test click goes once, however often the host re-renders.
-    if (pageReady && testN !== undefined && sentClick.current !== testN) {
+    if (
+      pageReady &&
+      !testEnter &&
+      testN !== undefined &&
+      sentClick.current !== testN
+    ) {
       sentClick.current = testN;
       target?.postMessage(
         { type: CLICK_AT_MESSAGE, n: testN, x: testX, y: testY },
@@ -184,7 +196,7 @@ export const WorkingWidgetFrame = React.forwardRef<
       );
     }
     return () => window.removeEventListener('message', onMessage);
-  }, [testN, testX, testY, pageReady, host, src]);
+  }, [testN, testX, testY, testEnter, pageReady, host, src]);
 
   // The window colour goes in by message so a new colour doesn't reload the widget.
   useEffect(() => {
