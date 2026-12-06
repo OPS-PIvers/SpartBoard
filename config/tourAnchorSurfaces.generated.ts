@@ -2710,6 +2710,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.snap': ['board.playground-page'],
     'playground.grid': ['board.playground-page'],
     'playground.rulers': ['board.playground-page'],
+    'playground.connectors': ['board.playground-page'],
     'playground.zoom-out': ['board.playground-page'],
     'playground.zoom-in': ['board.playground-page'],
     'playground.fit': ['board.playground-page'],

@@ -76,6 +76,7 @@ import { CanvasAids, type CanvasAidsProps } from './PlaygroundToolbar';
 import { PackedCrumb, PackedFrame } from './PackedFrame';
 import { LinkHandle, LinkLayer } from './LinkLayer';
 import type { LinkDrag, PackedNav } from './prototypeLinks';
+import type { LinkSource } from './LinkLayer';
 import { MAX_NOTE_POINTERS } from '@/utils/sketch';
 import { InstructionsLayer, type InstructionPart } from './InstructionsLayer';
 import {
@@ -89,6 +90,7 @@ import { shellZones } from './shells';
 import {
   clampZoom,
   fitView,
+  measureLinkSource,
   measurePiece,
   measurePieceInner,
   gridStep,
@@ -337,6 +339,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   } | null>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [showRulers, setShowRulers] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
   const [snapOn, setSnapOn] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [spaceDown, setSpaceDown] = useState(false);
@@ -450,6 +453,40 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     setSelRects(next);
   }, [liveSelection, sketch, zoom, hoverId, altDown]);
+
+  // Connectors show for every linked Piece, except in a Packed Frame showing another view; off hides them all.
+  const linkIds = useMemo(
+    () =>
+      showLinks
+        ? sketch.pieces
+            .filter((p) => p.link && !packedNav[p.frameId])
+            .map((p) => p.id)
+        : [],
+    [showLinks, sketch.pieces, packedNav]
+  );
+  // Connectors start on the Piece as drawn, so rows, hugging buttons and Packed previews line up.
+  const [linkRects, setLinkRects] = useState<{
+    key: string;
+    map: ReadonlyMap<string, LinkSource>;
+  }>(() => ({ key: '', map: new Map() }));
+  const linkKey = [...linkIds, linkDrag?.pieceId ?? ''].join(' ');
+  useLayoutEffect(() => {
+    const map = new Map<string, LinkSource>();
+    for (const id of linkKey.split(' ')) {
+      const p = id ? sketch.pieces.find((q) => q.id === id) : undefined;
+      const f = p && sketch.frames.find((x) => x.id === p.frameId);
+      const body = p ? (frameBodies.current.get(p.frameId) ?? null) : null;
+      const m = f && measureLinkSource(body, id, zoom);
+      if (!f || !m) continue;
+      const shift = (r: Rect) => ({ ...r, x: r.x + f.x, y: r.y + f.y });
+      map.set(id, { rect: shift(m.rect), obstacles: m.others.map(shift) });
+    }
+    const key = JSON.stringify([...map], (_, v: unknown) =>
+      typeof v === 'number' ? Math.round(v) : v
+    );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- rects are read from the laid-out page
+    setLinkRects((prev) => (prev.key === key ? prev : { key, map }));
+  }, [linkKey, sketch, zoom, packedNav]);
 
   const fit = useCallback(() => {
     const el = viewportRef.current;
@@ -1735,14 +1772,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     selRects.get(liveSelection.ids[0])
       ? sketch.pieces.find((p) => p.id === liveSelection.ids[0])
       : undefined;
-  const linkIds =
-    liveSelection?.kind === 'pieces'
-      ? liveSelection.ids
-      : liveSelection?.kind === 'frame' && !packedNav[liveSelection.id]
-        ? (piecesByFrame.get(liveSelection.id) ?? [])
-            .filter((p) => p.link)
-            .map((p) => p.id)
-        : [];
 
   const pieceOverlay =
     liveSelection?.kind === 'pieces' && selFrame ? (
@@ -1841,9 +1870,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     zoom,
     showGrid,
     showRulers,
+    showLinks,
     snapOn,
     onToggleGrid: () => setShowGrid((v) => !v),
     onToggleRulers: () => setShowRulers((v) => !v),
+    onToggleLinks: () => setShowLinks((v) => !v),
     onToggleSnap: () => setSnapOn((v) => !v),
     onZoomIn: () => zoomBy(1.25),
     onZoomOut: () => zoomBy(0.8),
@@ -2027,6 +2058,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               pieceIds={linkIds}
               zoom={zoom}
               drag={linkDrag}
+              sources={linkRects.map}
             />
             {pieceOverlay}
             {frameHandles}

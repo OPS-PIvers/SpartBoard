@@ -12027,6 +12027,9 @@ export const TOUR_ANCHORS = {
   'playground.rulers': {
     label: 'Rulers switch on the Playground page',
   },
+  'playground.connectors': {
+    label: 'Connectors switch on the Playground page',
+  },
   'playground.zoom-out': {
     label: 'Zoom out button on the Playground page',
   },

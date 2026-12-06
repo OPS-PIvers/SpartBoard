@@ -11,6 +11,7 @@ import {
   Plus,
   Redo2,
   Ruler,
+  Waypoints,
   Undo2,
 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -210,9 +211,11 @@ export interface CanvasAidsProps {
   zoom: number;
   showGrid: boolean;
   showRulers: boolean;
+  showLinks: boolean;
   snapOn: boolean;
   onToggleGrid: () => void;
   onToggleRulers: () => void;
+  onToggleLinks: () => void;
   onToggleSnap: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -224,14 +227,16 @@ const lightIconBtn =
 const lightOutlineBtn =
   'whitespace-nowrap rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
-/** Smart guides, grid, rulers and zoom, at the end of the white format row. */
+/** Smart guides, grid, rulers, connectors and zoom, at the end of the white format row. */
 export const CanvasAids: React.FC<CanvasAidsProps> = ({
   zoom,
   showGrid,
   showRulers,
+  showLinks,
   snapOn,
   onToggleGrid,
   onToggleRulers,
+  onToggleLinks,
   onToggleSnap,
   onZoomIn,
   onZoomOut,
@@ -270,6 +275,17 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
       title="Rulers"
     >
       <Ruler className="h-4 w-4" aria-hidden />
+    </button>
+    <button
+      {...tourAttr('playground.connectors')}
+      type="button"
+      className={lightIconBtn}
+      aria-pressed={showLinks}
+      onClick={onToggleLinks}
+      aria-label="Connectors"
+      title="Connectors"
+    >
+      <Waypoints className="h-4 w-4" aria-hidden />
     </button>
     <span className={`mx-2 h-5 w-px bg-slate-200`} aria-hidden />
     <button

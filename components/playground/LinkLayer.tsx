@@ -10,12 +10,20 @@ import {
   type LinkDrag,
 } from './prototypeLinks';
 
+/** A linked Piece as drawn on the canvas, and the Pieces its connector should steer around. */
+export interface LinkSource {
+  rect: Rect;
+  obstacles: readonly Rect[];
+}
+
 interface Props {
   sketch: Sketch;
   /** Pieces whose links are drawn. */
   pieceIds: readonly string[];
   zoom: number;
   drag: LinkDrag | null;
+  /** Measured Piece boxes in canvas coordinates; a Piece without one uses its saved layout. */
+  sources: ReadonlyMap<string, LinkSource>;
 }
 
 export const LinkLayer: React.FC<Props> = ({
@@ -23,23 +31,45 @@ export const LinkLayer: React.FC<Props> = ({
   pieceIds,
   zoom,
   drag,
+  sources,
 }) => {
+  const sourceRect = (id: string) =>
+    sources.get(id)?.rect ?? pieceCanvasRect(sketch, id);
+  const obstacles = (id: string) => sources.get(id)?.obstacles ?? [];
+  const frameOf = (id: string) => {
+    const p = sketch.pieces.find((x) => x.id === id);
+    return p && sketch.frames.find((f) => f.id === p.frameId);
+  };
   const lines: { key: string; d: string }[] = [];
   for (const id of pieceIds) {
     if (drag?.pieceId === id) continue;
     const p = sketch.pieces.find((x) => x.id === id);
     const to = p?.link && sketch.frames.find((f) => f.id === p.link?.frameId);
-    const from = pieceCanvasRect(sketch, id);
-    if (to && from) lines.push({ key: id, d: connectorPath(from, to) });
+    const from = sourceRect(id);
+    const source = frameOf(id);
+    if (to && from && source)
+      lines.push({
+        key: id,
+        d: connectorPath(from, source, to, obstacles(id)),
+      });
   }
-  const dragFrom = drag && pieceCanvasRect(sketch, drag.pieceId);
+  const dragFrom = drag && sourceRect(drag.pieceId);
+  const dragSource = drag && frameOf(drag.pieceId);
   const dragTarget =
     drag?.target && sketch.frames.find((f) => f.id === drag.target);
   if (drag && dragFrom) {
     const a = { x: dragFrom.x + dragFrom.w, y: dragFrom.y + dragFrom.h / 2 };
     lines.push({
       key: 'drag',
-      d: dragTarget ? connectorPath(dragFrom, dragTarget) : curve(a, drag.to),
+      d:
+        dragTarget && dragSource
+          ? connectorPath(
+              dragFrom,
+              dragSource,
+              dragTarget,
+              obstacles(drag.pieceId)
+            )
+          : curve(a, drag.to),
     });
   }
   if (!lines.length) return null;
