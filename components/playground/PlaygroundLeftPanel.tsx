@@ -67,7 +67,7 @@ const PanelHeader: React.FC<{ title: string; onHide: () => void }> = ({
   title,
   onHide,
 }) => (
-  <div className="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 pl-3 pr-2">
+  <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 pl-3 pr-2">
     <h2 className="text-sm font-bold text-slate-900">{title}</h2>
     <button
       {...tourAttr('playground.panel-left')}
