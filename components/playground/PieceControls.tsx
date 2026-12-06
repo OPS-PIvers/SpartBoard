@@ -924,6 +924,16 @@ export const PieceFormatControls: React.FC<Props> = (props) => {
       <Trash2 className="h-4 w-4" aria-hidden />
     </button>
   );
+  if (selection.kind === 'frames')
+    return (
+      <>
+        <span className="shrink-0 text-sm font-bold text-slate-900">
+          {`${selection.ids.length} frames`}
+        </span>
+        <Divider />
+        {deleteBtn(tourAttr('playground.frames-delete'))}
+      </>
+    );
   if (selection.kind === 'instruction') {
     const ins = sketch.instructions.find((i) => i.id === selection.id);
     if (!ins) return null;

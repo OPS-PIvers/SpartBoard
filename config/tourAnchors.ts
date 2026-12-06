@@ -12074,6 +12074,14 @@ export const TOUR_ANCHORS = {
     label: 'A category of pieces in the Playground add panel',
     perField: true,
   },
+  'playground.context-menu': {
+    label: 'An action in the right-click menu on the Playground canvas',
+    perField: true,
+  },
+  'playground.replace-cancel': {
+    label:
+      'Cancel button that stops replacing a piece in the Playground gallery',
+  },
   'playground.panel-left': {
     label: 'Hide panel button on the Playground add panel',
   },
@@ -12250,6 +12258,11 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-delete': {
     label: 'Delete button for Playground layers',
+    panel: true,
+    destructive: true,
+  },
+  'playground.frames-delete': {
+    label: 'Delete button for several selected Playground frames',
     panel: true,
     destructive: true,
   },
