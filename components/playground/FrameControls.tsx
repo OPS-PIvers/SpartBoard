@@ -33,6 +33,7 @@ import {
   setWidgetOptions,
   setWidgetWindow,
   updateFrame,
+  frameShownSize,
   widgetPresetSize,
   widgetWindowSize,
   type SizePreset,
@@ -117,7 +118,7 @@ export const FrameFormatControls: React.FC<{
       piecesFingerprint(sketch.pieces.filter((p) => p.frameId === frame.id)) !==
         unpack.fingerprint);
   const shell = frameShell(frame);
-  const win = widget ? widgetWindowSize(frame) : { w: frame.w, h: frame.h };
+  const win = frameShownSize(frame);
   const resize = (w: number, h: number) =>
     commit((s) =>
       widget

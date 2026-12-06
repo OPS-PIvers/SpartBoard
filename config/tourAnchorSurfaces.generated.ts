@@ -2775,6 +2775,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.piece-copy-image': ['board.playground-page'],
     'playground.copy-image': ['board.playground-page'],
     'playground.piece-delete': ['board.playground-page'],
+    'playground.frames-delete': ['board.playground-page'],
     'playground.instruction-color': ['board.playground-page'],
     'playground.instruction-delete': ['board.playground-page'],
     'admin.import-block-list.test-url': ['admin.import-block-list'],

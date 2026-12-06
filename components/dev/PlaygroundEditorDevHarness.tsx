@@ -1,5 +1,5 @@
 // The Playground editor on an in-memory Sketch at /playground-editor-dev, for screenshots.
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   PAGE_HOST,
   PlaygroundHostContext,
@@ -229,26 +229,40 @@ const useLocalEditor = (): SketchEditor => {
   const [state, setState] = useState<{ sketch: Sketch; past: Sketch[] }>(
     () => ({ sketch: seed(), past: [] })
   );
+  const live = useRef(state);
+  useLayoutEffect(() => {
+    live.current = state;
+  }, [state]);
   return {
     sketch: state.sketch,
     load: 'ready',
     save: 'saved',
     canUndo: state.past.length > 0,
     canRedo: false,
-    commit: (fn) =>
-      setState((st) => ({
-        sketch: fn(st.sketch),
-        past: [...st.past, st.sketch],
-      })),
+    // Applied at once, like the real editor, so callers can read what fn returned.
+    commit: (fn) => {
+      const st = live.current;
+      const next = { sketch: fn(st.sketch), past: [...st.past, st.sketch] };
+      live.current = next;
+      setState(next);
+    },
     beginGesture: () => undefined,
-    preview: (fn) => setState((st) => ({ ...st, sketch: fn(st.sketch) })),
+    preview: (fn) => {
+      const next = { ...live.current, sketch: fn(live.current.sketch) };
+      live.current = next;
+      setState(next);
+    },
     endGesture: () => undefined,
-    undo: () =>
-      setState((st) =>
-        st.past.length
-          ? { sketch: st.past[st.past.length - 1], past: st.past.slice(0, -1) }
-          : st
-      ),
+    undo: () => {
+      const st = live.current;
+      if (!st.past.length) return;
+      const next = {
+        sketch: st.past[st.past.length - 1],
+        past: st.past.slice(0, -1),
+      };
+      live.current = next;
+      setState(next);
+    },
     redo: () => undefined,
     saveNow: () => Promise.resolve(true),
   };
