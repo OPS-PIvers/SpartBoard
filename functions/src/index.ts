@@ -67,6 +67,7 @@ export {
   sweepPaperTranscriptionJobs,
   sweepPaperWrittenCrops,
 } from './paperTranscriptionSweep';
+export { archivePaperKeptPagesV1 } from './archivePaperKeptPages';
 export {
   getPaperWrittenCropV1,
   getPaperPageV1,

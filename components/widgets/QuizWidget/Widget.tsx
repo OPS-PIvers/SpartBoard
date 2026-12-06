@@ -5445,6 +5445,12 @@ const TeacherQuizWidget: React.FC<{
             const res = await call({ batchId, assignmentId, sheets, ...extra });
             return res.data;
           }}
+          onArchiveKeptPages={async (scanId) => {
+            await httpsCallable<{ scanId: string }, unknown>(
+              functions,
+              'archivePaperKeptPagesV1'
+            )({ scanId });
+          }}
           onUploadCrop={async (path, blob) => {
             await uploadBytes(storageRef(storage, path), blob, {
               contentType: blob.type || 'image/webp',

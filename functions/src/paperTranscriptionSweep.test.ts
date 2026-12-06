@@ -445,13 +445,23 @@ describe('runPaperCropSweep', () => {
     expect(s.deleted).toEqual([]);
   });
 
-  it('leaves pending and failed crops for the job pass', async () => {
+  it('stamps a crop whose transcription never succeeded, from its upload, and removes it at 60 days', async () => {
+    const uploaded = NOW - 8 * DAY;
     const s = setup({ [`${JOBS}/scan1_3_1_0`]: job({ status: 'failed' }) }, [
       old(crop('q1')),
     ]);
     await runPaperCropSweep(s.deps);
     expect(s.deleted).toEqual([]);
-    expect(s.archive).not.toHaveBeenCalled();
+    expect(
+      (s.get(RESPONSE)!.artifactArchive as Record<string, StubData>).hw_scan1_q1
+    ).toMatchObject({
+      archiveStatus: 'awaiting-drive',
+      awaitingDriveSince: uploaded,
+    });
+
+    s.deps.now = () => uploaded + 60 * DAY;
+    expect(await runPaperCropSweep(s.deps)).toMatchObject({ expired: 1 });
+    expect(s.deleted).toEqual([crop('q1')]);
   });
 });
 

@@ -53,6 +53,7 @@ import {
 } from 'lucide-react';
 import {
   type ArtifactSlot,
+  type PaperImageMarkup,
   type PaperMarkupItem,
   type PaperPrivateAnswer,
   type PaperPrivateStatus,
@@ -1294,6 +1295,11 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const [markupReviewed, setMarkupReviewed] = useState<ReadonlySet<string>>(
     () => new Set()
   );
+  // Marks the teacher cleared, so undo restores them with the scan they were drawn on.
+  const [clearedMarkup, setClearedMarkup] = useState<{
+    key: string;
+    markup: PaperImageMarkup;
+  } | null>(null);
   // Marks on answers with no score yet, kept while the grader is open so moving on never drops them.
   const [unsavedMarkup, setUnsavedMarkup] = useState<
     ReadonlyMap<string, UnsavedMarkup>
@@ -1461,6 +1467,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     items: draftMarkup,
     scanId: scanNow,
     page: answerBox.status === 'ready' ? answerBox.box.page : undefined,
+    restorable:
+      clearedMarkup?.key === markupKey ? clearedMarkup.markup : undefined,
   });
   // Untouched marks keep their old scan; confirming them records the scan they were checked against.
   const imageMarkup =
@@ -1491,6 +1499,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const markupQuestionId = question?.id ?? '';
   const handleMarkupChange = (next: PaperMarkupItem[]) => {
     editSourceRef.current = 'markup';
+    if (next.length === 0 && imageMarkup) {
+      setClearedMarkup({ key: markupKey, markup: imageMarkup });
+    }
     setDraftMarkup(next);
     editUnsaved((m) => {
       if (markupItemsEqual(next, savedMarkupItems)) m.delete(markupKey);

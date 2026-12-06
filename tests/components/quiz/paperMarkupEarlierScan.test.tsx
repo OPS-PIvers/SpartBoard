@@ -158,6 +158,25 @@ describe('earlier-scan notice: Clear marks', () => {
     expect(screen.getByText(NOTICE)).toBeInTheDocument();
   });
 
+  it('after the clear has saved, undo restores the marks on their own scan and the notice returns', async () => {
+    const { onSaveGrade, rerender } = renderMarkupGrader([
+      answerWith(oldMarks()),
+    ]);
+    const layer = await readyLayer();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear marks' }));
+    await waitFor(() => expect(onSaveGrade).toHaveBeenCalled(), SAVE_WAIT);
+    rerender([paper('ada', 1, scored({ pointsAwarded: 3 }))]);
+    expect(marks(layer)).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    await waitFor(
+      () => expect(onSaveGrade.mock.calls.length).toBeGreaterThan(1),
+      SAVE_WAIT
+    );
+    expect(lastGrade(onSaveGrade)?.imageMarkup).toEqual(oldMarks());
+  });
+
   it('is one undo step however many marks there were', async () => {
     renderMarkupGrader([answerWith(oldMarks())]);
     await readyLayer();

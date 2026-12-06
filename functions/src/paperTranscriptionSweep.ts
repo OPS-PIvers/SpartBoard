@@ -568,7 +568,11 @@ export async function runPaperCropSweep(
     return 'warned';
   }
 
-  async function sweepOneCrop(path: string, c: ParsedCropPath): Promise<void> {
+  async function sweepOneCrop(
+    path: string,
+    c: ParsedCropPath,
+    createdMs: number
+  ): Promise<void> {
     const jobs = await loadScanJobs(c.uid, c.scanId);
     const target = jobs.bySeat.get(c.seat);
     if (!target) {
@@ -607,7 +611,16 @@ export async function runPaperCropSweep(
     }
     const artifactId = findCropArtifactId(answers, c.questionId, path);
     if (!artifactId) return;
-    const entry = archiveEntryOf(data, artifactId);
+    let entry = archiveEntryOf(data, artifactId);
+    // A crop never transcribed has no entry; stamp it on first sight, as kept pages are.
+    if (entry === undefined) {
+      entry =
+        (await anchorAwaitingDrive(
+          responseRef,
+          artifactId,
+          Math.min(createdMs, now)
+        )) ?? undefined;
+    }
     if (entry?.archiveStatus !== 'awaiting-drive') return;
     const outcome = await holdForDrive(
       path,
@@ -822,7 +835,7 @@ export async function runPaperCropSweep(
           summary.unimportedDeleted++;
           return;
         }
-        await sweepOneCrop(crop.path, parsed);
+        await sweepOneCrop(crop.path, parsed, crop.createdMs);
       } catch (error) {
         console.error(
           '[paperTranscriptionSweep] crop',

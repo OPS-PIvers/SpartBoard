@@ -119,6 +119,8 @@ export interface PaperMarkupEditor {
   /** Drops a stamp or opens a pin at the middle of the crop, for keyboard users. */
   placeAtCentre: () => boolean;
   nudge: (dx: number, dy: number) => boolean;
+  /** Grows or shrinks the selected box from its bottom-right corner; false for pins and stamps. */
+  resizeSelected: (dw: number, dh: number) => boolean;
   /** Escape: the in-progress shape, then the selection, then the tool. */
   escape: () => boolean;
 }
@@ -543,6 +545,23 @@ export function usePaperMarkupEditor(
     [selected, replaceItem, viewport]
   );
 
+  const resizeSelected = useCallback(
+    (dw: number, dh: number) => {
+      if (!selected || !isRectItem(selected)) return false;
+      const r = selected.rectMm;
+      replaceItem(
+        resizeItem(
+          selected,
+          'se',
+          { x: r.x + r.w + dw, y: r.y + r.h + dh },
+          viewport
+        )
+      );
+      return true;
+    },
+    [selected, replaceItem, viewport]
+  );
+
   const escape = useCallback(() => {
     if (dragState) {
       setDrag(null);
@@ -599,6 +618,7 @@ export function usePaperMarkupEditor(
     cancelDrag,
     placeAtCentre,
     nudge,
+    resizeSelected,
     escape,
   };
 }
