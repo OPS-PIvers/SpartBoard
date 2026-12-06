@@ -1987,7 +1987,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
         data-testid="playground-format-bar"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto *:shrink-0">
           {selectedFrame && (
             <FrameFormatControls
               key={selectedFrame.id}
