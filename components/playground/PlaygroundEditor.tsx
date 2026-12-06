@@ -329,7 +329,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   // Ctrl+C holds layers or a Frame here; each Ctrl+V pastes one step further down and right.
   const clipboard = useRef<
     | { kind: 'pieces'; clip: PieceClipboard; pastes: number }
-    | { kind: 'frame'; id: string }
+    | { kind: 'frames'; ids: string[] }
     | null
   >(null);
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
@@ -1403,8 +1403,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (el) void copyElementImage(el);
       return true;
     }
+    if (liveSelection?.kind === 'frames') {
+      clipboard.current = { kind: 'frames', ids: liveSelection.ids };
+      return true;
+    }
     if (liveSelection?.kind === 'frame') {
-      clipboard.current = { kind: 'frame', id: liveSelection.id };
+      clipboard.current = { kind: 'frames', ids: [liveSelection.id] };
       const el = document.querySelector<HTMLElement>(
         `[data-frame-body="${CSS.escape(liveSelection.id)}"]`
       );
@@ -1417,15 +1421,21 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const pasteClipboard = () => {
     const held = clipboard.current;
     if (!held) return false;
-    if (held.kind === 'frame') {
-      if (!sketch.frames.some((f) => f.id === held.id)) return false;
-      let id = '';
+    if (held.kind === 'frames') {
+      const live = held.ids.filter((id) =>
+        sketch.frames.some((f) => f.id === id)
+      );
+      if (!live.length) return false;
+      const ids: string[] = [];
       commit((s) => {
-        const r = duplicateFrame(s, held.id);
-        id = r.frameId;
-        return r.sketch;
+        ids.length = 0;
+        return live.reduce((acc, id) => {
+          const r = duplicateFrame(acc, id);
+          ids.push(r.frameId);
+          return r.sketch;
+        }, s);
       });
-      if (id) setSelection({ kind: 'frame', id });
+      setSelection(framesSelection(ids));
       return true;
     }
     held.pastes += 1;
@@ -1465,6 +1475,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (liveSelection?.kind === 'frame')
       return { frameId: liveSelection.id, parentId: null };
+    if (liveSelection?.kind === 'frames')
+      return { frameId: liveSelection.ids[0], parentId: null };
     const frameId = sketch.chosenFrameId ?? sketch.frames[0]?.id;
     return frameId ? { frameId, parentId: null } : null;
   };
@@ -1563,6 +1575,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         outer = box;
         target = { x: f.x + f.w - 24, y: f.y + 40 };
       }
+    } else if (liveSelection?.kind === 'frames') {
+      box = unionRect(
+        sketch.frames.filter((f) => liveSelection.ids.includes(f.id))
+      );
+      outer = box;
+      if (box) target = { x: box.x + box.w - 24, y: box.y + 40 };
     } else if (liveSelection?.kind === 'pieces') {
       const f = frameOf(liveSelection.frameId);
       const r = selRects.get(liveSelection.ids[0]);
@@ -1740,7 +1758,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (
       gesture.current &&
       mod &&
-      ['z', 'y', 'd', 'c', 'v'].includes(e.key.toLowerCase())
+      ['z', 'y', 'd', 'c', 'v', 'a'].includes(e.key.toLowerCase())
     ) {
       e.preventDefault();
       return;
