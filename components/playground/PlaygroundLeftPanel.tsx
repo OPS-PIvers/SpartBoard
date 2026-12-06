@@ -97,8 +97,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
       type="button"
       aria-pressed={!hidden && open === id}
       onClick={() => {
-        // The open category hides the panel again, like Canva.
-        setHidden(!hidden && open === id);
+        setHidden(false);
         setOpen(id);
       }}
       className="flex w-full flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold leading-tight text-white/75 hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 aria-pressed:bg-white aria-pressed:text-brand-blue-dark aria-pressed:shadow-xs"
