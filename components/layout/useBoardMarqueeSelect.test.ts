@@ -219,6 +219,29 @@ describe('useBoardMarqueeSelect', () => {
     expect(onSelect).toHaveBeenCalledWith(['w1']);
   });
 
+  it('blocks text selection during the drag and restores it after', () => {
+    const { surface } = mountBoard();
+    renderHook(() =>
+      useBoardMarqueeSelect({
+        enabled: true,
+        getSelectableIds: () => [],
+        hasSelection: () => false,
+        onSelect: vi.fn(),
+        onToggle: vi.fn(),
+      })
+    );
+    act(() => {
+      surface.dispatchEvent(
+        pointer('pointerdown', { x: 50, y: 50, ctrl: true })
+      );
+    });
+    expect(document.body.style.userSelect).toBe('none');
+    act(() => {
+      window.dispatchEvent(pointer('pointerup', { x: 150, y: 150 }));
+    });
+    expect(document.body.style.userSelect).toBe('');
+  });
+
   it('treats a Ctrl+click without movement as no selection', () => {
     const { surface } = mountBoard();
     const onSelect = vi.fn();

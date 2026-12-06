@@ -59,6 +59,31 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     expect(tx.set).toHaveBeenCalledTimes(1);
   });
 
+  it('writes no shareConnections for a board without Connections, and writes them when it has some', async () => {
+    const tx = mockTx(null);
+    await shareFixed('host');
+    expect(tx.set.mock.calls[0][1]).not.toHaveProperty('shareConnections');
+    const follow = {
+      id: 'c1',
+      kind: 'follow',
+      leaderId: 'a',
+      followerId: 'b',
+    } as const;
+    const withOne: Dashboard = { ...board, connections: [follow] };
+    const tx2 = mockTx(null);
+    await renderHook(() => useFirestore('host')).result.current.shareDashboard(
+      withOne,
+      'synced',
+      'Host',
+      undefined,
+      'L1',
+      'L1_b1'
+    );
+    expect(tx2.set.mock.calls[0][1]).toHaveProperty('shareConnections', [
+      follow,
+    ]);
+  });
+
   it('accepts a doc this user already wrote, as a second tab does', async () => {
     const tx = mockTx({ originalAuthor: 'host' });
     await expect(shareFixed('host')).resolves.toBe('L1_b1');
