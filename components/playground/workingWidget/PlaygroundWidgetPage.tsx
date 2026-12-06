@@ -54,6 +54,7 @@ import {
 } from '@/components/dev/widgetGrader/harnessContexts';
 import { seedFirestoreDocs } from '@/components/dev/widgetGrader/harnessSeed';
 import { WIDGET_STUBS } from '@/components/dev/widgetGrader/stubs';
+import { logError } from '@/utils/logError';
 import { BLOCKED_MESSAGE, installNetworkGuard } from './networkGuard';
 import {
   WINDOW_COLOR_READY,
@@ -456,7 +457,7 @@ const PageMessage: React.FC<{ text: string }> = ({ text }) => (
 
 const PARSED = parseWorkingWidgetUrl(window.location.search);
 
-type Gate = 'checking' | 'denied' | 'ready';
+type Gate = 'checking' | 'denied' | 'ready' | 'failed';
 
 // One read of the admin doc, then offline for good; no AuthProvider, so nothing here refreshes or signs out the shared session.
 const checkAdmin = (): Promise<boolean> => {
@@ -484,10 +485,18 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
   useEffect(() => {
     let cancelled = false;
     const allowed = adminCheck ? checkAdmin() : Promise.resolve(true);
-    void allowed.then(async (isAdmin) => {
-      if (isAdmin && PARSED.ok) await isolate(PARSED.params);
-      if (!cancelled) setGate(isAdmin ? 'ready' : 'denied');
-    });
+    void allowed
+      .then(async (isAdmin) => {
+        if (isAdmin && PARSED.ok) await isolate(PARSED.params);
+        return isAdmin;
+      })
+      .then((isAdmin) => {
+        if (!cancelled) setGate(isAdmin ? 'ready' : 'denied');
+      })
+      .catch((err: unknown) => {
+        logError('playground.widgetGate', err);
+        if (!cancelled) setGate('failed');
+      });
     return () => {
       cancelled = true;
     };
@@ -496,6 +505,8 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
   if (gate === 'checking') return null;
   if (gate === 'denied')
     return <PageMessage text="Only admins can open the Playground." />;
+  if (gate === 'failed')
+    return <PageMessage text="This widget couldn't open. Reload the page." />;
   if (!PARSED.ok) return <PageMessage text={PARSED.error} />;
   const { params } = PARSED;
   if (
