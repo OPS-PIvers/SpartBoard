@@ -295,7 +295,7 @@ const ASSIGNMENT_COLLECTION: Record<CaseloadKind, string> = {
 };
 
 /** This school year's sessions, found through the teacher's assignment docs so old history is never read. */
-async function loadTeacherSessions(
+export async function loadTeacherSessions(
   db: Firestore,
   kind: CaseloadKind,
   teacherUid: string,

@@ -45,6 +45,15 @@ import {
   loadStaffGrants,
 } from './grants';
 import { CLASS_LIVE_SECRETS, classLive, type ClassLive } from './classLive';
+import {
+  CASELOAD_KINDS,
+  assignedInClass,
+  loadTeacherSessions,
+  pointerKey,
+  schoolYearStart,
+  toMillis,
+  type CaseloadKind,
+} from './caseload';
 
 const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
 const MAX_ID = 200;
@@ -343,9 +352,18 @@ export async function refanSupportAccommodations(
     .orderBy('createdAt', 'desc')
     .limit(REFAN_POINTER_LIMIT)
     .get();
+  const pointerIds = new Set(pointers.docs.map((d) => d.id));
   const wide = await loadSet(db, studentSourcedId, null, now);
   const classSets = new Map<string, SupportAccommodationsDoc | null>();
   const setTargets = deps.setTargets ?? handleSetAssignmentTargets;
+  const readAloudAfter = async (
+    teacherUid: string,
+    sessionId: string,
+    locales: string[]
+  ) => {
+    const { prepareReadAloudAfterTargets } = await import('../quizReadAloud');
+    await prepareReadAloudAfterTargets(sessionId, teacherUid, locales);
+  };
 
   const work = pointers.docs.filter((d) => {
     const p = d.data();
@@ -405,18 +423,133 @@ export async function refanSupportAccommodations(
       },
       () => Promise.resolve(NO_NEW_TARGETS),
       [],
-      async (sessionId, locales) => {
-        const { prepareReadAloudAfterTargets } =
-          await import('../quizReadAloud');
-        await prepareReadAloudAfterTargets(
-          sessionId,
-          p.teacherUid as string,
-          locales
-        );
-      }
+      (sessionId, locales) =>
+        readAloudAfter(p.teacherUid as string, sessionId, locales)
     );
     result.updated += 1;
   };
+
+  // Open class-mode runs that reach the Class but hold no pointer for this student yet.
+  type KindSession = {
+    kind: CaseloadKind;
+    id: string;
+    data: Record<string, unknown>;
+  };
+  const sessionsByTeacher = new Map<string, Promise<KindSession[]>>();
+  const unstarted = async (g: SupportStaffGrant, s: KindSession) => {
+    const assignmentId = pointerKey(s.kind, s.id, s.data);
+    if (pointerIds.has(assignmentId)) return;
+    const closeAt = toMillis(s.data.closeAt);
+    if (
+      s.data.status === 'ended' ||
+      toMillis(s.data.endedAt) !== null ||
+      (closeAt !== null && closeAt <= now)
+    )
+      return;
+    const pointerSnap = await db
+      .collection(STUDENT_ASSIGNMENTS_ROOT)
+      .doc(uid)
+      .collection(STUDENT_ASSIGNMENT_ITEMS)
+      .doc(assignmentId)
+      .get();
+    const pointer = pointerSnap.exists ? pointerSnap.data() : undefined;
+    if (!assignedInClass(s.kind, s.id, s.data, pointer, g)) return;
+    if (await hasStarted(db, s.kind, s.id, uid)) {
+      result.skippedStarted += 1;
+      return;
+    }
+    if (!classSets.has(g.classlinkClassId)) {
+      classSets.set(
+        g.classlinkClassId,
+        await loadSet(db, studentSourcedId, g.classlinkClassId, now)
+      );
+    }
+    const effective = mergeSupportAccommodations(
+      wide,
+      classSets.get(g.classlinkClassId)
+    );
+    const current = (pointer?.override ?? {}) as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...current };
+    for (const k of new Set([...changed, ...Object.keys(effective)])) {
+      const v = effective[k as SupportAccommodationKey];
+      if (v !== undefined) next[k] = v;
+      else if (changed.includes(k as SupportAccommodationKey)) delete next[k];
+    }
+    if (JSON.stringify(next) === JSON.stringify(current)) return;
+    const assignment = await db
+      .collection('users')
+      .doc(g.teacherUid)
+      .collection(ASSIGNMENT_COLLECTION_BY_KIND[s.kind])
+      .doc(assignmentId)
+      .get();
+    if (assignment.get('targetMode') !== 'class') return;
+    // The live grant already vouched that ClassLink lists the student in this Class.
+    const ctx: TargetAuthorizationContext =
+      ref.kind === 'classlink'
+        ? {
+            ...NO_NEW_TARGETS,
+            classIdBySourcedId: new Map([[ref.sourcedId, g.classlinkClassId]]),
+          }
+        : {
+            ...NO_NEW_TARGETS,
+            classIdByTestEmail: new Map([[ref.email, g.classlinkClassId]]),
+            testClassAuthorized: true,
+          };
+    const res = await setTargets(
+      db,
+      g.teacherUid,
+      deps.hmacSecret,
+      {
+        assignmentId,
+        kind: s.kind,
+        sessionId: s.id,
+        add: [ref],
+        remove: [],
+        overridesBySourcedId: { [key]: sanitizeOverride(next) },
+        window: {},
+        targetMode: 'class',
+      },
+      () => Promise.resolve(ctx),
+      [],
+      (sessionId, locales) => readAloudAfter(g.teacherUid, sessionId, locales)
+    );
+    if (res.skipped.length === 0) result.updated += 1;
+  };
+
+  const classGrants = [
+    ...new Map(
+      grants.map((g) => [
+        `${pairKey(g.teacherUid, g.classlinkClassId)}\u0000${g.rosterId}`,
+        g,
+      ])
+    ).values(),
+  ];
+  const since = schoolYearStart(now);
+  const unstartedJobs: Array<() => Promise<void>> = [];
+  for (const g of classGrants) {
+    if (!sessionsByTeacher.has(g.teacherUid)) {
+      sessionsByTeacher.set(
+        g.teacherUid,
+        Promise.all(
+          CASELOAD_KINDS.map(async (kind) =>
+            (await loadTeacherSessions(db, kind, g.teacherUid, since)).map(
+              (x) => ({ kind, ...x })
+            )
+          )
+        ).then((lists) => lists.flat())
+      );
+    }
+    unstartedJobs.push(async () => {
+      for (const s of (await sessionsByTeacher.get(g.teacherUid)) ?? []) {
+        await unstarted(g, s).catch((err: unknown) => {
+          logger.warn('[supportAccommodations] re-fan skipped one session', {
+            sessionId: s.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+      }
+    });
+  }
 
   for (let i = 0; i < work.length; i += REFAN_CONCURRENCY) {
     await Promise.all(
@@ -428,6 +561,11 @@ export async function refanSupportAccommodations(
           });
         })
       )
+    );
+  }
+  for (let i = 0; i < unstartedJobs.length; i += REFAN_CONCURRENCY) {
+    await Promise.all(
+      unstartedJobs.slice(i, i + REFAN_CONCURRENCY).map((j) => j())
     );
   }
   return result;
