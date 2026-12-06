@@ -87,6 +87,7 @@ import {
   widenArrow,
 } from './calloutGeometry';
 import { shellZones } from './shells';
+import { useSmoothView } from './useSmoothView';
 import {
   clampZoom,
   fitView,
@@ -95,8 +96,10 @@ import {
   measurePieceInner,
   gridStep,
   snapToGrid,
+  stepZoom,
   toCanvas,
   unionRect,
+  wheelZoomFactor,
   zoomAt,
   type View,
 } from './canvasGeometry';
@@ -399,6 +402,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   }, [selection, sketch]);
 
   const zoom = view.zoom;
+  const { glideTo, panBy } = useSmoothView(view, setView);
 
   // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
@@ -488,20 +492,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setLinkRects((prev) => (prev.key === key ? prev : { key, map }));
   }, [linkKey, sketch, zoom, packedNav]);
 
-  const fit = useCallback(() => {
+  const fitNow = useCallback(() => {
     const el = viewportRef.current;
     const b = sketchBounds(sketch);
     if (!el || !b) return;
     setView(fitView(b, el.clientWidth, el.clientHeight));
   }, [sketch]);
 
+  const fit = () => {
+    const el = viewportRef.current;
+    const b = sketchBounds(sketch);
+    if (!el || !b) return;
+    glideTo(() => fitView(b, el.clientWidth, el.clientHeight));
+  };
+
   // First paint fits the Sketch; the first Frame lands centred (D12).
   const fitted = useRef(false);
   useLayoutEffect(() => {
     if (fitted.current || viewportSize.w === 0) return;
     fitted.current = true;
-    fit();
-  }, [fit, viewportSize.w]);
+    fitNow();
+  }, [fitNow, viewportSize.w]);
 
   const viewportPoint = (e: { clientX: number; clientY: number }) => {
     const r = viewportRef.current?.getBoundingClientRect();
@@ -517,18 +528,17 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       e.preventDefault();
       const p = viewportPoint(e);
       if (e.ctrlKey || e.metaKey) {
-        setView((v) =>
-          zoomAt(v, v.zoom * Math.exp(-e.deltaY * 0.01), p.x, p.y)
-        );
+        const k = wheelZoomFactor(e.deltaY, e.deltaMode);
+        glideTo((v) => zoomAt(v, v.zoom * k, p.x, p.y));
       } else {
         const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
         const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
-        setView((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
+        panBy(-dx, -dy);
       }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [glideTo, panBy]);
 
   /** Rects in a Frame to snap against: other Pieces, the Frame edges and its Shell regions. */
   const snapTargetsFor = (
@@ -1588,10 +1598,55 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  const zoomBy = (k: number) =>
-    setView((v) =>
-      zoomAt(v, clampZoom(v.zoom * k), viewportSize.w / 2, viewportSize.h / 2)
+  const zoomTo = (z: number | ((zoom: number) => number)) =>
+    glideTo((v) =>
+      zoomAt(
+        v,
+        clampZoom(typeof z === 'number' ? z : z(v.zoom)),
+        viewportSize.w / 2,
+        viewportSize.h / 2
+      )
     );
+  const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
+
+  /** The selection's box in canvas coordinates, for Zoom to selection. */
+  const selectionBounds = (): Rect | null => {
+    if (!liveSelection) return null;
+    if (liveSelection.kind === 'instruction') {
+      const i = sketch.instructions.find((x) => x.id === liveSelection.id);
+      if (!i) return null;
+      return i.kind === 'arrow'
+        ? {
+            x: Math.min(i.x, i.toX),
+            y: Math.min(i.y, i.toY),
+            w: Math.abs(i.toX - i.x),
+            h: Math.abs(i.toY - i.y),
+          }
+        : { x: i.x, y: i.y, w: 240, h: 120 };
+    }
+    const f = sketch.frames.find(
+      (x) =>
+        x.id ===
+        (liveSelection.kind === 'frame'
+          ? liveSelection.id
+          : liveSelection.frameId)
+    );
+    if (!f) return null;
+    if (liveSelection.kind === 'frame')
+      return { x: f.x, y: f.y, w: f.w, h: f.h };
+    const r = unionRect(
+      liveSelection.ids.flatMap((id) => {
+        const m = selRects.get(id);
+        return m ? [m] : [];
+      })
+    );
+    return r ? { ...r, x: r.x + f.x, y: r.y + f.y } : null;
+  };
+  const zoomToSelection = () => {
+    const r = selectionBounds();
+    if (!r || viewportSize.w === 0) return;
+    glideTo(() => fitView(r, viewportSize.w, viewportSize.h, 64, 2));
+  };
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Alt') setAltDown(true);
@@ -1618,6 +1673,31 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ['z', 'y', 'd', 'c', 'v'].includes(e.key.toLowerCase())
     ) {
       e.preventDefault();
+      return;
+    }
+    if (mod && !e.altKey && (e.key === '=' || e.key === '+')) {
+      e.preventDefault();
+      zoomStep(1);
+      return;
+    }
+    if (mod && !e.altKey && (e.key === '-' || e.key === '_')) {
+      e.preventDefault();
+      zoomStep(-1);
+      return;
+    }
+    if (mod && !e.altKey && e.key === '0') {
+      e.preventDefault();
+      zoomTo(1);
+      return;
+    }
+    if (!mod && !e.altKey && e.shiftKey && e.code === 'Digit1') {
+      e.preventDefault();
+      fit();
+      return;
+    }
+    if (!mod && !e.altKey && e.shiftKey && e.code === 'Digit2') {
+      e.preventDefault();
+      zoomToSelection();
       return;
     }
     if (mod && e.key.toLowerCase() === 'z') {
@@ -1876,8 +1956,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     onToggleRulers: () => setShowRulers((v) => !v),
     onToggleLinks: () => setShowLinks((v) => !v),
     onToggleSnap: () => setSnapOn((v) => !v),
-    onZoomIn: () => zoomBy(1.25),
-    onZoomOut: () => zoomBy(0.8),
+    onZoomIn: () => zoomStep(1),
+    onZoomOut: () => zoomStep(-1),
+    onZoomTo: zoomTo,
+    onZoomToSelection: liveSelection ? zoomToSelection : undefined,
     onFit: fit,
   };
   const selectedFrame =
