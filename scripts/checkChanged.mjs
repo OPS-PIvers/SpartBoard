@@ -26,18 +26,23 @@ const git = (...args) =>
     .split('\n')
     .filter(Boolean);
 
-/** Files changed since the merge base with `base`, plus uncommitted and untracked ones, that still exist. */
+/** Files changed since the merge base with `base`, plus uncommitted and untracked ones, split into kept and deleted. */
 export function changedFiles(base) {
   const [mergeBase] = git('merge-base', 'HEAD', base);
-  const all = new Set([
-    ...git('diff', '--name-only', mergeBase),
-    ...git('ls-files', '--others', '--exclude-standard'),
-  ]);
-  return [...all].filter((f) => existsSync(f)).sort();
+  const all = [
+    ...new Set([
+      ...git('diff', '--name-only', mergeBase),
+      ...git('ls-files', '--others', '--exclude-standard'),
+    ]),
+  ].sort();
+  return {
+    files: all.filter((f) => existsSync(f)),
+    deleted: all.filter((f) => !existsSync(f)),
+  };
 }
 
 /** The commands this set of files needs, in run order. */
-export function planChecks(files, { lint = true } = {}) {
+export function planChecks(files, { lint = true, deleted = [] } = {}) {
   const pnpm = (...args) => ['pnpm', ...args];
   const steps = [];
   const app = files.filter(
@@ -50,6 +55,12 @@ export function planChecks(files, { lint = true } = {}) {
   const ext = files.filter((f) => f.startsWith('extension/') && CODE.test(f));
   const pretty = files.filter((f) => PRETTIER.test(f));
   const any = (re) => files.some((f) => re.test(f));
+  // A deleted or renamed-away code file can break its importers, which only a type-check finds.
+  const gone = deleted.filter((f) => CODE.test(f));
+  const goneIn = (dir) => gone.some((f) => f.startsWith(dir));
+  const goneApp = gone.some(
+    (f) => !f.startsWith('functions/') && !f.startsWith('extension/')
+  );
 
   if (pretty.length)
     steps.push({
@@ -83,13 +94,33 @@ export function planChecks(files, { lint = true } = {}) {
         ...fns.map((f) => f.slice('functions/'.length))
       ),
     });
+  if (lint && ext.length)
+    steps.push({
+      name: 'eslint (extension)',
+      cmd: pnpm(
+        '-C',
+        'extension',
+        'exec',
+        'node',
+        '../node_modules/eslint/bin/eslint.js',
+        '--max-warnings',
+        '0',
+        ...ext.map((f) => f.slice('extension/'.length))
+      ),
+    });
   const related = [...app, ...ext];
   if (related.length)
     steps.push({
       name: 'unit tests (related)',
       cmd: pnpm('exec', 'vitest', 'related', '--run', ...related),
     });
-  if (app.length || any(/^locales\//))
+  // Some guards scan functions/, extension/ and storage.rules too.
+  if (
+    app.length ||
+    fns.length ||
+    ext.length ||
+    any(/^(locales\/|storage\.rules$)/)
+  )
     steps.push({
       name: 'guard tests',
       cmd: pnpm('exec', 'vitest', 'run', ...guardTests()),
@@ -119,14 +150,14 @@ export function planChecks(files, { lint = true } = {}) {
       name: 'tour anchors',
       cmd: pnpm('run', 'check:tour-anchors'),
     });
-  if (any(SHARED_TYPES))
+  if (any(SHARED_TYPES) || goneApp)
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
-  if (fns.length)
+  if (fns.length || goneIn('functions/'))
     steps.push({
       name: 'type-check (functions)',
       cmd: pnpm('-C', 'functions', 'run', 'type-check'),
     });
-  if (ext.length)
+  if (ext.length || goneIn('extension/'))
     steps.push({
       name: 'type-check (extension)',
       cmd: pnpm('-C', 'extension', 'run', 'type-check'),
@@ -138,8 +169,11 @@ function main() {
   const argv = process.argv.slice(2);
   const base =
     argv.find((a) => a.startsWith('--base='))?.slice(7) ?? 'origin/dev-paul';
-  const files = changedFiles(base);
-  const steps = planChecks(files, { lint: !argv.includes('--no-lint') });
+  const { files, deleted } = changedFiles(base);
+  const steps = planChecks(files, {
+    lint: !argv.includes('--no-lint'),
+    deleted,
+  });
   console.log(
     `${files.length} changed files since ${base}; ${steps.length} checks.`
   );

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { planChecks } from './checkChanged.mjs';
 
-const names = (files: string[], opts?: { lint?: boolean }) =>
-  planChecks(files, opts).map((s: { name: string }) => s.name);
+const names = (
+  files: string[],
+  opts?: { lint?: boolean; deleted?: string[] }
+) => planChecks(files, opts).map((s: { name: string }) => s.name);
 
 describe('planChecks', () => {
   it('runs nothing for no changes', () => {
@@ -43,6 +45,8 @@ describe('planChecks', () => {
     ).toEqual(
       expect.arrayContaining([
         'eslint (functions)',
+        'eslint (extension)',
+        'guard tests',
         'functions tests (related)',
         'type-check (functions)',
         'type-check (extension)',
@@ -54,5 +58,18 @@ describe('planChecks', () => {
     expect(names(['utils/time.ts'], { lint: false })).not.toContain(
       'eslint (app)'
     );
+  });
+
+  it('runs the guards for storage.rules alone', () => {
+    expect(names(['storage.rules'])).toEqual(['guard tests']);
+  });
+
+  it('type-checks the package of a deleted code file', () => {
+    expect(names([], { deleted: ['utils/gone.ts'] })).toEqual([
+      'type-check (app)',
+    ]);
+    expect(names([], { deleted: ['functions/src/gone.ts'] })).toEqual([
+      'type-check (functions)',
+    ]);
   });
 });
