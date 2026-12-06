@@ -36,7 +36,15 @@ export const FormatPopover: React.FC<Props> = ({
   const [rect, setRect] = useState<DOMRect | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  useClickOutside(panelRef, () => setRect(null), [btnRef]);
+  // A click in a popover opened from this one (in More) keeps this one open.
+  useClickOutside(
+    panelRef,
+    (e) => {
+      const t = e.target as Element | null;
+      if (!t?.closest?.('[data-format-popover]')) setRect(null);
+    },
+    [btnRef]
+  );
 
   // Opening from outside (a double-click on the canvas) needs the button's place on screen.
   useLayoutEffect(() => {
@@ -74,6 +82,7 @@ export const FormatPopover: React.FC<Props> = ({
             ref={panelRef}
             role="dialog"
             aria-label={label}
+            data-format-popover
             onPointerDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {

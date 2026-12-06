@@ -90,6 +90,8 @@ import {
 } from './calloutGeometry';
 import { shellZones } from './shells';
 import { useSmoothView } from './useSmoothView';
+import { FormatRow } from './FormatRow';
+import { labelRoom } from './framePlacement';
 import {
   clampZoom,
   fitView,
@@ -2406,6 +2408,19 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         sketch={sketch}
         onTellClaude={tellClaude}
         onFrameAdded={(id) => setSelection({ kind: 'frame', id })}
+        frameArea={() => {
+          const el = viewportRef.current;
+          if (!el) return null;
+          const a = toCanvas(view, 0, 0);
+          return {
+            rect: {
+              ...a,
+              w: el.clientWidth / zoom,
+              h: el.clientHeight / zoom,
+            },
+            zoom,
+          };
+        }}
       />
       <div className="flex min-h-0 flex-1">
         <PlaygroundLeftPanel
@@ -2421,7 +2436,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
             data-testid="playground-format-bar"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto *:shrink-0">
+            <FormatRow>
               {selectedFrame && (
                 <FrameFormatControls
                   key={selectedFrame.id}
@@ -2444,7 +2459,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                   commit((s) => distributePieces(s, selectedPieceIds, axis))
                 }
               />
-            </div>
+            </FormatRow>
             <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
               <CanvasAids {...canvasAids} />
             </div>
@@ -2500,6 +2515,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                   onRename={(name) =>
                     commit((s) => updateFrame(s, f.id, { name }))
                   }
+                  labelRoom={labelRoom(sketch.frames, f, zoom)}
                   floatingBar={
                     selectedFrame?.id === f.id ? (
                       <>

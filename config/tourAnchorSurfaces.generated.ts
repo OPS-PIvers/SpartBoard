@@ -2714,6 +2714,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.zoom-out': ['board.playground-page'],
     'playground.zoom-in': ['board.playground-page'],
     'playground.fit': ['board.playground-page'],
+    'playground.format-more': ['board.playground-page'],
     'playground.piece-settings': ['board.playground-page'],
     'playground.piece-style': ['board.playground-page'],
     'playground.piece-layout-menu': ['board.playground-page'],

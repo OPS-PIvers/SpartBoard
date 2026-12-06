@@ -105,6 +105,19 @@ const expectWhole = (label: string, shot: Shot): void => {
   ).toBeGreaterThanOrEqual(Math.floor(shot.need.h));
 };
 
+// A format-row control may sit in the More menu on narrower screens.
+const formatControl = async (page: Page, anchor: string) => {
+  const shown = page.locator(`[data-tour="${anchor}"]:visible`);
+  await expect(page.locator(`[data-tour="${anchor}"]`).first()).toBeAttached();
+  if (!(await shown.count())) {
+    const more = page.locator('[data-tour="playground.format-more"]');
+    if ((await more.getAttribute('aria-expanded')) !== 'true')
+      await more.click();
+  }
+  await expect(shown.first()).toBeVisible();
+  return shown.first();
+};
+
 const openEditor = async (page: Page): Promise<string[]> => {
   await stubClipboard(page);
   await page.goto('/playground-editor-dev');
@@ -184,15 +197,14 @@ test.describe('Playground Copy image', () => {
           before
         );
         const pieceId = (await added.jsonValue()) as string;
-        const copy = page.locator('[data-tour="playground.piece-copy-image"]');
-        await expect(copy).toBeVisible();
+        const copy = await formatControl(page, 'playground.piece-copy-image');
         const shot = await copyAndMeasure(
           page,
           () => copy.click(),
           `[data-frame-body] [data-piece-id="${pieceId}"]`
         );
         expectWhole(`canvas ${category} / ${id}`, shot);
-        await page.locator('[data-tour="playground.piece-delete"]').click();
+        await (await formatControl(page, 'playground.piece-delete')).click();
       }
     }
   });
