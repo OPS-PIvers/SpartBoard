@@ -77,16 +77,18 @@ let doneAt = 0;
 export const replayClicks = (params: WorkingWidgetParams): Promise<void> => {
   replay ??= (async () => {
     const doc = document;
-    await waitFor(() => loaded(doc), LOAD_TIMEOUT_MS);
+    let landed = await waitFor(() => loaded(doc), LOAD_TIMEOUT_MS);
     for (const c of params.clicks ?? []) {
+      if (!landed) break;
       // Sample data can draw a moment after the page loads.
       await waitFor(() => hitsControl(doc, c.x, c.y), TARGET_TIMEOUT_MS);
-      clickAt(doc, c.x, c.y);
+      landed = clickAt(doc, c.x, c.y);
       await sleep(SETTLE_MS);
     }
     const done = doc.createElement('span');
     done.hidden = true;
-    done.setAttribute(CLICKS_DONE_ATTR, '');
+    // A missed click leaves the wrong view, so unpacking waits instead of reading it.
+    done.setAttribute(CLICKS_DONE_ATTR, landed ? '' : 'missed');
     doc.body.appendChild(done);
     doneAt = performance.now();
   })();

@@ -70,7 +70,9 @@ export const sceneReady = (doc: Document): boolean => {
   // A Frame's saved clicks finish before its page is read.
   if (
     host?.hasAttribute('data-playground-clicks') &&
-    !doc.querySelector(`[${CLICKS_DONE_ATTR}]`)
+    doc
+      .querySelector(`[${CLICKS_DONE_ATTR}]`)
+      ?.getAttribute(CLICKS_DONE_ATTR) !== ''
   )
     return false;
   return (

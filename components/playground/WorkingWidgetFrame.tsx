@@ -118,7 +118,8 @@ export const WorkingWidgetFrame = React.forwardRef<
     onTestClickRef.current = onTestClick;
   });
   // The page asks for its colour once its script runs, which also means it can take a test click.
-  const [pageReady, setPageReady] = useState(false);
+  const [readySrc, setReadySrc] = useState<string | null>(null);
+  const pageReady = readySrc === src;
   const sentClick = useRef<number | null>(null);
   const setEntered = (next: boolean) => {
     setEnteredState(next);
@@ -163,7 +164,7 @@ export const WorkingWidgetFrame = React.forwardRef<
     const onMessage = (e: MessageEvent) => {
       if (e.source !== target || e.origin !== origin) return;
       if ((e.data as { type?: unknown } | null)?.type === WINDOW_COLOR_READY)
-        setPageReady(true);
+        setReadySrc(src);
       const result = readClickAtResult(e.data);
       if (!result || result.n !== testN) return;
       if (result.clicked) {
@@ -183,7 +184,7 @@ export const WorkingWidgetFrame = React.forwardRef<
       );
     }
     return () => window.removeEventListener('message', onMessage);
-  }, [testN, testX, testY, pageReady, host]);
+  }, [testN, testX, testY, pageReady, host, src]);
 
   // The window colour goes in by message so a new colour doesn't reload the widget.
   useEffect(() => {

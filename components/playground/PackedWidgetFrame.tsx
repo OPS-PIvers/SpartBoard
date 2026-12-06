@@ -45,6 +45,10 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       className="absolute inset-0"
       data-testid="playground-packed-widget"
       onPointerEnter={() => setMounted(true)}
+      // A hidden widget page per Frame the pointer passed would keep running.
+      onPointerLeave={() => {
+        if (!live) setMounted(false);
+      }}
     >
       {mounted && (
         <div
@@ -53,7 +57,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
             opacity: live ? 1 : 0,
             pointerEvents: live ? 'auto' : 'none',
           }}
-          aria-hidden={live ? undefined : true}
+          inert={!live}
           data-sketch-picture={live ? undefined : 'exclude'}
         >
           <WorkingWidgetFrame
