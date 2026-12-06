@@ -1,0 +1,1 @@
+claude/backlog-ab-474-20261205 (AB-474: student versions drop same-key docs saved under the old id; cache feature check)

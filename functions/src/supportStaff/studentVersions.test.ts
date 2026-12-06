@@ -14,6 +14,7 @@ import {
   handleRemoveStudentVersion,
   handleSaveStudentVersion,
   handleStudentVersionQuestions,
+  cachePerTeacher,
   sanitizeStudentVersionContent,
   servedFor,
 } from './studentVersions';
@@ -229,6 +230,94 @@ describe('save, list and remove', () => {
       await handleRemoveStudentVersion(asDb(s), teacher, { versionId: id }, NOW)
     ).toEqual({ removed: true });
     expect(s.has(`student_versions/${id}`)).toBe(false);
+  });
+});
+
+describe('docs saved under the old id (AB-474)', () => {
+  const oldId = 'q1__qa__s1__pat@x.org';
+  const oldDoc = (updatedAt: number) => ({
+    teacherUid: T,
+    quizId: 'q1',
+    questionId: 'qa',
+    studentSourcedId: 's1',
+    classlinkClassId: 'c1',
+    authorEmail: pat.email,
+    text: 'Old',
+    stimuli: [],
+    updatedAt,
+    schoolYear: YEAR,
+  });
+
+  it('a re-save deletes the old doc, so the list shows one row', async () => {
+    const s = seed({ [`student_versions/${oldId}`]: oldDoc(NOW - 10) });
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    expect(s.has(`student_versions/${oldId}`)).toBe(false);
+    const { versions } = await handleListStudentVersions(
+      asDb(s),
+      teacher,
+      { teacherUid: T, quizId: 'q1' },
+      NOW + 1
+    );
+    expect(versions).toHaveLength(1);
+  });
+
+  it('removing the new doc takes the old twin too, so it never comes back', async () => {
+    const id = studentVersionId(T, 'q1', 'qa', 's1', pat.email);
+    const s = seed({
+      [`student_versions/${oldId}`]: oldDoc(NOW - 10),
+      [`student_versions/${id}`]: { ...oldDoc(NOW), text: 'New' },
+    });
+    await handleRemoveStudentVersion(asDb(s), pat, { versionId: id }, NOW + 1);
+    expect(s.has(`student_versions/${oldId}`)).toBe(false);
+  });
+
+  it('keeps a doc of another teacher with the same quiz, question, student and author', async () => {
+    const other = 't2__q1__qa__s1__pat@x.org';
+    const s = seed({
+      [`student_versions/${other}`]: { ...oldDoc(NOW - 10), teacherUid: 't2' },
+    });
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    expect(s.has(`student_versions/${other}`)).toBe(true);
+    const id = studentVersionId(T, 'q1', 'qa', 's1', pat.email);
+    await handleRemoveStudentVersion(asDb(s), pat, { versionId: id }, NOW + 1);
+    expect(s.has(`student_versions/${other}`)).toBe(true);
+  });
+
+  it('keeps another author and another student', async () => {
+    const leeOld = 'q1__qa__s1__lee@x.org';
+    const s = seed({
+      [`student_versions/${oldId}`]: oldDoc(NOW - 10),
+      [`student_versions/${leeOld}`]: {
+        ...oldDoc(NOW - 10),
+        authorEmail: lee.email,
+      },
+    });
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    expect(s.has(`student_versions/${oldId}`)).toBe(false);
+    expect(s.has(`student_versions/${leeOld}`)).toBe(true);
+  });
+});
+
+describe('cachePerTeacher (AB-474)', () => {
+  it('checks once per teacher within the window and again after it', async () => {
+    let t = 0;
+    const check = vi.fn(() => Promise.resolve(true));
+    const cached = cachePerTeacher(check, () => t);
+    await Promise.all([cached('a'), cached('a'), cached('b')]);
+    expect(check).toHaveBeenCalledTimes(2);
+    t = 61_000;
+    await cached('a');
+    expect(check).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not keep a failed check', async () => {
+    const check = vi
+      .fn<(u: string) => Promise<boolean>>()
+      .mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValue(true);
+    const cached = cachePerTeacher(check);
+    await expect(cached('a')).rejects.toThrow();
+    await expect(cached('a')).resolves.toBe(true);
   });
 });
 
