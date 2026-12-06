@@ -326,7 +326,7 @@ describe('sketch tools', () => {
     expect(got.updated_at).toBe(new Date(10).toISOString());
   });
 
-  it('flags a picture older than the last change', async () => {
+  it('leaves out a picture older than the last change', async () => {
     h.files.set(sketchPicturePath('s1'), {
       bytes: Buffer.from('png'),
       contentType: 'image/png',
@@ -337,8 +337,9 @@ describe('sketch tools', () => {
     });
     const call = await connect();
     const got = await call('get_sketch', { sketch_id: 's1' });
-    expect(got.has_picture).toBe(true);
+    expect(got.has_picture).toBe(false);
     expect(got.picture_is_stale).toBe(true);
+    expect((got.widget_views as Data).quiz).toContain('assigned');
   });
 
   it('shows no picture when this site never saved one, even if a file is left over', async () => {
@@ -414,6 +415,81 @@ describe('sketch tools', () => {
     expect(res.error).toMatch(/pieces\[2\] was not understood/);
     expect(res.error).toMatch(/"row" is used more than once/);
     expect(env.docs.size).toBe(before);
+  });
+
+  it('sizes a widget Frame sent without a window to the widget', async () => {
+    const call = await connect();
+    const made = await call('create_sketch', {
+      title: 'Quiz screens',
+      frames: [
+        {
+          id: 'q',
+          name: 'Assigned',
+          x: 0,
+          y: 0,
+          content: {
+            kind: 'widget',
+            widgetType: 'quiz',
+            fixture: 'typical',
+            view: 'assigned',
+          },
+        },
+      ],
+    });
+    const doc = env.docs.get(
+      `playground_sketches/${String(made.sketch_id)}`
+    ) as Data;
+    const frame = (doc.frames as Data[])[0];
+    expect(frame).toEqual(
+      expect.objectContaining({ w: 1228, h: 780, showChrome: true })
+    );
+    expect(frame.content).toEqual(
+      expect.objectContaining({
+        view: 'assigned',
+        windowW: 1180,
+        windowH: 700,
+      })
+    );
+  });
+
+  it('keeps the size of a widget Frame sent with only w and h', async () => {
+    const call = await connect();
+    const made = await call('create_sketch', {
+      title: 'Old frame',
+      frames: [
+        {
+          ...FRAME,
+          w: 700,
+          h: 500,
+          content: { kind: 'widget', widgetType: 'quiz', fixture: 'typical' },
+        },
+      ],
+    });
+    const doc = env.docs.get(
+      `playground_sketches/${String(made.sketch_id)}`
+    ) as Data;
+    expect((doc.frames as Data[])[0]).toEqual(
+      expect.objectContaining({ w: 700, h: 500 })
+    );
+  });
+
+  it('names the views a widget has when a Frame asks for another', async () => {
+    const call = await connect();
+    const res = await call('create_sketch', {
+      title: 'Bad view',
+      frames: [
+        {
+          ...FRAME,
+          content: {
+            kind: 'widget',
+            widgetType: 'quiz',
+            fixture: 'typical',
+            view: 'assigned-view',
+          },
+        },
+      ],
+    });
+    expect(res.error).toMatch(/view must be one of library, banks, assigned/);
   });
 
   it('keeps measured values on Pieces unpacked from a real widget', async () => {
