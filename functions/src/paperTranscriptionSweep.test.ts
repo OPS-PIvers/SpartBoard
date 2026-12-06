@@ -445,11 +445,34 @@ describe('runPaperCropSweep', () => {
     expect(s.deleted).toEqual([]);
   });
 
+  it('leaves a crop alone while a retry can still read it', async () => {
+    const s = setup(
+      {
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status: 'failed',
+          updatedAt: NOW - 1000,
+        }),
+      },
+      [old(crop('q1'))]
+    );
+    await runPaperCropSweep(s.deps);
+    expect(s.archive).not.toHaveBeenCalled();
+    expect(
+      (s.get(RESPONSE)!.artifactArchive as Record<string, StubData>).hw_scan1_q1
+    ).toBeUndefined();
+  });
+
   it('stamps a crop whose transcription never succeeded, from its upload, and removes it at 60 days', async () => {
     const uploaded = NOW - 8 * DAY;
-    const s = setup({ [`${JOBS}/scan1_3_1_0`]: job({ status: 'failed' }) }, [
-      old(crop('q1')),
-    ]);
+    const s = setup(
+      {
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status: 'failed',
+          updatedAt: NOW - 3 * DAY,
+        }),
+      },
+      [old(crop('q1'))]
+    );
     await runPaperCropSweep(s.deps);
     expect(s.deleted).toEqual([]);
     expect(

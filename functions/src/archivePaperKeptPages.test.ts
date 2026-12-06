@@ -29,7 +29,7 @@ const page = (scan: string, seat: number, n: number) => ({
   storagePath: `paper_pages/t1/${scan}/${seat}/${n}.webp`,
 });
 
-function setup(archiveMap: Record<string, unknown> = {}) {
+function setup(archiveMap: Record<string, unknown> = {}, seat3Pages = 2) {
   const stub = makeStubFirestore({
     'users/t1/paper_page_scans/scan2': {
       seats: {
@@ -38,7 +38,9 @@ function setup(archiveMap: Record<string, unknown> = {}) {
       },
     },
     'quiz_sessions/s1/responses/r3': {
-      paperPages: [page('scan2', 3, 1), page('scan2', 3, 2)],
+      paperPages: Array.from({ length: seat3Pages }, (_, i) =>
+        page('scan2', 3, i + 1)
+      ),
       artifactArchive: archiveMap,
     },
     'quiz_sessions/s1/responses/r4': {
@@ -63,10 +65,9 @@ describe('archiveKeptPagesForScan', () => {
       archive
     );
     expect(out).toEqual({ attempted: 2, archived: 2 });
-    expect(archive.mock.calls.map((c) => c[0].artifactId).sort()).toEqual([
-      'pg_scan2_1',
-      'pg_scan2_1',
-    ]);
+    expect(
+      archive.mock.calls.map((c) => `${c[0].responseKey}:${c[0].artifactId}`)
+    ).toEqual(['r3:pg_scan2_1', 'r4:pg_scan2_1']);
   });
 
   it('stops after one teacher without Drive and leaves the rest to the sweep', async () => {
@@ -74,13 +75,13 @@ describe('archiveKeptPagesForScan', () => {
       Promise.resolve({ archiveStatus: 'awaiting-drive' as const })
     );
     const out = await archiveKeptPagesForScan(
-      setup(),
+      setup({}, 20),
       't1',
       { scanId: 'scan2' },
       archive
     );
     expect(out.archived).toBe(0);
-    expect(archive.mock.calls.length).toBeLessThan(4);
+    expect(archive.mock.calls.length).toBeLessThanOrEqual(4);
   });
 
   it('ignores another teacher’s scan and swallows archive failures', async () => {

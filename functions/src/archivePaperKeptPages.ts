@@ -16,7 +16,7 @@ import { PAPER_PAGE_SCANS, paperPageNumberOf } from './paperWrittenTypes';
 import { safeErr } from './safeLog';
 
 const SCAN_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
-export const ARCHIVE_PAGES_BUDGET_MS = 90 * 1000;
+export const ARCHIVE_PAGES_BUDGET_MS = 60 * 1000;
 export const ARCHIVE_PAGES_CONCURRENCY = 4;
 
 export interface ArchiveKeptPagesSummary {
