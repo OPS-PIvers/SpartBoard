@@ -13,12 +13,14 @@ export function contextGroups(
   opts: { canReplace: boolean; canLayer: boolean }
 ): ContextAction[][] {
   switch (target) {
-    case 'pieces':
-      return [
+    case 'pieces': {
+      const groups: ContextAction[][] = [
         opts.canReplace ? ['replace'] : [],
         ['cut', 'copy', 'paste', 'duplicate', 'delete'],
         opts.canLayer ? ['front', 'forward', 'backward', 'back'] : [],
-      ].filter((g) => g.length);
+      ];
+      return groups.filter((g) => g.length);
+    }
     case 'frame':
       return [['copy', 'paste', 'duplicate', 'delete']];
     case 'instruction':
