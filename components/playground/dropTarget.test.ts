@@ -1,36 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SketchPiece } from '@/types/sketch';
 import { pieceDropTarget } from './dropTarget';
 
-const box = (id: string, parentId: string | null): SketchPiece => ({
-  frameId: 'f',
-  order: 0,
-  x: 0,
-  y: 0,
-  w: 10,
-  h: 10,
-  id,
-  parentId,
-  kind: 'box',
-});
-const text = (id: string, parentId: string): SketchPiece => ({
-  ...box(id, parentId),
-  kind: 'text',
-  text: 'Title',
-  copy: { source: 'new' },
-});
-
 // An Unpacked dialog: the library sits under a full-window overlay that holds the dialog.
-const pieces = [
-  box('library', null),
-  box('sidebar', 'library'),
-  box('overlay', null),
-  box('dialog', 'overlay'),
-  box('body', 'dialog'),
-  box('header', 'dialog'),
-  text('title', 'header'),
-  text('label', 'body'),
-];
 const rect = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const drops = [
   { id: 'library', rect: rect(0, 0, 1000, 700) },
@@ -54,29 +25,37 @@ describe('pieceDropTarget', () => {
       'sidebar',
       'library',
     ];
-    expect(pieceDropTarget(pieces, hits, drops, moving, pt)?.id).toBe('body');
+    expect(pieceDropTarget(hits, drops, moving, pt)?.id).toBe('body');
   });
 
-  it('skips the moving Piece and walks up from a leaf to its box', () => {
+  it('skips the moving Piece and passes a leaf to the box under it', () => {
     expect(
-      pieceDropTarget(pieces, ['header', 'label', 'body'], drops, moving, pt)
-        ?.id
+      pieceDropTarget(['header', 'label', 'body'], drops, moving, pt)?.id
     ).toBe('body');
   });
 
-  it('passes over an ancestor box the pointer is outside of', () => {
+  it('passes over a box whose rect misses the pointer', () => {
     const near = [
       { id: 'body', rect: rect(500, 500, 10, 10) },
       ...drops.slice(3, 4),
     ];
-    expect(pieceDropTarget(pieces, ['label'], near, moving, pt)?.id).toBe(
-      'dialog'
-    );
+    expect(
+      pieceDropTarget(['label', 'body', 'dialog'], near, moving, pt)?.id
+    ).toBe('dialog');
+  });
+
+  it('drops into a box under a label that is not its child', () => {
+    expect(
+      pieceDropTarget(
+        ['label', 'card'],
+        [{ id: 'card', rect: rect(0, 0, 500, 500) }],
+        moving,
+        pt
+      )?.id
+    ).toBe('card');
   });
 
   it('drops onto the Frame when nothing but the moving Piece is hit', () => {
-    expect(pieceDropTarget(pieces, ['title', 'x'], drops, moving, pt)).toBe(
-      null
-    );
+    expect(pieceDropTarget(['title', 'x'], drops, moving, pt)).toBe(null);
   });
 });

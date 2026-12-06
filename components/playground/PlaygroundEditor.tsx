@@ -1331,7 +1331,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               : []
           );
         const target = pieceDropTarget(
-          piecesByFrame.get(g.frameId) ?? [],
           hitIds,
           g.drops,
           subtreeIds(sketch, id),
