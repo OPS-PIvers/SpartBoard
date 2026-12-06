@@ -30,6 +30,7 @@ import {
   promptAnalysis,
   promptPagesFor,
   promptQuestionIds,
+  promptRowsFor,
   sheetRowSlots,
 } from '@/utils/paperSheetVersions';
 import {
@@ -53,6 +54,7 @@ import {
 import {
   batchPrintedGroups,
   reprintBlocker,
+  reprintPromptBlocker,
   reprintClasses,
   reprintSheets,
 } from '@/utils/paperReprint';
@@ -203,34 +205,6 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
       ),
     [stacks, writtenOn, writtenOnly]
   );
-  const blockers = stacks.map((s, i) => reprintBlocker(s.batch, analyses[i]));
-  const open = blockers.flatMap((b, i) => (b ? [] : [i]));
-  const blocker = open.length === 0 ? blockers[0] : null;
-  const classes = useMemo(() => {
-    const byRoster = new Map<
-      string,
-      {
-        roster: ClassRoster;
-        rows: { key: string; stack: number; seat: number; student: Student }[];
-      }
-    >();
-    stacks.forEach(({ batch }, stack) => {
-      if (reprintBlocker(batch, analyses[stack])) return;
-      for (const { roster, seats } of reprintClasses(batch, rosters)) {
-        const entry = byRoster.get(roster.id) ?? { roster, rows: [] };
-        for (const { seat, student } of seats)
-          entry.rows.push({ key: pickKey(stack, seat), stack, seat, student });
-        byRoster.set(roster.id, entry);
-      }
-    });
-    const out = [...byRoster.values()];
-    if (stacks.length > 1)
-      for (const c of out)
-        c.rows.sort((a, b) =>
-          studentName(a.student).localeCompare(studentName(b.student))
-        );
-    return out;
-  }, [stacks, analyses, rosters]);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
   // Each version keeps its own prompt pages, since a group's wording or questions can differ.
@@ -310,6 +284,55 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     [stacks, analyses, prompts, usedTestStimuli, testStimulusFiles]
   );
 
+  const blockers = stacks.map(
+    (s, i) =>
+      reprintBlocker(s.batch, analyses[i]) ??
+      reprintPromptBlocker(
+        s.batch,
+        new Set([
+          ...prompts[i].ids,
+          ...(stimuliLayouts[i]?.layout.promptIds ?? []),
+        ]),
+        promptRowsFor(
+          [
+            Object.fromEntries(
+              Object.entries(prompts[i].pages).map(([id, page]) => {
+                const block = stimuliLayouts[i]?.layout.sets[0]?.prompts[id];
+                return [id, { ...page, ...(block ? { block } : {}) }];
+              })
+            ),
+          ],
+          false
+        )
+      )
+  );
+  const open = blockers.flatMap((b, i) => (b ? [] : [i]));
+  const blocker = open.length === 0 ? blockers[0] : null;
+  const classes = useMemo(() => {
+    const byRoster = new Map<
+      string,
+      {
+        roster: ClassRoster;
+        rows: { key: string; stack: number; seat: number; student: Student }[];
+      }
+    >();
+    stacks.forEach(({ batch }, stack) => {
+      if (blockers[stack]) return;
+      for (const { roster, seats } of reprintClasses(batch, rosters)) {
+        const entry = byRoster.get(roster.id) ?? { roster, rows: [] };
+        for (const { seat, student } of seats)
+          entry.rows.push({ key: pickKey(stack, seat), stack, seat, student });
+        byRoster.set(roster.id, entry);
+      }
+    });
+    const out = [...byRoster.values()];
+    if (stacks.length > 1)
+      for (const c of out)
+        c.rows.sort((a, b) =>
+          studentName(a.student).localeCompare(studentName(b.student))
+        );
+    return out;
+  }, [stacks, blockers, rosters]);
   const toggle = (key: string) => {
     const next = new Set(picked);
     if (next.has(key)) next.delete(key);

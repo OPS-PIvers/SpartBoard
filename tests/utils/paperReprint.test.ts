@@ -3,6 +3,7 @@ import type { ClassRoster, PaperBatch } from '@/types';
 import {
   batchPrintedGroups,
   reprintBlocker,
+  reprintPromptBlocker,
   quizMissingPrintedQuestions,
   reprintClasses,
   reprintSheets,
@@ -190,5 +191,47 @@ describe('paperReprint', () => {
         },
       ])
     ).toBe(true);
+  });
+});
+
+describe('reprintPromptBlocker', () => {
+  const written = (id: string, rows: number, y: number) => ({
+    kind: 'written' as const,
+    questionId: id,
+    label: '1',
+    headerMm: { x: 10, y, w: 190, h: rows * 8 - 3 },
+    boxMm: { x: 10, y: y + rows * 8 - 3, w: 190, h: 80 },
+    lines: 10,
+  });
+  const printed = (rows: number, y = 48): PaperBatch =>
+    ({
+      ...BATCH,
+      pageMaps: [{ page: 1, grid: {}, items: [written('q1', rows, y)] }],
+    }) as unknown as PaperBatch;
+
+  it('prints again when the prompt still fits what was reserved', () => {
+    expect(reprintPromptBlocker(printed(6), new Set(['q1']), { q1: 5 })).toBe(
+      null
+    );
+  });
+
+  it('refuses when a prompt edited after printing now needs more rows', () => {
+    expect(reprintPromptBlocker(printed(6), new Set(['q1']), { q1: 9 })).toBe(
+      'changed'
+    );
+  });
+
+  it('refuses when a question moved onto a prompt page after printing', () => {
+    expect(reprintPromptBlocker(printed(2, 30), new Set(['q1']), {})).toBe(
+      'changed'
+    );
+  });
+
+  it('refuses when a printed prompt page is no longer a prompt', () => {
+    expect(reprintPromptBlocker(printed(6), new Set(), {})).toBe('changed');
+  });
+
+  it('leaves an unchanged in-flow box alone', () => {
+    expect(reprintPromptBlocker(printed(2, 30), new Set(), {})).toBe(null);
   });
 });
