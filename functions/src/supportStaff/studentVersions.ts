@@ -783,7 +783,9 @@ export function cachePerTeacher(
     if (hit && now() - hit.at < FEATURE_CACHE_MS) return hit.on;
     const on = check(teacherUid);
     seen.set(teacherUid, { at: now(), on });
-    on.catch(() => seen.delete(teacherUid));
+    on.catch(() => {
+      if (seen.get(teacherUid)?.on === on) seen.delete(teacherUid);
+    });
     return on;
   };
 }
@@ -792,7 +794,10 @@ const checkFeatureOn = async (teacherUid: string): Promise<boolean> => {
   const teacher = await admin
     .auth()
     .getUser(teacherUid)
-    .catch(() => null);
+    .catch((e: unknown) => {
+      if ((e as { code?: string })?.code === 'auth/user-not-found') return null;
+      throw e;
+    });
   if (!teacher?.email) return false;
   const { isGlobalFeatureGranted } = await import('../featureGrant');
   return isGlobalFeatureGranted(

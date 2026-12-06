@@ -271,6 +271,18 @@ describe('docs saved under the old id (AB-474)', () => {
     expect(s.has(`student_versions/${oldId}`)).toBe(false);
   });
 
+  it('keeps a doc of another teacher with the same quiz, question, student and author', async () => {
+    const other = 't2__q1__qa__s1__pat@x.org';
+    const s = seed({
+      [`student_versions/${other}`]: { ...oldDoc(NOW - 10), teacherUid: 't2' },
+    });
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    expect(s.has(`student_versions/${other}`)).toBe(true);
+    const id = studentVersionId(T, 'q1', 'qa', 's1', pat.email);
+    await handleRemoveStudentVersion(asDb(s), pat, { versionId: id }, NOW + 1);
+    expect(s.has(`student_versions/${other}`)).toBe(true);
+  });
+
   it('keeps another author and another student', async () => {
     const leeOld = 'q1__qa__s1__lee@x.org';
     const s = seed({
