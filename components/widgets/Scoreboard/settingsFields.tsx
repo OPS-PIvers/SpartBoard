@@ -112,6 +112,7 @@ export const ScoreboardSettings: React.FC<{
     ) === true;
   const randomizerLeads =
     !!leaderRandomizer &&
+    !config.liveQuizWidgetId &&
     randomizerGroups(leaderRandomizer.config as RandomConfig) !== null;
   const teamsFollowed = randomizerLeads || leaderIsReview;
 

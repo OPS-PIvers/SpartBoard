@@ -103,6 +103,7 @@ export function useBoardMarqueeSelect({
     if (!enabled) return;
     let start: { x: number; y: number; pointerId: number } | null = null;
     let current: MarqueeRect | null = null;
+    let prevSelect: string | null = null;
 
     const onMove = (e: PointerEvent) => {
       if (!start || e.pointerId !== start.pointerId) return;
@@ -123,7 +124,8 @@ export function useBoardMarqueeSelect({
       finish(finalRect);
     };
     const detach = () => {
-      document.body.style.userSelect = '';
+      if (prevSelect !== null) document.body.style.userSelect = prevSelect;
+      prevSelect = null;
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', end, true);
       window.removeEventListener('pointercancel', end, true);
@@ -153,6 +155,7 @@ export function useBoardMarqueeSelect({
       e.preventDefault();
       e.stopPropagation();
       start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+      prevSelect = document.body.style.userSelect;
       document.body.style.userSelect = 'none';
       window.addEventListener('pointermove', onMove, true);
       window.addEventListener('pointerup', end, true);

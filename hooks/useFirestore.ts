@@ -285,10 +285,10 @@ const shareConnectionFields = (
   shareConnections?: WidgetConnection[];
 } => {
   const connections = sharedConnections(board);
-  // A new share has nothing to clear; an update writes even none so it clears stale ones.
-  if (!replacing && connections.length === 0) return {};
+  // A new share skips an empty `connections` but keeps the `shareConnections` marker old clients' stale copies are ignored by.
   return {
-    ...(board.connections && { connections }),
+    ...(board.connections &&
+      (replacing || connections.length > 0) && { connections }),
     shareConnections: connections,
   };
 };

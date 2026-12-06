@@ -59,10 +59,10 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     expect(tx.set).toHaveBeenCalledTimes(1);
   });
 
-  it('writes no shareConnections for a board without Connections, and writes them when it has some', async () => {
+  it('always writes shareConnections on a new share, empty when the board has none', async () => {
     const tx = mockTx(null);
     await shareFixed('host');
-    expect(tx.set.mock.calls[0][1]).not.toHaveProperty('shareConnections');
+    expect(tx.set.mock.calls[0][1]).toHaveProperty('shareConnections', []);
     const follow = {
       id: 'c1',
       kind: 'follow',
