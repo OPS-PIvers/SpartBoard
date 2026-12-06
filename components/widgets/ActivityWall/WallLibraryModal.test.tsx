@@ -108,6 +108,19 @@ describe('WallLibraryModal post counts', () => {
     expect(await screen.findByText(/7 posts/)).toBeInTheDocument();
   });
 
+  it('keeps the device count when the server count fails', async () => {
+    mockGetCountFromServer.mockImplementationOnce(() =>
+      Promise.reject(new Error('offline'))
+    );
+    mockGetDocsFromCache.mockImplementationOnce(() =>
+      Promise.resolve({ size: 4 })
+    );
+    render(modal(true));
+    expect(await screen.findByText(/4 posts/)).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByText(/4 posts/)).toBeInTheDocument();
+  });
+
   it('lets the server count win over the device count', async () => {
     mockGetDocsFromCache.mockImplementationOnce(() =>
       Promise.resolve({ size: 1 })

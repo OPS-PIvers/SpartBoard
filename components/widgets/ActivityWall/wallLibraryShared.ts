@@ -112,7 +112,8 @@ export const useWallLibraryActions = ({
   addToast,
   confirm,
 }: WallLibraryActionsOptions) => {
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  // null marks a server count that failed, so the device count keeps showing.
+  const [counts, setCounts] = useState<Record<string, number | null>>({});
   // Posts already on this device, shown until the server count lands (and offline, where it never does).
   const [cachedCounts, setCachedCounts] = useState<Record<string, number>>({});
   const [countedWhileActive, setCountedWhileActive] = useState(active);
@@ -158,7 +159,7 @@ export const useWallLibraryActions = ({
             const snap = await getCountFromServer(postsOf(id));
             return [id, snap.data().count] as const;
           } catch {
-            return [id, 0] as const;
+            return [id, null] as const;
           }
         })
       );
@@ -213,9 +214,11 @@ export const useWallLibraryActions = ({
       console.error('[ActivityWall] Failed to delete wall:', err),
   });
 
-  const shownCounts = useMemo(
-    () => ({ ...cachedCounts, ...counts }),
-    [cachedCounts, counts]
-  );
+  const shownCounts = useMemo(() => {
+    const shown: Record<string, number> = { ...cachedCounts };
+    for (const [id, count] of Object.entries(counts))
+      if (count !== null) shown[id] = count;
+    return shown;
+  }, [cachedCounts, counts]);
   return { counts: shownCounts, clearPosts, wallDelete };
 };

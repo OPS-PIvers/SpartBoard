@@ -33,7 +33,7 @@ export const activityWallFixtures = defineFixtures<'activity-wall'>({
     config: { activeActivityId: TYPICAL_WALLS[0].entry.id },
   },
   stress: {
-    firestoreDocs: wallDocs(STRESS_WALLS),
+    firestoreDocs: { ...wallDocs(STRESS_WALLS), ...folderDocs },
     config: {
       activeActivityId: STRESS_WALLS[STRESS_WALLS.length - 1].entry.id,
       imageSize: 'large',

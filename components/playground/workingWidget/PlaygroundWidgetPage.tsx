@@ -210,7 +210,10 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
   isolation ??= (async () => {
     await disableNetwork(db);
     installNetworkGuard(window, reportBlocked);
-    const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
+    // A view is a sample screen, so it never opens on the empty library.
+    const data =
+      params.view && params.fixture === 'empty' ? 'typical' : params.fixture;
+    const fixture = WIDGET_FIXTURES[params.widgetType]?.[data];
     const seeds = fixture?.firestoreDocs;
     seedFirestoreDocs(seeds);
     WIDGET_STUBS[params.widgetType]?.install?.();

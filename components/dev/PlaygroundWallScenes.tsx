@@ -37,7 +37,7 @@ import {
 const noop = (): void => undefined;
 const resolved = (): Promise<void> => Promise.resolve();
 
-/** The sample walls for the Frame's Data choice; Empty still shows the typical walls. */
+/** The sample walls for the Frame's Data choice; views seed Typical for Empty, so these match. */
 const sampleWalls = (): readonly SampleWall[] =>
   new URLSearchParams(window.location.search).get('fixture') === 'stress'
     ? STRESS_WALLS
@@ -136,17 +136,29 @@ const commentsBySubmission = (
 
 const sampleEngagement = (
   posts: readonly ActivityWallSubmission[]
-): WallEngagement => ({
-  likeIndex: new Map(
-    posts.map((p, i) => [
-      p.id,
-      { count: SAMPLE_LIKES.get(p.id) ?? (i * 3) % 5, viewerLiked: i === 1 },
-    ])
-  ),
-  commentsBySubmission: commentsBySubmission(SAMPLE_COMMENTS),
-  toggleLike: resolved,
-  postComment: resolved,
-});
+): WallEngagement => {
+  // The samples name posts by place on the typical wall, so Stress gets them too.
+  const atPlace = (id: string) => posts[Number(id.split('-').pop())]?.id ?? id;
+  return {
+    likeIndex: new Map(
+      posts.map((p, i) => [
+        p.id,
+        {
+          count: SAMPLE_LIKES.get(`p-${i}`) ?? (i * 3) % 5,
+          viewerLiked: i === 1,
+        },
+      ])
+    ),
+    commentsBySubmission: commentsBySubmission(
+      SAMPLE_COMMENTS.map((c) => ({
+        ...c,
+        submissionId: atPlace(c.submissionId),
+      }))
+    ),
+    toggleLike: resolved,
+    postComment: resolved,
+  };
+};
 
 const FLAGS = {
   allowLikes: true,
@@ -190,7 +202,7 @@ export const WallGalleryScene: React.FC = () => {
       session={session}
       submissions={shown}
       submissionsReady
-      engagement={sampleEngagement(shown)}
+      engagement={sampleEngagement(posts)}
       flags={FLAGS}
       identificationMode={entry.identificationMode}
       driveSigninHint={false}
@@ -217,7 +229,7 @@ export const WallStudentScene: React.FC<{
     identificationMode: entry.identificationMode,
     participantLabel: 'Ava L.',
     showNames: entry.showNames ?? false,
-    engagement: sampleEngagement(shown),
+    engagement: sampleEngagement(posts),
   });
   return (
     <StudentWallView
