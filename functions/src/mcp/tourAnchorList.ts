@@ -50611,37 +50611,114 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.piece-settings",
     "label": "Settings button for the selected piece on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.piece-style",
     "label": "Style button for the selected piece on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.piece-layout-menu",
     "label": "Layout button for the selected box on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.piece-link-menu",
     "label": "Link button for the selected piece on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.piece-position",
     "label": "Position button for the selected piece on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.align-menu",
     "label": "Align menu for the selected piece on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.gallery-resize",
     "label": "Drag edge that resizes the piece gallery on the Playground page",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.zoom-menu",
