@@ -12,6 +12,7 @@ import {
   Redo2,
   Ruler,
   Undo2,
+  Waypoints,
 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -29,9 +30,11 @@ interface Props {
   zoom: number;
   showGrid: boolean;
   showRulers: boolean;
+  showLinks: boolean;
   snapOn: boolean;
   onToggleGrid: () => void;
   onToggleRulers: () => void;
+  onToggleLinks: () => void;
   onToggleSnap: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -68,9 +71,11 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   zoom,
   showGrid,
   showRulers,
+  showLinks,
   snapOn,
   onToggleGrid,
   onToggleRulers,
+  onToggleLinks,
   onToggleSnap,
   onZoomIn,
   onZoomOut,
@@ -254,6 +259,17 @@ export const PlaygroundToolbar: React.FC<Props> = ({
           title="Rulers"
         >
           <Ruler className="h-4 w-4" aria-hidden />
+        </button>
+        <button
+          {...tourAttr('playground.connectors')}
+          type="button"
+          className={iconBtn}
+          aria-pressed={showLinks}
+          onClick={onToggleLinks}
+          aria-label="Connectors"
+          title="Connectors"
+        >
+          <Waypoints className="h-4 w-4" aria-hidden />
         </button>
         <span className="mx-2 h-5 w-px bg-white/25" aria-hidden />
         <button

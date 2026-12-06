@@ -334,6 +334,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   } | null>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [showRulers, setShowRulers] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
   const [snapOn, setSnapOn] = useState(true);
   const [spaceDown, setSpaceDown] = useState(false);
   const [altDown, setAltDown] = useState(false);
@@ -447,14 +448,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setSelRects(next);
   }, [liveSelection, sketch, zoom, hoverId, altDown]);
 
-  const linkIds =
-    liveSelection?.kind === 'pieces'
-      ? liveSelection.ids
-      : liveSelection?.kind === 'frame' && !packedNav[liveSelection.id]
-        ? (piecesByFrame.get(liveSelection.id) ?? [])
-            .filter((p) => p.link)
+  // Connectors show for every linked Piece, except in a Packed Frame showing another view; off hides them all.
+  const linkIds = useMemo(
+    () =>
+      showLinks
+        ? sketch.pieces
+            .filter((p) => p.link && !packedNav[p.frameId])
             .map((p) => p.id)
-        : [];
+        : [],
+    [showLinks, sketch.pieces, packedNav]
+  );
   // Connectors start on the Piece as drawn, so rows, hugging buttons and Packed previews line up.
   const [linkRects, setLinkRects] = useState<{
     key: string;
@@ -1865,9 +1868,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         zoom={zoom}
         showGrid={showGrid}
         showRulers={showRulers}
+        showLinks={showLinks}
         snapOn={snapOn}
         onToggleGrid={() => setShowGrid((v) => !v)}
         onToggleRulers={() => setShowRulers((v) => !v)}
+        onToggleLinks={() => setShowLinks((v) => !v)}
         onToggleSnap={() => setSnapOn((v) => !v)}
         onZoomIn={() => zoomBy(1.25)}
         onZoomOut={() => zoomBy(0.8)}
