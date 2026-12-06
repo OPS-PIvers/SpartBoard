@@ -117,7 +117,7 @@ const openEditor = async (page: Page): Promise<string[]> => {
   const ids = await rail.evaluateAll((els) =>
     els.map((e) => e.getAttribute('data-tour-field') ?? '')
   );
-  return ids.filter((id) => id !== 'layers');
+  return ids.filter((id) => id !== 'layers' && id !== 'mine');
 };
 
 const tilesIn = async (page: Page, category: string): Promise<string[]> => {
