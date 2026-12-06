@@ -50708,6 +50708,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.phone-delete",
     "label": "Delete button in the bottom bar of the Playground page on a phone",
     "scope": "board",
+    "destructive": true,
     "routes": [
       {
         "surface": "board.playground-page",

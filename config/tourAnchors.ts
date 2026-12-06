@@ -12062,6 +12062,7 @@ export const TOUR_ANCHORS = {
   },
   'playground.phone-delete': {
     label: 'Delete button in the bottom bar of the Playground page on a phone',
+    destructive: true,
   },
   'playground.phone-paste-idle': {
     label:
