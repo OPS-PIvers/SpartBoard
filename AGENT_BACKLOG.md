@@ -9,7 +9,7 @@ Work an agent can pick up without asking. Paul points at an ID ("do AB-12"); the
 - **Finishing.** Delete the item in the PR that finishes it; no checked-off lines, git keeps history. For a plan entry, update its **Next** line instead, and delete the entry when the plan moves to `docs/plans/shipped/`.
 - **Release review findings.** Fix small (S) findings inside the release as `release fix:` PRs. File an item here only for work that is M or larger, needs a flag or rules design, or can't ship in that release.
 - **Agent-only means agent-only.** An item in Ready needs nothing from Paul. When an item needs new wording, the agent builds it and asks Paul with a screenshot and a decision card in its thread; when it needs a real decision, it goes to PAUL_TODO.md and the item moves to Blocked.
-- **New work.** Add a brief in the right area with the next free ID (IDs are never reused). **Next free ID: AB-479**; bump it in the same PR, so parallel adds conflict here. If it needs Paul first, add a `PT-` item to PAUL_TODO.md and put the agent half under Blocked here, naming that `PT-` ID.
+- **New work.** Add a brief in the right area with the next free ID (IDs are never reused). **Next free ID: AB-480**; bump it in the same PR, so parallel adds conflict here. If it needs Paul first, add a `PT-` item to PAUL_TODO.md and put the agent half under Blocked here, naming that `PT-` ID.
 - **Flags.** Never open a flag on prod. Retiring or graduating a gate happens after Paul opens it, from the prompt on his PAUL_TODO row.
 - Effort: S (under a day), M (a few PRs), L (a plan's worth). Risk shown only when it isn't low.
 
@@ -64,6 +64,8 @@ From the [One Path Audit](https://claude.ai/artifact/KLgtqQcpLr6FLTjP7mtPvF): pl
 - **AB-14 Image compression on upload paths** (M, changes what teachers see?). P3 shipped (`manualChunks` was already the `codeSplitting` groups in `vite.config.ts`; `scripts/checkBundleSize.mjs` now guards first-load JS and the DashboardView chunk in CI). P4 left: client-side image compression on upload paths.
 
 ### Quiz, Video Activity and Guided Learning
+
+- **AB-479 Crop sweep tries Drive before a first 60-day hold** (S, data safety; from release 2026.12.06 review #7389). `functions/src/paperTranscriptionSweep.ts` `sweepOneCrop` stamps a never-transcribed crop's `awaitingDriveSince` at its Storage `createdMs` and goes straight to `holdForDrive`, which checks the 60-day expiry before archiving. A crop first stamped at 60+ days (only if the daily sweep missed it for weeks) is marked lost and deleted without a Drive attempt or warning email. Call `deps.archive` before anchoring, as `sweepOnePage` does, with a test. Unreachable today (paper crops date from Nov 23 and are stamped at 7 days).
 
 - **AB-425 Rubric refresh: repeat partial failures** (M; remaining from #6859 review). Two partly failed rubric edits in a row in `hooks/quizRubricRefresh.ts` can leave some responses matching neither baseline. Store the last attempted rubric where only the teacher can read it (the session doc is readable by any signed-in user, so use the teacher-only assignment doc) so the next refresh rescores them. Done when: three partial failures in a row still rescore every response.
 - **AB-369 Rebind the group tour steps to the anchors** (XS, no code). #6597 let New Group open the group page, so the anchors now resolve. Rebind steps `name-group`, `pick-students` and `group-done` of the prod tour "Give a class group standing quiz modifications" (Live tour health > Rebind, or `update_live_tour` on prod with Paul's OK).
