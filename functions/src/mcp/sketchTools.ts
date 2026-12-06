@@ -31,9 +31,11 @@ import {
   parseSketch,
   type SavedComponent,
   type Sketch,
+  type SketchFrame,
   type SketchPerson,
   type SketchPiece,
 } from './sketchTypes';
+import { capBases, frameChangesText } from './sketchChanges.gen';
 
 export const SKETCH_TOOLS: ReadonlySet<string> = new Set([
   'list_sketches',
@@ -109,6 +111,55 @@ const keepPictures = (raw: Raw[], before: readonly SketchPiece[]): Raw[] => {
   );
 };
 
+/** The Unpack baseline stays out of get_sketch; its changes list stands in for it. */
+const hideBase = (f: SketchFrame): SketchFrame => {
+  if (f.content.kind !== 'widget' || !f.content.unpack?.base) return f;
+  const { base: _base, ...unpack } = f.content.unpack;
+  void _base;
+  return { ...f, content: { ...f.content, unpack } };
+};
+
+/** An unpacked widget Frame's changes from the live widget, one line per Piece. */
+const changesOf = (sketch: Sketch, f: SketchFrame) => {
+  const text = frameChangesText(sketch, f);
+  return text ? { changes_from_live_widget: text } : {};
+};
+
+/** Puts back the Unpack baselines a client left out, for Frames still unpacked. */
+const keepBases = (raw: Raw[], before: readonly SketchFrame[]): Raw[] => {
+  const bases = new Map(
+    before.flatMap((f) =>
+      f.content.kind === 'widget' && f.content.unpack?.base
+        ? [
+            [
+              f.id,
+              {
+                base: f.content.unpack.base,
+                widgetType: f.content.widgetType,
+                view: f.content.view ?? null,
+              },
+            ] as const,
+          ]
+        : []
+    )
+  );
+  return raw.map((f) => {
+    const content = f.content as Raw | undefined;
+    const unpack = content?.unpack as Raw | undefined;
+    const was = bases.get(String(f.id));
+    if (!was || !unpack || typeof unpack !== 'object' || 'base' in unpack)
+      return f;
+    // A base taken from another widget or view would list the wrong changes.
+    if (
+      content?.widgetType !== was.widgetType ||
+      (content?.view ?? null) !== was.view
+    )
+      return f;
+    const { base } = was;
+    return { ...f, content: { ...content, unpack: { ...unpack, base } } };
+  });
+};
+
 const ADMINS_ONLY =
   'Only SpartBoard admins can read or edit Playground sketches.';
 const CONFLICT =
@@ -117,7 +168,7 @@ const CONFLICT =
 export const SKETCH_FORMAT = [
   'A Sketch is a tree of real SpartBoard parts, not a drawing (ADR 0019).',
   'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}], fill? }]. x/y place the Frame on the canvas; w/h are its design size in pixels. fill is the Frame surface colour, or the working widget window colour: one of bg-white, bg-slate-50 to bg-slate-900, bg-brand-blue-lighter, bg-brand-blue-light, bg-brand-blue-primary, bg-brand-blue-dark, bg-brand-red, bg-emerald-100, bg-emerald-600, bg-amber-100, bg-amber-500, bg-red-100, bg-red-600, bg-pink-600, bg-teal-600, bg-orange-600, or a custom colour as bg-[#rrggbb].',
-  "content is one of { kind: 'shell', shell: 'blank' | 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader', packed? } (packed true shows the Frame as a live preview where linked Pieces open other Frames; blank is an empty widget with no header, footer or regions, drawn from scratch with Pieces, so build exactly what the Pieces show; standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack?, view?, toolbar? } (a working widget: the canvas and the Playground run the real widget code on sample data, so a widget Frame is the fastest true picture of a real screen. To show a widget or one of its screens, add a widget Frame. Never read the source code or redraw a widget with Pieces for this. get_sketch lists each widget's views in widget_views. windowW/windowH are the widget window's size inside the Frame; leave them and the Frame's w/h out to use the widget's own size; view names the screen it shows on sample data, such as 'library', 'assigned', 'monitor', 'results', 'grader', 'editor', 'assign' or 'student', and absent means the widget's own face; toolbar true means it shows selected with its floating toolbars; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place, and an admin may have moved or restyled them, so build what the Pieces show) or { kind: 'unpacked', widgetType, fixture }.",
+  "content is one of { kind: 'shell', shell: 'blank' | 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader', packed? } (packed true shows the Frame as a live preview where linked Pieces open other Frames; blank is an empty widget with no header, footer or regions, drawn from scratch with Pieces, so build exactly what the Pieces show; standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack?, view?, toolbar? } (a working widget: the canvas and the Playground run the real widget code on sample data, so a widget Frame is the fastest true picture of a real screen. To show a widget or one of its screens, add a widget Frame. Never read the source code or redraw a widget with Pieces for this. get_sketch lists each widget's views in widget_views. windowW/windowH are the widget window's size inside the Frame; leave them and the Frame's w/h out to use the widget's own size; view names the screen it shows on sample data, such as 'library', 'assigned', 'monitor', 'results', 'grader', 'editor', 'assign' or 'student', and absent means the widget's own face; toolbar true means it shows selected with its floating toolbars; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place, and an admin may have moved or restyled them, so build what the Pieces show; get_sketch gives such a Frame changes_from_live_widget, every Piece added, removed or changed since then with old and new values, which says exactly what to change in the real widget) or { kind: 'unpacked', widgetType, fixture }.",
   'pieces are flat: [{ id, frameId, parentId (null at the top of the Frame), order (lowest first), x, y, w, h (relative to the parent, in design pixels), kind, ... }].',
   "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words), and may carry runs [{ text, style? }] that spell text in order, for words in their own look such as one bold phrase in a sentence; a 'box' may carry picture, a copy of the widget's image or drawing that get_sketch shows as 'kept' (send it back as 'kept' to keep it); 'icon' needs icon (a lucide-react export name such as Trash2); 'shape' is a wireframe shape filling its box and needs shape ('ellipse' | 'triangle' | 'diamond' | 'line' | 'arrow'), with optional direction for lines and arrows ('right' | 'left' | 'down' | 'up' | 'down-right' | 'up-right' | 'down-left' | 'up-left', default right) and thickness (outline pixels, default 2); its style.bg is the fill and style.border the outline colour, and plain rectangles are boxes; 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
   "Optional on every Piece: link { frameId, open: 'view' | 'menu' | 'dialog' } means clicking it opens another Frame of the same widget: view replaces the current view, menu drops down under the Piece, dialog opens centred over a dimmed view. Build each linked Frame as that view of the widget and wire the Piece to open it. Also optional: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration, opacity, outline, fill, stroke, backdrop, turn }.",
@@ -378,6 +429,12 @@ export function sizeWidgetFrames(frames: Raw[]): Raw[] {
   });
 }
 
+/** A Sketch over the size limit gives up its change lists before anything else. */
+const fitBases = (s: Sketch): Sketch =>
+  Buffer.byteLength(JSON.stringify(s), 'utf8') > MAX_SKETCH_JSON
+    ? { ...s, frames: capBases(s.frames, false) }
+    : s;
+
 /** Builds and checks a Sketch from connector input; throws listing every problem. */
 export function buildSketch(
   id: string,
@@ -386,13 +443,14 @@ export function buildSketch(
   chosenFrameId: string | undefined
 ): Sketch {
   const frames = sizeWidgetFrames(raw.frames);
-  const parsed = parseSketch(id, {
+  const full = parseSketch(id, {
     ...base,
     frames,
     pieces: raw.pieces,
     instructions: raw.instructions,
     chosenFrameId,
   });
+  const parsed = fitBases(full);
   const issues = sketchIssues({ ...raw, frames }, parsed, chosenFrameId);
   if (parsed.frames.length === 0)
     issues.push('A Sketch needs at least one Frame.');
@@ -913,8 +971,9 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           picture_is_stale: stale,
           chosen_frame_id: sketch.chosenFrameId ?? null,
           frames: sketch.frames.map((f) => ({
-            ...f,
+            ...hideBase(f),
             outline: frameOutline(sketch.pieces, f.id),
+            ...changesOf(sketch, f),
           })),
           pieces: sketch.pieces.map(hidePicture),
           instructions: sketch.instructions,
@@ -1034,7 +1093,9 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           sketch.id,
           { ...sketch, title: input.title ?? sketch.title },
           {
-            frames: (input.frames ?? sketch.frames) as Raw[],
+            frames: input.frames
+              ? keepBases(input.frames, sketch.frames)
+              : (sketch.frames as unknown as Raw[]),
             pieces: input.pieces
               ? keepPictures(input.pieces, sketch.pieces)
               : (sketch.pieces as unknown as Raw[]),
@@ -1136,14 +1197,16 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         const sketch = parseSketch(input.sketch_id, snap.data());
         if (iso(sketch.updatedAt) !== input.updated_at)
           return { saved: false, reason: 'conflict' };
-        const next = parseSketch(sketch.id, {
-          ...sketch,
-          title: input.title,
-          frames: input.frames,
-          pieces: keepPictures(input.pieces, sketch.pieces),
-          instructions: input.instructions,
-          chosenFrameId: input.chosen_frame_id,
-        });
+        const next = fitBases(
+          parseSketch(sketch.id, {
+            ...sketch,
+            title: input.title,
+            frames: keepBases(input.frames, sketch.frames),
+            pieces: keepPictures(input.pieces, sketch.pieces),
+            instructions: input.instructions,
+            chosenFrameId: input.chosen_frame_id,
+          })
+        );
         if (Buffer.byteLength(JSON.stringify(next), 'utf8') > MAX_SKETCH_JSON)
           return { saved: false, reason: 'too_large' };
         await reserveCanvasSave(ctx);

@@ -1,4 +1,5 @@
 import type { WidgetType } from '../types';
+import { capBases } from '@/utils/sketchChanges';
 import {
   COMPONENT_FRAME_ID,
   MAX_COMPONENT_PIECES,
@@ -99,6 +100,9 @@ const parseContent = (v: unknown): FrameContent => {
             unpack: {
               state: v.unpack.state,
               fingerprint: str(v.unpack.fingerprint),
+              ...(Array.isArray(v.unpack.base)
+                ? { base: parseBase(v.unpack.base) }
+                : {}),
             },
           }
         : {}),
@@ -403,6 +407,22 @@ const parsePerson = (v: unknown): SketchPerson =>
 
 const isPresent = <T>(v: T | null): v is T => v !== null;
 
+const MAX_BASE_PIECES = 800;
+
+/** An Unpack baseline: plain Pieces with no pictures, capped like a Sketch's own list. */
+function parseBase(v: unknown[]): SketchPiece[] {
+  return v
+    .slice(0, MAX_BASE_PIECES)
+    .map(parsePiece)
+    .filter(isPresent)
+    .map((p) => {
+      if (p.kind !== 'box' || !p.picture) return p;
+      const { picture: _picture, ...rest } = p;
+      void _picture;
+      return rest;
+    });
+}
+
 const dropBadLink =
   (frameIds: ReadonlySet<string>) =>
   (p: SketchPiece): SketchPiece => {
@@ -416,7 +436,7 @@ const dropBadLink =
 /** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
 export function parseSketch(id: string, data: unknown): Sketch {
   const d = isObj(data) ? data : {};
-  const frames = arr(d.frames).map(parseFrame).filter(isPresent);
+  const frames = capBases(arr(d.frames).map(parseFrame).filter(isPresent));
   const frameIds = new Set(frames.map((f) => f.id));
   const pieces = arr(d.pieces)
     .map(parsePiece)

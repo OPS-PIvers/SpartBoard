@@ -12226,6 +12226,11 @@ export const TOUR_ANCHORS = {
     label: 'Copy image button for a Playground frame',
     panel: true,
   },
+  'playground.copy-image-option': {
+    label:
+      'Copy image menu row (image only, with a list of changes, or with labeled changes) for a Playground frame or layer',
+    perField: true,
+  },
   'playground.frame-delete': {
     label: 'Delete button for a Playground frame',
     panel: true,

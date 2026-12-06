@@ -51433,6 +51433,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.copy-image-option",
+    "label": "Copy image menu row (image only, with a list of changes, or with labeled changes) for a Playground frame or layer",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-delete",
     "label": "Delete button for a Playground frame",
     "scope": "board",
