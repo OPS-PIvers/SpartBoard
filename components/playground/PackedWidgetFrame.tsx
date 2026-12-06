@@ -37,6 +37,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
     if (!live) {
       setRun((r) => r + 1);
       setTestClick(null);
+      setAnswered(0);
     }
   }
   if (frame.content.kind !== 'widget') return null;
@@ -54,6 +55,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
         if (live || pending) return;
         setMounted(false);
         setTestClick(null);
+        setAnswered(0);
       }}
       // Double-click anywhere else opens the live widget, ready to use.
       onDoubleClickCapture={() => {
