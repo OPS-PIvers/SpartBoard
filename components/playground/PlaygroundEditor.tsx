@@ -145,6 +145,14 @@ import { pieceDropTarget } from './dropTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
 import { framesInBox, marqueePick, rectFromPoints } from './marquee';
+import {
+  groupBoxAfterDrag,
+  isCornerHandle,
+  mapRect,
+  resizePieceGroup,
+  topSelected,
+  type GroupItem,
+} from './groupResize';
 import { framesSelection, selectedFrameIds, type Selection } from './selection';
 import {
   LONG_PRESS_MS,
@@ -225,6 +233,22 @@ type Gesture =
       started: boolean;
       floated: boolean;
       last: Rect | null;
+    }
+  | {
+      type: 'group-resize';
+      sx: number;
+      sy: number;
+      handle: Handle;
+      /** The box around the whole selection as the drag began. */
+      box0: Rect;
+      target:
+        | {
+            kind: 'pieces';
+            base: SketchPiece[];
+            items: GroupItem[];
+            fontPx: Map<string, number>;
+          }
+        | { kind: 'frames'; frames0: SketchFrame[] };
     }
   | {
       type: 'piece-resize';
@@ -825,6 +849,64 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   };
 
+  const onGroupHandlePointerDown = (e: React.PointerEvent, handle: Handle) => {
+    e.stopPropagation();
+    if (liveSelection?.kind === 'frames') {
+      const frames0 = sketch.frames.filter((f) =>
+        liveSelection.ids.includes(f.id)
+      );
+      const box0 = unionRect(frames0);
+      if (!box0 || frames0.length < 2) return;
+      beginGesture();
+      gesture.current = {
+        type: 'group-resize',
+        sx: e.clientX,
+        sy: e.clientY,
+        handle,
+        box0,
+        target: { kind: 'frames', frames0 },
+      };
+      return;
+    }
+    if (liveSelection?.kind !== 'pieces' || liveSelection.ids.length < 2)
+      return;
+    const body = frameBodies.current.get(liveSelection.frameId) ?? null;
+    const items: GroupItem[] = [];
+    for (const id of topSelected(sketch.pieces, liveSelection.ids)) {
+      const piece = sketch.pieces.find((p) => p.id === id);
+      const abs0 = selRects.get(id);
+      if (!piece || !abs0) continue;
+      const parentAbs = piece.parentId
+        ? (measurePieceInner(body, piece.parentId, zoom) ?? { x: 0, y: 0 })
+        : { x: 0, y: 0 };
+      items.push({ id, abs0, parentAbs: { x: parentAbs.x, y: parentAbs.y } });
+    }
+    const box0 = unionRect(items.map((i) => i.abs0));
+    if (!box0 || items.length === 0) return;
+    // Text drawn at an inherited size scales from what is on screen now.
+    const fontPx = new Map<string, number>();
+    for (const item of items) {
+      for (const id of subtreeIds(sketch, item.id)) {
+        const p = sketch.pieces.find((q) => q.id === id);
+        const el =
+          p?.kind === 'text'
+            ? body?.querySelector(`[data-piece-id="${CSS.escape(id)}"]`)
+            : null;
+        const px = el ? parseFloat(getComputedStyle(el).fontSize) : NaN;
+        if (Number.isFinite(px) && px > 0) fontPx.set(id, px);
+      }
+    }
+    beginGesture();
+    gesture.current = {
+      type: 'group-resize',
+      sx: e.clientX,
+      sy: e.clientY,
+      handle,
+      box0,
+      target: { kind: 'pieces', base: sketch.pieces, items, fontPx },
+    };
+  };
+
   const onHandlePointerDown = (e: React.PointerEvent, handle: Handle) => {
     e.stopPropagation();
     if (liveSelection?.kind === 'frame') {
@@ -959,6 +1041,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       !!g &&
       (g.type === 'frame-resize' ||
         g.type === 'piece-resize' ||
+        g.type === 'group-resize' ||
         ('started' in g && g.started))
     );
   };
@@ -1002,7 +1085,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const g = gesture.current;
     // A drag already under way keeps going; otherwise the first finger's press is undone.
     if (g && 'started' in g && g.started) return;
-    if (g?.type === 'frame-resize' || g?.type === 'piece-resize') return;
+    if (
+      g?.type === 'frame-resize' ||
+      g?.type === 'piece-resize' ||
+      g?.type === 'group-resize'
+    )
+      return;
     setSelection(selBeforeTouch.current);
     setMarquee(null);
     setLinkDrag(null);
@@ -1328,6 +1416,75 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         });
         return;
       }
+      case 'group-resize': {
+        const free = e.shiftKey || !isCornerHandle(g.handle);
+        const t = g.target;
+        // Frames stop when the smallest one reaches its smallest size.
+        const groupMin =
+          t.kind === 'frames'
+            ? {
+                w: (g.box0.w * 80) / Math.min(...t.frames0.map((f) => f.w)),
+                h: (g.box0.h * 80) / Math.min(...t.frames0.map((f) => f.h)),
+              }
+            : { w: 8, h: 8 };
+        let box = groupBoxAfterDrag(
+          g.box0,
+          g.handle,
+          dx,
+          dy,
+          e.shiftKey,
+          groupMin
+        );
+        if (showGrid && free) {
+          const edges = resizeEdges(g.handle);
+          const x2 = box.x + box.w;
+          const y2 = box.y + box.h;
+          if (edges.x === 'start')
+            box = { ...box, x: grid(box.x), w: x2 - grid(box.x) };
+          if (edges.x === 'end') box = { ...box, w: grid(x2) - box.x };
+          if (edges.y === 'start')
+            box = { ...box, y: grid(box.y), h: y2 - grid(box.y) };
+          if (edges.y === 'end') box = { ...box, h: grid(y2) - box.y };
+          // A grid step never takes the box below its smallest size.
+          const w = Math.max(Math.min(groupMin.w, g.box0.w), box.w);
+          const h = Math.max(Math.min(groupMin.h, g.box0.h), box.h);
+          box = {
+            x: edges.x === 'start' ? box.x + box.w - w : box.x,
+            y: edges.y === 'start' ? box.y + box.h - h : box.y,
+            w,
+            h,
+          };
+        }
+        if (t.kind === 'frames') {
+          preview((s) => {
+            const spots = new Map<string, Rect>();
+            const sized = t.frames0.reduce((next, f) => {
+              const m = mapRect(f, g.box0, box);
+              spots.set(f.id, m);
+              return resizeFrame(next, f.id, m);
+            }, s);
+            // A working widget's resize keeps one edge still, so its mapped corner is set here.
+            return {
+              ...sized,
+              frames: sized.frames.map((f) => {
+                const m = spots.get(f.id);
+                return m && f.content.kind === 'widget'
+                  ? { ...f, x: Math.round(m.x), y: Math.round(m.y) }
+                  : f;
+              }),
+            };
+          });
+          return;
+        }
+        preview((s) =>
+          resizePieceGroup(s, t.base, t.items, g.box0, box, {
+            proportional: !free,
+            fontPx: t.fontPx,
+            keepsSize: (p) => p.kind === 'component' && pieceHugs(p.component),
+          })
+        );
+        return;
+      }
       case 'piece-resize': {
         let r = resizeRect(g.abs0, g.handle, dx, dy);
         const edges = resizeEdges(g.handle);
@@ -1545,6 +1702,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (g.type === 'frame-resize') {
       preview((s) => recordFrameSize(s, g.frame0.id));
+      endGesture();
+      return;
+    }
+    if (g.type === 'group-resize' && g.target.kind === 'frames') {
+      const ids = g.target.frames0.map((f) => f.id);
+      preview((s) => ids.reduce((next, id) => recordFrameSize(next, id), s));
       endGesture();
       return;
     }
@@ -2625,6 +2788,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       coarse={coarse}
     />
   );
+  // Several selected Pieces or Frames resize together from one box around them all.
+  const renderGroupHandles = (r: Rect) => (
+    <div data-testid="playground-group-box" data-sketch-picture="exclude">
+      <div
+        aria-hidden
+        className="absolute pointer-events-none border-brand-blue-primary"
+        style={{
+          left: r.x,
+          top: r.y,
+          width: r.w,
+          height: r.h,
+          borderWidth: 1 / zoom,
+          borderStyle: 'solid',
+        }}
+      />
+      <Handles
+        rect={r}
+        zoom={zoom}
+        onHandle={onGroupHandlePointerDown}
+        coarse={coarse}
+      />
+    </div>
+  );
 
   // A Shell Frame's Packed/Unpacked sits on the canvas once it is packed or selected with Pieces.
   const showShellToggle = (f: SketchFrame) =>
@@ -2640,6 +2826,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     selRects.get(liveSelection.ids[0])
       ? sketch.pieces.find((p) => p.id === liveSelection.ids[0])
       : undefined;
+
+  const pieceGroupBox =
+    liveSelection?.kind === 'pieces' && liveSelection.ids.length > 1
+      ? unionRect(
+          topSelected(sketch.pieces, liveSelection.ids).flatMap((id) => {
+            const m = selRects.get(id);
+            return m ? [m] : [];
+          })
+        )
+      : null;
 
   const pieceOverlay =
     liveSelection?.kind === 'pieces' && selFrame ? (
@@ -2671,6 +2867,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           selRects.get(liveSelection.ids[0]) &&
           !hugs(liveSelection.ids[0]) &&
           renderHandles(selRects.get(liveSelection.ids[0]) as Rect)}
+        {pieceGroupBox && renderGroupHandles(pieceGroupBox)}
         {linkable && (
           <LinkHandle
             rect={selRects.get(linkable.id) as Rect}
@@ -2692,6 +2889,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       </div>
     ) : null;
 
+  const framesGroupBox =
+    liveSelection?.kind === 'frames'
+      ? unionRect(sketch.frames.filter((f) => liveSelection.ids.includes(f.id)))
+      : null;
   const frameHandles =
     liveSelection?.kind === 'frame' && selFrame ? (
       <div className="absolute" style={{ left: 0, top: 0 }}>
@@ -2701,6 +2902,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           w: selFrame.w,
           h: selFrame.h,
         })}
+      </div>
+    ) : framesGroupBox ? (
+      <div className="absolute" style={{ left: 0, top: 0 }}>
+        {renderGroupHandles(framesGroupBox)}
       </div>
     ) : null;
 
