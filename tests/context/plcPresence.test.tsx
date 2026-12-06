@@ -449,6 +449,26 @@ describe('PlcProvider presence heartbeat', () => {
     expect(deleted).toBe(true);
   });
 
+  it('re-stamps presence when a hidden tab becomes visible again', () => {
+    render(
+      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="home">
+        <div />
+      </PlcProvider>
+    );
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const afterHide = ownPresenceWrites().length;
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    visibility.mockRestore();
+    expect(ownPresenceWrites().length).toBeGreaterThan(afterHide);
+  });
+
   it('clears presence on pagehide', () => {
     render(
       <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="home">
