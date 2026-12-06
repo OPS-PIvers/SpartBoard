@@ -651,7 +651,6 @@ describe('re-fan to unstarted work', () => {
       [`users/t1/quiz_assignments/${id}`]: {
         sessionId: id,
         createdAt: NOW,
-        targetMode: 'class',
         ...assignment,
       },
       [`quiz_sessions/${id}`]: {
@@ -731,13 +730,51 @@ describe('re-fan to unstarted work', () => {
           excluded: true,
         },
         ...run('students', {}, { targetMode: 'students' }),
+        ...run('listed', {}, { targetStudents: [{ kind: 'classlink' }] }),
         ...run('other', { classIds: ['c9'] }),
       });
       expect(calls).toHaveLength(0);
       expect(res).toEqual({ updated: 0, skippedStarted: 1 });
     });
 
-    it('does nothing for a run another teacher owns or a Class without a live grant', async () => {
+    it('accepts an explicit class mode and adds once across two grants', async () => {
+      const { res, calls } = await refan({
+        ...base(),
+        ...grant({ rosterId: 'r2', classlinkClassId: 'c2' }),
+        ...run('q1', { classIds: ['c1', 'c2'] }, { targetMode: 'class' }),
+        ...run('q2', { teacherUid: 't9' }),
+      });
+      expect(calls.map((c) => c[3].assignmentId)).toEqual(['q1']);
+      expect(res.updated).toBe(1);
+    });
+
+    it('counts a started run once across two grants', async () => {
+      const { res } = await refan({
+        ...base(),
+        ...grant({ rosterId: 'r2', classlinkClassId: 'c2' }),
+        ...run('q1', { classIds: ['c1', 'c2'] }),
+        [`quiz_sessions/q1/responses/${uid}`]: { studentUid: uid },
+      });
+      expect(res.skippedStarted).toBe(1);
+    });
+
+    it('does nothing on a repeat once the pointer already holds the override', async () => {
+      const { calls } = await refan({
+        ...base(),
+        ...run('q1'),
+        [`student_assignments/${uid}/items/q1`]: {
+          kind: 'quiz',
+          sessionId: 'q1',
+          teacherUid: 't1',
+          classId: 'c1',
+          createdAt: NOW,
+          override: { timeMultiplier: 2 },
+        },
+      });
+      expect(calls).toHaveLength(0);
+    });
+
+    it('does nothing when the live check fails', async () => {
       const stub = makeStubFirestore({ ...base(), ...run('q1') });
       const setTargets = vi.fn(() =>
         Promise.resolve({ written: 0, removed: 0, skipped: [] })

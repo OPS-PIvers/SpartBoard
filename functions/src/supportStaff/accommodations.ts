@@ -50,6 +50,7 @@ import {
   assignedInClass,
   loadTeacherSessions,
   pointerKey,
+  sessionTargetsClass,
   schoolYearStart,
   toMillis,
   type CaseloadKind,
@@ -436,9 +437,15 @@ export async function refanSupportAccommodations(
     data: Record<string, unknown>;
   };
   const sessionsByTeacher = new Map<string, Promise<KindSession[]>>();
+  const visited = new Set<string>();
   const unstarted = async (g: SupportStaffGrant, s: KindSession) => {
     const assignmentId = pointerKey(s.kind, s.id, s.data);
     if (pointerIds.has(assignmentId)) return;
+    if (s.data.individualTargeting === true) return;
+    if (!sessionTargetsClass(s.data, g.classlinkClassId, g.rosterId)) return;
+    const doneKey = `${g.teacherUid}\u0000${s.kind}\u0000${s.id}`;
+    if (visited.has(doneKey)) return;
+    visited.add(doneKey);
     const closeAt = toMillis(s.data.closeAt);
     if (
       s.data.status === 'ended' ||
@@ -482,7 +489,13 @@ export async function refanSupportAccommodations(
       .collection(ASSIGNMENT_COLLECTION_BY_KIND[s.kind])
       .doc(assignmentId)
       .get();
-    if (assignment.get('targetMode') !== 'class') return;
+    // Plain class runs store no targetMode; only a 'students' run or a stored target list is not class-wide.
+    const mode: unknown = assignment.get('targetMode');
+    const stored: unknown = assignment.get('targetStudents');
+    if (mode === 'students') return;
+    if (mode === undefined && Array.isArray(stored) && stored.length > 0)
+      return;
+    if (mode !== undefined && mode !== 'class') return;
     // The live grant already vouched that ClassLink lists the student in this Class.
     const ctx: TargetAuthorizationContext =
       ref.kind === 'classlink'
@@ -493,6 +506,7 @@ export async function refanSupportAccommodations(
         : {
             ...NO_NEW_TARGETS,
             classIdByTestEmail: new Map([[ref.email, g.classlinkClassId]]),
+            // The grant route checks test-class membership when the grant is created.
             testClassAuthorized: true,
           };
     const res = await setTargets(
