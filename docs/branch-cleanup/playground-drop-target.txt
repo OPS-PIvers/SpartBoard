@@ -1,0 +1,1 @@
+claude/project-thread-t05lvs (Playground: dragged pieces stay visible in Unpacked frames)
