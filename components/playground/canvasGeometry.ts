@@ -14,6 +14,27 @@ export const GRID_PX = 8;
 export const clampZoom = (z: number) =>
   Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
+/** The stops the zoom buttons and shortcuts walk through. */
+export const ZOOM_STEPS = [
+  0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4,
+] as const;
+
+/** The next stop above (dir 1) or below (dir -1) the current zoom. */
+export const stepZoom = (zoom: number, dir: 1 | -1): number => {
+  const next =
+    dir > 0
+      ? ZOOM_STEPS.find((s) => s > zoom * 1.01)
+      : [...ZOOM_STEPS].reverse().find((s) => s < zoom * 0.99);
+  return next ?? (dir > 0 ? MAX_ZOOM : MIN_ZOOM);
+};
+
+/** Zoom factor for one Ctrl+wheel event: a mouse notch moves about 10%, a trackpad pinch stays continuous. */
+export const wheelZoomFactor = (deltaY: number, deltaMode = 0): number => {
+  const px =
+    deltaMode === 1 ? deltaY * 16 : deltaMode === 2 ? deltaY * 400 : deltaY;
+  return Math.exp(-Math.max(-0.1, Math.min(0.1, px * 0.01)));
+};
+
 /** Canvas point under a viewport-relative screen point. */
 export const toCanvas = (v: View, sx: number, sy: number) => ({
   x: (sx - v.x) / v.zoom,
@@ -33,12 +54,18 @@ export const zoomAt = (
 };
 
 /** A view that shows `r` inside a viewport of `w` x `h` with a margin. */
-export const fitView = (r: Rect, w: number, h: number, margin = 48): View => {
+export const fitView = (
+  r: Rect,
+  w: number,
+  h: number,
+  margin = 48,
+  maxZoom = 1
+): View => {
   const zoom = clampZoom(
     Math.min(
       (w - margin * 2) / Math.max(r.w, 1),
       (h - margin * 2) / Math.max(r.h, 1),
-      1
+      maxZoom
     )
   );
   return {

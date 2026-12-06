@@ -207,6 +207,11 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   );
 };
 
+const MOD =
+  typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform)
+    ? '⌘'
+    : 'Ctrl';
+
 export interface CanvasAidsProps {
   zoom: number;
   showGrid: boolean;
@@ -219,6 +224,9 @@ export interface CanvasAidsProps {
   onToggleSnap: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
+  onZoomTo: (zoom: number) => void;
+  /** Missing when nothing is selected. */
+  onZoomToSelection?: () => void;
   onFit: () => void;
 }
 
@@ -240,6 +248,8 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
   onToggleSnap,
   onZoomIn,
   onZoomOut,
+  onZoomTo,
+  onZoomToSelection,
   onFit,
 }) => (
   <>
@@ -298,9 +308,37 @@ export const CanvasAids: React.FC<CanvasAidsProps> = ({
     >
       <Minus className="h-4 w-4" aria-hidden />
     </button>
-    <span className={`w-12 text-center text-xs tabular-nums text-slate-700`}>
-      {Math.round(zoom * 100)}%
-    </span>
+    <OverflowMenu
+      ariaLabel="Zoom"
+      triggerAnchor={tourAttr('playground.zoom-menu')}
+      triggerTitle="Zoom"
+      triggerClassName="rounded-md text-slate-700 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+      triggerContent={
+        <span className="inline-block w-12 py-1.5 text-center text-xs tabular-nums">
+          {Math.round(zoom * 100)}%
+        </span>
+      }
+      items={[
+        { id: 'in', label: 'Zoom in', hint: `${MOD} +`, onClick: onZoomIn },
+        { id: 'out', label: 'Zoom out', hint: `${MOD} −`, onClick: onZoomOut },
+        { id: 'fit', label: 'Zoom to fit', hint: 'Shift 1', onClick: onFit },
+        {
+          id: 'selection',
+          label: 'Zoom to selection',
+          hint: 'Shift 2',
+          disabled: !onZoomToSelection,
+          onClick: () => onZoomToSelection?.(),
+        },
+        { id: '50', label: '50%', onClick: () => onZoomTo(0.5) },
+        {
+          id: '100',
+          label: '100%',
+          hint: `${MOD} 0`,
+          onClick: () => onZoomTo(1),
+        },
+        { id: '200', label: '200%', onClick: () => onZoomTo(2) },
+      ]}
+    />
     <button
       {...tourAttr('playground.zoom-in')}
       type="button"

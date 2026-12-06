@@ -12039,6 +12039,9 @@ export const TOUR_ANCHORS = {
   'playground.fit': {
     label: 'Fit button on the Playground page',
   },
+  'playground.zoom-menu': {
+    label: 'Zoom percent menu on the Playground page',
+  },
   'playground.add-piece': {
     label: 'A piece in the Playground add gallery',
     perField: true,
