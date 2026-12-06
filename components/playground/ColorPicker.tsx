@@ -1,7 +1,7 @@
 // Colour swatches for the Playground: a full grid, and a compact picker of a few presets that opens the full palette.
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pipette, Plus } from 'lucide-react';
+import { Pipette, Plus, type LucideIcon } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { tokenColor, type TokenOption } from '@/config/playgroundTokens';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -170,7 +170,9 @@ export const ColorPicker: React.FC<{
   anchor: TourAnchorAttrs;
   /** Hides the label, for a toolbar. */
   bare?: boolean;
-}> = ({ label, options, value, onChange, anchor, bare = false }) => {
+  /** One icon button with a colour bar under it that opens every colour, for a crowded toolbar. */
+  icon?: LucideIcon;
+}> = ({ label, options, value, onChange, anchor, bare = false, icon }) => {
   const [open, setOpen] = useState<DOMRect | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -206,11 +208,39 @@ export const ColorPicker: React.FC<{
     }
   };
 
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setOpen((o) => (o ? null : rect));
+  };
+  const Icon = icon;
+
   return (
     <div
-      className={bare ? 'flex items-center gap-1.5' : 'flex flex-col gap-1.5'}
+      className={
+        bare || Icon ? 'flex items-center gap-1.5' : 'flex flex-col gap-1.5'
+      }
     >
-      {!bare && (
+      {Icon && (
+        <button
+          {...anchor}
+          ref={btnRef}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={!!open}
+          aria-label={label}
+          title={label}
+          onClick={toggle}
+          className="relative touch-target-expand inline-flex h-8 w-8 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-slate-700 hover:bg-slate-100 aria-expanded:bg-slate-100"
+        >
+          <Icon className="h-4 w-4" aria-hidden />
+          <span
+            aria-hidden
+            className="h-1 w-5 rounded-xs border border-slate-300"
+            style={{ backgroundColor: currentCss ?? 'transparent' }}
+          />
+        </button>
+      )}
+      {!bare && !Icon && (
         <div className="flex items-baseline justify-between gap-2">
           <span className={labelClass}>{label}</span>
           <span className="truncate text-xs text-slate-500">
@@ -218,45 +248,46 @@ export const ColorPicker: React.FC<{
           </span>
         </div>
       )}
-      <div
-        {...anchor}
-        role="radiogroup"
-        aria-label={label}
-        onKeyDown={moveRadioFocus}
-        className="flex items-center gap-1"
-      >
-        {shown.map((o) => (
-          // no-tour-anchor: one swatch per color; the swatch group carries the anchor
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={o.value === value}
-            tabIndex={o.value === value || (!value && o === shown[0]) ? 0 : -1}
-            aria-label={o.label}
-            title={o.label}
-            onClick={() => onChange(o.value)}
-            className={swatch}
-            style={{ backgroundColor: tokenColor(o.value) ?? o.hex }}
-          />
-        ))}
-        {/* no-tour-anchor: opens the full palette beside the swatch group, which carries the anchor */}
-        <button
-          ref={btnRef}
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={!!open}
-          aria-label="More colors"
-          title="More colors"
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setOpen((o) => (o ? null : rect));
-          }}
-          className={`${swatch} inline-flex items-center justify-center text-slate-600 hover:bg-slate-100 aria-expanded:bg-slate-100`}
+      {!Icon && (
+        <div
+          {...anchor}
+          role="radiogroup"
+          aria-label={label}
+          onKeyDown={moveRadioFocus}
+          className="flex items-center gap-1"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-        </button>
-      </div>
+          {shown.map((o) => (
+            // no-tour-anchor: one swatch per color; the swatch group carries the anchor
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={o.value === value}
+              tabIndex={
+                o.value === value || (!value && o === shown[0]) ? 0 : -1
+              }
+              aria-label={o.label}
+              title={o.label}
+              onClick={() => onChange(o.value)}
+              className={swatch}
+              style={{ backgroundColor: tokenColor(o.value) ?? o.hex }}
+            />
+          ))}
+          {/* no-tour-anchor: opens the full palette beside the swatch group, which carries the anchor */}
+          <button
+            ref={btnRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={!!open}
+            aria-label="More colors"
+            title="More colors"
+            onClick={toggle}
+            className={`${swatch} inline-flex items-center justify-center text-slate-600 hover:bg-slate-100 aria-expanded:bg-slate-100`}
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
+      )}
       {open &&
         createPortal(
           <div

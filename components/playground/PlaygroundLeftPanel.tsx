@@ -1,5 +1,6 @@
 // Left panel: a category rail and a gallery of real pieces to add (Canva style), plus the layers tree.
 import React, { useState } from 'react';
+import { useGalleryWidth, GALLERY_GAP, GALLERY_PAD } from './galleryWidth';
 import { Layers, PanelLeftClose } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { Sketch } from '@/types/sketch';
@@ -25,13 +26,13 @@ interface Props {
 
 type RailId = GalleryCategoryId | 'layers';
 
-const CELL_W = 108;
-
 const Gallery: React.FC<{
   category: GalleryCategory;
   canAdd: boolean;
   onAdd: (spec: NewPiece) => void;
-}> = ({ category, canAdd, onAdd }) => {
+  cols: number;
+  cellW: number;
+}> = ({ category, canAdd, onAdd, cols, cellW }) => {
   return (
     <div className="flex flex-col gap-3">
       {category.id === 'icons' && (
@@ -41,14 +42,20 @@ const Gallery: React.FC<{
           onDragIcon={(e, icon) => startPieceDrag(e, { kind: 'icon', icon })}
         />
       )}
-      <div className="grid grid-cols-2 gap-x-2 gap-y-3">
+      <div
+        className="grid gap-y-3"
+        style={{
+          columnGap: GALLERY_GAP,
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        }}
+      >
         {category.tiles.map((t) => (
           <GalleryTileButton
             key={t.id}
             tile={t}
             disabled={!canAdd}
             onAdd={onAdd}
-            cellW={CELL_W}
+            cellW={cellW}
           />
         ))}
       </div>
@@ -85,6 +92,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
 }) => {
   const [open, setOpen] = useState<RailId>('buttons');
   const [hidden, setHidden] = useState(false);
+  const gallery = useGalleryWidth();
   const category = GALLERY.find((c) => c.id === open);
   const railBtn = (
     id: RailId,
@@ -116,14 +124,26 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
         <div className="my-1 border-t border-white/15" aria-hidden />
         {railBtn('layers', 'Layers', Layers)}
       </nav>
-      <div className={`w-[248px] flex-col ${hidden ? 'hidden' : 'flex'}`}>
+      <div
+        className={`relative flex-col ${hidden ? 'hidden' : 'flex'}`}
+        style={{ width: gallery.width }}
+      >
         <PanelHeader
           title={category?.label ?? 'Layers'}
           onHide={() => setHidden(true)}
         />
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-6">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto pb-6"
+          style={{ padding: GALLERY_PAD, paddingBottom: 24 }}
+        >
           {category ? (
-            <Gallery category={category} canAdd={canAdd} onAdd={onAdd} />
+            <Gallery
+              category={category}
+              canAdd={canAdd}
+              onAdd={onAdd}
+              cols={gallery.cols}
+              cellW={gallery.cellW}
+            />
           ) : (
             <LayersTree
               sketch={sketch}
@@ -132,6 +152,21 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
             />
           )}
         </div>
+        <div
+          {...tourAttr('playground.gallery-resize')}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize panel"
+          aria-valuemin={gallery.min}
+          aria-valuemax={gallery.max}
+          aria-valuenow={gallery.width}
+          tabIndex={0}
+          title="Drag to resize"
+          onPointerDown={gallery.onPointerDown}
+          onKeyDown={gallery.onKeyDown}
+          onDoubleClick={gallery.reset}
+          className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-[3px] after:w-0.5 after:bg-transparent hover:after:bg-brand-blue-primary/60 focus-visible:after:bg-brand-blue-primary active:after:bg-brand-blue-primary"
+        />
       </div>
     </aside>
   );
