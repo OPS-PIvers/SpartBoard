@@ -1,5 +1,7 @@
 import type { WidgetType } from '../types';
 import {
+  COMPONENT_FRAME_ID,
+  MAX_COMPONENT_PIECES,
   PIECE_LINK_OPENS,
   SHAPE_DIRECTIONS,
   SHAPE_KINDS,
@@ -9,6 +11,7 @@ import {
   type PieceCopy,
   type PieceLink,
   type PieceStyle,
+  type SavedComponent,
   type ShellKind,
   type Sketch,
   type SketchFixture,
@@ -142,9 +145,11 @@ const parseFrame = (v: unknown): SketchFrame | null => {
   };
 };
 
-/** One `bg-*` class, nothing else. */
+/** One `bg-*` class or a `bg-[#rrggbb]` custom colour, nothing else. */
 function fillClass(v: unknown): boolean {
-  return typeof v === 'string' && /^bg-[a-z0-9-]+$/.test(v);
+  return (
+    typeof v === 'string' && /^bg-(?:[a-z0-9-]+|\[#[0-9a-f]{6}\])$/.test(v)
+  );
 }
 
 const parseStyle = (v: unknown): PieceStyle | undefined => {
@@ -462,6 +467,29 @@ export function parseSketch(id: string, data: unknown): Sketch {
     ...(typeof d.pictureUpdatedAt === 'number'
       ? { pictureUpdatedAt: d.pictureUpdatedAt }
       : {}),
+  };
+}
+
+/** Reads a stored or connector-supplied saved component; links are dropped, since a component has no other Frames. */
+export function parseSavedComponent(id: string, data: unknown): SavedComponent {
+  const d = isObj(data) ? data : {};
+  const pieces = parseSketch(id, {
+    frames: [
+      { id: COMPONENT_FRAME_ID, content: { kind: 'shell', shell: 'blank' } },
+    ],
+    pieces: arr(d.pieces)
+      .slice(0, MAX_COMPONENT_PIECES)
+      .map((p) => (isObj(p) ? { ...p, frameId: COMPONENT_FRAME_ID } : p)),
+  }).pieces;
+  return {
+    id,
+    name: str(d.name).trim().slice(0, 80) || 'Component',
+    w: Math.max(1, num(d.w, 1)),
+    h: Math.max(1, num(d.h, 1)),
+    pieces,
+    createdBy: parsePerson(d.createdBy),
+    createdAt: num(d.createdAt),
+    updatedAt: num(d.updatedAt),
   };
 }
 

@@ -10,9 +10,11 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import {
+  collection,
   disableNetwork,
   doc,
   getDoc,
+  onSnapshot,
   waitForPendingWrites,
 } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -216,12 +218,16 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
   isolation ??= (async () => {
     await disableNetwork(db);
     installNetworkGuard(window, reportBlocked);
-    const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
+    // A view is a sample screen, so it never opens on the empty library.
+    const data =
+      params.view && params.fixture === 'empty' ? 'typical' : params.fixture;
+    const fixture = WIDGET_FIXTURES[params.widgetType]?.[data];
     const seeds = fixture?.firestoreDocs;
     seedFirestoreDocs(seeds);
     WIDGET_STUBS[params.widgetType]?.install?.();
-    // Offline, a widget's Firestore write never settles. Seeded fixtures already have pending writes, so skip those.
+    // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
     if (!seeds || Object.keys(seeds).length === 0) watchPendingWrites();
+    else watchSeededCollections(Object.keys(seeds));
   })();
   return isolation;
 };
@@ -243,6 +249,27 @@ const watchPendingWrites = (): void => {
     window.clearInterval(timer);
     reportBlocked();
   }, PENDING_PROBE_MS);
+};
+
+/** Reports a write to any collection the fixture seeded: any change after the first snapshot. */
+const watchSeededCollections = (paths: string[]): void => {
+  const parents = new Set(
+    paths.map((path) => path.split('/').slice(0, -1).join('/'))
+  );
+  const stops: (() => void)[] = [];
+  const report = (): void => {
+    stops.forEach((stop) => stop());
+    reportBlocked();
+  };
+  for (const parent of parents) {
+    let first = true;
+    stops.push(
+      onSnapshot(collection(db, parent), (snap) => {
+        if (!first && snap.docChanges().length > 0) report();
+        first = false;
+      })
+    );
+  }
 };
 
 const buildWidget = (params: WorkingWidgetParams): WidgetData => {

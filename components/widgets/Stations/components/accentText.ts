@@ -110,10 +110,10 @@ export function getAccessibleAccentText(accent: string): string {
   // range lies above l=0.5 (blue-violets, purples, desaturated reds).
   let l = origL;
   for (let i = 0; i < 50; i++) {
-    const candidate = hslToRgb(h, s, l);
-    if (contrastVsWhite(candidate) >= TARGET_CONTRAST) {
-      return toHex(candidate);
-    }
+    const hex = toHex(hslToRgb(h, s, l));
+    // Measure the 8-bit color that is returned, since rounding can drop contrast just under the bar.
+    const quantized = parseHex(hex);
+    if (quantized && contrastVsWhite(quantized) >= TARGET_CONTRAST) return hex;
     l -= 0.02;
     if (l <= 0) break;
   }

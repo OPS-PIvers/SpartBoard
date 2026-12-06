@@ -189,6 +189,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: mockGetDoc,
   getDocs: vi.fn().mockResolvedValue({ docs: [] }),
   getCountFromServer: mockGetCountFromServer,
+  getDocsFromCache: () => Promise.reject(new Error('Not in the cache.')),
   query: vi.fn((ref: unknown) => ref),
   where: vi.fn(),
   writeBatch: vi.fn(() => ({ delete: vi.fn(), commit: vi.fn() })),

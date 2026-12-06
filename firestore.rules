@@ -1226,6 +1226,11 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Saved Playground components (My components): admins only, like Sketches.
+    match /playground_components/{componentId} {
+      allow read, write: if isAdmin();
+    }
+
     // The web tour author list (WEB_TOUR_AUTHORS.md A1): admins manage it; a person reads only their own doc.
     match /tour_authors/{email} {
       allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;

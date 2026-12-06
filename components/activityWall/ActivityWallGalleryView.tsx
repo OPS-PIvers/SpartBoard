@@ -350,7 +350,7 @@ export const ActivityWallGalleryView: React.FC = () => {
   );
 };
 
-interface GalleryReadyProps {
+export interface GalleryReadyProps {
   share: SharedActivityWall;
   viewer: User;
   session: ActivityWallSession;
@@ -363,7 +363,7 @@ interface GalleryReadyProps {
   onMediaError: (submission: ActivityWallSubmission) => void;
 }
 
-const GalleryReady: React.FC<GalleryReadyProps> = ({
+export const GalleryReady: React.FC<GalleryReadyProps> = ({
   share,
   viewer,
   session,

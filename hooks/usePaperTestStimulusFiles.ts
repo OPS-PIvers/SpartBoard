@@ -5,6 +5,7 @@ import { useGoogleDrive } from './useGoogleDrive';
 import {
   browserStimulusImageDeps,
   resolveStimulusImages,
+  sharedStimulusBlob,
 } from '@/utils/paperSheetStimulusImages';
 import { openPdfPages, PDF_RENDER_DPI } from '@/utils/paperSheetPdfPage';
 import { driveMediaUrl, drivePdfExportUrl } from '@/utils/quizStimuli';
@@ -110,7 +111,11 @@ export function usePaperTestStimulusFiles(
     const ownBlob = async (fileId: string) =>
       publicOnly
         ? null
-        : ((await driveRef.current.getDriveFileAsBlob(fileId))?.blob ?? null);
+        : sharedStimulusBlob(
+            fileId,
+            async (id) =>
+              (await driveRef.current.getDriveFileAsBlob(id))?.blob ?? null
+          );
 
     // What has loaded so far, so the overall cap keeps it instead of dropping everything.
     let imageSrcs: Record<string, string> = {};

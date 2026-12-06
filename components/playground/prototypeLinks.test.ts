@@ -12,6 +12,7 @@ import {
 } from './sketchOps';
 import {
   connectorPath,
+  connectorPoints,
   followLink,
   menuPosition,
   type PackedNav,
@@ -148,18 +149,47 @@ describe('following links in a Packed Frame', () => {
   });
 });
 
+describe('connectorPoints', () => {
+  const source = { x: 0, y: 0, w: 400, h: 500 };
+  const from = { x: 300, y: 100, w: 80, h: 40 };
+
+  it('runs straight from the Piece to a Frame beside its own', () => {
+    const pts = connectorPoints(from, source, { x: 480, y: 0, w: 400, h: 400 });
+    expect(pts[0]).toEqual({ x: 380, y: 120 });
+    expect(pts.at(-1)).toEqual({ x: 480, y: 120 });
+    expect(
+      connectorPoints(from, source, { x: -500, y: 0, w: 400, h: 400 })[0]
+    ).toEqual({ x: 300, y: 120 });
+  });
+
+  it('goes around the side of a Frame stacked above or below', () => {
+    const below = { x: 0, y: 560, w: 420, h: 400 };
+    const pts = connectorPoints(from, source, below);
+    expect(pts[0]).toEqual({ x: 380, y: 120 });
+    // The gutter clears both Frames, and the arrow lands on the target's side near its top.
+    expect(pts[1].x).toBeGreaterThan(420);
+    expect(pts.at(-1)).toEqual({ x: 420, y: 576 });
+  });
+
+  it('leaves by the side that crosses fewer Pieces', () => {
+    const below = { x: 0, y: 560, w: 420, h: 400 };
+    const select = { x: 385, y: 105, w: 10, h: 30 };
+    const pts = connectorPoints(from, source, below, [select]);
+    expect(pts[0]).toEqual({ x: 300, y: 120 });
+    expect(pts[1].x).toBeLessThan(0);
+    expect(pts.at(-1)).toEqual({ x: 0, y: 576 });
+  });
+});
+
 describe('connectorPath', () => {
-  it('runs from the Piece side that faces the target', () => {
-    const from = { x: 0, y: 0, w: 100, h: 40 };
-    expect(
-      connectorPath(from, { x: 300, y: 0, w: 200, h: 200 }).startsWith(
-        'M 100 20'
-      )
-    ).toBe(true);
-    expect(
-      connectorPath(from, { x: -400, y: 0, w: 200, h: 200 }).startsWith(
-        'M 0 20'
-      )
-    ).toBe(true);
+  it('rounds the corners and ends on the target edge', () => {
+    const d = connectorPath(
+      { x: 0, y: 0, w: 100, h: 40 },
+      { x: 0, y: 0, w: 200, h: 200 },
+      { x: 0, y: 300, w: 200, h: 200 }
+    );
+    expect(d.startsWith('M 0 20')).toBe(true);
+    expect(d).toContain('Q');
+    expect(d.endsWith('L 0 316')).toBe(true);
   });
 });

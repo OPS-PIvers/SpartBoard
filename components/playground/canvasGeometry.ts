@@ -14,6 +14,27 @@ export const GRID_PX = 8;
 export const clampZoom = (z: number) =>
   Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
+/** The stops the zoom buttons and shortcuts walk through. */
+export const ZOOM_STEPS = [
+  0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4,
+] as const;
+
+/** The next stop above (dir 1) or below (dir -1) the current zoom. */
+export const stepZoom = (zoom: number, dir: 1 | -1): number => {
+  const next =
+    dir > 0
+      ? ZOOM_STEPS.find((s) => s > zoom * 1.01)
+      : [...ZOOM_STEPS].reverse().find((s) => s < zoom * 0.99);
+  return next ?? (dir > 0 ? MAX_ZOOM : MIN_ZOOM);
+};
+
+/** Zoom factor for one Ctrl+wheel event: a mouse notch moves about 10%, a trackpad pinch stays continuous. */
+export const wheelZoomFactor = (deltaY: number, deltaMode = 0): number => {
+  const px =
+    deltaMode === 1 ? deltaY * 16 : deltaMode === 2 ? deltaY * 400 : deltaY;
+  return Math.exp(-Math.max(-0.1, Math.min(0.1, px * 0.01)));
+};
+
 /** Canvas point under a viewport-relative screen point. */
 export const toCanvas = (v: View, sx: number, sy: number) => ({
   x: (sx - v.x) / v.zoom,
@@ -33,12 +54,18 @@ export const zoomAt = (
 };
 
 /** A view that shows `r` inside a viewport of `w` x `h` with a margin. */
-export const fitView = (r: Rect, w: number, h: number, margin = 48): View => {
+export const fitView = (
+  r: Rect,
+  w: number,
+  h: number,
+  margin = 48,
+  maxZoom = 1
+): View => {
   const zoom = clampZoom(
     Math.min(
       (w - margin * 2) / Math.max(r.w, 1),
       (h - margin * 2) / Math.max(r.h, 1),
-      1
+      maxZoom
     )
   );
   return {
@@ -79,6 +106,38 @@ export function measurePiece(
   };
 }
 
+/** A linked Piece's box as drawn, in its Frame's own view or its Packed preview, and the other leaf Pieces beside it. */
+export function measureLinkSource(
+  frameBody: HTMLElement | null,
+  id: string,
+  zoom: number
+): { rect: Rect; others: Rect[] } | null {
+  if (!frameBody) return null;
+  const sel = CSS.escape(id);
+  const el = frameBody.querySelector<HTMLElement>(
+    `[data-piece-id="${sel}"], [data-preview-piece-id="${sel}"]`
+  );
+  if (!el) return null;
+  const f = frameBody.getBoundingClientRect();
+  const toRect = (n: Element): Rect => {
+    const r = n.getBoundingClientRect();
+    return {
+      x: (r.left - f.left) / zoom,
+      y: (r.top - f.top) / zoom,
+      w: r.width / zoom,
+      h: r.height / zoom,
+    };
+  };
+  const any = '[data-piece-id], [data-preview-piece-id]';
+  const others = [...frameBody.querySelectorAll(any)]
+    .filter(
+      (n) =>
+        n !== el && !n.contains(el) && !el.contains(n) && !n.querySelector(any)
+    )
+    .map(toRect);
+  return { rect: toRect(el), others };
+}
+
 /** Like measurePiece, but from inside the Piece's border, where its children are placed. */
 export function measurePieceInner(
   frameBody: HTMLElement | null,
@@ -108,4 +167,17 @@ export const unionRect = (rects: readonly Rect[]): Rect | null => {
   const x2 = Math.max(...rects.map((r) => r.x + r.w));
   const y2 = Math.max(...rects.map((r) => r.y + r.h));
   return { x, y, w: x2 - x, h: y2 - y };
+};
+
+/** The view for a two-finger gesture: the canvas point under the first midpoint follows the fingers, scaled by their spread. */
+export const pinchView = (
+  v0: View,
+  mid0: { x: number; y: number },
+  spread0: number,
+  mid: { x: number; y: number },
+  spread: number
+): View => {
+  const zoom = clampZoom(v0.zoom * (spread / Math.max(spread0, 1)));
+  const c = toCanvas(v0, mid0.x, mid0.y);
+  return { zoom, x: mid.x - c.x * zoom, y: mid.y - c.y * zoom };
 };

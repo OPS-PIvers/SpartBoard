@@ -41,6 +41,53 @@ const hostOf = (url: string): string => {
 export const isDriveRequest = (url: string): boolean =>
   DRIVE_HOSTS.includes(hostOf(url));
 
+/** Answers a read-only callable from a scene's sample data; undefined leaves it blocked. */
+export type CallableAnswer = (name: string, data: unknown) => unknown;
+let callableAnswer: CallableAnswer | null = null;
+
+/** Lets a Playground scene answer lookups, such as student names, that are POSTs but change nothing. */
+export const answerCallables = (answer: CallableAnswer | null): void => {
+  callableAnswer = answer;
+};
+
+const CALLABLE_HOST = /\.cloudfunctions\.net$/;
+const callableName = (url: string): string | null => {
+  try {
+    const u = new URL(url, 'http://localhost');
+    if (!CALLABLE_HOST.test(u.hostname)) return null;
+    return u.pathname.split('/').filter(Boolean).pop() ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const readData = (body: unknown): { ok: boolean; data: unknown } => {
+  if (typeof body !== 'string') return { ok: true, data: null };
+  try {
+    return { ok: true, data: (JSON.parse(body) as { data?: unknown }).data };
+  } catch {
+    return { ok: false, data: null };
+  }
+};
+
+const answered = (url: string, body: unknown): Response | null => {
+  const name = callableAnswer && callableName(url);
+  if (!name || !callableAnswer) return null;
+  const parsed = readData(body);
+  if (!parsed.ok) return null;
+  let result: unknown;
+  try {
+    result = callableAnswer(name, parsed.data);
+  } catch {
+    return null;
+  }
+  if (result === undefined) return null;
+  return new Response(JSON.stringify({ result }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+
 const urlOf = (input: RequestInfo | URL): string =>
   input instanceof Request ? input.url : String(input);
 
@@ -88,6 +135,8 @@ export const installNetworkGuard = (
 
   win.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     if (isBlockedRequest(methodOf(input, init))) {
+      const answer = answered(urlOf(input), init?.body);
+      if (answer) return Promise.resolve(answer);
       if (!isQuiet(urlOf(input))) onBlocked();
       return Promise.reject(new TypeError(BLOCKED_MESSAGE));
     }
