@@ -2,8 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import type { WidgetType } from '@/types';
-import type { SketchFixture } from '@/types/sketch';
+import type { SketchFixture, SketchPoint } from '@/types/sketch';
 import {
+  CLICK_AT_MESSAGE,
+  readClickAtResult,
   WINDOW_COLOR_MESSAGE,
   WINDOW_COLOR_READY,
   workingWidgetFrameSize,
@@ -31,6 +33,12 @@ export interface WorkingWidgetFrameProps {
   onSelect?: () => void;
   /** Fires when double-click enters the widget and when Esc or an outside click steps out. */
   onEnteredChange?: (entered: boolean) => void;
+  /** Page points clicked in order once the widget loads. */
+  clicks?: readonly SketchPoint[];
+  /** A click to make on the live widget; a new `n` sends another. */
+  testClick?: (SketchPoint & { n: number }) | null;
+  /** Whether anything responded to the test click; when it did, the widget is entered. */
+  onTestClick?: (clicked: boolean) => void;
   className?: string;
 }
 
@@ -67,6 +75,9 @@ export const WorkingWidgetFrame = React.forwardRef<
     interactive = true,
     onSelect,
     onEnteredChange,
+    clicks,
+    testClick,
+    onTestClick,
     className = '',
   },
   forwardedRef
@@ -89,6 +100,7 @@ export const WorkingWidgetFrame = React.forwardRef<
       showSettings,
       showToolbar,
       view: view ?? null,
+      clicks,
     })
   );
   const size = workingWidgetFrameSize({
@@ -100,9 +112,14 @@ export const WorkingWidgetFrame = React.forwardRef<
   });
 
   const onEnteredChangeRef = useRef(onEnteredChange);
+  const onTestClickRef = useRef(onTestClick);
   React.useLayoutEffect(() => {
     onEnteredChangeRef.current = onEnteredChange;
+    onTestClickRef.current = onTestClick;
   });
+  // The page asks for its colour once its script runs, which also means it can take a test click.
+  const [pageReady, setPageReady] = useState(false);
+  const sentClick = useRef<number | null>(null);
   const setEntered = (next: boolean) => {
     setEnteredState(next);
     onEnteredChangeRef.current?.(next);
@@ -136,6 +153,37 @@ export const WorkingWidgetFrame = React.forwardRef<
       window.removeEventListener('pointerdown', onOutside, true);
     };
   }, [entered, loads]);
+
+  const testN = testClick?.n;
+  const testX = testClick?.x;
+  const testY = testClick?.y;
+  useEffect(() => {
+    const target = iframeRef.current?.contentWindow;
+    const origin = host.widgetOrigin();
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== target || e.origin !== origin) return;
+      if ((e.data as { type?: unknown } | null)?.type === WINDOW_COLOR_READY)
+        setPageReady(true);
+      const result = readClickAtResult(e.data);
+      if (!result || result.n !== testN) return;
+      if (result.clicked) {
+        setEnteredState(true);
+        onEnteredChangeRef.current?.(true);
+        iframeRef.current?.focus();
+      }
+      onTestClickRef.current?.(result.clicked);
+    };
+    window.addEventListener('message', onMessage);
+    // Each test click goes once, however often the host re-renders.
+    if (pageReady && testN !== undefined && sentClick.current !== testN) {
+      sentClick.current = testN;
+      target?.postMessage(
+        { type: CLICK_AT_MESSAGE, n: testN, x: testX, y: testY },
+        origin
+      );
+    }
+    return () => window.removeEventListener('message', onMessage);
+  }, [testN, testX, testY, pageReady, host]);
 
   // The window colour goes in by message so a new colour doesn't reload the widget.
   useEffect(() => {

@@ -201,6 +201,7 @@ export const FrameView: React.FC<Props> = ({
             showSettings={frame.showSettings}
             showToolbar={widget.toolbar === true}
             view={widget.view}
+            clicks={widget.clicks}
             windowColor={tokenHex(frame.fill)}
             className="bg-slate-50"
           />

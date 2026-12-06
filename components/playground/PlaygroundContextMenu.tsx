@@ -8,6 +8,7 @@ import {
   ClipboardPaste,
   Copy,
   CopyPlus,
+  SquareArrowOutUpRight,
   Replace,
   Scissors,
   Trash2,
@@ -32,6 +33,11 @@ interface Item {
 }
 
 const ITEMS: Record<ContextAction, Item> = {
+  'open-view': {
+    action: 'open-view',
+    label: 'Open connected view',
+    icon: SquareArrowOutUpRight,
+  },
   replace: { action: 'replace', label: 'Replace', icon: Replace },
   cut: { action: 'cut', label: 'Cut', icon: Scissors, keys: `${MOD}X` },
   copy: { action: 'copy', label: 'Copy', icon: Copy, keys: `${MOD}C` },

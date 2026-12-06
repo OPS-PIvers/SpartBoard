@@ -40,6 +40,8 @@ export type FrameContent =
       view?: string;
       /** The widget shows selected, with its floating toolbars. */
       toolbar?: boolean;
+      /** Page points clicked in order once the widget loads, to reach a view a button opens. */
+      clicks?: SketchPoint[];
     }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
 
@@ -47,6 +49,11 @@ export type FrameContent =
 export interface WidgetUnpack {
   state: 'open' | 'locked';
   fingerprint: string;
+}
+
+export interface SketchPoint {
+  x: number;
+  y: number;
 }
 
 export interface SketchSize {
@@ -153,6 +160,8 @@ export interface PieceOrigin {
   widgetType: WidgetType;
   /** Repo-relative file the markup came from, when known. */
   file?: string;
+  /** Where the widget page drew this clickable part, so a Packed test can click the live widget there. */
+  at?: SketchPoint;
 }
 
 interface PieceBase {

@@ -74,6 +74,29 @@ const windowSide = (n: unknown): boolean =>
 
 const VIEW_ID = /^[a-z0-9-]{1,40}$/;
 
+// A widget page point, kept inside the largest page a Frame can hold.
+const parsePoint = (v: unknown): { x: number; y: number } | undefined =>
+  isObj(v) &&
+  typeof v.x === 'number' &&
+  typeof v.y === 'number' &&
+  Number.isFinite(v.x) &&
+  Number.isFinite(v.y) &&
+  v.x >= 0 &&
+  v.y >= 0 &&
+  v.x <= 8000 &&
+  v.y <= 8000
+    ? { x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 }
+    : undefined;
+
+const MAX_CLICKS = 20;
+const parseClicks = (v: unknown): { clicks?: { x: number; y: number }[] } => {
+  const clicks = arr(v)
+    .slice(0, MAX_CLICKS)
+    .map(parsePoint)
+    .filter((p): p is { x: number; y: number } => !!p);
+  return clicks.length ? { clicks } : {};
+};
+
 const parseContent = (v: unknown): FrameContent => {
   if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
   const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
@@ -90,6 +113,7 @@ const parseContent = (v: unknown): FrameContent => {
         ? { view: v.view }
         : {}),
       ...(v.toolbar === true ? { toolbar: true } : {}),
+      ...parseClicks(v.clicks),
       ...(isObj(v.unpack) &&
       (v.unpack.state === 'open' || v.unpack.state === 'locked')
         ? {
@@ -271,6 +295,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
           origin: {
             widgetType: v.origin.widgetType as WidgetType,
             ...(optStr(v.origin.file) ? { file: optStr(v.origin.file) } : {}),
+            ...(parsePoint(v.origin.at) ? { at: parsePoint(v.origin.at) } : {}),
           },
         }
       : {}),

@@ -5,6 +5,7 @@ import { capturePictures } from '@/utils/unpackPicture';
 import { widgetSourceFile } from '@/utils/widgetSourceFile';
 import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { lucideIconByName } from './pieceHelpers';
+import { CLICKS_DONE_ATTR } from './workingWidget/pageClicks';
 
 const MAX_PIECES = 800;
 const LAYER_SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'LINK']);
@@ -66,6 +67,12 @@ export const findUnpackLayers = (
 export const sceneReady = (doc: Document): boolean => {
   const host = doc.querySelector('[data-playground-widget-root]');
   const view = host?.getAttribute('data-playground-view');
+  // A Frame's saved clicks finish before its page is read.
+  if (
+    host?.hasAttribute('data-playground-clicks') &&
+    !doc.querySelector(`[${CLICKS_DONE_ATTR}]`)
+  )
+    return false;
   return (
     !host ||
     !view ||
