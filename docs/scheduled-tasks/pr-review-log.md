@@ -5326,3 +5326,12 @@ rather than "no data") is also still open.
 - Reviews posted: 4
   - Ready: #7363
   - Ready with minor notes: #7362 (drag-target rect fill is still a hardcoded brand-blue RGB), #7360 (banner `count` uses the named list, not the failed list, so an all-unnamed failure reads "…shared with the PLC: ."; this predates the PR; the copy still needs Paul's OK), #7359 (no test for the `PlaygroundWidgetPage` failed-gate path)
+
+## 2026-12-06
+
+- PRs reviewed: #7387 Debugger run 144 log, #7386 getClassLinkRosterV1 timeout and time budget, #7385 PLC presence re-stamp on tab visible, #7384 Assignments Hub mini-app title and class, #7382 Stations accent text contrast on the returned hex, #7375 Unifier run 168 log, #7359 AB-471 (part) Playground editor fixes, #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 6 bot summaries across 3 PRs (#7384, #7359, #7203), with no inline threads open (the one #7203 thread is resolved): 0 fixed, 0 replies. Each said "no blocking issues"; the #7359 `isOverDocLimit` stringify note was marked optional and not worth changing.
+- Fixes pushed: none
+- Reviews posted: 8
+  - Ready: #7387, #7386, #7385, #7382, #7375
+  - Ready with minor notes: #7384 (title checks the trimmed name but returns the untrimmed one), #7359 (PR description still says the widget page catch has no test; one was added), #7203 (`types.ts` comment says only the callable uses `submissionUrl`, but admins still send from the browser; #7202 has been on prod since 2026-12-03, so the hold looks satisfied, confirm `submitLunchCountV1` is live and run the backfill at release)
