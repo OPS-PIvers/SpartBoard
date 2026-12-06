@@ -146,6 +146,7 @@ export const FramePackToggle: React.FC<Props> = ({
   return (
     <div className="flex items-center gap-1.5">
       <div
+        {...tourAttr('playground.frame-unpack')}
         role="radiogroup"
         aria-label={shell ? 'Frame preview' : 'Widget pieces'}
         data-frame-pack={frame.id}
@@ -155,7 +156,7 @@ export const FramePackToggle: React.FC<Props> = ({
         {options.map((o) => {
           const on = o.value === mode;
           return (
-            // no-tour-anchor: the inspector's Packed/Unpacked control carries the anchor; tours don't walk the canvas
+            // no-tour-anchor: one option of the Packed/Unpacked group, which carries the anchor
             <button
               key={o.value}
               type="button"

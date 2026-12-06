@@ -12047,8 +12047,14 @@ export const TOUR_ANCHORS = {
     label: 'A category of pieces in the Playground add panel',
     perField: true,
   },
+  'playground.panel-left': {
+    label: 'Hide panel button on the Playground add panel',
+  },
+  'playground.panel-right': {
+    label: 'Hide or show button for the Playground layer panel',
+  },
   'playground.frame-name': {
-    label: 'Frame name field in the Playground inspector',
+    label: 'Frame name field on the Playground canvas',
     panel: true,
   },
   'playground.frame-shell': {

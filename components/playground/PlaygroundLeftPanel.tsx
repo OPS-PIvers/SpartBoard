@@ -1,7 +1,7 @@
 // Left panel: a category rail and a gallery of real pieces to add (Canva style), plus the layers tree.
 import React, { useState } from 'react';
-import { Layers } from 'lucide-react';
-import { tourFieldAttr } from '@/config/tourAnchors';
+import { Layers, PanelLeftClose } from 'lucide-react';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { Sketch } from '@/types/sketch';
 import type { NewPiece } from './sketchOps';
 import type { Selection } from './PlaygroundEditor';
@@ -56,9 +56,22 @@ const Gallery: React.FC<{
   );
 };
 
-const PanelHeader: React.FC<{ title: string }> = ({ title }) => (
-  <div className="flex h-11 shrink-0 items-center border-b border-slate-200 px-3">
+const PanelHeader: React.FC<{ title: string; onHide: () => void }> = ({
+  title,
+  onHide,
+}) => (
+  <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 pl-3 pr-2">
     <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+    <button
+      {...tourAttr('playground.panel-left')}
+      type="button"
+      onClick={onHide}
+      aria-label="Hide panel"
+      title="Hide panel"
+      className="relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    >
+      <PanelLeftClose className="h-4 w-4" aria-hidden />
+    </button>
   </div>
 );
 
@@ -71,6 +84,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   canAdd,
 }) => {
   const [open, setOpen] = useState<RailId>('buttons');
+  const [hidden, setHidden] = useState(false);
   const category = GALLERY.find((c) => c.id === open);
   const railBtn = (
     id: RailId,
@@ -81,8 +95,11 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
       {...tourFieldAttr('playground.add-category', 'playground', id)}
       key={id}
       type="button"
-      aria-pressed={open === id}
-      onClick={() => setOpen(id)}
+      aria-pressed={!hidden && open === id}
+      onClick={() => {
+        setHidden(false);
+        setOpen(id);
+      }}
       className="flex w-full flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold leading-tight text-white/75 hover:bg-white/10 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 aria-pressed:bg-white aria-pressed:text-brand-blue-dark aria-pressed:shadow-xs"
     >
       <Icon className="h-5 w-5" aria-hidden />
@@ -99,8 +116,11 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
         <div className="my-1 border-t border-white/15" aria-hidden />
         {railBtn('layers', 'Layers', Layers)}
       </nav>
-      <div className="flex w-[248px] flex-col">
-        <PanelHeader title={category?.label ?? 'Layers'} />
+      <div className={`w-[248px] flex-col ${hidden ? 'hidden' : 'flex'}`}>
+        <PanelHeader
+          title={category?.label ?? 'Layers'}
+          onHide={() => setHidden(true)}
+        />
         <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-6">
           {category ? (
             <Gallery category={category} canAdd={canAdd} onAdd={onAdd} />

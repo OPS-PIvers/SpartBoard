@@ -142,9 +142,11 @@ const parseFrame = (v: unknown): SketchFrame | null => {
   };
 };
 
-/** One `bg-*` class, nothing else. */
+/** One `bg-*` class or a `bg-[#rrggbb]` custom colour, nothing else. */
 function fillClass(v: unknown): boolean {
-  return typeof v === 'string' && /^bg-[a-z0-9-]+$/.test(v);
+  return (
+    typeof v === 'string' && /^bg-(?:[a-z0-9-]+|\[#[0-9a-f]{6}\])$/.test(v)
+  );
 }
 
 const parseStyle = (v: unknown): PieceStyle | undefined => {
