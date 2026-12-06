@@ -126,6 +126,89 @@ const PageMessage: React.FC<{
   </div>
 );
 
+/** The Check's time and Raise hand bar above the player. */
+export const FlashcardCheckBar: React.FC<{
+  deadline: number | null;
+  handOn: boolean;
+  handRaised: boolean;
+  onToggleHand: () => void;
+}> = ({ deadline, handOn, handRaised, onToggleHand }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
+      {deadline !== null && <QuizTimeLimitClock deadline={deadline} light />}
+      {handOn && (
+        // no-tour-anchor: student page; live tours run in the teacher app
+        <button
+          type="button"
+          onClick={onToggleHand}
+          aria-pressed={handRaised}
+          className={`ml-auto inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-bold transition-colors ${
+            handRaised
+              ? 'border-brand-red-primary bg-brand-red-primary text-white'
+              : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          <Hand aria-hidden="true" className="h-4 w-4" />
+          {t(
+            handRaised
+              ? 'flashcards.assignment.handRaised'
+              : 'flashcards.assignment.raiseHand'
+          )}
+        </button>
+      )}
+    </div>
+  );
+};
+
+/** The assignment page's header and banner around its body. */
+export const FlashcardAssignmentFrame: React.FC<{
+  title: string;
+  isCheck: boolean;
+  banner: string | null;
+  children: React.ReactNode;
+}> = ({ title, isCheck, banner, children }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
+      <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <a
+            href="/my-assignments"
+            aria-label={t('flashcards.assignment.back')}
+            className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
+          >
+            <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+          </a>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+            <Layers3 aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <h1 className="min-w-0 truncate text-lg font-black text-slate-900 sm:text-xl">
+            {title}
+          </h1>
+          <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+            {t(
+              isCheck
+                ? 'flashcards.assignment.check'
+                : 'flashcards.assignment.study'
+            )}
+          </span>
+        </div>
+      </header>
+      {banner && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm font-bold text-amber-900"
+        >
+          <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {banner}
+        </div>
+      )}
+      <main className="min-h-0 flex-1">{children}</main>
+    </div>
+  );
+};
+
 const createTrackedAdapter = (
   session: FlashcardSession,
   studentUid: string,
@@ -433,31 +516,12 @@ export const TrackedPlayer: React.FC<{
     <div className="relative flex h-full flex-col">
       <StudentOfflineBanner />
       {(deadline !== null || handOn) && (
-        <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
-          {deadline !== null && (
-            <QuizTimeLimitClock deadline={deadline} light />
-          )}
-          {handOn && (
-            // no-tour-anchor: student page; live tours run in the teacher app
-            <button
-              type="button"
-              onClick={toggleHand}
-              aria-pressed={handRaised}
-              className={`ml-auto inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-bold transition-colors ${
-                handRaised
-                  ? 'border-brand-red-primary bg-brand-red-primary text-white'
-                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Hand aria-hidden="true" className="h-4 w-4" />
-              {t(
-                handRaised
-                  ? 'flashcards.assignment.handRaised'
-                  : 'flashcards.assignment.raiseHand'
-              )}
-            </button>
-          )}
-        </div>
+        <FlashcardCheckBar
+          deadline={deadline}
+          handOn={handOn}
+          handRaised={handRaised}
+          onToggleHand={toggleHand}
+        />
       )}
       <div className="min-h-0 flex-1">{player}</div>
       {protections && (
@@ -872,41 +936,12 @@ export const FlashcardAssignmentPage: React.FC<{
   }
 
   return (
-    <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
-      <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <a
-            href="/my-assignments"
-            aria-label={t('flashcards.assignment.back')}
-            className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
-          >
-            <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-          </a>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
-            <Layers3 aria-hidden="true" className="h-5 w-5" />
-          </span>
-          <h1 className="min-w-0 truncate text-lg font-black text-slate-900 sm:text-xl">
-            {session.title}
-          </h1>
-          <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-            {t(
-              isCheck
-                ? 'flashcards.assignment.check'
-                : 'flashcards.assignment.study'
-            )}
-          </span>
-        </div>
-      </header>
-      {banner && (
-        <div
-          role="status"
-          className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm font-bold text-amber-900"
-        >
-          <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
-          {banner}
-        </div>
-      )}
-      <main className="min-h-0 flex-1">{body}</main>
-    </div>
+    <FlashcardAssignmentFrame
+      title={session.title}
+      isCheck={isCheck}
+      banner={banner}
+    >
+      {body}
+    </FlashcardAssignmentFrame>
   );
 };
