@@ -1,0 +1,13 @@
+# Hidden from ripgrep and agent searches only (git, lint and builds ignore this file). Open these by path when needed.
+# Generated
+functions/src/mcp/tourAnchorList.ts
+config/tourAnchorSurfaces.generated.ts
+# Shipped plans and mockups
+docs/plans/shipped/
+docs/plans/mockups/
+# Routine journals and logs
+docs/routines/debugger.md
+docs/routines/unifier.md
+docs/routines/unifier-archive-2026.md
+docs/scheduled-tasks/pr-review-log.md
+docs/scheduled-tasks/css-scaling.md

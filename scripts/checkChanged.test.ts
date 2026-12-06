@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { planChecks } from './checkChanged.mjs';
+
+const names = (files: string[], opts?: { lint?: boolean }) =>
+  planChecks(files, opts).map((s: { name: string }) => s.name);
+
+describe('planChecks', () => {
+  it('runs nothing for no changes', () => {
+    expect(names([])).toEqual([]);
+  });
+
+  it('only formats a docs change', () => {
+    expect(names(['docs/ONBOARDING.md'])).toEqual(['prettier']);
+  });
+
+  it('lints, tests and guards an app change without a full type-check', () => {
+    expect(names(['components/widgets/Clock/Widget.tsx'])).toEqual([
+      'prettier',
+      'eslint (app)',
+      'unit tests (related)',
+      'guard tests',
+    ]);
+  });
+
+  it('type-checks when shared types change', () => {
+    expect(names(['types.ts'])).toContain('type-check (app)');
+  });
+
+  it('runs the rules, anchors and pin checks for their files', () => {
+    const plan = names([
+      'firestore.rules',
+      'config/tourSurfaces/quiz.ts',
+      'package.json',
+    ]);
+    expect(plan).toEqual(
+      expect.arrayContaining(['rules size', 'tour anchors', 'pin tests'])
+    );
+  });
+
+  it('checks functions and the extension in their own packages', () => {
+    expect(
+      names(['functions/src/aiRouter.ts', 'extension/src/content.ts'])
+    ).toEqual(
+      expect.arrayContaining([
+        'eslint (functions)',
+        'functions tests (related)',
+        'type-check (functions)',
+        'type-check (extension)',
+      ])
+    );
+  });
+
+  it('skips lint with --no-lint', () => {
+    expect(names(['utils/time.ts'], { lint: false })).not.toContain(
+      'eslint (app)'
+    );
+  });
+});

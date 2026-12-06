@@ -53,6 +53,9 @@ export interface MeasureOptions {
   beforeCollect?: (page: Page) => Promise<void>;
 }
 
+// The harness has no backend, so a Firestore read can fail offline at random; that is the network, not the widget.
+const FIRESTORE_OFFLINE = /client is offline/;
+
 /** Collects console errors, page errors and harness messages since the last reset. */
 export class ErrorLog {
   private items: string[] = [];
@@ -61,7 +64,10 @@ export class ErrorLog {
   constructor(page: Page) {
     page.on('console', (msg) => {
       if (msg.type() !== 'error') return;
-      if (msg.text().startsWith('Failed to load resource'))
+      if (
+        msg.text().startsWith('Failed to load resource') ||
+        FIRESTORE_OFFLINE.test(msg.text())
+      )
         this.network.push(`${msg.text()} ${msg.location().url}`);
       else this.items.push(msg.text());
     });
