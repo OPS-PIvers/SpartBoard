@@ -2,6 +2,7 @@
 
 import React, { lazy } from 'react';
 import type { WidgetType } from '@/types';
+import { AutoClick, type AutoClickStep } from './playgroundAutoClick';
 
 type Loader = () => Promise<{ default: React.ComponentType }>;
 type Module = Record<string, unknown>;
@@ -21,6 +22,9 @@ type LibraryViewName = Exclude<
 >;
 const session = () => import('./SessionViewsDevHarness');
 const gl = () => import('./GlViewsDevHarness');
+const va = () => import('./playgroundVaScenes');
+const gls = () => import('./playgroundGlScenes');
+const quiz = () => import('./playgroundQuizScenes');
 
 type Preview = { default: { render: React.FC } };
 
@@ -63,10 +67,28 @@ const fromSession = (view: string, state: string): Loader =>
     />
   ));
 
+/** A scene opened a click or two deep, such as a monitor with a status group open. */
+const opened =
+  (load: Loader, steps: readonly AutoClickStep[]): Loader =>
+  () =>
+    load().then(({ default: Scene }) => ({
+      default: () => (
+        <>
+          <Scene />
+          <AutoClick steps={steps} />
+        </>
+      ),
+    }));
+
+const IN_PROGRESS: readonly AutoClickStep[] = [
+  { selector: 'button[aria-expanded="false"]', text: 'In progress' },
+];
+
 const SCENES: Record<string, Loader> = {
   'quiz:library': fromLibrary('QuizView'),
+  'quiz:banks': pick(library, (m) => <m.QuizView initialTab="banks" />),
   'quiz:assigned': fromLibrary('QuizAssignedView'),
-  'quiz:monitor': fromSession('quiz-monitor', 'live'),
+  'quiz:monitor': opened(fromSession('quiz-monitor', 'live'), IN_PROGRESS),
   'quiz:monitor-classes': fromSession('quiz-monitor', 'assignment-page'),
   'quiz:present': fromSession('quiz-present', 'live'),
   'quiz:results': fromSession('quiz-results', 'populated'),
@@ -77,12 +99,29 @@ const SCENES: Record<string, Loader> = {
     'QuizView',
     () => import('../common/library/assignStepper/QuizClassChecklist.dev')
   ),
+  'quiz:import': libraryOver('QuizView', () =>
+    import('./QuizVersionImportDevHarness').then((m) => ({
+      default: { render: m.QuizImportScene },
+    }))
+  ),
+  'quiz:preview': pick(quiz, (m) => <m.QuizPreviewScene />),
+  'quiz:shared': pick(quiz, (m) => <m.QuizSharedScene />),
   'quiz:student': fromSession('quiz-student', 'sq-timed'),
 
   'video-activity:library': fromLibrary('VideoActivityView'),
   'video-activity:assigned': fromLibrary('VideoActivityAssignedView'),
-  'video-activity:monitor': fromSession('va-monitor', 'live'),
-  'video-activity:results': fromSession('va-results', 'populated'),
+  'video-activity:monitor': pick(va, (m) => <m.VaMonitorScene />),
+  'video-activity:monitor-classes': pick(va, (m) => (
+    <m.VaMonitorScene classes />
+  )),
+  'video-activity:present': pick(va, (m) => <m.VaPresentScene />),
+  'video-activity:results': pick(va, (m) => <m.VaResultsScene />),
+  'video-activity:results-written': pick(va, (m) => (
+    <m.VaResultsScene written />
+  )),
+  'video-activity:settings': pick(va, (m) => <m.VaSettingsScene />),
+  'video-activity:create': pick(va, (m) => <m.VaCreateScene />),
+  'video-activity:shared': pick(va, (m) => <m.VaSharedScene />),
   'video-activity:editor': libraryOver(
     'VideoActivityView',
     () => import('../common/library/assignStepper/VideoActivityEditor.dev')
@@ -147,16 +186,21 @@ const SCENES: Record<string, Loader> = {
 
   'guided-learning:library': fromLibrary('GuidedLearningView'),
   'guided-learning:assigned': fromLibrary('GuidedLearningAssignedView'),
-  'guided-learning:editor': pick(gl, (m) => <m.StudioView step="new-light" />),
+  'guided-learning:monitor': pick(gls, (m) => <m.GlResultsScene />),
+  'guided-learning:results': pick(gls, (m) => <m.GlResultsScene questions />),
+  'guided-learning:create': pick(gls, (m) => <m.GlCreateScene />),
+  'guided-learning:import': libraryOver('GuidedLearningView', () =>
+    gls().then((m) => ({ default: { render: m.GlImportScene } }))
+  ),
+  'guided-learning:editor': pick(gls, (m) => <m.GlStudioScene />),
+  'guided-learning:record': pick(gl, (m) => <m.FrameReviewView />),
   'guided-learning:assign': libraryOver(
     'GuidedLearningView',
     () => import('../common/library/assignStepper/GuidedLearningAssign.dev')
   ),
-  'guided-learning:results': pick(gl, (m) => <m.ResultsView />),
-  'guided-learning:student': pick(gl, (m) => (
-    <m.PlayerView start="tip-light" />
-  )),
-  'guided-learning:question': pick(gl, (m) => <m.QuestionView />),
+  'guided-learning:shared': pick(gls, (m) => <m.GlSharedScene />),
+  'guided-learning:student': pick(gls, (m) => <m.GlPlayerScene />),
+  'guided-learning:question': pick(gls, (m) => <m.GlQuestionScene />),
 
   'activity-wall:library': fromLibrary('ActivityWallView'),
   'review:library': fromLibrary('ReviewView'),
