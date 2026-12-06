@@ -28,6 +28,8 @@ import {
 import { LIBRARY_WIDGET_SIZE, WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   PIECE_MANIFEST,
+  isPieceName,
+  type PiecePropSpec,
   type PieceName,
   type PiecePropValue,
 } from '@/config/pieceManifest';
@@ -1405,4 +1407,121 @@ export function addLinkedFrame(
     sketch: setPieceLink(next, pieceId, { frameId: id, open }),
     frameId: id,
   };
+}
+
+/** A Piece other Pieces can be dropped into: a box or a Card. */
+export const holdsPieces = (p: SketchPiece): boolean =>
+  p.kind === 'box' || (p.kind === 'component' && p.component === 'Card');
+
+/** A component's first plain text prop, such as a button's label. */
+const textProp = (component: string): PiecePropSpec | undefined =>
+  isPieceName(component)
+    ? (PIECE_MANIFEST[component].props as readonly PiecePropSpec[]).find(
+        (x) => x.kind === 'text'
+      )
+    : undefined;
+
+/** The words a Piece shows: a text's text or a component's first text prop. */
+function pieceWords(p: SketchPiece): string | null {
+  if (p.kind === 'text') return p.text;
+  if (p.kind !== 'component') return null;
+  const spec = textProp(p.component);
+  const v = spec ? p.props[spec.name] : undefined;
+  return typeof v === 'string' && v.trim() ? v : null;
+}
+
+/** Swaps a Piece for a gallery tile in place: same id, spot, size, name, link and children; the tile's look and kind. */
+export function replacePiece(s: Sketch, id: string, spec: NewPiece): Sketch {
+  const old = s.pieces.find((p) => p.id === id);
+  if (!old) return s;
+  const built = buildPiece(spec, {
+    id,
+    frameId: old.frameId,
+    parentId: old.parentId,
+    order: old.order,
+    x: old.x,
+    y: old.y,
+  });
+  let next: SketchPiece = { ...built, w: old.w, h: old.h };
+  const words = pieceWords(old);
+  if (next.kind === 'text' && words !== null)
+    next = {
+      ...next,
+      text: words,
+      copy: old.kind === 'text' ? old.copy : { source: 'new' },
+      ...(old.kind === 'text' && old.runs ? { runs: old.runs } : {}),
+    };
+  if (next.kind === 'component' && words !== null) {
+    const prop = textProp(next.component);
+    if (prop) next = { ...next, props: { ...next.props, [prop.name]: words } };
+  }
+  if (old.name) next.name = old.name;
+  if (old.link) next.link = old.link;
+  if (old.pins) next.pins = old.pins;
+  const keepsKids = holdsPieces(next);
+  if (keepsKids && old.layout) next.layout = old.layout;
+  let order = nextOrder(s, old.frameId, old.parentId);
+  return {
+    ...s,
+    pieces: s.pieces.map((p) => {
+      if (p.id === id) return next;
+      // Pieces inside a box that became a leaf move out to its parent, where they were on screen.
+      if (p.parentId === id && !keepsKids)
+        return {
+          ...p,
+          parentId: old.parentId,
+          x: p.x + old.x,
+          y: p.y + old.y,
+          order: order++,
+        };
+      return p;
+    }),
+  };
+}
+
+export type LayerMove = 'front' | 'forward' | 'backward' | 'back';
+
+/** Bring to front, forward, backward or to back among siblings, for every selected Piece at once. */
+export function layerPieces(
+  s: Sketch,
+  ids: readonly string[],
+  move: LayerMove
+): Sketch {
+  const picked = new Set(topmostIds(s, ids));
+  const groups = new Map<
+    string,
+    { frameId: string; parentId: string | null }
+  >();
+  for (const p of s.pieces)
+    if (picked.has(p.id))
+      groups.set(`${p.frameId}\u0000${p.parentId ?? ''}`, {
+        frameId: p.frameId,
+        parentId: p.parentId,
+      });
+  const orderOf = new Map<string, number>();
+  for (const { frameId, parentId } of groups.values()) {
+    let sib = [...childPieces(s.pieces, frameId, parentId)];
+    if (move === 'front' || move === 'back') {
+      const mine = sib.filter((c) => picked.has(c.id));
+      const rest = sib.filter((c) => !picked.has(c.id));
+      sib = move === 'front' ? [...rest, ...mine] : [...mine, ...rest];
+    } else if (move === 'forward') {
+      for (let i = sib.length - 2; i >= 0; i--)
+        if (picked.has(sib[i].id) && !picked.has(sib[i + 1].id))
+          [sib[i], sib[i + 1]] = [sib[i + 1], sib[i]];
+    } else {
+      for (let i = 1; i < sib.length; i++)
+        if (picked.has(sib[i].id) && !picked.has(sib[i - 1].id))
+          [sib[i], sib[i - 1]] = [sib[i - 1], sib[i]];
+    }
+    sib.forEach((c, k) => orderOf.set(c.id, k));
+  }
+  let changed = false;
+  const pieces = s.pieces.map((p) => {
+    const o = orderOf.get(p.id);
+    if (o === undefined || o === p.order) return p;
+    changed = true;
+    return { ...p, order: o };
+  });
+  return changed ? { ...s, pieces } : s;
 }
