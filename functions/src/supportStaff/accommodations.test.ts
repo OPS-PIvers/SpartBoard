@@ -642,4 +642,156 @@ describe('re-fan to unstarted work', () => {
     >;
     expect(calls.map((c) => c[3].assignmentId)).toEqual(['a1']);
   });
+  describe('class-mode runs with no pointer yet', () => {
+    const run = (
+      id: string,
+      session: Record<string, unknown> = {},
+      assignment: Record<string, unknown> = {}
+    ) => ({
+      [`users/t1/quiz_assignments/${id}`]: {
+        sessionId: id,
+        createdAt: NOW,
+        ...assignment,
+      },
+      [`quiz_sessions/${id}`]: {
+        teacherUid: 't1',
+        classIds: ['c1'],
+        createdAt: NOW,
+        ...session,
+      },
+    });
+    const base = () => ({
+      ...grant(),
+      ...setDoc('s1', null, {
+        override: { timeMultiplier: 2 },
+        changes: { timeMultiplier: { byEmail: 'pat@x.org', at: NOW } },
+      }),
+    });
+    const refan = async (seed: Record<string, Record<string, unknown>>) => {
+      const stub = makeStubFirestore(seed);
+      const setTargets = vi.fn(() =>
+        Promise.resolve({ written: 1, removed: 0, skipped: [] })
+      );
+      const res = await refanSupportAccommodations(
+        asDb(stub.db),
+        { hmacSecret: SECRET, setTargets: setTargets, isLive: live },
+        's1',
+        ['timeMultiplier'],
+        NOW,
+        null
+      );
+      const calls = setTargets.mock.calls as unknown as Array<
+        [
+          unknown,
+          string,
+          string,
+          Record<string, unknown>,
+          () => Promise<unknown>,
+        ]
+      >;
+      return { res, calls };
+    };
+
+    it('adds the student with the override to an unstarted open run', async () => {
+      const { res, calls } = await refan({ ...base(), ...run('q1') });
+      expect(res.updated).toBe(1);
+      expect(calls).toHaveLength(1);
+      expect(calls[0][1]).toBe('t1');
+      expect(calls[0][3]).toMatchObject({
+        assignmentId: 'q1',
+        kind: 'quiz',
+        sessionId: 'q1',
+        add: [{ kind: 'classlink', sourcedId: 's1' }],
+        overridesBySourcedId: { 'classlink:s1': { timeMultiplier: 2 } },
+        targetMode: 'class',
+      });
+      const ctx = (await calls[0][4]()) as {
+        classIdBySourcedId: Map<string, string>;
+      };
+      expect(ctx.classIdBySourcedId.get('s1')).toBe('c1');
+    });
+
+    it('leaves started, ended, narrowed, skipped and individually targeted runs alone', async () => {
+      const { res, calls } = await refan({
+        ...base(),
+        ...run('started'),
+        [`quiz_sessions/started/responses/${uid}`]: { studentUid: uid },
+        ...run('ended', { status: 'ended' }),
+        ...run('closed', { closeAt: NOW - 1 }),
+        ...run('narrow', { studentTargetClassIds: ['c1'] }),
+        ...run('indiv', { individualTargeting: true }),
+        ...run('skip'),
+        [`student_assignments/${uid}/items/skip`]: {
+          kind: 'quiz',
+          sessionId: 'skip',
+          teacherUid: 't1',
+          classId: 'c1',
+          createdAt: NOW,
+          excluded: true,
+        },
+        ...run('students', {}, { targetMode: 'students' }),
+        ...run('listed', {}, { targetStudents: [{ kind: 'classlink' }] }),
+        ...run('other', { classIds: ['c9'] }),
+      });
+      expect(calls).toHaveLength(0);
+      expect(res).toEqual({ updated: 0, skippedStarted: 1 });
+    });
+
+    it('accepts an explicit class mode and adds once across two grants', async () => {
+      const { res, calls } = await refan({
+        ...base(),
+        ...grant({ rosterId: 'r2', classlinkClassId: 'c2' }),
+        ...run('q1', { classIds: ['c1', 'c2'] }, { targetMode: 'class' }),
+        ...run('q2', { teacherUid: 't9' }),
+      });
+      expect(calls.map((c) => c[3].assignmentId)).toEqual(['q1']);
+      expect(res.updated).toBe(1);
+    });
+
+    it('counts a started run once across two grants', async () => {
+      const { res } = await refan({
+        ...base(),
+        ...grant({ rosterId: 'r2', classlinkClassId: 'c2' }),
+        ...run('q1', { classIds: ['c1', 'c2'] }),
+        [`quiz_sessions/q1/responses/${uid}`]: { studentUid: uid },
+      });
+      expect(res.skippedStarted).toBe(1);
+    });
+
+    it('does nothing on a repeat once the pointer already holds the override', async () => {
+      const { calls } = await refan({
+        ...base(),
+        ...run('q1'),
+        [`student_assignments/${uid}/items/q1`]: {
+          kind: 'quiz',
+          sessionId: 'q1',
+          teacherUid: 't1',
+          classId: 'c1',
+          createdAt: NOW,
+          override: { timeMultiplier: 2 },
+        },
+      });
+      expect(calls).toHaveLength(0);
+    });
+
+    it('does nothing when the live check fails', async () => {
+      const stub = makeStubFirestore({ ...base(), ...run('q1') });
+      const setTargets = vi.fn(() =>
+        Promise.resolve({ written: 0, removed: 0, skipped: [] })
+      );
+      await refanSupportAccommodations(
+        asDb(stub.db),
+        {
+          hmacSecret: SECRET,
+          setTargets: setTargets,
+          isLive: () => Promise.resolve(false),
+        },
+        's1',
+        ['timeMultiplier'],
+        NOW,
+        null
+      );
+      expect(setTargets).not.toHaveBeenCalled();
+    });
+  });
 });
