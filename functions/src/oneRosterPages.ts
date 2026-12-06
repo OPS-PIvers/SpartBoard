@@ -9,6 +9,8 @@ import {
 const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 10;
 
+export const ONEROSTER_BUDGET_ERROR = 'ClassLink read exceeded its time budget';
+
 /** Every page of a OneRoster list endpoint, or null if it ran past the page cap. */
 export async function fetchOneRosterPages<T>(
   url: string,
@@ -25,7 +27,7 @@ export async function fetchOneRosterPages<T>(
       started !== undefined &&
       Date.now() - started > CLASSLINK_TOTAL_BUDGET_MS
     )
-      throw new Error('ClassLink read exceeded its time budget');
+      throw new Error(ONEROSTER_BUDGET_ERROR);
     // OneRoster signs the query string, so the same params go to both.
     const params = {
       limit: String(ONEROSTER_PAGE_LIMIT),
