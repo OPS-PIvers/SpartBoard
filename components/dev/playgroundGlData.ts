@@ -15,6 +15,8 @@ import {
 } from './playgroundClassMocks';
 
 const NOW = Date.now();
+// Library dates are fixed so the widget grader's reload check sees the same face.
+const SAVED = Date.UTC(2026, 8, 29, 14, 0);
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 
@@ -159,8 +161,8 @@ export const GL_SET: GuidedLearningSet = {
   imageUrls: GL_SLIDES,
   steps: GL_STEPS,
   mode: 'structured',
-  createdAt: NOW - 20 * DAY,
-  updatedAt: NOW - 2 * DAY,
+  createdAt: SAVED - 20 * DAY,
+  updatedAt: SAVED - 2 * DAY,
 };
 
 export const GL_SESSION_ID = 'pg-gl-session';
@@ -313,8 +315,8 @@ const metadata = (
   mode: 'structured',
   imageUrl: GL_SLIDES[i % GL_SLIDES.length],
   driveFileId: `drive-${id}`,
-  createdAt: NOW - (i + 1) * DAY,
-  updatedAt: NOW - (i + 1) * DAY,
+  createdAt: SAVED - (i + 1) * DAY,
+  updatedAt: SAVED - (i + 1) * DAY,
 });
 
 /** The teacher's library: the sample activity first, then five more. */
