@@ -12,16 +12,11 @@ import {
   ArrowDown,
   ArrowUp,
   CopyPlus,
-  RotateCcw,
-  Star,
+  PanelRightClose,
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
-import {
-  tourAttr,
-  tourFieldAttr,
-  type TourAnchorAttrs,
-} from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { FONTS } from '@/config/fonts';
 import {
   ALIGN_TOKENS,
@@ -34,12 +29,10 @@ import {
   TEXT_COLOR_TOKENS,
   TEXT_SIZE_TOKENS,
   WEIGHT_TOKENS,
-  tokenColor,
   type TokenOption,
 } from '@/config/playgroundTokens';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type {
-  AssignmentView,
   PieceLayout,
   PieceLinkOpen,
   PiecePins,
@@ -47,51 +40,26 @@ import type {
   ShapeDirection,
   ShapeKind,
   ShapePiece,
-  ShellKind,
   Sketch,
-  SketchFrame,
   SketchPiece,
 } from '@/types/sketch';
 import type { Selection } from './PlaygroundEditor';
 import {
-  duplicateFrame,
   growToFit,
-  frameShell,
-  presetSize,
   reorderPiece,
-  resizeFrame,
-  updateFrame,
   updateInstruction,
   updatePiece,
   type AlignEdge,
   type Rect,
-  type SizePreset,
-  piecesFingerprint,
-  restoreLiveWidget,
-  setFrameFill,
-  setWidgetOptions,
-  setWidgetWindow,
-  widgetPresetSize,
-  widgetWindowSize,
 } from './sketchOps';
-import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
 import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
-import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
+import { ColorPicker, SwatchGrid } from './ColorPicker';
 import { CopyImageButton } from './CopyImageButton';
-import { FramePackToggle } from './FramePackToggle';
 import { addLinkedFrame, setPieceLink } from './sketchOps';
-import { TOOLS } from '@/config/tools';
-import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import type { WidgetType } from '@/types';
-import type { SketchFixture } from '@/types/sketch';
 import { IconSearch } from './IconSearch';
-import {
-  WIDGET_VIEW_DEFAULT,
-  widgetViewsFor,
-} from './workingWidget/widgetViews';
 import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
 import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';
 import { SHAPE_DIRECTIONS, SHAPE_KINDS } from '@/types/sketch';
@@ -107,6 +75,7 @@ interface Props {
   onSelect: (s: Selection) => void;
   onAlign: (edge: AlignEdge) => void;
   onDistribute: (axis: 'x' | 'y') => void;
+  onHide: () => void;
 }
 
 const fieldClass =
@@ -187,125 +156,6 @@ const TokenSelect: React.FC<{
 );
 
 const COLOR_FIELDS = new Set<keyof PieceStyle>(['bg', 'textColor', 'border']);
-
-// Neutrals, then brand and paired accents, then None and the last accents.
-const SWATCH_ORDER = [
-  'white',
-  'slate-50',
-  'slate-100',
-  'slate-200',
-  'slate-300',
-  'slate-400',
-  'slate-500',
-  'slate-600',
-  'slate-700',
-  'slate-800',
-  'slate-900',
-  'brand-blue-lighter',
-  'brand-blue-light',
-  'brand-blue-primary',
-  'brand-blue-dark',
-  'brand-red',
-  'emerald-100',
-  'emerald-600',
-  'amber-100',
-  'amber-500',
-  'red-100',
-  'red-600',
-  'pink-600',
-  'teal-600',
-  'orange-600',
-];
-const swatchRank = (cls: string) =>
-  SWATCH_ORDER.indexOf(cls.replace(/^(bg|text|border)-/, ''));
-
-/** A grid of colour swatches, with one that clears the colour. */
-const SwatchGrid: React.FC<{
-  label: string;
-  options: readonly TokenOption[];
-  value: string | undefined;
-  onChange: (v: string | undefined) => void;
-  anchor: TourAnchorAttrs;
-}> = ({ label, options, value, onChange, anchor }) => {
-  const current = options.find((o) => o.value === value);
-  // A colour that isn't a token (from Unpack) shows as its own selected swatch.
-  const custom = value && !current ? tokenColor(value) : undefined;
-  const swatch =
-    'relative h-5 w-5 rounded-md border border-slate-300 outline-offset-1 aria-checked:outline-2 aria-checked:outline-brand-blue-primary';
-  const noneSwatch = (
-    // no-tour-anchor: one swatch per color; the swatch group carries the anchor
-    <button
-      type="button"
-      role="radio"
-      aria-checked={!value}
-      tabIndex={!value || (!current && !custom) ? 0 : -1}
-      aria-label="None"
-      title="None"
-      onClick={() => onChange(undefined)}
-      className={`${swatch} overflow-hidden bg-white`}
-    >
-      <span
-        aria-hidden
-        className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-red-500"
-      />
-    </button>
-  );
-  const ordered = [...options].sort(
-    (a, b) => swatchRank(a.value) - swatchRank(b.value)
-  );
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className={labelClass}>{label}</span>
-        <span className="truncate text-xs text-slate-500">
-          {current?.label ?? value ?? 'None'}
-        </span>
-      </div>
-      <div
-        {...anchor}
-        role="radiogroup"
-        aria-label={label}
-        onKeyDown={moveRadioFocus}
-        className="grid grid-cols-11 gap-1"
-      >
-        {ordered.map((o, i) => (
-          <React.Fragment key={o.value}>
-            {i === SWATCH_ORDER.length - 3 && (
-              <>
-                {noneSwatch}
-                {custom && (
-                  // no-tour-anchor: one swatch per color; the swatch group carries the anchor
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked
-                    tabIndex={0}
-                    aria-label="Custom"
-                    title={value}
-                    className={swatch}
-                    style={{ backgroundColor: custom }}
-                  />
-                )}
-              </>
-            )}
-            {/* no-tour-anchor: one swatch per color; the swatch group carries the anchor */}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={o.value === value}
-              tabIndex={o.value === value ? 0 : -1}
-              aria-label={o.label}
-              title={o.label}
-              onClick={() => onChange(o.value)}
-              className={swatch}
-              style={{ backgroundColor: o.hex }}
-            />
-          </React.Fragment>
-        ))}
-      </div>
-    </div>
-  );
-};
 
 const FONT_TOKENS: TokenOption[] = FONTS.filter((f) => f.className).map(
   (f) => ({
@@ -494,421 +344,6 @@ const AlignRow: React.FC<{ onAlign: (e: AlignEdge) => void }> = ({
     ))}
   </div>
 );
-
-const WIDGET_OPTIONS = [...TOOLS]
-  .filter((t) => t.type in WIDGET_DEFAULTS)
-  .sort((a, b) => a.label.localeCompare(b.label));
-
-const FIXTURE_LABELS: Record<SketchFixture, string> = {
-  empty: 'Empty',
-  typical: 'Typical',
-  stress: 'Stress',
-};
-
-const WidgetOptions: React.FC<{
-  frame: SketchFrame;
-  widget: {
-    widgetType: WidgetType;
-    fixture: SketchFixture;
-    view?: string;
-    toolbar?: boolean;
-  };
-  commit: Props['commit'];
-}> = ({ frame, widget, commit }) => {
-  const views = widgetViewsFor(widget.widgetType);
-  return (
-    <>
-      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-        <span className={labelClass}>Widget</span>
-        <select
-          {...tourAttr('playground.frame-widget')}
-          value={widget.widgetType}
-          onChange={(e) =>
-            commit((s) =>
-              updateFrame(s, frame.id, {
-                // A new widget keeps the window and Toolbar but starts on its own face.
-                content: {
-                  kind: 'widget',
-                  widgetType: e.target.value as WidgetType,
-                  fixture: widget.fixture,
-                  windowW: widgetWindowSize(frame).w,
-                  windowH: widgetWindowSize(frame).h,
-                  ...(widget.toolbar ? { toolbar: true } : {}),
-                },
-              })
-            )
-          }
-          className={fieldClass}
-        >
-          {WIDGET_OPTIONS.map((t) => (
-            <option key={t.type} value={t.type}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-        <span className={labelClass}>Data</span>
-        <select
-          {...tourAttr('playground.frame-fixture')}
-          value={widget.fixture}
-          onChange={(e) =>
-            commit((s) =>
-              setWidgetOptions(s, frame.id, {
-                fixture: e.target.value as SketchFixture,
-              })
-            )
-          }
-          className={fieldClass}
-        >
-          {(Object.keys(FIXTURE_LABELS) as SketchFixture[]).map((k) => (
-            <option key={k} value={k}>
-              {FIXTURE_LABELS[k]}
-            </option>
-          ))}
-        </select>
-      </label>
-      {views.length > 0 && (
-        <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-          <span className={labelClass}>View</span>
-          <select
-            {...tourAttr('playground.frame-widget-view')}
-            value={widget.view ?? WIDGET_VIEW_DEFAULT}
-            onChange={(e) =>
-              commit((s) =>
-                setWidgetOptions(s, frame.id, {
-                  view:
-                    e.target.value === WIDGET_VIEW_DEFAULT
-                      ? null
-                      : e.target.value,
-                })
-              )
-            }
-            className={fieldClass}
-          >
-            <option value={WIDGET_VIEW_DEFAULT}>Widget</option>
-            {views.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          {...tourAttr('playground.frame-window')}
-          type="button"
-          aria-pressed={frame.showChrome}
-          onClick={() =>
-            commit((s) =>
-              setWidgetOptions(s, frame.id, { showChrome: !frame.showChrome })
-            )
-          }
-          className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
-        >
-          Window
-        </button>
-        <button
-          {...tourAttr('playground.frame-settings')}
-          type="button"
-          aria-pressed={frame.showSettings}
-          onClick={() =>
-            commit((s) =>
-              setWidgetOptions(s, frame.id, {
-                showSettings: !frame.showSettings,
-              })
-            )
-          }
-          className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
-        >
-          Settings
-        </button>
-        <button
-          {...tourAttr('playground.frame-toolbar')}
-          type="button"
-          aria-pressed={widget.toolbar === true}
-          onClick={() =>
-            commit((s) =>
-              setWidgetOptions(s, frame.id, {
-                showToolbar: widget.toolbar !== true,
-              })
-            )
-          }
-          className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
-        >
-          Toolbar
-        </button>
-      </div>
-    </>
-  );
-};
-
-/** S3: Packed/Unpacked, plus a way back to the working widget once its Pieces are edited. */
-const PackOptions: React.FC<{
-  sketch: Sketch;
-  frame: SketchFrame;
-  commit: Props['commit'];
-}> = ({ sketch, frame, commit }) => {
-  const unpack = frame.content.kind === 'widget' ? frame.content.unpack : null;
-  const edited =
-    !!unpack &&
-    (unpack.state === 'locked' ||
-      piecesFingerprint(sketch.pieces.filter((p) => p.frameId === frame.id)) !==
-        unpack.fingerprint);
-  return (
-    <>
-      <FramePackToggle frame={frame} commit={commit} />
-      {unpack?.state === 'locked' && (
-        <p className="text-xs text-slate-700">
-          Your edits are kept as a picture.
-        </p>
-      )}
-      {edited && (
-        <button
-          {...tourAttr('playground.frame-reset')}
-          type="button"
-          title="Your edits will be removed."
-          onClick={() => commit((s) => restoreLiveWidget(s, frame.id))}
-          className={`${textBtn} justify-center`}
-        >
-          <RotateCcw className="h-4 w-4" aria-hidden />
-          Reset to live widget
-        </button>
-      )}
-    </>
-  );
-};
-
-const FrameInspector: React.FC<{
-  sketch: Sketch;
-  frame: SketchFrame;
-  props: Props;
-}> = ({ sketch, frame, props }) => {
-  const { commit, onDelete, onSelect } = props;
-  const shell = frameShell(frame);
-  const view =
-    frame.content.kind === 'shell' ? frame.content.assignmentView : undefined;
-  const chosen = sketch.chosenFrameId === frame.id;
-  const packedFlag: { packed?: true } =
-    frame.content.kind === 'shell' && frame.content.packed
-      ? { packed: true }
-      : {};
-  const isWidget = frame.content.kind === 'widget';
-  // Unpacked, the Frame sizes like a drawn one and its Pieces refit.
-  const widget =
-    frame.content.kind === 'widget' && !frame.content.unpack
-      ? frame.content
-      : null;
-  const win = widget ? widgetWindowSize(frame) : { w: frame.w, h: frame.h };
-  const resize = (w: number, h: number) =>
-    commit((s) =>
-      widget ? setWidgetWindow(s, frame.id, { w, h }) : resize0(s, w, h)
-    );
-  const resize0 = (s: Sketch, w: number, h: number) =>
-    resizeFrame(s, frame.id, { x: frame.x, y: frame.y, w, h }, true);
-  return (
-    <>
-      <Section title="Frame">
-        <input
-          {...tourAttr('playground.frame-name')}
-          aria-label="Frame name"
-          key={frame.name}
-          defaultValue={frame.name}
-          onBlur={(e) => {
-            const name = e.target.value.trim();
-            if (name && name !== frame.name)
-              commit((s) => updateFrame(s, frame.id, { name }));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-          }}
-          className={fieldClass}
-        />
-        {isWidget ? (
-          <>
-            {widget && (
-              <WidgetOptions frame={frame} widget={widget} commit={commit} />
-            )}
-            <PackOptions sketch={sketch} frame={frame} commit={commit} />
-          </>
-        ) : (
-          <>
-            {frame.content.kind === 'shell' && (
-              <FramePackToggle frame={frame} commit={commit} />
-            )}
-            <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-              <span className={labelClass}>Shell</span>
-              <select
-                {...tourAttr('playground.frame-shell')}
-                value={shell}
-                disabled={frame.content.kind !== 'shell'}
-                onChange={(e) => {
-                  const next = e.target.value as ShellKind;
-                  commit((s) =>
-                    updateFrame(s, frame.id, {
-                      content:
-                        next === 'assignment'
-                          ? {
-                              kind: 'shell',
-                              shell: next,
-                              assignmentView: view ?? 'monitor',
-                              ...packedFlag,
-                            }
-                          : { kind: 'shell', shell: next, ...packedFlag },
-                    })
-                  );
-                }}
-                className={fieldClass}
-              >
-                {(Object.keys(SHELL_LABELS) as ShellKind[]).map((k) => (
-                  <option key={k} value={k}>
-                    {SHELL_LABELS[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
-        {shell === 'assignment' && (
-          <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-            <span className={labelClass}>View</span>
-            <select
-              {...tourAttr('playground.frame-view')}
-              value={view ?? 'monitor'}
-              onChange={(e) =>
-                commit((s) =>
-                  updateFrame(s, frame.id, {
-                    content: {
-                      kind: 'shell',
-                      shell: 'assignment',
-                      assignmentView: e.target.value as AssignmentView,
-                      ...packedFlag,
-                    },
-                  })
-                )
-              }
-              className={fieldClass}
-            >
-              {(Object.keys(ASSIGNMENT_VIEW_LABELS) as AssignmentView[]).map(
-                (k) => (
-                  <option key={k} value={k}>
-                    {ASSIGNMENT_VIEW_LABELS[k]}
-                  </option>
-                )
-              )}
-            </select>
-          </label>
-        )}
-        <button
-          {...tourAttr('playground.frame-chosen')}
-          type="button"
-          aria-pressed={chosen}
-          disabled={chosen}
-          onClick={() => commit((s) => ({ ...s, chosenFrameId: frame.id }))}
-          className={`${textBtn} justify-center disabled:cursor-default aria-pressed:border-amber-300 aria-pressed:bg-amber-50 aria-pressed:text-amber-900`}
-        >
-          <Star
-            className={`h-4 w-4 ${chosen ? 'fill-amber-400 text-amber-500' : ''}`}
-            aria-hidden
-          />
-          {chosen ? 'Chosen frame' : 'Mark as chosen'}
-        </button>
-        <SwatchGrid
-          label={widget ? 'Window color' : 'Fill'}
-          options={BG_TOKENS}
-          value={frame.fill}
-          onChange={(v) => commit((s) => setFrameFill(s, frame.id, v))}
-          anchor={tourAttr('playground.frame-color')}
-        />
-      </Section>
-      <Section title="Size">
-        <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-          <span className={labelClass}>Preset</span>
-          <select
-            {...tourAttr('playground.frame-preset')}
-            value=""
-            onChange={(e) => {
-              const preset = e.target.value as SizePreset;
-              const size = widget
-                ? widgetPresetSize(widget.widgetType, preset)
-                : presetSize(shell, preset);
-              resize(size.w, size.h);
-            }}
-            className={fieldClass}
-          >
-            <option value="" disabled>
-              Select a size
-            </option>
-            <option value="default">Default</option>
-            <option value="small">Small</option>
-            <option value="large">Large</option>
-            <option value="projector">Projector</option>
-          </select>
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <NumberField
-            label="W"
-            value={win.w}
-            min={80}
-            anchor={tourFieldAttr('playground.frame-size', 'playground', 'w')}
-            onCommit={(w) => resize(w, win.h)}
-          />
-          <NumberField
-            label="H"
-            value={win.h}
-            min={80}
-            anchor={tourFieldAttr('playground.frame-size', 'playground', 'h')}
-            onCommit={(h) => resize(win.w, h)}
-          />
-        </div>
-        <p className="text-xs text-slate-500">
-          Designed at{' '}
-          {frame.sizesDesignedAt.map((z) => `${z.w} × ${z.h}`).join(', ')}
-        </p>
-      </Section>
-      <Section title="Frame actions">
-        <div className="flex flex-wrap gap-2">
-          <button
-            {...tourAttr('playground.frame-duplicate')}
-            type="button"
-            className={textBtn}
-            onClick={() => {
-              let id = '';
-              commit((s) => {
-                const r = duplicateFrame(s, frame.id);
-                id = r.frameId;
-                return r.sketch;
-              });
-              if (id) onSelect({ kind: 'frame', id });
-            }}
-          >
-            <CopyPlus className="h-4 w-4" aria-hidden />
-            Duplicate
-          </button>
-          <CopyImageButton
-            anchor={tourAttr('playground.frame-copy-image')}
-            options={{ dropShadow: true }}
-            getElement={() =>
-              document.querySelector<HTMLElement>(
-                `[data-frame-body="${CSS.escape(frame.id)}"]`
-              )
-            }
-          />
-          <button
-            {...tourAttr('playground.frame-delete')}
-            type="button"
-            className={`${textBtn} border-red-200 text-red-700 hover:bg-red-50`}
-            onClick={onDelete}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden />
-            Delete
-          </button>
-        </div>
-      </Section>
-    </>
-  );
-};
 
 const NEW_FRAME = '__new';
 const LINK_OPEN_OPTIONS: { value: PieceLinkOpen; label: string }[] = [
@@ -1160,7 +595,7 @@ const PieceInspector: React.FC<{
         <Section title="Style">
           {styleFieldsFor(piece).map((field) =>
             COLOR_FIELDS.has(field) ? (
-              <SwatchGrid
+              <ColorPicker
                 key={field}
                 label={styleLabelFor(piece, field)}
                 options={STYLE_META[field].options}
@@ -1324,22 +759,8 @@ const PieceInspector: React.FC<{
 export const PlaygroundInspector: React.FC<Props> = (props) => {
   const { sketch, selection, commit, onDelete, onAlign, onDistribute } = props;
   let body: React.ReactNode;
-  if (!selection) {
-    body = (
-      <p className="px-3 py-4 text-sm text-slate-500">
-        Select a frame or a layer.
-      </p>
-    );
-  } else if (selection.kind === 'frame') {
-    const frame = sketch.frames.find((f) => f.id === selection.id);
-    body = frame ? (
-      <FrameInspector
-        key={frame.id}
-        sketch={sketch}
-        frame={frame}
-        props={props}
-      />
-    ) : null;
+  if (!selection || selection.kind === 'frame') {
+    return null;
   } else if (selection.kind === 'instruction') {
     const ins = sketch.instructions.find((i) => i.id === selection.id);
     body = ins ? (
@@ -1425,10 +846,22 @@ export const PlaygroundInspector: React.FC<Props> = (props) => {
   }
   return (
     <aside
-      className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white pb-6"
+      className="flex w-72 shrink-0 flex-col border-l border-slate-200 bg-white"
       data-testid="playground-inspector"
     >
-      {body}
+      <div className="flex h-10 shrink-0 items-center justify-end border-b border-slate-200 px-2">
+        <button
+          {...tourAttr('playground.panel-right')}
+          type="button"
+          onClick={props.onHide}
+          aria-label="Hide panel"
+          title="Hide panel"
+          className={iconBtn}
+        >
+          <PanelRightClose className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-6">{body}</div>
     </aside>
   );
 };

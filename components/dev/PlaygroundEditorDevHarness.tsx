@@ -57,6 +57,13 @@ const seed = (): Sketch => {
     { kind: 'component', component: 'Button' },
     { x: 290, y: 250 }
   ).sketch;
+  // ?demo=1 adds more Frames, like a working sketch.
+  if (q.get('demo') === '1') {
+    const w = addWidgetFrame(s, 'quiz');
+    s = setWidgetOptions(w.sketch, w.frameId, { view: 'assigned' });
+    s = addFrame(s, 'assignment').sketch;
+    s = addFrame(s, 'blank').sketch;
+  }
   return s;
 };
 

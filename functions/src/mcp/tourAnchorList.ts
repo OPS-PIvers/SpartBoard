@@ -50625,8 +50625,40 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.panel-left",
+    "label": "Hide panel button on the Playground add panel",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.panel-right",
+    "label": "Hide or show button for the Playground layer panel",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-name",
-    "label": "Frame name field in the Playground inspector",
+    "label": "Frame name field on the Playground canvas",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -50867,10 +50899,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Width or height field for a Playground frame",
     "scope": "field",
     "panel": true,
-    "keys": [
-      "playground#h",
-      "playground#w"
-    ],
     "routes": [
       {
         "surface": "board.playground-page",
