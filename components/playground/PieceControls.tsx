@@ -59,6 +59,8 @@ import {
   updateInstruction,
   updatePiece,
   type AlignEdge,
+  addLinkedFrame,
+  setPieceLink,
 } from './sketchOps';
 import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
@@ -66,7 +68,6 @@ import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { CopyPicker } from './CopyPicker';
 import { ColorPicker } from './ColorPicker';
 import { CopyImageButton } from './CopyImageButton';
-import { addLinkedFrame, setPieceLink } from './sketchOps';
 import { IconSearch } from './IconSearch';
 import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
 import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';

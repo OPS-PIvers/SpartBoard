@@ -109,9 +109,9 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
           />
           <section
             aria-label={SHEET_TITLE[sheet]}
-            className={`absolute inset-x-0 bottom-0 z-30 flex ${sheet === 'format' ? 'max-h-[65%]' : 'h-[65%]'} flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-xl`}
+            className={`absolute inset-x-0 bottom-0 z-30 flex ${sheet === 'format' ? 'max-h-[65%]' : 'h-[65%]'} flex-col rounded-t-2xl bg-white shadow-xl`}
           >
-            <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 px-3">
+            <div className="flex h-14 shrink-0 items-center gap-2 rounded-t-2xl bg-brand-blue-primary px-3 text-white">
               {sheet === 'add' ? (
                 <select
                   {...tourAttr('playground.phone-category')}
@@ -120,7 +120,7 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
                   onChange={(e) =>
                     setCategory(e.target.value as GalleryCategoryId)
                   }
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-white/40 bg-white px-3 text-sm font-semibold text-slate-900"
                 >
                   {GALLERY.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -129,7 +129,7 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
                   ))}
                 </select>
               ) : (
-                <h2 className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                <h2 className="min-w-0 flex-1 text-base font-bold text-white">
                   {SHEET_TITLE[sheet]}
                 </h2>
               )}
@@ -139,7 +139,7 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
                 onClick={() => setSheet(null)}
                 aria-label="Close"
                 title="Close"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
               >
                 <X className="h-5 w-5" aria-hidden />
               </button>

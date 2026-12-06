@@ -390,7 +390,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [panning, setPanning] = useState(false);
   const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
-  const [focusText, setFocusText] = useState(0);
+  // A double-clicked text piece's request to open its Settings; dropped once another layer is selected.
+  const [focusText, setFocusText] = useState<{ id: string; n: number } | null>(
+    null
+  );
+  const soleId =
+    selection?.kind === 'pieces' && selection.ids.length === 1
+      ? selection.ids[0]
+      : null;
+  if (focusText && focusText.id !== soleId) setFocusText(null);
   /** The note or arrow whose text is being typed on the canvas. */
   const [editingId, setEditingId] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
@@ -442,17 +450,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const zoom = view.zoom;
   const { glideTo, panBy } = useSmoothView(view, setView);
-
-  // The format row wraps on narrow screens; its extra lines get an edge so they read as a panel over the canvas.
-  const formatRowRef = useRef<HTMLDivElement>(null);
-  const [formatWrapped, setFormatWrapped] = useState(false);
-  useLayoutEffect(() => {
-    const el = formatRowRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setFormatWrapped(el.offsetHeight > 52));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
@@ -2189,7 +2186,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       <PieceFormatControls
         sketch={sketch}
         selection={liveSelection}
-        focusTextSignal={focusText}
+        focusTextSignal={focusText?.n ?? 0}
         commit={commit}
         onDelete={deleteSelection}
         onDuplicate={duplicateSelection}
@@ -2226,22 +2223,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       />
       {!narrow && (
         <div
-          className="relative z-20 flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
+          className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
           data-testid="playground-format-bar"
         >
-          {/* Settings that don't fit wrap onto lines that float over the canvas, so the canvas never moves. */}
-          <div className="relative min-w-0 flex-1 self-stretch">
-            <div
-              ref={formatRowRef}
-              data-testid="playground-format-row"
-              className={`absolute -left-3 right-0 top-0 flex min-h-12 flex-wrap items-center gap-x-1.5 gap-y-1 bg-white py-2 pl-3 ${
-                formatWrapped
-                  ? 'rounded-br-xl border-b border-r border-slate-200 pr-2 shadow-md'
-                  : ''
-              }`}
-            >
-              {formatControls}
-            </div>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto *:shrink-0">
+            {formatControls}
           </div>
           <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
             <CanvasAids {...canvasAids} />
@@ -2408,7 +2394,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     frameId: p.frameId,
                     ids: [p.id],
                   });
-                  if (p.kind === 'text') setFocusText((n) => n + 1);
+                  if (p.kind === 'text')
+                    setFocusText((f) => ({ id: p.id, n: (f?.n ?? 0) + 1 }));
                 }}
               />
             ))}
