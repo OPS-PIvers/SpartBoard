@@ -382,10 +382,7 @@ export function repeatScore(
   return score;
 }
 
-/**
- * Runs `make` many times and keeps the result with the fewest recent pairs.
- * Unmet keep-apart restrictions always rank worse than repeats.
- */
+/** Runs `make` many times and keeps the result with the fewest recent pairs, never trading away keep-apart rules. */
 export function makeAvoidingRecent<T extends { groups: RandomGroup[] }>(
   make: () => T & { unsatisfied?: number },
   history: RecentGrouping[]
