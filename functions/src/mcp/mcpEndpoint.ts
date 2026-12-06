@@ -221,8 +221,9 @@ export const mcpServer = onRequest(
         });
       return;
     }
-    // Canvas saves have their own daily allowance (reserveCanvasSave), so an editing session can't use up the admin's connector calls.
-    if (!isCanvasSave(req.body) && !takeCall(claims.uid)) {
+    // Canvas saves count on their own, so an editing session can't use up the admin's connector calls.
+    const bucket = isCanvasSave(req.body) ? `${claims.uid}#canvas` : claims.uid;
+    if (!takeCall(bucket)) {
       res.status(429).json({
         jsonrpc: '2.0',
         error: {
