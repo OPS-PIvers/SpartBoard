@@ -42,7 +42,10 @@ export function changedFiles(base) {
 }
 
 /** The commands this set of files needs, in run order. */
-export function planChecks(files, { lint = true, deleted = [] } = {}) {
+export function planChecks(
+  files,
+  { lint = true, deleted = /** @type {string[]} */ ([]) } = {}
+) {
   const pnpm = (...args) => ['pnpm', ...args];
   const steps = [];
   const app = files.filter(
