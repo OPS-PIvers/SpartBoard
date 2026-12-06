@@ -358,6 +358,33 @@ describe('ImagePicker', () => {
     }
   });
 
+  it('refuses a link whose body times out mid-read with the link message', async () => {
+    const onChange = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        blob: () => Promise.reject(new DOMException('timeout', 'TimeoutError')),
+      })
+    );
+    try {
+      render(
+        <ImagePicker tourScope={scope} upload={vi.fn()} onChange={onChange} />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Image link' }));
+      fireEvent.change(screen.getByLabelText('Image link'), {
+        target: { value: 'https://example.org/a.png' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /can't be used here/
+      );
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('refuses a link that is not https', async () => {
     const onChange = vi.fn();
     render(

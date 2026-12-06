@@ -3903,6 +3903,7 @@ describe('index barrel — deployed export set', () => {
     'retryPaperTranscriptionV1',
     'sweepPaperTranscriptionJobs',
     'sweepPaperWrittenCrops',
+    'archivePaperKeptPagesV1',
     'getPaperWrittenCropV1',
     'getPaperPageV1',
     'updatePaperTranscriptV1',

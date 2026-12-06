@@ -276,20 +276,19 @@ class MockSharedStore {
 const mockStore = MockDashboardStore.getInstance();
 const mockSharedStore = MockSharedStore.getInstance();
 
-/**
- * A share's Connections, without Runs. `shareConnections` is the copy this
- * client reads; `connections` stays for older clients' imports, which also
- * write it back stale, so it is read only from a doc that lacks the new key.
- */
+/** A share's Connections without Runs; `shareConnections` is what this client reads, `connections` is for older clients. */
 const shareConnectionFields = (
-  board: Pick<Dashboard, 'connections'>
+  board: Pick<Dashboard, 'connections'>,
+  replacing = true
 ): {
   connections?: WidgetConnection[];
-  shareConnections: WidgetConnection[];
+  shareConnections?: WidgetConnection[];
 } => {
   const connections = sharedConnections(board);
+  // A new share skips an empty `connections` but keeps the `shareConnections` marker old clients' stale copies are ignored by.
   return {
-    ...(board.connections && { connections }),
+    ...(board.connections &&
+      (replacing || connections.length > 0) && { connections }),
     shareConnections: connections,
   };
 };
@@ -877,7 +876,7 @@ export const useFirestore = (
 
       const payload = {
         ...data,
-        ...shareConnectionFields(data),
+        ...shareConnectionFields(data, false),
         sharedAt: Date.now(),
         // Binds item copies to this share instance, so a re-created id can't read an old one's.
         createdNonce: crypto.randomUUID(),

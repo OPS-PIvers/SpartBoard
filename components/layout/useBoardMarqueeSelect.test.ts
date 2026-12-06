@@ -219,6 +219,88 @@ describe('useBoardMarqueeSelect', () => {
     expect(onSelect).toHaveBeenCalledWith(['w1']);
   });
 
+  it('blocks text selection during the drag and restores it after', () => {
+    const { surface } = mountBoard();
+    renderHook(() =>
+      useBoardMarqueeSelect({
+        enabled: true,
+        getSelectableIds: () => [],
+        hasSelection: () => false,
+        onSelect: vi.fn(),
+        onToggle: vi.fn(),
+      })
+    );
+    act(() => {
+      surface.dispatchEvent(
+        pointer('pointerdown', { x: 50, y: 50, ctrl: true })
+      );
+    });
+    expect(document.body.style.userSelect).toBe('none');
+    act(() => {
+      window.dispatchEvent(pointer('pointerup', { x: 150, y: 150 }));
+    });
+    expect(document.body.style.userSelect).toBe('');
+  });
+
+  it('restores the previous user-select on pointercancel', () => {
+    const { surface } = mountBoard();
+    document.body.style.userSelect = 'text';
+    renderHook(() =>
+      useBoardMarqueeSelect({
+        enabled: true,
+        getSelectableIds: () => [],
+        hasSelection: () => false,
+        onSelect: vi.fn(),
+        onToggle: vi.fn(),
+      })
+    );
+    act(() => {
+      surface.dispatchEvent(
+        pointer('pointerdown', { x: 50, y: 50, ctrl: true })
+      );
+    });
+    expect(document.body.style.userSelect).toBe('none');
+    act(() => {
+      window.dispatchEvent(pointer('pointercancel', { x: 50, y: 50 }));
+    });
+    expect(document.body.style.userSelect).toBe('text');
+    document.body.style.userSelect = '';
+  });
+
+  it('restores user-select when unmounted mid-drag, and leaves it alone otherwise', () => {
+    const { surface } = mountBoard();
+    document.body.style.userSelect = 'text';
+    const hook = renderHook(() =>
+      useBoardMarqueeSelect({
+        enabled: true,
+        getSelectableIds: () => [],
+        hasSelection: () => false,
+        onSelect: vi.fn(),
+        onToggle: vi.fn(),
+      })
+    );
+    hook.unmount();
+    expect(document.body.style.userSelect).toBe('text');
+    const again = renderHook(() =>
+      useBoardMarqueeSelect({
+        enabled: true,
+        getSelectableIds: () => [],
+        hasSelection: () => false,
+        onSelect: vi.fn(),
+        onToggle: vi.fn(),
+      })
+    );
+    act(() => {
+      surface.dispatchEvent(
+        pointer('pointerdown', { x: 50, y: 50, ctrl: true })
+      );
+    });
+    expect(document.body.style.userSelect).toBe('none');
+    again.unmount();
+    expect(document.body.style.userSelect).toBe('text');
+    document.body.style.userSelect = '';
+  });
+
   it('treats a Ctrl+click without movement as no selection', () => {
     const { surface } = mountBoard();
     const onSelect = vi.fn();

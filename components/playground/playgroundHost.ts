@@ -1,0 +1,27 @@
+// Where the Playground editor runs: its own page in SpartBoard, or the canvas in a Claude chat.
+import { createContext, useContext, type ReactNode } from 'react';
+
+export interface PlaygroundHost {
+  /** Turns a working widget page path (`/playground-widget?…`) into the URL its Frame loads. */
+  widgetSrc: (path: string) => string;
+  /** The origin working widget pages post their messages from. */
+  widgetOrigin: () => string;
+  /** False in a Claude chat, which has no SpartBoard sign-in to store the picture. */
+  savesPicture: boolean;
+  /** False where the widget page is on another origin, so its DOM can't be read. */
+  canUnpack: boolean;
+  /** Replaces the Admin Settings link and Copy for Claude in the top bar. */
+  toolbarEnd?: ReactNode;
+}
+
+export const PAGE_HOST: PlaygroundHost = {
+  widgetSrc: (path) => path,
+  widgetOrigin: () => window.location.origin,
+  savesPicture: true,
+  canUnpack: true,
+};
+
+export const PlaygroundHostContext = createContext<PlaygroundHost>(PAGE_HOST);
+
+export const usePlaygroundHost = (): PlaygroundHost =>
+  useContext(PlaygroundHostContext);

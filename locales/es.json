@@ -1927,7 +1927,7 @@
       "colStudent": "Alumno",
       "colQuestion": "Pregunta",
       "colTeacher": "Profesor",
-      "colTakes": "Tomas",
+      "colCount": "Elementos",
       "colStatus": "Estado",
       "colArchived": "Última actividad",
       "selectAll": "Seleccionar todas las respuestas que se pueden eliminar",

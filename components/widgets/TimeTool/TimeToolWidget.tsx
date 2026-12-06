@@ -3,7 +3,10 @@ import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useTranslation } from 'react-i18next';
 import { WidgetData, TimeToolConfig } from '@/types';
 import { clockStateOf } from '@/utils/timeToolClock';
-import { useGlobalStyle } from '@/context/dashboardCanvasStore';
+import {
+  useDashboardCanvasStateGetter,
+  useGlobalStyle,
+} from '@/context/dashboardCanvasStore';
 import { useTimeTool } from './useTimeTool';
 import { useHoldAccelerate } from './useHoldAccelerate';
 import {
@@ -451,6 +454,7 @@ const TimerMusicLauncher: React.FC<{
   const { t } = useTranslation();
   const { activeDashboard, addWidget, updateDashboard, isActiveBoardReadOnly } =
     useDashboard();
+  const getCanvasState = useDashboardCanvasStateGetter();
   const { canAccessWidget } = useAuth();
   const widgets = activeDashboard?.widgets ?? [];
   const connections = activeDashboard?.connections;
@@ -477,7 +481,7 @@ const TimerMusicLauncher: React.FC<{
     });
     updateDashboard({
       connections: [
-        ...(connections ?? []),
+        ...(getCanvasState().activeDashboard?.connections ?? []),
         {
           id: crypto.randomUUID(),
           kind: 'follow',

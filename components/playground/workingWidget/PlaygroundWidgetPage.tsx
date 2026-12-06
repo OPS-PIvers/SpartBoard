@@ -10,9 +10,11 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import {
+  collection,
   disableNetwork,
   doc,
   getDoc,
+  onSnapshot,
   waitForPendingWrites,
 } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -172,13 +174,18 @@ const SceneWindow: React.FC<{
   );
 };
 
+// In a Claude chat the canvas frames this page from Claude's origin; only a window colour crosses.
+const IN_CHAT =
+  typeof window !== 'undefined' &&
+  window.location.pathname.startsWith('/mcp-app/');
+
 // The Frame's window colour, posted in by the parent Playground page.
 let windowColor: string | undefined;
 const colorListeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
   window.addEventListener('message', (e) => {
-    if (e.origin !== window.location.origin || e.source !== window.parent)
-      return;
+    if (e.source !== window.parent) return;
+    if (!IN_CHAT && e.origin !== window.location.origin) return;
     const msg = readWindowColorMessage(e.data);
     if (!msg || msg.color === windowColor) return;
     windowColor = msg.color;
@@ -188,7 +195,7 @@ if (typeof window !== 'undefined') {
   if (window.parent !== window)
     window.parent.postMessage(
       { type: WINDOW_COLOR_READY },
-      window.location.origin
+      IN_CHAT ? '*' : window.location.origin
     );
 }
 const subscribeColor = (fn: () => void) => {
@@ -210,12 +217,16 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
   isolation ??= (async () => {
     await disableNetwork(db);
     installNetworkGuard(window, reportBlocked);
-    const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
+    // A view is a sample screen, so it never opens on the empty library.
+    const data =
+      params.view && params.fixture === 'empty' ? 'typical' : params.fixture;
+    const fixture = WIDGET_FIXTURES[params.widgetType]?.[data];
     const seeds = fixture?.firestoreDocs;
     seedFirestoreDocs(seeds);
     WIDGET_STUBS[params.widgetType]?.install?.();
-    // Offline, a widget's Firestore write never settles. Seeded fixtures already have pending writes, so skip those.
+    // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
     if (!seeds || Object.keys(seeds).length === 0) watchPendingWrites();
+    else watchSeededCollections(Object.keys(seeds));
   })();
   return isolation;
 };
@@ -237,6 +248,27 @@ const watchPendingWrites = (): void => {
     window.clearInterval(timer);
     reportBlocked();
   }, PENDING_PROBE_MS);
+};
+
+/** Reports a write to any collection the fixture seeded: any change after the first snapshot. */
+const watchSeededCollections = (paths: string[]): void => {
+  const parents = new Set(
+    paths.map((path) => path.split('/').slice(0, -1).join('/'))
+  );
+  const stops: (() => void)[] = [];
+  const report = (): void => {
+    stops.forEach((stop) => stop());
+    reportBlocked();
+  };
+  for (const parent of parents) {
+    let first = true;
+    stops.push(
+      onSnapshot(collection(db, parent), (snap) => {
+        if (!first && snap.docChanges().length > 0) report();
+        first = false;
+      })
+    );
+  }
 };
 
 const buildWidget = (params: WorkingWidgetParams): WidgetData => {
@@ -470,20 +502,23 @@ const checkAdmin = (): Promise<boolean> => {
   });
 };
 
-/** The /playground-widget route: admins only, then offline, then the widget. */
-export const PlaygroundWidgetPage: React.FC = () => {
+/** The /playground-widget route: admins only, then offline, then the widget; in a Claude chat the connector checked the admin. */
+export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
+  adminCheck = true,
+}) => {
   const [gate, setGate] = useState<Gate>('checking');
 
   useEffect(() => {
     let cancelled = false;
-    void checkAdmin().then(async (isAdmin) => {
+    const allowed = adminCheck ? checkAdmin() : Promise.resolve(true);
+    void allowed.then(async (isAdmin) => {
       if (isAdmin && PARSED.ok) await isolate(PARSED.params);
       if (!cancelled) setGate(isAdmin ? 'ready' : 'denied');
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [adminCheck]);
 
   if (gate === 'checking') return null;
   if (gate === 'denied')

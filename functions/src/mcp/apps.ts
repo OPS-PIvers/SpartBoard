@@ -42,23 +42,25 @@ const MEDIA_HOSTS = [
 const FALLBACK_HTML =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This preview could not load. Open the quiz in SpartBoard to see it.</p></body></html>';
 
-let cardCache: { origin: string; html: string; at: number } | null = null;
+const cardCache = new Map<
+  string,
+  { origin: string; html: string; at: number }
+>();
 
 /** The card page from the deployed app, with a base URL so its /mcp-app and /mathlive paths load from there. */
 export async function cardHtml(
   fetcher: typeof fetch = fetch,
-  now = Date.now()
+  now = Date.now(),
+  path = CARD_PAGE_PATH,
+  fallback = FALLBACK_HTML
 ): Promise<string> {
   const origin = publicOrigin();
-  if (
-    cardCache &&
-    cardCache.origin === origin &&
-    now - cardCache.at < CARD_CACHE_MS
-  ) {
-    return cardCache.html;
+  const cached = cardCache.get(path);
+  if (cached && cached.origin === origin && now - cached.at < CARD_CACHE_MS) {
+    return cached.html;
   }
   try {
-    const res = await fetcher(`${origin}${CARD_PAGE_PATH}`);
+    const res = await fetcher(`${origin}${path}`);
     if (!res.ok) throw new Error(`card page ${res.status}`);
     const page = await res.text();
     if (!page.includes('<head>')) throw new Error('card page has no head');
@@ -67,19 +69,39 @@ export async function cardHtml(
       .replace(/\b(src|href)="\/(?!\/)/g, `$1="${origin}/`)
       .replace('<head>', `<head><base href="${origin}/">`);
     // A page without the marker (live app older than this code, or the SPA fallback) is served but not cached.
-    if (page.includes(CARD_MARKER)) cardCache = { origin, html, at: now };
+    if (page.includes(CARD_MARKER))
+      cardCache.set(path, { origin, html, at: now });
     return html;
   } catch (err) {
-    console.error('[mcpServer] preview card page failed to load', {
+    console.error('[mcpServer] app page failed to load', {
+      path,
       err: safeErr(err),
     });
-    return FALLBACK_HTML;
+    return fallback;
   }
 }
 
 export function resetCardCacheForTests(): void {
-  cardCache = null;
+  cardCache.clear();
 }
+
+/** The sketch canvas page: the Playground editor in a Claude chat. Bump the suffix when the page changes shape. */
+export const SKETCH_CANVAS_URI = 'ui://spartboard/sketch-canvas-v1';
+export const SKETCH_CANVAS_PATH = '/mcp-app/mcpApps/sketch-canvas.html';
+
+const SKETCH_FALLBACK_HTML =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This sketch could not load. Open it in SpartBoard.</p></body></html>';
+
+/** Tool `_meta` that shows the sketch canvas. */
+export const sketchCanvasMeta: Record<string, unknown> = {
+  ui: { resourceUri: SKETCH_CANVAS_URI },
+  'ui/resourceUri': SKETCH_CANVAS_URI,
+};
+
+/** Tool `_meta` for a tool only the canvas calls; Claude never sees it. */
+export const sketchCanvasOnlyMeta: Record<string, unknown> = {
+  ui: { resourceUri: SKETCH_CANVAS_URI, visibility: ['app'] },
+};
 
 /** Tool `_meta` that points Claude at the preview page (both the nested and the legacy flat key). */
 export const previewMeta: Record<string, unknown> = {
@@ -113,6 +135,44 @@ export function registerAppResources(server: McpServer): void {
                 csp: {
                   resourceDomains: [origin, ...MEDIA_HOSTS],
                   baseUriDomains: [origin],
+                },
+              },
+            },
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerResource(
+    'SpartBoard sketch canvas',
+    SKETCH_CANVAS_URI,
+    {
+      mimeType: APP_MIME,
+      description:
+        'The Playground canvas for a sketch, where an admin moves and edits its Frames and Pieces.',
+    },
+    async () => {
+      const origin = publicOrigin();
+      return {
+        contents: [
+          {
+            uri: SKETCH_CANVAS_URI,
+            mimeType: APP_MIME,
+            text: await cardHtml(
+              fetch,
+              Date.now(),
+              SKETCH_CANVAS_PATH,
+              SKETCH_FALLBACK_HTML
+            ),
+            _meta: {
+              ui: {
+                prefersBorder: true,
+                csp: {
+                  resourceDomains: [origin, ...MEDIA_HOSTS],
+                  baseUriDomains: [origin],
+                  // Working widget Frames run on sample data in pages from the app's own hosting.
+                  frameDomains: [origin],
                 },
               },
             },

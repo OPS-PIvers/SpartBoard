@@ -89,10 +89,14 @@ const GroupBoundingBoxLayer: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   );
 
   const boxIds = useBoxSelection();
-  const boxGroupIds = new Set(
-    dashboard.widgets
-      .filter((w) => boxIds.includes(w.id) && w.groupId)
-      .map((w) => w.groupId)
+  const boxGroupIds = useMemo(
+    () =>
+      new Set(
+        dashboard.widgets
+          .filter((w) => boxIds.includes(w.id) && w.groupId)
+          .map((w) => w.groupId)
+      ),
+    [dashboard.widgets, boxIds]
   );
   const boxMembers = dashboard.widgets.filter(
     (w) =>

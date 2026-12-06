@@ -9,6 +9,7 @@ import React, {
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
+import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
 import { useBoardTriggerClaim } from '@/hooks/useBoardTriggerClaim';
 import {
   WidgetData,
@@ -174,6 +175,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     isActiveBoardReadOnly,
     setViewerRoster,
   } = useDashboard();
+  const getCanvasState = useDashboardCanvasStateGetter();
   const rosterGroupsEnabled = useRosterGroupsGate();
   const { canAccessFeature } = useAuth();
   const groupLooksOn = canAccessFeature('group-maker-looks');
@@ -1148,7 +1150,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!linked) {
       updateDashboard({
         connections: [
-          ...(connections ?? []),
+          ...(getCanvasState().activeDashboard?.connections ?? []),
           {
             id: crypto.randomUUID(),
             kind: 'follow',

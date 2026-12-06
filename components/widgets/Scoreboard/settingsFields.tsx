@@ -35,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { groupMakerGroups } from '@/utils/rosterGroups';
 import { appendScoreHistory } from './history';
+import { randomizerGroups } from './groupTeams';
 
 const TeamNameInput: React.FC<
   {
@@ -109,7 +110,11 @@ export const ScoreboardSettings: React.FC<{
     activeDashboard?.widgets.some(
       (w) => w.id === leaderId && w.type === 'review'
     ) === true;
-  const teamsFollowed = !!leaderRandomizer || leaderIsReview;
+  const randomizerLeads =
+    !!leaderRandomizer &&
+    !config.liveQuizWidgetId &&
+    randomizerGroups(leaderRandomizer.config as RandomConfig) !== null;
+  const teamsFollowed = randomizerLeads || leaderIsReview;
 
   const editConnection = () => {
     if (!activeDashboard || !leaderRandomizer) return;
