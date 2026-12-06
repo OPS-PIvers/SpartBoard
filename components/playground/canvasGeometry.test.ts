@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  pinchView,
+  toCanvas,
   MAX_ZOOM,
   MIN_ZOOM,
   fitView,
@@ -53,5 +55,23 @@ describe('zoomAt', () => {
     const v = zoomAt({ x: 10, y: 20, zoom: 1 }, 2, 100, 100);
     expect((100 - v.x) / v.zoom).toBeCloseTo(90);
     expect((100 - v.y) / v.zoom).toBeCloseTo(80);
+  });
+});
+
+describe('pinchView', () => {
+  const v0 = { x: 100, y: 50, zoom: 1 };
+  it('keeps the canvas point under the fingers while spreading them', () => {
+    const v = pinchView(v0, { x: 300, y: 200 }, 100, { x: 300, y: 200 }, 200);
+    expect(v.zoom).toBe(2);
+    expect(toCanvas(v, 300, 200)).toEqual(toCanvas(v0, 300, 200));
+  });
+  it('pans with the midpoint when the spread holds', () => {
+    const v = pinchView(v0, { x: 300, y: 200 }, 100, { x: 340, y: 170 }, 100);
+    expect(v).toEqual({ x: 140, y: 20, zoom: 1 });
+  });
+  it('clamps the zoom', () => {
+    expect(pinchView(v0, { x: 0, y: 0 }, 100, { x: 0, y: 0 }, 1).zoom).toBe(
+      MIN_ZOOM
+    );
   });
 });

@@ -91,8 +91,8 @@ import {
 } from './calloutGeometry';
 import { shellZones } from './shells';
 import { useSmoothView } from './useSmoothView';
-import { FormatRow } from './FormatRow';
 import { labelRoom } from './framePlacement';
+import { FormatRow } from './FormatRow';
 import {
   clampZoom,
   fitView,
@@ -100,6 +100,7 @@ import {
   measurePiece,
   measurePieceInner,
   gridStep,
+  pinchView,
   snapToGrid,
   stepZoom,
   toCanvas,
@@ -122,6 +123,7 @@ import {
   type ContextTarget,
 } from './contextMenuItems';
 import { replaceLabel } from './pieceStyle';
+import { PlaygroundPhoneBar } from './PlaygroundPhoneBar';
 import { PieceFormatControls } from './PieceControls';
 import { useComponentList } from './componentLibrary';
 import { logError } from '@/utils/logError';
@@ -140,6 +142,16 @@ import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
 import { framesInBox, marqueePick, rectFromPoints } from './marquee';
 import { framesSelection, selectedFrameIds, type Selection } from './selection';
+import {
+  LONG_PRESS_MS,
+  TOUCH_SLOP_PX,
+  dragStartPx,
+  openContextMenuAt,
+  twoFingers,
+  useCoarsePointer,
+  useNarrowScreen,
+  type Point,
+} from './touchGestures';
 
 /** S3: an edited widget packed into one picture; its Pieces move only with the Frame. */
 const isLockedFrame = (f: SketchFrame): boolean =>
@@ -149,7 +161,6 @@ export type { Selection } from './selection';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-const DRAG_START_PX = 3;
 /** Shell regions a new top-level Piece lands in. */
 const CONTENT_ZONES = [
   'Content',
@@ -161,7 +172,8 @@ const CONTENT_ZONES = [
 ];
 
 type Gesture =
-  | { type: 'pan'; sx: number; sy: number; view0: View }
+  | { type: 'pan'; sx: number; sy: number; view0: View; touch?: boolean }
+  | { type: 'pinch'; view0: View; mid0: Point; spread0: number }
   | {
       type: 'frame-move';
       sx: number;
@@ -291,8 +303,13 @@ const Handles: React.FC<{
   rect: Rect;
   zoom: number;
   onHandle: (e: React.PointerEvent, h: Handle) => void;
-}> = ({ rect, zoom, onHandle }) => {
-  const size = 8 / zoom;
+  /** Fingers get a bigger square and a 32px hit area around it. */
+  coarse: boolean;
+}> = ({ rect, zoom, onHandle, coarse }) => {
+  const size = (coarse ? 12 : 8) / zoom;
+  // The hit area never swallows a small Piece, so a finger can still grab its middle.
+  const side = Math.min(rect.w, rect.h) * zoom;
+  const hit = coarse ? Math.max(12, Math.min(32, side / 3)) / zoom : size;
   return (
     <>
       {HANDLES.map((h) => {
@@ -303,16 +320,20 @@ const Handles: React.FC<{
             aria-hidden
             data-sketch-picture="exclude"
             onPointerDown={(e) => onHandle(e, h)}
-            className="absolute bg-white border border-brand-blue-primary rounded-[2px]"
+            className="absolute flex items-center justify-center"
             style={{
-              left: p.x - size / 2,
-              top: p.y - size / 2,
-              width: size,
-              height: size,
-              borderWidth: 1 / zoom,
+              left: p.x - hit / 2,
+              top: p.y - hit / 2,
+              width: hit,
+              height: hit,
               cursor: HANDLE_CURSOR[h],
             }}
-          />
+          >
+            <div
+              className="shrink-0 bg-white border border-brand-blue-primary rounded-[2px]"
+              style={{ width: size, height: size, borderWidth: 1 / zoom }}
+            />
+          </div>
         );
       })}
     </>
@@ -357,6 +378,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   }, [editor.save]);
   const frameBodies = useRef(new Map<string, HTMLDivElement>());
   const gesture = useRef<Gesture | null>(null);
+  /** Fingers on the canvas, in viewport coordinates. */
+  const touches = useRef(new Map<number, Point>());
+  /** The pointer that started the current drag; other fingers and pointers don't move it. */
+  const activePointer = useRef<number | null>(null);
+  const longPress = useRef<{
+    timer: number;
+    start: Point;
+    target: Element;
+    fired: boolean;
+  } | null>(null);
+  /** What was selected before the first finger landed, so a pinch that starts on a Piece leaves the selection alone. */
+  const selBeforeTouch = useRef<Selection>(null);
   // Ctrl+C holds layers or a Frame here; each Ctrl+V pastes one step further down and right.
   const clipboard = useRef<
     | { kind: 'pieces'; clip: PieceClipboard; pastes: number }
@@ -364,14 +397,22 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     | null
   >(null);
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
+  const coarse = useCoarsePointer();
+  const narrow = useNarrowScreen();
   const [selection, setSelection] = useState<Selection>(null);
+  /** Phone: taps add to or remove from the selection, like Shift-click. */
+  const [addMode, setAddMode] = useState(false);
+  const [canPaste, setCanPaste] = useState(false);
   const [guides, setGuides] = useState<{
     /** Null when the guides are in canvas coordinates, between Frames. */
     frameId: string | null;
     guides: Guides;
   } | null>(null);
   const [showGrid, setShowGrid] = useState(false);
-  const [showRulers, setShowRulers] = useState(true);
+  // Rulers eat a phone's canvas, so they start off there.
+  const [showRulers, setShowRulers] = useState(
+    () => !window.matchMedia?.('(max-width: 639px)').matches
+  );
   const [showLinks, setShowLinks] = useState(true);
   const [snapOn, setSnapOn] = useState(true);
   const [spaceDown, setSpaceDown] = useState(false);
@@ -637,7 +678,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onEmpty: e.target === e.currentTarget,
           deep: e.metaKey || e.ctrlKey,
         });
-    if (e.shiftKey) {
+    if (e.shiftKey || (addMode && cur.length > 0)) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
         : [...cur, piece.id];
@@ -868,7 +909,119 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   };
 
+  const cancelLongPress = () => {
+    if (longPress.current) window.clearTimeout(longPress.current.timer);
+    longPress.current = null;
+  };
+  useEffect(
+    () => () => {
+      if (longPress.current) window.clearTimeout(longPress.current.timer);
+    },
+    []
+  );
+  const dropPressForMenu = () => {
+    gesture.current = null;
+    setMarquee(null);
+    setPanning(false);
+  };
+  /** A drag or resize under way owns the finger: no menu opens mid-drag. */
+  const dragging = () => {
+    const g = gesture.current;
+    return (
+      !!g &&
+      (g.type === 'frame-resize' ||
+        g.type === 'piece-resize' ||
+        ('started' in g && g.started))
+    );
+  };
+
+  // Fingers are counted before any Frame or Piece sees them, so a second finger always pinches.
+  const onViewportPointerDownCapture = (e: React.PointerEvent) => {
+    // Menus portaled out of the canvas are not canvas fingers.
+    if (!viewportRef.current?.contains(e.target as Node)) return;
+    if (e.pointerType !== 'touch') {
+      activePointer.current = e.pointerId;
+      return;
+    }
+    // A first finger means no other is down, whatever a lost pointerup left behind.
+    if (e.isPrimary) touches.current.clear();
+    if (touches.current.size === 0) selBeforeTouch.current = liveSelection;
+    touches.current.set(e.pointerId, viewportPoint(e));
+    if (touches.current.size === 1) {
+      activePointer.current = e.pointerId;
+      const start = { x: e.clientX, y: e.clientY };
+      const target = e.target as Element;
+      // Typing keeps the phone's own select and paste menu.
+      if (isTyping(target)) return;
+      longPress.current = {
+        start,
+        target,
+        fired: false,
+        timer: window.setTimeout(() => {
+          const lp = longPress.current;
+          if (!lp || lp.fired || dragging()) return;
+          lp.fired = true;
+          // Only a menu that opened takes over the press; otherwise the finger can still drag.
+          if (!openContextMenuAt(lp.target, lp.start)) dropPressForMenu();
+        }, LONG_PRESS_MS),
+      };
+      return;
+    }
+    e.stopPropagation();
+    cancelLongPress();
+    const two = twoFingers(touches.current.values());
+    if (!two) return;
+    const g = gesture.current;
+    // A drag already under way keeps going; otherwise the first finger's press is undone.
+    if (g && 'started' in g && g.started) return;
+    if (g?.type === 'frame-resize' || g?.type === 'piece-resize') return;
+    setSelection(selBeforeTouch.current);
+    setMarquee(null);
+    setLinkDrag(null);
+    gesture.current = {
+      type: 'pinch',
+      view0: view,
+      mid0: two.mid,
+      spread0: two.spread,
+    };
+  };
+
+  // Android opens its own long-press menu event too: whichever comes first wins, the other is dropped.
+  const onViewportContextMenuCapture = (e: React.MouseEvent) => {
+    const lp = longPress.current;
+    if (!e.nativeEvent.isTrusted || !lp) return;
+    if (lp.fired || dragging()) {
+      lp.fired = true;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    window.clearTimeout(lp.timer);
+    lp.fired = true;
+  };
+  // Android's own long-press menu: once a handler opened a menu, the press stops dragging.
+  const onViewportContextMenu = (e: React.MouseEvent) => {
+    if (e.nativeEvent.isTrusted && longPress.current && e.defaultPrevented)
+      dropPressForMenu();
+  };
+
   const onViewportPointerDown = (e: React.PointerEvent) => {
+    if (
+      e.pointerType === 'touch' &&
+      e.button === 0 &&
+      e.target === e.currentTarget
+    ) {
+      // One finger on bare canvas moves the view; a tap clears the selection.
+      setPanning(true);
+      gesture.current = {
+        type: 'pan',
+        sx: e.clientX,
+        sy: e.clientY,
+        view0: view,
+        touch: true,
+      };
+      return;
+    }
     if (e.button === 1 || spaceDown) {
       e.preventDefault();
       setPanning(true);
@@ -954,13 +1107,30 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   };
 
   const onPointerMove = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, viewportPoint(e));
+      const lp = longPress.current;
+      if (
+        lp &&
+        Math.hypot(e.clientX - lp.start.x, e.clientY - lp.start.y) >
+          TOUCH_SLOP_PX
+      )
+        cancelLongPress();
+    }
     const g = gesture.current;
     if (!g) return;
+    if (g.type !== 'pinch' && e.pointerId !== activePointer.current) return;
+    if (g.type === 'pinch') {
+      const two = twoFingers(touches.current.values());
+      if (two)
+        setView(pinchView(g.view0, g.mid0, g.spread0, two.mid, two.spread));
+      return;
+    }
     const dxs = e.clientX - g.sx;
     const dys = e.clientY - g.sy;
     const dx = dxs / zoom;
     const dy = dys / zoom;
-    const far = Math.hypot(dxs, dys) >= DRAG_START_PX;
+    const far = Math.hypot(dxs, dys) >= dragStartPx(e.pointerType);
     const threshold = GUIDE_SNAP_PX / zoom;
     const step = gridStep(zoom);
     const grid = (n: number) => snapToGrid(n, step);
@@ -1284,13 +1454,32 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   });
 
   const onPointerUp = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      touches.current.delete(e.pointerId);
+      cancelLongPress();
+    }
     const g = gesture.current;
+    // Lifting one finger of a pinch ends it; the other finger does nothing until it lifts too.
+    if (g?.type === 'pinch') {
+      gesture.current = null;
+      return;
+    }
+    if (g && e.pointerId !== activePointer.current) return;
     gesture.current = null;
     setGuides(null);
     setPanning(false);
     setMarquee(null);
     setLinkDrag(null);
     if (!g) return;
+    if (g.type === 'pan') {
+      if (
+        g.touch &&
+        e.type === 'pointerup' &&
+        Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < dragStartPx('touch')
+      )
+        setSelection(null);
+      return;
+    }
     if (g.type === 'link') {
       if (!g.started) return;
       const p = viewportPoint(e);
@@ -1465,6 +1654,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             )
           : null;
       if (el) void copyElementImage(el);
+      setCanPaste(true);
       return true;
     }
     if (liveSelection?.kind === 'frames') {
@@ -1473,6 +1663,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (liveSelection?.kind === 'frame') {
       clipboard.current = { kind: 'frames', ids: [liveSelection.id] };
+      setCanPaste(true);
       const el = document.querySelector<HTMLElement>(
         `[data-frame-body="${CSS.escape(liveSelection.id)}"]`
       );
@@ -1652,9 +1843,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const onCanvasContextMenu = (e: React.MouseEvent) => {
     if (isTyping(e.target)) return;
     e.preventDefault();
-    // A Mac Ctrl+click also starts a press; it never moved, so drop it.
+    // A Mac Ctrl+click or a long-press also starts a press; it never moved, so drop it.
     const g = gesture.current;
-    if (g && 'started' in g && !g.started) gesture.current = null;
+    if (g && (('started' in g && !g.started) || (g.type === 'pan' && g.touch)))
+      gesture.current = null;
     if (gesture.current || !(e.target instanceof Element)) return;
     const el = e.target;
     let target: ContextTarget = 'canvas';
@@ -2324,7 +2516,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return p?.kind === 'component' && pieceHugs(p.component);
   };
   const renderHandles = (r: Rect) => (
-    <Handles rect={r} zoom={zoom} onHandle={onHandlePointerDown} />
+    <Handles
+      rect={r}
+      zoom={zoom}
+      onHandle={onHandlePointerDown}
+      coarse={coarse}
+    />
   );
 
   // A Shell Frame's Packed/Unpacked sits on the canvas once it is packed or selected with Pieces.
@@ -2471,6 +2668,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           : null;
 
   const canvasAids: CanvasAidsProps = {
+    compact: narrow,
     zoom,
     showGrid,
     showRulers,
@@ -2490,6 +2688,34 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     liveSelection?.kind === 'frame'
       ? sketch.frames.find((f) => f.id === liveSelection.id)
       : undefined;
+
+  const formatControls = (
+    <>
+      {selectedFrame && (
+        <FrameFormatControls
+          key={selectedFrame.id}
+          sketch={sketch}
+          frame={selectedFrame}
+          commit={commit}
+        />
+      )}
+      <PieceFormatControls
+        sketch={sketch}
+        selection={liveSelection}
+        focusTextSignal={focusText?.n ?? 0}
+        commit={commit}
+        onDelete={deleteSelection}
+        onDuplicate={duplicateSelection}
+        onSaveComponent={saveSelectionAsComponent}
+        onAlign={(edge: AlignEdge) =>
+          commit((s) => alignPieces(s, selectedPieceIds, edge))
+        }
+        onDistribute={(axis) =>
+          commit((s) => distributePieces(s, selectedPieceIds, axis))
+        }
+      />
+    </>
+  );
 
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
@@ -2512,64 +2738,75 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           };
         }}
       />
-      <div className="flex min-h-0 flex-1">
-        <PlaygroundLeftPanel
-          sketch={sketch}
-          selection={liveSelection}
-          onSelect={setSelection}
-          onAdd={insertPiece}
-          canAdd={sketch.frames.length > 0}
-          components={savedComponents}
-          onAddComponent={(c) =>
-            replaceMode && replacing
-              ? replaceWithSaved(replacing.id, c)
-              : insertComponent(c)
-          }
-          onRemoveComponent={componentLib.remove}
-          mineSignal={mineSignal}
-          replacing={replaceMode}
-        />
+      <div className="relative flex min-h-0 flex-1">
+        {narrow ? (
+          <PlaygroundPhoneBar
+            sketch={sketch}
+            selection={liveSelection}
+            onSelect={(sel) => {
+              if (!sel) setAddMode(false);
+              setSelection(sel);
+            }}
+            selectMore={addMode && !!liveSelection}
+            onSelectMore={() => setAddMode((on) => !on)}
+            canPaste={canPaste}
+            onCopy={copySelection}
+            onPaste={pasteClipboard}
+            onDuplicate={() => {
+              if (liveSelection?.kind !== 'frame') return duplicateSelection();
+              let id = '';
+              commit((s) => {
+                const r = duplicateFrame(s, liveSelection.id);
+                id = r.frameId;
+                return r.sketch;
+              });
+              if (id) setSelection({ kind: 'frame', id });
+            }}
+            onDelete={deleteSelection}
+            onAdd={insertPiece}
+            canAdd={sketch.frames.length > 0}
+            canvasAids={canvasAids}
+            settings={formatControls}
+          />
+        ) : (
+          <PlaygroundLeftPanel
+            sketch={sketch}
+            selection={liveSelection}
+            onSelect={setSelection}
+            onAdd={insertPiece}
+            canAdd={sketch.frames.length > 0}
+            components={savedComponents}
+            onAddComponent={(c) =>
+              replaceMode && replacing
+                ? replaceWithSaved(replacing.id, c)
+                : insertComponent(c)
+            }
+            onRemoveComponent={componentLib.remove}
+            mineSignal={mineSignal}
+            replacing={replaceMode}
+          />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <div
-            className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
-            data-testid="playground-format-bar"
-          >
-            <FormatRow>
-              {selectedFrame && (
-                <FrameFormatControls
-                  key={selectedFrame.id}
-                  sketch={sketch}
-                  frame={selectedFrame}
-                  commit={commit}
-                />
-              )}
-              <PieceFormatControls
-                sketch={sketch}
-                selection={liveSelection}
-                focusTextSignal={focusText?.n ?? 0}
-                commit={commit}
-                onDelete={deleteSelection}
-                onDuplicate={duplicateSelection}
-                onSaveComponent={saveSelectionAsComponent}
-                onAlign={(edge: AlignEdge) =>
-                  commit((s) => alignPieces(s, selectedPieceIds, edge))
-                }
-                onDistribute={(axis) =>
-                  commit((s) => distributePieces(s, selectedPieceIds, axis))
-                }
-              />
-            </FormatRow>
-            <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
-              <CanvasAids {...canvasAids} />
+          {!narrow && (
+            <div
+              className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
+              data-testid="playground-format-bar"
+            >
+              <FormatRow>{formatControls}</FormatRow>
+              <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
+                <CanvasAids {...canvasAids} />
+              </div>
             </div>
-          </div>
+          )}
           <div
             ref={viewportRef}
-            className={`relative min-h-0 min-w-0 flex-1 overflow-hidden select-none ${
+            className={`relative min-h-0 min-w-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none] ${
               panning ? 'cursor-grabbing' : spaceDown ? 'cursor-grab' : ''
             }`}
+            onPointerDownCapture={onViewportPointerDownCapture}
             onPointerDown={onViewportPointerDown}
             onPointerMove={onCanvasPointerMove}
+            onContextMenuCapture={onViewportContextMenuCapture}
             // Typing near an edge must not scroll the canvas out from under the view.
             onScroll={(e) => {
               e.currentTarget.scrollTop = 0;
@@ -2578,7 +2815,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onDragOver={onCanvasDragOver}
             onDragLeave={onCanvasDragLeave}
             onDrop={onCanvasDrop}
-            onContextMenu={onCanvasContextMenu}
+            onContextMenu={(e) => {
+              onCanvasContextMenu(e);
+              onViewportContextMenu(e);
+            }}
             data-testid="playground-canvas"
           >
             <div

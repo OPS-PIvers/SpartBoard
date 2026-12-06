@@ -45,7 +45,7 @@ export interface ReplaceMode {
 
 type RailId = GalleryCategoryId | 'mine' | 'layers';
 
-const Gallery: React.FC<{
+export const Gallery: React.FC<{
   category: GalleryCategory;
   canAdd: boolean;
   onAdd: (spec: NewPiece) => void;
