@@ -358,6 +358,24 @@ describe('CalculatorTool', () => {
     expect(getDisplay(container).textContent).toBe('0.25');
   });
 
+  it('replaces the % result with the next digit, with or without a typed operand', () => {
+    const { container } = render(<CalculatorTool />);
+    ['5', '+', '3', '%', '2'].forEach(clickBtn);
+    expect(getExpression(container).textContent).toBe('5 + 2');
+    clickBtn('AC');
+    ['5', '+', '%', '2'].forEach(clickBtn);
+    expect(getExpression(container).textContent).toBe('5 + 2');
+    clickBtn('AC');
+    ['3', '%', '2'].forEach(clickBtn);
+    expect(getDisplay(container).textContent).toBe('2');
+  });
+
+  it('keeps the sign through +/− after a % with no operator', () => {
+    const { container } = render(<CalculatorTool />);
+    ['3', '%', '+/−', '2'].forEach(clickBtn);
+    expect(getDisplay(container).textContent).toBe('−2');
+  });
+
   it('replaces a % or +/− operand 2 with the next digit, keeping the sign', () => {
     const { container } = render(<CalculatorTool />);
     ['5', '+', '+/−', '3'].forEach(clickBtn);
