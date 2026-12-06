@@ -142,11 +142,63 @@ describe('replacePiece', () => {
       kind: 'shape',
       shape: 'ellipse',
     });
+    // Inside the box's 1px border, as it was on screen.
     expect(get(leaf, kid.pieceId)).toMatchObject({
       parentId: null,
-      x: 108,
-      y: 64,
+      x: 109,
+      y: 65,
     });
+  });
+
+  it('moves flow children out at their laid-out spots, in the box slot', () => {
+    let s = base();
+    const before = add(s, { kind: 'icon', icon: 'Star' });
+    s = before.sketch;
+    const box = add(s, { kind: 'box' }, null, { x: 100, y: 60 });
+    s = box.sketch;
+    const after = add(s, { kind: 'icon', icon: 'Heart' });
+    s = after.sketch;
+    const k1 = add(s, { kind: 'text', text: 'One' }, box.pieceId, {
+      x: 0,
+      y: 0,
+    });
+    s = k1.sketch;
+    const k2 = add(s, { kind: 'text', text: 'Two' }, box.pieceId, {
+      x: 0,
+      y: 0,
+    });
+    s = k2.sketch;
+    s = {
+      ...s,
+      pieces: s.pieces.map((p) =>
+        p.id === box.pieceId
+          ? {
+              ...p,
+              style: { ...p.style, padding: 'p-2' },
+              layout: { direction: 'column', gap: 'gap-2' },
+            }
+          : p
+      ),
+    };
+    const out = replacePiece(s, box.pieceId, {
+      kind: 'shape',
+      shape: 'ellipse',
+    });
+    const one = get(out, k1.pieceId);
+    const two = get(out, k2.pieceId);
+    expect(one).toMatchObject({ parentId: null, x: 109, y: 69 });
+    expect(two.y).toBe(69 + one.h + 8);
+    const stack = out.pieces
+      .filter((p) => p.parentId === null)
+      .sort((a, b) => a.order - b.order)
+      .map((p) => p.id);
+    expect(stack).toEqual([
+      before.pieceId,
+      box.pieceId,
+      k1.pieceId,
+      k2.pieceId,
+      after.pieceId,
+    ]);
   });
 
   it('leaves notes pointing at the Piece', () => {
@@ -245,5 +297,27 @@ describe('replace helpers', () => {
     expect(
       contextGroups('canvas', { canReplace: false, canLayer: false })
     ).toEqual([['paste']]);
+  });
+});
+
+describe('paste into a spot', () => {
+  it('pastes at the right-clicked point in the right-clicked Frame', async () => {
+    const { addFrame, copyPieces, pastePieces } = await import('./sketchOps');
+    let s = base();
+    const a = add(s, { kind: 'icon', icon: 'Star' }, null, { x: 30, y: 40 });
+    s = addFrame(a.sketch, 'blank').sketch;
+    const other = s.frames[1].id;
+    const clip = copyPieces(s, [a.pieceId]);
+    const r = pastePieces(s, clip, 16, {
+      frameId: other,
+      at: { x: 100, y: 120 },
+    });
+    expect(r.frameId).toBe(other);
+    expect(get(r.sketch, r.ids[0])).toMatchObject({
+      frameId: other,
+      parentId: null,
+      x: 100,
+      y: 120,
+    });
   });
 });

@@ -375,6 +375,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     y: number;
     target: ContextTarget;
     canPaste: boolean;
+    /** Paste lands where the menu was opened, in this Frame. */
+    into?: { frameId: string; at: { x: number; y: number } };
   } | null>(null);
   /** The Piece the left gallery is replacing; `n` reopens its gallery each time Replace starts. */
   const [replacing, setReplacing] = useState<{ id: string; n: number } | null>(
@@ -1395,7 +1397,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return false;
   };
 
-  const pasteClipboard = () => {
+  const pasteClipboard = (into?: {
+    frameId: string;
+    at: { x: number; y: number };
+  }) => {
     const held = clipboard.current;
     if (!held) return false;
     if (held.kind === 'frame') {
@@ -1415,7 +1420,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ids: [],
     };
     commit((s) => {
-      const r = pastePieces(s, held.clip, 16 * held.pastes);
+      const r = pastePieces(s, held.clip, 16 * held.pastes, into);
       pasted = r;
       return r.sketch;
     });
@@ -1456,21 +1461,55 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     liveSelection.ids[0] === replacing.id
       ? sketch.pieces.find((p) => p.id === replacing.id)
       : undefined;
+  // Selecting anything else ends Replace, so it never comes back by itself.
+  if (replacing && !replaceTarget) setReplacing(null);
+  const replaceWith = (id: string, spec: NewPiece) => {
+    commit((s) => replacePiece(s, id, spec));
+    setReplacing(null);
+    setEditingId(null);
+  };
   const replaceMode: ReplaceMode | null =
     replacing && replaceTarget
       ? {
           key: `${replacing.id}:${replacing.n}`,
           label: replaceLabel(replaceTarget),
           category: galleryCategoryFor(replaceTarget),
-          onPick: (spec) => {
-            commit((s) => replacePiece(s, replacing.id, spec));
-            setReplacing(null);
-          },
+          onPick: (spec) => replaceWith(replacing.id, spec),
           onCancel: () => setReplacing(null),
         }
       : null;
 
   const closeMenu = useCallback(() => setMenu(null), []);
+  // A wheel, pan or press anywhere else closes the menu, so it never floats off its target.
+  const menuOpen = menu !== null;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[data-testid="playground-context-menu"]')
+      )
+        return;
+      setMenu(null);
+    };
+    window.addEventListener('wheel', close, { capture: true, passive: true });
+    window.addEventListener('pointerdown', close, true);
+    return () => {
+      window.removeEventListener('wheel', close, { capture: true });
+      window.removeEventListener('pointerdown', close, true);
+    };
+  }, [menuOpen]);
+
+  // Layer order is stacking; in a row or column it would move Pieces along the row instead.
+  const canLayer =
+    liveSelection?.kind === 'pieces' &&
+    liveSelection.ids.every((id) => {
+      const p = sketch.pieces.find((x) => x.id === id);
+      const parent = p?.parentId
+        ? sketch.pieces.find((x) => x.id === p.parentId)
+        : undefined;
+      return !parent?.layout;
+    });
 
   const onMenuAction = (action: ContextAction) => {
     switch (action) {
@@ -1481,7 +1520,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'copy':
         return void copySelection();
       case 'paste':
-        return void pasteClipboard();
+        return void pasteClipboard(menu?.into);
       case 'duplicate':
         if (liveSelection?.kind === 'frame') {
           let id = '';
@@ -1506,6 +1545,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const onCanvasContextMenu = (e: React.MouseEvent) => {
     if (isTyping(e.target)) return;
     e.preventDefault();
+    // A Mac Ctrl+click also starts a press; it never moved, so drop it.
+    const g = gesture.current;
+    if (g && 'started' in g && !g.started) gesture.current = null;
     if (gesture.current || !(e.target instanceof Element)) return;
     const el = e.target;
     let target: ContextTarget = 'canvas';
@@ -1553,11 +1595,32 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       target = 'frame';
       setSelection({ kind: 'frame', id: frameId });
     }
+    const held = clipboard.current;
+    const canPaste =
+      held?.kind === 'pieces' ||
+      (held?.kind === 'frame' && sketch.frames.some((f) => f.id === held.id));
+    // An empty spot with nothing to paste has no menu.
+    if (target === 'canvas' && !canPaste) return;
+    const pasteFrame = target === 'pieces' ? hitFrame : undefined;
+    const intoId = pasteFrame?.id ?? (target === 'frame' ? frameId : null);
+    const intoFrame = intoId
+      ? sketch.frames.find((f) => f.id === intoId)
+      : undefined;
+    const c = toCanvas(view, viewportPoint(e).x, viewportPoint(e).y);
     setMenu({
       x: e.clientX,
       y: e.clientY,
       target,
-      canPaste: clipboard.current !== null,
+      canPaste,
+      into: intoFrame
+        ? {
+            frameId: intoFrame.id,
+            at: {
+              x: Math.max(0, c.x - intoFrame.x),
+              y: Math.max(0, c.y - intoFrame.y),
+            },
+          }
+        : undefined,
     });
   };
 
@@ -1612,6 +1675,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         : false;
     });
     if (!frame) return null;
+    // Pieces of a locked widget move only with their Frame.
+    if (isLockedFrame(frame) || isPackedShell(frame))
+      return { frame, piece: undefined, pieceEl: undefined };
     const pieceEl = document
       .elementsFromPoint(x, y)
       .find(
@@ -1657,10 +1723,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (!body) return;
     // Dropped on a Piece that holds none: the tile takes its place.
     if (t.piece && !holdsPieces(t.piece)) {
-      const id = t.piece.id;
-      commit((s) => replacePiece(s, id, spec));
-      setReplacing(null);
-      setSelection({ kind: 'pieces', frameId: frame.id, ids: [id] });
+      replaceWith(t.piece.id, spec);
+      setSelection({ kind: 'pieces', frameId: frame.id, ids: [t.piece.id] });
       return;
     }
     const boxEl = t.piece ? t.pieceEl : undefined;
@@ -1921,18 +1985,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (
       mod &&
-      !e.altKey &&
+      !e.shiftKey &&
       (e.code === 'BracketRight' || e.code === 'BracketLeft')
     ) {
+      // Never the browser's Back or Forward while in the editor.
+      e.preventDefault();
       const up = e.code === 'BracketRight';
-      const move: LayerMove = e.shiftKey
+      const move: LayerMove = e.altKey
         ? up
           ? 'front'
           : 'back'
         : up
           ? 'forward'
           : 'backward';
-      if (layerSelection(move)) e.preventDefault();
+      if (canLayer) layerSelection(move);
       return;
     }
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
@@ -1961,6 +2027,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         e.preventDefault();
         deleteSelection();
       }
+      return;
+    }
+    if (e.key === 'Escape' && replacing) {
+      setReplacing(null);
       return;
     }
     if (e.key === 'Escape') {
@@ -2461,7 +2531,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             canReplace:
               liveSelection?.kind === 'pieces' &&
               liveSelection.ids.length === 1,
-            canLayer: liveSelection?.kind === 'pieces',
+            canLayer,
           })}
           canPaste={menu.canPaste}
           onAction={onMenuAction}

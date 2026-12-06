@@ -17,10 +17,11 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { useCardMenu } from '@/components/boardsModal/useCardMenu';
 import type { ContextAction } from './contextMenuItems';
 
-const MOD =
-  typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform)
-    ? '⌘'
-    : 'Ctrl+';
+const MAC =
+  typeof navigator !== 'undefined' &&
+  /Mac|iP(hone|ad)/.test(navigator.platform);
+const MOD = MAC ? '⌘' : 'Ctrl+';
+const ALT_MOD = MAC ? '⌥⌘' : 'Ctrl+Alt+';
 
 interface Item {
   action: ContextAction;
@@ -57,7 +58,7 @@ const ITEMS: Record<ContextAction, Item> = {
     action: 'front',
     label: 'Bring to front',
     icon: ArrowUpToLine,
-    keys: `${MOD}Shift+]`,
+    keys: `${ALT_MOD}]`,
   },
   forward: {
     action: 'forward',
@@ -75,7 +76,7 @@ const ITEMS: Record<ContextAction, Item> = {
     action: 'back',
     label: 'Send to back',
     icon: ArrowDownToLine,
-    keys: `${MOD}Shift+[`,
+    keys: `${ALT_MOD}[`,
   },
 };
 
@@ -131,7 +132,7 @@ export const PlaygroundContextMenu: React.FC<Props> = ({
                   onClose();
                   onAction(action);
                 }}
-                className={`flex w-full items-center gap-2.5 whitespace-nowrap px-3 py-1.5 text-left text-sm focus-visible:outline-hidden disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent ${
+                className={`flex w-full items-center gap-2.5 whitespace-nowrap px-3 py-1.5 touch:min-h-11 text-left text-sm focus-visible:outline-hidden disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent ${
                   item.danger
                     ? 'text-brand-red-primary hover:bg-brand-red-primary/10 focus-visible:bg-brand-red-primary/10'
                     : 'text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100'

@@ -885,8 +885,30 @@ export function copyPieces(s: Sketch, ids: readonly string[]): PieceClipboard {
 export function pastePieces(
   s: Sketch,
   clip: PieceClipboard,
-  shift: number
+  shift: number,
+  /** From the right-click menu: paste at this spot in this Frame. */
+  into?: { frameId: string; at: { x: number; y: number } }
 ): { sketch: Sketch; frameId: string | null; ids: string[] } {
+  if (into && s.frames.some((f) => f.id === into.frameId)) {
+    const roots = clip.pieces.filter((p) => clip.roots.includes(p.id));
+    const minX = Math.min(...roots.map((p) => p.x));
+    const minY = Math.min(...roots.map((p) => p.y));
+    const placed: PieceClipboard = {
+      roots: clip.roots,
+      pieces: clip.pieces.map((p) =>
+        clip.roots.includes(p.id)
+          ? {
+              ...p,
+              frameId: into.frameId,
+              parentId: null,
+              x: round(into.at.x + p.x - minX),
+              y: round(into.at.y + p.y - minY),
+            }
+          : p
+      ),
+    };
+    return pastePieces(s, placed, 0);
+  }
   const fallbackFrame = s.chosenFrameId ?? s.frames[0]?.id ?? null;
   const idMap = new Map<string, string>();
   for (const p of clip.pieces) idMap.set(p.id, newSketchId());
@@ -1460,21 +1482,36 @@ export function replacePiece(s: Sketch, id: string, spec: NewPiece): Sketch {
   if (old.pins) next.pins = old.pins;
   const keepsKids = holdsPieces(next);
   if (keepsKids && old.layout) next.layout = old.layout;
-  let order = nextOrder(s, old.frameId, old.parentId);
+  const kids = keepsKids ? [] : childPieces(s.pieces, old.frameId, id);
+  if (!kids.length)
+    return { ...s, pieces: s.pieces.map((p) => (p.id === id ? next : p)) };
+  // Children of a box that became a leaf move up to its parent, where they were on screen, in the box's stacking slot.
+  const grand = old.parentId
+    ? s.pieces.find((p) => p.id === old.parentId)
+    : undefined;
+  const origin = grand ? absoluteRect(s, grand.id) : null;
+  const border = borderPx(grand?.style?.border);
+  const moved = new Map<string, { x: number; y: number }>();
+  for (const k of kids) {
+    const r = absoluteRect(s, k.id) ?? { x: k.x, y: k.y };
+    moved.set(k.id, {
+      x: round(r.x - (origin ? origin.x + border.left : 0)),
+      y: round(r.y - (origin ? origin.y + border.top : 0)),
+    });
+  }
+  const slots = childPieces(s.pieces, old.frameId, old.parentId).flatMap((c) =>
+    c.id === id ? [c.id, ...kids.map((k) => k.id)] : [c.id]
+  );
+  const orderOf = new Map(slots.map((sid, i) => [sid, i]));
   return {
     ...s,
     pieces: s.pieces.map((p) => {
-      if (p.id === id) return next;
-      // Pieces inside a box that became a leaf move out to its parent, where they were on screen.
-      if (p.parentId === id && !keepsKids)
-        return {
-          ...p,
-          parentId: old.parentId,
-          x: p.x + old.x,
-          y: p.y + old.y,
-          order: order++,
-        };
-      return p;
+      if (p.id === id) return { ...next, order: orderOf.get(id) ?? next.order };
+      const at = moved.get(p.id);
+      const order = orderOf.get(p.id);
+      if (at)
+        return { ...p, parentId: old.parentId, ...at, order: order ?? p.order };
+      return order === undefined || order === p.order ? p : { ...p, order };
     }),
   };
 }
