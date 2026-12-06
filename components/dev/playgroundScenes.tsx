@@ -26,6 +26,8 @@ const writing = () => import('./PlaygroundWritingScenes');
 const peer = () => import('./WritingPeerDevHarness');
 const wallLayout = (wallId: string | null): Loader =>
   pick(walls, (m) => <m.WallOnBoard wallId={wallId} />);
+const flashcards = () => import('./FlashcardViewsDev');
+const miniApp = () => import('./MiniAppViewsDev');
 
 type Preview = { default: { render: React.FC } };
 
@@ -144,6 +146,12 @@ const SCENES: Record<string, Loader> = {
 
   'flashcards:library': fromLibrary('FlashcardsView'),
   'flashcards:assigned': fromLibrary('FlashcardsAssignedView'),
+  'flashcards:monitor': pick(flashcards, (m) => <m.FlashcardMonitorScene />),
+  'flashcards:monitor-study': pick(flashcards, (m) => (
+    <m.FlashcardStudyMonitorScene />
+  )),
+  'flashcards:present': pick(flashcards, (m) => <m.FlashcardPresentScene />),
+  'flashcards:results': pick(flashcards, (m) => <m.FlashcardResultsScene />),
   'flashcards:editor': libraryOver(
     'FlashcardsView',
     () => import('../common/library/assignStepper/FlashcardSetEditor.dev')
@@ -152,9 +160,17 @@ const SCENES: Record<string, Loader> = {
     'FlashcardsView',
     () => import('../common/library/assignStepper/FlashcardAssign.dev')
   ),
+  'flashcards:student': pick(flashcards, (m) => <m.FlashcardStudentScene />),
+  'flashcards:student-check': pick(flashcards, (m) => (
+    <m.FlashcardStudentCheckScene />
+  )),
+  'flashcards:student-results': pick(flashcards, (m) => (
+    <m.FlashcardStudentResultsScene />
+  )),
 
   'miniApp:library': fromLibrary('MiniAppView'),
   'miniApp:assigned': fromLibrary('MiniAppAssignedView'),
+  'miniApp:monitor': pick(miniApp, (m) => <m.MiniAppMonitorScene />),
   'miniApp:editor': libraryOver(
     'MiniAppView',
     () => import('../common/library/assignStepper/MiniAppEditor.dev')
@@ -163,10 +179,12 @@ const SCENES: Record<string, Loader> = {
     'MiniAppView',
     () => import('../common/library/assignStepper/MiniAppAssign.dev')
   ),
-  'miniApp:results': pick(
-    () => import('../common/library/assignStepper/MiniAppResults.dev'),
-    (m) => <m.default.render fill />
-  ),
+  'miniApp:results': pick(miniApp, (m) => <m.MiniAppResultsScene />),
+  'miniApp:try': libraryOver('MiniAppView', miniApp),
+  'miniApp:student': pick(miniApp, (m) => <m.MiniAppStudentScene />),
+  'miniApp:student-results': pick(miniApp, (m) => (
+    <m.MiniAppStudentResultsScene />
+  )),
 
   'guided-learning:library': fromLibrary('GuidedLearningView'),
   'guided-learning:assigned': fromLibrary('GuidedLearningAssignedView'),
