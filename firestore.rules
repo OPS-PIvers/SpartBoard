@@ -460,13 +460,23 @@ service cloud.firestore {
              get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true &&
              subSharingOn();
     }
-    // global_permissions/substitute-sharing: a missing doc is on, as featureDefaults says; Admin only shuts subs out.
+    // global_permissions/substitute-sharing as verifySubShare grants it to the caller; a missing doc is on, as featureDefaults says.
     function subSharingOn() {
       return !dbExists('global_permissions', 'substitute-sharing') ||
-             subSwitchOk(dbGet('global_permissions', 'substitute-sharing').data);
+             subSwitchOk(dbGet('global_permissions', 'substitute-sharing').data, request.auth.token.get('email', '').lower());
     }
-    function subSwitchOk(g) {
-      return g.get('enabled', false) == true && g.get('accessLevel', 'public') in ['public', 'beta'];
+    // Admins pass, written out light because this expands at every sub read (callers already turn away an expired View as token).
+    function subAdminOk(e) {
+      return request.auth.token.get('email_verified', false) == true &&
+             exists(/databases/$(database)/documents/admins/$(e));
+    }
+    // Subs are district staff, the top tier, so minTier never bites; a partial rollout admits only the Beta list here.
+    function subSwitchOk(g, e) {
+      return g.get('enabled', false) == true && !(e in g.get('excludedUsers', [])) &&
+             (subAdminOk(e) || subLevelOk(g, e, g.get('accessLevel', '')));
+    }
+    function subLevelOk(g, e, lvl) {
+      return lvl in ['public', 'beta'] && (e in g.get('betaUsers', []) || (lvl == 'public' && g.get('rolloutPercent', 100) >= 100));
     }
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the
@@ -1361,6 +1371,7 @@ service cloud.firestore {
         || (
           isDistrictStaff()
           && existing().get('expiresAt', 0) > nowMs()
+          && subSharingOn()
         )
       );
 
@@ -1384,7 +1395,7 @@ service cloud.firestore {
       );
       function sbListOk(u) {
         return existing().get('originalAuthor', null) == u
-          || (existing().get('intendedMode', null) == 'substitute' && isDistrictStaff())
+          || (existing().get('intendedMode', null) == 'substitute' && isDistrictStaff() && subSharingOn())
           || (existing().get('plcId', null) != null && plcMemberU(existing().plcId, u));
       }
 
