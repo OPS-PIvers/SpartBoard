@@ -14,6 +14,7 @@ import { GalleryTileButton } from './GalleryTileButton';
 import {
   GALLERY,
   startPieceDrag,
+  type GalleryCategoryId as CategoryId,
   type GalleryCategory,
   type GalleryCategoryId,
 } from './pieceGallery';
@@ -29,6 +30,17 @@ interface Props {
   onRemoveComponent: (id: string) => Promise<void>;
   /** Opens My components each time it changes, e.g. after a save. */
   mineSignal: number;
+  /** Set while a Piece is being replaced: its gallery opens and a tile swaps it. */
+  replacing?: ReplaceMode | null;
+}
+
+export interface ReplaceMode {
+  /** Changes for each new Piece being replaced, so its gallery opens again. */
+  key: string;
+  label: string;
+  category: CategoryId;
+  onPick: (spec: NewPiece) => void;
+  onCancel: () => void;
 }
 
 type RailId = GalleryCategoryId | 'mine' | 'layers';
@@ -89,6 +101,28 @@ const PanelHeader: React.FC<{ title: string; onHide: () => void }> = ({
   </div>
 );
 
+const ReplaceHeader: React.FC<{ label: string; onCancel: () => void }> = ({
+  label,
+  onCancel,
+}) => (
+  <div
+    className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-brand-blue-lighter py-1.5 pl-3 pr-2"
+    data-testid="playground-replace-header"
+  >
+    <h2 className="min-w-0 text-sm font-bold text-brand-blue-dark">
+      Replace {label}
+    </h2>
+    <button
+      {...tourAttr('playground.replace-cancel')}
+      type="button"
+      onClick={onCancel}
+      className="shrink-0 rounded-md px-2.5 py-1 text-sm font-semibold text-brand-blue-dark hover:bg-white/70"
+    >
+      Cancel
+    </button>
+  </div>
+);
+
 /** A rail of categories beside one open gallery, like Canva. */
 export const PlaygroundLeftPanel: React.FC<Props> = ({
   sketch,
@@ -100,6 +134,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   onAddComponent,
   onRemoveComponent,
   mineSignal,
+  replacing,
 }) => {
   const [open, setOpen] = useState<RailId>('buttons');
   const [hidden, setHidden] = useState(false);
@@ -109,6 +144,16 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
     setOpen('mine');
     setHidden(false);
   }
+  // Replace opens the Piece's own gallery, once each time it starts.
+  const [replaceKey, setReplaceKey] = useState<string | null>(null);
+  if ((replacing?.key ?? null) !== replaceKey) {
+    setReplaceKey(replacing?.key ?? null);
+    if (replacing) {
+      setOpen(replacing.category);
+      setHidden(false);
+    }
+  }
+  const pick = replacing?.onPick ?? onAdd;
   const gallery = useGalleryWidth();
   const category = GALLERY.find((c) => c.id === open);
   const title =
@@ -149,7 +194,14 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
         className={`relative flex-col ${hidden ? 'hidden' : 'flex'}`}
         style={{ width: gallery.width }}
       >
-        <PanelHeader title={title} onHide={() => setHidden(true)} />
+        {replacing && (category || open === 'mine') ? (
+          <ReplaceHeader
+            label={replacing.label}
+            onCancel={replacing.onCancel}
+          />
+        ) : (
+          <PanelHeader title={title} onHide={() => setHidden(true)} />
+        )}
         <div
           className="min-h-0 flex-1 overflow-y-auto pb-6"
           style={{ padding: GALLERY_PAD, paddingBottom: 24 }}
@@ -157,7 +209,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
           {open === 'mine' ? (
             <MyComponentsGallery
               components={components}
-              canAdd={canAdd}
+              canAdd={canAdd || !!replacing}
               width={gallery.width - GALLERY_PAD * 2}
               onAdd={onAddComponent}
               onRemove={onRemoveComponent}
@@ -165,8 +217,8 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
           ) : category ? (
             <Gallery
               category={category}
-              canAdd={canAdd}
-              onAdd={onAdd}
+              canAdd={canAdd || !!replacing}
+              onAdd={pick}
               cols={gallery.cols}
               cellW={gallery.cellW}
             />

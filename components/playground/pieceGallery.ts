@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@/config/pieceManifest';
 import type { NewPiece } from './sketchOps';
+import type { SketchPiece } from '@/types/sketch';
 
 export interface GalleryTile {
   id: string;
@@ -818,6 +819,19 @@ export const galleryTile = (id: string): GalleryTile | undefined => {
     if (t) return t;
   }
   return undefined;
+};
+
+/** The gallery a Piece's look-alikes live in, which Replace opens. */
+export const galleryCategoryFor = (p: SketchPiece): GalleryCategoryId => {
+  const match = GALLERY.find((c) =>
+    c.tiles.some((t) =>
+      p.kind === 'component'
+        ? t.spec.kind === 'component' && t.spec.component === p.component
+        : t.spec.kind === p.kind
+    )
+  );
+  if (match) return match.id;
+  return p.kind === 'icon' ? 'icons' : 'buttons';
 };
 
 /** Drag data type for a gallery tile dropped on the canvas. */

@@ -84,6 +84,11 @@ export const SHAPE_LABEL: Record<ShapeKind, string> = {
 export const lucideIcon = (name: string): LucideIcon | undefined =>
   (icons as Record<string, LucideIcon>)[name];
 
+/** A Piece's name for the Replace header: its own name, else what it is, never its words. */
+export const replaceLabel = (p: SketchPiece): string =>
+  p.name ??
+  (p.kind === 'text' ? 'Text' : p.kind === 'icon' ? 'Icon' : pieceLabel(p));
+
 export const pieceLabel = (p: SketchPiece): string => {
   if (p.name) return p.name;
   switch (p.kind) {
