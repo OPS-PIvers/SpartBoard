@@ -9,8 +9,16 @@ import {
 } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { useDashboard } from '@/context/useDashboard';
-import { useGlobalStyle } from '@/context/dashboardCanvasStore';
-import { WidgetData, TimeToolConfig, DEFAULT_GLOBAL_STYLE } from '@/types';
+import {
+  useDashboardCanvasStateGetter,
+  useGlobalStyle,
+} from '@/context/dashboardCanvasStore';
+import {
+  Dashboard,
+  WidgetData,
+  TimeToolConfig,
+  DEFAULT_GLOBAL_STYLE,
+} from '@/types';
 import { TimeToolWidget } from './TimeToolWidget';
 import { useTimeTool } from './useTimeTool';
 
@@ -59,6 +67,15 @@ describe('TimeToolWidget', () => {
     vi.useFakeTimers();
     (useDashboard as Mock).mockReturnValue(mockDashboardContext);
     vi.mocked(useGlobalStyle).mockReturnValue(DEFAULT_GLOBAL_STYLE);
+    vi.mocked(useDashboardCanvasStateGetter).mockReturnValue(() => ({
+      activeDashboard:
+        mockDashboardContext.activeDashboard as unknown as Dashboard,
+      selectedWidgetId: null,
+      selectedWidgetIds: [],
+      groupBuildMode: false,
+      zoom: 1,
+      isActiveBoardReadOnly: false,
+    }));
   });
 
   afterEach(() => {

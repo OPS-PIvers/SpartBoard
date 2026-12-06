@@ -4,10 +4,24 @@ import { RandomWidget } from './RandomWidget';
 import { useDashboard } from '@/context/useDashboard';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { WidgetData, RandomConfig, RandomGroup } from '@/types';
+import { Dashboard, WidgetData, RandomConfig, RandomGroup } from '@/types';
 import * as audioUtils from './audioUtils';
 
 vi.mock('@/context/useDashboard');
+const canvasBoard = vi.hoisted(() => ({
+  current: null as Dashboard | null,
+}));
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  useDashboardCanvasStateGetter: () => () => ({
+    activeDashboard: canvasBoard.current,
+    selectedWidgetId: null,
+    selectedWidgetIds: [],
+    groupBuildMode: false,
+    zoom: 1,
+    isActiveBoardReadOnly: false,
+  }),
+}));
 
 // The widget reads both roster-groups gates. Default them OFF so these suites
 // exercise the pre-feature behaviour; the group tests opt in explicitly.
@@ -557,13 +571,15 @@ describe('RandomWidget', () => {
       }) as unknown as WidgetData;
     const renderOn = (widgets: WidgetData[], connections: unknown[] = []) => {
       connectionsOnMock.mockReturnValue(true);
+      const activeDashboard = {
+        widgets: [groupsWidget, ...widgets],
+        sharedGroups: [],
+        connections,
+      };
+      canvasBoard.current = activeDashboard as unknown as Dashboard;
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         ...mockDashboardContext,
-        activeDashboard: {
-          widgets: [groupsWidget, ...widgets],
-          sharedGroups: [],
-          connections,
-        },
+        activeDashboard,
       });
       render(<RandomWidget widget={groupsWidget} />);
       fireEvent.click(

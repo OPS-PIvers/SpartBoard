@@ -141,7 +141,10 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   }, [isOpen]);
 
   /** Board-template payload: widgets + style snapshot, sanitized. */
-  const captureBoardForBoardTemplate = (dashboard: Dashboard) => {
+  const captureBoardForBoardTemplate = (
+    dashboard: Dashboard,
+    replacing = false
+  ) => {
     const cleaned = sanitizeBoardForRecipient(dashboard);
     return {
       widgets: cleaned.widgets.map((w: WidgetData) => ({
@@ -151,8 +154,10 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
       })),
       globalStyle: cleaned.globalStyle ?? undefined,
       background: cleaned.background ?? undefined,
-      // Always written, so updating a template clears Connections the board no longer has.
-      connections: cleaned.connections ?? [],
+      // An update writes even none, so it clears Connections the board no longer has.
+      ...((replacing || !!cleaned.connections?.length) && {
+        connections: cleaned.connections ?? [],
+      }),
     };
   };
 
@@ -204,7 +209,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           if (target.kind === 'board') {
             mockTemplateStore.save({
               ...existing,
-              ...captureBoardForBoardTemplate(target.dashboard),
+              ...captureBoardForBoardTemplate(target.dashboard, true),
               updatedAt: Date.now(),
             });
           } else {
@@ -230,7 +235,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            ...captureBoardForBoardTemplate(target.dashboard),
+            ...captureBoardForBoardTemplate(target.dashboard, true),
             updatedAt: Date.now(),
           },
           { merge: true }

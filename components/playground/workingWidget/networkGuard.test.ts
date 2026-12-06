@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
+  answerCallables,
   installNetworkGuard,
   isBlockedRequest,
   isDriveRequest,
@@ -15,6 +16,31 @@ describe('installNetworkGuard', () => {
   afterEach(() => {
     undo?.();
     undo = null;
+    answerCallables(null);
+  });
+
+  it('answers a callable a scene registered and blocks the rest', async () => {
+    window.fetch = vi.fn(() => Promise.resolve(new Response('ok')));
+    const onBlocked = vi.fn();
+    undo = installNetworkGuard(window, onBlocked);
+    answerCallables((name, data) =>
+      name === 'lookupV1' ? { echo: data } : undefined
+    );
+
+    const res = await fetch(
+      'https://us-central1-x.cloudfunctions.net/lookupV1',
+      { method: 'POST', body: JSON.stringify({ data: { id: 'a' } }) }
+    );
+    expect(await res.json()).toEqual({ result: { echo: { id: 'a' } } });
+    expect(onBlocked).not.toHaveBeenCalled();
+
+    await expect(
+      fetch('https://us-central1-x.cloudfunctions.net/saveV1', {
+        method: 'POST',
+        body: '{"data":{}}',
+      })
+    ).rejects.toThrow(TypeError);
+    expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 
   it('fails writes like a dropped connection and lets reads through', async () => {

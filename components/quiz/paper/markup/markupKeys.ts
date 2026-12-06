@@ -24,7 +24,7 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
-/** Keys for the markup area (toolbar and image); text fields keep their own undo and Escape. */
+/** Keys for the markup area (toolbar and image); Alt+arrows resize the selected box. */
 export function handleMarkupKey(
   editor: PaperMarkupEditor,
   e: React.KeyboardEvent
@@ -40,6 +40,12 @@ export function handleMarkupKey(
   } else if (mod && key === 'y') {
     editor.history.redo();
     handled = true;
+  } else if (e.altKey && !mod && e.key in ARROWS) {
+    if (inImage(e.target) && editor.selectedId) {
+      const [dx, dy] = ARROWS[e.key];
+      const step = e.shiftKey ? NUDGE_FAR_MM : NUDGE_MM;
+      handled = editor.resizeSelected(dx * step, dy * step);
+    }
   } else if (mod || e.altKey) {
     return;
   } else if (e.key === 'Delete' || e.key === 'Backspace') {

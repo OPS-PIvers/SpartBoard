@@ -314,7 +314,7 @@ export const ResultsView: React.FC = () => (
   </div>
 );
 
-const FrameReviewView: React.FC = () => {
+export const FrameReviewView: React.FC = () => {
   const recording = useRecording();
   return (
     <div className="absolute inset-0 bg-slate-700">

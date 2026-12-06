@@ -37,6 +37,8 @@ export interface PaperTranscribeBox {
   storagePath: string;
   /** Fill in the blank: write-in lines, read one answer per line. */
   blanks?: number;
+  /** Already loaded (a crop read back from Drive); skips the Storage read. */
+  image?: PaperCropImage;
 }
 
 export interface PaperCropImage {
@@ -228,7 +230,9 @@ export async function transcribePaperPage(
   deps: PaperTranscribeDeps
 ): Promise<PaperPageTranscript> {
   const images = await Promise.all(
-    boxes.map((b) => deps.loadCrop(b.storagePath))
+    boxes.map((b) =>
+      b.image ? Promise.resolve(b.image) : deps.loadCrop(b.storagePath)
+    )
   );
   const { text: raw, model } = await deps.generate({
     tier,

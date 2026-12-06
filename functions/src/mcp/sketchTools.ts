@@ -7,12 +7,14 @@ import { z } from 'zod';
 import {
   ToolError,
   logActivity,
+  reserveCanvasSave,
   reserveWrite,
   snapshotRevision,
   type ToolContext,
 } from './activity';
 import { isAdmin } from './glTools';
 import { publicOrigin } from './config';
+import { sketchCanvasMeta, sketchCanvasOnlyMeta } from './apps';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
@@ -33,6 +35,8 @@ export const SKETCH_TOOLS: ReadonlySet<string> = new Set([
   'create_sketch',
   'update_sketch',
   'mark_sketch_built',
+  'open_sketch_canvas',
+  'save_sketch_canvas',
 ]);
 
 export const MAX_FRAMES = 24;
@@ -42,6 +46,8 @@ export const MAX_TEXT = 2000;
 const MAX_TITLE = 200;
 // Bytes; Firestore's document cap is 1 MiB, so leave room for field names and metadata.
 const MAX_SKETCH_JSON = 800_000;
+/** A list cap for canvas saves, far past any real sketch; the byte cap is the real limit. */
+const CANVAS_MAX_ITEMS = 20_000;
 
 /** Matches storage.rules and utils/sketchPicture.ts MAX_PICTURE_BYTES. */
 export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
@@ -116,6 +122,42 @@ const looseArray = (max: number) =>
   z.array(z.record(z.string(), z.unknown())).max(max);
 
 const openUrl = (id: string) => `${publicOrigin()}/playground/${id}`;
+
+const CANVAS_NOTE =
+  'The admin sees this sketch on a canvas in the chat and can move and edit it there. Messages that start with "From the sketch canvas" come from that canvas. Call get_sketch before changing the sketch, since the admin may have edited it.';
+
+/** Where the canvas finds the whole stored Sketch: in the result's _meta, which the host gives the canvas and not Claude. */
+export const CANVAS_SKETCH_META = 'spartboard/sketch';
+
+/** What the sketch canvas draws: ids and the updated_at its next save must name; the Sketch itself rides in _meta. */
+export const canvasView = (s: Sketch) => ({
+  view: 'sketch-canvas',
+  sketch_id: s.id,
+  updated_at: iso(s.updatedAt),
+  open_url: openUrl(s.id),
+});
+
+/** run() plus the canvas data; a failed call shows no canvas. */
+async function runWithCanvas(
+  name: string,
+  ctx: ToolContext,
+  body: () => Promise<{ result: Record<string, unknown>; sketch: Sketch }>
+): Promise<CallToolResult> {
+  let shown: Sketch | null = null;
+  const out = await run(name, ctx, async () => {
+    const made = await body();
+    shown = made.sketch;
+    return { ...made.result, canvas_shown: CANVAS_NOTE };
+  });
+  const sketch = shown as Sketch | null;
+  return out.isError || !sketch
+    ? out
+    : {
+        ...out,
+        structuredContent: canvasView(sketch),
+        _meta: { [CANVAS_SKETCH_META]: sketch },
+      };
+}
 
 async function assertSketchAccess(ctx: ToolContext): Promise<void> {
   if (!(await isAdmin(ctx))) throw new ToolError(ADMINS_ONLY);
@@ -593,9 +635,10 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         instructions: contentInput.instructions.default([]),
       },
       annotations: CREATES,
+      _meta: sketchCanvasMeta,
     },
     (input) =>
-      run('create_sketch', ctx, async () => {
+      runWithCanvas('create_sketch', ctx, async () => {
         await assertSketchAccess(ctx);
         const id = randomUUID();
         const now = Date.now();
@@ -632,7 +675,8 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           now
         );
         await batch.commit();
-        return { ...summary({ ...sketch, chosenFrameId: chosen }) };
+        const made = { ...sketch, chosenFrameId: chosen };
+        return { result: summary(made), sketch: made };
       })
   );
 
@@ -651,9 +695,10 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         chosen_frame_id: contentInput.chosen_frame_id,
       },
       annotations: OVERWRITES,
+      _meta: sketchCanvasMeta,
     },
     (input) =>
-      run('update_sketch', ctx, async () => {
+      runWithCanvas('update_sketch', ctx, async () => {
         await assertSketchAccess(ctx);
         const { snap, sketch } = await loadSketch(ctx, input.sketch_id);
         if (iso(sketch.updatedAt) !== input.updated_at)
@@ -677,7 +722,16 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
               : undefined)
         );
         await reserveWrite(ctx);
-        return saveSketch(ctx, snap, sketch, next, 'update');
+        const saved = await saveSketch(ctx, snap, sketch, next, 'update');
+        return {
+          result: saved,
+          sketch: {
+            ...next,
+            updatedAt: saved.updated_at
+              ? Date.parse(saved.updated_at)
+              : Date.now(),
+          },
+        };
       })
   );
 
@@ -710,6 +764,87 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           false
         );
         return { ...saved, status: 'built', built_pr_url: pr_url };
+      })
+  );
+
+  server.registerTool(
+    'open_sketch_canvas',
+    {
+      title: 'Show a sketch on a canvas',
+      description: `Admins only. Shows a Playground sketch on a canvas in the chat, where the admin moves and edits its Frames and Pieces with you and their edits save as they work. Use it when the admin wants to work on a sketch here. Read the sketch with get_sketch before you change it. ${SITE_NOTE}`,
+      inputSchema: { sketch_id: SKETCH_ID },
+      annotations: READ_ONLY,
+      _meta: sketchCanvasMeta,
+    },
+    ({ sketch_id }) =>
+      runWithCanvas('open_sketch_canvas', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const { sketch } = await loadSketch(ctx, sketch_id);
+        return { result: summary(sketch), sketch };
+      })
+  );
+
+  server.registerTool(
+    'save_sketch_canvas',
+    {
+      title: 'Save the sketch canvas',
+      description:
+        "Only the sketch canvas calls this, to save the admin's own edits. Use update_sketch instead.",
+      // The Playground page saves whatever its editor makes, so the canvas takes the same; only the size is capped.
+      inputSchema: {
+        sketch_id: SKETCH_ID,
+        updated_at: z.string().min(1),
+        title: z.string().trim().min(1).max(MAX_TITLE),
+        frames: looseArray(CANVAS_MAX_ITEMS),
+        pieces: looseArray(CANVAS_MAX_ITEMS),
+        instructions: looseArray(CANVAS_MAX_ITEMS),
+        chosen_frame_id: contentInput.chosen_frame_id,
+      },
+      annotations: OVERWRITES,
+      _meta: sketchCanvasOnlyMeta,
+    },
+    (input) =>
+      run('save_sketch_canvas', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const ref = refOf(ctx, input.sketch_id);
+        const snap = await ref.get();
+        if (!snap.exists) return { saved: false, reason: 'missing' };
+        const sketch = parseSketch(input.sketch_id, snap.data());
+        if (iso(sketch.updatedAt) !== input.updated_at)
+          return { saved: false, reason: 'conflict' };
+        const next = parseSketch(sketch.id, {
+          ...sketch,
+          title: input.title,
+          frames: input.frames,
+          pieces: keepPictures(input.pieces, sketch.pieces),
+          instructions: input.instructions,
+          chosenFrameId: input.chosen_frame_id,
+        });
+        if (Buffer.byteLength(JSON.stringify(next), 'utf8') > MAX_SKETCH_JSON)
+          return { saved: false, reason: 'too_large' };
+        await reserveCanvasSave(ctx);
+        const now = Date.now();
+        // The admin's own edits, saved as the Playground page saves them: no revision and no Claude activity entry.
+        try {
+          await ref.update(
+            {
+              title: next.title,
+              frames: next.frames,
+              pieces: next.pieces,
+              instructions: next.instructions,
+              chosenFrameId:
+                next.chosenFrameId ?? admin.firestore.FieldValue.delete(),
+              updatedBy: await personOf(ctx),
+              updatedAt: now,
+            },
+            { lastUpdateTime: snap.updateTime as admin.firestore.Timestamp }
+          );
+        } catch (err) {
+          if ((err as { code?: unknown }).code === 9)
+            return { saved: false, reason: 'conflict' };
+          throw err;
+        }
+        return { saved: true, updated_at: iso(now) };
       })
   );
 }
