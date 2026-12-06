@@ -12039,6 +12039,9 @@ export const TOUR_ANCHORS = {
   'playground.fit': {
     label: 'Fit button on the Playground page',
   },
+  'playground.format-more': {
+    label: 'More button at the end of the Playground format row',
+  },
   'playground.piece-settings': {
     label: 'Settings button for the selected piece on the Playground page',
   },

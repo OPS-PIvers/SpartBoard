@@ -50609,6 +50609,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.format-more",
+    "label": "More button at the end of the Playground format row",
+    "scope": "board"
+  },
+  {
     "id": "playground.piece-settings",
     "label": "Settings button for the selected piece on the Playground page",
     "scope": "board",

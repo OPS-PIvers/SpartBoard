@@ -86,6 +86,7 @@ import {
 } from './calloutGeometry';
 import { shellZones } from './shells';
 import { useSmoothView } from './useSmoothView';
+import { FormatRow } from './FormatRow';
 import { labelRoom } from './framePlacement';
 import {
   clampZoom,
@@ -409,17 +410,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const zoom = view.zoom;
   const { glideTo, panBy } = useSmoothView(view, setView);
-
-  // The format row wraps on narrow screens; its extra lines get an edge so they read as a panel over the canvas.
-  const formatRowRef = useRef<HTMLDivElement>(null);
-  const [formatWrapped, setFormatWrapped] = useState(false);
-  useLayoutEffect(() => {
-    const el = formatRowRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setFormatWrapped(el.offsetHeight > 52));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
@@ -2009,44 +1999,33 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         }}
       />
       <div
-        className="relative z-20 flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
+        className="flex h-12 shrink-0 items-center gap-3 whitespace-nowrap border-b border-slate-200 bg-white px-3"
         data-testid="playground-format-bar"
       >
-        {/* Settings that don't fit wrap onto lines that float over the canvas, so the canvas never moves. */}
-        <div className="relative min-w-0 flex-1 self-stretch">
-          <div
-            ref={formatRowRef}
-            data-testid="playground-format-row"
-            className={`absolute -left-3 right-0 top-0 flex min-h-12 flex-wrap items-center gap-x-1.5 gap-y-1 bg-white py-2 pl-3 ${
-              formatWrapped
-                ? 'rounded-br-xl border-b border-r border-slate-200 pr-2 shadow-md'
-                : ''
-            }`}
-          >
-            {selectedFrame && (
-              <FrameFormatControls
-                key={selectedFrame.id}
-                sketch={sketch}
-                frame={selectedFrame}
-                commit={commit}
-              />
-            )}
-            <PieceFormatControls
+        <FormatRow>
+          {selectedFrame && (
+            <FrameFormatControls
+              key={selectedFrame.id}
               sketch={sketch}
-              selection={liveSelection}
-              focusTextSignal={focusText?.n ?? 0}
+              frame={selectedFrame}
               commit={commit}
-              onDelete={deleteSelection}
-              onDuplicate={duplicateSelection}
-              onAlign={(edge: AlignEdge) =>
-                commit((s) => alignPieces(s, selectedPieceIds, edge))
-              }
-              onDistribute={(axis) =>
-                commit((s) => distributePieces(s, selectedPieceIds, axis))
-              }
             />
-          </div>
-        </div>
+          )}
+          <PieceFormatControls
+            sketch={sketch}
+            selection={liveSelection}
+            focusTextSignal={focusText?.n ?? 0}
+            commit={commit}
+            onDelete={deleteSelection}
+            onDuplicate={duplicateSelection}
+            onAlign={(edge: AlignEdge) =>
+              commit((s) => alignPieces(s, selectedPieceIds, edge))
+            }
+            onDistribute={(axis) =>
+              commit((s) => distributePieces(s, selectedPieceIds, axis))
+            }
+          />
+        </FormatRow>
         <div className="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-2">
           <CanvasAids {...canvasAids} />
         </div>
