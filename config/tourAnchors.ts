@@ -12030,6 +12030,10 @@ export const TOUR_ANCHORS = {
   'playground.connectors': {
     label: 'Connectors switch on the Playground page',
   },
+  'playground.view-menu': {
+    label:
+      'View menu (guides, grid, rulers, connectors) on the Playground page at phone width',
+  },
   'playground.zoom-out': {
     label: 'Zoom out button on the Playground page',
   },
