@@ -50545,6 +50545,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.connectors",
+    "label": "Connectors switch on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.zoom-out",
     "label": "Zoom out button on the Playground page",
     "scope": "board",
