@@ -62,7 +62,12 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
     await setDoc(doc(db, `admins/${OTHER_ADMIN_EMAIL}`), {});
-    await setDoc(doc(db, PATH), { name: 'Header row', w: 200, h: 40, pieces: [] });
+    await setDoc(doc(db, PATH), {
+      name: 'Header row',
+      w: 200,
+      h: 40,
+      pieces: [],
+    });
   });
 });
 
