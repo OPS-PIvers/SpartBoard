@@ -44,10 +44,10 @@ import {
   pastePieces,
   type PieceClipboard,
   isPackedShell,
-  moveFrame,
+  moveFrames,
   nudgePieces,
   recordFrameSize,
-  removeFrame,
+  removeFrames,
   removeInstruction,
   removePointer,
   addPointer,
@@ -109,17 +109,14 @@ import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
-import { marqueePick, rectFromPoints } from './marquee';
+import { framesInBox, marqueePick, rectFromPoints } from './marquee';
+import { framesSelection, selectedFrameIds, type Selection } from './selection';
 
 /** S3: an edited widget packed into one picture; its Pieces move only with the Frame. */
 const isLockedFrame = (f: SketchFrame): boolean =>
   f.content.kind === 'widget' && f.content.unpack?.state === 'locked';
 
-export type Selection =
-  | { kind: 'frame'; id: string }
-  | { kind: 'pieces'; frameId: string; ids: string[] }
-  | { kind: 'instruction'; id: string }
-  | null;
+export type { Selection } from './selection';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -141,6 +138,8 @@ type Gesture =
       sx: number;
       sy: number;
       frame0: SketchFrame;
+      /** Every Frame moving with it, where each started. */
+      group: SketchFrame[];
       started: boolean;
     }
   | {
@@ -185,6 +184,8 @@ type Gesture =
       frameId: string | null;
       /** Pieces already selected when Shift was held. */
       base: { frameId: string; ids: string[] } | null;
+      /** Frames already selected when Shift was held. */
+      baseFrames: string[];
       started: boolean;
       rects: Map<string, Map<string, Rect>> | null;
     }
@@ -384,6 +385,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return sketch.frames.some((f) => f.id === selection.id)
         ? selection
         : null;
+    if (selection.kind === 'frames') {
+      const ids = selection.ids.filter((id) =>
+        sketch.frames.some((f) => f.id === id)
+      );
+      return ids.length === selection.ids.length
+        ? selection
+        : framesSelection(ids);
+    }
     if (selection.kind === 'instruction')
       return sketch.instructions.some((i) => i.id === selection.id)
         ? selection
@@ -637,6 +646,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         e.shiftKey && liveSelection?.kind === 'pieces'
           ? { frameId: liveSelection.frameId, ids: liveSelection.ids }
           : null,
+      baseFrames:
+        e.shiftKey && frameId === null ? selectedFrameIds(liveSelection) : [],
       started: false,
       rects: null,
     };
@@ -649,9 +660,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   ) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
+    const held = selectedFrameIds(liveSelection);
+    const frameSelected = held.includes(frame.id);
+    // Shift-click on a Frame's name adds it to the selected Frames or takes it out.
+    if (e.shiftKey && part === 'label' && held.length) {
+      setSelection(
+        framesSelection(
+          frameSelected
+            ? held.filter((id) => id !== frame.id)
+            : [...held, frame.id]
+        )
+      );
+      return;
+    }
     // Dragging the empty part of a Frame with Pieces selects; once the Frame is selected it moves.
-    const frameSelected =
-      liveSelection?.kind === 'frame' && liveSelection.id === frame.id;
     if (
       part === 'body' &&
       !frameSelected &&
@@ -661,12 +683,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       startMarquee(e, frame.id);
       return;
     }
-    setSelection({ kind: 'frame', id: frame.id });
+    // A Frame among several selected drags them all.
+    const group =
+      frameSelected && held.length > 1
+        ? sketch.frames.filter((f) => held.includes(f.id))
+        : [frame];
+    if (group.length === 1) setSelection({ kind: 'frame', id: frame.id });
     gesture.current = {
       type: 'frame-move',
       sx: e.clientX,
       sy: e.clientY,
       frame0: frame,
+      group,
       started: false,
     };
   };
@@ -819,6 +847,19 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     g: Extract<Gesture, { type: 'marquee' }>,
     box: Rect
   ) => {
+    // From bare canvas, a box that covers whole Frames selects those Frames.
+    if (g.frameId === null && !g.base) {
+      const covered = framesInBox(sketch.frames, box);
+      if (covered.length || g.baseFrames.length) {
+        setSelection(
+          framesSelection([
+            ...g.baseFrames,
+            ...covered.filter((id) => !g.baseFrames.includes(id)),
+          ])
+        );
+        return;
+      }
+    }
     let best: { frameId: string; ids: string[] } | null = null;
     for (const [frameId, rects] of g.rects ?? []) {
       const f = sketch.frames.find((x) => x.id === frameId);
@@ -920,11 +961,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           h: g.frame0.h,
         };
         if (snapOn) {
-          const others = sketch.frames.filter((f) => f.id !== g.frame0.id);
+          const others = sketch.frames.filter(
+            (f) => !g.group.some((m) => m.id === f.id)
+          );
           r = { ...r, ...snapMove(r, others, threshold) };
           setGuides({ frameId: null, guides: computeGuides(r, others) });
         }
-        preview((s) => moveFrame(s, g.frame0.id, r.x, r.y));
+        preview((s) =>
+          moveFrames(s, g.group, r.x - g.frame0.x, r.y - g.frame0.y)
+        );
         return;
       }
       case 'frame-resize': {
@@ -1212,8 +1257,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       // A click without a drag: on a Frame it selects the Frame, on bare canvas it clears.
       if (!g.started) {
         if (g.frameId) setSelection({ kind: 'frame', id: g.frameId });
-        else if (!g.base) setSelection(null);
+        else if (!g.base && !g.baseFrames.length) setSelection(null);
       }
+      return;
+    }
+    // A click without a drag on one of several selected Frames keeps just that one.
+    if (g.type === 'frame-move' && !g.started && g.group.length > 1) {
+      setSelection({ kind: 'frame', id: g.frame0.id });
       return;
     }
     if (g.type === 'frame-resize') {
@@ -1317,8 +1367,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (!liveSelection) return;
     if (liveSelection.kind === 'pieces')
       commit((s) => removePieces(s, liveSelection.ids));
-    if (liveSelection.kind === 'frame')
-      commit((s) => removeFrame(s, liveSelection.id));
+    if (liveSelection.kind === 'frame' || liveSelection.kind === 'frames')
+      commit((s) => removeFrames(s, selectedFrameIds(liveSelection)));
     if (liveSelection.kind === 'instruction')
       commit((s) => removeInstruction(s, liveSelection.id));
     setSelection(null);
@@ -1606,9 +1656,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     );
   const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
 
+  /** Ctrl+A: the selected layers' siblings, or every Frame. */
+  const selectAll = (): Selection => {
+    if (liveSelection?.kind === 'pieces') {
+      const first = sketch.pieces.find((p) => p.id === liveSelection.ids[0]);
+      if (first) {
+        const ids = sketch.pieces
+          .filter(
+            (p) => p.frameId === first.frameId && p.parentId === first.parentId
+          )
+          .map((p) => p.id);
+        return { kind: 'pieces', frameId: first.frameId, ids };
+      }
+    }
+    return framesSelection(sketch.frames.map((f) => f.id));
+  };
+
   /** The selection's box in canvas coordinates, for Zoom to selection. */
   const selectionBounds = (): Rect | null => {
     if (!liveSelection) return null;
+    if (liveSelection.kind === 'frames')
+      return unionRect(
+        sketch.frames.filter((f) => liveSelection.ids.includes(f.id))
+      );
     if (liveSelection.kind === 'instruction') {
       const i = sketch.instructions.find((x) => x.id === liveSelection.id);
       if (!i) return null;
@@ -1738,6 +1808,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setEditingId(liveSelection.id);
       return;
     }
+    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
+      // Selects everything on the canvas instead of the page's text.
+      e.preventDefault();
+      setSelection(selectAll());
+      return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (liveSelection) {
         e.preventDefault();
@@ -1766,9 +1842,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const [ax, ay] = [dir[0] * step, dir[1] * step];
       if (liveSelection.kind === 'pieces')
         commit((s) => nudgePieces(s, liveSelection.ids, ax, ay));
-      if (liveSelection.kind === 'frame') {
-        const f = sketch.frames.find((x) => x.id === liveSelection.id);
-        if (f) commit((s) => moveFrame(s, f.id, f.x + ax, f.y + ay));
+      if (liveSelection.kind === 'frame' || liveSelection.kind === 'frames') {
+        const ids = selectedFrameIds(liveSelection);
+        const from = sketch.frames.filter((f) => ids.includes(f.id));
+        commit((s) => moveFrames(s, from, ax, ay));
       }
       if (liveSelection.kind === 'instruction')
         commit((s) =>
@@ -1930,21 +2007,23 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     ? { x: selFrame.x, y: selFrame.y }
     : { x: 0, y: 0 };
   const rulerSelection: Rect | null =
-    liveSelection?.kind === 'frame' && selFrame
-      ? { x: selFrame.x, y: selFrame.y, w: selFrame.w, h: selFrame.h }
-      : liveSelection?.kind === 'pieces' && selFrame
-        ? (() => {
-            const r = unionRect(
-              liveSelection.ids.flatMap((id) => {
-                const m = selRects.get(id);
-                return m ? [m] : [];
-              })
-            );
-            return r
-              ? { ...r, x: r.x + selFrame.x, y: r.y + selFrame.y }
-              : null;
-          })()
-        : null;
+    liveSelection?.kind === 'frames'
+      ? unionRect(sketch.frames.filter((f) => liveSelection.ids.includes(f.id)))
+      : liveSelection?.kind === 'frame' && selFrame
+        ? { x: selFrame.x, y: selFrame.y, w: selFrame.w, h: selFrame.h }
+        : liveSelection?.kind === 'pieces' && selFrame
+          ? (() => {
+              const r = unionRect(
+                liveSelection.ids.flatMap((id) => {
+                  const m = selRects.get(id);
+                  return m ? [m] : [];
+                })
+              );
+              return r
+                ? { ...r, x: r.x + selFrame.x, y: r.y + selFrame.y }
+                : null;
+            })()
+          : null;
 
   const canvasAids: CanvasAidsProps = {
     zoom,
@@ -2044,9 +2123,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 frame={f}
                 pieces={piecesByFrame.get(f.id) ?? []}
                 zoom={zoom}
-                selected={
-                  liveSelection?.kind === 'frame' && liveSelection.id === f.id
-                }
+                selected={selectedFrameIds(liveSelection).includes(f.id)}
                 chosen={sketch.chosenFrameId === f.id}
                 showGrid={showGrid}
                 bodyRef={(el) => {

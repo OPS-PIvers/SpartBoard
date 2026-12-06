@@ -9,7 +9,7 @@ import { shellZones } from './shells';
 import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
-import { widgetWindowSize } from './sketchOps';
+import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 
@@ -157,7 +157,7 @@ export const FrameView: React.FC<Props> = ({
           </span>
         )}
         <span className="text-xs tabular-nums text-slate-400">
-          {frame.w} × {frame.h}
+          {frameShownSize(frame).w} × {frameShownSize(frame).h}
         </span>
         {labelExtra}
         {floatingBar && (
