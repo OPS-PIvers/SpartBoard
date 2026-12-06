@@ -59,6 +59,7 @@ import {
   sketchBounds,
   subtreeIds,
   topmostIds,
+  updateFrame,
   updateInstruction,
   updatePiece,
   type AlignEdge,
@@ -66,8 +67,16 @@ import {
   type Rect,
 } from './sketchOps';
 import { copyElementImage } from '@/utils/copyElementImage';
+import { PanelRightOpen } from 'lucide-react';
+import { tourAttr } from '@/config/tourAnchors';
 import { FrameView } from './FrameView';
 import { FramePackToggle } from './FramePackToggle';
+import {
+  FrameCanvasBar,
+  FrameFormatControls,
+  floatingRowClass,
+} from './FrameControls';
+import { CanvasAids, type CanvasAidsProps } from './PlaygroundToolbar';
 import { PackedCrumb, PackedFrame } from './PackedFrame';
 import { LinkHandle, LinkLayer } from './LinkLayer';
 import type { LinkDrag, PackedNav } from './prototypeLinks';
@@ -333,6 +342,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [showGrid, setShowGrid] = useState(false);
   const [showRulers, setShowRulers] = useState(true);
   const [snapOn, setSnapOn] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  // Two layouts for review: the frame format row under the top bar, or floating above the Frame.
+  const [formatOnCanvas] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('frameBar') === 'canvas'
+  );
   const [spaceDown, setSpaceDown] = useState(false);
   const [altDown, setAltDown] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -1831,24 +1847,53 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           })()
         : null;
 
+  const canvasAids: CanvasAidsProps = {
+    zoom,
+    showGrid,
+    showRulers,
+    snapOn,
+    onToggleGrid: () => setShowGrid((v) => !v),
+    onToggleRulers: () => setShowRulers((v) => !v),
+    onToggleSnap: () => setSnapOn((v) => !v),
+    onZoomIn: () => zoomBy(1.25),
+    onZoomOut: () => zoomBy(0.8),
+    onFit: fit,
+  };
+  const selectedFrame =
+    liveSelection?.kind === 'frame'
+      ? sketch.frames.find((f) => f.id === liveSelection.id)
+      : undefined;
+  // The right panel holds only a selected layer's or note's settings.
+  const showInspector =
+    liveSelection?.kind === 'pieces' || liveSelection?.kind === 'instruction';
+
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
       <PlaygroundToolbar
         editor={editor}
         sketch={sketch}
-        zoom={zoom}
-        showGrid={showGrid}
-        showRulers={showRulers}
-        snapOn={snapOn}
-        onToggleGrid={() => setShowGrid((v) => !v)}
-        onToggleRulers={() => setShowRulers((v) => !v)}
-        onToggleSnap={() => setSnapOn((v) => !v)}
-        onZoomIn={() => zoomBy(1.25)}
-        onZoomOut={() => zoomBy(0.8)}
-        onFit={fit}
+        canvasAids={formatOnCanvas ? canvasAids : undefined}
         onTellClaude={tellClaude}
         onFrameAdded={(id) => setSelection({ kind: 'frame', id })}
       />
+      {!formatOnCanvas && (
+        <div
+          className="flex h-12 shrink-0 items-center gap-3 overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white px-3"
+          data-testid="playground-format-bar"
+        >
+          {selectedFrame && (
+            <FrameFormatControls
+              key={selectedFrame.id}
+              sketch={sketch}
+              frame={selectedFrame}
+              commit={commit}
+            />
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <CanvasAids {...canvasAids} light />
+          </div>
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         <PlaygroundLeftPanel
           sketch={sketch}
@@ -1905,10 +1950,40 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     )
                   )
                 }
+                onRename={(name) =>
+                  commit((s) => updateFrame(s, f.id, { name }))
+                }
+                floatingBar={
+                  selectedFrame?.id === f.id ? (
+                    <>
+                      {formatOnCanvas && (
+                        <div className={floatingRowClass}>
+                          <FrameFormatControls
+                            sketch={sketch}
+                            frame={f}
+                            commit={commit}
+                            iconsOnly
+                          />
+                        </div>
+                      )}
+                      <FrameCanvasBar
+                        sketch={sketch}
+                        frame={f}
+                        commit={commit}
+                        onDuplicated={(id) =>
+                          setSelection({ kind: 'frame', id })
+                        }
+                        onDelete={deleteSelection}
+                      />
+                    </>
+                  ) : undefined
+                }
                 labelExtra={
                   f.content.kind === 'widget' || showShellToggle(f) ? (
                     <>
-                      <FramePackToggle frame={f} commit={commit} compact />
+                      {selectedFrame?.id !== f.id && (
+                        <FramePackToggle frame={f} commit={commit} compact />
+                      )}
                       {isPackedShell(f) && (
                         <PackedCrumb
                           frame={f}
@@ -2019,22 +2094,39 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             />
           )}
         </div>
-        <PlaygroundInspector
-          sketch={sketch}
-          selection={liveSelection}
-          selRects={selRects}
-          focusTextSignal={focusText}
-          commit={commit}
-          onDelete={deleteSelection}
-          onDuplicate={duplicateSelection}
-          onSelect={setSelection}
-          onAlign={(edge: AlignEdge) =>
-            commit((s) => alignPieces(s, selectedPieceIds, edge))
-          }
-          onDistribute={(axis) =>
-            commit((s) => distributePieces(s, selectedPieceIds, axis))
-          }
-        />
+        {showInspector && !inspectorOpen && (
+          <div className="flex w-10 shrink-0 flex-col items-center border-l border-slate-200 bg-white py-2">
+            <button
+              {...tourAttr('playground.panel-right')}
+              type="button"
+              onClick={() => setInspectorOpen(true)}
+              aria-label="Show panel"
+              title="Show panel"
+              className="relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
+              <PanelRightOpen className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        )}
+        {showInspector && inspectorOpen && (
+          <PlaygroundInspector
+            onHide={() => setInspectorOpen(false)}
+            sketch={sketch}
+            selection={liveSelection}
+            selRects={selRects}
+            focusTextSignal={focusText}
+            commit={commit}
+            onDelete={deleteSelection}
+            onDuplicate={duplicateSelection}
+            onSelect={setSelection}
+            onAlign={(edge: AlignEdge) =>
+              commit((s) => alignPieces(s, selectedPieceIds, edge))
+            }
+            onDistribute={(axis) =>
+              commit((s) => distributePieces(s, selectedPieceIds, axis))
+            }
+          />
+        )}
       </div>
     </div>
   );

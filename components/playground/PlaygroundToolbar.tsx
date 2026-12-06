@@ -26,16 +26,8 @@ import { usePlaygroundHost } from './playgroundHost';
 interface Props {
   editor: SketchEditor;
   sketch: Sketch;
-  zoom: number;
-  showGrid: boolean;
-  showRulers: boolean;
-  snapOn: boolean;
-  onToggleGrid: () => void;
-  onToggleRulers: () => void;
-  onToggleSnap: () => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onFit: () => void;
+  /** Smart guides, grid, rulers and zoom at the bar's end; omitted when another bar holds them. */
+  canvasAids?: CanvasAidsProps;
   onTellClaude: (kind: 'note' | 'arrow') => void;
   onFrameAdded: (id: string) => void;
 }
@@ -65,16 +57,7 @@ const leaveToAdminSettings = async (editor: SketchEditor) => {
 export const PlaygroundToolbar: React.FC<Props> = ({
   editor,
   sketch,
-  zoom,
-  showGrid,
-  showRulers,
-  snapOn,
-  onToggleGrid,
-  onToggleRulers,
-  onToggleSnap,
-  onZoomIn,
-  onZoomOut,
-  onFit,
+  canvasAids,
   onTellClaude,
   onFrameAdded,
 }) => {
@@ -99,7 +82,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
   };
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 bg-brand-blue-dark px-3 text-white">
+    <header className="flex h-12 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap bg-brand-blue-dark px-3 text-white">
       {!chatEnd && (
         <>
           <a
@@ -175,11 +158,12 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         <OverflowMenu
           ariaLabel="Add frame"
           triggerAnchor={tourAttr('playground.add-frame')}
+          triggerTitle="Add frame"
           triggerClassName={outlineBtn}
           triggerContent={
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold">
               <Frame className="h-4 w-4" aria-hidden />
-              Add frame
+              <span className="hidden xl:inline">Add frame</span>
             </span>
           }
           items={[
@@ -196,11 +180,12 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         <OverflowMenu
           ariaLabel="Tell Claude"
           triggerAnchor={tourAttr('playground.tell-claude')}
+          triggerTitle="Tell Claude"
           triggerClassName="rounded-md bg-amber-100 text-amber-900 hover:bg-amber-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
           triggerContent={
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold">
               <MessageSquarePlus className="h-4 w-4" aria-hidden />
-              Tell Claude
+              <span className="hidden xl:inline">Tell Claude</span>
             </span>
           }
           items={[
@@ -221,74 +206,122 @@ export const PlaygroundToolbar: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-1">
-        <button
-          {...tourAttr('playground.snap')}
-          type="button"
-          className={iconBtn}
-          aria-pressed={snapOn}
-          onClick={onToggleSnap}
-          aria-label="Smart guides"
-          title="Smart guides"
-        >
-          <Magnet className="h-4 w-4" aria-hidden />
-        </button>
-        <button
-          {...tourAttr('playground.grid')}
-          type="button"
-          className={iconBtn}
-          aria-pressed={showGrid}
-          onClick={onToggleGrid}
-          aria-label="Grid"
-          title="Grid"
-        >
-          <Grid3x3 className="h-4 w-4" aria-hidden />
-        </button>
-        <button
-          {...tourAttr('playground.rulers')}
-          type="button"
-          className={iconBtn}
-          aria-pressed={showRulers}
-          onClick={onToggleRulers}
-          aria-label="Rulers"
-          title="Rulers"
-        >
-          <Ruler className="h-4 w-4" aria-hidden />
-        </button>
-        <span className="mx-2 h-5 w-px bg-white/25" aria-hidden />
-        <button
-          {...tourAttr('playground.zoom-out')}
-          type="button"
-          className={iconBtn}
-          onClick={onZoomOut}
-          aria-label="Zoom out"
-          title="Zoom out"
-        >
-          <Minus className="h-4 w-4" aria-hidden />
-        </button>
-        <span className="w-12 text-center text-xs tabular-nums text-white/85">
-          {Math.round(zoom * 100)}%
-        </span>
-        <button
-          {...tourAttr('playground.zoom-in')}
-          type="button"
-          className={iconBtn}
-          onClick={onZoomIn}
-          aria-label="Zoom in"
-          title="Zoom in"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-        </button>
-        <button
-          {...tourAttr('playground.fit')}
-          type="button"
-          onClick={onFit}
-          className={`ml-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold ${outlineBtn}`}
-        >
-          <Maximize className="h-4 w-4" aria-hidden />
-          Fit
-        </button>
-      </div>
+      {canvasAids && (
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <CanvasAids {...canvasAids} />
+        </div>
+      )}
     </header>
   );
 };
+
+export interface CanvasAidsProps {
+  zoom: number;
+  showGrid: boolean;
+  showRulers: boolean;
+  snapOn: boolean;
+  onToggleGrid: () => void;
+  onToggleRulers: () => void;
+  onToggleSnap: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onFit: () => void;
+  /** Drawn on a white bar instead of the brand blue one. */
+  light?: boolean;
+}
+
+const lightIconBtn =
+  'relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary';
+const lightOutlineBtn =
+  'whitespace-nowrap rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
+
+/** Smart guides, grid, rulers and zoom. */
+export const CanvasAids: React.FC<CanvasAidsProps> = ({
+  zoom,
+  showGrid,
+  showRulers,
+  snapOn,
+  onToggleGrid,
+  onToggleRulers,
+  onToggleSnap,
+  onZoomIn,
+  onZoomOut,
+  onFit,
+  light = false,
+}) => (
+  <>
+    <button
+      {...tourAttr('playground.snap')}
+      type="button"
+      className={light ? lightIconBtn : iconBtn}
+      aria-pressed={snapOn}
+      onClick={onToggleSnap}
+      aria-label="Smart guides"
+      title="Smart guides"
+    >
+      <Magnet className="h-4 w-4" aria-hidden />
+    </button>
+    <button
+      {...tourAttr('playground.grid')}
+      type="button"
+      className={light ? lightIconBtn : iconBtn}
+      aria-pressed={showGrid}
+      onClick={onToggleGrid}
+      aria-label="Grid"
+      title="Grid"
+    >
+      <Grid3x3 className="h-4 w-4" aria-hidden />
+    </button>
+    <button
+      {...tourAttr('playground.rulers')}
+      type="button"
+      className={light ? lightIconBtn : iconBtn}
+      aria-pressed={showRulers}
+      onClick={onToggleRulers}
+      aria-label="Rulers"
+      title="Rulers"
+    >
+      <Ruler className="h-4 w-4" aria-hidden />
+    </button>
+    <span
+      className={`mx-2 h-5 w-px ${light ? 'bg-slate-200' : 'bg-white/25'}`}
+      aria-hidden
+    />
+    <button
+      {...tourAttr('playground.zoom-out')}
+      type="button"
+      className={light ? lightIconBtn : iconBtn}
+      onClick={onZoomOut}
+      aria-label="Zoom out"
+      title="Zoom out"
+    >
+      <Minus className="h-4 w-4" aria-hidden />
+    </button>
+    <span
+      className={`w-12 text-center text-xs tabular-nums ${light ? 'text-slate-700' : 'text-white/85'}`}
+    >
+      {Math.round(zoom * 100)}%
+    </span>
+    <button
+      {...tourAttr('playground.zoom-in')}
+      type="button"
+      className={light ? lightIconBtn : iconBtn}
+      onClick={onZoomIn}
+      aria-label="Zoom in"
+      title="Zoom in"
+    >
+      <Plus className="h-4 w-4" aria-hidden />
+    </button>
+    <button
+      {...tourAttr('playground.fit')}
+      type="button"
+      onClick={onFit}
+      aria-label="Fit"
+      title="Fit"
+      className={`ml-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold ${light ? lightOutlineBtn : outlineBtn}`}
+    >
+      <Maximize className="h-4 w-4" aria-hidden />
+      <span className="hidden lg:inline">Fit</span>
+    </button>
+  </>
+);

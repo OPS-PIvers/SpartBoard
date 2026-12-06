@@ -1,5 +1,6 @@
 // One Frame on the canvas: its label, Shell outlines, grid and Pieces (D12 to D14).
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { tourAttr } from '@/config/tourAnchors';
 import { Star } from 'lucide-react';
 import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
@@ -33,6 +34,10 @@ interface Props {
   labelExtra?: React.ReactNode;
   /** A Packed Shell Frame's live preview, drawn in place of its editable Pieces. */
   packedView?: React.ReactNode;
+  /** Bars that float above the name row, e.g. the selected Frame's controls. */
+  floatingBar?: React.ReactNode;
+  /** Renames the Frame from its name on the canvas; omitted, the name can't be edited there. */
+  onRename?: (name: string) => void;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -50,7 +55,23 @@ export const FrameView: React.FC<Props> = ({
   onComponentProps,
   labelExtra,
   packedView,
+  floatingBar,
+  onRename,
 }) => {
+  const [renaming, setRenaming] = useState(false);
+  const floatRef = useRef<HTMLDivElement>(null);
+  // Keeps the floating bars inside the canvas when the Frame sits near its edge.
+  useLayoutEffect(() => {
+    const el = floatRef.current;
+    const view = el?.closest('[data-testid="playground-canvas"]');
+    if (!el || !view) return;
+    el.style.translate = '';
+    const bar = el.getBoundingClientRect();
+    const box = view.getBoundingClientRect();
+    const over = Math.max(0, bar.right - box.right + 8);
+    const shift = Math.min(over, Math.max(0, bar.left - box.left - 8));
+    if (shift) el.style.translate = `${-shift}px 0`;
+  });
   const zones = useMemo(() => shellZones(frame), [frame]);
   const byParent = useMemo(() => {
     const m = new Map<string, SketchPiece[]>();
@@ -88,6 +109,8 @@ export const FrameView: React.FC<Props> = ({
           transform: `scale(${labelScale})`,
           transformOrigin: 'bottom left',
           paddingBottom: 4,
+          // The selected Frame's bar sits over its neighbours.
+          zIndex: selected ? 10 : undefined,
         }}
         onPointerDown={(e) => onFramePointerDown(e, frame, 'label')}
         data-frame-label={frame.id}
@@ -98,15 +121,49 @@ export const FrameView: React.FC<Props> = ({
             aria-label="Chosen"
           />
         )}
-        <span
-          className={`text-xs font-semibold ${selected ? 'text-brand-blue-primary' : ''}`}
-        >
-          {frame.name}
-        </span>
+        {renaming && onRename ? (
+          <input
+            {...tourAttr('playground.frame-name')}
+            aria-label="Frame name"
+            autoFocus
+            defaultValue={frame.name}
+            onPointerDown={(e) => e.stopPropagation()}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => {
+              const name = e.target.value.trim();
+              if (name && name !== frame.name) onRename(name);
+              setRenaming(false);
+            }}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') setRenaming(false);
+            }}
+            className="h-6 w-48 rounded-md border border-brand-blue-primary bg-white px-1.5 text-xs font-semibold text-slate-900 focus:outline-hidden"
+          />
+        ) : (
+          <span
+            className={`text-xs font-semibold ${selected ? 'text-brand-blue-primary' : ''}`}
+            title={onRename ? 'Double-click to rename' : undefined}
+            onDoubleClick={onRename ? () => setRenaming(true) : undefined}
+          >
+            {frame.name}
+          </span>
+        )}
         <span className="text-xs tabular-nums text-slate-400">
           {frame.w} × {frame.h}
         </span>
         {labelExtra}
+        {floatingBar && (
+          <div
+            ref={floatRef}
+            className="absolute bottom-full left-0 mb-1 flex cursor-default flex-col items-start gap-1"
+            data-sketch-picture="exclude"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {floatingBar}
+          </div>
+        )}
       </div>
       <div
         ref={bodyRef}
