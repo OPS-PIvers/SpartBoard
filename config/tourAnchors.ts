@@ -5933,16 +5933,6 @@ export const TOUR_ANCHORS = {
     label: 'View as student button on a student row in the Quiz results',
     perField: true,
   },
-  'quiz-library.preview-open-editor': {
-    label: 'Open editor button in the Quiz library preview pane',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-library.preview-check-answers': {
-    label: 'Check answers button in the Quiz library preview pane',
-    perWidgetType: true,
-    panel: true,
-  },
   'quiz-library.language-preview-voice': {
     label: 'Preview voice button in the Quiz language settings',
     perWidgetType: true,
@@ -14915,9 +14905,6 @@ export const TOUR_ANCHORS = {
   'gl-manager.select-mode': {
     label: 'Select mode toggle in the Guided Learning library',
   },
-  'gl-manager.preview-play': {
-    label: 'Play preview button in the Guided Learning library',
-  },
   'gl-manager.open-in-help-center': {
     label: 'Open in Help Center button on the moved-to-Help-Center notice',
     panel: true,
@@ -19411,14 +19398,6 @@ export const TOUR_ANCHORS = {
     label: 'New folder name box in the Guided Learning library',
     panel: true,
   },
-  'gl-manager.preview-close': {
-    label: 'Close button in the Guided Learning preview',
-    panel: true,
-  },
-  'gl-manager.preview-open-editor': {
-    label: 'Open editor button in the Guided Learning preview',
-    panel: true,
-  },
   'gl-folder-picker.root': {
     label: 'No folder row in the folder picker',
     panel: true,
@@ -19430,7 +19409,7 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'gl-folder-picker-folder',
   },
-  // Folder and preview controls for the other library widgets.
+  // Folder controls for the other library widgets.
   'flashcards.folder-new': {
     label: 'New folder button in the Flashcards library',
     panel: true,
@@ -19557,32 +19536,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     rows: true,
     rowList: 'video-activity-folder-picker-folder',
-  },
-  'mini-app.preview-close': {
-    label: 'Close button in the Mini App preview',
-    panel: true,
-  },
-  'mini-app.preview-open-editor': {
-    label: 'Open editor button in the Mini App preview',
-    panel: true,
-  },
-  'mini-app.preview-save-library': {
-    label: 'Save to my library button in the Mini App preview',
-    persists: true,
-    sandboxed: true,
-    panel: true,
-  },
-  'quiz-library.preview-close': {
-    label: 'Close button in the Quiz preview',
-    panel: true,
-  },
-  'video-activity.preview-close': {
-    label: 'Close button in the Video Activity preview',
-    panel: true,
-  },
-  'video-activity.preview-open-editor': {
-    label: 'Open editor button in the Video Activity preview',
-    panel: true,
   },
   'flashcards.score-row': {
     label: 'Student row in the Flashcards Check scores',

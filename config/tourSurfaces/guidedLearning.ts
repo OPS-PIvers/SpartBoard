@@ -23,23 +23,9 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.archive-edit-classes':
         'library-shell.card-menu:guided-learning#row-1',
       'gl-manager.folder-name': 'gl-manager.folder-new',
-      'gl-manager.preview-close':
-        'library-shell.card-open:guided-learning#row-1',
-      'gl-manager.preview-open-editor':
-        'library-shell.card-open:guided-learning#row-1',
-      'gl-manager.preview-play':
-        'library-shell.card-open:guided-learning#row-1',
     },
   },
   // Hop surfaces own no anchors (the face lists the manager first): openers revealed inside the library view.
-  'guidedLearning.face.preview': {
-    label: 'Guided Learning set preview pane (click a set card)',
-    kind: 'panel',
-    widgetType: 'guided-learning',
-    opensWith: 'library-shell.card-open:guided-learning#row-1',
-    needs: ['widget-on-stage', 'library-item'],
-    files: [`${GLC}GuidedLearningManager.tsx`],
-  },
   'guidedLearning.face.in-progress': {
     label: 'Guided Learning In Progress tab (assignment cards)',
     kind: 'panel',
@@ -117,9 +103,9 @@ export const SURFACES: TourSurfaceMap = {
     label: 'Guided Learning Studio editor',
     kind: 'editor',
     widgetType: 'guided-learning',
-    opensWith: 'gl-manager.preview-open-editor',
+    opensWith: 'library-shell.card-open:guided-learning#row-1',
     alsoOpensWith: ['library-shell.new:guided-learning'],
-    parent: 'guidedLearning.face.preview',
+    parent: 'guidedLearning.face',
     needs: ['widget-on-stage', 'library-item'],
     files: [`${GLC}studio/`, `${GLC}EditorHeader.tsx`],
     inner: {
