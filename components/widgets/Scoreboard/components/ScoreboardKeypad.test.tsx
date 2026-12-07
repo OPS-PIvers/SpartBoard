@@ -59,6 +59,23 @@ describe('ScoreboardKeypad', () => {
     expect(onSubmit).toHaveBeenCalledWith(-123);
   });
 
+  it('Enter on a focused button runs that button, not submit', () => {
+    const onSubmit = vi.fn();
+    render(
+      <ScoreboardKeypad
+        team={team}
+        initialSign={1}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: '4' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), {
+      key: 'Enter',
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('closes on Escape', () => {
     const onClose = vi.fn();
     render(
