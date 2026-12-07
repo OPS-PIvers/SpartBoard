@@ -1267,7 +1267,8 @@
       "groupName": "Group {{count}}",
       "importedGroups": "Imported {{count}} groups!",
       "generateGroupsFirst": "Randomizer needs to have generated groups first.",
-      "teamName": "Team {{letter}}",
+      "teamName": "Team {{count}}",
+      "teamLetterName": "Team {{letter}}",
       "scoresReset": "All scores reset to 0",
       "addRandomizerFirst": "Add a Randomizer widget first",
       "importGroups": "Import Groups",
@@ -2916,7 +2917,12 @@
       "addPoints_one": "Add {{count}} point",
       "addPoints_other": "Add {{count}} points",
       "removePoints_one": "Remove {{count}} point",
-      "removePoints_other": "Remove {{count}} points"
+      "removePoints_other": "Remove {{count}} points",
+      "holdForAmount": "Hold to enter an amount",
+      "addSign": "Add",
+      "removeSign": "Remove",
+      "clearAmount": "Clear",
+      "deleteDigit": "Delete last digit"
     },
     "sound": {
       "tooLoud": "Too loud",
