@@ -5,7 +5,7 @@ import type { UseFoldersResult } from '@/hooks/useFolders';
 
 const NOW = Date.now();
 
-const FIXTURE_FOLDERS: LibraryFolder[] = [
+export const FIXTURE_FOLDERS: LibraryFolder[] = [
   {
     id: 'unit-1',
     name: 'Unit 1: Greetings',

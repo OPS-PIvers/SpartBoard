@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FolderKanban,
+  Layers,
   Library,
   Loader2,
   MessagesSquare,
@@ -16,6 +17,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
+import {
+  FlashcardsSection,
+  type FlashcardsSectionSource,
+} from './FlashcardsSection';
 import { WritingSection } from './WritingSection';
 import { ProjectsSection } from './ProjectsSection';
 import type { WritingLibrarySources } from '@/components/widgets/Writing/components/WritingManager';
@@ -37,6 +42,7 @@ export type LibrarySection =
   | 'quizzes'
   | 'banks'
   | 'video-activities'
+  | 'flashcards'
   | 'mini-apps'
   | 'activity-walls'
   | 'writing'
@@ -48,6 +54,7 @@ const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
     { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
     { id: 'banks', label: 'Question banks', icon: Library },
     { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+    { id: 'flashcards', label: 'Flashcards', icon: Layers },
     { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
     { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
     { id: 'writing', label: 'Writing', icon: NotebookPen },
@@ -87,6 +94,8 @@ export const LibraryPage: React.FC<{
   writingSources?: WritingLibrarySources;
   /** Fixture Projects library for the dev page. */
   projectsSources?: ProjectsLibrarySources;
+  /** Fixture flashcard sets for the dev page. */
+  flashcardsSource?: FlashcardsSectionSource;
   /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
 }> = ({
@@ -98,6 +107,7 @@ export const LibraryPage: React.FC<{
   activityWallsSource,
   writingSources,
   projectsSources,
+  flashcardsSource,
   initialSection = 'rubrics',
 }) => {
   const [section, setSection] = useState<LibrarySection>(initialSection);
@@ -170,6 +180,9 @@ export const LibraryPage: React.FC<{
             ))}
           {section === 'video-activities' && (
             <VideoActivitiesSection source={videoActivitiesSource} />
+          )}
+          {section === 'flashcards' && (
+            <FlashcardsSection source={flashcardsSource} />
           )}
           {section === 'mini-apps' && (
             <MiniAppsSection source={miniAppsSource} />

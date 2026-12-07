@@ -7,6 +7,7 @@ import type {
   WritingAssignmentDefinition,
 } from '@/types';
 import type { UseFoldersResult } from '@/hooks/useFolders';
+import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import type { WritingLibrarySources } from '@/components/widgets/Writing/components/WritingManager';
 import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
 
@@ -191,7 +192,7 @@ const useFixtureItems = <T extends { id: string; title: string }>(
     const copy = {
       ...item,
       id: `${item.id}-${Date.now()}`,
-      title: `${item.title} (copy)`,
+      title: suggestDuplicateTitle(item.title),
     };
     setItems((list) => [copy, ...list]);
     return Promise.resolve(copy);
