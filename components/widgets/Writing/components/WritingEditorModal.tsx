@@ -88,6 +88,8 @@ interface WritingEditorModalProps {
   onClose: () => void;
   /** Called when a teacher tries to add a stimulus past the cap. */
   onStimulusLimit?: () => void;
+  /** Opens as a page on the Library page instead of a modal. */
+  asPage?: { backLabel: string };
 }
 
 export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
@@ -98,6 +100,7 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
   onSave,
   onClose,
   onStimulusLimit,
+  asPage,
 }) => {
   const [draft, setDraft] = useState(assignment);
   const [tab, setTab] = useState<EditorTab>('prompt');
@@ -312,6 +315,7 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
   return (
     <EditorWorkspace
       isOpen={isOpen}
+      asPage={asPage}
       title={draft.title}
       onTitleChange={(title) => patch({ title })}
       titlePlaceholder="Writing assignment title"

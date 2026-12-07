@@ -1,4 +1,4 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import type {
   ClassRoster,
@@ -22,6 +22,10 @@ import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplic
 import { QuizEditorModal } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
 import { QuizView } from './LibraryManagersDevHarness';
+import {
+  useProjectsFixtures,
+  useWritingFixtures,
+} from './libraryPageWritingProjectsFixtures';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -482,11 +486,15 @@ const Page: React.FC = () => {
   const empty = params.has('empty');
   const section = (params.get('section') ?? 'rubrics') as LibrarySection;
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
+  const writingSources = useWritingFixtures(empty);
+  const projectsSources = useProjectsFixtures(empty);
   const videos = useFixtureVideoActivities(empty ? [] : VIDEO_ACTIVITIES);
   return (
     <LibraryPage
       onClose={() => undefined}
       rubricsSource={source}
+      writingSources={writingSources}
+      projectsSources={projectsSources}
       videoActivitiesSource={videos}
       miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
       initialSection={section}

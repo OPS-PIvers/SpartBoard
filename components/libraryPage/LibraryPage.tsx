@@ -5,14 +5,20 @@ import {
   ArrowLeft,
   ClipboardCheck,
   ClipboardList,
+  FolderKanban,
   Library,
   Loader2,
+  NotebookPen,
   PlayCircle,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
+import { WritingSection } from './WritingSection';
+import { ProjectsSection } from './ProjectsSection';
+import type { WritingLibrarySources } from '@/components/widgets/Writing/components/WritingManager';
+import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
 import { VideoActivitiesSection } from './VideoActivitiesSection';
 import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 import type { QuizLibraryTab } from './QuizzesSection';
@@ -22,7 +28,13 @@ const QuizzesSection = lazy(() =>
 );
 
 export type LibrarySection =
-  'rubrics' | 'quizzes' | 'banks' | 'video-activities' | 'mini-apps';
+  | 'rubrics'
+  | 'quizzes'
+  | 'banks'
+  | 'video-activities'
+  | 'mini-apps'
+  | 'writing'
+  | 'projects';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
   [
@@ -31,6 +43,8 @@ const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
     { id: 'banks', label: 'Question banks', icon: Library },
     { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
     { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+    { id: 'writing', label: 'Writing', icon: NotebookPen },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
   ];
 
 const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
@@ -60,6 +74,10 @@ export const LibraryPage: React.FC<{
     tab: QuizLibraryTab,
     onTabChange: (tab: QuizLibraryTab) => void
   ) => React.ReactNode;
+  /** Fixture Writing library for the dev page. */
+  writingSources?: WritingLibrarySources;
+  /** Fixture Projects library for the dev page. */
+  projectsSources?: ProjectsLibrarySources;
   /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
 }> = ({
@@ -68,6 +86,8 @@ export const LibraryPage: React.FC<{
   videoActivitiesSource,
   miniAppsSource,
   renderQuizzes,
+  writingSources,
+  projectsSources,
   initialSection = 'rubrics',
 }) => {
   const [section, setSection] = useState<LibrarySection>(initialSection);
@@ -143,6 +163,10 @@ export const LibraryPage: React.FC<{
           )}
           {section === 'mini-apps' && (
             <MiniAppsSection source={miniAppsSource} />
+          )}
+          {section === 'writing' && <WritingSection sources={writingSources} />}
+          {section === 'projects' && (
+            <ProjectsSection sources={projectsSources} />
           )}
         </main>
       </div>
