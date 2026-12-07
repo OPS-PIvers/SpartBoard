@@ -1,16 +1,25 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { AppWindow, ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
+import {
+  AppWindow,
+  ArrowLeft,
+  ClipboardCheck,
+  Library,
+  PlayCircle,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
+import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
+import { VideoActivitiesSection } from './VideoActivitiesSection';
 import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 
-export type LibrarySection = 'rubrics' | 'mini-apps';
+export type LibrarySection = 'rubrics' | 'video-activities' | 'mini-apps';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
   [
     { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+    { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
     { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
   ];
 
@@ -18,13 +27,20 @@ export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
+  /** Fixture video activities for the dev page. */
+  videoActivitiesSource?: UseVideoActivityResult;
   /** Fixture mini apps for the dev page. */
   miniAppsSource?: MiniAppsFixture;
+  /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
-}> = ({ onClose, rubricsSource, miniAppsSource, initialSection }) => {
-  const [section, setSection] = useState<LibrarySection>(
-    initialSection ?? 'rubrics'
-  );
+}> = ({
+  onClose,
+  rubricsSource,
+  videoActivitiesSource,
+  miniAppsSource,
+  initialSection = 'rubrics',
+}) => {
+  const [section, setSection] = useState<LibrarySection>(initialSection);
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -79,6 +95,9 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {section === 'video-activities' && (
+            <VideoActivitiesSection source={videoActivitiesSource} />
+          )}
           {section === 'mini-apps' && (
             <MiniAppsSection source={miniAppsSource} />
           )}

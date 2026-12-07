@@ -148,6 +148,8 @@ export interface VideoActivityPendingAssign {
 export interface VideoActivityManagerProps {
   /** The tab it opens on; fixture pages use it to start on Assigned. */
   initialTab?: LibraryTab;
+  /** The Library page: the library list only, without tabs or the header buttons. */
+  libraryOnly?: boolean;
   /** Teacher's Firebase UID — scopes the folders subcollection. */
   userId?: string;
   // Library (activity templates)
@@ -536,6 +538,7 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
 
 export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   initialTab = 'library',
+  libraryOnly = false,
   userId,
   activities,
   loading,
@@ -597,7 +600,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         kindOf: (a) => (a.sessionMode === 'teacher' ? 'teacher' : 'student'),
       }
     );
-  const canAssignLive = canAccessFeature('video-activity-live');
+  // Live sessions play on a board; the Library page assigns self-paced only.
+  const canAssignLive = !libraryOnly && canAccessFeature('video-activity-live');
   const lastPacing = useLastVideoAssignPacing(userId, canAssignLive);
   const lastRules = useLastVideoAssignSettings(userId, true);
   const claudeReview = useClaudeReview('video_activities');
@@ -1586,18 +1590,27 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       counts={tabCounts}
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       assignedLayout={assignedOn}
-      primaryAction={{
-        label: 'New',
-        icon: Plus,
-        onClick: onNew,
-      }}
-      secondaryActions={[
-        {
-          label: 'Import',
-          icon: FileUp,
-          onClick: onImport,
-        },
-      ]}
+      visibleTabs={libraryOnly ? [] : undefined}
+      primaryAction={
+        libraryOnly
+          ? undefined
+          : {
+              label: 'New',
+              icon: Plus,
+              onClick: onNew,
+            }
+      }
+      secondaryActions={
+        libraryOnly
+          ? undefined
+          : [
+              {
+                label: 'Import',
+                icon: FileUp,
+                onClick: onImport,
+              },
+            ]
+      }
       toolbarSlot={toolbar}
       filterSidebarSlot={folderSidebarSlot}
     >

@@ -4300,6 +4300,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-page.nav': ['board.library-page'],
     'library-page.new-rubric': ['board.library-page'],
     'library-page.import': ['board.library-page'],
+    'library-page.video-activity-new': ['board.library-page'],
+    'library-page.video-activity-import': ['board.library-page'],
     'library-page.mini-apps': ['board.library-page'],
     'library-page.mini-app-back': ['board.library-page'],
     'library-page.mini-app-edit': ['board.library-page'],
