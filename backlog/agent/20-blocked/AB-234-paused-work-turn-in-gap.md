@@ -1,0 +1,1 @@
+- **AB-234 Paused-work turn-in gap** (S, flag-on only). Blocked on PT-349. A Manual due on a session without per-period rows gets `closeAt === dueAt` but no `dueLocks`, so paused work waits for End. Decide first what the sweep should do with no period rows: `isPeriodFrozen` is false there, so setting `dueLocks` alone changes nothing.

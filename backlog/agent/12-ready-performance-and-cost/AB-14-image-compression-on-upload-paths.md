@@ -1,0 +1,1 @@
+- **AB-14 Image compression on upload paths** (M, changes what teachers see?). P3 shipped (`manualChunks` was already the `codeSplitting` groups in `vite.config.ts`; `scripts/checkBundleSize.mjs` now guards first-load JS and the DashboardView chunk in CI). P4 left: client-side image compression on upload paths.

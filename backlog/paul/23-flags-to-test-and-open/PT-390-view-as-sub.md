@@ -1,0 +1,1 @@
+| PT-390 | View as sub (`view-as-sub-portal`, #7223) | On prod, add a sub account to Admin Settings > Sub Presets. Then in Organization > Users, open that account's row menu and pick View as sub. The portal opens read-only as that sub, with the banner above it. | "View as sub is Public: retire `view-as-sub-portal`." |

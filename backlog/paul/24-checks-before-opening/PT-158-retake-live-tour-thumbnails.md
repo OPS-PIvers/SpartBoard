@@ -1,0 +1,1 @@
+- [ ] **PT-158 You: retake Live tour thumbnails.** Live tours published before this work show no ring in the Steps view, because their thumbnails did not store where the control sits. Retake each step's thumbnail in the editor for the tours you want read in the Help Center or made public.

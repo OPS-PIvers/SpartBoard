@@ -1,0 +1,2 @@
+- [ ] **PT-395 🤖 Live sessions: stale students and deleted boards** (AB-151). A student who drops stays Active until the teacher removes them. A heartbeat would let the teacher see who went quiet. That needs a rules change and a short label for the stale state. Separately, deleting a board does not end its live session. Should it? Recommended: yes, end it.
+  > Show me 2 or 3 wordings for the stale label on a decision card, and ask whether deleting a board ends its live session. Write my answers into AB-151 and move it to Ready.

@@ -1,0 +1,1 @@
+- [ ] **PT-80 You: counsel and family notice for Focus** (G1). Keep "Show each student's current site in Focus" off on prod until then. Before any pilot: 🤖 "Run `node scripts/focus-vapid-keygen.mjs --project prod` and commit the listing." (F59). Then the FS10 student pilot and the web tours pilot.

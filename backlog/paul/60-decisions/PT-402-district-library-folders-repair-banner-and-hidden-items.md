@@ -1,0 +1,2 @@
+- [ ] **PT-402 🤖 District library folders: repair banner and hidden items** (AB-204). If a folder's audience can't be applied to every item, an item may be left out. A banner could tell the teacher which items need the folder's audience. Separately, moving a published item into a folder with no audience hides it from teachers. Should that ask first?
+  > Show me 2 or 3 wordings for the repair banner on a decision card, and ask whether a move into a folder with no audience should ask first. Write my answers into AB-204 and move it to Ready.

@@ -1,0 +1,1 @@
+- [ ] **PT-172 You: MDE terms for released MCA items.** Confirm that MDE's classroom-use terms for the Minnesota Questions Tool cover handing the released items to district teachers through the District library. They stay district-only either way. Plan: `docs/plans/shipped/QUIZ_MCA_PRACTICE.md` (M30, Open items).

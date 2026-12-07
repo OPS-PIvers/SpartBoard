@@ -1,0 +1,1 @@
+- [ ] **PT-99 You: real copier check for stimulus answer sheets** (`docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md` D4). Print one single-column sheet with a dark photo and a coordinate grid, scan it on the real copier and import it. Only real toner proves the post-fit Otsu exclusion; tell an agent if any bubble misreads.
