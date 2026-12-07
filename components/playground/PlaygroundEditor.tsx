@@ -241,6 +241,11 @@ type Gesture =
       last: Rect | null;
       /** The layer a click without a drag selects when the press landed inside the selection. */
       clickPick: string | null;
+      /** Each top layer's parent and slot among the layers left behind, as the drag began. */
+      parent0: Map<
+        string,
+        { parentId: string | null; order: number; slot: number }
+      >;
       /** Group layers lifted out of a row or column for the drag. */
       lifted: string[];
       /** How far the group has moved, in Frame units. */
@@ -814,6 +819,23 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       floated: false,
       last: null,
       clickPick,
+      parent0: new Map(
+        sketch.pieces
+          .filter((p) => topmostIds(sketch, ids).includes(p.id))
+          .map((p) => [
+            p.id,
+            {
+              parentId: p.parentId,
+              order: p.order,
+              slot: sketch.pieces.filter(
+                (c) =>
+                  c.frameId === p.frameId &&
+                  c.parentId === p.parentId &&
+                  c.order < p.order
+              ).length,
+            },
+          ])
+      ),
       lifted: [],
       delta: { x: 0, y: 0 },
     };
@@ -1824,14 +1846,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const body = frameBodies.current.get(g.frameId);
       const roots = [...g.local0.keys()];
       const parents = new Set(
-        roots.map((id) =>
-          g.lifted.includes(id)
-            ? null
-            : (sketch.pieces.find((x) => x.id === id)?.parentId ?? null)
-        )
+        roots.map((id) => g.parent0.get(id)?.parentId ?? null)
       );
-      // A group from one parent drops into the box under the pointer, as one layer does.
+      const absAt = new Map<string, { x: number; y: number }>();
+      for (const id of roots) {
+        const a = g.abs0.get(id);
+        if (a) absAt.set(id, { x: a.x + g.delta.x, y: a.y + g.delta.y });
+      }
       if (body && parents.size === 1) {
+        // A group from one parent drops into the box under the pointer, as one layer does.
         const from = [...parents][0];
         const b = body.getBoundingClientRect();
         const pt = {
@@ -1849,12 +1872,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           roots.flatMap((id) => [...subtreeIds(sketch, id)])
         );
         const target = pieceDropTarget(hitIds, g.drops, moving, pt);
-        if ((target?.id ?? null) !== from) {
-          const absAt = new Map<string, { x: number; y: number }>();
-          for (const id of roots) {
-            const a = g.abs0.get(id);
-            if (a) absAt.set(id, { x: a.x + g.delta.x, y: a.y + g.delta.y });
-          }
+        const to = target?.id ?? null;
+        // Lifted layers dropped back over their own row go back into it.
+        if (to !== from || (g.lifted.length > 0 && to !== null)) {
           let index: number | undefined;
           if (target && target.row !== null) {
             index = sketch.pieces
@@ -1866,12 +1886,28 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               }).length;
           }
           preview((s) =>
-            dropGroup(s, roots, target?.id ?? null, absAt, {
+            dropGroup(s, roots, to, absAt, {
               index,
               row: target?.row ?? undefined,
             })
           );
         }
+      } else if (g.lifted.length) {
+        // Layers from different parents never merge: lifted ones go back to their own row or column.
+        preview((s) =>
+          [...g.lifted]
+            .sort(
+              (a, b) =>
+                (g.parent0.get(a)?.order ?? 0) - (g.parent0.get(b)?.order ?? 0)
+            )
+            .reduce((next, id) => {
+              const p0 = g.parent0.get(id);
+              const at = absAt.get(id);
+              return p0 && at
+                ? reparentPiece(next, id, p0.parentId, at, p0.slot)
+                : next;
+            }, s)
+        );
       }
     }
     if (g.type === 'piece-move' && g.started && g.ids.length === 1) {
