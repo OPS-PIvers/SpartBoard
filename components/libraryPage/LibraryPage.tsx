@@ -1,21 +1,56 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  GraduationCap,
+  Library,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
+import type { WidgetType } from '@/types';
+import { useAuth } from '@/context/useAuth';
 import { RubricsSection } from './RubricsSection';
+import {
+  GuidedLearningSection,
+  type GuidedLearningSectionSource,
+} from './GuidedLearningSection';
 
-type LibrarySection = 'rubrics';
+export type LibrarySection = 'rubrics' | 'guided-learning';
 
-const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [{ id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck }];
+const SECTIONS: {
+  id: LibrarySection;
+  label: string;
+  icon: typeof Library;
+  /** Shown only to teachers who can use this widget. */
+  widget?: WidgetType;
+}[] = [
+  { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+  {
+    id: 'guided-learning',
+    label: 'Guided Learning',
+    icon: GraduationCap,
+    widget: 'guided-learning',
+  },
+];
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-}> = ({ onClose, rubricsSource }) => {
-  const [section, setSection] = useState<LibrarySection>('rubrics');
+  /** Fixture Guided Learning sets for the dev page. */
+  guidedLearningSource?: GuidedLearningSectionSource;
+  /** The section it opens on. */
+  initialSection?: LibrarySection;
+}> = ({ onClose, rubricsSource, guidedLearningSource, initialSection }) => {
+  const { canAccessWidget } = useAuth();
+  const sections = SECTIONS.filter(
+    (s) => !s.widget || canAccessWidget(s.widget)
+  );
+  const [picked, setSection] = useState<LibrarySection>(
+    initialSection ?? 'rubrics'
+  );
+  const section = sections.some((s) => s.id === picked) ? picked : 'rubrics';
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -47,7 +82,7 @@ export const LibraryPage: React.FC<{
           aria-label="Library sections"
           className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 md:w-56 md:flex-col md:gap-0.5 md:overflow-y-auto md:border-b-0 md:border-r md:pb-6 md:pt-3"
         >
-          {SECTIONS.map(({ id, label, icon: Icon }) => {
+          {sections.map(({ id, label, icon: Icon }) => {
             const selected = section === id;
             return (
               <button
@@ -70,6 +105,12 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {section === 'guided-learning' && (
+            <GuidedLearningSection
+              source={guidedLearningSource}
+              onCloseLibrary={onClose}
+            />
+          )}
         </main>
       </div>
     </div>

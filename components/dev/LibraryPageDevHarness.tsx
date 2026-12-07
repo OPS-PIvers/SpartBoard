@@ -1,9 +1,13 @@
-// DEV-only: the Library page on fixture rubrics (/library-page-dev, add ?empty=1 for no rubrics).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=guided-learning to open there).
 import React, { useMemo, useState } from 'react';
 import type { Rubric } from '@/types';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
-import { LibraryPage } from '@/components/libraryPage/LibraryPage';
+import {
+  LibraryPage,
+  type LibrarySection,
+} from '@/components/libraryPage/LibraryPage';
+import { useFixtureGuidedLearning } from './libraryPageGlFixtures';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -160,10 +164,23 @@ const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
   );
 };
 
+const SECTION_PARAM: Record<string, LibrarySection | undefined> = {
+  'guided-learning': 'guided-learning',
+};
+
 const Page: React.FC = () => {
-  const empty = new URLSearchParams(window.location.search).has('empty');
+  const params = new URLSearchParams(window.location.search);
+  const empty = params.has('empty');
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
-  return <LibraryPage onClose={() => undefined} rubricsSource={source} />;
+  const glSource = useFixtureGuidedLearning(empty);
+  return (
+    <LibraryPage
+      onClose={() => undefined}
+      rubricsSource={source}
+      guidedLearningSource={glSource}
+      initialSection={SECTION_PARAM[params.get('section') ?? '']}
+    />
+  );
 };
 
 export const LibraryPageDevHarness: React.FC = () => {

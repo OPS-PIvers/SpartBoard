@@ -9,7 +9,7 @@ import React, {
   Suspense,
 } from 'react';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
-import { deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
   AssignmentAudience,
@@ -18,7 +18,6 @@ import {
   GuidedLearningConfig,
   GuidedLearningBuildingSetIndex,
   GuidedLearningSet,
-  GuidedLearningSetMetadata,
   GuidedLearningAssignment,
   StudentOverride,
   StudentTargetRef,
@@ -49,7 +48,7 @@ import { guidedLearningShareView } from '@/utils/bundleSubShareContent';
 import type { SharedBoardGuidedLearningPayload } from '@/utils/sharedBoardItems';
 import { useDialog } from '@/context/useDialog';
 import { useAuth } from '@/context/useAuth';
-import { loadBuildingSet, useGuidedLearning } from '@/hooks/useGuidedLearning';
+import { useGuidedLearning } from '@/hooks/useGuidedLearning';
 import {
   finishPendingMove,
   createHiddenHelpItem,
@@ -70,11 +69,9 @@ import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { guidedLearningLifecycle } from './utils/glClassLifecycle';
 import { useFolders } from '@/hooks/useFolders';
 import { useBusyIdSet } from '@/hooks/useBusyIdSet';
-import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
-import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
+import { useGuidedLearningLibrary } from './useGuidedLearningLibrary';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import {
-  LIBRARY_ITEM_NOUNS,
   ViewOnlyShareModal,
   type AssignTargetingValue,
 } from '@/components/common/library';
@@ -138,19 +135,13 @@ import {
   pickThumbnailUrl,
   prepareImageForUpload,
 } from '@/utils/guidedLearningMedia';
-import { SetPrefetchCache } from './utils/setPrefetchCache';
-import type { GuidedLearningSaveGuard } from './utils/saveConflict';
 import {
   answerKeysForSteps,
   stepTargetsForSteps,
   withFrozenAnswerKeys,
 } from './utils/resultsScoring';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
-import {
-  isSandboxId,
-  isSandboxed,
-  isTourSandboxActive,
-} from '@/utils/tourSandbox';
+import { isSandboxId } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import {
@@ -190,8 +181,6 @@ const GuidedLearningAIGenerator = lazy(() =>
     default: m.GuidedLearningAIGenerator,
   }))
 );
-
-const GL_PERSONAL_COLLECTION = 'guided_learning';
 
 const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
   flagged: 'Moved to Help Center. It left every building library.',
@@ -307,21 +296,17 @@ const TeacherGuidedLearningWidget: React.FC<{
     [rawConfig]
   );
 
+  const glLibrary = useGuidedLearning(user?.uid);
   const {
     sets,
     buildingSets,
     loading,
     buildingLoading,
     isDriveConnected,
-    saveSet,
     loadSetData,
-    deleteSet,
-    duplicateSet,
+    saveSet,
     saveBuildingSet,
-    deleteBuildingSet,
-    duplicateBuildingSet,
-    watchSetRevision,
-  } = useGuidedLearning(user?.uid);
+  } = glLibrary;
   // Co-teachers on a shared board read the open set from this copy.
   const boardSet =
     !local && guidedLearningItemView(config)
@@ -387,8 +372,39 @@ const TeacherGuidedLearningWidget: React.FC<{
   );
   const [assignedFocus, setAssignedFocus] = useState(0);
 
+  const {
+    fetchSetCached,
+    prefetchSet,
+    loadSetForPreview,
+    loadSet,
+    loadSetQuietly,
+    loadingSet,
+    editingSet,
+    setEditingSet,
+    editingMeta,
+    setEditingMeta,
+    editingRevisionWatch,
+    openEditor,
+    createNew,
+    handleSave,
+    closeEditor: closeLibraryEditor,
+    handleEditorFolderChange,
+    handleReorderPersonal,
+    personalDuplicate,
+    buildingDuplicate,
+    openAssignmentIdsFor,
+    deletePersonalSet,
+    personalDelete,
+    buildingDelete,
+  } = useGuidedLearningLibrary({
+    uid: user?.uid,
+    library: glLibrary,
+    assignments,
+    assignmentsLoading,
+    addToast,
+  });
+
   // Local component state
-  const [loadingSet, setLoadingSet] = useState(false);
   const [activeSet, setActiveSet] = useState<GuidedLearningSet | null>(null);
   // Results score against the keys frozen at assign, when the assignment has them.
   const resultsAnswerKeys = assignments.find(
@@ -400,18 +416,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   );
   // Session whose set couldn't be loaded, so Results shows an error instead of a stale set.
   const [resultsLoadError, setResultsLoadError] = useState<string | null>(null);
-  const [editingSet, setEditingSet] = useState<GuidedLearningSet | null>(null);
-  const editingSetId = editingSet?.id;
-  const editingBuilding = editingSet?.isBuilding === true;
-  const editingRevisionWatch = useMemo(
-    () =>
-      editingSetId
-        ? watchSetRevision(editingSetId, editingBuilding)
-        : undefined,
-    [watchSetRevision, editingSetId, editingBuilding]
-  );
-  const [editingMeta, setEditingMeta] =
-    useState<GuidedLearningSetMetadata | null>(null);
   // The Studio is admin-only until P1-10 retires the classic editor.
   const [classicEditor, setClassicEditor] = useState(false);
 
@@ -420,17 +424,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const [aiLibrary, setAiLibrary] = useState<'personal' | 'building' | null>(
     null
   );
-  // Shared rapid-click guards (personal sets + admin building sets).
-  // See `hooks/useBusyIdSet.ts`.
-  const personalDuplicate = useLibraryDuplicate({
-    duplicate: (source: GuidedLearningSetMetadata) => duplicateSet(source),
-    addToast,
-  });
-  const buildingDuplicate = useLibraryDuplicate({
-    duplicate: ({ id }: { id: string }) => duplicateBuildingSet(id),
-    addToast,
-    successMessage: (title) => `Duplicated building set as "${title}".`,
-  });
   const helpMoveBusy = useBusyIdSet();
   const tourConvertBusy = useBusyIdSet();
   const [recentSessionIds, setRecentSessionIds] = useState<
@@ -501,111 +494,6 @@ const TeacherGuidedLearningWidget: React.FC<{
       });
     },
     [updateWidget, widget.id, config]
-  );
-
-  // Prefetch cache keyed by set id — each selection owns its own promise, so
-  // rapid card-to-card clicks never race each other.
-  const prefetchCacheRef = useRef(new SetPrefetchCache<GuidedLearningSet>());
-
-  // Fetch set data (building sets from Firestore, personal from Drive), deduped through the cache.
-  const fetchSetCached = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      if (buildingEntry) {
-        return prefetchCacheRef.current.fetch(
-          setId,
-          () =>
-            loadBuildingSet(setId).then((set) => {
-              if (!set) throw new Error('This set was deleted.');
-              return set;
-            }),
-          buildingEntry.updatedAt
-        );
-      }
-      if (!driveFileId) return null;
-      // Version by the realtime metadata updatedAt so edits elsewhere refetch.
-      const version = sets.find((s) => s.id === setId)?.updatedAt;
-      return prefetchCacheRef.current.fetch(
-        setId,
-        () => loadSetData(driveFileId).then(normalizeGuidedLearningSet),
-        version
-      );
-    },
-    [loadSetData, sets]
-  );
-
-  // Fire-and-forget warmup on card select so Play is instant.
-  const prefetchSet = useCallback(
-    (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ) => {
-      void fetchSetCached(setId, driveFileId, buildingEntry).catch(
-        () => undefined
-      );
-    },
-    [fetchSetCached]
-  );
-
-  // Silent loader for the library's inline preview (no widget-level spinner).
-  const loadSetForPreview = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch {
-        return null;
-      }
-    },
-    [fetchSetCached]
-  );
-
-  // Load set data (Drive or Firestore) with the widget spinner and an error toast.
-  const loadSet = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      if (!buildingEntry && !driveFileId) return null;
-      setLoadingSet(true);
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load set';
-        addToast(msg, 'error');
-        return null;
-      } finally {
-        setLoadingSet(false);
-      }
-    },
-    [fetchSetCached, addToast]
-  );
-
-  // Publish loads the set without the loading pane, which would unmount the open Publish dialog.
-  const loadSetQuietly = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      if (!buildingEntry && !driveFileId) return null;
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load set';
-        addToast(msg, 'error');
-        return null;
-      }
-    },
-    [fetchSetCached, addToast]
   );
 
   // Maximize/spotlight portal the window and remount this widget, dropping
@@ -712,18 +600,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       requestEditTour({ setId });
       return;
     }
-    if (buildingEntry) {
-      const data = await loadSet(setId, undefined, buildingEntry);
-      if (!data) return;
-      setEditingSet(data);
-      setEditingMeta(null);
-    } else {
-      const meta = sets.find((s) => s.id === setId) ?? null;
-      const data = await loadSet(setId, driveFileId);
-      if (!data) return;
-      setEditingSet(data);
-      setEditingMeta(meta);
-    }
+    await openEditor(setId, driveFileId, buildingEntry);
   };
   // A live tour can open one of the teacher's sets in the editor.
   useTourMaterialEditor(
@@ -736,29 +613,8 @@ const TeacherGuidedLearningWidget: React.FC<{
     }
   );
 
-  // The Manager delegates save routing back here: building sets go to
-  // Firestore-only via saveBuildingSet, personal sets go through Drive +
-  // Firestore metadata via saveSet. The Manager never sees this branching.
-  const handleSave = async (
-    set: GuidedLearningSet,
-    driveFileId?: string,
-    guard?: GuidedLearningSaveGuard
-  ) => {
-    // Saved content invalidates any prefetched copy.
-    prefetchCacheRef.current.invalidate(set.id);
-    // The editor autosaves and shows its own save state, so no toast per write.
-    if (set.isBuilding) await saveBuildingSet(set, guard);
-    else {
-      // Adopt what was written. Without this a new set keeps autosaving with no
-      // drive file id, so every retitled write orphans another .gl.json file.
-      const meta = await saveSet(set, driveFileId, guard);
-      setEditingMeta(meta);
-    }
-  };
-
   const closeEditor = () => {
-    setEditingSet(null);
-    setEditingMeta(null);
+    closeLibraryEditor();
     setClassicEditor(false);
   };
 
@@ -766,49 +622,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const handleEditorAiGenerated = (generated: GuidedLearningSet) => {
     setEditingSet({ ...generated, isBuilding: true });
     setEditingMeta(null);
-  };
-
-  const handleEditorFolderChange = editingMeta
-    ? async (folderId: string | null) => {
-        try {
-          // No updatedAt bump: the open editor reads that as an edit elsewhere.
-          if (!user?.uid || isSandboxed(editingMeta.id)) return;
-          await updateDoc(
-            doc(db, 'users', user.uid, GL_PERSONAL_COLLECTION, editingMeta.id),
-            { folderId }
-          );
-          addToast('Folder updated.', 'success');
-        } catch (err) {
-          addToast(
-            err instanceof Error ? err.message : 'Failed to update folder',
-            'error'
-          );
-        }
-      }
-    : undefined;
-
-  // Deleting a set students are still working on asks first; its files wait for those assignments.
-  const openAssignmentIdsFor = (setId: string) =>
-    assignments
-      .filter((a) => a.setId === setId && a.status === 'active')
-      .map((a) => a.id);
-  const openAssignmentsDetail = (setIds: string[]) => {
-    const openCount = setIds.reduce(
-      (sum, id) => sum + openAssignmentIdsFor(id).length,
-      0
-    );
-    return openCount > 0
-      ? t('glData.deleteWithOpenAssignments', { count: openCount })
-      : undefined;
-  };
-
-  const deletePersonalSet = async (
-    setId: string,
-    driveFileId: string,
-    openIds: string[]
-  ) => {
-    prefetchCacheRef.current.invalidate(setId);
-    await deleteSet(setId, driveFileId, openIds);
   };
 
   const helpAuthor = () =>
@@ -874,33 +687,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   useEffect(() => {
     if (pendingMoveKey) finishPendingMoves();
   }, [pendingMoveKey]);
-
-  const personalDelete = useLibraryDelete<GuidedLearningSetMetadata>({
-    noun: LIBRARY_ITEM_NOUNS.guidedLearning,
-    titleOf: (meta) => meta.title,
-    addToast,
-    detail: (metas) => openAssignmentsDetail(metas.map((m) => m.id)),
-    notReady: () =>
-      assignmentsLoading
-        ? 'Still loading assignments. Try again in a moment.'
-        : null,
-    remove: (meta) =>
-      deletePersonalSet(
-        meta.id,
-        meta.driveFileId,
-        openAssignmentIdsFor(meta.id)
-      ),
-  });
-  const buildingDelete = useLibraryDelete<GuidedLearningBuildingSetIndex>({
-    noun: { one: 'building set', other: 'building sets' },
-    titleOf: (entry) => entry.title,
-    addToast,
-    detail: (entries) => openAssignmentsDetail(entries.map((e) => e.id)),
-    remove: async (entry) => {
-      prefetchCacheRef.current.invalidate(entry.id);
-      await deleteBuildingSet(entry.id);
-    },
-  });
 
   // Actually create the session + matching assignment doc. Shared between
   // the classic direct-assign path (no ClassLink/rosters), the picker
@@ -1354,26 +1140,6 @@ const TeacherGuidedLearningWidget: React.FC<{
 
   // Persist a new ordering of personal sets. We write `order` onto each
   // metadata doc in a single batch — the Drive blob is untouched.
-  const handleReorderPersonal = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
-    async (orderedIds: string[]) => {
-      if (!user?.uid || isTourSandboxActive()) return;
-      const batch = writeBatch(db);
-      orderedIds.forEach((id, index) => {
-        batch.update(doc(db, 'users', user.uid, GL_PERSONAL_COLLECTION, id), {
-          order: index,
-        });
-      });
-      try {
-        await batch.commit();
-      } catch (err) {
-        console.error('[GuidedLearning] Failed to persist reorder:', err);
-        throw err;
-      }
-    },
-    [user?.uid]
-  );
-
   // ─── .gl.json export / import ────────────────────────────────────────────
   const {
     uploadGuidedLearningMedia,
@@ -1621,26 +1387,8 @@ const TeacherGuidedLearningWidget: React.FC<{
     },
   });
 
-  const emptySet = (): GuidedLearningSet => ({
-    id: crypto.randomUUID(),
-    title: '',
-    imageUrls: [],
-    steps: [],
-    mode: 'structured',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    authorUid: user?.uid,
-  });
-
-  const handleCreateNew = () => {
-    setEditingSet(emptySet());
-    setEditingMeta(null);
-  };
-
-  const handleCreateNewBuilding = () => {
-    setEditingSet({ ...emptySet(), isBuilding: true });
-    setEditingMeta(null);
-  };
+  const handleCreateNew = () => createNew();
+  const handleCreateNewBuilding = () => createNew(true);
 
   if (loadingSet) {
     return (

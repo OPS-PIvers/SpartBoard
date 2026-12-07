@@ -18633,6 +18633,10 @@ export const TOUR_ANCHORS = {
     creates: true,
   },
   'library-page.import': { label: 'Import button on the Library page' },
+  'library-page.gl-play-back': {
+    label: 'Back button on a Guided Learning set played from the Library page',
+    panel: true,
+  },
   'library-page.import-option': {
     label: 'Choice in the Library page Import menu, by choice',
     perField: true,
