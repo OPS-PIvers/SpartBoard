@@ -1,5 +1,5 @@
 // A selected Frame's controls: a format row (widget, fill, size) and the bar on the canvas above it (view, pack, chosen, actions).
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppWindow,
   CopyPlus,
@@ -42,6 +42,10 @@ import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ColorPicker } from './ColorPicker';
 import { CopyImageMenu } from './CopyImageMenu';
 import { FramePackToggle } from './FramePackToggle';
+import { frameFlagsKey, useFrameFlags } from './frameFlags';
+import { usePlaygroundHost } from './playgroundHost';
+import { ChecklistSelect } from '@/components/common/ChecklistSelect';
+import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import {
   WIDGET_VIEW_DEFAULT,
   pickableViews,
@@ -103,6 +107,65 @@ const SizeField: React.FC<{
     />
   </label>
 );
+
+/** Turns the previews the widget checks on or off for this Frame only. */
+const FramePreviewsSelect: React.FC<{
+  frame: SketchFrame;
+  commit: Commit;
+}> = ({ frame, commit }) => {
+  const asked = useFrameFlags(frameFlagsKey(frame));
+  const { graduatedPreviews } = usePlaygroundHost();
+  const [graduated, setGraduated] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  useEffect(() => {
+    let live = true;
+    void graduatedPreviews?.().then((ids) => {
+      if (live) setGraduated(ids);
+    });
+    return () => {
+      live = false;
+    };
+  }, [graduatedPreviews]);
+  const own = frame.content.kind === 'widget' ? frame.content.flags : undefined;
+  const flags: Record<string, boolean> = own ?? {};
+  // Only what the Previews tab in Admin Settings lists.
+  const isOn = (f: (typeof asked)[number]) => flags[f.id] ?? f.base;
+  const rows = asked
+    .filter(
+      (f) => FEATURE_DEFAULTS[f.id].stage === 'preview' && !graduated.has(f.id)
+    )
+    .sort((a, b) =>
+      FEATURE_DEFAULTS[a.id].label.localeCompare(FEATURE_DEFAULTS[b.id].label)
+    );
+  const changed = rows.filter(
+    (f) => flags[f.id] !== undefined && flags[f.id] !== f.base
+  ).length;
+  return (
+    <ChecklistSelect
+      label="Previews"
+      anchor={tourAttr('playground.frame-previews')}
+      options={rows.map((f) => ({
+        id: f.id,
+        label: FEATURE_DEFAULTS[f.id].label,
+      }))}
+      selected={rows.filter(isOn).map((f) => f.id)}
+      onToggle={(id, checked) => {
+        const base = asked.find((f) => f.id === id)?.base;
+        const next = { ...flags };
+        if (checked === base) delete next[id];
+        else next[id] = checked;
+        commit((s) => setWidgetOptions(s, frame.id, { flags: next }));
+      }}
+      summary={changed ? `Previews (${changed} changed)` : 'Previews'}
+      emptyText="Previews"
+      noMatchesText="No previews found"
+      searchPlaceholder="Search previews"
+      title="Turn previews on or off in this frame"
+      triggerClassName={`${selectClass.replace('pr-7', 'pr-2')} flex items-center gap-1`}
+    />
+  );
+};
 
 /** Widget, sample data, window parts, fill and size, in one row that never wraps. */
 export const FrameFormatControls: React.FC<{
@@ -199,6 +262,7 @@ export const FrameFormatControls: React.FC<{
               ))}
             </select>
           </label>
+          <FramePreviewsSelect frame={frame} commit={commit} />
           <div className="flex shrink-0 items-center gap-0.5">
             {partToggle(
               tourAttr('playground.frame-window'),
@@ -422,7 +486,7 @@ const FrameViewSelect: React.FC<{ frame: SketchFrame; commit: Commit }> = ({
   );
 };
 
-/** Floats above the selected Frame's name: view, Packed/Unpacked, chosen, then Duplicate, Copy image and Delete. */
+/** Floats above the selected Frame's name: view, Preview/Edit, chosen, then Duplicate, Copy image and Delete. */
 export const FrameCanvasBar: React.FC<{
   sketch: Sketch;
   frame: SketchFrame;
