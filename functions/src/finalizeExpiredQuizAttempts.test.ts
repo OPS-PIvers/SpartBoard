@@ -247,6 +247,136 @@ describe('runFinalizeExpiredQuizAttempts', () => {
     expect(Object.keys(updates)).toEqual(['late']);
   });
 
+  describe('scan cursor', () => {
+    const STATE = 'function_state/finalizeExpiredQuizAttempts';
+    const quizRef = {
+      id: 's1',
+      get: () => Promise.resolve({ exists: true, data: () => session }),
+    };
+    const snap = (
+      id: string,
+      startedAt: number,
+      path: string,
+      parent: unknown
+    ) => ({
+      id,
+      data: () => ({ status: 'in-progress', attemptStartedAt: ts(startedAt) }),
+      ref: { id, path, parent: { parent } },
+    });
+    // 10,100 other-kind attempts sort ahead of the one quiz attempt that expired.
+    const build = () => [
+      ...Array.from({ length: 10_100 }, (_, i) =>
+        snap(
+          `f${i}`,
+          NOW - 300 * MIN + i,
+          `flashcard_sessions/x/responses/f${i}`,
+          null
+        )
+      ),
+      snap('late', NOW - 20 * MIN, 'quiz_sessions/s1/responses/late', quizRef),
+    ];
+    function makeStateDb(
+      all: ReturnType<typeof build>,
+      initial?: Record<string, unknown>
+    ) {
+      let state: Record<string, unknown> | undefined = initial;
+      const updates: string[] = [];
+      const starts: number[] = [];
+      const query = (from: number) => {
+        const q = {
+          where: () => q,
+          orderBy: () => q,
+          limit: () => q,
+          startAfter: (d: unknown, ref?: { path: string }) => {
+            const path = ref
+              ? ref.path
+              : (d as { ref: { path: string } }).ref.path;
+            return query(all.findIndex((s) => s.ref.path === path) + 1);
+          },
+          get: () => {
+            if (from === 0 || starts.length === 0) starts.push(from);
+            const docs = all.slice(from, from + 500);
+            return Promise.resolve({ docs, size: docs.length });
+          },
+        };
+        return q;
+      };
+      const db = {
+        collectionGroup: () => query(0),
+        doc: (path: string) => ({ path }),
+        collection: () => ({
+          doc: () => ({
+            get: () => Promise.resolve({ exists: !!state, data: () => state }),
+            set: (v: Record<string, unknown>) => {
+              state = v;
+              return Promise.resolve();
+            },
+            delete: () => {
+              state = undefined;
+              return Promise.resolve();
+            },
+          }),
+        }),
+        runTransaction: async (fn: (tx: unknown) => Promise<boolean>) =>
+          fn({
+            get: (ref: { id: string }) =>
+              Promise.resolve({
+                data: () => all.find((s) => s.id === ref.id)?.data(),
+              }),
+            update: (ref: { id: string }) => {
+              updates.push(ref.id);
+            },
+          }),
+      };
+      return { db, updates, starts, getState: () => state };
+    }
+
+    it('saves where a budget-bound scan stopped and resumes there to reach the quiz attempt', async () => {
+      const all = build();
+      const { db, updates, getState } = makeStateDb(all);
+      const first = await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(first.candidates).toBe(0);
+      expect(getState()).toEqual({
+        atMs: NOW - 300 * MIN + 9_999,
+        path: 'flashcard_sessions/x/responses/f9999',
+      });
+      const second = await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(second.candidates).toBe(1);
+      expect(updates).toEqual(['late']);
+      expect(STATE).toContain('function_state');
+    });
+
+    it('clears the cursor once the scan reaches the end, so the next run starts over', async () => {
+      const all = build();
+      const { db, starts, getState } = makeStateDb(all);
+      await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(getState()).toBeUndefined();
+      await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(starts.at(-1)).toBe(0);
+    });
+
+    it('ignores a cursor that has passed the scan window', async () => {
+      const all = build();
+      const { db, starts } = makeStateDb(all, {
+        atMs: NOW - 1000,
+        path: 'flashcard_sessions/x/responses/f5',
+      });
+      await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(starts[0]).toBe(0);
+    });
+
+    it('ignores a cursor older than the lookback window', async () => {
+      const all = build();
+      const { db, starts } = makeStateDb(all, {
+        atMs: NOW - 30 * 24 * 60 * MIN,
+        path: 'flashcard_sessions/x/responses/f5',
+      });
+      await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(starts[0]).toBe(0);
+    });
+  });
+
   it('skips a paused session', async () => {
     const { db, updates } = makeDb(
       { ...session, status: 'paused' },

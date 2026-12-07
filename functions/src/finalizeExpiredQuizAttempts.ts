@@ -44,15 +44,64 @@ function waitsForStudent(r: Doc): boolean {
   return r.unlocked === true && r.unlockKind === 'reopen';
 }
 
+const STATE_COLLECTION = 'function_state';
+const STATE_DOC = 'finalizeExpiredQuizAttempts';
+
+interface ScanCursor {
+  atMs: number;
+  path: string;
+}
+
+async function readCursor(
+  db: Firestore,
+  floorMs: number,
+  cutoffMs: number
+): Promise<ScanCursor | null> {
+  try {
+    const snap = await db.collection(STATE_COLLECTION).doc(STATE_DOC).get();
+    const d = snap.exists ? snap.data() : undefined;
+    if (!d || typeof d.atMs !== 'number' || typeof d.path !== 'string')
+      return null;
+    // A cursor outside the scan window has wrapped, so the scan starts over.
+    return d.atMs > floorMs && d.atMs < cutoffMs
+      ? { atMs: d.atMs, path: d.path }
+      : null;
+  } catch (err) {
+    logger.warn('[finalizeExpiredQuizAttempts] cursor read failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
+async function writeCursor(
+  db: Firestore,
+  next: ScanCursor | null,
+  hadCursor: boolean
+): Promise<void> {
+  if (!next && !hadCursor) return;
+  const ref = db.collection(STATE_COLLECTION).doc(STATE_DOC);
+  try {
+    if (next) await ref.set(next);
+    else await ref.delete();
+  } catch (err) {
+    logger.warn('[finalizeExpiredQuizAttempts] cursor write failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 async function candidates(
   db: Firestore,
   now: number
 ): Promise<admin.firestore.QueryDocumentSnapshot[]> {
-  const cutoff = admin.firestore.Timestamp.fromMillis(
-    now - MIN_LIMIT_MS - TIME_LIMIT_GRACE_MS
-  );
+  const cutoffMs = now - MIN_LIMIT_MS - TIME_LIMIT_GRACE_MS;
+  const floorMs = now - LOOKBACK_MS;
+  const cutoff = admin.firestore.Timestamp.fromMillis(cutoffMs);
   const out: admin.firestore.QueryDocumentSnapshot[] = [];
+  const cursor = await readCursor(db, floorMs, cutoffMs);
   let last: admin.firestore.QueryDocumentSnapshot | undefined;
+  let reachedEnd = false;
   // The quiz budget counts quiz docs only; the scan ceiling bounds everything read.
   for (
     let scanned = 0;
@@ -65,19 +114,36 @@ async function candidates(
       .where(
         'attemptStartedAt',
         '>',
-        admin.firestore.Timestamp.fromMillis(now - LOOKBACK_MS)
+        admin.firestore.Timestamp.fromMillis(floorMs)
       )
       .orderBy('attemptStartedAt', 'asc')
       .limit(PAGE);
     if (last) q = q.startAfter(last);
+    else if (cursor)
+      q = q.startAfter(
+        admin.firestore.Timestamp.fromMillis(cursor.atMs),
+        db.doc(cursor.path)
+      );
     const page = await q.get();
     scanned += page.size;
     out.push(
       ...page.docs.filter((d) => d.ref.path.startsWith('quiz_sessions/'))
     );
-    if (page.size < PAGE) break;
+    if (page.size < PAGE) {
+      reachedEnd = true;
+      break;
+    }
     last = page.docs[page.docs.length - 1];
   }
+  // Out of budget before the end: resume after the last doc scanned next run.
+  const lastMs = (
+    last?.data().attemptStartedAt as admin.firestore.Timestamp | undefined
+  )?.toMillis?.();
+  const next: ScanCursor | null =
+    !reachedEnd && last && typeof lastMs === 'number'
+      ? { atMs: lastMs, path: last.ref.path }
+      : null;
+  await writeCursor(db, next, cursor !== null);
   return out;
 }
 
