@@ -79675,6 +79675,51 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.mini-apps",
+    "label": "Mini Apps list on the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-app-back",
+    "label": "Back button on a Mini App opened from the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-app-edit",
+    "label": "Edit button on a Mini App opened from the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
     "id": "library-page.import-option",
     "label": "Choice in the Library page Import menu, by choice",
     "scope": "field",

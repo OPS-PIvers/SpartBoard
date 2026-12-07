@@ -18646,6 +18646,13 @@ export const TOUR_ANCHORS = {
   'library-page.video-activity-import': {
     label: 'Import button in Library page Video Activities',
   },
+  'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
+  'library-page.mini-app-back': {
+    label: 'Back button on a Mini App opened from the Library page',
+  },
+  'library-page.mini-app-edit': {
+    label: 'Edit button on a Mini App opened from the Library page',
+  },
   'library-page.import-option': {
     label: 'Choice in the Library page Import menu, by choice',
     perField: true,

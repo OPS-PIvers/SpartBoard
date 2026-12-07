@@ -1,18 +1,26 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { ArrowLeft, ClipboardCheck, Library, PlayCircle } from 'lucide-react';
+import {
+  AppWindow,
+  ArrowLeft,
+  ClipboardCheck,
+  Library,
+  PlayCircle,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
 import { VideoActivitiesSection } from './VideoActivitiesSection';
+import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 
-export type LibrarySection = 'rubrics' | 'video-activities';
+export type LibrarySection = 'rubrics' | 'video-activities' | 'mini-apps';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
   [
     { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
     { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+    { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
   ];
 
 export const LibraryPage: React.FC<{
@@ -21,12 +29,15 @@ export const LibraryPage: React.FC<{
   rubricsSource?: UseRubricsResult;
   /** Fixture video activities for the dev page. */
   videoActivitiesSource?: UseVideoActivityResult;
+  /** Fixture mini apps for the dev page. */
+  miniAppsSource?: MiniAppsFixture;
   /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
 }> = ({
   onClose,
   rubricsSource,
   videoActivitiesSource,
+  miniAppsSource,
   initialSection = 'rubrics',
 }) => {
   const [section, setSection] = useState<LibrarySection>(initialSection);
@@ -86,6 +97,9 @@ export const LibraryPage: React.FC<{
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
           {section === 'video-activities' && (
             <VideoActivitiesSection source={videoActivitiesSource} />
+          )}
+          {section === 'mini-apps' && (
+            <MiniAppsSection source={miniAppsSource} />
           )}
         </main>
       </div>
