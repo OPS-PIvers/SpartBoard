@@ -77,6 +77,7 @@ describe('RubricBuilderPanel — Duplicate', () => {
 
   it('disables Duplicate once the draft has unsaved edits', () => {
     open();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename rubric' }));
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Edited' },
     });

@@ -5494,7 +5494,18 @@ export const TOUR_ANCHORS = {
     rowList: 'quiz-grading-strand-chip-orphan',
   },
   'quiz-rubric.builder-library': {
-    label: 'Library select on the Quiz rubric builder',
+    label: 'Rubric menu beside the title on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-library-row': {
+    label:
+      'Rubric row in the rubric menu on the Quiz rubric builder, by position',
+    perField: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-rename': {
+    label: 'Rename rubric pencil on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },

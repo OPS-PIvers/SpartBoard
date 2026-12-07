@@ -59,9 +59,10 @@ describe('RubricBuilderPanel as the rubric modal', () => {
       </AuthContext.Provider>
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Library'), {
-      target: { value: LIBRARY_RUBRIC.id },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: LIBRARY_RUBRIC.title })
+    );
     const name =
       await screen.findByLabelText<HTMLTextAreaElement>('Category 1 name');
     expect(name.value).toBe('Thesis');
@@ -71,6 +72,33 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     const attached = onAttach.mock.calls[0][0] as Rubric;
     expect(attached.id).toBe('rub-1');
     expect(attached.criteria[0].name).toBe('Claim');
+  });
+
+  it('stays in full screen when another rubric is picked from the title menu', async () => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <RubricBuilderPanel
+          questionId="q1"
+          onAttach={vi.fn()}
+          onDetach={vi.fn()}
+          onClose={vi.fn()}
+          teacherUid="uid-test"
+        />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'View full screen' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('[data-fullscreen]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: LIBRARY_RUBRIC.title })
+    );
+    await screen.findByRole('heading', { name: LIBRARY_RUBRIC.title });
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(
+      screen.getByRole('button', { name: 'Exit full screen' })
+    ).toBeInTheDocument();
+    expect(dialog.querySelector('[data-fullscreen]')).not.toBeNull();
   });
 
   it('opens the CSV import dialog at the top level, above the host editor', () => {
