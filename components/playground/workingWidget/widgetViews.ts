@@ -132,6 +132,7 @@ export const WIDGET_VIEWS: Partial<
 /** Widgets whose own buttons reach every teacher view on sample data (components/dev/playgroundLiveData.ts). */
 export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'quiz',
+  'miniApp',
 ]);
 
 /** The views a Frame's view list offers: a live-flow widget lists only screens its buttons can't open, such as the student's. */

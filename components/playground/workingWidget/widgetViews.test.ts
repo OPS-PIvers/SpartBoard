@@ -64,4 +64,24 @@ describe('Playground widget views', () => {
       expect(answers.length).toBeGreaterThan(5);
     }
   });
+  it('gives every sample Mini App assignment its session and its class work', () => {
+    const data = liveDataFor('miniApp');
+    if (!data) throw new Error('no Mini Apps data');
+    const assignments = Object.entries(data.firestoreDocs).filter(([path]) =>
+      /\/miniapp_assignments\/[^/]+$/.test(path)
+    );
+    expect(assignments.length).toBeGreaterThan(1);
+    for (const [, a] of assignments) {
+      const session =
+        data.firestoreDocs[`mini_app_sessions/${String(a.sessionId)}`];
+      expect(session).toBeDefined();
+      const work = Object.keys(data.firestoreDocs).filter((p) =>
+        p.startsWith(`mini_app_sessions/${String(a.sessionId)}/submissions/`)
+      );
+      expect(work.length).toBeGreaterThan(5);
+    }
+    // Monitor and Results sit behind admin previews.
+    expect(data.features).toContain('mini-app-results');
+    expect(data.config).toEqual({ activeApp: null });
+  });
 });

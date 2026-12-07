@@ -3,6 +3,7 @@
 import { Timestamp } from 'firebase/firestore';
 import type {
   ClassRoster,
+  GlobalFeature,
   QuizAssignment,
   QuizData,
   QuizMetadata,
@@ -15,6 +16,7 @@ import { toPublicQuestion } from '@/hooks/useQuizSession';
 import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
+import { miniAppLiveData } from './playgroundMiniAppLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -25,6 +27,10 @@ export interface LiveData {
   driveFiles: Record<string, unknown>;
   /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
+  /** Preview features an admin sees that open the widget's views. */
+  features?: GlobalFeature[];
+  /** Widget settings that start it where its buttons show, over the fixture's. */
+  config?: Record<string, unknown>;
 }
 
 const NOW = Date.now();
@@ -419,6 +425,7 @@ const quizLiveData = (): LiveData => {
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
+  miniApp: miniAppLiveData,
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */
