@@ -6,6 +6,7 @@ import type {
   GuidedLearningSetMetadata,
 } from '@/types';
 import type { UseGuidedLearningResult } from '@/hooks/useGuidedLearning';
+import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import type { GuidedLearningSectionSource } from '@/components/libraryPage/GuidedLearningSection';
 
 const DAY = 86_400_000;
@@ -160,7 +161,7 @@ export const useFixtureGuidedLearning = (
         const copy = save({
           ...original,
           id: crypto.randomUUID(),
-          title: `${original.title} (Copy)`,
+          title: suggestDuplicateTitle(original.title),
         });
         return Promise.resolve(metaOf(copy));
       },

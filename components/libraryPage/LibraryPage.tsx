@@ -5,23 +5,27 @@ import {
   ArrowLeft,
   ClipboardCheck,
   ClipboardList,
-  GraduationCap,
+  FolderKanban,
   Library,
   Loader2,
+  NotebookPen,
   PlayCircle,
+  GraduationCap,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
+import { WritingSection } from './WritingSection';
+import { ProjectsSection } from './ProjectsSection';
+import type { WritingLibrarySources } from '@/components/widgets/Writing/components/WritingManager';
+import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
 import { VideoActivitiesSection } from './VideoActivitiesSection';
 import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 import {
   GuidedLearningSection,
   type GuidedLearningSectionSource,
 } from './GuidedLearningSection';
-import type { WidgetType } from '@/types';
-import { useAuth } from '@/context/useAuth';
 import type { QuizLibraryTab } from './QuizzesSection';
 
 const QuizzesSection = lazy(() =>
@@ -34,27 +38,21 @@ export type LibrarySection =
   | 'banks'
   | 'video-activities'
   | 'guided-learning'
-  | 'mini-apps';
+  | 'mini-apps'
+  | 'writing'
+  | 'projects';
 
-const SECTIONS: {
-  id: LibrarySection;
-  label: string;
-  icon: typeof Library;
-  /** Shown only to teachers who can use this widget. */
-  widget?: WidgetType;
-}[] = [
-  { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
-  { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
-  { id: 'banks', label: 'Question banks', icon: Library },
-  { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
-  {
-    id: 'guided-learning',
-    label: 'Guided Learning',
-    icon: GraduationCap,
-    widget: 'guided-learning',
-  },
-  { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
-];
+const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
+  [
+    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+    { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
+    { id: 'banks', label: 'Question banks', icon: Library },
+    { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+    { id: 'guided-learning', label: 'Guided Learning', icon: GraduationCap },
+    { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+    { id: 'writing', label: 'Writing', icon: NotebookPen },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
+  ];
 
 const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
   quizzes: 'library',
@@ -85,6 +83,10 @@ export const LibraryPage: React.FC<{
     tab: QuizLibraryTab,
     onTabChange: (tab: QuizLibraryTab) => void
   ) => React.ReactNode;
+  /** Fixture Writing library for the dev page. */
+  writingSources?: WritingLibrarySources;
+  /** Fixture Projects library for the dev page. */
+  projectsSources?: ProjectsLibrarySources;
   /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
 }> = ({
@@ -94,14 +96,11 @@ export const LibraryPage: React.FC<{
   miniAppsSource,
   guidedLearningSource,
   renderQuizzes,
+  writingSources,
+  projectsSources,
   initialSection = 'rubrics',
 }) => {
-  const { canAccessWidget } = useAuth();
-  const sections = SECTIONS.filter(
-    (s) => !s.widget || canAccessWidget(s.widget)
-  );
-  const [picked, setSection] = useState<LibrarySection>(initialSection);
-  const section = sections.some((s) => s.id === picked) ? picked : 'rubrics';
+  const [section, setSection] = useState<LibrarySection>(initialSection);
   const quizTab = QUIZ_TAB[section];
   const showQuizTab = useCallback(
     (tab: QuizLibraryTab) => setSection(tab === 'banks' ? 'banks' : 'quizzes'),
@@ -138,7 +137,7 @@ export const LibraryPage: React.FC<{
           aria-label="Library sections"
           className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 md:w-56 md:flex-col md:gap-0.5 md:overflow-y-auto md:border-b-0 md:border-r md:pb-6 md:pt-3"
         >
-          {sections.map(({ id, label, icon: Icon }) => {
+          {SECTIONS.map(({ id, label, icon: Icon }) => {
             const selected = section === id;
             return (
               <button
@@ -180,6 +179,10 @@ export const LibraryPage: React.FC<{
           )}
           {section === 'mini-apps' && (
             <MiniAppsSection source={miniAppsSource} />
+          )}
+          {section === 'writing' && <WritingSection sources={writingSources} />}
+          {section === 'projects' && (
+            <ProjectsSection sources={projectsSources} />
           )}
         </main>
       </div>

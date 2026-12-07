@@ -1,6 +1,7 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|guided-learning, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|guided-learning|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import type {
+  ClassRoster,
   GlobalMiniAppItem,
   MiniAppItem,
   QuestionBankData,
@@ -22,6 +23,10 @@ import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplic
 import { QuizEditorModal } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
 import { QuizView } from './LibraryManagersDevHarness';
+import {
+  useProjectsFixtures,
+  useWritingFixtures,
+} from './libraryPageWritingProjectsFixtures';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -231,6 +236,21 @@ const MINI_APPS_FIXTURE: MiniAppsFixture = {
   library: MINI_APPS,
   globalLibrary: GLOBAL_APPS,
 };
+const roster = (id: string, name: string, count: number): ClassRoster => ({
+  id,
+  name,
+  driveFileId: null,
+  studentCount: count,
+  createdAt: NOW - 100 * DAY,
+  students: [],
+});
+
+const ROSTERS: ClassRoster[] = [
+  roster('c1', 'Period 1 Math 7', 28),
+  roster('c2', 'Period 3 Math 7', 31),
+  roster('c3', 'Period 6 Math 7 Advanced', 24),
+];
+
 const NO_MINI_APPS: MiniAppsFixture = { library: [], globalLibrary: [] };
 
 const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
@@ -467,12 +487,16 @@ const Page: React.FC = () => {
   const empty = params.has('empty');
   const section = (params.get('section') ?? 'rubrics') as LibrarySection;
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
+  const writingSources = useWritingFixtures(empty);
+  const projectsSources = useProjectsFixtures(empty);
   const videos = useFixtureVideoActivities(empty ? [] : VIDEO_ACTIVITIES);
   const guidedLearning = useFixtureGuidedLearning(empty);
   return (
     <LibraryPage
       onClose={() => undefined}
       rubricsSource={source}
+      writingSources={writingSources}
+      projectsSources={projectsSources}
       videoActivitiesSource={videos}
       miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
       guidedLearningSource={guidedLearning}
@@ -494,6 +518,8 @@ export const LibraryPageDevHarness: React.FC = () => {
     () =>
       ({
         toasts,
+        rosters: ROSTERS,
+        updateRoster: () => Promise.resolve(),
         addToast: (message: string, type: Toast['type'] = 'info') =>
           setToasts((prev) => [
             ...prev,

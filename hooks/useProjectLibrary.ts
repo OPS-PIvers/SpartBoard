@@ -19,7 +19,7 @@ import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplic
 
 const PROJECTS_COLLECTION = 'projects';
 
-interface UseProjectLibraryResult {
+export interface UseProjectLibraryResult {
   projects: ProjectDefinition[];
   loading: boolean;
   error: string | null;
