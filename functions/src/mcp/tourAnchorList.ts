@@ -79788,6 +79788,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
@@ -79861,8 +79862,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.caseload"
+          "sidebar.caseload",
+          "caseload.student-row:caseload#row-0"
         ],
+        "reveal": "caseload.student-row:caseload#row-0",
         "needs": [
           "student-data"
         ]
@@ -80008,6 +80011,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80028,6 +80032,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80048,6 +80053,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80068,6 +80074,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80089,6 +80096,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80109,6 +80117,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80129,6 +80138,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80150,6 +80160,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80170,6 +80181,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#notes"
         ],
         "reveal": "caseload.tab:caseload#notes",
@@ -80372,6 +80384,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
@@ -80392,6 +80405,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
@@ -80412,6 +80426,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
@@ -80432,6 +80447,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
@@ -80452,6 +80468,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
@@ -80472,6 +80489,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments",
           "caseload.run-menu"
         ],
@@ -80493,6 +80511,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
@@ -80515,6 +80534,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
@@ -80537,6 +80557,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
@@ -80559,9 +80580,88 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#assignments"
         ],
         "reveal": "caseload.tab:caseload#assignments",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.overview",
+    "label": "All students at the top of the Caseload student list",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-student",
+    "label": "A student's name on Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-work",
+    "label": "An assignment on Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-action",
+    "label": "Start, Pause, Resume, Add time, Submit for student or Print paper copy on Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
         "needs": [
           "student-data"
         ]
@@ -80579,6 +80679,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#accommodations"
         ],
         "reveal": "caseload.tab:caseload#accommodations",
@@ -80599,6 +80700,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#accommodations"
         ],
         "reveal": "caseload.tab:caseload#accommodations",
@@ -80619,6 +80721,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#accommodations"
         ],
         "reveal": "caseload.tab:caseload#accommodations",
@@ -80639,6 +80742,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
           "caseload.tab:caseload#accommodations"
         ],
         "reveal": "caseload.tab:caseload#accommodations",
