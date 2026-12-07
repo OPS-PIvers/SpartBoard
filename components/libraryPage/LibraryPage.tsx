@@ -1,21 +1,30 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
+import { AppWindow, ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricsSection } from './RubricsSection';
+import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 
-type LibrarySection = 'rubrics';
+export type LibrarySection = 'rubrics' | 'mini-apps';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [{ id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck }];
+  [
+    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+    { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+  ];
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-}> = ({ onClose, rubricsSource }) => {
-  const [section, setSection] = useState<LibrarySection>('rubrics');
+  /** Fixture mini apps for the dev page. */
+  miniAppsSource?: MiniAppsFixture;
+  initialSection?: LibrarySection;
+}> = ({ onClose, rubricsSource, miniAppsSource, initialSection }) => {
+  const [section, setSection] = useState<LibrarySection>(
+    initialSection ?? 'rubrics'
+  );
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -70,6 +79,9 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {section === 'mini-apps' && (
+            <MiniAppsSection source={miniAppsSource} />
+          )}
         </main>
       </div>
     </div>
