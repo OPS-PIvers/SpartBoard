@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import React, {
   useState,
   useCallback,
@@ -8,34 +9,20 @@ import React, {
   lazy,
   Suspense,
 } from 'react';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
-import { deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { deleteDoc, doc } from 'firebase/firestore';
 import {
-  AssignmentAudience,
   AssignmentMode,
   WidgetData,
   GuidedLearningConfig,
   GuidedLearningBuildingSetIndex,
   GuidedLearningSet,
-  GuidedLearningSetMetadata,
   GuidedLearningAssignment,
-  StudentOverride,
-  StudentTargetRef,
   RESULTS_PROTECTION_DEFAULTS,
 } from '@/types';
-import { db, functions } from '@/config/firebase';
+import { db } from '@/config/firebase';
 import { copyText } from '@/utils/copyText';
-import { audienceSessionFields } from '@/utils/staffAudience';
 import { useDashboard } from '@/context/useDashboard';
-import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
-import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
-import { buildPeriodGate, DEFAULT_PERIOD_PLAN } from '@/utils/periodPlan';
-import {
-  buildMixedTargetsPayload,
-  expandMixedTargeting,
-} from '@/utils/assignTargets';
-import { resolveWorkKind } from '@/utils/gradebook/gradebookCore';
+import {} from '@/utils/assignTargets';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { SubShareGuidedLearningWidget } from './SubShareWidget';
 import { SharedBoardGuidedLearningView } from './SharedBoardGuidedLearningView';
@@ -49,7 +36,7 @@ import { guidedLearningShareView } from '@/utils/bundleSubShareContent';
 import type { SharedBoardGuidedLearningPayload } from '@/utils/sharedBoardItems';
 import { useDialog } from '@/context/useDialog';
 import { useAuth } from '@/context/useAuth';
-import { loadBuildingSet, useGuidedLearning } from '@/hooks/useGuidedLearning';
+import { useGuidedLearning } from '@/hooks/useGuidedLearning';
 import {
   finishPendingMove,
   createHiddenHelpItem,
@@ -70,14 +57,10 @@ import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { guidedLearningLifecycle } from './utils/glClassLifecycle';
 import { useFolders } from '@/hooks/useFolders';
 import { useBusyIdSet } from '@/hooks/useBusyIdSet';
-import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
-import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
+import { useGuidedLearningLibrary } from './useGuidedLearningLibrary';
+import { useGuidedLearningAssignFlow } from './useGuidedLearningAssignFlow';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
-import {
-  LIBRARY_ITEM_NOUNS,
-  ViewOnlyShareModal,
-  type AssignTargetingValue,
-} from '@/components/common/library';
+import {} from '@/components/common/library';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
   assignmentCount,
@@ -85,26 +68,11 @@ import {
   sharedVisibility,
 } from '@/components/common/library/assigned/bulkPublish';
 import { AssignmentClassesModal } from '@/components/common/library/AssignmentClassesModal';
-import {
-  addToOpenAssignment,
-  openInputsFor,
-  withoutLiveClasses,
-} from '@/utils/openAssignmentClasses';
+import {} from '@/utils/openAssignmentClasses';
 import { logError } from '@/utils/logError';
-import {
-  makeEmptyPickerValue,
-  type AssignClassPickerValue,
-} from '@/components/common/AssignClassPicker.helpers';
-import {
-  deriveSessionTargetsFromRosters,
-  mapLegacyClassIdsToRosterIds,
-} from '@/utils/resolveAssignmentTargets';
-import {
-  buildSetAssignmentTargetsPayload,
-  expandClassTargeting,
-  payloadRequiresCall,
-  EMPTY_ASSIGN_TARGETING_VALUE,
-} from '@/utils/studentTargetRef';
+import {} from '@/components/common/AssignClassPicker.helpers';
+import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
+import {} from '@/utils/studentTargetRef';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -138,25 +106,9 @@ import {
   pickThumbnailUrl,
   prepareImageForUpload,
 } from '@/utils/guidedLearningMedia';
-import { SetPrefetchCache } from './utils/setPrefetchCache';
-import type { GuidedLearningSaveGuard } from './utils/saveConflict';
-import {
-  answerKeysForSteps,
-  stepTargetsForSteps,
-  withFrozenAnswerKeys,
-} from './utils/resultsScoring';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
-import {
-  isSandboxId,
-  isSandboxed,
-  isTourSandboxActive,
-} from '@/utils/tourSandbox';
+import { withFrozenAnswerKeys } from './utils/resultsScoring';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
-import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
-import {
-  GuidedLearningAssignStepper,
-  type GuidedLearningStepperAssign,
-} from './components/GuidedLearningAssignStepper';
+import {} from './components/GuidedLearningAssignStepper';
 import { tourAttr } from '@/config/tourAnchors';
 
 // Code-split (Phase 5): heavy GL surfaces load on demand, not with the dashboard.
@@ -190,8 +142,6 @@ const GuidedLearningAIGenerator = lazy(() =>
     default: m.GuidedLearningAIGenerator,
   }))
 );
-
-const GL_PERSONAL_COLLECTION = 'guided_learning';
 
 const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
   flagged: 'Moved to Help Center. It left every building library.',
@@ -227,54 +177,13 @@ const ModalChunkFallback: React.FC = () => (
   </div>
 );
 
-/**
- * Mirrors `functions/src/studentAssignmentTargets.ts`'s
- * `SetAssignmentTargetsInput`/`Result` — `functions/` isn't resolvable from
- * the client bundle, so the shape is duplicated here (spec §5 B3).
- */
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'guided-learning';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
-
-/**
- * Pending Assign-dialog target (Phase 3C). Holds the already-loaded set
- * and its source hint so the confirm step can create the matching
- * assignment doc once the teacher picks (or skips) a ClassLink target
- * class.
- */
-interface AssignDialogTarget {
-  set: GuidedLearningSet;
-  source: 'personal' | 'building';
-  originSetId: string;
-}
-
 const TeacherGuidedLearningWidget: React.FC<{
   widget: WidgetData;
   /** Set while the viewer's own library stands in for a colleague's set on a shared board. */
   local?: SharedBoardLocal;
 }> = ({ widget, local }) => {
-  const { updateWidget, addToast, rosters, updateRoster } = useDashboard();
+  const { updateWidget, addToast, rosters } = useDashboard();
   const { t } = useTranslation();
-  const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const { showConfirm } = useDialog();
   const {
     user,
@@ -285,7 +194,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     orgId,
     roleId,
   } = useAuth();
-  const joinCodeAllowed = canShowJoinCode(useAuth());
   const gradebookOn = canAccessFeature('gradebook');
   const { driveService } = useGoogleDrive();
   const slidesImportOn =
@@ -296,7 +204,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     canAccessFeature('gemini-functions') &&
     canAccessFeature('guided-learning-ai');
   const assignmentMode: AssignmentMode = getAssignmentMode('guidedLearning');
-  const isViewOnly = assignmentMode === 'view-only';
   const rawConfig = widget.config as GuidedLearningConfig;
   // Normalize legacy 'editor' view — the inline editor is removed; use the modal instead
   const config = useMemo<GuidedLearningConfig>(
@@ -307,21 +214,17 @@ const TeacherGuidedLearningWidget: React.FC<{
     [rawConfig]
   );
 
+  const glLibrary = useGuidedLearning(user?.uid);
   const {
     sets,
     buildingSets,
     loading,
     buildingLoading,
     isDriveConnected,
-    saveSet,
     loadSetData,
-    deleteSet,
-    duplicateSet,
+    saveSet,
     saveBuildingSet,
-    deleteBuildingSet,
-    duplicateBuildingSet,
-    watchSetRevision,
-  } = useGuidedLearning(user?.uid);
+  } = glLibrary;
   // Co-teachers on a shared board read the open set from this copy.
   const boardSet =
     !local && guidedLearningItemView(config)
@@ -349,29 +252,22 @@ const TeacherGuidedLearningWidget: React.FC<{
   const { createSession } = useGuidedLearningSessionTeacher(user?.uid);
   const claudeReview = useClaudeReview('guided_learning');
 
+  const glAssignments = useGuidedLearningAssignments(
+    user?.uid,
+    canAccessFeature('assignment-page') || canAccessFeature('assigned-tab')
+  );
   const {
     assignments,
     loading: assignmentsLoading,
     hasOlder: hasOlderAssignments,
     showOlder: showOlderAssignments,
-    createAssignment,
     archiveAssignment,
     unarchiveAssignment,
     deleteAssignment,
     publishAssignmentScores,
     unpublishAssignmentScores,
     setAssignmentClasses,
-  } = useGuidedLearningAssignments(
-    user?.uid,
-    canAccessFeature('assignment-page') || canAccessFeature('assigned-tab')
-  );
-  const openInputs = (target: AssignDialogTarget) =>
-    openInputsFor(
-      assignments,
-      rosters,
-      (a) => a.setId === target.originSetId || a.setId === target.set.id,
-      (a) => a.status !== 'archived'
-    );
+  } = glAssignments;
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
   // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
@@ -387,8 +283,37 @@ const TeacherGuidedLearningWidget: React.FC<{
   );
   const [assignedFocus, setAssignedFocus] = useState(0);
 
+  const {
+    fetchSetCached,
+    loadSet,
+    loadSetQuietly,
+    loadingSet,
+    editingSet,
+    setEditingSet,
+    editingMeta,
+    setEditingMeta,
+    editingRevisionWatch,
+    openEditor,
+    createNew,
+    handleSave,
+    closeEditor: closeLibraryEditor,
+    handleEditorFolderChange,
+    handleReorderPersonal,
+    personalDuplicate,
+    buildingDuplicate,
+    openAssignmentIdsFor,
+    deletePersonalSet,
+    personalDelete,
+    buildingDelete,
+  } = useGuidedLearningLibrary({
+    uid: user?.uid,
+    library: glLibrary,
+    assignments,
+    assignmentsLoading,
+    addToast,
+  });
+
   // Local component state
-  const [loadingSet, setLoadingSet] = useState(false);
   const [activeSet, setActiveSet] = useState<GuidedLearningSet | null>(null);
   // Results score against the keys frozen at assign, when the assignment has them.
   const resultsAnswerKeys = assignments.find(
@@ -400,18 +325,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   );
   // Session whose set couldn't be loaded, so Results shows an error instead of a stale set.
   const [resultsLoadError, setResultsLoadError] = useState<string | null>(null);
-  const [editingSet, setEditingSet] = useState<GuidedLearningSet | null>(null);
-  const editingSetId = editingSet?.id;
-  const editingBuilding = editingSet?.isBuilding === true;
-  const editingRevisionWatch = useMemo(
-    () =>
-      editingSetId
-        ? watchSetRevision(editingSetId, editingBuilding)
-        : undefined,
-    [watchSetRevision, editingSetId, editingBuilding]
-  );
-  const [editingMeta, setEditingMeta] =
-    useState<GuidedLearningSetMetadata | null>(null);
   // The Studio is admin-only until P1-10 retires the classic editor.
   const [classicEditor, setClassicEditor] = useState(false);
 
@@ -420,17 +333,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const [aiLibrary, setAiLibrary] = useState<'personal' | 'building' | null>(
     null
   );
-  // Shared rapid-click guards (personal sets + admin building sets).
-  // See `hooks/useBusyIdSet.ts`.
-  const personalDuplicate = useLibraryDuplicate({
-    duplicate: (source: GuidedLearningSetMetadata) => duplicateSet(source),
-    addToast,
-  });
-  const buildingDuplicate = useLibraryDuplicate({
-    duplicate: ({ id }: { id: string }) => duplicateBuildingSet(id),
-    addToast,
-    successMessage: (title) => `Duplicated building set as "${title}".`,
-  });
   const helpMoveBusy = useBusyIdSet();
   const tourConvertBusy = useBusyIdSet();
   const [recentSessionIds, setRecentSessionIds] = useState<
@@ -442,12 +344,37 @@ const TeacherGuidedLearningWidget: React.FC<{
   // student SSO gate resolves purely from rosters. Live ClassLink data is
   // reached only via the Classes sidebar's Import dialog.
 
-  // ─── Assign dialog state ─────────────────────────────────────────────────
-  // When a teacher clicks "Assign", we pause to let them optionally pick
-  // target rosters before actually creating the session.
-  const [assignTarget, setAssignTarget] = useState<AssignDialogTarget | null>(
-    null
-  );
+  // ─── Assign dialog ───────────────────────────────────────────────────────
+  const { handleAssign, dialogs: assignDialogs } = useGuidedLearningAssignFlow({
+    archive: glAssignments,
+    createSession,
+    loadSet,
+    // Prefer unified roster memory; fall back to legacy ClassLink-sourcedId maps.
+    rememberedRosterIds: (setId) => {
+      const remembered = config.lastRosterIdsBySetId?.[setId] ?? [];
+      if (remembered.length > 0) return remembered;
+      const legacyMulti = config.lastClassIdsBySetId?.[setId];
+      const legacySingle = config.lastClassIdBySetId?.[setId];
+      return mapLegacyClassIdsToRosterIds(
+        legacyMulti ?? (legacySingle ? [legacySingle] : undefined),
+        rosters
+      );
+    },
+    rememberRosters: (setId, rosterIds) => {
+      const nextMap: Record<string, string[]> = {
+        ...(config.lastRosterIdsBySetId ?? {}),
+      };
+      if (rosterIds.length > 0) nextMap[setId] = rosterIds;
+      else delete nextMap[setId];
+      updateWidget(widget.id, {
+        config: { ...config, lastRosterIdsBySetId: nextMap },
+      });
+    },
+    onSessionCreated: (setId, sessionId) =>
+      setRecentSessionIds((prev) => ({ ...prev, [setId]: sessionId })),
+    // D17: the teacher lands on Assigned with the new row on top.
+    onAssigned: () => setAssignedFocus((n) => n + 1),
+  });
   // Ephemeral modal state for the per-assignment "Publish Scores" picker.
   // Mirrors the QuizWidget / VideoActivityWidget pattern.
   const [publishingAssignment, setPublishingAssignment] =
@@ -457,42 +384,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   >(null);
   const [editingClasses, setEditingClasses] =
     useState<GuidedLearningAssignment | null>(null);
-  const [pickerValue, setPickerValue] = useState<AssignClassPickerValue>(() =>
-    makeEmptyPickerValue()
-  );
-
-  // Reset the picker when the dialog re-opens for a different set
-  // (adjust-state-while-rendering pattern — no effect needed).
-  const [prevAssignTarget, setPrevAssignTarget] =
-    useState<AssignDialogTarget | null>(null);
-  if (assignTarget !== prevAssignTarget) {
-    setPrevAssignTarget(assignTarget);
-    if (assignTarget) {
-      // Prefer unified roster memory; fall back to legacy ClassLink-sourcedId
-      // maps so teachers upgrading from pre-unification configs don't lose
-      // their per-set preselection on first launch.
-      let rememberedRosters =
-        config.lastRosterIdsBySetId?.[assignTarget.originSetId] ?? [];
-      if (rememberedRosters.length === 0) {
-        const legacyMulti =
-          config.lastClassIdsBySetId?.[assignTarget.originSetId];
-        const legacySingle =
-          config.lastClassIdBySetId?.[assignTarget.originSetId];
-        const legacyClassIds =
-          legacyMulti ?? (legacySingle ? [legacySingle] : undefined);
-        rememberedRosters = mapLegacyClassIdsToRosterIds(
-          legacyClassIds,
-          rosters
-        );
-      }
-      setPickerValue({
-        rosterIds: withoutLiveClasses(
-          rememberedRosters,
-          openInputs(assignTarget)
-        ),
-      });
-    }
-  }
 
   const setView = useCallback(
     (view: GuidedLearningConfig['view']) => {
@@ -501,111 +392,6 @@ const TeacherGuidedLearningWidget: React.FC<{
       });
     },
     [updateWidget, widget.id, config]
-  );
-
-  // Prefetch cache keyed by set id — each selection owns its own promise, so
-  // rapid card-to-card clicks never race each other.
-  const prefetchCacheRef = useRef(new SetPrefetchCache<GuidedLearningSet>());
-
-  // Fetch set data (building sets from Firestore, personal from Drive), deduped through the cache.
-  const fetchSetCached = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      if (buildingEntry) {
-        return prefetchCacheRef.current.fetch(
-          setId,
-          () =>
-            loadBuildingSet(setId).then((set) => {
-              if (!set) throw new Error('This set was deleted.');
-              return set;
-            }),
-          buildingEntry.updatedAt
-        );
-      }
-      if (!driveFileId) return null;
-      // Version by the realtime metadata updatedAt so edits elsewhere refetch.
-      const version = sets.find((s) => s.id === setId)?.updatedAt;
-      return prefetchCacheRef.current.fetch(
-        setId,
-        () => loadSetData(driveFileId).then(normalizeGuidedLearningSet),
-        version
-      );
-    },
-    [loadSetData, sets]
-  );
-
-  // Fire-and-forget warmup on card select so Play is instant.
-  const prefetchSet = useCallback(
-    (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ) => {
-      void fetchSetCached(setId, driveFileId, buildingEntry).catch(
-        () => undefined
-      );
-    },
-    [fetchSetCached]
-  );
-
-  // Silent loader for the library's inline preview (no widget-level spinner).
-  const loadSetForPreview = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch {
-        return null;
-      }
-    },
-    [fetchSetCached]
-  );
-
-  // Load set data (Drive or Firestore) with the widget spinner and an error toast.
-  const loadSet = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      if (!buildingEntry && !driveFileId) return null;
-      setLoadingSet(true);
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load set';
-        addToast(msg, 'error');
-        return null;
-      } finally {
-        setLoadingSet(false);
-      }
-    },
-    [fetchSetCached, addToast]
-  );
-
-  // Publish loads the set without the loading pane, which would unmount the open Publish dialog.
-  const loadSetQuietly = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      if (!buildingEntry && !driveFileId) return null;
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load set';
-        addToast(msg, 'error');
-        return null;
-      }
-    },
-    [fetchSetCached, addToast]
   );
 
   // Maximize/spotlight portal the window and remount this widget, dropping
@@ -712,18 +498,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       requestEditTour({ setId });
       return;
     }
-    if (buildingEntry) {
-      const data = await loadSet(setId, undefined, buildingEntry);
-      if (!data) return;
-      setEditingSet(data);
-      setEditingMeta(null);
-    } else {
-      const meta = sets.find((s) => s.id === setId) ?? null;
-      const data = await loadSet(setId, driveFileId);
-      if (!data) return;
-      setEditingSet(data);
-      setEditingMeta(meta);
-    }
+    await openEditor(setId, driveFileId, buildingEntry);
   };
   // A live tour can open one of the teacher's sets in the editor.
   useTourMaterialEditor(
@@ -736,29 +511,8 @@ const TeacherGuidedLearningWidget: React.FC<{
     }
   );
 
-  // The Manager delegates save routing back here: building sets go to
-  // Firestore-only via saveBuildingSet, personal sets go through Drive +
-  // Firestore metadata via saveSet. The Manager never sees this branching.
-  const handleSave = async (
-    set: GuidedLearningSet,
-    driveFileId?: string,
-    guard?: GuidedLearningSaveGuard
-  ) => {
-    // Saved content invalidates any prefetched copy.
-    prefetchCacheRef.current.invalidate(set.id);
-    // The editor autosaves and shows its own save state, so no toast per write.
-    if (set.isBuilding) await saveBuildingSet(set, guard);
-    else {
-      // Adopt what was written. Without this a new set keeps autosaving with no
-      // drive file id, so every retitled write orphans another .gl.json file.
-      const meta = await saveSet(set, driveFileId, guard);
-      setEditingMeta(meta);
-    }
-  };
-
   const closeEditor = () => {
-    setEditingSet(null);
-    setEditingMeta(null);
+    closeLibraryEditor();
     setClassicEditor(false);
   };
 
@@ -766,49 +520,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const handleEditorAiGenerated = (generated: GuidedLearningSet) => {
     setEditingSet({ ...generated, isBuilding: true });
     setEditingMeta(null);
-  };
-
-  const handleEditorFolderChange = editingMeta
-    ? async (folderId: string | null) => {
-        try {
-          // No updatedAt bump: the open editor reads that as an edit elsewhere.
-          if (!user?.uid || isSandboxed(editingMeta.id)) return;
-          await updateDoc(
-            doc(db, 'users', user.uid, GL_PERSONAL_COLLECTION, editingMeta.id),
-            { folderId }
-          );
-          addToast('Folder updated.', 'success');
-        } catch (err) {
-          addToast(
-            err instanceof Error ? err.message : 'Failed to update folder',
-            'error'
-          );
-        }
-      }
-    : undefined;
-
-  // Deleting a set students are still working on asks first; its files wait for those assignments.
-  const openAssignmentIdsFor = (setId: string) =>
-    assignments
-      .filter((a) => a.setId === setId && a.status === 'active')
-      .map((a) => a.id);
-  const openAssignmentsDetail = (setIds: string[]) => {
-    const openCount = setIds.reduce(
-      (sum, id) => sum + openAssignmentIdsFor(id).length,
-      0
-    );
-    return openCount > 0
-      ? t('glData.deleteWithOpenAssignments', { count: openCount })
-      : undefined;
-  };
-
-  const deletePersonalSet = async (
-    setId: string,
-    driveFileId: string,
-    openIds: string[]
-  ) => {
-    prefetchCacheRef.current.invalidate(setId);
-    await deleteSet(setId, driveFileId, openIds);
   };
 
   const helpAuthor = () =>
@@ -875,293 +586,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     if (pendingMoveKey) finishPendingMoves();
   }, [pendingMoveKey]);
 
-  const personalDelete = useLibraryDelete<GuidedLearningSetMetadata>({
-    noun: LIBRARY_ITEM_NOUNS.guidedLearning,
-    titleOf: (meta) => meta.title,
-    addToast,
-    detail: (metas) => openAssignmentsDetail(metas.map((m) => m.id)),
-    notReady: () =>
-      assignmentsLoading
-        ? 'Still loading assignments. Try again in a moment.'
-        : null,
-    remove: (meta) =>
-      deletePersonalSet(
-        meta.id,
-        meta.driveFileId,
-        openAssignmentIdsFor(meta.id)
-      ),
-  });
-  const buildingDelete = useLibraryDelete<GuidedLearningBuildingSetIndex>({
-    noun: { one: 'building set', other: 'building sets' },
-    titleOf: (entry) => entry.title,
-    addToast,
-    detail: (entries) => openAssignmentsDetail(entries.map((e) => e.id)),
-    remove: async (entry) => {
-      prefetchCacheRef.current.invalidate(entry.id);
-      await deleteBuildingSet(entry.id);
-    },
-  });
-
-  // Actually create the session + matching assignment doc. Shared between
-  // the classic direct-assign path (no ClassLink/rosters), the picker
-  // dialog confirm path, and the view-only Share confirm path. `classIds`
-  // is the selected ClassLink sourcedId list; `periodNames` is the list of
-  // post-PIN period labels (empty when the teacher targeted nothing).
-  //
-  // When `silent` is true, the function returns the URL without writing to
-  // the clipboard or showing a toast — the caller is responsible for the
-  // post-creation UI (used by the view-only Share modal which displays the
-  // link inline). Throws on failure so callers can surface their own error
-  // path; non-silent callers swallow + toast.
-  const performAssign = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
-    async (
-      data: GuidedLearningSet,
-      source: 'personal' | 'building',
-      originSetId: string,
-      rosterIds: string[],
-      targeting: AssignTargetingValue = EMPTY_ASSIGN_TARGETING_VALUE,
-      options?: {
-        silent?: boolean;
-        /** The stepper's Classes value: partly picked classes target only their students. */
-        classes?: AssignClassesValue;
-        /** The stepper's Manual: one class also gets a closed gate. */
-        manualStart?: boolean;
-        audience?: AssignmentAudience;
-        /** Each class's own due date by roster id. */
-        dueAtByRosterId?: Record<string, number>;
-      }
-    ): Promise<string | null> => {
-      const silent = options?.silent === true;
-      // Snapshot the checked classes now; later roster edits never reshape it.
-      const mixed = options?.classes
-        ? expandMixedTargeting(targeting, options.classes, rosters)
-        : null;
-      const expandedTargeting =
-        mixed?.targeting ??
-        expandClassTargeting(targeting, {
-          rosters,
-          selectedRosterIds: rosterIds,
-        });
-      try {
-        const selectedRosters = rosters.filter((r) => rosterIds.includes(r.id));
-        const derived = deriveSessionTargetsFromRosters(selectedRosters);
-        const periodGate = buildPeriodGate({
-          plan: targeting.periodPlan ?? DEFAULT_PERIOD_PLAN,
-          rosters: selectedRosters,
-          sharedWindow: targeting,
-          bellWindow: assignPeriodCtx?.bellWindow,
-          manualStart: options?.manualStart,
-        });
-        const url = await createSession(
-          data,
-          derived.classIds,
-          derived.periodNames,
-          derived.rosterIds,
-          assignmentMode,
-          // Per-period sessions carry each period's window instead of a shared one.
-          {
-            openAt: periodGate ? undefined : targeting.openAt,
-            closeAt: periodGate ? undefined : targeting.closeAt,
-            dueAt: targeting.dueAt,
-            ...(options?.dueAtByRosterId
-              ? {
-                  dueAtByClassId: dueAtByClassIdFromRosters(
-                    options.dueAtByRosterId,
-                    selectedRosters
-                  ),
-                }
-              : {}),
-          },
-          { workKind: targeting.workKind, audience: options?.audience },
-          periodGate
-        );
-        const sessionId = url.split('/').pop() ?? '';
-        setRecentSessionIds((prev) => ({
-          ...prev,
-          [originSetId]: sessionId,
-        }));
-        if (sessionId) {
-          try {
-            await createAssignment({
-              sessionId,
-              setId: data.id,
-              setTitle: data.title,
-              source,
-              rosterIds: derived.rosterIds,
-              assignmentMode,
-              targetGroupIds: expandedTargeting.targetGroupIds,
-              overridesBySourcedId: expandedTargeting.overridesByKey,
-              openAt: periodGate ? undefined : expandedTargeting.openAt,
-              closeAt: periodGate ? undefined : expandedTargeting.closeAt,
-              dueAt: expandedTargeting.dueAt,
-              ...(periodGate ? { periodGate } : {}),
-              ...audienceSessionFields(options?.audience),
-              answerKeys: answerKeysForSteps(data.steps),
-              stepTargets: stepTargetsForSteps(data.steps),
-            });
-            // D17: the teacher lands on Assigned with the new row on top.
-            setAssignedFocus((n) => n + 1);
-          } catch (err) {
-            console.warn('[GuidedLearning] Failed to record assignment:', err);
-          }
-          // Call the CF strictly when the teacher chose per-student targeting
-          // — a class-wide assignment, even with a Schedule window, never
-          // depends on this callable (window fields already landed on the
-          // session/assignment docs above via createSession/createAssignment),
-          // so a Cloud Functions hiccup can't regress today's plain assign.
-          const payload = mixed
-            ? buildMixedTargetsPayload(undefined, mixed)
-            : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
-          if (!isSandboxId(sessionId) && payloadRequiresCall(payload)) {
-            try {
-              const callable = httpsCallable<
-                SetAssignmentTargetsCallableInput,
-                SetAssignmentTargetsCallableResult
-              >(functions, 'setAssignmentTargetsV1');
-              const res = await callable({
-                assignmentId: sessionId,
-                kind: 'guided-learning',
-                sessionId,
-                ...payload,
-              });
-              const skippedCount = res.data.skipped?.length ?? 0;
-              if (skippedCount > 0) {
-                addToast(
-                  skippedTargetsToastMessage(
-                    skippedCount,
-                    res.data.skippedExclusions?.length ?? 0
-                  ),
-                  'error'
-                );
-                // D3 edit-in-place must also refresh targetSkippedCount on re-assign.
-                await updateDoc(
-                  doc(
-                    db,
-                    'users',
-                    user?.uid ?? '',
-                    'guided_learning_assignments',
-                    sessionId
-                  ),
-                  { targetSkippedCount: skippedCount }
-                );
-              }
-            } catch (err) {
-              console.warn(
-                '[GuidedLearning] Failed to apply individual targeting:',
-                err
-              );
-              addToast(
-                'Could not apply individual targeting. Try editing the assignment again.',
-                'error'
-              );
-            }
-          }
-        }
-        // Persist the teacher's last-used roster selection per set.
-        const prevMap = config.lastRosterIdsBySetId ?? {};
-        const nextMap: Record<string, string[]> = { ...prevMap };
-        if (rosterIds.length > 0) {
-          nextMap[originSetId] = rosterIds;
-        } else {
-          delete nextMap[originSetId];
-        }
-        updateWidget(widget.id, {
-          config: {
-            ...config,
-            lastRosterIdsBySetId: nextMap,
-          },
-        });
-        if (!silent) {
-          if (!isViewOnly && !joinCodeAllowed) {
-            addToast('Assignment created.', 'success');
-          } else if (await copyText(url)) {
-            addToast(
-              isViewOnly ? 'Share link copied.' : 'Student link copied.',
-              'success'
-            );
-          } else {
-            addToast(
-              isViewOnly
-                ? `Share link created. Link: ${url}`
-                : `Assignment created. Student link: ${url}`,
-              'info'
-            );
-          }
-        }
-        return url;
-      } catch (err) {
-        if (silent) {
-          // Re-throw so the view-only modal's own catch path can render
-          // the inline error.
-          throw err;
-        }
-        const msg =
-          err instanceof Error ? err.message : 'Failed to create session';
-        addToast(msg, 'error');
-        return null;
-      }
-    },
-    [
-      rosters,
-      assignPeriodCtx,
-      createSession,
-      createAssignment,
-      addToast,
-      config,
-      updateWidget,
-      widget.id,
-      assignmentMode,
-      isViewOnly,
-      joinCodeAllowed,
-      user?.uid,
-    ]
-  );
-
-  // ─── View-only Share modal state ────────────────────────────────────────
-  // View-only "shares" deliberately bypass the assign stepper
-  // because class targeting has no functional effect on view-only sessions
-  // (Firestore rules don't gate views by class; sessions are filtered out
-  // of /my-assignments anyway). The teacher gets a single confirmation
-  // modal with a description + Create Share Link button.
-  const [viewOnlyShareTarget, setViewOnlyShareTarget] =
-    useState<AssignDialogTarget | null>(null);
-  const [viewOnlyShareLink, setViewOnlyShareLink] = useState<string | null>(
-    null
-  );
-  const [viewOnlyShareError, setViewOnlyShareError] = useState<string | null>(
-    null
-  );
-  const [isCreatingViewOnlyShare, setIsCreatingViewOnlyShare] = useState(false);
-
-  const handleAssign = async (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => {
-    const data = await loadSet(setId, driveFileId, buildingEntry);
-    if (!data) return;
-    const source: 'personal' | 'building' = buildingEntry
-      ? 'building'
-      : 'personal';
-    // View-only flows skip the picker entirely — open the simplified Share
-    // modal instead.
-    if (isViewOnly) {
-      setViewOnlyShareTarget({ set: data, source, originSetId: setId });
-      setViewOnlyShareLink(null);
-      setViewOnlyShareError(null);
-      return;
-    }
-    // If the teacher has no rosters at all, skip the dialog entirely and
-    // preserve the classic join-link flow.
-    if (rosters.length === 0) {
-      await performAssign(data, source, setId, []);
-      return;
-    }
-    // Otherwise open the dialog so they can optionally pick rosters.
-    setAssignTarget({ set: data, source, originSetId: setId });
-  };
-
   // The linked copy from a shared board opens in Assign once it reaches the library.
   const arrivedCopy = local?.assignOnOpen
     ? sets.find((s) => s.id === local.assignOnOpen)
@@ -1179,54 +603,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     openedCopyRef.current = arrivedCopy.id;
     openArrivedCopy(arrivedCopy.id, arrivedCopy.driveFileId);
   }, [arrivedCopy]);
-
-  const handleConfirmViewOnlyShare = async (): Promise<void> => {
-    if (!viewOnlyShareTarget) return;
-    setIsCreatingViewOnlyShare(true);
-    setViewOnlyShareError(null);
-    try {
-      const { set, source, originSetId } = viewOnlyShareTarget;
-      const url = await performAssign(
-        set,
-        source,
-        originSetId,
-        [],
-        EMPTY_ASSIGN_TARGETING_VALUE,
-        { silent: true }
-      );
-      if (url) setViewOnlyShareLink(url);
-    } catch (err) {
-      setViewOnlyShareError(
-        err instanceof Error ? err.message : 'Failed to create share link.'
-      );
-    } finally {
-      setIsCreatingViewOnlyShare(false);
-    }
-  };
-
-  const closeViewOnlyShareModal = () => {
-    setViewOnlyShareTarget(null);
-    setViewOnlyShareLink(null);
-    setViewOnlyShareError(null);
-  };
-
-  const handleStepperAssign = async ({
-    classes,
-    targeting,
-    manualStart,
-    audience,
-    dueAtByRosterId,
-  }: GuidedLearningStepperAssign): Promise<void> => {
-    if (!assignTarget) return;
-    const { set, source, originSetId } = assignTarget;
-    setAssignTarget(null);
-    await performAssign(set, source, originSetId, classes.classIds, targeting, {
-      classes,
-      manualStart,
-      audience,
-      dueAtByRosterId,
-    });
-  };
 
   const handleViewResultsForRecent = async (sessionId: string) => {
     // Ensure the corresponding set is loaded so the results view has an activeSet
@@ -1354,26 +730,6 @@ const TeacherGuidedLearningWidget: React.FC<{
 
   // Persist a new ordering of personal sets. We write `order` onto each
   // metadata doc in a single batch — the Drive blob is untouched.
-  const handleReorderPersonal = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
-    async (orderedIds: string[]) => {
-      if (!user?.uid || isTourSandboxActive()) return;
-      const batch = writeBatch(db);
-      orderedIds.forEach((id, index) => {
-        batch.update(doc(db, 'users', user.uid, GL_PERSONAL_COLLECTION, id), {
-          order: index,
-        });
-      });
-      try {
-        await batch.commit();
-      } catch (err) {
-        console.error('[GuidedLearning] Failed to persist reorder:', err);
-        throw err;
-      }
-    },
-    [user?.uid]
-  );
-
   // ─── .gl.json export / import ────────────────────────────────────────────
   const {
     uploadGuidedLearningMedia,
@@ -1621,26 +977,16 @@ const TeacherGuidedLearningWidget: React.FC<{
     },
   });
 
-  const emptySet = (): GuidedLearningSet => ({
-    id: crypto.randomUUID(),
-    title: '',
-    imageUrls: [],
-    steps: [],
-    mode: 'structured',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    authorUid: user?.uid,
+  const handleCreateNew = () => createNew();
+  const handleCreateNewBuilding = () => createNew(true);
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's results in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading || loading || buildingLoading,
+    open: (a) => handleViewAssignmentResults(a),
+    onPage: config.view === 'results',
   });
-
-  const handleCreateNew = () => {
-    setEditingSet(emptySet());
-    setEditingMeta(null);
-  };
-
-  const handleCreateNewBuilding = () => {
-    setEditingSet({ ...emptySet(), isBuilding: true });
-    setEditingMeta(null);
-  };
 
   if (loadingSet) {
     return (
@@ -1670,8 +1016,6 @@ const TeacherGuidedLearningWidget: React.FC<{
             {config.view === 'library' && (
               <Suspense fallback={<LazySpinner />}>
                 <GuidedLearningManager
-                  onPrefetchSet={prefetchSet}
-                  loadSetForPreview={loadSetForPreview}
                   userId={user?.uid}
                   sets={sets}
                   buildingSets={buildingSets}
@@ -2049,34 +1393,7 @@ const TeacherGuidedLearningWidget: React.FC<{
         </Suspense>
       )}
 
-      {assignTarget && (
-        <GuidedLearningAssignStepper
-          title={assignTarget.set.title || 'Untitled set'}
-          rosters={rosters}
-          initialRosterIds={pickerValue.rosterIds}
-          canCollectWork={assignmentMode === 'submissions'}
-          defaultKind={resolveWorkKind('guided-learning', null)}
-          periodAccess={assignPeriodCtx}
-          onClose={() => setAssignTarget(null)}
-          onAssign={handleStepperAssign}
-          openAssignments={openInputs(assignTarget)}
-          onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
-            const added = await addToOpenAssignment({
-              assignments,
-              assignmentId,
-              rosters,
-              addRosterIds,
-              save: (a, edit) => setAssignmentClasses(a.id, edit),
-              toast: addToast,
-              onError: (err) =>
-                logError('GuidedLearningWidget.addClasses', err, {
-                  assignmentId,
-                }),
-            });
-            if (added) setAssignTarget(null);
-          }}
-        />
-      )}
+      {assignDialogs}
 
       <ImportWizard<GuidedLearningSet>
         key={glHandoff?.id ?? 'import'}
@@ -2099,17 +1416,6 @@ const TeacherGuidedLearningWidget: React.FC<{
           if (glHandoff) completeImportHandoff(widget.id);
         }}
       />
-
-      {viewOnlyShareTarget && (
-        <ViewOnlyShareModal
-          itemTitle={viewOnlyShareTarget.set.title || 'Untitled set'}
-          isCreating={isCreatingViewOnlyShare}
-          createdLink={viewOnlyShareLink}
-          error={viewOnlyShareError}
-          onConfirm={() => void handleConfirmViewOnlyShare()}
-          onClose={closeViewOnlyShareModal}
-        />
-      )}
 
       {editingClasses && (
         <AssignmentClassesModal

@@ -2108,6 +2108,29 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'student-attempts-left': {
+    label: 'Attempts left for students',
+    icon: GraduationCap,
+    description:
+      'Students see how many attempts they have left after they submit. Work with attempts left stays in Assignments.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'scoreboard-custom-points': {
+    label: 'Scoreboard custom points',
+    icon: Calculator,
+    description:
+      'Hold + or - on a Scoreboard team to enter any number of points.',
+    previewWidgets: ['scoreboard'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,

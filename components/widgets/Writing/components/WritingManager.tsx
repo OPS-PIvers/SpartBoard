@@ -28,8 +28,11 @@ import type {
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import { useWritingAssignmentLibrary } from '@/hooks/useWritingAssignmentLibrary';
-import { useFolders } from '@/hooks/useFolders';
+import {
+  useWritingAssignmentLibrary,
+  type UseWritingAssignmentLibraryResult,
+} from '@/hooks/useWritingAssignmentLibrary';
+import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
 import { buildMixedTargetsPayload } from '@/utils/assignTargets';
 import { payloadRequiresCall } from '@/utils/studentTargetRef';
@@ -73,6 +76,8 @@ import { WritingAssignStepper } from './WritingAssignStepper';
 import { openInputsFor } from '@/utils/openAssignmentClasses';
 import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
+import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
+import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
 
 type Item = WritingAssignmentDefinition;
 
@@ -143,10 +148,22 @@ interface SetAssignmentTargetsCallableResult {
   skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
 }
 
-export const WritingManager: React.FC<{ widget: WidgetData }> = ({
-  widget,
-}) => {
-  const config = widget.config as WritingConfig;
+export interface WritingLibrarySources {
+  library: UseWritingAssignmentLibraryResult;
+  folders: UseFoldersResult;
+}
+
+/** `libraryPage` mounts the library on the Library page: no tabs, editors open as pages. */
+export const WritingManager: React.FC<
+  | { widget: WidgetData; libraryPage?: undefined }
+  | {
+      widget?: undefined;
+      libraryPage: LibraryPageHost<WritingConfig, WritingLibrarySources>;
+    }
+> = ({ widget, libraryPage }) => {
+  const config = (libraryPage?.config ?? widget?.config) as WritingConfig;
+  const widgetId = widget?.id;
+  const sources = libraryPage?.sources;
   const { updateWidget, addToast, rosters } = useDashboard();
   const { user, canAccessFeature } = useAuth();
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
@@ -156,6 +173,9 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   const confirmDelete = useLibraryDeleteConfirm();
   const userId = user?.uid;
 
+  const liveLibrary = useWritingAssignmentLibrary(
+    sources?.library ? undefined : userId
+  );
   const {
     assignments,
     loading,
@@ -164,7 +184,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
     deleteAssignment,
     duplicateAssignment,
     reorderAssignments,
-  } = useWritingAssignmentLibrary(userId);
+  } = sources?.library ?? liveLibrary;
   const libraryDuplicate = useLibraryDuplicate({
     duplicate: duplicateAssignment,
     addToast,
@@ -176,20 +196,33 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
     remove: (item) => deleteAssignment(item.id),
     addToast,
   });
-  const folderState = useFolders(userId, 'writing');
+  const liveFolders = useFolders(
+    sources?.folders ? undefined : userId,
+    'writing'
+  );
+  const folderState = sources?.folders ?? liveFolders;
   const sessions = useWritingAssignmentSessions(userId);
 
-  const storedTab: LibraryTab = config.managerTab ?? 'library';
+  const storedTab: LibraryTab = libraryPage
+    ? 'library'
+    : (config.managerTab ?? 'library');
   const tab: LibraryTab =
     assignedOn && storedTab === 'archive' ? 'active' : storedTab;
   const [justAssignedId, setJustAssignedId] = useState<string | null>(null);
+  const pageUpdate = libraryPage?.update;
   const update = useCallback(
-    (updates: Partial<WritingConfig>) =>
-      updateWidget(widget.id, { config: { ...config, ...updates } }),
-    [config, updateWidget, widget.id]
+    (updates: Partial<WritingConfig>) => {
+      if (pageUpdate) pageUpdate(updates);
+      else if (widgetId)
+        updateWidget(widgetId, { config: { ...config, ...updates } });
+    },
+    [config, pageUpdate, updateWidget, widgetId]
   );
 
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [widgetEditingId, setWidgetEditingId] = useState<string | null>(null);
+  const [pageEditingId, setPageEditingId] = useLibraryPageItem<string>();
+  const editingId = libraryPage ? pageEditingId : widgetEditingId;
+  const setEditingId = libraryPage ? setPageEditingId : setWidgetEditingId;
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [folderPickerTarget, setFolderPickerTarget] = useState<Item | null>(
     null
@@ -480,7 +513,6 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         selected={selection.isSelected(item.id)}
         onSelectionToggle={() => selection.toggle(item.id)}
         onClick={() => setEditingId(item.id)}
-        onDoubleClick={() => setEditingId(item.id)}
         tourIndex={index}
         tourWidgetType="writing"
       />
@@ -488,6 +520,20 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   };
 
   const editing = editingId ? byId.get(editingId) : undefined;
+  const renderEditor = (item: Item, asPage?: { backLabel: string }) => (
+    <WritingEditorModal
+      isOpen
+      assignment={item}
+      folders={folderState.folders}
+      teacherUid={userId ?? ''}
+      onSave={handleSave}
+      onClose={() => setEditingId(null)}
+      onStimulusLimit={() =>
+        addToast(`Up to ${MAX_WRITING_STIMULI} stimuli.`, 'info')
+      }
+      asPage={asPage}
+    />
+  );
   const assigning = assigningId ? byId.get(assigningId) : undefined;
 
   const renderRecords = (
@@ -554,7 +600,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   const selectButton = userId ? (
     <button
       type="button"
-      {...tourAttr('writing.selection-mode', widget.id, 'writing')}
+      {...tourAttr('writing.selection-mode', widgetId, 'writing')}
       onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
       className={`inline-flex items-center rounded-lg font-bold uppercase tracking-wider transition-colors ${
         selectionMode
@@ -591,7 +637,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
       }}
       tabLabels={TAB_LABELS}
       assignedLayout={assignedOn}
-      visibleTabs={['library', 'active', 'archive']}
+      visibleTabs={libraryPage ? [] : ['library', 'active', 'archive']}
       primaryAction={
         tab === 'library'
           ? {
@@ -756,19 +802,19 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         />
       )}
 
-      {editing && (
-        <WritingEditorModal
-          isOpen
-          assignment={editing}
-          folders={folderState.folders}
-          teacherUid={userId ?? ''}
-          onSave={handleSave}
-          onClose={() => setEditingId(null)}
-          onStimulusLimit={() =>
-            addToast(`Up to ${MAX_WRITING_STIMULI} stimuli.`, 'info')
-          }
-        />
-      )}
+      {editing &&
+        (libraryPage ? (
+          <div
+            className="fixed inset-0 z-modal flex flex-col bg-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editing.title}
+          >
+            {renderEditor(editing, { backLabel: 'Back to Writing' })}
+          </div>
+        ) : (
+          renderEditor(editing)
+        ))}
     </>
   );
 };

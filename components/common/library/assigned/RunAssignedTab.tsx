@@ -28,7 +28,7 @@ import {
   type AssignedResponse,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
@@ -43,6 +43,8 @@ import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
 import {
+  classBellText,
+  closeText,
   detailText,
   mainActionLabel,
   type ClassActionKind,
@@ -192,12 +194,6 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 interface RowModel<A> {
   id: string;
   status: AssignedStatus;
@@ -208,6 +204,8 @@ interface RowModel<A> {
   /** False when the responses listener is skipped, so the counts would read zero. */
   counted: boolean;
   picked: PickedStudents | null;
+  /** The footer's close phrase; null when classes close at different times. */
+  closes: string | null;
 }
 
 /** The Assigned tab for a kind driven by `useAssignmentClassActions` (ASSIGNED_TAB.md slice 5). */
@@ -281,6 +279,17 @@ export function RunAssignedTab<A extends RunAssignment>(
       published: scoresShown(a.scoreVisibility),
       counted: wants(a),
       picked,
+      closes: closeText(
+        a,
+        now,
+        (row, at) =>
+          todaysBell(
+            { rosterId: row.rosterId },
+            rosters,
+            featurePermissions,
+            at
+          )?.closeAt ?? null
+      ),
     };
   });
 
@@ -643,13 +652,10 @@ function RunAssignedRowHost<A extends RunAssignment>({
             .join(' · ')
         : undefined;
 
-  const endsAtBell = Object.values(a.periodAccess ?? {}).some(
-    (r) => r.bellPeriodId != null
-  );
   const lead = footerLead?.(a);
   const footer = [
     ...(lead ? [lead] : []),
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
@@ -739,12 +745,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
         onClassAction={onClassAction}
         classCounts={counts}
         mainTone={derived ? undefined : 'monitor'}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(a, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

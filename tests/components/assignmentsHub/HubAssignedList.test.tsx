@@ -185,12 +185,12 @@ describe('HubAssignedList', () => {
     ]);
     expect(screen.getByText('Volcano Video')).toBeInTheDocument();
     expect(screen.getByText('Spanish Verbs')).toBeInTheDocument();
-    expect(screen.getByText('· kind:video-activity')).toBeInTheDocument();
+    expect(screen.getByText('kind:video-activity')).toBeInTheDocument();
     // The ended legacy quiz sits in the collapsed Finished section.
     expect(screen.queryByText('Fractions Quiz')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
     expect(screen.getByText('Fractions Quiz')).toBeInTheDocument();
-    expect(screen.getByText('· kind:quiz')).toBeInTheDocument();
+    expect(screen.getByText('kind:quiz')).toBeInTheDocument();
   });
 
   it('keeps only the rows the hub filters left', () => {

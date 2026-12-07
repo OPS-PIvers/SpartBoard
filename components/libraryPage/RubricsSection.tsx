@@ -18,8 +18,9 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useRubrics, type UseRubricsResult } from '@/hooks/useRubrics';
+import { useLibraryPageItem } from './useLibraryPageItem';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
-import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
@@ -29,7 +30,6 @@ import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDelete
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import type { LibrarySortDir } from '@/components/common/library/types';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
-import { tourAttr } from '@/config/tourAnchors';
 import { blankRubric } from '@/utils/rubricBlank';
 import { parseRubricCsv } from '@/utils/rubricCsv';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
@@ -83,7 +83,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     shareRubric,
     importSharedRubric,
   } = source ?? live;
-  const [open, setOpen] = useState<OpenRubric | null>(null);
+  const [open, setOpen] = useLibraryPageItem<OpenRubric>();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: string; dir: LibrarySortDir }>({
     key: 'updated',
@@ -113,7 +113,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     if (problem) throw new Error(problem);
     await saveRubric(rubric);
     // A saved rubric reopens in its view, with the newest copy.
-    setOpen((o) => (o && !o.editing ? { rubric, editing: false } : o));
+    if (open && !open.editing) setOpen({ rubric, editing: false });
   };
 
   const share = async (rubric: Rubric) => {
@@ -208,76 +208,65 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4 md:px-6 md:pt-6">
-        <h2 className="grow text-lg font-bold text-slate-800">Rubrics</h2>
-        <OverflowMenu
-          ariaLabel="Import"
-          items={[
-            {
-              id: 'csv',
-              label: 'CSV file',
-              icon: FileSpreadsheet,
-              onClick: () => fileRef.current?.click(),
-            },
-            {
-              id: 'link',
-              label: 'Share link',
-              icon: Link2,
-              onClick: () => void importLink(),
-            },
-          ]}
-          triggerAnchor={tourAttr('library-page.import')}
-          tourId="library-page.import-option"
-          tourScope="library-page"
-          triggerClassName="gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
-          triggerContent={
-            <>
-              <Upload className="h-4 w-4" aria-hidden />
-              Import
-            </>
-          }
-        />
-        {/* no-tour-anchor: hidden file input opened by the Import menu */}
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          aria-label="Import rubric CSV"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void importCsv(file);
-            e.target.value = '';
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => setOpen({ rubric: blankRubric(), editing: true })}
-          {...tourAttr('library-page.new-rubric')}
-          className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark"
-        >
-          <FilePlus2 className="h-4 w-4" aria-hidden />
-          New rubric
-        </button>
-      </div>
-      <div className="px-4 pt-3 md:px-6">
-        <LibraryToolbar
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search rubrics"
-          widgetType="rubrics"
-          sort={sort}
-          sortOptions={[
-            { key: 'updated', label: 'Last updated', defaultDir: 'desc' },
-            { key: 'title', label: 'Title' },
-          ]}
-          onSortChange={setSort}
-        />
-      </div>
-      <div
-        className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-2 md:px-6"
-        style={{ containerType: 'inline-size' }}
+    <div className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
+      {/* no-tour-anchor: hidden file input opened by the Import menu */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        aria-label="Import rubric CSV"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void importCsv(file);
+          e.target.value = '';
+        }}
+      />
+      <LibraryShell
+        widgetLabel="Rubrics"
+        pageTitle="Rubrics"
+        tab="library"
+        onTabChange={() => undefined}
+        secondaryActions={[
+          {
+            label: 'Import',
+            icon: Upload,
+            onClick: () => undefined,
+            menuItems: [
+              {
+                id: 'csv',
+                label: 'CSV file',
+                icon: FileSpreadsheet,
+                onClick: () => fileRef.current?.click(),
+              },
+              {
+                id: 'link',
+                label: 'Share link',
+                icon: Link2,
+                onClick: () => void importLink(),
+              },
+            ],
+          },
+        ]}
+        primaryAction={{
+          label: 'New rubric',
+          icon: FilePlus2,
+          onClick: () => setOpen({ rubric: blankRubric(), editing: true }),
+        }}
+        toolbarSlot={
+          <LibraryToolbar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search rubrics"
+            widgetType="rubrics"
+            sort={sort}
+            sortOptions={[
+              { key: 'updated', label: 'Last updated', defaultDir: 'desc' },
+              { key: 'title', label: 'Title' },
+            ]}
+            onSortChange={setSort}
+          />
+        }
       >
         {loading ? (
           <div className="grid place-items-center py-16">
@@ -362,12 +351,12 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
                 ]}
                 viewMode="list"
                 sortable={false}
-                onClick={() => setOpen({ rubric: r, editing: false })}
+                onClick={() => setOpen({ rubric: r, editing: true })}
               />
             )}
           />
         )}
-      </div>
+      </LibraryShell>
     </div>
   );
 };

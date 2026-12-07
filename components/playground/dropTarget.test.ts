@@ -58,4 +58,45 @@ describe('pieceDropTarget', () => {
   it('drops onto the Frame when nothing but the moving Piece is hit', () => {
     expect(pieceDropTarget(['title', 'x'], drops, moving, pt)).toBe(null);
   });
+
+  it('keeps a part dropped over a same-size part out of it, so a die never lands inside another die', () => {
+    const dice = [
+      { id: 'window', rect: rect(0, 0, 340, 240) },
+      { id: 'die', rect: rect(20, 20, 140, 140) },
+    ];
+    const moved = rect(80, 30, 140, 140);
+    expect(
+      pieceDropTarget(
+        ['die', 'window'],
+        dice,
+        new Set(['copy']),
+        { x: 120, y: 90 },
+        moved
+      )?.id
+    ).toBe('window');
+  });
+
+  it('drops a part into a box it fits inside', () => {
+    expect(
+      pieceDropTarget(
+        ['body', 'dialog'],
+        drops,
+        moving,
+        pt,
+        rect(60, 280, 80, 40)
+      )?.id
+    ).toBe('body');
+  });
+
+  it('drops onto the Frame when the part fits in no box under the pointer', () => {
+    expect(
+      pieceDropTarget(
+        ['body', 'dialog', 'library'],
+        drops,
+        moving,
+        pt,
+        rect(-50, 280, 80, 40)
+      )
+    ).toBe(null);
+  });
 });

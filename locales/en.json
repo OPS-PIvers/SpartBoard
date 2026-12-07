@@ -1267,7 +1267,8 @@
       "groupName": "Group {{count}}",
       "importedGroups": "Imported {{count}} groups!",
       "generateGroupsFirst": "Randomizer needs to have generated groups first.",
-      "teamName": "Team {{letter}}",
+      "teamName": "Team {{count}}",
+      "teamLetterName": "Team {{letter}}",
       "scoresReset": "All scores reset to 0",
       "addRandomizerFirst": "Add a Randomizer widget first",
       "importGroups": "Import Groups",
@@ -2916,7 +2917,12 @@
       "addPoints_one": "Add {{count}} point",
       "addPoints_other": "Add {{count}} points",
       "removePoints_one": "Remove {{count}} point",
-      "removePoints_other": "Remove {{count}} points"
+      "removePoints_other": "Remove {{count}} points",
+      "holdForAmount": "Hold to enter an amount",
+      "addSign": "Add",
+      "removeSign": "Remove",
+      "clearAmount": "Clear",
+      "deleteDigit": "Delete last digit"
     },
     "sound": {
       "tooLoud": "Too loud",
@@ -5287,8 +5293,7 @@
       "timeUpTitle": "Time's up",
       "tabSubmitTitle": "You left the page too many times",
       "submittingAnswers": "Submitting your answers…",
-      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake.",
-      "tryAgainError": "Couldn't start a new attempt. Try again."
+      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake."
     },
     "speak": {
       "player": {
@@ -5551,7 +5556,12 @@
   },
   "studentAssignment": {
     "excludedTitle": "This assignment is not for you",
-    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake."
+    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake.",
+    "attemptsLeft_one": "You have {{count}} attempt left.",
+    "attemptsLeft_other": "You have {{count}} attempts left.",
+    "attemptsUnlimited": "You have unlimited attempts.",
+    "newAttempt": "New attempt",
+    "tryAgainFailed": "Couldn't start a new attempt. Try again."
   },
   "shareWithSub": {
     "title": "Share with a sub",

@@ -1,0 +1,2 @@
+- [ ] **PT-93 🤖 Improvement review calls** (F23, `improve-2026-10-16/FINDINGS.md` in the Project): #15 archive answers when a completed unlimited-attempts quiz is reopened, #18 gradual OAuth token re-encryption, #12 split the tour-anchor registry out of the student chunk, #19 raise the test-count floor, the group reminders scan.
+  > Grill me on improvement findings #12, #15, #18, #19 and the group reminders scan; add each yes to AGENT_BACKLOG.md.

@@ -33,15 +33,17 @@ vi.mock('./ProjectEditorModal', () => ({
   ProjectEditorModal: ({
     project,
     onSave,
+    asPage,
   }: {
     project: ProjectDefinition;
     onSave: (next: ProjectDefinition) => Promise<void>;
+    asPage?: { backLabel: string };
   }) => (
     <button
       type="button"
       onClick={() => void onSave({ ...project, title: 'Renamed' })}
     >
-      {`Save ${project.id}`}
+      {`Save ${project.id}${asPage ? ` (${asPage.backLabel})` : ''}`}
     </button>
   ),
 }));
@@ -170,6 +172,19 @@ describe('ProjectsManager', () => {
     expect(
       screen.getByRole('button', { name: 'Set up groups' })
     ).toBeDisabled();
+  });
+
+  it('on the Library page edits instead of opening a board, as a page', () => {
+    mockRuns([run()]);
+    render(<ProjectsManager libraryPage={{ config: {}, update: vi.fn() }} />);
+    expect(
+      screen.queryByRole('button', { name: 'Open board' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    expect(
+      screen.getByText('Save project-a (Back to Projects)')
+    ).toBeInTheDocument();
   });
 
   it('opens the board once the project is running', () => {

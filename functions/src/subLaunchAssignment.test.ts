@@ -20,7 +20,11 @@ vi.mock('./firebaseAdmin', () => ({
 const { isGlobalFeatureGranted } = vi.hoisted(() => ({
   isGlobalFeatureGranted: vi.fn(() => Promise.resolve(true)),
 }));
-vi.mock('./featureGrant', () => ({ isGlobalFeatureGranted }));
+vi.mock('./featureGrant', async (importActual) => ({
+  isGlobalFeatureGranted,
+  loadTeacherBuildings: (await importActual<typeof import('./featureGrant')>())
+    .loadTeacherBuildings,
+}));
 
 vi.mock('firebase-functions/v2/https', () => ({
   onCall: (_opts: unknown, handler: unknown) => handler,
@@ -1968,7 +1972,8 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
     await expect(
       liveSubLaunchDeps.hostAllowsAnonymousJoin(
         dbWith(() => Promise.resolve({ exists: false })),
-        HOST
+        HOST,
+        []
       )
     ).resolves.toBe(true);
     expect(isGlobalFeatureGranted).not.toHaveBeenCalled();
@@ -1981,7 +1986,8 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
     await expect(
       liveSubLaunchDeps.hostAllowsAnonymousJoin(
         dbWith(() => Promise.resolve({ exists: true })),
-        HOST
+        HOST,
+        []
       )
     ).resolves.toBe(false);
     expect(isGlobalFeatureGranted).toHaveBeenCalledWith(
@@ -1992,11 +1998,53 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
     );
   });
 
+  it('lets each picked class’s own building decide', async () => {
+    mockUser();
+    const docs: Record<string, Record<string, unknown>> = {
+      [`users/${HOST}/rosters/r-hs`]: { bellPeriod: { buildingId: 'high' } },
+      [`users/${HOST}/rosters/r-ms`]: {
+        bellPeriod: { buildingId: 'orono-middle-school' },
+      },
+      [`users/${HOST}/userProfile/profile`]: { selectedBuildings: ['high'] },
+    };
+    const db = {
+      collection: () => ({
+        doc: () => ({
+          get: () =>
+            Promise.resolve({
+              exists: true,
+              data: () => ({ enabled: true, buildings: ['middle'] }),
+            }),
+        }),
+      }),
+      doc: (path: string) => ({
+        get: () =>
+          Promise.resolve({
+            exists: path in docs,
+            data: () => docs[path],
+          }),
+      }),
+    } as never;
+    isGlobalFeatureGranted.mockResolvedValue(true);
+    await expect(
+      liveSubLaunchDeps.hostAllowsAnonymousJoin(db, HOST, ['r-hs'])
+    ).resolves.toBe(false);
+    await expect(
+      liveSubLaunchDeps.hostAllowsAnonymousJoin(db, HOST, ['r-hs', 'r-ms'])
+    ).resolves.toBe(true);
+    // A class with no building falls back to the host's selected buildings.
+    await expect(
+      liveSubLaunchDeps.hostAllowsAnonymousJoin(db, HOST, ['r-none'])
+    ).resolves.toBe(false);
+    isGlobalFeatureGranted.mockReset();
+  });
+
   it('asks the sub to retry rather than closing joins when a read fails', async () => {
     await expect(
       liveSubLaunchDeps.hostAllowsAnonymousJoin(
         dbWith(() => Promise.reject(new Error('unavailable'))),
-        HOST
+        HOST,
+        []
       )
     ).rejects.toMatchObject({ code: 'unavailable' });
     vi.mocked(admin.auth).mockReturnValue({
@@ -2005,7 +2053,8 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
     await expect(
       liveSubLaunchDeps.hostAllowsAnonymousJoin(
         dbWith(() => Promise.resolve({ exists: true })),
-        HOST
+        HOST,
+        []
       )
     ).rejects.toMatchObject({ code: 'unavailable' });
   });

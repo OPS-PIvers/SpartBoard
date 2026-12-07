@@ -1,0 +1,2 @@
+- [ ] **PT-401 🤖 Phone check of Admin Settings tabs** (AB-364). A few tabs only show problems with real data at iPhone width. Run this on your PC, where you can sign in on `vite-dev`.
+  > Start `vite-dev`, sign in, and check Organization, Analytics, Announcements, Templates, Help Center, District library and Links at 402 px. Fix what overlaps or is cut off, and show me a screenshot of each tab. Then do AB-364 and delete it.

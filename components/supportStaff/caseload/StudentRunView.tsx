@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Hand, Loader2 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -12,8 +12,6 @@ import {
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
 import { sanitizeQuizResponse } from '@/utils/security';
-import { printPaperTest } from '@/utils/paperTestPrint';
-import { logError } from '@/utils/logError';
 import { useCaseloadLive } from '@/hooks/supportStaff/useCaseload';
 import {
   caseloadStudentName,
@@ -23,36 +21,17 @@ import {
   type CaseloadRunWriting,
   type CaseloadStudent,
 } from '@/utils/supportStaff/caseload';
-import { paperCopyJob } from '@/utils/supportStaff/paperCopy';
-import {
-  SUPPORT_RUN_MAX_MINUTES,
-  type SupportRunAction,
-} from '@/utils/supportStaff/contract';
 import type { QuizResponse } from '@/types';
 import { CaseloadMessage } from './CaseloadMessage';
+import { AddTimeForm } from './AddTimeForm';
+import { CaseloadPaperPrint } from './CaseloadPaperPrint';
+import { useRunControls } from './useRunControls';
 
 const small = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
 };
 const body = {
   fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-};
-
-const REFUSED: Record<string, string> = {
-  ended: 'This assignment has ended. Only the teacher can open it again.',
-  closed: 'This assignment is closed.',
-  'time-up': 'The time limit has passed.',
-  'not-started': 'This student has not started.',
-  'not-held': 'This student is not waiting for Start.',
-};
-
-const refusal = (err: unknown): string => {
-  const reason = (err as { details?: { reason?: unknown } } | null)?.details
-    ?.reason;
-  return (
-    (typeof reason === 'string' ? REFUSED[reason] : undefined) ??
-    "That couldn't be done. Try again."
-  );
 };
 
 const QuizAnswers: React.FC<{ live: CaseloadRunLive }> = ({ live }) => {
@@ -115,10 +94,6 @@ export const StudentRunView: React.FC<{
   student: CaseloadStudent;
 }> = ({ run, input, student }) => {
   const { state, reload, refresh } = useCaseloadLive(run, input);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [addingTime, setAddingTime] = useState(false);
-  const [minutes, setMinutes] = useState('5');
 
   if (state.status === 'loading')
     return (
@@ -140,77 +115,55 @@ export const StudentRunView: React.FC<{
         }}
       />
     );
+  return (
+    <LiveRow
+      run={run}
+      input={input}
+      student={student}
+      live={state.data}
+      refresh={refresh}
+    />
+  );
+};
 
-  const live = state.data;
+const LiveRow: React.FC<{
+  run: CaseloadRunSource;
+  input: CaseloadRunInput;
+  student: CaseloadStudent;
+  live: CaseloadRunLive;
+  refresh: () => void;
+}> = ({ run, input, student, live, refresh }) => {
   const name = caseloadStudentName(student);
   const { status } = live.row;
   const working = status === 'inProgress';
-
-  const act = (action: SupportRunAction, mins?: number) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    run
-      .act(input, action, mins)
-      .then(
-        () => {
-          setAddingTime(false);
-          refresh();
-        },
-        (err: unknown) => {
-          logError('caseload.run', err, { action });
-          setError(refusal(err));
-        }
-      )
-      .finally(() => setBusy(false));
-  };
-
-  const printCopy = () => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    run
-      .paperCopy(input)
-      .then(
-        (copy) => printPaperTest(paperCopyJob(copy)),
-        (err: unknown) => {
-          logError('caseload.paperCopy', err);
-          setError("The paper copy couldn't be made. Try again.");
-        }
-      )
-      .finally(() => setBusy(false));
-  };
-
-  const item = (
-    field: string,
-    label: string,
-    onClick: () => void
-  ): RosterMenuItem => ({
-    label,
+  const {
+    busy,
+    error,
+    controls,
+    addingTime,
+    closeAddTime,
+    addTime,
+    start,
+    paper,
+  } = useRunControls(
+    run,
+    input,
+    {
+      kind: live.kind,
+      status,
+      ended: live.ended,
+      locked: live.locked,
+      paused: live.paused,
+      timed: live.timed,
+    },
+    refresh
+  );
+  const items: RosterMenuItem[] = controls.map((c) => ({
+    label: c.label,
     closes: true,
-    tour: tourFieldAttr('caseload.run-action', 'caseload', field),
-    onClick,
-  });
-  const items: RosterMenuItem[] = [];
-  if (status === 'done' && !live.ended)
-    items.push(item('reopen', 'Reopen', () => act('reopen')));
-  else if (live.locked)
-    items.push(item('unlock', 'Unlock attempt', () => act('unlock')));
-  if (live.kind === 'quiz' && working)
-    items.push(
-      live.paused
-        ? item('resume', 'Resume', () => act('resume'))
-        : item('pause', 'Pause', () => act('pause'))
-    );
-  if (working && live.timed)
-    items.push(item('add-time', 'Add time', () => setAddingTime(true)));
-  if (working) items.push(item('end', 'Submit for student', () => act('end')));
-  if (live.kind === 'quiz')
-    items.push(item('paper-copy', 'Print paper copy', printCopy));
-
-  const whole = Number(minutes);
-  const minutesOk =
-    Number.isInteger(whole) && whole >= 1 && whole <= SUPPORT_RUN_MAX_MINUTES;
+    tour: tourFieldAttr('caseload.run-action', 'caseload', c.field),
+    onClick: c.onClick,
+  }));
 
   return (
     <div
@@ -231,49 +184,11 @@ export const StudentRunView: React.FC<{
             }}
           >
             {addingTime && (
-              <form
-                className="flex flex-wrap items-center"
-                style={{ gap: 'min(8px, 2cqmin)' }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (minutesOk) act('add-time', whole);
-                }}
-              >
-                <label
-                  className="flex items-center font-sans text-brand-gray-dark"
-                  style={{ ...body, gap: 'min(6px, 1.5cqmin)' }}
-                >
-                  Minutes
-                  <input
-                    type="number"
-                    min={1}
-                    max={SUPPORT_RUN_MAX_MINUTES}
-                    step={1}
-                    value={minutes}
-                    onChange={(e) => setMinutes(e.target.value)}
-                    {...tourAttr('caseload.run-minutes')}
-                    className="w-20 rounded-md border border-brand-gray-lighter bg-white px-2 py-1 tabular-nums"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={!minutesOk || busy}
-                  {...tourAttr('caseload.run-add-time')}
-                  className="min-h-[32px] rounded-md bg-brand-blue-primary px-3 font-sans font-semibold text-white disabled:opacity-50"
-                  style={body}
-                >
-                  Add time
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAddingTime(false)}
-                  {...tourAttr('caseload.run-cancel')}
-                  className="min-h-[32px] rounded-md px-2 font-sans font-semibold text-brand-gray-dark hover:bg-brand-gray-lightest"
-                  style={body}
-                >
-                  Cancel
-                </button>
-              </form>
+              <AddTimeForm
+                busy={busy}
+                onAdd={addTime}
+                onCancel={closeAddTime}
+              />
             )}
             {error && (
               <p role="alert" className="text-brand-red-primary" style={body}>
@@ -331,7 +246,7 @@ export const StudentRunView: React.FC<{
             <button
               type="button"
               disabled={busy || live.ended}
-              onClick={() => act('start')}
+              onClick={start}
               {...tourAttr('caseload.run-start')}
               className="min-h-[32px] rounded-md bg-brand-blue-primary px-3 font-sans font-semibold text-white disabled:opacity-50"
               style={body}
@@ -354,6 +269,7 @@ export const StudentRunView: React.FC<{
           items={items}
         />
       </RosterRow>
+      {paper && <CaseloadPaperPrint {...paper} />}
     </div>
   );
 };

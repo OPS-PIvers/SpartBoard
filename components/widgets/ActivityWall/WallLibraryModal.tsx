@@ -172,6 +172,7 @@ export const WallLibraryModal: React.FC<WallLibraryModalProps> = ({
               subtitle={wallSubtitle(entry, counts[entry.id])}
               thumbnail={<WallThumbnail entry={entry} />}
               sortable={false}
+              onClick={readOnly ? undefined : () => onEdit(entry)}
               badges={wallBadges(entry, activeEntryId, badgesFor?.(entry))}
               primaryAction={wallOpenAction(
                 () => onOpenOnBoard(entry.id),

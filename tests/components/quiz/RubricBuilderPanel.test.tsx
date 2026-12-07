@@ -63,13 +63,21 @@ const open = (existingSnapshot?: Rubric) =>
     />
   );
 
-const titleInput = () =>
-  screen.getByLabelText<HTMLInputElement>('Rubric title');
+// A titled rubric shows its title as text; the pencil swaps in the field.
+const titleInput = () => {
+  const rename = screen.queryByRole('button', { name: 'Rename rubric' });
+  if (rename) fireEvent.click(rename);
+  return screen.getByLabelText<HTMLInputElement>('Rubric title');
+};
 
-const pickFromLibrary = () =>
-  fireEvent.change(screen.getByLabelText('Library'), {
-    target: { value: LIBRARY_RUBRIC.id },
-  });
+const pickRubric = (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+  fireEvent.click(
+    screen.getByRole('menuitem', { name: (n) => n.startsWith(label) })
+  );
+};
+
+const pickFromLibrary = () => pickRubric(LIBRARY_RUBRIC.title);
 
 const CSV =
   'Criterion,Level 1 Label,Level 1 Points,Level 2 Label,Level 2 Points\nVoice,Below,1,Meets,4\n';
@@ -259,9 +267,7 @@ describe('RubricBuilderPanel — link sharing', () => {
       expect(screen.getByLabelText('Rubric share link')).toBeInTheDocument()
     );
 
-    fireEvent.change(screen.getByLabelText('Library'), {
-      target: { value: '' },
-    });
+    pickRubric('New rubric');
 
     await waitFor(() =>
       expect(screen.queryByLabelText('Rubric share link')).toBeNull()

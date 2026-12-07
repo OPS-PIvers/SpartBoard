@@ -1,0 +1,1 @@
+- [ ] **PT-96 🤖 Focus and substitutes** (F63): should a sub's Release/End/Open follow the "sub launch as teacher" switch? Also confirm the sub-launch v1 limits still fit (class-wide only; no translated locales, read-aloud, media responses, learning targets or banked questions in sub runs).

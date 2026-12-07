@@ -94,7 +94,8 @@ const GET_ID = (entry: ActivityWallLibraryEntry): string => entry.id;
 const WALL_NOUN = ['wall', 'walls'] as const;
 
 interface ActivityWallManagerProps {
-  widget: WidgetData;
+  /** The widget it sits on; the Library page passes an empty id. */
+  widget: Pick<WidgetData, 'id' | 'type' | 'config'>;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];
   loading: boolean;
@@ -280,6 +281,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
               ],
             })
       }
+      onClick={readOnly ? undefined : () => onEdit(entry)}
       viewMode={view.state.viewMode}
       meta={entry}
       selectionMode={selectionMode}

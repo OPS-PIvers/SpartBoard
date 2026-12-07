@@ -72,6 +72,8 @@ interface ProjectEditorModalProps {
   teacherUid: string;
   onSave: (next: ProjectDefinition) => Promise<void>;
   onClose: () => void;
+  /** Opens as a page on the Library page instead of a modal. */
+  asPage?: { backLabel: string };
 }
 
 export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
@@ -82,6 +84,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   teacherUid,
   onSave,
   onClose,
+  asPage,
 }) => {
   const [draft, setDraft] = useState<ProjectDefinition | null>(project);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
@@ -529,6 +532,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     <EditorWorkspace
       headerAccent={LIBRARY_HEADER_ACCENTS.projects}
       isOpen={isOpen}
+      asPage={asPage}
       title={draft.title}
       onTitleChange={(next) => patch({ title: next })}
       titlePlaceholder="Project title"

@@ -1,0 +1,1 @@
+- **AB-45 Chrome extension quiz and video hand-off**: `docs/plans/CHROME_EXTENSION.md`, slice 15 / F13. Parked 2026-11-28 until there is Focus pilot feedback.

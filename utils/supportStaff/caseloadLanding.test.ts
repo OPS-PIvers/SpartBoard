@@ -59,3 +59,17 @@ describe('caseloadLanding', () => {
     expect(out.byId.get('writing:s2')?.classKey).toBe('t1/r1');
   });
 });
+
+describe('caseloadLanding attempts', () => {
+  it('carries attempts left into the student page rows', () => {
+    const out = caseloadLanding([
+      cls([
+        work({ status: 'done', attemptLimit: 3, attemptsUsed: 1 }),
+        work({ sessionId: 's2', status: 'done' }),
+      ]),
+    ]);
+    expect(out.assignments[0].attemptLimit).toBe(3);
+    expect(out.checks['quiz:s1'].attemptsUsed).toBe(1);
+    expect('attemptLimit' in out.assignments[1]).toBe(false);
+  });
+});

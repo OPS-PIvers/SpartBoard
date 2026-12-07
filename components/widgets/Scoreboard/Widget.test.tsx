@@ -511,7 +511,7 @@ describe('ScoreboardSettings', () => {
       expect.objectContaining({
         config: expect.objectContaining({
           teams: expect.arrayContaining([
-            expect.objectContaining({ name: 'Team A' }),
+            expect.objectContaining({ name: 'Team 1' }),
           ]) as unknown,
         }) as unknown,
       })

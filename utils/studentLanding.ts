@@ -13,6 +13,7 @@ import {
   studentCanEnter,
 } from '@/utils/periodAccess';
 import { readsTurnIn } from '@/utils/studentResponseDoc';
+import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
 import type { ScheduleLookup } from '@/utils/studentClassOrder';
 import type { RosterBellPeriod } from '@/types';
@@ -27,12 +28,21 @@ export type LandingRowState =
   | 'upcoming'
   | 'resource'
   | 'turned-in'
+  /** Submitted, still open, with attempts left. */
+  | 'retake'
   | 'missing'
   | 'closed';
 
 export interface LandingRow {
   assignment: AssignmentSummary;
   state: LandingRowState;
+  /** Set on 'retake' rows. */
+  attemptsLeft?: number | 'unlimited';
+}
+
+export interface LandingOptions {
+  /** Submitted work with attempts left stays in Assignments; off leaves it in Completed. */
+  retakes?: boolean;
 }
 
 export interface LandingPartition {
@@ -71,7 +81,8 @@ export function withPassWindow(
 export function landingRowState(
   a: AssignmentSummary,
   checks: TurnInMap,
-  nowMs: number
+  nowMs: number,
+  retakes = false
 ): LandingRowState | null {
   if (a.workKind === 'resource') {
     return isResourceAvailable(a, nowMs) ? 'resource' : null;
@@ -79,7 +90,15 @@ export function landingRowState(
   const check = checks[a.compositeId];
   const checkable = readsTurnIn(a);
   const turnIn: TurnInState | undefined = check?.turnIn;
-  if (isClosedUnsubmittableRun(a) || turnIn === 'turned-in') return 'turned-in';
+  if (isClosedUnsubmittableRun(a)) return 'turned-in';
+  if (turnIn === 'turned-in') {
+    const canRetake =
+      retakes &&
+      !a.live &&
+      !isClosed(a, nowMs) &&
+      attemptsLeft(a, check) !== null;
+    return canRetake ? 'retake' : 'turned-in';
+  }
   // A printed copy waits for its scan, so it is never Missing; a closed untouched one stays off the page until then.
   const onPaper = a.kind === 'quiz' && a.override?.onPaper === true;
   // In no group yet, so nothing to submit: never Missing.
@@ -148,8 +167,10 @@ export function partitionLanding(
   assignments: readonly AssignmentSummary[],
   checks: TurnInMap,
   nowMs: number,
-  uid: string | null = null
+  uid: string | null = null,
+  options: LandingOptions = {}
 ): LandingPartition {
+  const retakes = options.retakes ?? false;
   const out: LandingPartition = {
     live: [],
     work: [],
@@ -159,9 +180,16 @@ export function partitionLanding(
   };
   for (const listed of assignments) {
     const assignment = withPassWindow(listed, uid, nowMs);
-    const state = landingRowState(assignment, checks, nowMs);
+    const state = landingRowState(assignment, checks, nowMs, retakes);
     if (!state) continue;
-    const row = { assignment, state };
+    const left: AttemptsLeft =
+      state === 'retake'
+        ? attemptsLeft(assignment, checks[assignment.compositeId])
+        : null;
+    const row: LandingRow =
+      left === null
+        ? { assignment, state }
+        : { assignment, state, attemptsLeft: left };
     if (state === 'live') out.live.push(row);
     else if (state === 'resource') out.resources.push(row);
     else if (state === 'missing') out.expired.push(row);
@@ -174,6 +202,7 @@ export function partitionLanding(
     (x, y) =>
       rank(x) - rank(y) ||
       Number(y.state === 'missing-open') - Number(x.state === 'missing-open') ||
+      Number(x.state === 'retake') - Number(y.state === 'retake') ||
       dueKey(x.assignment) - dueKey(y.assignment) ||
       (y.assignment.createdAt ?? 0) - (x.assignment.createdAt ?? 0) ||
       x.assignment.title.localeCompare(y.assignment.title)
@@ -239,7 +268,10 @@ export function gradebookItems(
       (r) => r.assignment.sessionId
     )
   );
-  const items = [...p.done, ...p.expired].map((row) =>
+  const done = [...p.done, ...p.expired];
+  // Submitted work with attempts left sits in Assignments; its grade still shows.
+  const retakes = p.work.filter((r) => r.state === 'retake');
+  const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
   );
   for (const g of grades) {
@@ -291,7 +323,8 @@ export function upNextRows(
   const today = new Date(nowMs);
   const priority = (r: LandingRow) =>
     r.state === 'missing-open' ||
-    (r.assignment.dueAt !== undefined &&
+    (r.state !== 'retake' &&
+      r.assignment.dueAt !== undefined &&
       sameDay(new Date(r.assignment.dueAt), today));
   const rest = new Set(work.filter((r) => !priority(r)).slice(0, extra));
   return {
@@ -313,6 +346,7 @@ export function classListLine(
   const dueSoon = work.filter(
     (r) =>
       r.state !== 'missing-open' &&
+      r.state !== 'retake' &&
       r.assignment.dueAt !== undefined &&
       r.assignment.dueAt - nowMs <= WEEK_MS
   ).length;

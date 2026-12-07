@@ -15,6 +15,8 @@ import {
   workingWidgetUrl,
 } from './workingWidget/frameParams';
 import { usePlaygroundHost } from './playgroundHost';
+import type { LiveEdit } from './liveEdits';
+import { LIVE_EDITS_MESSAGE } from './workingWidget/liveEditsPage';
 
 export interface WorkingWidgetFrameProps {
   widgetType: WidgetType;
@@ -30,6 +32,8 @@ export interface WorkingWidgetFrameProps {
   view?: string;
   /** Hex colour for the widget window's surface; undefined keeps its own. */
   windowColor?: string;
+  /** An edited Frame's changes, made on the live widget as it runs. */
+  edits?: readonly LiveEdit[];
   /** False keeps the widget a picture: double-click does nothing. */
   interactive?: boolean;
   /** Takes clicks at once, with no double-click to enter; the Frame's name moves it. */
@@ -106,6 +110,7 @@ export const WorkingWidgetFrame = React.forwardRef<
     showToolbar = false,
     view,
     windowColor,
+    edits,
     interactive = true,
     live = false,
     onPressInside,
@@ -312,6 +317,36 @@ export const WorkingWidgetFrame = React.forwardRef<
     window.addEventListener('message', onReady);
     return () => window.removeEventListener('message', onReady);
   }, [windowColor, loads, host]);
+
+  // Edits go in by message too, so the page keeps them on the widget as it changes.
+  const editsJson = edits?.length ? JSON.stringify(edits) : '';
+  const sentEdits = useRef(false);
+  useEffect(() => {
+    // Once edits went in, an empty list goes too, so the page takes them off.
+    if (!editsJson && !sentEdits.current) return;
+    sentEdits.current = true;
+    const target = iframeRef.current?.contentWindow;
+    const origin = host.widgetOrigin();
+    const post = () =>
+      target?.postMessage(
+        {
+          type: LIVE_EDITS_MESSAGE,
+          edits: editsJson ? (JSON.parse(editsJson) as unknown) : [],
+        },
+        origin
+      );
+    post();
+    const onReady = (e: MessageEvent) => {
+      if (
+        e.source === target &&
+        e.origin === origin &&
+        (e.data as { type?: unknown } | null)?.type === WINDOW_COLOR_READY
+      )
+        post();
+    };
+    window.addEventListener('message', onReady);
+    return () => window.removeEventListener('message', onReady);
+  }, [editsJson, loads, host]);
 
   const setIframe = (node: HTMLIFrameElement | null) => {
     iframeRef.current = node;

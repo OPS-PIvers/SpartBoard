@@ -1,0 +1,17 @@
+- [ ] **PT-98 🤖 Build or drop?** Ideas nobody has said yes to:
+  - District Curriculum Repository for Quiz (admin-approved library with grade and subject tags; needs product definition)
+  - Mini App Monaco editor and a versioned postMessage bridge
+  - Schema-driven admin config renderer replacing about 60 bespoke `*ConfigurationPanel.tsx` files
+  - Data binding and webhooks (server proxy and webhook executor; security-sensitive)
+  - Google Fonts picker and `@font-face` upload
+  - Auto-assign a dashboard template on first login by building and grade; admin lock/unlock of live widgets
+  - Full DashboardContext data/actions split (LO14; about 192 `useDashboard` sites, wide blast radius)
+  - Regroup the 619 flat `utils/` files into domain folders (F23)
+  - Student-side Sparty on finish screens and the lobby (Sparty phase 2)
+  - Live mode from sub-launched and Library Assign entry points (VA live mode)
+  - Flashcards v2: matching test, PLC shared library, Speak mode
+  - Quiz `'speak'` question type
+  - Deferred video capture responses (peer mode, framing check, transcode, district gate)
+  - Link shortener PR 2 (per-click log, nightly rollup, chart) and PR 4 (bulk CSV)
+  - Rewrite or retire `docs/PLC_ROADMAP.md`, which covers only the first 6 phases
+    > Ask me build or drop on each idea in PT-98. Move each yes into AGENT_BACKLOG.md as a brief, delete each no.

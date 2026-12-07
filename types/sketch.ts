@@ -166,6 +166,8 @@ export interface PieceOrigin {
   file?: string;
   /** Where the widget page drew this clickable part, so a Packed test can click the live widget there. */
   at?: SketchPoint;
+  /** Where Unpack read it on the widget page, so Preview can find it on the live widget. */
+  path?: string;
 }
 
 interface PieceBase {

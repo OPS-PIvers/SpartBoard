@@ -1,0 +1,1 @@
+- Backlog drain 2026-12-07 (AB-237, #5816 residuals): hybrid scan-first rows on an old tab (flag `quiz-time-limit`) run the previous client's code and can't be tested against the current build; the input-signal tail flush on tab close already runs on `pagehide`, and whether the Firestore write completes as the tab closes is browser behaviour a test can't show.

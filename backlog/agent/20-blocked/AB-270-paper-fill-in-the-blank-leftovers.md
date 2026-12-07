@@ -1,0 +1,1 @@
+- **AB-270 Paper fill-in-the-blank: leftovers** (S, release 2026.11.17c #6107 review). Blocked on PT-403: Paul decides the open items below. (6) "Use new scan" (`handleApplyPaperNewerScan` in `functions/src/paperWrittenCallables.ts`) keeps the old scan's mark on a FIB box; decide whether to clear it like a fresh box (needs Paul's call). Done when settled with a test.

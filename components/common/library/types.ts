@@ -257,6 +257,8 @@ export interface LibraryShellProps {
   clearsConnectionTab?: boolean;
   /** ASSIGNED_TAB.md D12: Library (and Banks) plus one Assigned tab, which takes the `active` key; `archive` folds into it. */
   assignedLayout?: boolean;
+  /** On the Library page: a white title row with this title in place of the tab bar. */
+  pageTitle?: string;
 }
 
 /* ─── LibraryToolbar (search / sort / filter / view-mode) ─────────────────── */
@@ -319,22 +321,8 @@ export interface LibraryItemCardProps<TMeta = unknown> {
   iconActions?: LibraryIconAction[];
   /** Overflow-menu actions (Edit, Duplicate, Share, Delete...). */
   secondaryActions?: LibraryMenuAction[];
-  /**
-   * Default click handler for the card body. Typically opens preview or
-   * editor depending on the host's `onDoubleClick` wiring (see below).
-   */
+  /** Row click: opens the item (its editor, or Play when the teacher can't edit it). */
   onClick?: () => void;
-  /**
-   * Phase 5 follow-up — when provided, the card distinguishes single
-   * vs double click on the body via a `DBLCLICK_DELAY_MS` (see
-   * `LibraryItemCard`) delay-and-cancel timer: a double-click fires
-   * `onDoubleClick` immediately and suppresses
-   * the pending single-click. Use this when single-click should open
-   * a preview pane and double-click should open the editor. Omitting
-   * it preserves the legacy "single-click runs onClick immediately"
-   * behavior.
-   */
-  onDoubleClick?: () => void;
   /** Default true. Disabled via `LibraryGrid.dragDisabled` for read-only views. */
   sortable?: boolean;
   /** Passthrough for consumer — typed via the generic. */

@@ -26,6 +26,7 @@ import {
   writingMaxPoints,
 } from '@/utils/writingGrading';
 import { buildWritingRecordSample } from './writingRecordSample';
+import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
 
@@ -408,6 +409,23 @@ export const WritingGraderDevHarness: React.FC<{
       }) as unknown as DashboardContextValue,
     []
   );
+  const builderLibrary = useMemo<UseRubricsResult>(
+    () => ({
+      rubrics: [
+        DBQ,
+        DREAM_HOME,
+        { ...DREAM_HOME, id: 'r-opinion', title: '3rd grade opinion writing' },
+      ],
+      loading: false,
+      error: null,
+      saveRubric: () => Promise.resolve(),
+      deleteRubric: () => Promise.resolve(),
+      shareRubric: () => Promise.resolve('fixture-share'),
+      importSharedRubric: () =>
+        Promise.reject(new Error('Not on the dev page')),
+    }),
+    []
+  );
   const [rubricLevelOrder, setRubricLevelOrder] = useState<RubricLevelOrder>(
     params.get('order') === 'low-first' ? 'low-first' : 'high-first'
   );
@@ -557,6 +575,7 @@ export const WritingGraderDevHarness: React.FC<{
               onDetach={noop}
               onClose={noop}
               teacherUid="mock-user-id"
+              source={builderLibrary}
             />
           )}
           {view === 'table' && (

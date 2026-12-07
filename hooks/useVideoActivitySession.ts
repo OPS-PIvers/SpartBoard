@@ -39,6 +39,7 @@ import { signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { db, auth, functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import { resolveAllowAnonymousJoin } from '@/utils/anonymousJoinStamp';
 import {
   sessionClassPredicate,
   targetingKey,
@@ -259,9 +260,10 @@ export const useVideoActivitySessionTeacher =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
     const schoolProfileOn =
       authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
-    // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
-    const allowAnonymousJoin =
-      authContext?.canAccessFeature?.('anonymous-join') !== false;
+    const authRef = useRef(authContext);
+    useEffect(() => {
+      authRef.current = authContext;
+    }, [authContext]);
 
     const createSession = useCallback(
       async (
@@ -282,6 +284,12 @@ export const useVideoActivitySessionTeacher =
         window?: VideoActivitySessionWindow
       ): Promise<string> => {
         const sessionId = crypto.randomUUID();
+        // Stamped so the student app and pinLoginV1 follow each class's join-code building.
+        const allowAnonymousJoin = await resolveAllowAnonymousJoin(
+          () => authRef.current,
+          teacherUid,
+          rosterIds
+        );
         const trimmedAssignmentName = assignmentName?.trim();
         const docs = buildVideoActivitySessionDoc({
           sessionId,
@@ -323,7 +331,7 @@ export const useVideoActivitySessionTeacher =
 
         return sessionId;
       },
-      [tabAwayTimerOn, pageProtectionsOn, allowAnonymousJoin, schoolProfileOn]
+      [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
     );
 
     const subscribeToActivitySessions = useCallback(

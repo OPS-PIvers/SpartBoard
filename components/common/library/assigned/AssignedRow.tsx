@@ -359,7 +359,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
               <StatusWord badge={badge} />
             )}
             <div
-              className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums"
+              className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums [&>*+*]:before:mr-[min(8px,2cqmin)] [&>*+*]:before:content-['·']"
               style={{
                 ...GREY_TEXT,
                 columnGap: 'min(8px, 2cqmin)',

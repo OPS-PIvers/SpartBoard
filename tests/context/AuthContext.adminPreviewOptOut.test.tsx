@@ -39,6 +39,8 @@ vi.mock('firebase/firestore', () => ({
   limit: vi.fn(() => undefined),
 }));
 
+let roles: Record<string, unknown> | null = null;
+
 const ctxHolder: { current: AuthContextType | null } = { current: null };
 
 const Probe: React.FC = () => {
@@ -121,6 +123,13 @@ function deliverPermissions(
 ): void {
   vi.mocked(firestore.onSnapshot).mockImplementation((ref, onNext) => {
     const path = (ref as unknown as CollectionRef).__path ?? '';
+    if (path === 'admin_settings/user_roles') {
+      (onNext as unknown as (s: unknown) => void)({
+        exists: () => roles !== null,
+        data: () => roles,
+      });
+      return () => undefined;
+    }
     if (path.startsWith('beta_grants/')) {
       (onNext as unknown as (s: unknown) => void)({ data: () => grants });
       return () => undefined;
@@ -188,6 +197,7 @@ async function mountAs(opts: {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  roles = null;
   ctxHolder.current = null;
 });
 
@@ -244,5 +254,35 @@ describe('AuthContext: an admin follows their own switch on opt-in previews', ()
     await waitFor(() =>
       expect(getCtx().canAccessFeature('assignment-page')).toBe(true)
     );
+  });
+
+  it('turns it off for an admin on the beta teachers role who left it', async () => {
+    roles = { betaTeachers: ['boss@example.com'] };
+    await mountAs({
+      email: 'boss@example.com',
+      isAdmin: true,
+      perms: [
+        preview(),
+        preview({ featureId: 'assigned-tab', betaUsers: ['boss@example.com'] }),
+      ],
+    });
+    await waitFor(() =>
+      expect(getCtx().canAccessFeature('assigned-tab')).toBe(true)
+    );
+    expect(getCtx().canAccessFeature('assignment-page')).toBe(false);
+  });
+
+  it('turns it off for a beta teachers role teacher who left it', async () => {
+    roles = { betaTeachers: ['teacher@example.com'] };
+    await mountAs({
+      email: 'teacher@example.com',
+      isAdmin: false,
+      perms: [preview(), preview({ featureId: 'assigned-tab' })],
+      grants: { global: ['assigned-tab'] },
+    });
+    await waitFor(() =>
+      expect(getCtx().canAccessFeature('assigned-tab')).toBe(true)
+    );
+    expect(getCtx().canAccessFeature('assignment-page')).toBe(false);
   });
 });

@@ -74,6 +74,7 @@ export interface QuizBanksTabProps {
     | 'widgetType'
     | 'clearsConnectionTab'
     | 'assignedLayout'
+    | 'pageTitle'
   >;
   onNewBank: () => void;
   /** Replaces the New bank and Import buttons when banks share the Quiz library header. */
@@ -417,7 +418,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
             : undefined
         }
         secondaryActions={actions}
-        onDoubleClick={
+        onClick={
           onPreviewBank && !source.unavailable
             ? () => onPreviewBank(source)
             : undefined
@@ -455,7 +456,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
             }
           : undefined
       }
-      onDoubleClick={
+      onClick={
         onPreviewBank && !source.unavailable
           ? () => onPreviewBank(source)
           : undefined
@@ -499,7 +500,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
         onClick: () => onEditBank(bank),
       }}
       secondaryActions={buildSecondaryActions(bank)}
-      onDoubleClick={() => onEditBank(bank)}
+      onClick={() => onEditBank(bank)}
       viewMode="list"
       sortable={!overlay && enableCardDrag}
       isDragOverlay={overlay}
@@ -641,7 +642,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
           onClick: onOpenDistrictFolder,
           anchor: tourTypeAttr('quiz-library.district-folder', 'quiz'),
         }}
-        onDoubleClick={onOpenDistrictFolder}
+        onClick={onOpenDistrictFolder}
         viewMode="list"
         sortable={false}
         meta={null}

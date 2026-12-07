@@ -55,6 +55,8 @@ interface MiniAppEditorModalProps {
   onFolderChange?: (folderId: string | null) => void;
   /** Results v2 is on (flag plus submissions mode): shows the answer key panel. */
   resultsOn?: boolean;
+  /** Shows the editor as a page with a back arrow (the Library page). */
+  asPage?: { backLabel: string };
 }
 
 export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
@@ -66,6 +68,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   folderId,
   onFolderChange,
   resultsOn = false,
+  asPage,
 }) => {
   const { canAccessFeature, user } = useAuth();
   const { addToast, activeDashboard } = useDashboard();
@@ -323,6 +326,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       tourScope="miniApp"
       saveAnchor={tourTypeAttr('mini-app.editor-save', 'miniApp')}
       isOpen={isOpen}
+      asPage={asPage}
       title={title}
       onTitleChange={setTitle}
       titlePlaceholder="App title"

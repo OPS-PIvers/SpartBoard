@@ -21,6 +21,8 @@ interface Props {
   panning: boolean;
   /** A click on the Frame's own view that no link took, at the widget page point it stands for. */
   onUnlinkedClick?: (at: SketchPoint) => void;
+  /** Pieces the live widget shows where Edit put them, so a click there goes where it was pressed. */
+  movedIds?: ReadonlySet<string>;
 }
 
 export const PackedFrame: React.FC<Props> = ({
@@ -33,6 +35,7 @@ export const PackedFrame: React.FC<Props> = ({
   onSelect,
   panning,
   onUnlinkedClick,
+  movedIds,
 }) => {
   // Toggles and fields change here only, so trying the preview never edits the design.
   const [localProps, setLocalProps] = useState<
@@ -90,11 +93,13 @@ export const PackedFrame: React.FC<Props> = ({
     let el = e.target instanceof Element ? e.target : null;
     let at: SketchPoint | undefined;
     let own = false;
+    let moved = false;
     while (el && el !== root) {
       const id =
         el instanceof HTMLElement ? el.dataset.previewPieceId : undefined;
       const piece = id ? byId.get(id) : undefined;
       if (piece?.frameId === frame.id) own = true;
+      if (piece && movedIds?.has(piece.id)) moved = true;
       at ??= piece?.frameId === frame.id ? piece.origin?.at : undefined;
       const link = piece?.link;
       if (link && frameById(link.frameId)) {
@@ -113,7 +118,7 @@ export const PackedFrame: React.FC<Props> = ({
       el = el.parentElement;
     }
     if (!onUnlinkedClick || !own || page.id !== frame.id || nav.overlay) return;
-    if (!at && !recordsClicks) {
+    if (moved || (!at && !recordsClicks)) {
       const b = root.getBoundingClientRect();
       at = { x: (e.clientX - b.left) / zoom, y: (e.clientY - b.top) / zoom };
     }

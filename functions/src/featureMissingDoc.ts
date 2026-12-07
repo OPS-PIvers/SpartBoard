@@ -111,6 +111,8 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'subs-live-tours',
   'view-as-sub-portal',
   'student-live-tours',
+  'student-attempts-left',
+  'scoreboard-custom-points',
   'support-staff',
   'support-notes',
   'support-staff-run',

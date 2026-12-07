@@ -1,9 +1,8 @@
 // A library widget on a Synced or View-Only board that is open on a colleague's item (co-teaching plan D5).
 
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
-import { DashboardContext } from '@/context/DashboardContextValue';
+import React, { useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
+import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
 import { useSharedBoardItem } from '@/hooks/useSharedBoardItem';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
@@ -12,9 +11,10 @@ import type {
   SharedBoardItemKind,
 } from '@/utils/sharedBoardItems';
 import type { WidgetData } from '@/types';
-
-/** Widget config without the whole config union, which is too wide to spread. */
-type WidgetConfigRecord = Record<string, unknown>;
+import {
+  LocalWidgetConfigScope,
+  type WidgetConfigRecord,
+} from './LocalWidgetConfigScope';
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
 const NOTE = 'min(12px, 3.5cqmin)';
@@ -115,47 +115,9 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
   onBack,
   label,
   children,
-}) => {
-  const dashboard = useDashboard();
-  const [config, setConfig] = useState<WidgetConfigRecord>(
-    widget.config as WidgetConfigRecord
-  );
-  const widgetId = widget.id;
-  const realUpdate = dashboard.updateWidget;
-  const value = useMemo(
-    () => ({
-      ...dashboard,
-      updateWidget: (
-        id: string,
-        updates: Partial<WidgetData>,
-        opts?: {
-          immediate?: boolean;
-          skipHistory?: boolean;
-          joinHistory?: boolean;
-          pickItem?: boolean;
-        }
-      ) => {
-        if (id !== widgetId) {
-          realUpdate(id, updates, opts);
-          return;
-        }
-        const { config: nextConfig, ...rest } = updates;
-        if (nextConfig) {
-          const patch = nextConfig as WidgetConfigRecord;
-          setConfig((prev) => ({ ...prev, ...patch }));
-        }
-        if (Object.keys(rest).length > 0) realUpdate(id, rest, opts);
-      },
-    }),
-    [dashboard, realUpdate, widgetId]
-  );
-  const localWidget = useMemo(
-    (): WidgetData => ({ ...widget, config }),
-    [widget, config]
-  );
-
-  return (
-    <DashboardContext.Provider value={value}>
+}) => (
+  <LocalWidgetConfigScope widget={widget}>
+    {(localWidget) => (
       <div className="flex h-full min-h-0 flex-col">
         <button
           type="button"
@@ -173,9 +135,9 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
         </button>
         <div className="min-h-0 flex-1">{children(localWidget)}</div>
       </div>
-    </DashboardContext.Provider>
-  );
-};
+    )}
+  </LocalWidgetConfigScope>
+);
 
 /** Handed to the teacher widget while it shows the viewer's own library after Assign. */
 export interface SharedBoardLocal {

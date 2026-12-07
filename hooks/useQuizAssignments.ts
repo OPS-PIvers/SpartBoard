@@ -123,6 +123,7 @@ import {
   pullSyncedQuizContent,
 } from './useSyncedQuizGroups';
 import { logError } from '@/utils/logError';
+import { resolveAllowAnonymousJoin } from '@/utils/anonymousJoinStamp';
 import { migrateQuizMetadataShape } from '@/utils/quizSyncMigration';
 import { responseHasArtifacts } from '@/utils/responseArtifacts';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -359,9 +360,6 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn =
     authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
-  // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
-  const allowAnonymousJoin =
-    authContext?.canAccessFeature?.('anonymous-join') !== false;
   // Admin raise-hand gate for this teacher's buildings; resolved onto the
   // session doc at assign time. Read through a ref so createAssignment can wait
   // for the profile + permission snapshots instead of failing open to
@@ -574,6 +572,12 @@ export const useQuizAssignments = (
       const handRaiseMode = isViewOnlyShare
         ? 'force-off'
         : await resolveHandRaiseMode();
+      // Stamped so the student app and pinLoginV1 follow each class's join-code building.
+      const allowAnonymousJoin = await resolveAllowAnonymousJoin(
+        () => authRef.current,
+        userId,
+        targetRosterIds
+      );
       // Freeze a compact teacher-private tag snapshot for PLC aggregate
       // recomputes. Student session projection remains governed separately by
       // `showLearningTargets`.
@@ -1063,7 +1067,6 @@ export const useQuizAssignments = (
       translationLoader,
       resolveHandRaiseMode,
       tabAwayTimerOn,
-      allowAnonymousJoin,
       scoreOnSubmitOn,
       previousAnswersOn,
       submitPublishOn,

@@ -510,7 +510,7 @@ export function AssignedList<T extends AssignedListItem>({
           anchor={tourTypeAttr('library-shell.assigned-search', tourWidgetType)}
           size="scaled"
           className="flex-1"
-          style={{ minWidth: 'min(140px, 40cqmin)' }}
+          style={{ minWidth: 'min(220px, 100%)' }}
         />
       )}
       {classLabels.length > 1 && (

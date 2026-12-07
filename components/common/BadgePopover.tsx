@@ -11,20 +11,30 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { scrollMovesAnchor } from '@/utils/domHelpers';
 import { useCloseOnHostResize } from './useCloseOnHostResize';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface BadgePopoverProps {
   triggerLabel: string;
   dialogLabel: string;
-  panel: React.ReactNode;
+  /** The panel, or a function given a close callback for panels whose buttons open something else. */
+  panel: React.ReactNode | ((close: () => void) => React.ReactNode);
   /** The badge; becomes the button that opens the panel. */
   children: React.ReactNode;
   /** Extra classes for the trigger button, such as a larger tap area. */
   triggerClassName?: string;
   /** Stacking order of the panel. */
   panelZIndex?: number;
+  /** Tour anchor for the trigger, where a tour walks to it. */
+  triggerAttrs?: TourAnchorAttrs;
+  /** Panel width in px. */
+  panelWidth?: number;
+  /** No inner padding, for panels with their own header and footer bands. */
+  flush?: boolean;
+  /** Lets the badge shrink and wrap, such as a name in a table cell. */
+  shrink?: boolean;
 }
 
-const PANEL_WIDTH = 340;
+const DEFAULT_PANEL_WIDTH = 340;
 const GAP = 4;
 const EDGE = 8;
 
@@ -45,6 +55,10 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
   children,
   triggerClassName = '',
   panelZIndex = Z_INDEX.popover,
+  triggerAttrs,
+  panelWidth: PANEL_WIDTH = DEFAULT_PANEL_WIDTH,
+  flush = false,
+  shrink = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<PanelPos | null>(null);
@@ -69,7 +83,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
       maxHeight: Math.max(0, window.innerHeight - rect.bottom - GAP - EDGE),
       checked: false,
     });
-  }, [open]);
+  }, [open, PANEL_WIDTH]);
 
   // Flip above the badge when the panel overflows below and there is more room above.
   useLayoutEffect(() => {
@@ -111,15 +125,21 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
     };
   }, [open]);
 
+  // For panel buttons that open something else, which takes the focus.
+  const closePanel = () => setOpen(false);
   const close = () => {
     setOpen(false);
     triggerRef.current?.focus();
   };
 
   return (
-    <span ref={wrapperRef} className="inline-flex shrink-0">
-      {/* no-tour-anchor: a per-student badge, nothing a tour walks to */}
+    <span
+      ref={wrapperRef}
+      className={`inline-flex ${shrink ? 'min-w-0' : 'shrink-0'}`}
+    >
+      {/* no-tour-anchor: a per-student badge unless the host passes triggerAttrs */}
       <button
+        {...triggerAttrs}
         ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
@@ -159,9 +179,9 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
                 maxWidth: 'calc(100vw - 16px)',
                 zIndex: panelZIndex,
               }}
-              className="overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg focus:outline-hidden"
+              className={`overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white text-sm shadow-lg focus:outline-hidden ${flush ? '' : 'p-3'}`}
             >
-              {panel}
+              {typeof panel === 'function' ? panel(closePanel) : panel}
             </div>
           </WidgetAccentScope>,
           document.body
