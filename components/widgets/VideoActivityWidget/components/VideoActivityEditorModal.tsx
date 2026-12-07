@@ -6,11 +6,7 @@
  * the editor for the currently-selected question.
  */
 
-import {
-  tourAttr,
-  tourTypeAttr,
-  type TourAnchorAttrs,
-} from '@/config/tourAnchors';
+import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   LibraryFolder,
@@ -58,7 +54,7 @@ interface VideoActivityEditorModalProps {
   /** What an import couldn't bring over, said once under the attribution line. */
   importLeftOut?: string | null;
   /** Shows the editor as a Library page item with a back arrow instead of a modal. */
-  asPage?: { backLabel: string; backAnchor?: TourAnchorAttrs };
+  asPage?: { backLabel: string };
 }
 
 const arrEq = (a?: string[], b?: string[]): boolean => {

@@ -222,7 +222,6 @@ export const SURFACES: TourSurfaceMap = {
         'library-page.nav:library-page#video-activities',
       'library-page.video-activity-import':
         'library-page.nav:library-page#video-activities',
-      'library-page.item-back': 'library-page.video-activity-new',
     },
   },
   'board.caseload': {

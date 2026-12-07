@@ -241,13 +241,19 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
     if (live) {
       serveDriveFiles(live.driveFiles);
       liveRosters = live.rosters;
-      // The auth-bypass harness reads quizzes from its local mock Drive instead.
-      if (isAuthBypass)
+      // The auth-bypass harness reads Drive files from its local mock Drive instead.
+      if (isAuthBypass && live.bypassDrivePrefix)
         for (const [id, body] of Object.entries(live.driveFiles))
           localStorage.setItem(
-            `mock_quiz_drive:${HARNESS_UID}:${id}`,
+            `${live.bypassDrivePrefix}:${HARNESS_UID}:${id}`,
             JSON.stringify(body)
           );
+      // Student-name lookups need a signed-in user; the bypass harness stands in the mock teacher.
+      if (isAuthBypass && !auth.currentUser)
+        Object.defineProperty(auth, 'currentUser', {
+          value: { uid: HARNESS_UID },
+          configurable: true,
+        });
     }
     WIDGET_STUBS[params.widgetType]?.install?.();
     // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.

@@ -2484,6 +2484,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'own',
   },
+  'editor.back': {
+    label: 'Back arrow on an editor opened as a page from the Library page',
+    perWidgetType: true,
+    panel: true,
+    closes: 'own',
+  },
   'quiz-editor.add-question': {
     label: 'Add question button in the Quiz editor',
     perWidgetType: true,
@@ -18633,10 +18639,6 @@ export const TOUR_ANCHORS = {
     creates: true,
   },
   'library-page.import': { label: 'Import button on the Library page' },
-  'library-page.item-back': {
-    label: 'Back arrow on an item opened from the Library page',
-    closes: 'own',
-  },
   'library-page.video-activity-new': {
     label: 'New activity button in Library page Video Activities',
     creates: true,
@@ -20894,6 +20896,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.previous-answer': {
     label: 'Show past attempts button on a question during a later attempt',
+  },
+  'student.quiz.previous-answer-copy': {
+    label: 'Copy to my answer button under a past attempt answer',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

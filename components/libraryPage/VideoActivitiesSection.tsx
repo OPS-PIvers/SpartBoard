@@ -142,10 +142,7 @@ export const VideoActivitiesSection: React.FC<{
         <VideoActivityEditorModal
           isOpen
           activity={open.activity}
-          asPage={{
-            backLabel: BACK_LABEL,
-            backAnchor: tourAttr('library-page.item-back'),
-          }}
+          asPage={{ backLabel: BACK_LABEL }}
           // A synced activity publishes to its PLC on every save, so it keeps an explicit Save.
           autosave={!meta?.sync}
           folders={meta ? folders : undefined}

@@ -6,7 +6,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AlertCircle, AlertTriangle, Check, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Loader2,
+} from 'lucide-react';
 import { Modal } from './Modal';
 import { ModalHeader } from './ModalHeader';
 import { EditableHeaderTitle } from './EditableHeaderTitle';
@@ -154,8 +160,8 @@ interface EditorModalShellProps {
   saveAnchor?: TourAnchorAttrs;
   /** Header colour (a widget's library accent); defaults to brand blue. */
   headerAccent?: string;
-  /** Renders as a page with a back arrow (Library page) instead of a modal. */
-  asPage?: { backLabel: string; backAnchor?: TourAnchorAttrs };
+  /** Renders as a page filling its parent, with a back arrow in place of the X (the Library page). */
+  asPage?: { backLabel: string };
   children: React.ReactNode;
 }
 
@@ -207,7 +213,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   children,
 }) => {
   const [fullscreen, setFullscreen] = useState(false);
-  const isFullscreen = !asPage && allowFullscreen && fullscreen;
+  const isFullscreen = allowFullscreen && fullscreen;
   const { showConfirm, showAlert } = useDialog();
   // Optional: LMS iframes (Classroom add-on, Schoology) mount editors with no DashboardProvider.
   const addToast = useContext(DashboardContext)?.addToast;
@@ -323,7 +329,21 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     () => (
       <ModalHeader
         accent={headerAccent}
-        square={isFullscreen}
+        square={isFullscreen || Boolean(asPage)}
+        leading={
+          asPage ? (
+            <button
+              type="button"
+              onClick={() => void requestClose()}
+              {...(tourScope ? tourTypeAttr('editor.back', tourScope) : {})}
+              aria-label={asPage.backLabel}
+              title={asPage.backLabel}
+              className="relative touch-target-expand -ml-2 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </button>
+          ) : undefined
+        }
         title={
           onTitleChange ? (
             <EditableHeaderTitle
@@ -373,15 +393,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         closeAttrs={
           tourScope && !footerCloseShown
             ? tourTypeAttr('editor.close', tourScope)
-            : undefined
-        }
-        back={
-          asPage
-            ? {
-                label: asPage.backLabel,
-                onClick: () => void requestClose(),
-                attrs: asPage.backAnchor,
-              }
             : undefined
         }
       />
@@ -485,11 +496,12 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     return (
       <div
         className="flex min-h-0 flex-1 flex-col bg-white"
-        role="region"
         aria-labelledby="editor-modal-shell-title"
       >
         {customHeader}
-        <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName}`}>
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto custom-scrollbar ${bodyClassName}`}
+        >
           {body}
         </div>
         {footer && (
