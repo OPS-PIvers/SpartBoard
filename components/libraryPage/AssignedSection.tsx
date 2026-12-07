@@ -45,7 +45,7 @@ export const AssignedSection: React.FC<{
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative z-10 flex w-full max-w-3xl flex-col gap-2 px-4 pt-4 md:px-6 md:pt-6">
-        <h2 className="text-lg font-bold text-slate-800">Assigned</h2>
+        <h2 className="text-lg font-bold text-slate-800">Assignments</h2>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-10 pt-2 md:px-4">
         {/* The shared rows lay out by their container's width. */}

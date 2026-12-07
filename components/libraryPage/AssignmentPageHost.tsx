@@ -116,8 +116,8 @@ export const AssignmentPageHost: React.FC<{
             onClick={onBack}
             {...tourAttr('library-page.assignment-back')}
             className="relative touch-target-expand -ml-1.5 shrink-0 rounded-lg p-1.5 hover:bg-white/20"
-            aria-label="Back to Assigned"
-            title="Back to Assigned"
+            aria-label="Back to Assignments"
+            title="Back to Assignments"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>

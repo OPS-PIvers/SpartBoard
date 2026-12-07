@@ -57,18 +57,24 @@ export type LibrarySection =
   | 'writing'
   | 'projects';
 
-const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [
-    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
-    { id: 'assigned', label: 'Assigned', icon: ListChecks },
-    { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
-    { id: 'banks', label: 'Question banks', icon: Library },
-    { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
-    { id: 'flashcards', label: 'Flashcards', icon: Layers },
-    { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
-    { id: 'writing', label: 'Writing', icon: NotebookPen },
-    { id: 'projects', label: 'Projects', icon: FolderKanban },
-  ];
+type SectionEntry = { id: LibrarySection; label: string; icon: typeof Library };
+
+const LIBRARY_TYPES: SectionEntry[] = [
+  { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+  { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
+  { id: 'banks', label: 'Question banks', icon: Library },
+  { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+  { id: 'flashcards', label: 'Flashcards', icon: Layers },
+  { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+  { id: 'writing', label: 'Writing', icon: NotebookPen },
+  { id: 'projects', label: 'Projects', icon: FolderKanban },
+];
+
+/** Assignments sits apart, above the library types in alphabetical order. */
+const SECTIONS: SectionEntry[] = [
+  { id: 'assigned', label: 'Assignments', icon: ListChecks },
+  ...[...LIBRARY_TYPES].sort((a, b) => a.label.localeCompare(b.label)),
+];
 
 const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
   quizzes: 'library',
@@ -197,6 +203,12 @@ export const LibraryPage: React.FC<{
                   <Icon className="h-4 w-4 shrink-0" aria-hidden />
                   {label}
                 </button>
+                {id === 'assigned' && (
+                  <div
+                    role="separator"
+                    className="mx-1 shrink-0 self-stretch border-l border-slate-200 md:mx-3 md:my-2 md:border-l-0 md:border-t"
+                  />
+                )}
                 {selected && (
                   <div
                     ref={setFolderSlot}

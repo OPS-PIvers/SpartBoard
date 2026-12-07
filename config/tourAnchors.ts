@@ -18640,7 +18640,8 @@ export const TOUR_ANCHORS = {
   },
   'library-page.import': { label: 'Import button on the Library page' },
   'library-page.assignment-back': {
-    label: 'Back to Assigned button on an assignment page in the Library page',
+    label:
+      'Back to Assignments button on an assignment page in the Library page',
   },
   'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
   'library-page.mini-app-back': {
