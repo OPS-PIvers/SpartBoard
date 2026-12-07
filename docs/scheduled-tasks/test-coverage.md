@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Monday_
-_Last audited: 2026-12-02_
+_Last audited: 2026-12-07_
 _Last action: 2026-10-19 — Claude MCP connector: added `functions/src/mcp/tools.test.ts` (34 tests); the HIGH item is resolved and moved to Completed. Prior: 2026-10-12 — `quizTools.test.ts`; 2026-10-05 — `videoTools.test.ts`; 2026-09-28 — auth gate, write-budget/revision infra._
+
+_2026-12-07: Weekly audit (Monday) vs merged `origin/dev-paul` (`12c11981c`). `pnpm test`: 2955 files passed, 31055 tests passed, 5 skipped, 0 failures (no HIGH). New source files added since 2026-12-02 with no test importing them: `functions/src/heldPasses.ts`, `functions/src/oneRosterPages.ts`, `functions/src/pinSeatRoster.ts`, `hooks/useMyPreviousAnswers.ts`, `utils/changeImage.ts`, `utils/quizAnswerDisplay.ts`, `utils/quizStartHold.ts` (`utils/paperCopiesMenu.ts`, 2 lines, ignored). Filed one aggregate item. Existing Open items not re-diffed._
 
 _2026-12-02: Wednesday weekly audit (A1) against `origin/dev-paul` @ `2eaffa820` (worktree). Full `vitest run --maxWorkers=3`: 2817 test files passed, 29811 tests passed, 5 skipped, 0 failures (936s); 1 obsolete snapshot file reported. Coverage-gap lists below not re-derived this cycle; 0 new items._
 
@@ -37,6 +39,12 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+### LOW Seven recently added helpers/functions have no test importing them
+- **Detected:** 2026-12-07
+- **File:** `functions/src/heldPasses.ts`, `functions/src/oneRosterPages.ts`, `functions/src/pinSeatRoster.ts`, `hooks/useMyPreviousAnswers.ts`, `utils/changeImage.ts`, `utils/quizAnswerDisplay.ts`, `utils/quizStartHold.ts`
+- **Detail:** Added since 2026-12-02 with no test. `oneRosterPages.ts` pages ClassLink reads (page cap, time-budget error, null on overrun); `pinSeatRoster.ts` binds a `pin-{period}-{pin}` seat to its pin_index key (leading-zero PIN handling); `quizStartHold.ts` has the pure `holdReleased` check plus a callable wrapper that returns false on error; `changeImage.ts` is 378 lines.
+- **Fix:** Add `functions/src/oneRosterPages.test.ts` (mock axios: multi-page, cap, budget), `pinSeatRoster.test.ts` (key derivation, bad ids), and `utils/quizStartHold.test.ts` (`holdReleased` table); smaller unit tests for the rest.
 
 ### LOW Six recently added helpers/hooks have no test importing them
 - **Detected:** 2026-11-09

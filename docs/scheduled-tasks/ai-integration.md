@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Friday_
-_Last audited: 2026-12-04_
+_Last audited: 2026-12-07_
 _Last action: 2026-11-27 — MEDIUM unconfigurable per-feature AI rate-limit docs verified already fixed (quiz, blooms-ai, dashboard-layout, instructional-routine, ocr and the video/mini-app/drawing/webcam/flashcards switches are now `GlobalFeature` ids with `FEATURE_DEFAULTS` rows; `widget-builder`/`widget-explainer` no longer exist server-side); moved to Completed (journal only). Prior: 2026-10-30 — MEDIUM `transcribeVideoWithGemini` kill-switch gap verified already fixed in code; moved to Completed (journal only). Prior: 2026-09-18 — MEDIUM per-feature AI permission enforcement gap resolved: `generateWithAI`'s `specificFeatureId` branch now enforces `enabled`/`accessLevel`/`betaUsers` server-side, mirroring the existing global `gemini-functions` check, so a disabled/admin-only/beta-restricted feature (e.g. `embed-mini-app`) can no longer be reached by calling the Cloud Function directly. Moved to Completed._
+
+_2026-12-07: Weekly audit (Monday). Every model call is in `functions/src/aiRouter.ts` or `aiModelConfig.ts`; no other file calls a Gemini or Claude client directly, and no model strings are hard-coded in `functions/src` generation paths (admin-selectable per integration, per `docs/AI_MODELS.md`), so the old Gemini-string consistency check is moot. 0 new issues; existing Open items not re-diffed._
 
 _2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29`. All model calls route through `aiRouter`/`aiIntegrations` with admin-selected models; no hardcoded model strings outside `aiModelConfig.ts`/`aiModels.ts`/`aiIntegrations.ts`; no `JSON.parse` of AI text in widget Settings/schemas. Old per-type checklist superseded by the registry. 0 new issues._
 

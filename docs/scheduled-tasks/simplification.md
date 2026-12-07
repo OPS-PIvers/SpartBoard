@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Friday_
-_Last audited: 2026-12-04_
+_Last audited: 2026-12-07_
 _Last action: 2026-05-01_
+
+_2026-12-07: Weekly audit (Monday), count refresh only. `as unknown as` = 287 sites and `as WidgetConfig` = 11 sites in components/context/hooks/utils (non-test); `context/DashboardContext.tsx` has 0 `Object.assign` merges (the pattern was extracted earlier). No new items filed; existing Open items not re-diffed._
 
 _2026-12-02: Wednesday weekly audit (E1) against `origin/dev-paul`. `Object.assign({}, defaults.config, adminConfig...)` in `context/DashboardContext.tsx`: 0 remaining. `as WidgetConfig` 11 sites; `as unknown as` 276 sites in components/context/hooks/utils (non-test) — already tracked by the settings-schema cast and BuildingConfigPanel bridge items. Hooks over 5 useState/useRef mentions: `useWritingPiece` 41, `useQuizSession` 33, `useVideoActivitySession` 24, `useMeetingRecorder` 24, `useWhiteboardRecording` 23, `useLinkedCollectionSync` 23, `useAudioRecording` 23, `useDictation`/`useAutosave` 15, `useSpotifyWebPlayback`/`useHelpResources` 14, `useScreenRecord` 13. Six are not individually tracked (filed below)._
 

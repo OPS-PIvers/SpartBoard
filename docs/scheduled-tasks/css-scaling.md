@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-06_
+_Last audited: 2026-12-07_
 _Last action: 2026-10-22 — LOW SmartNotebook Viewer page-counter `minWidth` scaled with cqmin (moved to Completed). Prior: 2026-10-21 — LOW MusicWidget landscape status row `gap-2` replaced with `min(8px, 2cqh)` gap (moved to Completed). Prior: 2026-10-18 — LOW `MiniAppAssignModal` skipped-students warning text scaled with cqmin (both duplicate entries moved to Completed). Prior: 2026-10-17 — LOW Soundboard active-sound dot scaled with cqmin._
+
+_2026-12-07: Daily audit (Monday). 0 `max-[hw]-[Npx]` caps in any `Widget.tsx`. Fixed-px sizes found are only `DrawingWidget` fixed-position popups (`min-w-[200px]`, `w-[260px]`, not content area), a 20px icon in `AiResponsibleUse`, and `GuidedLearning` sizes already wrapped in `min(Npx, Ncqmin)`. No cqmin on primary content elements. 0 new issues; 2 existing Open LOW items unchanged._
 
 _2026-12-06: Daily audit (Sunday). 0 `max-[hw]-[Npx]` caps in any `Widget.tsx`; only fixed-px hits are the two exempt portaled DrawingWidget popovers and the known 20px icon in `AiResponsibleUse/Widget.tsx:156`. Open items unchanged. 0 new issues._
 

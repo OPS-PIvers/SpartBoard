@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Monday_
-_Last audited: 2026-12-02_
+_Last audited: 2026-12-07_
 _Last action: 2026-08-30 (starterPacks `notDeactivated()` gate, via nightly debugger routine)_
+
+_2026-12-07: Weekly audit (Monday) vs merged `origin/dev-paul` (`12c11981c`, `firestore.rules` 6236 lines). Extracted 124 collection names from client and `functions/src`. Names with no `match` block and no mention in the rules are all `functions/src`-only (Admin SDK): `ai_usage_refunds`, `contexts` (LTI), `contributions`, `mcp_oauth_codes`, `notesJobs`, `paper_reword_log`, `peer_links`, `plcCreators`, `plc_recompute_failures`, `poll_codes`, `poll_voter_salts`, `recompute_failures`, `student_sections`. Same set as prior audits; default-deny covers them. Many other collections are covered by the shared `/{coll}/{collDocId}` blocks and string lists, not by their own `match`. 0 HIGH, 0 new issues._
 
 _2026-12-02: Wednesday weekly audit (A2) against `origin/dev-paul`. Extracted 127 collection names from client + `functions/src`; those lacking an explicit `match` and with zero mentions in `firestore.rules` are all Admin-SDK-only (functions-side) and fall to default-deny: `ai_usage_refunds`, `notesJobs` (plc recording subcollection), `paper_reword_log`, `peer_links`, `plcCreators`, `plc_recompute_failures`, `recompute_failures`, `poll_voter_salts`, `student_sections`, plus `focus_class_locks` (no direct call found). Same shape as the existing LOW 'relies solely on catch-all' items — no client access, so safe; no HIGH findings. Filed one aggregate LOW. Existing Open items not re-diffed._
 

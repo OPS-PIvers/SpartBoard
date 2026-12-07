@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-06_
+_Last audited: 2026-12-07_
 _Last action: never_
+
+_2026-12-07: Daily audit (Monday) vs merged `origin/dev-paul` (`12c11981c`). `pnpm type-check` (TS 7) exit 0, no errors. `pnpm lint` (app, functions, extension, `--max-warnings 0`) exit 0, no errors or warnings. 0 new issues._
 
 _2026-12-06: Daily audit (Sunday), after merging `origin/dev-paul` @ `472bdb98a`. `pnpm type-check` exit 0; `pnpm lint` (app, functions, extension) exit 0 with `--max-warnings 0`. 0 new issues._
 
