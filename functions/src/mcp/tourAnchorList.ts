@@ -79626,6 +79626,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.item-back",
+    "label": "Back arrow on an item opened from the Library page",
+    "scope": "board",
+    "closes": "own"
+  },
+  {
+    "id": "library-page.video-activity-new",
+    "label": "New activity button in Library page Video Activities",
+    "scope": "board"
+  },
+  {
+    "id": "library-page.video-activity-import",
+    "label": "Import button in Library page Video Activities",
+    "scope": "board"
+  },
+  {
     "id": "library-page.import-option",
     "label": "Choice in the Library page Import menu, by choice",
     "scope": "field",

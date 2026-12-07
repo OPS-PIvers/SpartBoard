@@ -18633,6 +18633,17 @@ export const TOUR_ANCHORS = {
     creates: true,
   },
   'library-page.import': { label: 'Import button on the Library page' },
+  'library-page.item-back': {
+    label: 'Back arrow on an item opened from the Library page',
+    closes: 'own',
+  },
+  'library-page.video-activity-new': {
+    label: 'New activity button in Library page Video Activities',
+    creates: true,
+  },
+  'library-page.video-activity-import': {
+    label: 'Import button in Library page Video Activities',
+  },
   'library-page.import-option': {
     label: 'Choice in the Library page Import menu, by choice',
     perField: true,

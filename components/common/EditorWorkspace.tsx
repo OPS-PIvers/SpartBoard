@@ -31,6 +31,8 @@ interface EditorWorkspaceProps {
   tourScope?: string;
   /** Pass-through to `EditorModalShell.saveAnchor`. */
   saveAnchor?: TourAnchorAttrs;
+  /** Pass-through to `EditorModalShell.asPage`. */
+  asPage?: { backLabel: string; backAnchor?: TourAnchorAttrs };
   onClose: () => void;
   confirmDiscardMessage?: string;
   confirmDiscardTitle?: string;
@@ -79,6 +81,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   detailPaneClassName = 'bg-white',
   className = 'h-[85vh]',
   overlay,
+  asPage,
   ...shellProps
 }) => {
   const ctxFr = Math.max(1, Math.min(99, contextRatio));
@@ -87,7 +90,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   return (
     <EditorModalShell
       {...shellProps}
-      className={className}
+      asPage={asPage}
+      className={asPage ? undefined : className}
       bodyClassName="p-0! overflow-hidden! relative"
     >
       <div

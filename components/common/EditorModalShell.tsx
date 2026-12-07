@@ -154,6 +154,8 @@ interface EditorModalShellProps {
   saveAnchor?: TourAnchorAttrs;
   /** Header colour (a widget's library accent); defaults to brand blue. */
   headerAccent?: string;
+  /** Renders as a page with a back arrow (Library page) instead of a modal. */
+  asPage?: { backLabel: string; backAnchor?: TourAnchorAttrs };
   children: React.ReactNode;
 }
 
@@ -201,10 +203,11 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   tourScope,
   saveAnchor,
   headerAccent,
+  asPage,
   children,
 }) => {
   const [fullscreen, setFullscreen] = useState(false);
-  const isFullscreen = allowFullscreen && fullscreen;
+  const isFullscreen = !asPage && allowFullscreen && fullscreen;
   const { showConfirm, showAlert } = useDialog();
   // Optional: LMS iframes (Classroom add-on, Schoology) mount editors with no DashboardProvider.
   const addToast = useContext(DashboardContext)?.addToast;
@@ -360,12 +363,25 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         }
         fullscreen={isFullscreen}
         onFullscreenToggle={
-          allowFullscreen ? () => setFullscreen((v) => !v) : undefined
+          allowFullscreen && !asPage
+            ? () => setFullscreen((v) => !v)
+            : undefined
         }
-        onClose={hideHeaderClose ? undefined : () => void requestClose()}
+        onClose={
+          hideHeaderClose || asPage ? undefined : () => void requestClose()
+        }
         closeAttrs={
           tourScope && !footerCloseShown
             ? tourTypeAttr('editor.close', tourScope)
+            : undefined
+        }
+        back={
+          asPage
+            ? {
+                label: asPage.backLabel,
+                onClick: () => void requestClose(),
+                attrs: asPage.backAnchor,
+              }
             : undefined
         }
       />
@@ -386,6 +402,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       isFullscreen,
       tourScope,
       headerAccent,
+      asPage,
     ]
   );
 
@@ -455,6 +472,35 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     saveAnchor,
   ]);
 
+  const body = (
+    <EditorAutosaveContext.Provider value={autosaveContext}>
+      <div style={{ colorScheme: 'light' }} className="contents">
+        {children}
+      </div>
+    </EditorAutosaveContext.Provider>
+  );
+
+  if (asPage) {
+    if (!isOpen) return null;
+    return (
+      <div
+        className="flex min-h-0 flex-1 flex-col bg-white"
+        role="region"
+        aria-labelledby="editor-modal-shell-title"
+      >
+        {customHeader}
+        <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName}`}>
+          {body}
+        </div>
+        {footer && (
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50">
+            {footer}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -469,11 +515,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       fullscreen={isFullscreen}
       onFullscreenChange={setFullscreen}
     >
-      <EditorAutosaveContext.Provider value={autosaveContext}>
-        <div style={{ colorScheme: 'light' }} className="contents">
-          {children}
-        </div>
-      </EditorAutosaveContext.Provider>
+      {body}
     </Modal>
   );
 };

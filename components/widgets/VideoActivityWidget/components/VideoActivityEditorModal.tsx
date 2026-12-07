@@ -6,7 +6,11 @@
  * the editor for the currently-selected question.
  */
 
-import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
+import {
+  tourAttr,
+  tourTypeAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   LibraryFolder,
@@ -53,6 +57,8 @@ interface VideoActivityEditorModalProps {
   startWithAi?: boolean;
   /** What an import couldn't bring over, said once under the attribution line. */
   importLeftOut?: string | null;
+  /** Shows the editor as a Library page item with a back arrow instead of a modal. */
+  asPage?: { backLabel: string; backAnchor?: TourAnchorAttrs };
 }
 
 const arrEq = (a?: string[], b?: string[]): boolean => {
@@ -111,6 +117,7 @@ export const VideoActivityEditorModal: React.FC<
   behavior: behaviorSeed,
   startWithAi = false,
   importLeftOut = null,
+  asPage,
 }) => {
   const { canAccessFeature } = useAuth();
   const canUseAi =
@@ -292,6 +299,7 @@ export const VideoActivityEditorModal: React.FC<
       saveAnchor={tourTypeAttr('editor.save', 'video-activity')}
       key={activity.id}
       isOpen={isOpen}
+      asPage={asPage}
       title={title}
       onTitleChange={setTitle}
       titlePlaceholder="Activity title"

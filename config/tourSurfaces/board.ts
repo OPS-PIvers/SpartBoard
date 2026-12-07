@@ -218,6 +218,11 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/libraryPage/'],
     inner: {
       'library-page.import-option': 'library-page.import',
+      'library-page.video-activity-new':
+        'library-page.nav:library-page#video-activities',
+      'library-page.video-activity-import':
+        'library-page.nav:library-page#video-activities',
+      'library-page.item-back': 'library-page.video-activity-new',
     },
   },
   'board.caseload': {
