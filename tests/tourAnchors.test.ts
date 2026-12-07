@@ -96,6 +96,7 @@ describe('tour anchor registry', () => {
       'library-shell.assigned-classes',
       'library-shell.assigned-view',
       'library-shell.assigned-rail-item',
+      'library-page.assignment-back',
       'library-shell.assigned-rail-select',
       'library-shell.assigned-quiz-menu',
       'library-shell.assigned-held-toggle',

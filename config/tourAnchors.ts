@@ -18644,6 +18644,10 @@ export const TOUR_ANCHORS = {
     creates: true,
   },
   'library-page.import': { label: 'Import button on the Library page' },
+  'library-page.assignment-back': {
+    label:
+      'Back to Assignments button on an assignment page in the Library page',
+  },
   'library-page.gl-play-back': {
     label: 'Back button on a Guided Learning set played from the Library page',
     panel: true,

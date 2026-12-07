@@ -20,6 +20,7 @@ import {
   FolderKanban,
   Layers,
   Library,
+  ListChecks,
   Loader2,
   MessagesSquare,
   NotebookPen,
@@ -30,6 +31,8 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
+import { AssignedSection } from './AssignedSection';
+import type { UnifiedAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
 import {
   FlashcardsSection,
   type FlashcardsSectionSource,
@@ -56,6 +59,7 @@ const QuizzesSection = lazy(() =>
 
 export type LibrarySection =
   | 'rubrics'
+  | 'assigned'
   | 'quizzes'
   | 'banks'
   | 'video-activities'
@@ -66,19 +70,26 @@ export type LibrarySection =
   | 'writing'
   | 'projects';
 
-const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [
-    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
-    { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
-    { id: 'banks', label: 'Question banks', icon: Library },
-    { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
-    { id: 'guided-learning', label: 'Guided Learning', icon: GraduationCap },
-    { id: 'flashcards', label: 'Flashcards', icon: Layers },
-    { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
-    { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
-    { id: 'writing', label: 'Writing', icon: NotebookPen },
-    { id: 'projects', label: 'Projects', icon: FolderKanban },
-  ];
+type SectionEntry = { id: LibrarySection; label: string; icon: typeof Library };
+
+const LIBRARY_TYPES: SectionEntry[] = [
+  { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+  { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
+  { id: 'banks', label: 'Question banks', icon: Library },
+  { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+  { id: 'guided-learning', label: 'Guided Learning', icon: GraduationCap },
+  { id: 'flashcards', label: 'Flashcards', icon: Layers },
+  { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+  { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
+  { id: 'writing', label: 'Writing', icon: NotebookPen },
+  { id: 'projects', label: 'Projects', icon: FolderKanban },
+];
+
+/** Assignments sits apart, above the library types in alphabetical order. */
+const SECTIONS: SectionEntry[] = [
+  { id: 'assigned', label: 'Assignments', icon: ListChecks },
+  ...[...LIBRARY_TYPES].sort((a, b) => a.label.localeCompare(b.label)),
+];
 
 const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
   quizzes: 'library',
@@ -93,6 +104,12 @@ const sectionLoading = (
     />
   </div>
 );
+
+/** `/library?section=assigned` opens that section. */
+const sectionFromUrl = (): LibrarySection => {
+  const asked = new URLSearchParams(window.location.search).get('section');
+  return SECTIONS.find((s) => s.id === asked)?.id ?? 'rubrics';
+};
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
@@ -121,6 +138,8 @@ export const LibraryPage: React.FC<{
   initialSection?: LibrarySection;
   /** The folder list's look; the dev page shows each option. */
   subnav?: LibrarySubnavStyle;
+  /** Fixture assignment pages for the dev page. */
+  assignmentPageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
 }> = ({
   onClose,
   rubricsSource,
@@ -132,10 +151,13 @@ export const LibraryPage: React.FC<{
   writingSources,
   projectsSources,
   flashcardsSource,
-  initialSection = 'rubrics',
+  initialSection,
+  assignmentPageFixture,
   subnav = 'list',
 }) => {
-  const [section, setSection] = useState<LibrarySection>(initialSection);
+  const [section, setSection] = useState<LibrarySection>(
+    () => initialSection ?? sectionFromUrl()
+  );
   const [folderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
   const rootHandler = useRef<(() => void) | null>(null);
   const setRootHandler = useCallback((handler: (() => void) | null) => {
@@ -205,6 +227,12 @@ export const LibraryPage: React.FC<{
                   <Icon className="h-4 w-4 shrink-0" aria-hidden />
                   {label}
                 </button>
+                {id === 'assigned' && (
+                  <div
+                    role="separator"
+                    className="mx-1 shrink-0 self-stretch border-l border-slate-200 md:mx-3 md:my-2 md:border-l-0 md:border-t"
+                  />
+                )}
                 {selected && (
                   <div
                     ref={setFolderSlot}
@@ -222,6 +250,9 @@ export const LibraryPage: React.FC<{
         <LibraryPageChromeContext.Provider value={chrome}>
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
             {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+            {section === 'assigned' && (
+              <AssignedSection pageFixture={assignmentPageFixture} />
+            )}
             {quizTab &&
               (renderQuizzes ? (
                 renderQuizzes(quizTab, showQuizTab)

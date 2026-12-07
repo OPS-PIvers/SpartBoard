@@ -218,6 +218,8 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/libraryPage/'],
     inner: {
       'library-page.import-option': 'library-page.import',
+      'library-page.assignment-back':
+        'assignments-hub.row:assignments-hub#row-1',
     },
   },
   'board.caseload': {

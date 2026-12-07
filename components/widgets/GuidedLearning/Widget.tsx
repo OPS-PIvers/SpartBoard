@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import React, {
   useState,
   useCallback,
@@ -980,6 +981,14 @@ const TeacherGuidedLearningWidget: React.FC<{
 
   const handleCreateNew = () => createNew();
   const handleCreateNewBuilding = () => createNew(true);
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's results in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading || loading || buildingLoading,
+    open: (a) => handleViewAssignmentResults(a),
+    onPage: config.view === 'results',
+  });
 
   if (loadingSet) {
     return (

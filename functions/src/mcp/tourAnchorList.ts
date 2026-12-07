@@ -79681,6 +79681,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.assignment-back",
+    "label": "Back to Assignments button on an assignment page in the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library",
+          "assignments-hub.row:assignments-hub#row-1"
+        ],
+        "reveal": "assignments-hub.row:assignments-hub#row-1"
+      }
+    ]
+  },
+  {
     "id": "library-page.gl-play-back",
     "label": "Back button on a Guided Learning set played from the Library page",
     "scope": "board",
