@@ -345,6 +345,13 @@ const SupportAccommodationsDevHarness = import.meta.env.DEV
       )
     )
   : null;
+const RubricHomeDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/RubricHomeDevHarness').then((module) => ({
+        default: module.RubricHomeDevHarness,
+      }))
+    )
+  : null;
 const LibraryDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/LibraryDevHarness').then((module) => ({
@@ -1541,6 +1548,18 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <SupportAccommodationsDevHarness />
+      </Suspense>
+    );
+  }
+
+  if (
+    import.meta.env.DEV &&
+    RubricHomeDevHarness &&
+    pathname === '/rubric-home-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <RubricHomeDevHarness />
       </Suspense>
     );
   }
