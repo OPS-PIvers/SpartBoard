@@ -17,6 +17,7 @@ import type {
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import type { UseActivityWallLibraryResult } from '@/hooks/useActivityWallLibrary';
 import type { ActivityWallsSource } from '@/components/libraryPage/ActivityWallsSection';
+import type { LibrarySubnavStyle } from '@/components/common/library/LibraryPageChromeContext';
 import { buildDefaultWall } from '@/utils/activityWallNormalize';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
@@ -824,6 +825,7 @@ const Page: React.FC = () => {
       miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
       guidedLearningSource={guidedLearning}
       initialSection={section}
+      subnav={(params.get('subnav') ?? 'list') as LibrarySubnavStyle}
       assignmentPageFixture={assignmentPageFixture}
       renderQuizzes={(tab, onTabChange) => (
         <FixtureQuizzes
