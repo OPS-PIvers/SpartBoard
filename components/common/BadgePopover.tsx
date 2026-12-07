@@ -30,6 +30,8 @@ interface BadgePopoverProps {
   panelWidth?: number;
   /** No inner padding, for panels with their own header and footer bands. */
   flush?: boolean;
+  /** Lets the badge shrink and wrap, such as a name in a table cell. */
+  shrink?: boolean;
 }
 
 const DEFAULT_PANEL_WIDTH = 340;
@@ -56,6 +58,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
   triggerAttrs,
   panelWidth: PANEL_WIDTH = DEFAULT_PANEL_WIDTH,
   flush = false,
+  shrink = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<PanelPos | null>(null);
@@ -132,7 +135,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
   return (
     <span
       ref={wrapperRef}
-      className={`inline-flex ${triggerClassName.includes('w-full') ? 'w-full min-w-0' : 'shrink-0'}`}
+      className={`inline-flex ${shrink ? 'min-w-0' : 'shrink-0'}`}
     >
       {/* no-tour-anchor: a per-student badge unless the host passes triggerAttrs */}
       <button

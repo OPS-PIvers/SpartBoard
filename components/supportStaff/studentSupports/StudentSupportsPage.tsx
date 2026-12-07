@@ -523,6 +523,7 @@ export const StudentSupportsPage: React.FC<{
                 }
                 triggerClassName="-mx-1 min-w-0 rounded-md px-1 py-0.5 text-left text-sm text-slate-800 hover:bg-brand-blue-lighter/60"
                 panelWidth={380}
+                shrink
                 panel={panel}
               >
                 <span className="min-w-0 break-words">{who}</span>
