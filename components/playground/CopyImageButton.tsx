@@ -15,6 +15,8 @@ interface Props {
   compact?: boolean;
   className?: string;
   anchor?: Record<string, string>;
+  /** Replaces the copy glyph, e.g. where a Duplicate button sits beside it. */
+  icon?: React.ComponentType<{ className?: string }>;
 }
 
 const LABEL: Record<CopyState, string> = {
@@ -30,6 +32,7 @@ export const CopyImageButton: React.FC<Props> = ({
   compact = false,
   className,
   anchor,
+  icon: Glyph = Copy,
 }) => {
   const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,7 +63,7 @@ export const CopyImageButton: React.FC<Props> = ({
     state === 'copied' ? (
       <Check className="h-4 w-4" aria-hidden />
     ) : (
-      <Copy className="h-4 w-4" aria-hidden />
+      <Glyph className="h-4 w-4" aria-hidden />
     );
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 

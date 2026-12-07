@@ -109,6 +109,24 @@ const OUTLINE_STYLES: Record<string, Css | undefined> = {
   'outline-double': { outlineStyle: 'double' },
 };
 
+const ZOOM = /^\[zoom:(\d*\.?\d+)\]$/;
+
+/** How much a Piece's `[zoom:N]` class shrinks or grows it; 1 when it has none. */
+export function pieceZoom(style: PieceStyle | undefined): number {
+  for (const cls of (style?.turn ?? '').split(/\s+/)) {
+    const m = ZOOM.exec(cls);
+    if (m && Number(m[1]) > 0) return Number(m[1]);
+  }
+  return 1;
+}
+
+/** A `turn` value with its zoom set to `z`, dropped when it is 1. */
+export function withZoom(turn: string | undefined, z: number): string {
+  const rest = (turn ?? '').split(/\s+/).filter((c) => c && !ZOOM.test(c));
+  const v = Math.round(z * 1000) / 1000;
+  return [...rest, ...(v === 1 ? [] : [`[zoom:${v}]`])].join(' ');
+}
+
 /** className for the Piece's Tailwind classes; arbitrary-value classes become inline style. */
 export function pieceStyleProps(style: PieceStyle | undefined): {
   className: string;
@@ -118,7 +136,10 @@ export function pieceStyleProps(style: PieceStyle | undefined): {
   const inline: Css = {};
   for (const value of Object.values(style ?? {})) {
     for (const cls of String(value).split(/\s+/).filter(Boolean)) {
-      const css = arbitraryCss(cls) ?? OUTLINE_STYLES[cls];
+      const zoom = ZOOM.exec(cls);
+      const css = zoom
+        ? { zoom: zoom[1] }
+        : (arbitraryCss(cls) ?? OUTLINE_STYLES[cls]);
       if (css) Object.assign(inline, css);
       else classes.push(cls);
     }

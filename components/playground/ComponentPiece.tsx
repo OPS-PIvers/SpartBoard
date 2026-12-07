@@ -7,6 +7,7 @@ import {
   lucideIconByName,
   moveRadioFocus,
 } from './pieceHelpers';
+import { pieceZoom } from '@/utils/pieceStyle';
 import { Button, type ButtonVariant } from '@/components/common/Button';
 import {
   IconButton,
@@ -320,12 +321,20 @@ export const ComponentPiece: React.FC<ComponentPieceProps> = ({
     onPropsChange?.({ ...piece.props, [name]: value });
   const hug = pieceHugs(piece.component);
   const recolor = recolorProps(piece.component, piece.style);
+  // A zoomed component draws smaller or bigger; one that fills its box still fills it.
+  const zoom = pieceZoom(piece.style);
+  const zoomStyle: React.CSSProperties =
+    zoom === 1
+      ? {}
+      : hug
+        ? { zoom }
+        : { zoom, width: `${100 / zoom}%`, height: `${100 / zoom}%` };
   return (
     <div
       className={`${
         hug ? 'inline-flex w-max h-max' : 'w-full h-full flex items-center'
       } ${recolor.className}`}
-      style={recolor.style}
+      style={{ ...recolor.style, ...zoomStyle }}
       data-component-piece={piece.component}
       data-hug={hug ? '' : undefined}
     >

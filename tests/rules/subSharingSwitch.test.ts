@@ -67,7 +67,12 @@ type SwitchState =
   | 'beta-with-sub'
   | 'excluded'
   | 'partial-rollout'
-  | 'partial-rollout-with-sub';
+  | 'partial-rollout-with-sub'
+  | 'null-rollout'
+  | 'beta-mixed-case'
+  | 'buildings-with-sub'
+  | 'buildings-without-sub'
+  | 'buildings-legacy-profile';
 
 const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
   on: { enabled: true, accessLevel: 'public' },
@@ -95,6 +100,31 @@ const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
     accessLevel: 'public',
     rolloutPercent: 50,
     betaUsers: [SUB_EMAIL],
+  },
+  'null-rollout': {
+    enabled: true,
+    accessLevel: 'public',
+    rolloutPercent: null,
+  },
+  'beta-mixed-case': {
+    enabled: true,
+    accessLevel: 'beta',
+    betaUsers: [SUB_EMAIL.toUpperCase()],
+  },
+  'buildings-with-sub': {
+    enabled: true,
+    accessLevel: 'public',
+    buildings: ['high'],
+  },
+  'buildings-legacy-profile': {
+    enabled: true,
+    accessLevel: 'public',
+    buildings: ['schumann'],
+  },
+  'buildings-without-sub': {
+    enabled: true,
+    accessLevel: 'public',
+    buildings: ['middle'],
   },
 };
 
@@ -197,6 +227,9 @@ beforeAll(async () => {
     const db = ctx.firestore();
     await seedDistrictStaff(db, [TEACHER_EMAIL, SUB_EMAIL, ADMIN_EMAIL]);
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { email: ADMIN_EMAIL });
+    await setDoc(doc(db, `users/${SUB_UID}/userProfile/profile`), {
+      selectedBuildings: ['high', 'schumann-elementary'],
+    });
     await setDoc(doc(db, 'admin_settings/sub_launch_as_teacher'), {
       enabled: true,
     });
@@ -351,6 +384,59 @@ describe('substitute sharing switch', () => {
         await assertSucceeds(read(asSub()));
       });
     }
+  });
+
+  describe('Public with a stored null rollout percent', () => {
+    beforeEach(() => setSwitch('null-rollout'));
+    for (const { kind, read } of READS) {
+      it(`lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSub()));
+      });
+    }
+  });
+
+  describe('Beta list naming the sub in other letter case', () => {
+    beforeEach(() => setSwitch('beta-mixed-case'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}, as the server now does`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+  });
+
+  describe('limited to a building the sub profile names', () => {
+    beforeEach(() => setSwitch('buildings-with-sub'));
+    for (const { kind, read } of READS) {
+      it(`lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSub()));
+      });
+    }
+  });
+
+  describe('limited to a building the sub profile names only by a legacy id', () => {
+    beforeEach(() => setSwitch('buildings-legacy-profile'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+  });
+
+  describe('limited to a building the sub profile does not name', () => {
+    beforeEach(() => setSwitch('buildings-without-sub'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+
+    it('lets an admin read the focus run they launched as a sub', async () => {
+      const db = asAdmin();
+      await assertSucceeds(getDoc(doc(db, `focus_sessions/${FOCUS_ID}`)));
+      await assertSucceeds(
+        getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`))
+      );
+    });
   });
 
   describe('set to Admin only', () => {

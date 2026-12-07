@@ -30,6 +30,64 @@ import type {
   DistrictLibraryViewer,
 } from '@/types/districtLibrary';
 
+type SharedEntry = {
+  subs: Set<(v: unknown) => void>;
+  has: boolean;
+  value: unknown;
+  dead: boolean;
+  close: () => void;
+};
+const sharedListeners = new Map<string, SharedEntry>();
+
+/** One ref-counted Firestore listener per key; an errored one is dropped so the next mount reopens it. */
+function subscribeShared<T>(
+  key: string,
+  open: (emit: (v: T) => void, fail: (fallback?: T) => void) => () => void,
+  cb: (v: T) => void
+): () => void {
+  let entry = sharedListeners.get(key);
+  if (!entry) {
+    const fresh: SharedEntry = {
+      subs: new Set(),
+      has: false,
+      value: undefined,
+      dead: false,
+      close: () => undefined,
+    };
+    const emit = (v: T) => {
+      fresh.has = true;
+      fresh.value = v;
+      fresh.subs.forEach((f) => f(v));
+    };
+    const fail = (fallback?: T) => {
+      fresh.dead = true;
+      if (sharedListeners.get(key) === fresh) sharedListeners.delete(key);
+      if (!fresh.has && fallback !== undefined) {
+        fresh.subs.forEach((f) => f(fallback));
+      }
+    };
+    try {
+      fresh.close = open(emit, fail);
+    } catch (err) {
+      fresh.dead = true;
+      throw err;
+    }
+    if (!fresh.dead) sharedListeners.set(key, fresh);
+    entry = fresh;
+  }
+  const sub = cb as (v: unknown) => void;
+  entry.subs.add(sub);
+  if (entry.has) sub(entry.value);
+  const held = entry;
+  return () => {
+    held.subs.delete(sub);
+    if (held.subs.size === 0) {
+      held.close();
+      if (sharedListeners.get(key) === held) sharedListeners.delete(key);
+    }
+  };
+}
+
 /** Published items that target this teacher, by title. Empty when `enabled` is false. */
 export function useDistrictLibraryForTeacher(
   viewer: DistrictLibraryViewer | null,
@@ -46,14 +104,24 @@ export function useDistrictLibraryForTeacher(
 
   useEffect(() => {
     if (!on) return;
-    return onSnapshot(
-      doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC),
-      (snap) => {
-        setIndex(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null);
-        setIndexLoaded(true);
-      },
-      (err) => {
-        logError('useDistrictLibraryForTeacher.index', err);
+    return subscribeShared<DistrictLibraryIndex | null>(
+      'index',
+      (emit, fail) =>
+        onSnapshot(
+          doc(
+            db,
+            DISTRICT_LIBRARY_INDEX_COLLECTION,
+            DISTRICT_LIBRARY_INDEX_DOC
+          ),
+          (snap) =>
+            emit(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null),
+          (err) => {
+            logError('useDistrictLibraryForTeacher.index', err);
+            fail(null);
+          }
+        ),
+      (value) => {
+        setIndex(value);
         setIndexLoaded(true);
       }
     );
@@ -61,14 +129,22 @@ export function useDistrictLibraryForTeacher(
 
   useEffect(() => {
     if (!on || !email) return;
-    return onSnapshot(
-      query(
-        collection(db, DISTRICT_LIBRARY_COLLECTION),
-        where('targetEmails', 'array-contains', email),
-        where('status', '==', 'published')
-      ),
-      (snap) => setNamed(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
-      (err) => logError('useDistrictLibraryForTeacher.named', err)
+    return subscribeShared<DistrictLibraryItem[]>(
+      `named:${email}`,
+      (emit, fail) =>
+        onSnapshot(
+          query(
+            collection(db, DISTRICT_LIBRARY_COLLECTION),
+            where('targetEmails', 'array-contains', email),
+            where('status', '==', 'published')
+          ),
+          (snap) => emit(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
+          (err) => {
+            logError('useDistrictLibraryForTeacher.named', err);
+            fail();
+          }
+        ),
+      setNamed
     );
   }, [on, email]);
 

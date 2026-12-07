@@ -1,0 +1,89 @@
+{
+  "measuredAt": "2026-12-06",
+  "commit": "41a37bb3",
+  "flakes7d": {
+    "note": "PR Validation Dec 4-6: 12 of 300 runs failed or passed only on rerun",
+    "bench": 4,
+    "graderGates": 3,
+    "unitShard1": 2,
+    "lintOom": 1
+  },
+  "instructionBytes": {
+    "CLAUDE.md": 25993,
+    "components/CLAUDE.md": 13925,
+    "components/widgets/CLAUDE.md": 7905,
+    ".claude/rules/assignment-shells.md": 5286,
+    ".claude/rules/firestore-rules.md": 3437,
+    ".claude/rules/plans.md": 1029,
+    ".claude/rules/storage-uploads.md": 2050,
+    ".claude/rules/ui-copy.md": 6256,
+    ".claude/skills/admin-widget-config/SKILL.md": 16667,
+    ".claude/skills/fix/SKILL.md": 1896,
+    ".claude/skills/gl-author/SKILL.md": 28733,
+    ".claude/skills/grade-widget/SKILL.md": 6439,
+    ".claude/skills/hotfix/SKILL.md": 3886,
+    ".claude/skills/new-feature/SKILL.md": 2198,
+    ".claude/skills/new-widget/SKILL.md": 46018,
+    ".claude/skills/preview/SKILL.md": 2181,
+    ".claude/skills/ship/SKILL.md": 2957,
+    ".claude/skills/show-me/SKILL.md": 1823,
+    ".claude/skills/undo/SKILL.md": 2025,
+    ".claude/skills/verify-spartboard/SKILL.md": 9738
+  },
+  "backlog": {
+    "AGENT_BACKLOG.md": {
+      "bytes": 134127,
+      "items": 142
+    },
+    "PAUL_TODO.md": {
+      "bytes": 123376
+    }
+  },
+  "largestFiles": {
+    "config/tourAnchors.ts": 21856,
+    "types.ts": 14248,
+    "context/DashboardContext.tsx": 9891,
+    "components/quiz/QuizStudentApp.tsx": 8331,
+    "components/widgets/QuizWidget/components/QuizResults.tsx": 5817,
+    "components/widgets/QuizWidget/Widget.tsx": 5633,
+    "functions/src/index.test.ts": 5417,
+    "tests/hooks/useQuizSession.test.ts": 5293,
+    "components/tours/LiveTourRunner.test.tsx": 4700,
+    "hooks/useQuizSession.ts": 4446,
+    "components/widgets/QuizWidget/components/QuizManager.tsx": 4341,
+    "tests/hooks/useQuizAssignments.test.ts": 4143,
+    "context/AuthContext.tsx": 3851,
+    "components/common/DraggableWindow.tsx": 3787,
+    "functions/src/studentAssignmentTargets.test.ts": 3627,
+    "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 3587,
+    "functions/src/studentIdentity.test.ts": 3519,
+    "functions/src/classroomAddonAuth.test.ts": 3494,
+    "hooks/useQuizAssignments.ts": 3465,
+    "components/tours/LiveTourRunner.tsx": 3295
+  },
+  "over200KBNotIgnored": [
+    "components/quiz/QuizStudentApp.tsx",
+    "components/widgets/QuizWidget/Widget.tsx",
+    "components/widgets/QuizWidget/components/QuizResults.tsx",
+    "config/standards/mn-ela-2020.json",
+    "config/standards/mn-math-2022.json",
+    "config/standards/mn-ss-2021.json",
+    "config/tourAnchors.ts",
+    "context/DashboardContext.tsx",
+    "docs/help/review/Start a self-paced review game.982b01f3.gl.json",
+    "docs/rich-response-wayfinder.md",
+    "docs/scheduled-tasks/widget-registry.md",
+    "firestore.rules",
+    "functions/src/mcp/widgetConfigSchemas.gen.ts",
+    "locales/de.json",
+    "locales/en.json",
+    "locales/es.json",
+    "locales/fr.json",
+    "pnpm-lock.yaml",
+    "scripts/pronunciation-corpus/variant-words.json",
+    "tests/fixtures/pronunciation-corpus/heldout/manifest.json",
+    "tests/fixtures/pronunciation-corpus/manifest.json",
+    "tests/fixtures/pronunciation-corpus/voice-refs.json",
+    "types.ts"
+  ]
+}

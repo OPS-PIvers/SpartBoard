@@ -470,14 +470,20 @@ service cloud.firestore {
       return request.auth.token.get('email_verified', false) == true &&
              exists(/databases/$(database)/documents/admins/$(e));
     }
-    // Subs are district staff, the top tier, so minTier never bites; a partial rollout admits only the Beta list here.
+    // Subs are district staff, the top tier, so minTier never bites; a partial rollout admits only the Beta list here (subSwitchAllows is the server twin).
     function subSwitchOk(g, e) {
       return g.get('enabled', false) == true && !(e in g.get('excludedUsers', [])) &&
-             (subAdminOk(e) || subLevelOk(g, e, g.get('accessLevel', '')));
+             (subAdminOk(e) || (subLevelOk(g, e, g.get('accessLevel', ''), g.get('rolloutPercent', 100)) && subBuildingsOk(g.get('buildings', []))));
     }
-    function subLevelOk(g, e, lvl) {
-      return lvl in ['public', 'beta'] && (e in g.get('betaUsers', []) || (lvl == 'public' && g.get('rolloutPercent', 100) >= 100));
+    function subLevelOk(g, e, lvl, rp) {
+      return lvl in ['public', 'beta'] && (e in g.get('betaUsers', []) || (lvl == 'public' && (!(rp is number) || rp >= 100)));
     }
+    // A buildings limit admits a sub whose own profile names one of them.
+    // shorthands: off (expands at every sub read)
+    function subBuildingsOk(b) {
+      return b == null || b.size() == 0 || dbGet4('users', request.auth.uid, 'userProfile', 'profile').data.get('selectedBuildings', []).hasAny(b);
+    }
+    // shorthands: on
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the
     // Admin SDK, which skips these rules). A client create must not carry it and
@@ -1223,6 +1229,11 @@ service cloud.firestore {
 
     // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads, edits and deletes every Sketch.
     match /playground_sketches/{sketchId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Saved Playground components (My components): admins only, like Sketches.
+    match /playground_components/{componentId} {
       allow read, write: if isAdmin();
     }
 

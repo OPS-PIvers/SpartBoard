@@ -225,4 +225,39 @@ describe('getClassLinkRosterV1 — paging past ClassLink default page size', () 
     await expectCode(callRoster({ auth: verified, data: {} }), 'internal');
     expect(writeVerifiedClasses).not.toHaveBeenCalled();
   });
+
+  it('puts a timeout on the teacher lookup request', async () => {
+    const cfgs: unknown[] = [];
+    h.axiosGet = vi.fn((url: string, cfg?: unknown) => {
+      if (url.endsWith('/users')) cfgs.push(cfg);
+      return Promise.resolve({ data: { users: [] } });
+    });
+    await callRoster({ auth: verified, data: {} });
+    expect((cfgs[0] as { timeout?: number }).timeout).toBeGreaterThan(0);
+  });
+
+  it('fails instead of returning empty rosters once the time budget is spent', async () => {
+    const now = vi.spyOn(Date, 'now');
+    let t = 1_000_000;
+    now.mockImplementation(() => t);
+    h.axiosGet = vi.fn((url: string, cfg?: unknown) => {
+      if (url.endsWith('/users')) {
+        return Promise.resolve({
+          data: { users: [{ sourcedId: 'teacher-1', role: 'teacher' }] },
+        });
+      }
+      if (url.endsWith('/users/teacher-1/classes')) {
+        t += 100_000;
+        return Promise.resolve({
+          data: { classes: paged(rows('cl', 3), cfg) },
+        });
+      }
+      return Promise.resolve({ data: { users: [] } });
+    });
+    try {
+      await expectCode(callRoster({ auth: verified, data: {} }), 'internal');
+    } finally {
+      now.mockRestore();
+    }
+  });
 });
