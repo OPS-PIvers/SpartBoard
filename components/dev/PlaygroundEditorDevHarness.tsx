@@ -96,6 +96,7 @@ const seed = (): Sketch => {
     });
   }
   if (q.get('links') === '1') return linkedSeed(s);
+  if (q.get('drag') === '1') return dragSeed(s);
   if (q.get('text') === '1') return textSeed(s);
   const f = addFrame(s, 'standard');
   s = f.sketch;
@@ -164,6 +165,24 @@ const textSeed = (start: Sketch): Sketch => {
     },
     { x: 40, y: 160 }
   ).sketch;
+};
+
+// ?drag=1: the linked sample Unpacked on a roomy Frame, for group drag checks.
+const dragSeed = (start: Sketch): Sketch => {
+  const s = linkedSeed(start);
+  const list = s.frames[0].id;
+  return setShellPacked(
+    {
+      ...s,
+      frames: s.frames.map((f, i) =>
+        i === 0
+          ? { ...f, w: 900, h: 720, sizesDesignedAt: [{ w: 900, h: 720 }] }
+          : { ...f, x: f.x + 1000, y: f.y }
+      ),
+    },
+    list,
+    false
+  );
 };
 
 // ?links=1: a Packed list Frame whose Filter and Monitor buttons open two other Frames.
