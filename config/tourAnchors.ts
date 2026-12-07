@@ -18661,7 +18661,7 @@ export const TOUR_ANCHORS = {
     label: 'Edit button on a Mini App opened from the Library page',
   },
   'caseload.back': {
-    label: 'Back to assignments button on a piece of Caseload work',
+    label: 'Back to courses button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
   'caseload.search': { label: 'Search students field on the Caseload page' },
@@ -18671,18 +18671,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
-    perField: true,
-  },
-  'caseload.class-filter': {
-    label: "Class picker above a Caseload student's assignments",
-  },
-  'caseload.agenda-toggle': {
-    label: "Show agenda button on a class in a Caseload student's assignments",
-    perField: true,
-  },
-  'caseload.work-row': {
-    label: "Assigned work row in a Caseload student's assignments",
+      'Courses, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'student-supports.close': {

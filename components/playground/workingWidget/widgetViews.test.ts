@@ -43,7 +43,6 @@ describe('Playground widget views', () => {
     expect(pickableViews('quiz', 'monitor').map((v) => v.id)).toContain(
       'monitor'
     );
-    expect(pickableViews('writing')).toEqual(WIDGET_VIEWS.writing);
   });
 
   it('opens every sample quiz from Drive and gives each assignment a class at work', () => {
@@ -60,6 +59,48 @@ describe('Playground widget views', () => {
     );
     expect(sessions.length).toBe(4);
     for (const path of sessions) {
+      const answers = Object.keys(data.firestoreDocs).filter((p) =>
+        p.startsWith(`${path}/responses/`)
+      );
+      expect(answers.length).toBeGreaterThan(5);
+    }
+  });
+  it('gives every sample Mini App assignment its session and its class work', () => {
+    const data = liveDataFor('miniApp');
+    if (!data) throw new Error('no Mini Apps data');
+    const assignments = Object.entries(data.firestoreDocs).filter(([path]) =>
+      /\/miniapp_assignments\/[^/]+$/.test(path)
+    );
+    expect(assignments.length).toBeGreaterThan(1);
+    for (const [, a] of assignments) {
+      const session =
+        data.firestoreDocs[`mini_app_sessions/${String(a.sessionId)}`];
+      expect(session).toBeDefined();
+      const work = Object.keys(data.firestoreDocs).filter((p) =>
+        p.startsWith(`mini_app_sessions/${String(a.sessionId)}/submissions/`)
+      );
+      expect(work.length).toBeGreaterThan(5);
+    }
+    // Monitor and Results sit behind admin previews.
+    expect(data.features).toContain('mini-app-results');
+    expect(data.config).toEqual({ activeApp: null });
+  });
+
+  it('opens every sample video activity from Drive and gives each assignment its key and a class at work', () => {
+    const data = liveDataFor('video-activity');
+    if (!data) throw new Error('no video activity data');
+    const metas = Object.entries(data.firestoreDocs).filter(([path]) =>
+      /\/video_activities\/[^/]+$/.test(path)
+    );
+    expect(metas.length).toBe(6);
+    for (const [, meta] of metas)
+      expect(data.driveFiles[String(meta.driveFileId)]).toBeDefined();
+    const sessions = Object.keys(data.firestoreDocs).filter((path) =>
+      /^video_activity_sessions\/[^/]+$/.test(path)
+    );
+    expect(sessions.length).toBe(3);
+    for (const path of sessions) {
+      expect(data.firestoreDocs[`${path}/key/answers`]).toBeDefined();
       const answers = Object.keys(data.firestoreDocs).filter((p) =>
         p.startsWith(`${path}/responses/`)
       );

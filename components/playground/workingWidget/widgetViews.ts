@@ -135,6 +135,11 @@ export const WIDGET_VIEWS: Partial<
 /** Widgets whose own buttons reach every teacher view on sample data (components/dev/playgroundLiveData.ts). */
 export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'quiz',
+  'writing',
+  'video-activity',
+  'miniApp',
+  'activity-wall',
+  'flashcards',
   'guided-learning',
 ]);
 

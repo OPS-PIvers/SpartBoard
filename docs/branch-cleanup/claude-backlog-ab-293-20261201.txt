@@ -1,1 +1,0 @@
-claude/backlog-ab-293-20261201 (AB-293, AB-359, AB-365, AB-417, AB-421: picture upload housekeeping, PLC GC concurrency, ClassLink paging and truncation, project upload resume and cleanup)

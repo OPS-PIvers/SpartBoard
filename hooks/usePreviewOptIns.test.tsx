@@ -134,4 +134,65 @@ describe('usePreviewOptIns', () => {
     });
     expect(result.current.items[0].joined).toBe(true);
   });
+
+  describe('Assigned tab and Assignment page are one choice', () => {
+    const tab = (extra: Partial<GlobalFeaturePermission> = {}) =>
+      perm({ featureId: 'assigned-tab', ...extra });
+    const page = (extra: Partial<GlobalFeaturePermission> = {}) =>
+      perm({ featureId: 'assignment-page', ...extra });
+    const joined = (items: { featureId: string; joined: boolean }[]) =>
+      Object.fromEntries(items.map((i) => [i.featureId, i.joined]));
+
+    it('shows only the Assignment page on when both Beta lists hold me', () => {
+      const { result } = renderHook(() => usePreviewOptIns(), {
+        wrapper: wrap([tab({ betaUsers: [ME] }), page({ betaUsers: [ME] })]),
+      });
+      expect(joined(result.current.items)).toEqual({
+        'assigned-tab': false,
+        'assignment-page': true,
+      });
+    });
+
+    it('turning one on leaves the other', async () => {
+      const { result } = renderHook(() => usePreviewOptIns(), {
+        wrapper: wrap([tab({ betaUsers: [ME] }), page()]),
+      });
+      await act(() => result.current.setOptIn('assignment-page', true, false));
+      expect(callMock).toHaveBeenCalledWith('setPreviewOptInV1', {
+        featureId: 'assignment-page',
+        optIn: true,
+      });
+      expect(callMock).toHaveBeenCalledWith('setPreviewOptInV1', {
+        featureId: 'assigned-tab',
+        optIn: false,
+      });
+      expect(joined(result.current.items)).toEqual({
+        'assigned-tab': false,
+        'assignment-page': true,
+      });
+    });
+
+    it('turning the Assignment page off also leaves a hidden Assigned tab', async () => {
+      const { result } = renderHook(() => usePreviewOptIns(), {
+        wrapper: wrap([tab({ betaUsers: [ME] }), page({ betaUsers: [ME] })]),
+      });
+      await act(() => result.current.setOptIn('assignment-page', false, true));
+      expect(callMock).toHaveBeenCalledWith('setPreviewOptInV1', {
+        featureId: 'assigned-tab',
+        optIn: false,
+      });
+      expect(joined(result.current.items)).toEqual({
+        'assigned-tab': false,
+        'assignment-page': false,
+      });
+    });
+
+    it('leaves other previews alone', async () => {
+      const { result } = renderHook(() => usePreviewOptIns(), {
+        wrapper: wrap([perm({ betaUsers: [ME] }), page()]),
+      });
+      await act(() => result.current.setOptIn('assignment-page', true, false));
+      expect(callMock).toHaveBeenCalledTimes(1);
+    });
+  });
 });

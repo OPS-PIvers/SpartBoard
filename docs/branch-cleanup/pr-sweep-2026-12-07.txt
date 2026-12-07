@@ -1,7 +1,0 @@
-claude/deps-safe-2026-12-07 (#7424 safe dependency updates)
-claude/optimistic-meitner-txh8b4 (#7423 seating chart layout tests)
-nightly/debugger-log-2026-12-07 (#7422 debugger run 145 log)
-nightly/state-2026-12-07 (#7421 navigation write retry)
-nightly/widgets-2026-12-07 (#7420 UrlWidget mailto/tel)
-claude/kind-johnson-1p0nlm (#7418 unifier run 169 log)
-claude/project-thread-aqprf2 (this sweep's follow-ups)
