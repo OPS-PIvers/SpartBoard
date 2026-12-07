@@ -30,6 +30,49 @@ import type {
   DistrictLibraryViewer,
 } from '@/types/districtLibrary';
 
+type SharedEntry = {
+  subs: Set<(v: unknown) => void>;
+  has: boolean;
+  value: unknown;
+  close: () => void;
+};
+const sharedListeners = new Map<string, SharedEntry>();
+
+/** One ref-counted Firestore listener per key, shared by every hook instance. */
+function subscribeShared<T>(
+  key: string,
+  open: (emit: (v: T) => void) => () => void,
+  cb: (v: T) => void
+): () => void {
+  let entry = sharedListeners.get(key);
+  if (!entry) {
+    const fresh: SharedEntry = {
+      subs: new Set(),
+      has: false,
+      value: undefined,
+      close: () => undefined,
+    };
+    sharedListeners.set(key, fresh);
+    fresh.close = open((v) => {
+      fresh.has = true;
+      fresh.value = v;
+      fresh.subs.forEach((f) => f(v));
+    });
+    entry = fresh;
+  }
+  const sub = cb as (v: unknown) => void;
+  entry.subs.add(sub);
+  if (entry.has) sub(entry.value);
+  const held = entry;
+  return () => {
+    held.subs.delete(sub);
+    if (held.subs.size === 0) {
+      held.close();
+      if (sharedListeners.get(key) === held) sharedListeners.delete(key);
+    }
+  };
+}
+
 /** Published items that target this teacher, by title. Empty when `enabled` is false. */
 export function useDistrictLibraryForTeacher(
   viewer: DistrictLibraryViewer | null,
@@ -46,14 +89,24 @@ export function useDistrictLibraryForTeacher(
 
   useEffect(() => {
     if (!on) return;
-    return onSnapshot(
-      doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC),
-      (snap) => {
-        setIndex(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null);
-        setIndexLoaded(true);
-      },
-      (err) => {
-        logError('useDistrictLibraryForTeacher.index', err);
+    return subscribeShared<DistrictLibraryIndex | null>(
+      'index',
+      (emit) =>
+        onSnapshot(
+          doc(
+            db,
+            DISTRICT_LIBRARY_INDEX_COLLECTION,
+            DISTRICT_LIBRARY_INDEX_DOC
+          ),
+          (snap) =>
+            emit(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null),
+          (err) => {
+            logError('useDistrictLibraryForTeacher.index', err);
+            emit(null);
+          }
+        ),
+      (value) => {
+        setIndex(value);
         setIndexLoaded(true);
       }
     );
@@ -61,14 +114,19 @@ export function useDistrictLibraryForTeacher(
 
   useEffect(() => {
     if (!on || !email) return;
-    return onSnapshot(
-      query(
-        collection(db, DISTRICT_LIBRARY_COLLECTION),
-        where('targetEmails', 'array-contains', email),
-        where('status', '==', 'published')
-      ),
-      (snap) => setNamed(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
-      (err) => logError('useDistrictLibraryForTeacher.named', err)
+    return subscribeShared<DistrictLibraryItem[]>(
+      `named:${email}`,
+      (emit) =>
+        onSnapshot(
+          query(
+            collection(db, DISTRICT_LIBRARY_COLLECTION),
+            where('targetEmails', 'array-contains', email),
+            where('status', '==', 'published')
+          ),
+          (snap) => emit(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
+          (err) => logError('useDistrictLibraryForTeacher.named', err)
+        ),
+      setNamed
     );
   }, [on, email]);
 
