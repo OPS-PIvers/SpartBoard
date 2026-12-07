@@ -4222,7 +4222,12 @@
   },
   "studentAssignment": {
     "excludedTitle": "Diese Aufgabe ist nicht für dich",
-    "excludedBody": "Deine Lehrkraft hat dir diese Aufgabe nicht zugewiesen. Frage nach, wenn du glaubst, dass das ein Fehler ist."
+    "excludedBody": "Deine Lehrkraft hat dir diese Aufgabe nicht zugewiesen. Frage nach, wenn du glaubst, dass das ein Fehler ist.",
+    "attemptsLeft_one": "Du hast noch {{count}} Versuch.",
+    "attemptsLeft_other": "Du hast noch {{count}} Versuche.",
+    "attemptsUnlimited": "Du hast unbegrenzt viele Versuche.",
+    "tryAgain": "Erneut versuchen",
+    "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
   },
   "widgetSettings": {
     "random": {

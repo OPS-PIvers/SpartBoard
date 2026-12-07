@@ -13,6 +13,7 @@ import {
   getWindowState,
 } from '@/utils/assignmentWindow';
 import { formatDueLabel } from '@/utils/studentTurnIn';
+import { attemptsLeftLabel } from '@/utils/studentAttempts';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   effectivePeriodState,
@@ -110,13 +111,28 @@ const LockMark: React.FC = () => (
 );
 
 /** The row's call to action; the whole row is the link, so this is not its own control. */
-const OpenLabel: React.FC = () => (
+const OpenLabel: React.FC<{ label?: string }> = ({ label = 'Open' }) => (
   <span
     aria-hidden="true"
     className="shrink-0 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-brand-blue-dark"
   >
-    Open
+    {label}
   </span>
+);
+
+/** Submitted, with attempts left. */
+const RetakeLine: React.FC<{ left: number | 'unlimited' | undefined }> = ({
+  left,
+}) => (
+  <>
+    <span className="font-semibold text-emerald-700">Submitted</span>
+    {left !== undefined && (
+      <>
+        <RowDot />
+        <span className="text-slate-700">{attemptsLeftLabel(left)}</span>
+      </>
+    )}
+  </>
 );
 
 /** A row that can't open yet: its text says why, and it does nothing on click. */
@@ -141,8 +157,10 @@ const OpenRow: React.FC<{
   available?: boolean;
   /** Live mark beside the Open button. */
   live?: boolean;
+  /** The button's word; Open by default. */
+  action?: string;
   tour?: TourAnchorAttrs;
-}> = ({ href, children, available = true, live = false, tour }) => (
+}> = ({ href, children, available = true, live = false, action, tour }) => (
   <a
     href={href}
     {...tour}
@@ -150,7 +168,7 @@ const OpenRow: React.FC<{
   >
     {children}
     {live && <LiveMark />}
-    {available ? <OpenLabel /> : <LockMark />}
+    {available ? <OpenLabel label={action} /> : <LockMark />}
   </a>
 );
 
@@ -304,7 +322,11 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           )}
           <span className="text-slate-500">{kindLabel(a)}</span>
           <RowDot />
-          {dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)}
+          {row.state === 'retake' ? (
+            <RetakeLine left={row.attemptsLeft} />
+          ) : (
+            dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)
+          )}
           {row.state === 'in-progress' && (
             <>
               <RowDot />
@@ -326,7 +348,12 @@ export const WorkRow: React.FC<WorkRowProps> = ({
     return <LockedRow tour={tour}>{body}</LockedRow>;
   }
   return (
-    <OpenRow href={a.openHref} live={live} tour={tour}>
+    <OpenRow
+      href={a.openHref}
+      live={live}
+      action={row.state === 'retake' ? 'Try again' : undefined}
+      tour={tour}
+    >
       {body}
     </OpenRow>
   );
@@ -497,6 +524,8 @@ function completedRight(
   nowMs: number
 ): React.ReactNode {
   if (item.missing) return <NotSubmitted />;
+  if (item.row?.state === 'retake' && item.row.attemptsLeft !== undefined)
+    return <OpenLabel label="Try again" />;
   if (item.row?.state === 'closed')
     return <span className="text-xs text-slate-500">Not graded yet</span>;
   if (check?.lockedOut)
@@ -553,8 +582,10 @@ export const DoneRow: React.FC<DoneRowProps> = ({
         <Title muted={item.missing}>{item.title}</Title>
         <span className="mt-0.5 block truncate text-xs text-slate-500">
           {a ? kindLabel(a) : KIND_CONFIG[item.kind].label}
-          {item.when !== undefined &&
-            ` · ${item.missing ? 'closed' : 'due'} ${fmtDay(item.when)}`}
+          {!gradebook && item.row?.attemptsLeft !== undefined
+            ? ` · ${attemptsLeftLabel(item.row.attemptsLeft)}`
+            : item.when !== undefined &&
+              ` · ${item.missing ? 'closed' : 'due'} ${fmtDay(item.when)}`}
         </span>
         {comment && (
           <span className="mt-1 flex items-start gap-1.5 text-xs text-slate-600">

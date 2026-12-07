@@ -1,12 +1,5 @@
-import React, { useState } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  Loader2,
-  RotateCcw,
-  Trophy,
-  X as XIcon,
-} from 'lucide-react';
+import React from 'react';
+import { Check, CheckCircle2, Trophy, X as XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   FlashcardAnswerLogEntry,
@@ -20,6 +13,8 @@ import {
 } from '@/utils/flashcardResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { getFlashcardSides } from './playerUtils';
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
+import type { AttemptsLeft } from '@/utils/studentAttempts';
 
 interface FlashcardCheckResultsProps {
   session: FlashcardSession;
@@ -28,6 +23,8 @@ interface FlashcardCheckResultsProps {
   progressDocPath?: string | null;
   /** Starts another attempt; absent when none is left. */
   onTryAgain?: () => Promise<void>;
+  /** Shown above Try again; absent hides the count. */
+  attemptsLeft?: AttemptsLeft;
 }
 
 const answered = (entry: FlashcardAnswerLogEntry): boolean =>
@@ -46,23 +43,10 @@ export const FlashcardCheckResults: React.FC<FlashcardCheckResultsProps> = (
 const AttemptActions: React.FC<{
   forced: FlashcardProgress['forcedSubmit'];
   onTryAgain?: () => Promise<void>;
-}> = ({ forced, onTryAgain }) => {
+  attemptsLeft?: AttemptsLeft;
+}> = ({ forced, onTryAgain, attemptsLeft = null }) => {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   if (!forced && !onTryAgain) return null;
-  const tryAgain = async () => {
-    if (!onTryAgain) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await onTryAgain();
-    } catch (err) {
-      console.error('[FlashcardCheckResults] Try again failed:', err);
-      setFailed(true);
-      setBusy(false);
-    }
-  };
   return (
     <div className="mt-5 flex flex-col items-center gap-3 text-center">
       {forced && (
@@ -76,25 +60,11 @@ const AttemptActions: React.FC<{
         </p>
       )}
       {onTryAgain && (
-        // no-tour-anchor: student page; live tours run in the teacher app
-        <button
-          type="button"
-          onClick={() => void tryAgain()}
-          disabled={busy}
-          className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
-        >
-          {busy ? (
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          ) : (
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-          )}
-          {t('flashcards.assignment.tryAgain')}
-        </button>
-      )}
-      {failed && (
-        <p role="alert" className="text-sm font-semibold text-rose-700">
-          {t('flashcards.assignment.tryAgainError')}
-        </p>
+        <AttemptsLeftNote
+          left={attemptsLeft}
+          onTryAgain={onTryAgain}
+          buttonClassName="bg-rose-600 hover:bg-rose-700"
+        />
       )}
     </div>
   );
@@ -106,6 +76,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
   progress,
   progressDocPath = null,
   onTryAgain,
+  attemptsLeft,
 }) => {
   const { t } = useTranslation();
   const { visibility, protection, publishedAt } =
@@ -150,6 +121,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
           <AttemptActions
             forced={progress.forcedSubmit}
             onTryAgain={onTryAgain}
+            attemptsLeft={attemptsLeft}
           />
         </section>
       </div>
@@ -216,6 +188,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
             <AttemptActions
               forced={progress.forcedSubmit}
               onTryAgain={onTryAgain}
+              attemptsLeft={attemptsLeft}
             />
           </section>
 
@@ -255,6 +228,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
         <AttemptActions
           forced={progress.forcedSubmit}
           onTryAgain={onTryAgain}
+          attemptsLeft={attemptsLeft}
         />
       </div>
     </div>

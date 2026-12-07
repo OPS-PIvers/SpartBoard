@@ -13,6 +13,9 @@
  */
 
 import { tourAttr } from '@/config/tourAnchors';
+import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
+import { remainingAttempts } from '@/utils/studentAttempts';
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
   useMemo,
   useState,
@@ -377,6 +380,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
+  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
 
   // PIN joiners learn up front whether the teacher allows no-sign-in joins.
   const [anonGate, setAnonGate] = useState<'pending' | 'blocked' | 'open'>(
@@ -850,6 +854,20 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const atCap = attemptLimit !== null && completedCount >= attemptLimit;
   // A retake waiting on a shut period shows the locked card; otherwise finished work always shows here.
   const retakeWaiting = retakePending && gated && !canEnter;
+  const attemptsLeftNow =
+    attemptsLeftOn &&
+    isStudentRole &&
+    !isViewOnly &&
+    !isLive &&
+    session?.status !== 'ended' &&
+    !(windowGated && studentWindow.state === 'closed') &&
+    myResponse != null &&
+    isVaResponseCompleted(myResponse)
+      ? remainingAttempts(
+          attemptLimit,
+          Math.max(myResponse.completedAttempts ?? 0, 1)
+        )
+      : null;
   if (
     (videoEnded ||
       (myResponse != null && isVaResponseCompleted(myResponse)) ||
@@ -1028,6 +1046,15 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       Results submitted to your teacher
                     </div>
                   )}
+
+                  {attemptsLeftNow !== null &&
+                    !finishSaving &&
+                    !liveNeedsComplete && (
+                      <AttemptsLeftNote
+                        left={attemptsLeftNow}
+                        onTryAgain={() => window.location.reload()}
+                      />
+                    )}
 
                   {isStudentRole && !finishSaving && !liveNeedsComplete && (
                     <a

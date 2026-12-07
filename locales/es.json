@@ -4223,7 +4223,12 @@
   },
   "studentAssignment": {
     "excludedTitle": "Esta tarea no es para ti",
-    "excludedBody": "Tu docente no te asignó esta tarea. Consúltale si crees que es un error."
+    "excludedBody": "Tu docente no te asignó esta tarea. Consúltale si crees que es un error.",
+    "attemptsLeft_one": "Te queda {{count}} intento.",
+    "attemptsLeft_other": "Te quedan {{count}} intentos.",
+    "attemptsUnlimited": "Tienes intentos ilimitados.",
+    "tryAgain": "Intentar de nuevo",
+    "tryAgainFailed": "No se pudo comenzar un nuevo intento. Inténtalo de nuevo."
   },
   "widgetSettings": {
     "random": {

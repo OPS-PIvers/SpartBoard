@@ -18,7 +18,7 @@ import {
 } from '@/utils/gradebook/studentGrades';
 import type { TurnInState } from '@/utils/studentTurnIn';
 import { CLASS_COLOR_PALETTE } from '@/utils/studentClassColors';
-import { partitionLanding } from '@/utils/studentLanding';
+import { partitionLanding, type RetakePlacement } from '@/utils/studentLanding';
 import { StudentLandingLayout } from './StudentLandingLayout';
 import type { LandingClass, LandingTab } from './types';
 
@@ -65,7 +65,32 @@ interface Fixture {
   paused?: boolean;
   /** Picked by name on a run for a class the student isn't in. */
   outsideClasses?: boolean;
+  /** Multi-attempt work: the cap (null = unlimited) and attempts used. */
+  attempts?: { limit: number | null; used: number };
 }
+
+const RETAKE_FIXTURES: Fixture[] = [
+  {
+    id: 'r1',
+    cls: 'eng',
+    kind: 'quiz',
+    title: 'Ch. 4 reading quiz',
+    turnIn: 'turned-in',
+    dueAt: at(2),
+    graded: true,
+    attempts: { limit: 3, used: 1 },
+  },
+  {
+    id: 'r2',
+    cls: 'eng',
+    kind: 'flashcards',
+    flashcardKind: 'check',
+    title: 'Ch. 4 vocabulary check',
+    turnIn: 'turned-in',
+    dueAt: at(4),
+    attempts: { limit: 2, used: 1 },
+  },
+];
 
 function fixtures(inClass: boolean): Fixture[] {
   return [
@@ -368,6 +393,7 @@ function toSummary(f: Fixture, nowMs: number): AssignmentSummary {
     live: f.live,
     held: f.paused ? 'paused' : undefined,
     outsideClasses: f.outsideClasses ? true : undefined,
+    attemptLimit: f.attempts?.limit,
     periodGate: f.manualStart
       ? {
           accessMode: 'assessment',
@@ -476,6 +502,8 @@ interface StudentLandingSampleProps {
   classTopFor?: (classId: string) => React.ReactNode;
   /** Adds a run picked from another class's roster, on the dev harness only. */
   outsideClassesDemo?: boolean;
+  /** Adds work with attempts left, placed as given, on the dev harness only. */
+  retakes?: RetakePlacement | false;
 }
 
 export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
@@ -486,6 +514,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
   embedded,
   classTopFor,
   outsideClassesDemo,
+  retakes = false,
 }) => {
   const nowMs = inClass ? IN_CLASS : AFTER_SCHOOL;
   const [selected, setSelected] = useState<string | null>(
@@ -502,6 +531,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
         title: 'Grammar Test 2 M1',
         outsideClasses: true,
       });
+    if (retakes) list.push(...RETAKE_FIXTURES);
     const map: TurnInMap = {};
     for (const f of list) {
       if (f.turnIn) {
@@ -509,14 +539,16 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
           turnIn: f.turnIn,
           lockedOut: false,
           resultsOverride: null,
+          ...(f.attempts ? { attemptsUsed: f.attempts.used } : {}),
         };
       }
     }
     return { assignments: list.map((f) => toSummary(f, nowMs)), checks: map };
-  }, [inClass, nowMs, outsideClassesDemo]);
+  }, [inClass, nowMs, outsideClassesDemo, retakes]);
   const partition = useMemo(
-    () => partitionLanding(assignments, checks, nowMs, 'dev-student'),
-    [assignments, checks, nowMs]
+    () =>
+      partitionLanding(assignments, checks, nowMs, 'dev-student', { retakes }),
+    [assignments, checks, nowMs, retakes]
   );
   const grades = useMemo<StudentGradesState | undefined>(
     () =>

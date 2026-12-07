@@ -540,3 +540,118 @@ describe('a pass on a quiz past its Manual due', () => {
     expect(p.expired.map((r) => r.state)).toEqual(['missing']);
   });
 });
+
+describe('attempts left (retake rows)', () => {
+  const retakeCheck = (row: AssignmentSummary, used: number): TurnInMap => ({
+    [row.compositeId]: {
+      turnIn: 'turned-in',
+      lockedOut: false,
+      resultsOverride: null,
+      attemptsUsed: used,
+    },
+  });
+
+  it('stays in Completed while the option is off', () => {
+    const row = a({ attemptLimit: 3 });
+    const p = partitionLanding([row], retakeCheck(row, 1), NOW);
+    expect(p.done.map((r) => r.state)).toEqual(['turned-in']);
+    expect(p.work).toEqual([]);
+  });
+
+  it('places a submitted row with attempts left where asked', () => {
+    const row = a({ attemptLimit: 3 });
+    const checks = retakeCheck(row, 1);
+    const work = partitionLanding([row], checks, NOW, null, {
+      retakes: 'work',
+    });
+    expect(work.work).toEqual([
+      { assignment: row, state: 'retake', attemptsLeft: 2 },
+    ]);
+    expect(work.done).toEqual([]);
+    const done = partitionLanding([row], checks, NOW, null, {
+      retakes: 'done',
+    });
+    expect(done.done[0]?.state).toBe('retake');
+    expect(done.work).toEqual([]);
+    const both = partitionLanding([row], checks, NOW, null, {
+      retakes: 'both',
+    });
+    expect([both.work.length, both.done.length]).toEqual([1, 1]);
+  });
+
+  it('moves to Completed once no attempts are left or it closes', () => {
+    const capped = a({ sessionId: 'capped', attemptLimit: 2 });
+    const closed = a({
+      sessionId: 'closed',
+      attemptLimit: 3,
+      closeAt: NOW - DAY,
+    });
+    const ended = a({ sessionId: 'ended', attemptLimit: 3, channel: 'ended' });
+    const checks = {
+      ...retakeCheck(capped, 2),
+      ...retakeCheck(closed, 1),
+      ...retakeCheck(ended, 1),
+    };
+    const p = partitionLanding([capped, closed, ended], checks, NOW, null, {
+      retakes: 'work',
+    });
+    expect(p.work).toEqual([]);
+    expect(p.done.map((r) => r.state)).toEqual([
+      'turned-in',
+      'turned-in',
+      'turned-in',
+    ]);
+  });
+
+  it('counts unlimited attempts and skips work that allows one', () => {
+    const unlimited = a({ sessionId: 'u', attemptLimit: null });
+    const single = a({ sessionId: 's' });
+    const blocked = a({ sessionId: 'b', attemptLimit: 3 });
+    const checks: TurnInMap = {
+      ...retakeCheck(unlimited, 4),
+      ...retakeCheck(single, 1),
+      [blocked.compositeId]: {
+        turnIn: 'turned-in',
+        lockedOut: false,
+        resultsOverride: null,
+        attemptsUsed: 1,
+        retakeBlocked: true,
+      },
+    };
+    const p = partitionLanding(
+      [unlimited, single, blocked],
+      checks,
+      NOW,
+      null,
+      {
+        retakes: 'work',
+      }
+    );
+    expect(p.work.map((r) => [r.assignment.sessionId, r.attemptsLeft])).toEqual(
+      [['u', 'unlimited']]
+    );
+  });
+
+  it('sorts retake rows after open work and keeps their grade in Gradebook', () => {
+    const retake = a({ sessionId: 'r', attemptLimit: 3, dueAt: NOW + DAY });
+    const open = a({ sessionId: 'o', dueAt: NOW + 5 * DAY });
+    const p = partitionLanding(
+      [retake, open],
+      retakeCheck(retake, 1),
+      NOW,
+      null,
+      { retakes: 'work' }
+    );
+    expect(p.work.map((r) => r.assignment.sessionId)).toEqual(['o', 'r']);
+    const grade = {
+      sessionId: 'r',
+      kind: 'quiz',
+      title: 'T',
+      flags: [],
+    } as unknown as StudentGradeRow;
+    expect(gradebookItems(p, [grade]).map((i) => i.key)).toEqual(['quiz:r']);
+    expect(
+      upNextRows(p.work, NOW).shown.map((r) => r.assignment.sessionId)
+    ).toEqual(['o', 'r']);
+  });
+});
