@@ -21,8 +21,10 @@ import {
   Library,
   ListChecks,
   Loader2,
+  MessagesSquare,
   NotebookPen,
   PlayCircle,
+  GraduationCap,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
@@ -40,7 +42,15 @@ import type { WritingLibrarySources } from '@/components/widgets/Writing/compone
 import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
 import { VideoActivitiesSection } from './VideoActivitiesSection';
 import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
+import {
+  GuidedLearningSection,
+  type GuidedLearningSectionSource,
+} from './GuidedLearningSection';
 import type { QuizLibraryTab } from './QuizzesSection';
+import {
+  ActivityWallsSection,
+  type ActivityWallsSource,
+} from './ActivityWallsSection';
 
 const QuizzesSection = lazy(() =>
   import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
@@ -52,8 +62,10 @@ export type LibrarySection =
   | 'quizzes'
   | 'banks'
   | 'video-activities'
+  | 'guided-learning'
   | 'flashcards'
   | 'mini-apps'
+  | 'activity-walls'
   | 'writing'
   | 'projects';
 
@@ -64,8 +76,10 @@ const LIBRARY_TYPES: SectionEntry[] = [
   { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
   { id: 'banks', label: 'Question banks', icon: Library },
   { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+  { id: 'guided-learning', label: 'Guided Learning', icon: GraduationCap },
   { id: 'flashcards', label: 'Flashcards', icon: Layers },
   { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+  { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
   { id: 'writing', label: 'Writing', icon: NotebookPen },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
 ];
@@ -104,11 +118,15 @@ export const LibraryPage: React.FC<{
   videoActivitiesSource?: UseVideoActivityResult;
   /** Fixture mini apps for the dev page. */
   miniAppsSource?: MiniAppsFixture;
+  /** Fixture Guided Learning sets for the dev page. */
+  guidedLearningSource?: GuidedLearningSectionSource;
   /** Fixture Quiz library for the dev page, in place of the live one. */
   renderQuizzes?: (
     tab: QuizLibraryTab,
     onTabChange: (tab: QuizLibraryTab) => void
   ) => React.ReactNode;
+  /** Fixture walls and folders for the dev page. */
+  activityWallsSource?: ActivityWallsSource;
   /** Fixture Writing library for the dev page. */
   writingSources?: WritingLibrarySources;
   /** Fixture Projects library for the dev page. */
@@ -124,7 +142,9 @@ export const LibraryPage: React.FC<{
   rubricsSource,
   videoActivitiesSource,
   miniAppsSource,
+  guidedLearningSource,
   renderQuizzes,
+  activityWallsSource,
   writingSources,
   projectsSources,
   flashcardsSource,
@@ -239,8 +259,20 @@ export const LibraryPage: React.FC<{
             {section === 'flashcards' && (
               <FlashcardsSection source={flashcardsSource} />
             )}
+            {section === 'guided-learning' && (
+              <GuidedLearningSection
+                source={guidedLearningSource}
+                onCloseLibrary={onClose}
+              />
+            )}
             {section === 'mini-apps' && (
               <MiniAppsSection source={miniAppsSource} />
+            )}
+            {section === 'activity-walls' && (
+              <ActivityWallsSection
+                onLeave={onClose}
+                source={activityWallsSource}
+              />
             )}
             {section === 'writing' && (
               <WritingSection sources={writingSources} />

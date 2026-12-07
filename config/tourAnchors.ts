@@ -7221,6 +7221,11 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'library.activity-wall.editor',
   },
+  'activity-wall-editor.back': {
+    label: 'Back button on the Activity Wall editor page in the Library page',
+    panel: true,
+    closes: 'library.activity-wall.editor',
+  },
   'library-shell.new': {
     label: 'Primary create/import button in a library shell header',
     perWidgetType: true,
@@ -18642,6 +18647,10 @@ export const TOUR_ANCHORS = {
   'library-page.assignment-back': {
     label:
       'Back to Assignments button on an assignment page in the Library page',
+  },
+  'library-page.gl-play-back': {
+    label: 'Back button on a Guided Learning set played from the Library page',
+    panel: true,
   },
   'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
   'library-page.mini-app-back': {

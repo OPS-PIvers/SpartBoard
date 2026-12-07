@@ -9,7 +9,11 @@ import { LibraryGridLockContext } from './LibraryGridLockContext';
 import { crumbDroppableId, folderRowDroppableId } from './folderDropTargets';
 import type { LibraryViewMode } from './types';
 import { folderColorSwatch } from './folderColors';
-import { useCompactListRow } from './LibraryRowWidthContext';
+import {
+  LibraryRowWidthContext,
+  useCompactListRow,
+} from './LibraryRowWidthContext';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   breadcrumbEntries,
   folderPath,
@@ -181,6 +185,10 @@ export const FolderRowButton: React.FC<{
   const drag = useLibraryDrag();
   const lock = useContext(LibraryGridLockContext);
   const compactRow = useCompactListRow(isList);
+  // Item rows drop their grip under 640px on the Library page; folder rows match.
+  const rowWidth = useContext(LibraryRowWidthContext);
+  const pageNarrow =
+    useLibraryPageChrome() != null && rowWidth != null && rowWidth < 640;
   const { setNodeRef, isOver } = useDroppable({
     id: folderRowDroppableId(row.folder.id),
     data: { type: 'folder', folderId: row.folder.id },
@@ -252,7 +260,7 @@ export const FolderRowButton: React.FC<{
     <>
       {hintLine}
       {/* Lines the folder icon up with item rows, which keep room for a drag grip. */}
-      {isList && !lock.dragDisabled && !compactRow && (
+      {isList && !lock.dragDisabled && !compactRow && !pageNarrow && (
         <span aria-hidden className="h-8 w-6 shrink-0" />
       )}
       <span

@@ -9682,6 +9682,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.shared-shells",
         "kind": "shared",
         "path": []
+      },
+      {
+        "surface": "guidedLearning.studio",
+        "kind": "editor",
+        "widget_type": "guided-learning",
+        "path": [
+          "library-shell.card-open:guided-learning#row-1",
+          "gl-manager.preview-open-editor"
+        ],
+        "opened_by": [
+          "library-shell.new:guided-learning"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item"
+        ]
       }
     ]
   },
@@ -29280,6 +29296,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "activity-wall-editor.cancel",
     "label": "Cancel button in the Activity Wall editor",
     "scope": "widget",
+    "panel": true,
+    "closes": "library.activity-wall.editor",
+    "closes_path": [
+      "activity-wall.empty-open-library",
+      "library-shell.new:activity-wall"
+    ],
+    "routes": [
+      {
+        "surface": "library.activity-wall.editor",
+        "kind": "modal",
+        "path": [
+          "activity-wall.empty-open-library",
+          "library-shell.new:activity-wall"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall-editor.back",
+    "label": "Back button on the Activity Wall editor page in the Library page",
+    "scope": "board",
     "panel": true,
     "closes": "library.activity-wall.editor",
     "closes_path": [
@@ -79654,6 +79694,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "assignments-hub.row:assignments-hub#row-1"
         ],
         "reveal": "assignments-hub.row:assignments-hub#row-1"
+      }
+    ]
+  },
+  {
+    "id": "library-page.gl-play-back",
+    "label": "Back button on a Guided Learning set played from the Library page",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
       }
     ]
   },

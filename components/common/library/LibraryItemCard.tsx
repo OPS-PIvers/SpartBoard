@@ -27,6 +27,7 @@ import { LibraryGridLockContext } from './LibraryGridLockContext';
 import {
   LibraryRowWidthContext,
   ROW_TIGHT_BELOW_PX,
+  ROW_TWO_ACTIONS_TIGHT_BELOW_PX,
   useCompactListRow,
 } from './LibraryRowWidthContext';
 import { useLibraryFolderView } from './LibraryFolderViewContext';
@@ -34,6 +35,7 @@ import { useLibraryDrag } from './LibraryDragContext';
 import { itemMergeDroppableId } from './folderDropTargets';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type {
   LibraryBadge,
@@ -273,8 +275,17 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   // Grid cards render as before (the old @[280px] labels never compiled); list rows drop labels as the column narrows.
   const rowWidth = useContext(LibraryRowWidthContext);
   const rowCompact = useCompactListRow(isList);
+  // On the Library page a row has room to wrap, so names are never cut off.
+  const wrapText = useLibraryPageChrome() != null;
+  const narrowRow = rowWidth != null && rowWidth < 640;
+  const phoneRow = rowWidth != null && rowWidth < 480;
   const rowTight =
-    !isList || (rowWidth != null && rowWidth < ROW_TIGHT_BELOW_PX);
+    !isList ||
+    (rowWidth != null &&
+      rowWidth <
+        (secondaryPrimaryAction
+          ? ROW_TWO_ACTIONS_TIGHT_BELOW_PX
+          : ROW_TIGHT_BELOW_PX));
   const tourRowKey = tourIndex != null ? `row-${tourIndex + 1}` : undefined;
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
 
@@ -406,7 +417,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
       )}
 
       {/* Drag handle (left edge) — hidden in selection mode */}
-      {!selectionMode && !rowCompact && dragHandle}
+      {!selectionMode && !rowCompact && !(wrapText && narrowRow) && dragHandle}
 
       {/* Thumbnail */}
       {thumbnail && (
@@ -434,7 +445,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         style={{ gap: 'min(4px, 1cqmin)' }}
       >
         <h3
-          className="truncate font-black text-slate-800"
+          className={`${wrapText ? 'wrap-break-word' : 'truncate'} font-black text-slate-800`}
           style={{
             fontSize: isList
               ? 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))'
@@ -445,7 +456,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         </h3>
         {subtitle && (
           <div
-            className="truncate font-medium text-slate-500"
+            className={`${wrapText ? 'wrap-break-word' : 'truncate'} font-medium text-slate-500`}
             style={{
               fontSize:
                 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
@@ -569,9 +580,8 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               />
             )}
             {/* Goes icon-only on narrow rows; a second CTA beside it collapses sooner. */}
-            {!(secondaryPrimaryAction ? rowTight : rowCompact) && (
-              <span>{primaryAction.label}</span>
-            )}
+            {!(secondaryPrimaryAction ? rowTight : rowCompact) &&
+              !(wrapText && phoneRow) && <span>{primaryAction.label}</span>}
           </button>
         )}
         {secondaryActions && secondaryActions.length > 0 && (
