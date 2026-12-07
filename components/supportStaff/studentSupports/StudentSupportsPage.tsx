@@ -38,6 +38,7 @@ import {
 } from '@/hooks/supportStaff/useSupportNotes';
 import type { ClassRoster, StudentOverride } from '@/types';
 import { logError } from '@/utils/logError';
+import { copyText } from '@/utils/copyText';
 import {
   listSupportStaffRequests,
   respondSupportStaffRequests,
@@ -309,17 +310,13 @@ export const StudentSupportsPage: React.FC<{
   };
 
   const copyEmail = async (student: SupportedStudent, email: string) => {
-    try {
-      await navigator.clipboard.writeText(email);
-      const key = `${student.key}|${email}`;
-      setCopiedKey(key);
-      window.setTimeout(
-        () => setCopiedKey((k) => (k === key ? null : k)),
-        1500
-      );
-    } catch (err) {
-      logError('studentSupports.copyEmail', err);
-    }
+    const ok = await copyText(email, (err) =>
+      logError('studentSupports.copyEmail', err)
+    );
+    if (!ok) return;
+    const key = `${student.key}|${email}`;
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((k) => (k === key ? null : k)), 1500);
   };
 
   const classes = eligible.filter((r) =>
