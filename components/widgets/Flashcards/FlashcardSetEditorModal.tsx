@@ -557,12 +557,7 @@ export const FlashcardSetEditorModal: React.FC<
       onClose={() => void finishAndClose()}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
-      asPage={
-        asPage && {
-          backLabel: asPage.backLabel,
-          backAttrs: tourTypeAttr('editor.back', 'flashcards'),
-        }
-      }
+      asPage={asPage}
     >
       <div
         className="min-h-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
