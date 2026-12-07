@@ -523,7 +523,10 @@ export const SURFACES: TourSurfaceMap = {
   'library.mini-app.running': {
     label: 'Running mini app and its toolbar',
     kind: 'panel',
-    files: ['components/widgets/MiniApp/Widget.tsx'],
+    files: [
+      'components/widgets/MiniApp/Widget.tsx',
+      'components/widgets/MiniApp/components/MiniAppAssignModal.tsx',
+    ],
     opensWith: 'mini-app.card-run:miniApp',
     parent: 'library.mini-app',
     needs: ['library-item'],

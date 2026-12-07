@@ -9,6 +9,9 @@ import { MiniAppManager } from '@/components/widgets/MiniApp/components/MiniAppM
 import { MiniAppEditorModal } from '@/components/widgets/MiniApp/components/MiniAppEditorModal';
 import { useMiniAppSync } from '@/components/widgets/MiniApp/hooks/useMiniAppSync';
 import { useMiniAppLibrary } from '@/components/widgets/MiniApp/hooks/useMiniAppLibrary';
+import { useMiniAppAssignFlow } from '@/components/widgets/MiniApp/useMiniAppAssignFlow';
+import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
+import { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
 import type { MiniAppImportData } from '@/components/widgets/MiniApp/adapters/miniAppImportAdapter';
 import { ImportWizard } from '@/components/common/library/importer';
 import { ModalHeader } from '@/components/common/ModalHeader';
@@ -47,6 +50,13 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
     addToast,
   });
   const claudeReview = useClaudeReview('miniapps');
+  const archive = useMiniAppAssignments(source ? undefined : user?.uid);
+  const sessionTeacher = useMiniAppSessionTeacher();
+  const assign = useMiniAppAssignFlow({
+    archive,
+    sessionTeacher,
+    whenReviewed: claudeReview.whenReviewed,
+  });
   const assignmentMode = getAssignmentMode('miniApp');
   const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
   const shareOn = canAccessFeature('mini-app-share-link');
@@ -153,7 +163,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
         />
       )}
       <div
-        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 shadow-xs"
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 shadow-xs"
         style={{ containerType: 'size' }}
       >
         <MiniAppManager
@@ -163,7 +173,8 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
           visibleTabs={NO_TABS}
           personalLibrary={library}
           globalLibrary={globalLibrary}
-          assignments={[]}
+          assignments={archive.assignments}
+          assignmentsLoading={archive.loading}
           onCreate={() => setOpen({ kind: 'edit', app: miniApps.newApp() })}
           onEdit={edit}
           badgesFor={(app) => {
@@ -191,6 +202,8 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
               personal: library.some((a) => a.id === app.id),
             })
           }
+          onAssign={assign.openAssign}
+          onShowAssignments={assign.openAssignments}
           onReorder={miniApps.reorder}
           onSaveGlobalToLibrary={(app) =>
             void miniApps.saveGlobalToLibrary(app)
@@ -203,6 +216,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
           onArchiveDelete={() => undefined}
           assignmentMode={assignmentMode}
         />
+        {assign.dialog}
       </div>
     </div>
   );
