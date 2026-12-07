@@ -41,6 +41,7 @@ import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   DEFAULT_GLOBAL_STYLE,
   type ClassRoster,
+  type GlobalFeature,
   type Dashboard,
   type GlobalStyle,
   type LiveSession,
@@ -219,6 +220,10 @@ const reportBlocked = (): void => showBlockedToast();
 
 // Classes the sample data needs on the board, so responses show student names.
 let liveRosters: ClassRoster[] = [];
+// Preview features the sample data turns on, so the widget shows the views an admin sees.
+let liveFeatures: ReadonlySet<GlobalFeature> = new Set();
+// Where the widget starts on sample data, so its own buttons are in view.
+let liveConfig: Record<string, unknown> = {};
 
 /** Cuts this page off from the backend before any fixture data is written. Runs once. */
 let isolation: Promise<void> | null = null;
@@ -241,6 +246,8 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
     if (live) {
       serveDriveFiles(live.driveFiles);
       liveRosters = live.rosters;
+      liveFeatures = new Set(live.features ?? []);
+      liveConfig = live.config ?? {};
       // The auth-bypass harness reads Drive files from its local mock Drive instead.
       if (isAuthBypass && live.bypassDrivePrefix)
         for (const [id, body] of Object.entries(live.driveFiles))
@@ -320,7 +327,11 @@ const buildWidget = (params: WorkingWidgetParams): WidgetData => {
     z: 1,
     flipped: params.showSettings,
     customTitle: fixture?.customTitle ?? null,
-    config: structuredClone({ ...base, ...(fixture?.config ?? {}) }),
+    config: structuredClone({
+      ...base,
+      ...(fixture?.config ?? {}),
+      ...liveConfig,
+    }),
   };
 };
 
@@ -575,10 +586,13 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
 
   const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
   const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
+  const harnessAuth = buildHarnessAuth(fixture?.auth);
   return (
     <AuthContext.Provider
       value={{
-        ...buildHarnessAuth(fixture?.auth),
+        ...harnessAuth,
+        canAccessFeature: (id) =>
+          liveFeatures.has(id) || harnessAuth.canAccessFeature(id),
         googleAccessToken: OFFLINE_DRIVE_TOKEN,
       }}
     >
