@@ -39,6 +39,7 @@
     "test:all": "pnpm test && pnpm -C functions test && pnpm run test:counts",
     "check:rules-size": "node scripts/checkRulesSize.mjs",
     "check:changed": "node scripts/checkChanged.mjs",
+    "backlog": "node scripts/backlog.mjs",
     "test:counts": "node scripts/checkTestCounts.mjs",
     "check:tour-anchors": "node scripts/checkTourAnchors.ts --base origin/dev-paul",
     "test:e2e": "playwright test",

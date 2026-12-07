@@ -10,7 +10,7 @@ A scheduled task runs it Saturdays at 7:23 AM America/Chicago, one new project t
 2. **Flakes.** List the last 7 days of PR Validation and Deploy Dev Branches runs (`gh api .../actions/workflows/<id>/runs?per_page=100&page=N`). A flake is a job that failed on attempt 1 and passed on a rerun of the same commit, or a job that failed on a PR whose next push changed nothing near it. Read the failing step's log and group by job and test. The most frequent flake gets the first PR: fix its cause (stub the backend, wait instead of asserting at once, re-measure a timing budget once). Never skip, quarantine, retry-wrap a whole suite or loosen a budget to get green.
 3. **Sizes.** Measure and record in the metrics file:
    - bytes of `CLAUDE.md`, `components/CLAUDE.md`, `components/widgets/CLAUDE.md`, every `.claude/rules/*.md` and `.claude/skills/*/SKILL.md`;
-   - bytes and open item counts of `AGENT_BACKLOG.md` and `PAUL_TODO.md`;
+   - open item counts of the agent backlog and Paul's to-do (`pnpm backlog stats`; one file per item under `backlog/`);
    - line counts of the 20 largest hand-written `.ts`/`.tsx` files (skip `*.generated.ts` and `functions/src/mcp/tourAnchorList.ts`);
    - any tracked file over 200 KB that is not in `.ignore`.
    A file that grew more than 10% in a week, or a new 200 KB+ generated or log file, is this week's second candidate.
