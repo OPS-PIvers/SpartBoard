@@ -18,6 +18,12 @@ import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { videoLiveData } from './playgroundLiveVideo';
 import { miniAppLiveData } from './playgroundMiniAppLiveData';
+import {
+  SAMPLE_COMMENTS,
+  SAMPLE_LIKES,
+  TYPICAL_WALLS,
+} from './widgetGrader/fixtures/activityWallSamples';
+import { mirrorSessionFromEntry } from '@/utils/activityWallNormalize';
 import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
 import { glLiveData } from './playgroundGlLiveData';
 
@@ -433,10 +439,57 @@ const quizLiveData = (): LiveData => {
   };
 };
 
+// The photosynthesis wall already has a public gallery link, so Share shows a live link.
+const SHARED_WALL = 'wall-1';
+const WALL_SHARE_ID = 'fx-wall-share';
+
+const activityWallLiveData = (): LiveData => {
+  const firestoreDocs: Docs = {};
+  for (const { entry } of TYPICAL_WALLS) {
+    const session = mirrorSessionFromEntry(entry, HARNESS_UID);
+    const shared = entry.id === SHARED_WALL;
+    firestoreDocs[`activity_wall_sessions/${session.id}`] = {
+      ...session,
+      ...(shared ? { publiclyShared: true, latestShareId: WALL_SHARE_ID } : {}),
+    };
+    if (!shared) continue;
+    firestoreDocs[`shared_activity_walls/${WALL_SHARE_ID}`] = {
+      id: WALL_SHARE_ID,
+      sessionId: session.id,
+      originalAuthor: HARNESS_UID,
+      title: entry.title,
+      prompt: entry.prompt,
+      mode: entry.mode,
+      identificationMode: entry.identificationMode,
+      allowComments: true,
+      allowCommentResponses: true,
+      allowLikes: true,
+      expiresAt: null,
+      createdAt: NOW - 2 * DAY,
+    };
+    for (const [postId, count] of SAMPLE_LIKES)
+      for (let n = 0; n < count; n++) {
+        const id = `${postId}__s${n}`;
+        firestoreDocs[`activity_wall_sessions/${session.id}/likes/${id}`] = {
+          id,
+          submissionId: postId,
+          authorUid: `s${n}`,
+          createdAt: NOW - (n + 5) * MIN,
+        };
+      }
+    for (const c of SAMPLE_COMMENTS)
+      firestoreDocs[`activity_wall_sessions/${session.id}/comments/${c.id}`] = {
+        ...c,
+      };
+  }
+  return { firestoreDocs, driveFiles: {}, rosters: [] };
+};
+
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
   'video-activity': videoLiveData,
   miniApp: miniAppLiveData,
+  'activity-wall': activityWallLiveData,
   flashcards: flashcardsLiveData,
   'guided-learning': glLiveData,
 };

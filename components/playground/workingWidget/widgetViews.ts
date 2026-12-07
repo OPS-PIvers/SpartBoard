@@ -137,6 +137,7 @@ export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'quiz',
   'video-activity',
   'miniApp',
+  'activity-wall',
   'flashcards',
   'guided-learning',
 ]);
