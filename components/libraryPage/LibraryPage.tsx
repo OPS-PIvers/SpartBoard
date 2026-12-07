@@ -1,20 +1,34 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  Library,
+  MessagesSquare,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricsSection } from './RubricsSection';
+import {
+  ActivityWallsSection,
+  type ActivityWallsSource,
+} from './ActivityWallsSection';
 
-type LibrarySection = 'rubrics';
+type LibrarySection = 'rubrics' | 'activity-walls';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [{ id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck }];
+  [
+    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+    { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
+  ];
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-}> = ({ onClose, rubricsSource }) => {
+  /** Fixture walls and folders for the dev page. */
+  activityWallsSource?: ActivityWallsSource;
+}> = ({ onClose, rubricsSource, activityWallsSource }) => {
   const [section, setSection] = useState<LibrarySection>('rubrics');
   return (
     <div
@@ -70,6 +84,12 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {section === 'activity-walls' && (
+            <ActivityWallsSection
+              onLeave={onClose}
+              source={activityWallsSource}
+            />
+          )}
         </main>
       </div>
     </div>

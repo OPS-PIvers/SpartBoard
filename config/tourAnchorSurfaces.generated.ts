@@ -1548,6 +1548,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'activity-wall-editor.allow-delete': ['library.activity-wall.editor'],
     'activity-wall-editor.save': ['library.activity-wall.editor'],
     'activity-wall-editor.cancel': ['library.activity-wall.editor'],
+    'activity-wall-editor.back': ['library.activity-wall.editor'],
     'library-shell.new': ['library.shell'],
     'library-shell.secondary-action': ['library.shell'],
     'library-shell.search': ['library.shell'],
