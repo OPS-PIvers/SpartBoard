@@ -19,6 +19,7 @@ export const LIBRARY_ITEM_NOUNS = {
   project: { one: 'project', other: 'projects' },
   writing: { one: 'writing assignment', other: 'writing assignments' },
   activityWall: { one: 'wall', other: 'walls' },
+  rubric: { one: 'rubric', other: 'rubrics' },
 } satisfies Record<string, LibraryItemNoun>;
 
 export interface LibraryDeleteConfirmRequest {

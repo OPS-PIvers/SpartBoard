@@ -2190,6 +2190,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'library-page': {
+    label: 'Library page',
+    icon: Library,
+    description:
+      'A Library page in the sidebar menu. Teachers manage their rubrics there.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'class-editor-page': {
     label: 'Edit Class page',
     icon: Users,

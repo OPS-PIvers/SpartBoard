@@ -537,7 +537,7 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
                   value={noteDrafts[criterion.id] ?? selected?.note ?? ''}
                   onChange={(e) => setNote(criterion.id, e.target.value)}
                   rows={2}
-                  placeholder="Note for this criterion…"
+                  placeholder="Note for this category"
                   className="ml-5 mt-2 w-[calc(100%-1.25rem)] resize-none rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
                 />
               )}

@@ -1,6 +1,7 @@
 // Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
 import React, { useContext, useState, type ReactNode } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   Check,
   Pencil,
@@ -69,6 +70,8 @@ interface RubricTableModalProps {
   /** A student reading their own scored rubric: their score is labeled for them and printing is off. */
   forStudent?: boolean;
   /** The host owns the draft: the table always edits it and the host supplies the toolbar and footer. */
+  /** Renders as the content of a page instead of a window; the header's back arrow closes it. */
+  asPage?: { backLabel: string };
   controlled?: {
     draft: Rubric;
     setDraft: React.Dispatch<React.SetStateAction<Rubric>>;
@@ -211,6 +214,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   editLevels = false,
   saveLabel = 'Save',
   forStudent = false,
+  asPage,
   controlled,
 }) => {
   const [ownDraft, setOwnDraft] = useState<Rubric | null>(() =>
@@ -413,7 +417,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         updatedAt: Date.now(),
         criteria: draft.criteria.map((c) => ({
           ...c,
-          name: c.name.trim() || (fill ? 'Untitled criterion' : ''),
+          name: c.name.trim() || (fill ? 'Untitled category' : ''),
           ...(c.description?.trim()
             ? { description: c.description.trim() }
             : { description: undefined }),
@@ -448,7 +452,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       <button
         type="button"
         onClick={() => addLevel(criterionId)}
-        aria-label={`Add level to criterion ${ri + 1}`}
+        aria-label={`Add level to category ${ri + 1}`}
         title="Add level"
         {...tourFieldAttr(
           'quiz-grading.rubric-table-add-level',
@@ -463,8 +467,20 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
 
   const header = (
     <div
-      className={`mb-4 flex shrink-0 items-start gap-3 bg-brand-blue-primary px-6 py-3.5 text-white ${fullscreen ? '' : 'rounded-t-2xl'}`}
+      className={`mb-4 flex shrink-0 items-start gap-3 bg-brand-blue-primary px-6 py-3.5 text-white ${fullscreen || asPage ? '' : 'rounded-t-2xl'}`}
     >
+      {asPage && (
+        <button
+          type="button"
+          onClick={onClose}
+          {...tourTypeAttr('quiz-grading.rubric-table-back', 'quiz')}
+          aria-label={asPage.backLabel}
+          title={asPage.backLabel}
+          className="relative touch-target-expand -ml-2 mt-0.5 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </button>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {editing ? (
@@ -500,7 +516,9 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           )}
         </div>
         <p className="mt-1 text-sm text-white/80">
-          {shown.criteria.length} criteria · {pts(rubricMaxPoints(shown))}
+          {shown.criteria.length}{' '}
+          {shown.criteria.length === 1 ? 'category' : 'categories'} ·{' '}
+          {pts(rubricMaxPoints(shown))}
           {!editing &&
             rubricTotalPoints(shown) !== rubricMaxPoints(shown) &&
             ` · Total points ${rubricTotalPoints(shown)}`}
@@ -610,78 +628,70 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           {order === 'high-first' ? 'Highest first' : 'Lowest first'}
         </button>
       )}
-      <FullscreenToggleButton
-        fullscreen={fullscreen}
-        onToggle={() => setFullscreen(!fullscreen)}
-        onAccent
-      />
-      <button
-        type="button"
-        onClick={onClose}
-        {...tourTypeAttr('quiz-grading.rubric-table-x', 'quiz')}
-        aria-label="Close"
-        className="rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-      >
-        <X size={20} />
-      </button>
+      {!asPage && (
+        <>
+          <FullscreenToggleButton
+            fullscreen={fullscreen}
+            onToggle={() => setFullscreen(!fullscreen)}
+            onAccent
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            {...tourTypeAttr('quiz-grading.rubric-table-x', 'quiz')}
+            aria-label="Close"
+            className="rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <X size={20} />
+          </button>
+        </>
+      )}
     </div>
   );
 
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      customHeader={header}
-      maxWidth="max-w-6xl"
-      zIndex="z-modal-deep"
-      fullscreen={fullscreen}
-      onFullscreenChange={setFullscreen}
-      ariaLabel={rubric.title}
-      footer={
-        controlled ? (
-          controlled.footer
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            {error && (
-              <p className="text-sm font-semibold text-brand-red-dark">
-                {error}
-              </p>
-            )}
-            {editing ? (
-              <div className="flex justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={stopEditing}
-                  disabled={saving}
-                  {...tourTypeAttr('quiz-grading.rubric-table-cancel', 'quiz')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  disabled={saving || dupes.size > 0}
-                  {...tourTypeAttr('quiz-grading.rubric-table-save', 'quiz')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
-                >
-                  {saving ? 'Saving…' : saveLabel}
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={onClose}
-                {...tourTypeAttr('quiz-grading.rubric-table-close', 'quiz')}
-                className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
-              >
-                Close
-              </button>
-            )}
-          </div>
-        )
-      }
-    >
+  const footer = controlled ? (
+    controlled.footer
+  ) : (
+    <div className="flex flex-col items-center gap-2">
+      {error && (
+        <p className="text-sm font-semibold text-brand-red-dark">{error}</p>
+      )}
+      {editing ? (
+        <div className="flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={stopEditing}
+            disabled={saving}
+            {...tourTypeAttr('quiz-grading.rubric-table-cancel', 'quiz')}
+            className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving || dupes.size > 0}
+            {...tourTypeAttr('quiz-grading.rubric-table-save', 'quiz')}
+            className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : saveLabel}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onClose}
+          {...tourTypeAttr('quiz-grading.rubric-table-close', 'quiz')}
+          className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+        >
+          Close
+        </button>
+      )}
+    </div>
+  );
+
+  const body = (
+    <>
       {printError && (
         <p className="mb-3 text-sm font-semibold text-brand-red-dark">
           {printError}
@@ -731,7 +741,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                     patchCriterion(criterion.id, { name: e.target.value });
                     autoGrow(e.target);
                   }}
-                  aria-label={`Criterion ${ri + 1} name`}
+                  aria-label={`Category ${ri + 1} name`}
                   {...tourFieldAttr(
                     'quiz-grading.rubric-table-field',
                     'quiz',
@@ -743,7 +753,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                   <button
                     type="button"
                     onClick={() => removeCriterion(criterion.id)}
-                    aria-label={`Remove criterion ${ri + 1}`}
+                    aria-label={`Remove category ${ri + 1}`}
                     {...tourFieldAttr(
                       'quiz-grading.rubric-table-remove-criterion',
                       'quiz',
@@ -790,7 +800,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                     scope="col"
                     className="sticky left-0 bg-slate-50 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-500"
                   >
-                    Criteria
+                    Category
                   </th>
                   {draftHeaders.map((label, i) => (
                     <th
@@ -885,7 +895,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                             <textarea
                               ref={autoGrow}
                               rows={1}
-                              placeholder="Criterion name"
+                              placeholder="Category name"
                               value={criterion.name}
                               onChange={(e) => {
                                 patchCriterion(criterion.id, {
@@ -893,7 +903,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                                 });
                                 autoGrow(e.target);
                               }}
-                              aria-label={`Criterion ${ri + 1} name`}
+                              aria-label={`Category ${ri + 1} name`}
                               {...tourFieldAttr(
                                 'quiz-grading.rubric-table-field',
                                 'quiz',
@@ -905,7 +915,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => removeCriterion(criterion.id)}
-                                aria-label={`Remove criterion ${ri + 1}`}
+                                aria-label={`Remove category ${ri + 1}`}
                                 {...tourFieldAttr(
                                   'quiz-grading.rubric-table-remove-criterion',
                                   'quiz',
@@ -928,7 +938,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                               autoGrow(e.target);
                             }}
                             placeholder="Description"
-                            aria-label={`Criterion ${ri + 1} description`}
+                            aria-label={`Category ${ri + 1} description`}
                             {...tourFieldAttr(
                               'quiz-grading.rubric-table-field',
                               'quiz',
@@ -988,7 +998,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                           <button
                             type="button"
                             onClick={() => removeLevel(i, criterion.id)}
-                            aria-label={`Remove criterion ${ri + 1} level ${i + 1}`}
+                            aria-label={`Remove category ${ri + 1} level ${i + 1}`}
                             {...tourFieldAttr(
                               'quiz-grading.rubric-table-remove-level',
                               'quiz',
@@ -1018,7 +1028,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                                     });
                                     autoGrow(e.target);
                                   }}
-                                  aria-label={`Criterion ${ri + 1} level ${i + 1} name`}
+                                  aria-label={`Category ${ri + 1} level ${i + 1} name`}
                                   {...tourFieldAttr(
                                     'quiz-grading.rubric-table-field',
                                     'quiz',
@@ -1038,7 +1048,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                                     points: n,
                                   })
                                 }
-                                aria-label={`Criterion ${ri + 1} level ${i + 1} points`}
+                                aria-label={`Category ${ri + 1} level ${i + 1} points`}
                                 aria-invalid={hasDupes || undefined}
                                 {...tourFieldAttr(
                                   'quiz-grading.rubric-table-field',
@@ -1060,7 +1070,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                                 autoGrow(e.target);
                               }}
                               placeholder="Description"
-                              aria-label={`Criterion ${ri + 1} level ${i + 1} description`}
+                              aria-label={`Category ${ri + 1} level ${i + 1} description`}
                               {...tourFieldAttr(
                                 'quiz-grading.rubric-table-field',
                                 'quiz',
@@ -1139,7 +1149,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             className={textButton}
           >
             <Plus className="h-4 w-4" aria-hidden />
-            {guideEditing ? 'Add part' : 'Add criterion'}
+            {guideEditing ? 'Add part' : 'Add category'}
           </button>
           {guideEditing && canSetTotal && !shown.scale && (
             <button
@@ -1212,6 +1222,36 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         </div>
       )}
       {controlled?.belowTable}
+    </>
+  );
+
+  if (asPage) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col bg-white">
+        {header}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10">{body}</div>
+        {(editing || controlled) && (
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-6 py-4">
+            {footer}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      customHeader={header}
+      maxWidth="max-w-6xl"
+      zIndex="z-modal-deep"
+      fullscreen={fullscreen}
+      onFullscreenChange={setFullscreen}
+      ariaLabel={rubric.title}
+      footer={footer}
+    >
+      {body}
     </Modal>
   );
 };

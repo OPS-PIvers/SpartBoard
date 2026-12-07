@@ -73,6 +73,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.boards': MENU,
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
+      'sidebar.library': MENU,
       'sidebar.caseload': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
@@ -209,6 +210,15 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'assignments-hub.row:assignments-hub#row-1',
     parent: 'board.assignments-hub',
     needs: ['class'],
+  },
+  'board.library-page': {
+    label: 'Library page (sidebar Library; URL /library)',
+    kind: 'page',
+    opensWith: 'sidebar.library',
+    files: ['components/libraryPage/'],
+    inner: {
+      'library-page.import-option': 'library-page.import',
+    },
   },
   'board.caseload': {
     label: 'Caseload page for support staff (sidebar Caseload; URL /caseload)',
