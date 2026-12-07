@@ -93,7 +93,6 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
               if (clicked) onNav({ page: frame.id, overlay: null, live: true });
             }}
             onSelect={onSelect}
-            className="bg-slate-50"
           />
         </div>
       )}

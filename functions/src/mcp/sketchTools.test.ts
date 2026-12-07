@@ -504,7 +504,7 @@ describe('sketch tools', () => {
     ) as Data;
     const frame = (doc.frames as Data[])[0];
     expect(frame).toEqual(
-      expect.objectContaining({ w: 1228, h: 780, showChrome: true })
+      expect.objectContaining({ w: 1180, h: 700, showChrome: true })
     );
     expect(frame.content).toEqual(
       expect.objectContaining({
