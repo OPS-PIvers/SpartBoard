@@ -5,6 +5,7 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     Timestamp: { fromMillis: (ms: number) => ({ toMillis: () => ms }) },
+    FieldPath: { documentId: () => '__name__' },
   }),
 }));
 vi.mock('firebase-functions/v2/scheduler', () => ({
@@ -248,7 +249,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
   });
 
   describe('scan cursor', () => {
-    const STATE = 'function_state/finalizeExpiredQuizAttempts';
     const quizRef = {
       id: 's1',
       get: () => Promise.resolve({ exists: true, data: () => session }),
@@ -277,7 +277,8 @@ describe('runFinalizeExpiredQuizAttempts', () => {
     ];
     function makeStateDb(
       all: ReturnType<typeof build>,
-      initial?: Record<string, unknown>
+      initial?: Record<string, unknown>,
+      badCursor = false
     ) {
       let state: Record<string, unknown> | undefined = initial;
       const updates: string[] = [];
@@ -288,6 +289,7 @@ describe('runFinalizeExpiredQuizAttempts', () => {
           orderBy: () => q,
           limit: () => q,
           startAfter: (d: unknown, ref?: { path: string }) => {
+            if (badCursor && ref) throw new Error('Too many cursor values');
             const path = ref
               ? ref.path
               : (d as { ref: { path: string } }).ref.path;
@@ -343,7 +345,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
       const second = await runFinalizeExpiredQuizAttempts(db as never, NOW);
       expect(second.candidates).toBe(1);
       expect(updates).toEqual(['late']);
-      expect(STATE).toContain('function_state');
     });
 
     it('clears the cursor once the scan reaches the end, so the next run starts over', async () => {
@@ -354,6 +355,43 @@ describe('runFinalizeExpiredQuizAttempts', () => {
       expect(getState()).toBeUndefined();
       await runFinalizeExpiredQuizAttempts(db as never, NOW);
       expect(starts.at(-1)).toBe(0);
+    });
+
+    it('scans fresh and clears the cursor when the cursor query throws', async () => {
+      const all = build();
+      const { db, getState } = makeStateDb(
+        all,
+        {
+          atMs: NOW - 300 * MIN + 5,
+          path: 'flashcard_sessions/x/responses/f5',
+        },
+        true
+      );
+      const res = await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(res.candidates).toBe(0);
+      // The fresh scan stopped at its budget, so the cursor is replaced with a good one.
+      expect(getState()).toMatchObject({
+        path: 'flashcard_sessions/x/responses/f9999',
+      });
+    });
+
+    it('keeps the cursor at the last doc handled when the finalize cap stops the run', async () => {
+      const quiz = Array.from({ length: 450 }, (_, i) =>
+        snap(
+          `q${i}`,
+          NOW - 300 * MIN + i,
+          `quiz_sessions/s1/responses/q${i}`,
+          quizRef
+        )
+      );
+      const { db, updates, getState } = makeStateDb(quiz);
+      const res = await runFinalizeExpiredQuizAttempts(db as never, NOW);
+      expect(res.finalized).toBe(400);
+      expect(updates).toHaveLength(400);
+      expect(getState()).toEqual({
+        atMs: NOW - 300 * MIN + 399,
+        path: 'quiz_sessions/s1/responses/q399',
+      });
     });
 
     it('ignores a cursor that has passed the scan window', async () => {
