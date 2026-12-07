@@ -9,10 +9,7 @@ import { LibraryGridLockContext } from './LibraryGridLockContext';
 import { crumbDroppableId, folderRowDroppableId } from './folderDropTargets';
 import type { LibraryViewMode } from './types';
 import { folderColorSwatch } from './folderColors';
-import {
-  LibraryRowWidthContext,
-  useCompactListRow,
-} from './LibraryRowWidthContext';
+import { useCompactListRow } from './LibraryRowWidthContext';
 import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   breadcrumbEntries,
@@ -185,10 +182,8 @@ export const FolderRowButton: React.FC<{
   const drag = useLibraryDrag();
   const lock = useContext(LibraryGridLockContext);
   const compactRow = useCompactListRow(isList);
-  // Item rows drop their grip under 640px on the Library page; folder rows match.
-  const rowWidth = useContext(LibraryRowWidthContext);
-  const pageNarrow =
-    useLibraryPageChrome() != null && rowWidth != null && rowWidth < 640;
+  // Item rows drop their grip on the Library page; folder rows match.
+  const pageNarrow = useLibraryPageChrome() != null;
   const { setNodeRef, isOver } = useDroppable({
     id: folderRowDroppableId(row.folder.id),
     data: { type: 'folder', folderId: row.folder.id },

@@ -3,6 +3,7 @@ import React, {
   Suspense,
   lazy,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -179,6 +180,13 @@ export const LibraryPage: React.FC<{
     if (id === section) rootHandler.current?.();
     else setSection(id);
   };
+  // Phones show the sections as one scrolling row: keep the open one in view.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [section]);
   const quizTab = QUIZ_TAB[section];
   const showQuizTab = useCallback(
     (tab: QuizLibraryTab) => setSection(tab === 'banks' ? 'banks' : 'quizzes'),
@@ -212,6 +220,7 @@ export const LibraryPage: React.FC<{
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <nav
+          ref={navRef}
           aria-label="Library sections"
           className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 md:w-64 md:flex-col md:gap-0.5 md:overflow-y-auto md:border-b-0 md:border-r md:pb-6 md:pt-3"
         >

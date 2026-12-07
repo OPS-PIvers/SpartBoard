@@ -260,8 +260,17 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     ...(secondaryActions ?? []).map((action) => action.label),
     ...(primaryAction ? [primaryAction.label] : []),
   ];
-  const { actionLabelsHidden: labelsHidden, tabLabelsHidden } =
+  const { actionLabelsHidden: shellLabelsHidden, tabLabelsHidden } =
     resolveHeaderLabels(rootWidth, tabs, actionLabels);
+  // Page title row: buttons go icon-only before the section title would be cut off.
+  const pageRowWidth = pageTitle
+    ? 48 +
+      pageTitle.length * 11 +
+      actionLabels.reduce((sum, label) => sum + 52 + label.length * 8.5, 0)
+    : 0;
+  const labelsHidden =
+    shellLabelsHidden ||
+    (pageTitle != null && rootWidth != null && rootWidth < pageRowWidth);
 
   // The auto band a toggled setting was chosen in; 'expired' once the widget leaves it.
   const autoMode = autoFolderPanelMode(rootWidth);
@@ -350,7 +359,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
           }}
         >
           {pageTitle ? (
-            <h2 className="min-w-0 truncate text-lg font-bold text-slate-800">
+            <h2 className="min-w-0 wrap-break-word text-lg font-bold text-slate-800">
               {pageTitle}
             </h2>
           ) : tabs.length > 0 ? (
@@ -615,7 +624,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         <div
           role="tabpanel"
           aria-label={`${widgetLabel} ${tab} tab content`}
-          className="flex flex-1 min-w-0 min-h-0"
+          className="relative flex flex-1 min-w-0 min-h-0"
         >
           <div
             ref={setScrollEl}

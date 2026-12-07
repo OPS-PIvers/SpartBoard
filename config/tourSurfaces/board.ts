@@ -217,7 +217,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'sidebar.library',
     files: ['components/libraryPage/'],
     inner: {
-      'library-page.import-option': 'library-page.import',
       'library-page.folders-close': 'library-page.folders',
       'library-page.assignment-back':
         'assignments-hub.row:assignments-hub#row-1',

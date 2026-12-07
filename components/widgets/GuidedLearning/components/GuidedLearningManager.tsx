@@ -882,7 +882,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         onClick: onCreateNewBuilding,
       }
     : {
-        label: 'New Set',
+        label: 'New set',
         icon: Plus,
         onClick: onCreateNewPersonal,
       };
@@ -1513,7 +1513,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                     ? isAdmin
                       ? 'Use New Building Set or AI to add one.'
                       : undefined
-                    : 'Click New Set to make one.'
+                    : 'Select New set to make one.'
                 }
               />
             }
