@@ -516,7 +516,6 @@ export const dateFieldText = (type: string, value: string): string => {
   return date && time ? `${date}, ${time}` : '';
 };
 
-/** Walks a working widget's DOM and returns flat Pieces for one Frame, root first. */
 /** Steps from `from` (or the body, marked by a leading slash) down to `el`, as index plus tag per level; undefined when `el` is outside the body. */
 export function elementPath(
   el: Element,
@@ -538,6 +537,7 @@ export function elementPath(
   return at === body && from !== body ? `/${rel}` : rel;
 }
 
+/** Walks a working widget's DOM and returns flat Pieces for one Frame, root first. */
 export function unpackWidget(
   root: HTMLElement,
   frameId: string,
