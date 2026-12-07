@@ -1,0 +1,1 @@
+- Security R2 (#7125): signed-in accounts with no district member doc, and other orgs, no longer read global Help items or published tours; the tour listener logs a permission error for them and shows no tours.
