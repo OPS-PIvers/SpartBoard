@@ -43,6 +43,7 @@ import {
   pullSyncedVideoActivityContent,
 } from './useSyncedVideoActivityGroups';
 import { logError } from '@/utils/logError';
+import { resolveAllowAnonymousJoin } from '@/utils/anonymousJoinStamp';
 import { importedPlcLinkage } from '@/utils/plc';
 import { vaClassPublishPatcher } from '@/utils/studentResultsPublish';
 import {
@@ -328,9 +329,12 @@ export const useVideoActivityAssignments = (
   const [assignments, setAssignments] = useState<VideoActivityAssignment[]>([]);
   const [loading, setLoading] = useState<boolean>(!!userId);
   const [error, setError] = useState<string | null>(null);
-  // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
-  const canAccessFeature = useContext(AuthContext)?.canAccessFeature;
-  const allowAnonymousJoin = canAccessFeature?.('anonymous-join') !== false;
+  const authContext = useContext(AuthContext);
+  const canAccessFeature = authContext?.canAccessFeature;
+  const authRef = useRef(authContext);
+  useEffect(() => {
+    authRef.current = authContext;
+  }, [authContext]);
   const tabAwayTimerOn = canAccessFeature?.('tab-away-timer') === true;
   const pageProtectionsOn =
     canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
@@ -451,6 +455,12 @@ export const useVideoActivityAssignments = (
       // Session's status is binary — if the assignment is paused or inactive,
       // the session is 'ended' (students can't join/submit). Only an 'active'
       // assignment produces an 'active' session.
+      // Stamped so the student app and pinLoginV1 follow each class's join-code building.
+      const allowAnonymousJoin = await resolveAllowAnonymousJoin(
+        () => authRef.current,
+        userId,
+        targetRosterIds
+      );
       const sessionDocs = buildVideoActivitySessionDoc({
         sessionId: assignmentId,
         activity,
@@ -512,13 +522,7 @@ export const useVideoActivityAssignments = (
 
       return { id: assignmentId };
     },
-    [
-      userId,
-      allowAnonymousJoin,
-      tabAwayTimerOn,
-      pageProtectionsOn,
-      schoolProfileOn,
-    ]
+    [userId, tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
   );
 
   const setStatus = useCallback(
