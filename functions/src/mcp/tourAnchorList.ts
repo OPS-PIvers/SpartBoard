@@ -22103,7 +22103,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.builder-library",
-    "label": "Library select on the Quiz rubric builder",
+    "label": "Rubric menu beside the title on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22115,6 +22115,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "shared",
         "path": []
       }
+    ]
+  },
+  {
+    "id": "quiz-rubric.builder-library-row",
+    "label": "Rubric row in the rubric menu on the Quiz rubric builder, by position",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "quiz-rubric.builder-rename",
+    "label": "Rename rubric pencil on the Quiz rubric builder",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
     ]
   },
   {
