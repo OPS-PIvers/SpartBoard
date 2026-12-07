@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, RotateCcw } from 'lucide-react';
 
-/** After a submission: how many attempts the student has left, and Try again. */
+/** After a submission: how many attempts the student has left, and a New attempt button. */
 export const AttemptsLeftNote: React.FC<{
   /** Null shows only the button. */
   left: number | 'unlimited' | null;
@@ -10,7 +10,7 @@ export const AttemptsLeftNote: React.FC<{
   onTryAgain?: () => void | Promise<void>;
   /** Dark live-quiz screens use light text. */
   dark?: boolean;
-  /** The button's colours; brand blue by default. */
+  /** The button's colours; outlined brand blue by default. */
   buttonClassName?: string;
   className?: string;
 }> = ({ left, onTryAgain, dark = false, buttonClassName, className = '' }) => {
@@ -24,7 +24,7 @@ export const AttemptsLeftNote: React.FC<{
     try {
       await onTryAgain();
     } catch (err) {
-      console.error('[AttemptsLeftNote] Try again failed:', err);
+      console.error('[AttemptsLeftNote] New attempt failed:', err);
       setFailed(true);
       setBusy(false);
     }
@@ -49,8 +49,11 @@ export const AttemptsLeftNote: React.FC<{
           type="button"
           onClick={() => void tryAgain()}
           disabled={busy}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
-            buttonClassName ?? 'bg-brand-blue-primary hover:bg-brand-blue-dark'
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-colors disabled:opacity-60 ${
+            buttonClassName ??
+            (dark
+              ? 'border-2 border-white text-white hover:bg-white/10'
+              : 'border-2 border-brand-blue-primary bg-white text-brand-blue-primary hover:bg-brand-blue-lighter')
           }`}
         >
           {busy ? (
@@ -61,7 +64,7 @@ export const AttemptsLeftNote: React.FC<{
           ) : (
             <RotateCcw aria-hidden="true" className="h-4 w-4" />
           )}
-          {t('studentAssignment.tryAgain')}
+          {t('studentAssignment.newAttempt')}
         </button>
       )}
       {failed && (

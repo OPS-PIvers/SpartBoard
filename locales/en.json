@@ -5287,8 +5287,7 @@
       "timeUpTitle": "Time's up",
       "tabSubmitTitle": "You left the page too many times",
       "submittingAnswers": "Submitting your answers…",
-      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake.",
-      "tryAgainError": "Couldn't start a new attempt. Try again."
+      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake."
     },
     "speak": {
       "player": {
@@ -5555,7 +5554,7 @@
     "attemptsLeft_one": "You have {{count}} attempt left.",
     "attemptsLeft_other": "You have {{count}} attempts left.",
     "attemptsUnlimited": "You have unlimited attempts.",
-    "tryAgain": "Try again",
+    "newAttempt": "New attempt",
     "tryAgainFailed": "Couldn't start a new attempt. Try again."
   },
   "shareWithSub": {

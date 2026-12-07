@@ -18,7 +18,7 @@ import {
 } from '@/utils/gradebook/studentGrades';
 import type { TurnInState } from '@/utils/studentTurnIn';
 import { CLASS_COLOR_PALETTE } from '@/utils/studentClassColors';
-import { partitionLanding, type RetakePlacement } from '@/utils/studentLanding';
+import { partitionLanding } from '@/utils/studentLanding';
 import { StudentLandingLayout } from './StudentLandingLayout';
 import type { LandingClass, LandingTab } from './types';
 
@@ -503,7 +503,7 @@ interface StudentLandingSampleProps {
   /** Adds a run picked from another class's roster, on the dev harness only. */
   outsideClassesDemo?: boolean;
   /** Adds work with attempts left, placed as given, on the dev harness only. */
-  retakes?: RetakePlacement | false;
+  retakes?: boolean;
 }
 
 export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({

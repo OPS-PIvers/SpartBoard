@@ -63,7 +63,7 @@ const AttemptActions: React.FC<{
         <AttemptsLeftNote
           left={attemptsLeft}
           onTryAgain={onTryAgain}
-          buttonClassName="bg-rose-600 hover:bg-rose-700"
+          buttonClassName="bg-rose-600 text-white hover:bg-rose-700"
         />
       )}
     </div>

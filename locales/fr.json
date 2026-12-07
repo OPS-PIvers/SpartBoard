@@ -3958,8 +3958,7 @@
       "timeUpTitle": "Le temps est écoulé",
       "tabSubmitTitle": "Tu as quitté la page trop de fois",
       "submittingAnswers": "Envoi de tes réponses…",
-      "forcedTab": "Tu as quitté la page trop de fois. Ton devoir a été remis. Parle à ton enseignant si tu penses que c'est une erreur.",
-      "tryAgainError": "Impossible de commencer une nouvelle tentative. Réessaie."
+      "forcedTab": "Tu as quitté la page trop de fois. Ton devoir a été remis. Parle à ton enseignant si tu penses que c'est une erreur."
     },
     "speak": {
       "player": {
@@ -4226,7 +4225,7 @@
     "attemptsLeft_one": "Il te reste {{count}} tentative.",
     "attemptsLeft_other": "Il te reste {{count}} tentatives.",
     "attemptsUnlimited": "Tu as un nombre illimité de tentatives.",
-    "tryAgain": "Réessayer",
+    "newAttempt": "Nouvelle tentative",
     "tryAgainFailed": "Impossible de commencer une nouvelle tentative. Réessaie."
   },
   "widgetSettings": {

@@ -40,14 +40,9 @@ export interface LandingRow {
   attemptsLeft?: number | 'unlimited';
 }
 
-/** Where a submitted row with attempts left goes: Assignments, Completed, or both. Off leaves it in Completed as before. */
-export type RetakePlacement = 'work' | 'done' | 'both';
-
-/** Paul's pick for where submitted work with attempts left goes while it is open. */
-export const RETAKE_PLACEMENT: RetakePlacement = 'work';
-
 export interface LandingOptions {
-  retakes?: RetakePlacement | false;
+  /** Submitted work with attempts left stays in Assignments; off leaves it in Completed. */
+  retakes?: boolean;
 }
 
 export interface LandingPartition {
@@ -175,7 +170,7 @@ export function partitionLanding(
   uid: string | null = null,
   options: LandingOptions = {}
 ): LandingPartition {
-  const placement = options.retakes ?? false;
+  const retakes = options.retakes ?? false;
   const out: LandingPartition = {
     live: [],
     work: [],
@@ -185,7 +180,7 @@ export function partitionLanding(
   };
   for (const listed of assignments) {
     const assignment = withPassWindow(listed, uid, nowMs);
-    const state = landingRowState(assignment, checks, nowMs, !!placement);
+    const state = landingRowState(assignment, checks, nowMs, retakes);
     if (!state) continue;
     const left: AttemptsLeft =
       state === 'retake'
@@ -195,10 +190,7 @@ export function partitionLanding(
       left === null
         ? { assignment, state }
         : { assignment, state, attemptsLeft: left };
-    if (state === 'retake') {
-      if (placement !== 'done') out.work.push(row);
-      if (placement !== 'work') out.done.push(row);
-    } else if (state === 'live') out.live.push(row);
+    if (state === 'live') out.live.push(row);
     else if (state === 'resource') out.resources.push(row);
     else if (state === 'missing') out.expired.push(row);
     else if (state === 'turned-in' || state === 'closed') out.done.push(row);
@@ -277,11 +269,8 @@ export function gradebookItems(
     )
   );
   const done = [...p.done, ...p.expired];
-  const inDone = new Set(done.map((r) => r.assignment.compositeId));
-  // Submitted work with attempts left can sit in Assignments; its grade still shows.
-  const retakes = p.work.filter(
-    (r) => r.state === 'retake' && !inDone.has(r.assignment.compositeId)
-  );
+  // Submitted work with attempts left sits in Assignments; its grade still shows.
+  const retakes = p.work.filter((r) => r.state === 'retake');
   const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
   );

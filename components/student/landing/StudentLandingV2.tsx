@@ -17,7 +17,6 @@ import {
   type ScheduleLookup,
 } from '@/utils/studentClassOrder';
 import {
-  RETAKE_PLACEMENT,
   partitionLanding,
   periodLabel,
   periodSquare,
@@ -95,7 +94,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   const partition = useMemo(
     () =>
       partitionLanding(assignments, checks, nowMs, pseudonymUid, {
-        retakes: attemptsLeftOn ? RETAKE_PLACEMENT : false,
+        retakes: attemptsLeftOn,
       }),
     [assignments, checks, nowMs, pseudonymUid, attemptsLeftOn]
   );

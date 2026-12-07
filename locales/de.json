@@ -3958,8 +3958,7 @@
       "timeUpTitle": "Die Zeit ist um",
       "tabSubmitTitle": "Du hast die Seite zu oft verlassen",
       "submittingAnswers": "Deine Antworten werden abgegeben…",
-      "forcedTab": "Du hast die Seite zu oft verlassen. Deine Aufgabe wurde abgegeben. Sprich mit deiner Lehrkraft, wenn du denkst, dass das ein Fehler war.",
-      "tryAgainError": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
+      "forcedTab": "Du hast die Seite zu oft verlassen. Deine Aufgabe wurde abgegeben. Sprich mit deiner Lehrkraft, wenn du denkst, dass das ein Fehler war."
     },
     "speak": {
       "player": {
@@ -4226,7 +4225,7 @@
     "attemptsLeft_one": "Du hast noch {{count}} Versuch.",
     "attemptsLeft_other": "Du hast noch {{count}} Versuche.",
     "attemptsUnlimited": "Du hast unbegrenzt viele Versuche.",
-    "tryAgain": "Erneut versuchen",
+    "newAttempt": "Neuer Versuch",
     "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
   },
   "widgetSettings": {

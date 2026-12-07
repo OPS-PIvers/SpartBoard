@@ -8,7 +8,7 @@ import { LandingRowExtrasContext } from '@/components/student/landing/rowExtras'
 import type { LandingTab } from '@/components/student/landing/types';
 import { classPageView, readClassPageCopy } from '@/hooks/useClassPageAgendas';
 import { useCaseloadStudent } from '@/hooks/supportStaff/useCaseload';
-import { RETAKE_PLACEMENT, partitionLanding } from '@/utils/studentLanding';
+import { partitionLanding } from '@/utils/studentLanding';
 import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
 import { caseloadLanding } from '@/utils/supportStaff/caseloadLanding';
 import {
@@ -76,7 +76,7 @@ export const CoursesTab: React.FC<{
   const partition = useMemo(
     () =>
       partitionLanding(landing.assignments, landing.checks, now, null, {
-        retakes: attemptsLeftOn ? RETAKE_PLACEMENT : false,
+        retakes: attemptsLeftOn,
       }),
     [landing, now, attemptsLeftOn]
   );

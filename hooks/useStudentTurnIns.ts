@@ -51,7 +51,7 @@ function attemptFields(
       return {
         attemptsUsed: Math.max(
           count(data.completedAttempts),
-          typeof data.completedAt === 'number' ? 1 : 0
+          data.completedAt != null ? 1 : 0
         ),
       };
     case 'flashcards':
