@@ -5219,8 +5219,11 @@
     "hint": "Los estudiantes pueden ver lo que respondieron en el último intento de cada pregunta.",
     "marksLabel": "Incluir marcas de correcto o incorrecto",
     "marksHint": "Los estudiantes pueden ver si su respuesta a esta pregunta fue correcta o incorrecta al ver intentos anteriores. Las respuestas escritas muestran una puntuación cuando se califican.",
+    "copyLabel": "Permitir que los estudiantes copien sus respuestas anteriores",
+    "copyHint": "Los estudiantes pueden copiar su última respuesta aunque copiar y pegar esté bloqueado.",
     "show": "Mostrar intentos anteriores",
     "hide": "Ocultar intentos anteriores",
-    "heading": "Tu última respuesta"
+    "heading": "Tu última respuesta",
+    "copy": "Copiar a mi respuesta"
   }
 }
