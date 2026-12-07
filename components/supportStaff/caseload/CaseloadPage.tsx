@@ -22,6 +22,7 @@ import {
 } from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
 import { AssignmentsTab } from './AssignmentsTab';
+import { PageSelect } from './PageSelect';
 import {
   SupportPageShell,
   type SupportPageAnchors,
@@ -159,24 +160,19 @@ export const CaseloadPage: React.FC<{
 
   const several = (student?.classes.length ?? 0) > 1;
   const subhead = !student ? null : several && tab === 'assignments' ? (
-    <label className="flex items-center gap-2 text-sm text-slate-600">
-      <span className="font-semibold">Class</span>
-      <select
-        {...tourAttr('caseload.class-filter')}
-        value={classKey}
-        onChange={(e) =>
-          setFilter({ student: student.sourcedId, classKey: e.target.value })
-        }
-        className="min-h-9 min-w-0 max-w-[18rem] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800"
-      >
-        <option value={ALL}>All classes</option>
-        {student.classes.map((c) => (
-          <option key={caseloadClassKey(c)} value={caseloadClassKey(c)}>
-            {c.className}
-          </option>
-        ))}
-      </select>
-    </label>
+    <PageSelect
+      label="Class"
+      anchor={tourAttr('caseload.class-filter')}
+      value={classKey}
+      onChange={(v) => setFilter({ student: student.sourcedId, classKey: v })}
+    >
+      <option value={ALL}>All classes</option>
+      {student.classes.map((c) => (
+        <option key={caseloadClassKey(c)} value={caseloadClassKey(c)}>
+          {c.className}
+        </option>
+      ))}
+    </PageSelect>
   ) : (
     <p className="min-w-0 break-words text-sm text-slate-500">
       {student.classes.map((c) => c.className).join(' · ')}

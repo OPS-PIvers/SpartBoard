@@ -141,14 +141,16 @@ export function SupportPageShell<T extends string>({
                     {...anchors.student(i)}
                     className={`flex min-h-[44px] w-full items-center gap-2 px-4 py-2.5 text-left text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary ${
                       current
-                        ? 'bg-brand-blue-lighter/60 font-semibold text-brand-blue-dark'
-                        : 'font-medium text-slate-800 hover:bg-slate-50'
+                        ? 'bg-brand-blue-primary font-semibold text-white'
+                        : 'font-medium text-slate-800 hover:bg-brand-blue-lighter/50'
                     }`}
                   >
                     <span className="min-w-0 flex-1 break-words">{s.name}</span>
                     {s.hasNew && (
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full bg-brand-blue-primary"
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                          current ? 'bg-white' : 'bg-brand-blue-primary'
+                        }`}
                         role="img"
                         aria-label="New"
                       />

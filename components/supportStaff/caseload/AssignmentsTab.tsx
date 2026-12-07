@@ -1,5 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ChevronRight,
+  Clock,
+  Loader2,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
@@ -18,6 +24,7 @@ import {
 } from '@/utils/supportStaff/caseload';
 import { CaseloadMessage } from './CaseloadMessage';
 import { CaseloadWorkView } from './CaseloadWorkView';
+import { kindAccent, scoreTone, SECTION_TONE } from './caseloadTone';
 
 const SECTIONS: { id: CaseloadSection; label: string }[] = [
   { id: 'open', label: 'Open' },
@@ -25,31 +32,81 @@ const SECTIONS: { id: CaseloadSection; label: string }[] = [
   { id: 'completed', label: 'Completed' },
 ];
 
-const statusText = (w: CaseloadStudentWork, now: number): string => {
+const statusParts = (
+  w: CaseloadStudentWork,
+  now: number
+): { state: string; when: string | null; tone: string } => {
   const section = caseloadSection(w);
   if (section === 'completed')
-    return w.submittedAt !== null
-      ? `Submitted ${formatCaseloadTime(w.submittedAt)}`
-      : 'Submitted';
-  if (section === 'expired') return 'Not submitted';
-  const state = w.status === 'inProgress' ? 'In progress' : 'Not started';
-  return [state, caseloadWorkWhen(w, now)].filter(Boolean).join(' · ');
+    return {
+      state: 'Submitted',
+      when: w.submittedAt !== null ? formatCaseloadTime(w.submittedAt) : null,
+      tone: 'text-emerald-700',
+    };
+  if (section === 'expired')
+    return { state: 'Not submitted', when: null, tone: 'text-red-700' };
+  return w.status === 'inProgress'
+    ? {
+        state: 'In progress',
+        when: caseloadWorkWhen(w, now) || null,
+        tone: 'text-amber-700',
+      }
+    : {
+        state: 'Not started',
+        when: caseloadWorkWhen(w, now) || null,
+        tone: 'text-slate-600',
+      };
 };
 
 const Score: React.FC<{ work: CaseloadStudentWork }> = ({ work }) => {
   if (work.status !== 'done' || work.percent === null) return null;
   return (
     <span
-      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${scoreTone(
+        work.percent,
         work.awaitingGrade
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-brand-blue-lighter text-brand-blue-dark'
-      }`}
+      )}`}
       title={
         work.awaitingGrade ? 'A written response is not graded yet.' : undefined
       }
     >
       {work.percent}%
+    </span>
+  );
+};
+
+const KindIcon: React.FC<{ kind: CaseloadStudentWork['kind'] }> = ({
+  kind,
+}) => {
+  const Icon = GRADEBOOK_KIND_META[kind].icon;
+  return (
+    <span
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
+      style={{ backgroundColor: kindAccent(kind) }}
+      aria-hidden
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+};
+
+const StatusWord: React.FC<{ work: CaseloadStudentWork; now: number }> = ({
+  work,
+  now,
+}) => {
+  const { state, tone } = statusParts(work, now);
+  const Icon =
+    caseloadSection(work) === 'expired'
+      ? AlertCircle
+      : work.status === 'inProgress'
+        ? Clock
+        : null;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${tone}`}
+    >
+      {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+      {state}
     </span>
   );
 };
@@ -60,10 +117,11 @@ const WorkRows: React.FC<{
   now: number;
   onOpen: (w: CaseloadStudentWork) => void;
 }> = ({ items, offset, now, onOpen }) => (
-  <ul className="divide-y divide-slate-200 border-y border-slate-200">
+  <ul className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
     {items.map((w, i) => {
       const meta = GRADEBOOK_KIND_META[w.kind];
-      const Icon = meta.icon;
+      const { when } = statusParts(w, now);
+      const done = w.status === 'done';
       return (
         <li key={`${w.kind}:${w.sessionId}`}>
           <button
@@ -74,25 +132,37 @@ const WorkRows: React.FC<{
               'caseload',
               `row-${offset + i}`
             )}
-            className="flex min-h-[44px] w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary"
+            className={`flex min-h-[52px] w-full items-center gap-3 px-3 py-2.5 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary ${
+              caseloadSection(w) === 'expired'
+                ? 'bg-red-50/60 hover:bg-red-50'
+                : 'hover:bg-slate-50'
+            }`}
           >
-            <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <KindIcon kind={w.kind} />
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-sm font-medium text-slate-900">
+              <span className="block break-words text-sm font-semibold text-slate-900">
                 {w.title || meta.label}
               </span>
-              <span className="block text-xs text-slate-500">
-                {[meta.label, statusText(w, now)].join(' · ')}
+              <span className="block text-xs text-slate-600">
+                <span
+                  className="font-semibold"
+                  style={{ color: kindAccent(w.kind) }}
+                >
+                  {meta.label}
+                </span>
+                {when && ` · ${done ? `Submitted ${when}` : when}`}
               </span>
             </span>
             {w.isNew && (
-              <span className="shrink-0 text-xs font-semibold text-brand-blue-primary">
+              <span className="shrink-0 rounded-full bg-brand-blue-primary px-2 py-0.5 text-xs font-bold text-white">
                 New
               </span>
             )}
-            <Score work={w} />
+            <span className="flex shrink-0 justify-end sm:w-28">
+              {done ? <Score work={w} /> : <StatusWord work={w} now={now} />}
+            </span>
             <ChevronRight
-              className="h-4 w-4 shrink-0 text-slate-300"
+              className="h-4 w-4 shrink-0 text-slate-400"
               aria-hidden
             />
           </button>
@@ -101,6 +171,26 @@ const WorkRows: React.FC<{
     })}
   </ul>
 );
+
+const SectionHeading: React.FC<{
+  id: CaseloadSection;
+  label: string;
+  count: number;
+}> = ({ id, label, count }) => {
+  const tone = SECTION_TONE[id];
+  const Icon = tone.icon;
+  return (
+    <h4 className="mb-1.5 flex items-center gap-2 text-sm font-bold text-slate-800">
+      <Icon className={`h-4 w-4 ${tone.text}`} aria-hidden />
+      {label}
+      <span
+        className={`rounded-full px-1.5 text-xs font-bold tabular-nums ${tone.count}`}
+      >
+        {count}
+      </span>
+    </h4>
+  );
+};
 
 const ClassBlock: React.FC<{
   cls: CaseloadStudentClass;
@@ -133,14 +223,16 @@ const ClassBlock: React.FC<{
   })).filter((sec) => sec.items.length > 0);
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div className="min-w-0">
-          <h3 className="break-words text-base font-bold text-slate-900">
-            {cls.className}
-          </h3>
-          {cls.teacherName && (
-            <p className="text-sm text-slate-500">{cls.teacherName}</p>
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-brand-blue-lighter px-3 py-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="min-w-0">
+            <h3 className="break-words text-lg font-bold text-brand-blue-dark">
+              {cls.className}
+            </h3>
+            {cls.teacherName && (
+              <p className="text-sm text-slate-600">{cls.teacherName}</p>
+            )}
+          </div>
         </div>
         {hasPage && (
           <button
@@ -170,12 +262,7 @@ const ClassBlock: React.FC<{
       ) : (
         sections.map(({ id, label, items }, n) => (
           <div key={id}>
-            <h4 className="mb-1.5 text-sm font-semibold text-slate-600">
-              {label}{' '}
-              <span className="font-normal tabular-nums text-slate-400">
-                {items.length}
-              </span>
-            </h4>
+            <SectionHeading id={id} label={label} count={items.length} />
             <WorkRows
               items={items}
               offset={

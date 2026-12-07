@@ -75,10 +75,26 @@ export interface ModificationGroupsStepProps {
 
 export const ModificationRow: React.FC<{
   label: string;
+  /** Bold blue label for a setting that differs from the class. */
+  emphasized?: boolean;
   children: React.ReactNode;
-}> = ({ label, children }) => (
+}> = ({ label, emphasized = false, children }) => (
   <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-1.5">
-    <span className="text-sm font-medium text-slate-700">{label}</span>
+    <span
+      className={`flex items-center gap-2 text-sm ${
+        emphasized
+          ? 'font-semibold text-brand-blue-dark'
+          : 'font-medium text-slate-700'
+      }`}
+    >
+      {emphasized && (
+        <span
+          className="h-2 w-2 shrink-0 rounded-full bg-brand-blue-primary"
+          aria-hidden
+        />
+      )}
+      {label}
+    </span>
     {children}
   </div>
 );
