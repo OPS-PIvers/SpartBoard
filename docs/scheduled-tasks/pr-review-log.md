@@ -5335,3 +5335,12 @@ rather than "no data") is also still open.
 - Reviews posted: 8
   - Ready: #7387, #7386, #7385, #7382, #7375
   - Ready with minor notes: #7384 (title checks the trimmed name but returns the untrimmed one), #7359 (PR description still says the widget page catch has no test; one was added), #7203 (`types.ts` comment says only the callable uses `submissionUrl`, but admins still send from the browser; #7202 has been on prod since 2026-12-03, so the hold looks satisfied, confirm `submitLunchCountV1` is live and run the backfill at release)
+
+## 2026-12-07
+
+- PRs reviewed: #7423 Seating chart layout edge-case tests, #7422 Debugger run 145 log, #7421 Navigation-memory write retry, #7420 UrlWidget `mailto:`/`tel:` normalize, #7418 Unifier run 169 log, #7359 AB-471 (part) Playground editor fixes, #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 4 bot summaries across 3 PRs (#7423, #7359, #7203), no open inline threads: 0 fixed, 0 replies. All said "no blocking issues"; the #7203 backfill note is a release step already acknowledged.
+- Fixes pushed: #7422 `nightly/debugger-log-2026-12-07` (207c61d0), moved the five 2026-12-07 backlog rows out of the Code Areas table into the Backlog table (found during review)
+- Reviews posted: 7
+  - Ready: #7423, #7421, #7420, #7418, #7359
+  - Ready with minor notes: #7422 (superseded 2026-12-06 backlog rows still listed), #7203 (run the mirror backfill at release)
