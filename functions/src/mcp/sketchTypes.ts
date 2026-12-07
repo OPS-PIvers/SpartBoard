@@ -158,11 +158,9 @@ export interface PieceOrigin {
   /** Repo-relative file the markup came from, when known. */
   file?: string;
   /** Where the widget page drew this clickable part. */
-  at?: {
-    x: number;
-    y: number; /** Where Unpack read it on the widget page, so Preview can find it on the live widget. */
-    path?: string;
-  };
+  at?: { x: number; y: number };
+  /** Where Unpack read it on the widget page, so Preview can find it on the live widget. */
+  path?: string;
 }
 
 interface PieceBase {
