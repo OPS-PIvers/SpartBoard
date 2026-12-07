@@ -39,6 +39,8 @@ export interface StandingAccommodationRulesProps {
   onSharingChange?: (sharing: boolean) => void;
   /** Marks each setting that differs from the class, and colors the group headings. */
   emphasizeSet?: boolean;
+  /** Shows one group without its heading, for a stepper step. */
+  only?: 'Questions' | 'Time' | 'Help' | 'Focus';
 }
 
 const DEFAULT_TAB_WARNINGS = 3;
@@ -83,6 +85,7 @@ export const StandingAccommodationRules: React.FC<
   speechToTextAvailable,
   onSharingChange,
   emphasizeSet = false,
+  only,
 }) => {
   const auth = useContext(AuthContext);
   const translationOn = auth?.canAccessFeature?.('quiz-translation') === true;
@@ -439,10 +442,10 @@ export const StandingAccommodationRules: React.FC<
     <div>
       {blocks.map((block) => {
         const rows = block.rows.filter(Boolean);
-        if (rows.length === 0) return null;
+        if (rows.length === 0 || (only && block.heading !== only)) return null;
         return (
           <div key={block.heading} className="pt-2 first:pt-0">
-            <Heading text={block.heading} colored={emphasizeSet} />
+            {!only && <Heading text={block.heading} colored={emphasizeSet} />}
             <div className="divide-y divide-slate-100">{rows.map(mark)}</div>
           </div>
         );

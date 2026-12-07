@@ -11,8 +11,13 @@ import {
   SUPPORT_NOTE_MAX_TEXT,
   SUPPORT_STAFF_GRANTS_COLLECTION,
   schoolYearOf,
+  staffLastFirst,
+  supportNoteActivity,
   supportNoteClassKey,
+  type EditSupportNoteInput,
   type SaveSupportNoteInput,
+  type SupportNoteFileResult,
+  type SupportNotesLatest,
   type SupportNotePointer,
   type SupportNoteRow,
   type SupportNotesResult,
@@ -41,7 +46,7 @@ export type OwnFileCheck = 'ok' | 'needs-drive' | 'invalid';
 export interface NotesDeps {
   now: number;
   isLive: ClassLive;
-  /** A teacher's display name at read time; never stored. */
+  /** A person's display name at read time; never stored. */
   teacherName: (uid: string) => Promise<string>;
   /** The note file's text read with its writer's stored token; null when the file or the access is gone. */
   readNote: (writerUid: string, driveFileId: string) => Promise<string | null>;
@@ -183,6 +188,7 @@ function readPointer(data: unknown): SupportNotePointer | null {
     readerUids: strings(p.readerUids),
     replyTo: typeof p.replyTo === 'string' ? p.replyTo : null,
     at: p.at,
+    editedAt: typeof p.editedAt === 'number' ? p.editedAt : null,
     schoolYear: p.schoolYear,
   };
 }
@@ -288,6 +294,7 @@ export async function handleSaveSupportNote(
     readerUids,
     replyTo: input.replyTo ?? null,
     at: deps.now,
+    editedAt: null,
     schoolYear: schoolYearOf(deps.now),
   };
   const ref = notesCol(db).doc();
@@ -322,6 +329,52 @@ async function inBatches<T, R>(
   return out;
 }
 
+/** Display names as "Last, First", one lookup per person. */
+async function namesFor(
+  uids: string[],
+  emails: Map<string, string>,
+  deps: Pick<NotesDeps, 'teacherName'>
+): Promise<Record<string, string>> {
+  const unique = [...new Set(uids)];
+  const names = await Promise.all(
+    unique.map((uid) => deps.teacherName(uid).catch(() => ''))
+  );
+  return Object.fromEntries(
+    unique.map((uid, i) => [
+      uid,
+      staffLastFirst(names[i], emails.get(uid) ?? ''),
+    ])
+  );
+}
+
+function toRow(
+  id: string,
+  p: SupportNotePointer,
+  caller: NotesCaller,
+  names: Record<string, string>,
+  lastOpened: number,
+  text: string | null
+): SupportNoteRow {
+  const mine = p.writerUid === caller.uid;
+  return {
+    id,
+    replyTo: p.replyTo,
+    writerEmail: p.writerEmail,
+    writerName: names[p.writerUid] ?? staffLastFirst('', p.writerEmail),
+    mine,
+    at: p.at,
+    editedAt: p.editedAt,
+    unread: !mine && supportNoteActivity(p) > lastOpened,
+    readerUids: p.readerUids,
+    text: text === null ? null : text.slice(0, SUPPORT_NOTE_MAX_TEXT),
+  };
+}
+
+const readText = (p: SupportNotePointer, deps: NotesDeps) =>
+  deps.viewAs
+    ? Promise.resolve(null)
+    : deps.readNote(p.writerUid, p.driveFileId).catch(() => null);
+
 /** One student's notes and replies the caller may read, with each file's text read from its writer's Drive (C16). */
 export async function handleListSupportNotes(
   db: Firestore,
@@ -338,7 +391,10 @@ export async function handleListSupportNotes(
   if (emptyScope(scope)) {
     throw new HttpsError('permission-denied', 'Not attached to this student.');
   }
-  const snap = await notesCol(db).where('studentSourcedId', '==', sid).get();
+  const [snap, lastOpened] = await Promise.all([
+    notesCol(db).where('studentSourcedId', '==', sid).get(),
+    lastOpenedFor(db, caller.email, deps.now),
+  ]);
   const visible = snap.docs
     .map((d) => ({ id: d.id, p: readPointer(d.data()) }))
     .filter(
@@ -348,25 +404,6 @@ export async function handleListSupportNotes(
     .sort((a, b) => a.p.at - b.p.at)
     .slice(-MAX_NOTES);
 
-  const notes = await inBatches(
-    visible,
-    READ_CONCURRENCY,
-    async ({ id, p }): Promise<SupportNoteRow> => {
-      const text = deps.viewAs
-        ? null
-        : await deps.readNote(p.writerUid, p.driveFileId).catch(() => null);
-      return {
-        id,
-        replyTo: p.replyTo,
-        writerEmail: p.writerEmail,
-        mine: p.writerUid === caller.uid,
-        at: p.at,
-        readerUids: p.readerUids,
-        text: text === null ? null : text.slice(0, SUPPORT_NOTE_MAX_TEXT),
-      };
-    }
-  );
-
   const teacherUids = [
     ...new Set(
       [...scope.staffKeys, ...scope.taughtKeys]
@@ -374,21 +411,173 @@ export async function handleListSupportNotes(
         .filter((uid) => uid !== caller.uid)
     ),
   ].sort();
-  const named = [
-    ...new Set([...teacherUids, ...notes.flatMap((n) => n.readerUids)]),
-  ];
-  const names = await Promise.all(named.map((uid) => deps.teacherName(uid)));
+  const emails = new Map(visible.map(({ p }) => [p.writerUid, p.writerEmail]));
+  const names = await namesFor(
+    [
+      ...teacherUids,
+      ...visible.flatMap(({ p }) => [p.writerUid, ...p.readerUids]),
+    ],
+    emails,
+    deps
+  );
+  const texts = await inBatches(visible, READ_CONCURRENCY, ({ p }) =>
+    readText(p, deps)
+  );
+  const notes = visible.map(({ id, p }, i) =>
+    toRow(id, p, caller, names, lastOpened(sid), texts[i])
+  );
   if (!deps.viewAs) await markNotesOpened(db, caller.email, sid, deps.now);
   return {
     notes,
     teacherUids,
-    teacherNames: Object.fromEntries(named.map((uid, i) => [uid, names[i]])),
+    teacherNames: names,
     driveConnected: deps.viewAs ? false : await deps.driveConnected(caller.uid),
   };
 }
 
+/** The caller's own note or reply, still in this school year; anything else is refused. */
+async function ownPointer(
+  db: Firestore,
+  caller: NotesCaller,
+  id: string,
+  now: number
+) {
+  const ref = notesCol(db).doc(id);
+  const p = readPointer((await ref.get()).data());
+  if (!p || p.writerUid !== caller.uid || p.schoolYear !== schoolYearOf(now)) {
+    throw new HttpsError(
+      'permission-denied',
+      'You can only change your own notes.'
+    );
+  }
+  return { ref, p };
+}
+
+const logNote = (
+  db: Firestore,
+  batch: ReturnType<Firestore['batch']>,
+  caller: NotesCaller,
+  p: SupportNotePointer,
+  action: 'note-edited' | 'note-deleted',
+  detail: Record<string, string | number | boolean | null>,
+  now: number
+) => {
+  for (const key of p.classKeys) {
+    addLogEntry(db, batch, {
+      action,
+      actorEmail: caller.email,
+      at: now,
+      staffEmail: null,
+      teacherUid: teacherOf(key),
+      classlinkClassId: key.slice(key.indexOf('/') + 1),
+      studentSourcedId: p.studentSourcedId,
+      detail,
+    });
+  }
+};
+
+/** The writer swaps their note's text for a new file in their own Drive; the old file is theirs to trash. */
+export async function handleEditSupportNote(
+  db: Firestore,
+  auth: NotesAuth | null | undefined,
+  raw: unknown,
+  deps: NotesDeps
+): Promise<SupportNoteFileResult> {
+  const caller = await assertNotesCaller(db, auth);
+  const data = (raw ?? {}) as Record<string, unknown>;
+  const input: EditSupportNoteInput = {
+    id: readId(data.id, 'note'),
+    driveFileId:
+      typeof data.driveFileId === 'string' && FILE_ID.test(data.driveFileId)
+        ? data.driveFileId
+        : bad('Missing note file.'),
+  };
+  const { ref, p } = await ownPointer(db, caller, input.id, deps.now);
+  if (input.driveFileId === p.driveFileId) bad('That file is already in use.');
+  // Losing the student also ends editing what was written about them.
+  const scope = await studentScope(db, caller, p.studentSourcedId, deps);
+  if (emptyScope(scope)) {
+    throw new HttpsError('permission-denied', 'Not attached to this student.');
+  }
+  const check = await deps.checkOwnFile(caller.uid, input.driveFileId);
+  if (check === 'needs-drive') {
+    throw new HttpsError('failed-precondition', 'Connect Google Drive first.', {
+      reason: 'needs-drive',
+    });
+  }
+  if (check !== 'ok') bad('That file can’t be used as a note.');
+  const batch = db.batch();
+  batch.update(ref, { driveFileId: input.driveFileId, editedAt: deps.now });
+  logNote(
+    db,
+    batch,
+    caller,
+    p,
+    'note-edited',
+    { noteId: input.id, reply: p.replyTo !== null },
+    deps.now
+  );
+  await batch.commit();
+  return { oldFileId: p.driveFileId };
+}
+
+const BATCH_OPS = 400;
+
+/** The writer deletes their reply, or their note with every reply under it. */
+export async function handleDeleteSupportNote(
+  db: Firestore,
+  auth: NotesAuth | null | undefined,
+  raw: unknown,
+  deps: Pick<NotesDeps, 'now'>
+): Promise<SupportNoteFileResult> {
+  const caller = await assertNotesCaller(db, auth);
+  const id = readId((raw as { id?: unknown } | null)?.id, 'note');
+  const { ref, p } = await ownPointer(db, caller, id, deps.now);
+  const replies =
+    p.replyTo === null
+      ? (await notesCol(db).where('replyTo', '==', id).get()).docs.filter(
+          (d) => d.get('studentSourcedId') === p.studentSourcedId
+        )
+      : [];
+  // Replies go first, so a failure part way never leaves replies without their note.
+  for (let i = 0; i < replies.length; i += BATCH_OPS) {
+    const batch = db.batch();
+    for (const d of replies.slice(i, i + BATCH_OPS)) batch.delete(d.ref);
+    await batch.commit();
+  }
+  const batch = db.batch();
+  batch.delete(ref);
+  logNote(
+    db,
+    batch,
+    caller,
+    p,
+    'note-deleted',
+    { noteId: id, reply: p.replyTo !== null, replies: replies.length },
+    deps.now
+  );
+  await batch.commit();
+  return { oldFileId: p.driveFileId };
+}
+
 const seenRef = (db: Firestore, email: string) =>
   db.collection(SUPPORT_NOTES_SEEN_COLLECTION).doc(email);
+
+/** When the reader last opened each student's notes this school year; 0 when never. */
+async function lastOpenedFor(
+  db: Firestore,
+  readerEmail: string,
+  now: number
+): Promise<(sid: string) => number> {
+  const data = (await seenRef(db, readerEmail).get()).data();
+  const seen =
+    data?.schoolYear === schoolYearOf(now) &&
+    typeof data.seen === 'object' &&
+    data.seen !== null
+      ? (data.seen as Record<string, unknown>)
+      : {};
+  return (sid) => (typeof seen[sid] === 'number' ? seen[sid] : 0);
+}
 
 /** C17: the caller opened this student's notes, which clears the marker. */
 export async function markNotesOpened(
@@ -407,36 +596,28 @@ export async function markNotesOpened(
   );
 }
 
-/** C17: unread notes per student, for the rail dots and the sidebar counts. */
-export async function handleSupportNotesUnread(
+/** The caller's live grants, as Support staff and as the teacher. */
+async function callerGrants(
   db: Firestore,
-  auth: NotesAuth | null | undefined,
-  deps: Pick<NotesDeps, 'now' | 'isLive'>
-): Promise<SupportNotesUnread> {
-  const caller = await assertNotesCaller(db, auth);
+  caller: NotesCaller,
+  now: number
+): Promise<SupportStaffGrant[]> {
   const grantsCol = db.collection(SUPPORT_STAFF_GRANTS_COLLECTION);
-  const [asStaff, asTeacher, seenSnap] = await Promise.all([
+  const [asStaff, asTeacher] = await Promise.all([
     grantsCol.where('staffEmail', '==', caller.email).get(),
     grantsCol.where('teacherUid', '==', caller.uid).get(),
-    seenRef(db, caller.email).get(),
   ]);
-  const grants = [...asStaff.docs, ...asTeacher.docs]
-    .map((d) => liveGrant(d.data(), deps.now))
+  return [...asStaff.docs, ...asTeacher.docs]
+    .map((d) => liveGrant(d.data(), now))
     .filter((g): g is SupportStaffGrant => g !== null);
-  const out: SupportNotesUnread = { caseload: {}, supports: {} };
-  const classKeys = [...new Set(grants.map(keyOf))];
-  if (classKeys.length === 0) return out;
+}
 
-  const seenData = seenSnap.data();
-  const seen =
-    seenData?.schoolYear === schoolYearOf(deps.now) &&
-    typeof seenData.seen === 'object' &&
-    seenData.seen !== null
-      ? (seenData.seen as Record<string, unknown>)
-      : {};
-  const lastOpened = (sid: string) =>
-    typeof seen[sid] === 'number' ? seen[sid] : 0;
-
+/** Pointers in any of the Classes, kept when `keep` says so. */
+async function pointersIn(
+  db: Firestore,
+  classKeys: string[],
+  keep: (p: SupportNotePointer) => boolean
+): Promise<Map<string, SupportNotePointer>> {
   const pointers = new Map<string, SupportNotePointer>();
   for (let i = 0; i < classKeys.length; i += 30) {
     const snap = await notesCol(db)
@@ -444,24 +625,24 @@ export async function handleSupportNotesUnread(
       .get();
     for (const d of snap.docs) {
       const p = readPointer(d.data());
-      if (
-        p &&
-        p.writerUid !== caller.uid &&
-        p.at > lastOpened(p.studentSourcedId)
-      )
-        pointers.set(d.id, p);
+      if (p && keep(p)) pointers.set(d.id, p);
     }
   }
-  if (pointers.size === 0) return out;
+  return pointers;
+}
 
-  // Only students with something new pay for the live Class check.
-  const students = new Set(
-    [...pointers.values()].map((p) => p.studentSourcedId)
-  );
+/** Each named student's scope, from the grants whose Class is still live. */
+async function scopesFor(
+  db: Firestore,
+  caller: NotesCaller,
+  grants: SupportStaffGrant[],
+  students: Set<string>,
+  isLive: ClassLive
+): Promise<Map<string, Scope>> {
   const live = await liveOnly(
     db,
     grants.filter((g) => students.has(g.studentSourcedId)),
-    deps.isLive
+    isLive
   );
   const scopes = new Map<string, Scope>();
   for (const g of live) {
@@ -472,6 +653,38 @@ export async function handleSupportNotesUnread(
     addToScope(scope, g, caller);
     scopes.set(g.studentSourcedId, scope);
   }
+  return scopes;
+}
+
+/** C17: unread notes per student, for the rail dots and the sidebar counts. */
+export async function handleSupportNotesUnread(
+  db: Firestore,
+  auth: NotesAuth | null | undefined,
+  deps: Pick<NotesDeps, 'now' | 'isLive'>
+): Promise<SupportNotesUnread> {
+  const caller = await assertNotesCaller(db, auth);
+  const [grants, lastOpened] = await Promise.all([
+    callerGrants(db, caller, deps.now),
+    lastOpenedFor(db, caller.email, deps.now),
+  ]);
+  const out: SupportNotesUnread = { caseload: {}, supports: {} };
+  const classKeys = [...new Set(grants.map(keyOf))];
+  if (classKeys.length === 0) return out;
+
+  const pointers = await pointersIn(
+    db,
+    classKeys,
+    (p) =>
+      p.writerUid !== caller.uid &&
+      supportNoteActivity(p) > lastOpened(p.studentSourcedId)
+  );
+  if (pointers.size === 0) return out;
+
+  // Only students with something new pay for the live Class check.
+  const students = new Set(
+    [...pointers.values()].map((p) => p.studentSourcedId)
+  );
+  const scopes = await scopesFor(db, caller, grants, students, deps.isLive);
   for (const p of pointers.values()) {
     const scope = scopes.get(p.studentSourcedId);
     if (!scope || !canReadNote(p, caller, scope, deps.now)) continue;
@@ -480,5 +693,88 @@ export async function handleSupportNotesUnread(
       out.caseload[sid] = (out.caseload[sid] ?? 0) + 1;
     else out.supports[sid] = (out.supports[sid] ?? 0) + 1;
   }
+  return out;
+}
+
+const MAX_LATEST_STUDENTS = 200;
+
+/** Each named student's newest readable note or reply with its text, plus thread and unread counts. Opens nothing. */
+export async function handleSupportNotesLatest(
+  db: Firestore,
+  auth: NotesAuth | null | undefined,
+  raw: unknown,
+  deps: NotesDeps
+): Promise<SupportNotesLatest> {
+  const caller = await assertNotesCaller(db, auth);
+  const list = (raw as { studentSourcedIds?: unknown } | null)
+    ?.studentSourcedIds;
+  if (!Array.isArray(list) || list.length > MAX_LATEST_STUDENTS)
+    bad('Missing students.');
+  const wanted = new Set((list as unknown[]).map((x) => readId(x, 'student')));
+  const out: SupportNotesLatest = { students: {} };
+  const [grants, lastOpened] = await Promise.all([
+    callerGrants(db, caller, deps.now),
+    lastOpenedFor(db, caller.email, deps.now),
+  ]);
+  const mineForWanted = grants.filter((g) => wanted.has(g.studentSourcedId));
+  const classKeys = [...new Set(mineForWanted.map(keyOf))];
+  if (classKeys.length === 0) return out;
+  const pointers = await pointersIn(db, classKeys, (p) =>
+    wanted.has(p.studentSourcedId)
+  );
+  if (pointers.size === 0) return out;
+  const students = new Set(
+    [...pointers.values()].map((p) => p.studentSourcedId)
+  );
+  const scopes = await scopesFor(
+    db,
+    caller,
+    mineForWanted,
+    students,
+    deps.isLive
+  );
+
+  const byStudent = new Map<
+    string,
+    { id: string; p: SupportNotePointer; threads: Set<string>; unread: number }
+  >();
+  for (const [id, p] of pointers) {
+    const scope = scopes.get(p.studentSourcedId);
+    if (!scope || !canReadNote(p, caller, scope, deps.now)) continue;
+    const sid = p.studentSourcedId;
+    const cur = byStudent.get(sid) ?? {
+      id,
+      p,
+      threads: new Set<string>(),
+      unread: 0,
+    };
+    cur.threads.add(p.replyTo ?? id);
+    if (p.writerUid !== caller.uid && supportNoteActivity(p) > lastOpened(sid))
+      cur.unread += 1;
+    if (supportNoteActivity(p) > supportNoteActivity(cur.p)) {
+      cur.id = id;
+      cur.p = p;
+    }
+    byStudent.set(sid, cur);
+  }
+  const entries = [...byStudent.entries()];
+  const emails = new Map(
+    entries.map(([, e]) => [e.p.writerUid, e.p.writerEmail])
+  );
+  const names = await namesFor(
+    entries.map(([, e]) => e.p.writerUid),
+    emails,
+    deps
+  );
+  const texts = await inBatches(entries, READ_CONCURRENCY, ([, e]) =>
+    readText(e.p, deps)
+  );
+  entries.forEach(([sid, e], i) => {
+    out.students[sid] = {
+      latest: toRow(e.id, e.p, caller, names, lastOpened(sid), texts[i]),
+      threads: e.threads.size,
+      unread: e.unread,
+    };
+  });
   return out;
 }

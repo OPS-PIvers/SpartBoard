@@ -10,8 +10,11 @@ vi.mock('../districtStaff', () => ({
 import type { Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
+  handleDeleteSupportNote,
+  handleEditSupportNote,
   handleListSupportNotes,
   handleSaveSupportNote,
+  handleSupportNotesLatest,
   handleSupportNotesUnread,
   type NotesAuth,
   type NotesDeps,
@@ -426,6 +429,178 @@ describe('unread markers', () => {
       caseload: {},
       supports: {},
     });
+  });
+});
+
+const FILE2 = 'drive-file-0002';
+const REPLY_FILE = 'drive-file-0003';
+const logs = (s: ReturnType<typeof setup>) =>
+  [...s.stub.store]
+    .filter(([path]) => path.startsWith('support_staff_log/'))
+    .map(([, d]) => d);
+
+describe('editing a note', () => {
+  it('lets the writer swap in a new file, marks it edited and logs it without text', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    s.files.set(`p1/${FILE2}`, 'Updated text');
+    s.deps.now = NOW + 1000;
+    expect(
+      await handleEditSupportNote(
+        s.db,
+        PARA,
+        { id, driveFileId: FILE2 },
+        s.deps
+      )
+    ).toEqual({ oldFileId: FILE });
+    const row = (await list(s, TEACHER_A)).notes[0];
+    expect(row).toMatchObject({ text: 'Updated text', editedAt: NOW + 1000 });
+    const edited = logs(s).filter((l) => l.action === 'note-edited');
+    expect(edited).toHaveLength(2);
+    expect(JSON.stringify(edited)).not.toContain('Updated text');
+  });
+
+  it('refuses anyone but the writer, including a reader and a teacher', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    s.files.set(`tA/${FILE2}`, 'Hijack');
+    for (const who of [TEACHER_A, PARA2, STRANGER])
+      await expect(
+        handleEditSupportNote(s.db, who, { id, driveFileId: FILE2 }, s.deps)
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect((await list(s, PARA)).notes[0].text).toBe(NOTE_TEXT);
+  });
+
+  it('refuses a file that is not the writer’s own and a writer who lost the student', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    await expect(
+      handleEditSupportNote(s.db, PARA, { id, driveFileId: FILE2 }, s.deps)
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    s.files.set(`p1/${FILE2}`, 'x');
+    for (const g of ['tA', 'tB'])
+      s.stub.store.delete(
+        `support_staff_grants/${supportStaffGrantId('para@x.org', g, `r-${g}`, 's1')}`
+      );
+    await expect(
+      handleEditSupportNote(s.db, PARA, { id, driveFileId: FILE2 }, s.deps)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('counts an edit as unread for the readers', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    await list(s, TEACHER_A);
+    s.files.set(`p1/${FILE2}`, 'Changed');
+    s.deps.now = NOW + 5000;
+    await handleEditSupportNote(s.db, PARA, { id, driveFileId: FILE2 }, s.deps);
+    expect(await handleSupportNotesUnread(s.db, TEACHER_A, s.deps)).toEqual({
+      caseload: {},
+      supports: { s1: 1 },
+    });
+  });
+});
+
+describe('deleting', () => {
+  it('removes a note and every reply under it, and logs it', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    s.files.set(`tA/${REPLY_FILE}`, 'Reply');
+    await save(s, TEACHER_A, { driveFileId: REPLY_FILE, replyTo: id });
+    expect(s.pointers()).toHaveLength(2);
+    expect(await handleDeleteSupportNote(s.db, PARA, { id }, s.deps)).toEqual({
+      oldFileId: FILE,
+    });
+    expect(s.pointers()).toHaveLength(0);
+    expect(logs(s).filter((l) => l.action === 'note-deleted')).toHaveLength(2);
+  });
+
+  it('lets a replier delete only their own reply', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    s.files.set(`tA/${REPLY_FILE}`, 'Reply');
+    const reply = await save(s, TEACHER_A, {
+      driveFileId: REPLY_FILE,
+      replyTo: id,
+    });
+    await expect(
+      handleDeleteSupportNote(s.db, TEACHER_A, { id }, s.deps)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handleDeleteSupportNote(s.db, PARA, { id: reply.id }, s.deps)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await handleDeleteSupportNote(s.db, TEACHER_A, { id: reply.id }, s.deps);
+    expect(s.pointers()).toHaveLength(1);
+  });
+
+  it('refuses a signed-out call and a stranger', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    await expect(
+      handleDeleteSupportNote(s.db, null, { id }, s.deps)
+    ).rejects.toMatchObject({ code: 'unauthenticated' });
+    await expect(
+      handleDeleteSupportNote(s.db, STRANGER, { id }, s.deps)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(s.pointers()).toHaveLength(1);
+  });
+});
+
+describe('names and unread rows', () => {
+  it('labels each row by its writer as Last, First and flags unread rows', async () => {
+    const s = setup();
+    s.deps.teacherName = (uid) =>
+      Promise.resolve(uid === 'p1' ? 'Casey Manager' : '');
+    await save(s, PARA);
+    const [row] = (await list(s, TEACHER_A)).notes;
+    expect(row).toMatchObject({ writerName: 'Manager, Casey', unread: true });
+    expect((await list(s, TEACHER_A)).notes[0].unread).toBe(false);
+    expect((await list(s, PARA)).notes[0].unread).toBe(false);
+  });
+});
+
+describe('latest note per student', () => {
+  it('returns the newest readable message with counts and opens nothing', async () => {
+    const s = setup();
+    const { id } = await save(s, PARA);
+    s.files.set(`tA/${REPLY_FILE}`, 'Reply');
+    s.deps.now = NOW + 10;
+    await save(s, TEACHER_A, { driveFileId: REPLY_FILE, replyTo: id });
+    const res = await handleSupportNotesLatest(
+      s.db,
+      TEACHER_B,
+      { studentSourcedIds: ['s1', 's2'] },
+      s.deps
+    );
+    expect(Object.keys(res.students)).toEqual(['s1']);
+    expect(res.students.s1).toMatchObject({
+      threads: 1,
+      unread: 2,
+      latest: { text: 'Reply' },
+    });
+    expect(s.stub.store.has('support_notes_seen/b@x.org')).toBe(false);
+  });
+
+  it('leaves out notes the caller can’t read', async () => {
+    const s = setup();
+    await save(s, PARA, { teacherUids: ['tA'] });
+    for (const who of [TEACHER_B, STRANGER])
+      expect(
+        await handleSupportNotesLatest(
+          s.db,
+          who,
+          { studentSourcedIds: ['s1'] },
+          s.deps
+        )
+      ).toEqual({ students: {} });
+    await expect(
+      handleSupportNotesLatest(
+        s.db,
+        TEACHER_B,
+        { studentSourcedIds: 'x' },
+        s.deps
+      )
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
   });
 });
 

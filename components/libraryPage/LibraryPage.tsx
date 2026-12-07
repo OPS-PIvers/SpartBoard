@@ -28,6 +28,11 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  PageNavButton,
+  PageNavRail,
+  PageNavSeparator,
+} from '@/components/common/PageNavRail';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -215,35 +220,19 @@ export const LibraryPage: React.FC<{
         </h1>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav
-          ref={navRef}
-          aria-label="Library sections"
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 md:w-64 md:flex-col md:gap-0.5 md:overflow-y-auto md:border-b-0 md:border-r md:pb-6 md:pt-3"
-        >
-          {SECTIONS.map(({ id, label, icon: Icon }) => {
+        <PageNavRail label="Library sections" navRef={navRef}>
+          {SECTIONS.map(({ id, label, icon }) => {
             const selected = section === id;
             return (
               <React.Fragment key={id}>
-                <button
-                  type="button"
+                <PageNavButton
+                  label={label}
+                  icon={icon}
+                  selected={selected}
                   onClick={() => selectSection(id)}
-                  aria-current={selected ? 'page' : undefined}
-                  {...tourFieldAttr('library-page.nav', 'library-page', id)}
-                  className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold ${
-                    selected
-                      ? 'bg-brand-blue-primary text-white'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                  {label}
-                </button>
-                {id === 'assigned' && (
-                  <div
-                    role="separator"
-                    className="mx-1 shrink-0 self-stretch border-l border-slate-200 md:mx-3 md:my-2 md:border-l-0 md:border-t"
-                  />
-                )}
+                  anchor={tourFieldAttr('library-page.nav', 'library-page', id)}
+                />
+                {id === 'assigned' && <PageNavSeparator />}
                 {selected && (
                   <div
                     ref={setFolderSlot}
@@ -254,7 +243,7 @@ export const LibraryPage: React.FC<{
               </React.Fragment>
             );
           })}
-        </nav>
+        </PageNavRail>
         <PhoneFolderSheet setSlot={setPhoneFolderSlot} />
         <LibraryPageChromeContext.Provider value={chrome}>
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">

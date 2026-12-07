@@ -29,6 +29,7 @@ export const StudentSupportsRouteHost: React.FC = () => {
       loadStaff: listSupportStaff,
       removeStaff: removeSupportStaff,
       accommodations: {
+        loadAll: fetchTeacherSharedSets,
         load: async (key) =>
           teacherSetsForStudent(await fetchTeacherSharedSets(), key, uid),
         // Rosters reload the shared sets after either save.

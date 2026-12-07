@@ -4,6 +4,8 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { logError } from '@/utils/logError';
 import type { SupportNotesUnread } from '@/utils/supportStaff/contract';
 import {
+  deleteSupportNote,
+  editSupportNote,
   getSupportNotesUnread,
   listSupportNotes,
   saveSupportNote,
@@ -30,6 +32,11 @@ export function useLiveSupportNotesSource(): SupportNotesSource {
         if (!driveService) throw new Error('Drive is not connected.');
         return saveSupportNote(driveService, note);
       },
+      edit: (id, text) => {
+        if (!driveService) throw new Error('Drive is not connected.');
+        return editSupportNote(driveService, id, text);
+      },
+      remove: (id) => deleteSupportNote(driveService, id),
       connectDrive: async () => {
         if (!driveService) await connectGoogleDrive();
         return captureOfflineGrant();
