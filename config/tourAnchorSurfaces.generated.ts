@@ -546,6 +546,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'library.activity-wall.editor',
     ],
     'editor.close': ['board.shared-shells', 'guidedLearning.capture'],
+    'editor.back': ['board.shared-shells'],
     'quiz-editor.add-question': ['quiz.editor'],
     'quiz-editor.add-menu': ['quiz.editor'],
     'quiz-editor.prompt': ['quiz.editor'],
