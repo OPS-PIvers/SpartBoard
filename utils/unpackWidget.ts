@@ -1208,6 +1208,27 @@ export function unpackWidget(
             };
           }
         }
+        // One line of text hugs its words, not the full width of the row it sat in.
+        const oneLine =
+          typeof range.getClientRects === 'function' &&
+          new Set(
+            Array.from(range.getClientRects())
+              .filter((r) => r.width > 0)
+              .map((r) => Math.round(r.top))
+          ).size === 1;
+        if (oneLine && tr.width > 0 && tr.width < textRect.width) {
+          const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+          const left = Math.max(
+            textRect.left,
+            tr.left - px(cs.borderLeftWidth) - px(cs.paddingLeft)
+          );
+          const right = Math.min(
+            textRect.left + textRect.width,
+            tr.left + tr.width + px(cs.paddingRight) + px(cs.borderRightWidth)
+          );
+          if (right - left < textRect.width - 1)
+            textRect = { ...textRect, left, width: right - left };
+        }
       }
       return [
         {
