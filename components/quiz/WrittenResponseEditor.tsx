@@ -139,6 +139,8 @@ interface WrittenResponseEditorProps {
 export interface WrittenResponseEditorHandle {
   /** Inserts a passage quote at the student's last cursor spot, or at the end. */
   insertQuote: (quote: { stimulusId: string; text: string }) => void;
+  /** Adds the student's own earlier response at the end of the box. */
+  appendResponse: (html: string) => void;
 }
 
 const BLOCK_SELECTOR = 'p, li, div, blockquote';
@@ -605,6 +607,27 @@ const WrittenResponseEditorInner: React.FC<
     insertQuote: (quote) => {
       if (!quote.text) return;
       placeNodes(buildQuoteNodes(document, quote));
+    },
+    appendResponse: (html) => {
+      const el = editorRef.current;
+      if (!el || disabled) return;
+      const template = document.createElement('template');
+      template.innerHTML = sanitizeQuizResponse(html);
+      if (!template.content.textContent?.trim()) return;
+      if (!el.textContent?.trim()) el.replaceChildren();
+      el.append(template.content);
+      normalizeEditorBlocks(el, { wrapTag: 'p' });
+      lockMathChips(el);
+      void drawMathChips(el);
+      el.focus();
+      const caret = document.createRange();
+      caret.selectNodeContents(el);
+      caret.collapse(false);
+      const sel = document.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(caret);
+      savedRangeRef.current = caret.cloneRange();
+      handleInput();
     },
   }));
 

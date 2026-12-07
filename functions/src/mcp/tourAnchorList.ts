@@ -6605,6 +6605,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#focus-mode",
       "assign#learning-targets",
       "assign#mini-app-show-results",
+      "assign#previous-answer-copy",
       "assign#previous-answer-marks",
       "assign#previous-answers",
       "assign#raise-hand",
@@ -89292,6 +89293,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.previous-answer",
     "label": "Show past attempts button on a question during a later attempt",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.previous-answer-copy",
+    "label": "Copy to my answer button under a past attempt answer",
     "scope": "board",
     "routes": [
       {
