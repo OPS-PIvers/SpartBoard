@@ -20,6 +20,8 @@ export interface ReprintClass {
   seats: ReprintSeat[];
 }
 
+const STIMULUS_TOLERANCE_MM = 0.5;
+
 /** Why a stack can't print again, or null when it can. */
 export type ReprintBlocker = 'versions' | 'changed' | null;
 
@@ -80,7 +82,8 @@ export const batchPrintedGroups = (batch: PaperBatch): boolean =>
 export function reprintBlocker(
   batch: PaperBatch,
   analysis: Pick<PaperQuizAnalysis, 'rows'> &
-    Partial<Pick<PaperQuizAnalysis, 'groups'>>
+    Partial<Pick<PaperQuizAnalysis, 'groups'>>,
+  stimulusMm?: Readonly<Record<string, number>>
 ): ReprintBlocker {
   if (batch.versions?.length && !isStudentSubsetCopy(batch)) return 'versions';
   const groups = analysis.groups ?? [];
@@ -100,6 +103,11 @@ export function reprintBlocker(
     return 'changed';
   if (plain.some((i, k) => analysis.rows[k]?.questionId !== i.questionId))
     return 'changed';
+  // An in-flow stimulus block taller than the one printed would overlap the bubbles; a stack with none saved takes none.
+  for (const [id, mm] of Object.entries(stimulusMm ?? {})) {
+    if (mm > (batch.stimulusMm?.[id] ?? 0) + STIMULUS_TOLERANCE_MM)
+      return 'changed';
+  }
   return null;
 }
 

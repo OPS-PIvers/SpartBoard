@@ -288,12 +288,17 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   const blockers = useMemo(
     () =>
       stacks.map(({ quiz, batch }, i) => {
-        const base = reprintBlocker(batch, analyses[i]);
-        if (base) return base;
-        // The block-sized prompt rows are unknown until the stimulus files load.
-        if (batch.sheetLayout === 'questions' && testStimulusFiles.loading)
-          return null;
+        // The block-sized rows are unknown until the stimulus files load.
+        const loading =
+          batch.sheetLayout === 'questions' && testStimulusFiles.loading;
         const layout = stimuliLayouts[i];
+        const base = reprintBlocker(
+          batch,
+          analyses[i],
+          loading ? undefined : layout?.layout.stimulusMm
+        );
+        if (base) return base;
+        if (loading) return null;
         const byId = new Map(quiz.questions.map((q) => [q.id, q]));
         return reprintPromptBlocker(
           batch,

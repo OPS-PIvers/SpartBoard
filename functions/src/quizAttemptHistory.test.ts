@@ -434,6 +434,34 @@ describe('applyAttemptWrite', () => {
     });
   });
 
+  it('finishes the scores list when a removal is retried after the attempts were deleted', async () => {
+    const stub = seed({
+      'quiz_sessions/qs1/archived_responses/u1__2': {
+        originalResponseKey: 'u1',
+        archivedAt: T + 4,
+      },
+    });
+    const first = done();
+    await apply(stub, write(undefined, first));
+    // The first run copied and deleted the attempts, then failed before the list update.
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    stub.store.set(
+      'quiz_sessions/qs1/archived_responses/u1__2/attempts/1',
+      copy!
+    );
+    stub.store.delete(`${RESPONSE}/attempts/1`);
+    expect(stub.get(SCORES)?.attempts).toHaveLength(1);
+    stub.store.set(RESPONSE, reset({ studentUid: 'intruder' }));
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(done(), undefined, T + 5)
+    );
+    expect(stub.get(SCORES)?.attempts).toEqual([]);
+    expect(
+      stub.get('quiz_sessions/qs1/archived_responses/u1__2')?.attemptScores
+    ).toEqual([{ n: 1, at: T, points: 2, max: 2, state: 'scored' }]);
+  });
+
   it('writes nothing for a late event about a removed response', async () => {
     const stub = seed();
     await applyAttemptWrite(stub.db as unknown as Db, write(undefined, done()));
