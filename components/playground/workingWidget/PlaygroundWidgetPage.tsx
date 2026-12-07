@@ -241,6 +241,11 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
     if (live) {
       serveDriveFiles(live.driveFiles);
       liveRosters = live.rosters;
+      // The student-name lookup asks for a signed-in teacher, which the auth-bypass harness lacks.
+      if (isAuthBypass && !auth.currentUser)
+        Object.defineProperty(auth, 'currentUser', {
+          value: { uid: HARNESS_UID },
+        });
       // The auth-bypass harness reads quizzes from its local mock Drive instead.
       if (isAuthBypass)
         for (const [id, body] of Object.entries(live.driveFiles))
