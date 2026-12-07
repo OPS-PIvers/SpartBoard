@@ -79645,7 +79645,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.back",
-    "label": "Back to assignments button on a piece of Caseload work",
+    "label": "Back to courses button on a piece of Caseload work",
     "scope": "board",
     "routes": [
       {
@@ -79654,9 +79654,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -79719,61 +79719,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.tab",
-    "label": "Assignments, Accommodations, Notes or Activity log tab for a Caseload student",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.class-filter",
-    "label": "Class picker above a Caseload student's assignments",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.agenda-toggle",
-    "label": "Show agenda button on a class in a Caseload student's assignments",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.work-row",
-    "label": "Assigned work row in a Caseload student's assignments",
+    "label": "Courses, Accommodations, Notes or Activity log tab for a Caseload student",
     "scope": "field",
     "routes": [
       {
@@ -80292,9 +80238,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80312,9 +80258,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80332,9 +80278,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80352,9 +80298,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80372,9 +80318,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80392,7 +80338,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu"
         ],
         "reveal": "caseload.run-menu",
@@ -80413,7 +80359,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
         ],
@@ -80435,7 +80381,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
         ],
@@ -80457,7 +80403,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
         ],
@@ -80479,9 +80425,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
