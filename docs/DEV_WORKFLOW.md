@@ -50,7 +50,6 @@ A feature built in parallel slices lands through one integration branch, not one
 2. Each slice branches from it and opens its PR into `integration/<feature>`. PR Validation doesn't run there (it only runs for `main` and `dev-*`), so a slice merges after its own scoped checks (`pnpm check:changed`) and review.
 3. Slices that conflict merge `integration/<feature>` in and resolve. Nobody waits on CI between slices.
 4. The lead opens one PR from `integration/<feature>` into `dev-paul`. It runs CI once, gets the Claude review and Paul's screenshot OK for visible UI, and merges with `--squash`.
-5. List `integration/<feature>` and the slice branches in a new `docs/branch-cleanup/` file in that PR.
 
 ### Tips
 

@@ -1,1 +1,0 @@
-claude/project-thread-rs815g (Playground widget Frames hug the widget)
