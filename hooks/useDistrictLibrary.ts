@@ -34,14 +34,15 @@ type SharedEntry = {
   subs: Set<(v: unknown) => void>;
   has: boolean;
   value: unknown;
+  dead: boolean;
   close: () => void;
 };
 const sharedListeners = new Map<string, SharedEntry>();
 
-/** One ref-counted Firestore listener per key, shared by every hook instance. */
+/** One ref-counted Firestore listener per key; an errored one is dropped so the next mount reopens it. */
 function subscribeShared<T>(
   key: string,
-  open: (emit: (v: T) => void) => () => void,
+  open: (emit: (v: T) => void, fail: (fallback?: T) => void) => () => void,
   cb: (v: T) => void
 ): () => void {
   let entry = sharedListeners.get(key);
@@ -50,14 +51,28 @@ function subscribeShared<T>(
       subs: new Set(),
       has: false,
       value: undefined,
+      dead: false,
       close: () => undefined,
     };
-    sharedListeners.set(key, fresh);
-    fresh.close = open((v) => {
+    const emit = (v: T) => {
       fresh.has = true;
       fresh.value = v;
       fresh.subs.forEach((f) => f(v));
-    });
+    };
+    const fail = (fallback?: T) => {
+      fresh.dead = true;
+      if (sharedListeners.get(key) === fresh) sharedListeners.delete(key);
+      if (!fresh.has && fallback !== undefined) {
+        fresh.subs.forEach((f) => f(fallback));
+      }
+    };
+    try {
+      fresh.close = open(emit, fail);
+    } catch (err) {
+      fresh.dead = true;
+      throw err;
+    }
+    if (!fresh.dead) sharedListeners.set(key, fresh);
     entry = fresh;
   }
   const sub = cb as (v: unknown) => void;
@@ -91,7 +106,7 @@ export function useDistrictLibraryForTeacher(
     if (!on) return;
     return subscribeShared<DistrictLibraryIndex | null>(
       'index',
-      (emit) =>
+      (emit, fail) =>
         onSnapshot(
           doc(
             db,
@@ -102,7 +117,7 @@ export function useDistrictLibraryForTeacher(
             emit(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null),
           (err) => {
             logError('useDistrictLibraryForTeacher.index', err);
-            emit(null);
+            fail(null);
           }
         ),
       (value) => {
@@ -116,7 +131,7 @@ export function useDistrictLibraryForTeacher(
     if (!on || !email) return;
     return subscribeShared<DistrictLibraryItem[]>(
       `named:${email}`,
-      (emit) =>
+      (emit, fail) =>
         onSnapshot(
           query(
             collection(db, DISTRICT_LIBRARY_COLLECTION),
@@ -124,7 +139,10 @@ export function useDistrictLibraryForTeacher(
             where('status', '==', 'published')
           ),
           (snap) => emit(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
-          (err) => logError('useDistrictLibraryForTeacher.named', err)
+          (err) => {
+            logError('useDistrictLibraryForTeacher.named', err);
+            fail();
+          }
         ),
       setNamed
     );
