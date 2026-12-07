@@ -1,5 +1,6 @@
 // One working widget on grader fixtures, alone in a page a Playground Frame loads in an iframe (UI_PLAYGROUND.md D24 to D26).
 
+import { applyLiveEdits, readLiveEditsMessage } from './liveEditsPage';
 import React, {
   Suspense,
   lazy,
@@ -252,6 +253,18 @@ if (typeof window !== 'undefined') {
       { type: WINDOW_COLOR_READY },
       IN_CHAT ? '*' : window.location.origin
     );
+}
+// An edited Frame's changes, kept on the live widget while it runs (Preview).
+let stopEdits: () => void = noop;
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent) return;
+    if (!IN_CHAT && e.origin !== window.location.origin) return;
+    const edits = readLiveEditsMessage(e.data);
+    if (!edits) return;
+    stopEdits();
+    stopEdits = applyLiveEdits(document, edits);
+  });
 }
 const subscribeColor = (fn: () => void) => {
   colorListeners.add(fn);
