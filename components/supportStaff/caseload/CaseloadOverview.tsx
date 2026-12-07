@@ -17,6 +17,7 @@ import {
 } from '@/utils/supportStaff/caseload';
 import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
+import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
 
 /** Lower comes first: the work a student most likely needs an adult for. */
@@ -263,26 +264,34 @@ const RunRow: React.FC<
   }
 > = (p) => {
   const { row } = p;
-  const { busy, error, controls, addingTime, closeAddTime, addTime, start } =
-    useRunControls(
-      p.run,
-      {
-        teacherUid: row.teacherUid,
-        rosterId: row.rosterId,
-        kind: p.kind,
-        sessionId: row.sessionId,
-        studentSourcedId: row.studentSourcedId,
-      },
-      {
-        kind: p.kind,
-        status: row.status,
-        ended: false,
-        locked: row.locked,
-        paused: row.paused,
-        timed: row.timed,
-      },
-      p.refresh
-    );
+  const {
+    busy,
+    error,
+    controls,
+    addingTime,
+    closeAddTime,
+    addTime,
+    start,
+    paper,
+  } = useRunControls(
+    p.run,
+    {
+      teacherUid: row.teacherUid,
+      rosterId: row.rosterId,
+      kind: p.kind,
+      sessionId: row.sessionId,
+      studentSourcedId: row.studentSourcedId,
+    },
+    {
+      kind: p.kind,
+      status: row.status,
+      ended: false,
+      locked: row.locked,
+      paused: row.paused,
+      timed: row.timed,
+    },
+    p.refresh
+  );
   const item = (c: (typeof controls)[number]): LibraryMenuAction => ({
     id: c.field,
     label: c.label,
@@ -314,14 +323,23 @@ const RunRow: React.FC<
       </div>
     ) : null;
   return (
-    <Row
-      {...p}
-      menu={menu}
-      statusItems={statusItems}
-      onAddTime={addTimeControl?.onClick}
-      busy={busy}
-      below={below}
-    />
+    <>
+      <Row
+        {...p}
+        menu={menu}
+        statusItems={statusItems}
+        onAddTime={addTimeControl?.onClick}
+        busy={busy}
+        below={below}
+      />
+      {paper && (
+        <tr>
+          <td colSpan={6} className="p-0">
+            <CaseloadPaperPrint {...paper} />
+          </td>
+        </tr>
+      )}
+    </>
   );
 };
 

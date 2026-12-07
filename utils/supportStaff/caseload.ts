@@ -2,6 +2,7 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
+  PaperBatch,
   QuizPublicQuestion,
   QuizQuestion,
   QuizResponse,
@@ -71,6 +72,12 @@ export interface CaseloadStudentWork extends Omit<
   percent: number | null;
   awaitingGrade: boolean;
   submittedAt: number | null;
+  /** Multi-attempt work: the cap (null = unlimited); absent when retakes don't apply. */
+  attemptLimit?: number | null;
+  /** Attempts submitted so far, with attemptLimit. */
+  attemptsUsed?: number;
+  /** Another attempt waits on the teacher. */
+  retakeBlocked?: true;
 }
 
 export interface CaseloadStudentClass {
@@ -182,13 +189,25 @@ export interface CaseloadRunLive {
 /** getCaseloadPaperCopyV1: the questions as this student is served them, without the key. */
 export interface CaseloadPaperCopy {
   title: string;
+  quizId: string;
+  className: string;
   questions: QuizPublicQuestion[];
   stimuli: QuizStimulus[];
   override: Pick<
     StudentOverride,
-    'hiddenOptionIdsByQuestion' | 'modifiedQuestions'
+    | 'hiddenOptionIdsByQuestion'
+    | 'modifiedQuestions'
+    | 'supports'
+    | 'questionIds'
   >;
   studentVersions: StudentVersionServed;
+  /** The student's row in the teacher's class list, which the printed sheet seats. */
+  seat: {
+    rosterId: string;
+    studentId: string;
+    firstName: string;
+    lastName: string;
+  };
 }
 
 export interface CaseloadRunSource {
@@ -202,6 +221,8 @@ export interface CaseloadRunSource {
     minutes?: number
   ) => Promise<void>;
   paperCopy: (input: CaseloadRunInput) => Promise<CaseloadPaperCopy>;
+  /** Saves the printed stack to the teacher's account, as the teacher's own print does. */
+  savePaperCopy: (input: CaseloadRunInput, batch: PaperBatch) => Promise<void>;
 }
 
 const RUN_CALLABLE: Record<SupportRunAction, string> = {
@@ -241,6 +262,13 @@ export const callableCaseloadRun: CaseloadRunSource = {
       'getCaseloadPaperCopyV1'
     );
     return (await call(input)).data;
+  },
+  savePaperCopy: async (input, batch) => {
+    const call = httpsCallable<
+      CaseloadRunInput & { batch: PaperBatch },
+      { ok: true }
+    >(functions, 'saveCaseloadPaperCopyV1');
+    await call({ ...input, batch });
   },
 };
 

@@ -63,11 +63,18 @@ export function caseloadLanding(
         gradingState:
           w.percent !== null && !w.awaitingGrade ? 'graded' : 'not-graded',
         workKind: 'work',
+        ...(w.attemptLimit !== undefined
+          ? { attemptLimit: w.attemptLimit }
+          : {}),
       });
       checks[compositeId] = {
         turnIn: TURN_IN[w.status],
         lockedOut: false,
         resultsOverride: null,
+        ...(w.attemptsUsed !== undefined
+          ? { attemptsUsed: w.attemptsUsed }
+          : {}),
+        ...(w.retakeBlocked ? { retakeBlocked: true as const } : {}),
       };
     }
   }

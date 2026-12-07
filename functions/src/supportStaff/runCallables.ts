@@ -10,15 +10,20 @@ import {
   CLASSLINK_CLIENT_ID,
   CLASSLINK_CLIENT_SECRET,
   CLASSLINK_TENANT_URL,
+  GOOGLE_OAUTH_CLIENT_ID,
+  GOOGLE_OAUTH_CLIENT_SECRET,
+  GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
 import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { classLive } from './classLive';
 import { frozenQuizQuestions } from './caseloadCallables';
+import { liveRosterRow } from './rosterRow';
 import {
   handlePaperCopy,
   handleRunAction,
+  handleSavePaperCopyBatch,
   handleRunLive,
   type RunCaller,
   type RunDeps,
@@ -241,13 +246,24 @@ export const getCaseloadLiveV1 = onCall(
   }
 );
 
-// Printing a paper copy writes a record entry, so read-only View as can't call it.
-export const getCaseloadPaperCopyV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request);
+// A paper copy reads the teacher's class list from their Drive, so it carries the offline grant secrets.
+const PAPER_OPTIONS = {
+  ...OPTIONS,
+  secrets: [
+    ...SECRETS,
+    GOOGLE_OAUTH_CLIENT_ID,
+    GOOGLE_OAUTH_CLIENT_SECRET,
+    GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+  ],
+};
+
+export const getCaseloadPaperCopyV1 = onCall(PAPER_OPTIONS, async (request) => {
+  await assertViewAsAllowed(request, { read: true });
   const db = admin.firestore();
   const caller = await callerOf(db, request);
   return handlePaperCopy(db, caller, request.data, {
-    ...depsFor(db, caller, true),
+    ...depsFor(db, caller, false),
+    rosterRow: liveRosterRow(db),
     sessionContent: async (ref, session) => {
       const { withQuizSessionContent } = await import('../quizSessionContent');
       return withQuizSessionContent(ref, session);
@@ -272,5 +288,19 @@ export const getCaseloadNowV1 = onCall(
       deps,
       parseNowInput(request.data)
     );
+  }
+);
+
+// Saving the printed copy writes the teacher's stack and a record entry, so read-only View as can't call it.
+export const saveCaseloadPaperCopyV1 = onCall(
+  PAPER_OPTIONS,
+  async (request) => {
+    await assertViewAsAllowed(request);
+    const db = admin.firestore();
+    const caller = await callerOf(db, request);
+    return handleSavePaperCopyBatch(db, caller, request.data, {
+      ...depsFor(db, caller, true),
+      rosterRow: liveRosterRow(db),
+    });
   }
 );

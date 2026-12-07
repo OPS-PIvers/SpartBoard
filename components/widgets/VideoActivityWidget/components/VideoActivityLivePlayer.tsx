@@ -26,7 +26,7 @@ import type {
   VideoActivitySession,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
@@ -105,8 +105,11 @@ export const VideoActivityLivePlayer: React.FC<
 > = ({ session, responses, onEnd, onBack }) => {
   const auth = useAuth();
   const { orgId } = auth;
-  const joinCodeAllowed = canShowJoinCode(auth);
   const { rosters, addToast } = useDashboard();
+  const joinCodeAllowed = canShowJoinCode(
+    auth,
+    classBuildingIds(session, rosters)
+  );
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
   const controls = useVideoActivityLiveControls(session.id);

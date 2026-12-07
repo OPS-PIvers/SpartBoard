@@ -3940,6 +3940,7 @@ describe('index barrel — deployed export set', () => {
     'getCaseloadLiveV1',
     'getCaseloadNowV1',
     'getCaseloadPaperCopyV1',
+    'saveCaseloadPaperCopyV1',
     'caseloadStartAttemptV1',
     'setCaseloadStartHoldV1',
     'startHeldStudentV1',

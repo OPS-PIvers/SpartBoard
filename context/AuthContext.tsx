@@ -123,7 +123,7 @@ import {
   isExcludedUser,
   withOwnGrants,
 } from '@/utils/betaAccess';
-import { isOpenToOptIn } from '@/utils/previewOptIn';
+import { isOnOwnSwitch, isOpenToOptIn } from '@/utils/previewOptIn';
 import { inRollout } from '@/utils/rolloutBucket';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { normalizePenColors } from '@/utils/penColors';
@@ -3448,14 +3448,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     ): boolean => {
       if (!permission.enabled) return false;
       if (isExcludedUser(permission.excludedUsers, userEmail)) return false;
-      if (isAdmin) {
-        // On a preview teachers switch for themselves, an admin's own switch decides too.
-        return isOpenToOptIn(permission, userEmail, selectedBuildings, (t) =>
+      // A preview people switch for themselves follows their own switch, super admins and admins too.
+      if (
+        isOpenToOptIn(permission, userEmail, selectedBuildings, (t) =>
           meetsMinTier(userTier, t)
         )
-          ? isBetaUser(permission.betaUsers, userEmail)
-          : true;
-      }
+      )
+        return isOnOwnSwitch(permission.betaUsers, userEmail);
+      if (isAdmin) return true;
       switch (permission.accessLevel) {
         case 'admin':
           return false;

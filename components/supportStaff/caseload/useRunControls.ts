@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { printPaperTest } from '@/utils/paperTestPrint';
 import { logError } from '@/utils/logError';
 import type {
+  CaseloadPaperCopy,
   CaseloadRunInput,
   CaseloadRunSource,
 } from '@/utils/supportStaff/caseload';
-import { paperCopyJob } from '@/utils/supportStaff/paperCopy';
+import type { PaperBatch } from '@/types';
 import type {
   SupportRunAction,
   SupportRunKind,
@@ -57,6 +57,7 @@ export function useRunControls(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addingTime, setAddingTime] = useState(false);
+  const [paperCopy, setPaperCopy] = useState<CaseloadPaperCopy | null>(null);
 
   const act = (action: SupportRunAction, mins?: number) => {
     if (busy) return;
@@ -83,13 +84,18 @@ export function useRunControls(
     setError(null);
     run
       .paperCopy(input)
-      .then(
-        (copy) => printPaperTest(paperCopyJob(copy)),
-        (err: unknown) => {
-          logError('caseload.paperCopy', err);
-          setError("The paper copy couldn't be made. Try again.");
-        }
-      )
+      .then(setPaperCopy, (err: unknown) => {
+        logError('caseload.paperCopy', err);
+        const reason = (err as { details?: { reason?: unknown } } | null)
+          ?.details?.reason;
+        setError(
+          reason === 'no-roster-row'
+            ? "This student's class list couldn't be read. Ask the teacher to print this copy."
+            : reason === 'paper-off'
+              ? 'Paper copies are not on.'
+              : "The paper copy couldn't be made. Try again."
+        );
+      })
       .finally(() => setBusy(false));
   };
 
@@ -117,5 +123,12 @@ export function useRunControls(
     closeAddTime: () => setAddingTime(false),
     addTime: (mins: number) => act('add-time', mins),
     start: () => act('start'),
+    /** The copy to show in the print dialog, once fetched. */
+    paper: paperCopy && {
+      copy: paperCopy,
+      onSave: (batch: PaperBatch) => run.savePaperCopy(input, batch),
+      onClose: () => setPaperCopy(null),
+      onError: setError,
+    },
   };
 }

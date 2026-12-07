@@ -832,22 +832,54 @@ function fixtureRun(): CaseloadRunSource {
       held.set(id, next);
       return Promise.resolve();
     },
-    paperCopy: () =>
+    paperCopy: (input) =>
       Promise.resolve({
         title: 'Fractions check',
-        questions: QUESTIONS.map((q) => ({
-          id: q.id,
-          type: q.type,
-          text: q.text,
-          timeLimit: 0,
-          ...(q.type === 'MC'
-            ? { choices: [q.correctAnswer, ...q.incorrectAnswers].sort() }
-            : {}),
-        })),
+        quizId: 'quiz-fractions',
+        className: 'Period 3 Math 7',
+        questions: [
+          ...QUESTIONS.map((q) => ({
+            id: q.id,
+            type: q.type,
+            text: q.text,
+            timeLimit: 0,
+            ...(q.type === 'MC'
+              ? { choices: [q.correctAnswer, ...q.incorrectAnswers].sort() }
+              : {}),
+          })),
+          {
+            id: 'q4',
+            type: 'free-response' as const,
+            text: 'Explain how you know 2/4 and 1/2 are equal.',
+            timeLimit: 0,
+            points: 4,
+          },
+        ],
         stimuli: [],
-        override: {},
+        override: {
+          modifiedQuestions: true,
+          hiddenOptionIdsByQuestion: { q1: ['2/3'] },
+          supports: [
+            {
+              kind: 'text' as const,
+              title: 'Fraction strips',
+              text: 'Use the fraction strips on your desk.',
+            },
+          ],
+        },
         studentVersions: {},
+        seat: {
+          rosterId: input.rosterId,
+          studentId: `row-${input.studentSourcedId}`,
+          firstName:
+            ROSTERS[0].students.find((s) => s.id === input.studentSourcedId)
+              ?.firstName ?? '',
+          lastName:
+            ROSTERS[0].students.find((s) => s.id === input.studentSourcedId)
+              ?.lastName ?? '',
+        },
       }),
+    savePaperCopy: () => Promise.resolve(),
   };
 }
 

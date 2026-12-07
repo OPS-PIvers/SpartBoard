@@ -24,6 +24,7 @@ import {
 import type { QuizResponse } from '@/types';
 import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
+import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
 
 const small = {
@@ -135,20 +136,28 @@ const LiveRow: React.FC<{
   const name = caseloadStudentName(student);
   const { status } = live.row;
   const working = status === 'inProgress';
-  const { busy, error, controls, addingTime, closeAddTime, addTime, start } =
-    useRunControls(
-      run,
-      input,
-      {
-        kind: live.kind,
-        status,
-        ended: live.ended,
-        locked: live.locked,
-        paused: live.paused,
-        timed: live.timed,
-      },
-      refresh
-    );
+  const {
+    busy,
+    error,
+    controls,
+    addingTime,
+    closeAddTime,
+    addTime,
+    start,
+    paper,
+  } = useRunControls(
+    run,
+    input,
+    {
+      kind: live.kind,
+      status,
+      ended: live.ended,
+      locked: live.locked,
+      paused: live.paused,
+      timed: live.timed,
+    },
+    refresh
+  );
   const items: RosterMenuItem[] = controls.map((c) => ({
     label: c.label,
     closes: true,
@@ -260,6 +269,7 @@ const LiveRow: React.FC<{
           items={items}
         />
       </RosterRow>
+      {paper && <CaseloadPaperPrint {...paper} />}
     </div>
   );
 };

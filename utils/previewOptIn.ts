@@ -28,6 +28,15 @@ export const isOpenToOptIn = (
   return true;
 };
 
+/** True when this email is on the Beta list itself, the list a preview switch reads and writes. */
+export const isOnOwnSwitch = (
+  betaUsers: readonly string[] | undefined,
+  email: string | null | undefined
+): boolean => {
+  const lower = email?.toLowerCase();
+  return !!lower && (betaUsers ?? []).some((e) => e.toLowerCase() === lower);
+};
+
 /** Previews that are one choice: at most one is on, and the first listed wins when the Beta lists say more. */
 export const PREVIEW_CHOICE_GROUPS: readonly (readonly GlobalFeature[])[] = [
   ['assignment-page', 'assigned-tab'],
