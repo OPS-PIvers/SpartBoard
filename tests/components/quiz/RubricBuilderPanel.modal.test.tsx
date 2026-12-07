@@ -72,4 +72,24 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     expect(attached.id).toBe('rub-1');
     expect(attached.criteria[0].name).toBe('Claim');
   });
+
+  it('opens the CSV import dialog at the top level, above the host editor', () => {
+    render(
+      <div data-testid="host" style={{ position: 'fixed', zIndex: 10000 }}>
+        <AuthContext.Provider value={auth}>
+          <RubricBuilderPanel
+            questionId="q1"
+            onAttach={vi.fn()}
+            onDetach={vi.fn()}
+            onClose={vi.fn()}
+            teacherUid="uid-test"
+          />
+        </AuthContext.Provider>
+      </div>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const csvDialog = screen.getByRole('dialog', { name: 'CSV import format' });
+    expect(screen.getByTestId('host').contains(csvDialog)).toBe(false);
+    expect(csvDialog.parentElement?.parentElement).toBe(document.body);
+  });
 });
