@@ -58,6 +58,7 @@ describe('duplicatedWidgetConfig', () => {
           ],
         },
       ],
+      settings: { spotlightWidgetId: 'w1' },
     } as unknown as Dashboard;
     const copy = withOwnNextUpSessions(board);
     const [nu, sticky] = copy.widgets;
@@ -73,6 +74,7 @@ describe('duplicatedWidgetConfig', () => {
         ],
       },
     ]);
+    expect(copy.settings?.spotlightWidgetId).toBe(nu.id);
     expect(board.widgets[0].id).toBe('w1');
   });
 

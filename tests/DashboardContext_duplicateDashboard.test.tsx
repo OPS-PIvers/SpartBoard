@@ -179,6 +179,7 @@ function makeLinkedSource(): Dashboard {
 async function renderWithCaptured(source: Dashboard): Promise<{
   duplicate: (id: string) => Promise<void>;
   duplicateFolder: (id: string) => Promise<void>;
+  createFrom: (data: Dashboard, keepId?: boolean) => Promise<void>;
   getDashboards: () => Dashboard[];
 }> {
   // Seed the subscription with the source Board so the provider's
@@ -193,16 +194,29 @@ async function renderWithCaptured(source: Dashboard): Promise<{
   let capturedDuplicate: ((id: string) => Promise<void>) | null = null;
   let capturedDuplicateCollection: ((id: string) => Promise<void>) | null =
     null;
+  let capturedCreate:
+    | ((n: string, d: Dashboard, o?: { keepId?: boolean }) => Promise<unknown>)
+    | null = null;
   let capturedDashboards: Dashboard[] = [];
 
   const Probe: React.FC = () => {
-    const { duplicateDashboard, duplicateCollection, dashboards } =
-      useDashboard();
+    const {
+      duplicateDashboard,
+      duplicateCollection,
+      createNewDashboard,
+      dashboards,
+    } = useDashboard();
     useEffect(() => {
       capturedDuplicate = duplicateDashboard;
       capturedDuplicateCollection = duplicateCollection;
+      capturedCreate = createNewDashboard;
       capturedDashboards = dashboards;
-    }, [duplicateDashboard, duplicateCollection, dashboards]);
+    }, [
+      duplicateDashboard,
+      duplicateCollection,
+      createNewDashboard,
+      dashboards,
+    ]);
     return <div>Test App</div>;
   };
   render(
@@ -230,6 +244,12 @@ async function renderWithCaptured(source: Dashboard): Promise<{
         const fn = capturedDuplicateCollection;
         if (!fn) throw new Error('duplicateCollection not captured');
         await fn(id);
+      }),
+    createFrom: (data: Dashboard, keepId?: boolean) =>
+      act(async () => {
+        const fn = capturedCreate;
+        if (!fn) throw new Error('createNewDashboard not captured');
+        await fn('From template', data, { keepId });
       }),
     getDashboards: () => capturedDashboards,
   };
@@ -380,5 +400,18 @@ describe('DashboardContext.duplicateDashboard', () => {
     await duplicateFolder('source-collection-id');
     expect(mockSaveDashboard).toHaveBeenCalledTimes(1);
     expectOwnQueue(mockSaveDashboard.mock.calls[0]?.[0] as Dashboard);
+  });
+
+  it('gives a board made from a template its own Next Up session', async () => {
+    const { createFrom } = await renderWithCaptured(makeLinkedSource());
+    await createFrom(nextUpBoard());
+    expectOwnQueue(mockSaveDashboard.mock.calls[0]?.[0] as Dashboard);
+  });
+
+  it('keeps Next Up ids when the caller asks to keep the board id', async () => {
+    const { createFrom } = await renderWithCaptured(makeLinkedSource());
+    await createFrom(nextUpBoard(), true);
+    const saved = mockSaveDashboard.mock.calls[0]?.[0] as Dashboard;
+    expect(saved.widgets[0].id).toBe('nu-1');
   });
 });

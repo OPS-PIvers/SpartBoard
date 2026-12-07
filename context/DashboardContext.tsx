@@ -5712,7 +5712,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       const newDb: Dashboard = data
         ? {
             // A new board has no Drive file of its own; the first save creates one.
-            ...withoutDriveFileId(data),
+            ...(options?.keepId
+              ? withoutDriveFileId(data)
+              : withOwnNextUpSessions(withoutDriveFileId(data))),
             id: options?.keepId ? data.id : crypto.randomUUID(),
             name,
             order: data.order ?? maxOrder + 1,

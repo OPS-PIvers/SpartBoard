@@ -24,7 +24,7 @@ export function duplicatedWidgetConfig(
 
 /** A copied board's Next Up widgets get new ids (so their own session) and a fresh queue; Connections follow the new ids. */
 export function withOwnNextUpSessions<
-  T extends Pick<Dashboard, 'widgets' | 'connections'>,
+  T extends Pick<Dashboard, 'widgets' | 'connections' | 'settings'>,
 >(board: T): T {
   const ids = new Map<string, string>();
   const widgets = board.widgets.map((w) => {
@@ -51,5 +51,10 @@ export function withOwnNextUpSessions<
       })),
     };
   });
-  return { ...board, widgets, connections };
+  const spotlight = board.settings?.spotlightWidgetId;
+  const settings =
+    spotlight && ids.has(spotlight)
+      ? { ...board.settings, spotlightWidgetId: remap(spotlight) }
+      : board.settings;
+  return { ...board, widgets, connections, settings };
 }
