@@ -1,3 +1,0 @@
-release-fix/piece-marker-playground-only (release 2026.12.03f fix #7265)
-claude/project-thread-hx021x (release 2026.12.03f pinned branch #7263)
-docs/release-2026-12-03f-followups (release 2026.12.03f follow-ups)

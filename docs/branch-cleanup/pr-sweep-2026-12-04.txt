@@ -1,8 +1,0 @@
-claude/deps-safe-2026-12-04 (deps 2026-12-04, #7278)
-nightly/debugger-log-2026-12-04 (#7277)
-nightly/build-2026-12-04 (#7276)
-nightly/admin-2026-12-04 (#7275)
-nightly/state-2026-12-04 (#7274)
-nightly/dashboard-2026-12-04 (#7273)
-nightly/widgets-2026-12-04 (#7272)
-nightly/unifier-log-2026-12-04 (#7267)
