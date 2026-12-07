@@ -2484,6 +2484,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'own',
   },
+  'editor.back': {
+    label: 'Back arrow on an editor opened as a page from the Library page',
+    perWidgetType: true,
+    panel: true,
+    closes: 'own',
+  },
   'quiz-editor.add-question': {
     label: 'Add question button in the Quiz editor',
     perWidgetType: true,
