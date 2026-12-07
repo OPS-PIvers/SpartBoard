@@ -132,13 +132,6 @@ _2026-10-12: Weekly audit (Monday), after merging `origin/dev-paul` @ `c7605470`
 - **Detail:** Context providers are not currently tracked as a coverage dimension in this journal. The provider branches on `isAdmin`: admins get an unconstrained `custom_widgets` listener; non-admins get two separate queries (public + beta with `array-contains user.email.toLowerCase()`) merged client-side, deliberately shaped to match Firestore rules — the comment states a single combined query would fail. It then applies a building filter (`buildings.length === 0 || buildings.some(b => selectedBuildings.includes(b))`). A silent regression here either hides widgets or surfaces unpublished ones.
 - **Fix:** Mock `firebase/firestore` + `useAuth`; assert the admin path registers ONE unconstrained listener and non-admin registers exactly two with the expected `where` constraints; assert email is lowercased in the `array-contains`; assert a user with no `email` registers only the public listener and still resolves `loading:false` via the `merge()` fallback; assert de-dup by id when a widget appears in both snapshots; assert the building filter keeps `buildings:[]` and drops non-matching buildings; assert `customTools` only includes `published && enabled` docs and carries `defaultWidth`/`customWidgetId`/`customWidgetIcon`; assert each listener's `onError` clears `loading`; assert both unsubs fire on unmount and that `saveCustomWidget`/`setPublished`/`deleteCustomWidget` no-op (but still return an id) under `isAuthBypass`.
 
-### MEDIUM `seatingChartLayouts.ts` (283 lines of pure geometry) has no tests
-
-- **Detected:** 2026-08-24
-- **File:** `components/widgets/SeatingChart/seatingChartLayouts.ts`
-- **Detail:** The single most trivially-testable untested module found this cycle: pure functions (`generateColumnsLayout`, plus the pods/rows generators) over numbers, no I/O, no React. Fiddly edge cases are already visible in the source — `numStudents <= 0 || numColumns <= 0 → []`, the `actualColumns` recomputation, the single-column/single-row centering branches (`canvasW/2 - DESK_W/2`), and `snapToGrid` rounding.
-- **Fix:** Assert empty output for 0/negative students and columns; assert the item count always equals `numStudents` (including when `numStudents < numColumns`); assert every x/y is a multiple of `gridSize`; assert the single-column and single-row branches center the desk; assert no desk exceeds `canvasW - DESK_W` / `canvasH - DESK_H`; snapshot one representative 24-student/4-column grid; repeat for the pods layout including `PODS_HEADER_OFFSET`.
-
 ### MEDIUM Pure PLC analytics and mention logic untested
 
 - **Detected:** 2026-08-24
@@ -383,6 +376,14 @@ _2026-06-22: Full audit. Test suite: 516 files / 5697 tests, all passing (up fro
 ---
 
 ## Completed
+
+### MEDIUM `seatingChartLayouts.ts` (283 lines of pure geometry) has no tests
+
+- **Detected:** 2026-08-24
+- **File:** `components/widgets/SeatingChart/seatingChartLayouts.ts`
+- **Detail:** The single most trivially-testable untested module found this cycle: pure functions (`generateColumnsLayout`, plus the pods/rows generators) over numbers, no I/O, no React. Fiddly edge cases are already visible in the source — `numStudents <= 0 || numColumns <= 0 → []`, the `actualColumns` recomputation, the single-column/single-row centering branches (`canvasW/2 - DESK_W/2`), and `snapToGrid` rounding.
+- **Fix:** Assert empty output for 0/negative students and columns; assert the item count always equals `numStudents` (including when `numStudents < numColumns`); assert every x/y is a multiple of `gridSize`; assert the single-column and single-row branches center the desk; assert no desk exceeds `canvasW - DESK_W` / `canvasH - DESK_H`; snapshot one representative 24-student/4-column grid; repeat for the pods layout including `PODS_HEADER_OFFSET`.
+- **Resolved:** 2026-12-07 — `Widget.test.tsx` already covered counts, grid snapping and IDs; added `seatingChartLayouts.test.ts` (10 cases) for the remaining edge cases: negative inputs, fewer students than columns, single-column/row centering, canvas bounds, 4x6 column grouping, pod remainder, header offset, narrow canvas.
 
 ### MEDIUM `utils/rubricOverrideResolution.ts` per-student grading override resolution untested
 
