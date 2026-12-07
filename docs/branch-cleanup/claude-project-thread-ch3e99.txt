@@ -1,2 +1,0 @@
-claude/project-thread-ch3e99
-claude/editor-shell-page-mode
