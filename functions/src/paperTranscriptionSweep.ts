@@ -632,6 +632,22 @@ export async function runPaperCropSweep(
     if (entry === undefined) {
       // A crop a retry can still read stays in Storage until the retry window passes.
       if (target.retryable) return;
+      const request: ArchiveArtifactRequest = {
+        sessionId: target.sessionId,
+        responseKey: target.responseKey,
+        questionId: c.questionId,
+        artifactId,
+      };
+      // One Drive try before the hold, as pages get, so a crop stamped past 60 days is archived, not lost.
+      if (!noDrive.has(c.uid)) {
+        const result = await deps.archive(request);
+        if (result.archiveStatus === 'archived') {
+          summary.archived++;
+          return;
+        }
+        if (result.archiveStatus !== 'awaiting-drive') return;
+        noDrive.add(c.uid);
+      }
       entry =
         (await anchorAwaitingDrive(
           responseRef,

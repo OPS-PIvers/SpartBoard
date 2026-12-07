@@ -295,4 +295,21 @@ describe('DashboardContext navigation memory flush', () => {
       expect(profileWrites()).toHaveLength(1);
     }
   );
+
+  it('retries the navigation write on the next visit after a failed write', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    vi.mocked(setDoc).mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(600);
+    expect(profileWrites()).toHaveLength(1);
+
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(600);
+    expect(profileWrites()).toHaveLength(2);
+  });
 });

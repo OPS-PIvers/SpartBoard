@@ -67,6 +67,7 @@ import {
   safeSize,
   makeAvoidingRecent,
   addRecentGrouping,
+  replaceLastRecentGrouping,
   type RecentGrouping,
 } from './groupMaker';
 import {
@@ -777,10 +778,34 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // the current mode/view. Mirrors the original handlePick `performUpdate`
   // shape but doesn't trigger any of the sound/effect/sharedGroups logic.
   const commitGroups = useCallback(
-    (nextGroups: RandomGroup[], extra?: Partial<RandomConfig>) => {
+    (
+      nextGroups: RandomGroup[],
+      extra?: Partial<RandomConfig>,
+      recent?: { before: RandomGroup[]; add?: boolean }
+    ) => {
       let update: Partial<RandomConfig> = { ...(extra ?? {}) };
       if (mode === 'groups') {
         update = { ...update, lastResult: nextGroups };
+        if (avoidRecentPartners && recent) {
+          const scope =
+            rosterMode === 'class' && activeRoster
+              ? `class:${activeRoster.id}`
+              : 'custom';
+          const newest = (config.recentGroupings ?? [])
+            .filter((h) => h.scope === scope)
+            .at(-1);
+          const key = (gs: { names: string[] }[]) =>
+            JSON.stringify(gs.map((g) => [...g.names].sort()));
+          const matches = !!newest && key(newest.groups) === key(recent.before);
+          update.recentGroupings =
+            matches && !recent.add
+              ? replaceLastRecentGrouping(
+                  config.recentGroupings,
+                  scope,
+                  nextGroups
+                )
+              : addRecentGrouping(config.recentGroupings, scope, nextGroups);
+        }
         setDisplayResult(nextGroups);
       } else if (mode === 'jigsaw') {
         if (jigsawView === 'expert') {
@@ -803,7 +828,16 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       }
       updateWidget(widget.id, { config: update });
     },
-    [mode, jigsawView, updateWidget, widget.id]
+    [
+      mode,
+      jigsawView,
+      avoidRecentPartners,
+      rosterMode,
+      activeRoster,
+      config.recentGroupings,
+      updateWidget,
+      widget.id,
+    ]
   );
 
   const handleToggleLock = useCallback(
@@ -862,7 +896,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const rotated = rotateGroups(groupsFromDisplay, lockedNames);
     // Wrap in a View Transition so chips visibly slide from their old
     // group cards to their new ones (when the browser supports it).
-    withViewTransition(() => commitGroups(rotated));
+    // Without locks rotation keeps the same pairs, so only locked rotations add a round.
+    const recent =
+      lockedNames.length > 0
+        ? { before: groupsFromDisplay, add: true }
+        : undefined;
+    withViewTransition(() => commitGroups(rotated, undefined, recent));
     // Brief icon spin — matches the Randomize button's spin idiom so the
     // controls feel consistent under touch.
     if (rotateAnimTimer.current) clearTimeout(rotateAnimTimer.current);
@@ -1009,7 +1048,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       // Groups / jigsaw
       if (!currentGroups) return;
       const nextGroups = moveNameToGroup(currentGroups, name, targetZoneId);
-      commitGroups(nextGroups);
+      commitGroups(nextGroups, undefined, { before: currentGroups });
     },
     [mode, currentGroups, displayResult, commitGroups, updateWidget, widget.id]
   );
