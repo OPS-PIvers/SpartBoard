@@ -391,6 +391,23 @@ describe('applyAttemptWrite', () => {
     ).toEqual([{ n: 1, at: T, points: 2, max: 2, state: 'scored' }]);
   });
 
+  it('finishes a non-rejoined removal retried after the attempts were deleted', async () => {
+    const stub = seed({
+      'quiz_sessions/qs1/archived_responses/u1__2': {
+        originalResponseKey: 'u1',
+        archivedAt: T - 1000,
+      },
+    });
+    await apply(stub, write(undefined, done()));
+    stub.store.delete(`${RESPONSE}/attempts/1`);
+    expect(stub.has(SCORES)).toBe(true);
+    await apply(stub, write(done(), undefined));
+    expect(stub.has(SCORES)).toBe(false);
+    expect(
+      stub.get('quiz_sessions/qs1/archived_responses/u1__2')?.attemptScores
+    ).toEqual([{ n: 1, at: T, points: 2, max: 2, state: 'scored' }]);
+  });
+
   it('clears attempts with no fresh archive so a reused PIN key starts fresh', async () => {
     const stub = seed({
       'quiz_sessions/qs1/archived_responses/u1__1': {

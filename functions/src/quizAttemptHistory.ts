@@ -315,9 +315,9 @@ async function moveRemovedAttempts(
     .filter((a) => Math.abs(a.at - w.eventAt) <= ARCHIVE_MATCH_MS)
     .sort((a, b) => b.at - a.at)[0]?.d;
   // A retry after the copies were deleted finds the removed occupant's attempts on the archive.
-  const retry = attempts.docs.length === 0;
+  const retry = attempts.docs.length === 0 && rejoined;
   if (retry) {
-    if (!rejoined || !archive) return;
+    if (!archive) return;
     const saved = await archive.ref
       .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
       .get();
