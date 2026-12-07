@@ -1,0 +1,2 @@
+- [ ] **PT-117 🤖 Sharing records made by non-staff accounts** (security batch 2B, optional, likely zero). Substitute shares and collection links now need a staff account; older records were not checked.
+  > On prod, list substitute `shared_boards` and `shared_collections` whose host has no active staff member doc, and `linked_collections` or `shared_boards` participants with no staff member doc. Read-only; removing any needs my OK.
