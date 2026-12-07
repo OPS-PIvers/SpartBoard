@@ -88,6 +88,12 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   const [rows, setRows] = useState<MiniAppQuestionDraft[]>(() =>
     toDrafts(app?.manifest, null)
   );
+  // Counts the teacher's own question edits; the key filling answers in on open is not one.
+  const [rowEdits, setRowEdits] = useState(0);
+  const editRows = (next: MiniAppQuestionDraft[]) => {
+    setRows(next);
+    setRowEdits((n) => n + 1);
+  };
   const [loadedKey, setLoadedKey] = useState<MiniAppAnswerKey | null>(null);
   // The key is written only after its read succeeds, so a slow or failed read never blanks it.
   const [keyStatus, setKeyStatus] = useState<'loading' | 'ready' | 'failed'>(
@@ -119,6 +125,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     setHtml(app?.html ?? '');
     setCollectsResults(app?.collectsResults ?? false);
     setRows(toDrafts(app?.manifest, null));
+    setRowEdits(0);
     setLoadedKey(null);
     setKeyStatus('loading');
     setSavedKeyJson(null);
@@ -194,10 +201,10 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     title !== originalTitle || html !== originalHtml || resultsDirty;
 
   // --- Save ---
-  // New identity on every draft edit — the autosave quiet period restarts on it.
+  // Changes on every teacher edit, not on the key load, so opening an app never saves it.
   const draftToken = useMemo(
-    () => [title, html, collectsResults, draft],
-    [title, html, collectsResults, draft]
+    () => [title, html, collectsResults, rowEdits],
+    [title, html, collectsResults, rowEdits]
   );
 
   const incompleteNotice = title.trim() ? null : 'App title is required';
@@ -521,7 +528,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
                 collectsResults={collectsResults}
                 onCollectsResultsChange={setCollectsResults}
                 rows={rows}
-                onRowsChange={setRows}
+                onRowsChange={editRows}
                 problems={problems}
               />
             </div>

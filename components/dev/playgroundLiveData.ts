@@ -3,6 +3,7 @@
 import { Timestamp } from 'firebase/firestore';
 import type {
   ClassRoster,
+  GlobalFeature,
   QuizAssignment,
   QuizData,
   QuizMetadata,
@@ -16,6 +17,8 @@ import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { videoLiveData } from './playgroundLiveVideo';
+import { miniAppLiveData } from './playgroundMiniAppLiveData';
+import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
 import { glLiveData } from './playgroundGlLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
@@ -27,6 +30,10 @@ export interface LiveData {
   driveFiles: Record<string, unknown>;
   /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
+  /** Preview features an admin sees that open the widget's views. */
+  features?: GlobalFeature[];
+  /** Widget settings that start it where its buttons show, over the fixture's. */
+  config?: Record<string, unknown>;
   /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
   bypassDrivePrefix?: string;
 }
@@ -429,6 +436,8 @@ const quizLiveData = (): LiveData => {
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
   'video-activity': videoLiveData,
+  miniApp: miniAppLiveData,
+  flashcards: flashcardsLiveData,
   'guided-learning': glLiveData,
 };
 

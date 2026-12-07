@@ -18639,7 +18639,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'caseload.back': {
-    label: 'Back to assignments button on a piece of Caseload work',
+    label: 'Back to courses button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
   'caseload.search': { label: 'Search students field on the Caseload page' },
@@ -18649,18 +18649,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
-    perField: true,
-  },
-  'caseload.class-filter': {
-    label: "Class picker above a Caseload student's assignments",
-  },
-  'caseload.agenda-toggle': {
-    label: "Show agenda button on a class in a Caseload student's assignments",
-    perField: true,
-  },
-  'caseload.work-row': {
-    label: "Assigned work row in a Caseload student's assignments",
+      'Courses, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'student-supports.close': {
@@ -20883,6 +20872,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.previous-answer': {
     label: 'Show past attempts button on a question during a later attempt',
+  },
+  'student.quiz.previous-answer-copy': {
+    label: 'Copy to my answer button under a past attempt answer',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

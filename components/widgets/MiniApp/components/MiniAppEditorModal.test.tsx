@@ -123,3 +123,43 @@ describe('MiniAppEditorModal Edit with AI', () => {
     expect(editMiniAppCode).not.toHaveBeenCalled();
   });
 });
+
+describe('MiniAppEditorModal autosave on open', () => {
+  it('does not save a scored app when its answer key loads', async () => {
+    const { getDoc } = await import('firebase/firestore');
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ questions: { q1: { correct: 'B' } } }),
+    } as unknown as Awaited<ReturnType<typeof getDoc>>);
+    vi.mocked(useAuth).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: (id: string) => id === 'mini-app-results',
+    } as unknown as ReturnType<typeof useAuth>);
+    vi.mocked(useDashboard).mockReturnValue({
+      addToast: vi.fn(),
+      activeDashboard: null,
+    } as unknown as ReturnType<typeof useDashboard>);
+    const onSave = vi.fn(() => Promise.resolve());
+    render(
+      <MiniAppEditorModal
+        isOpen
+        app={{
+          ...app,
+          collectsResults: true,
+          manifest: { questions: [{ id: 'q1', type: 'mc', prompt: 'Pick' }] },
+        }}
+        onClose={vi.fn()}
+        onSave={onSave}
+        resultsOn
+      />
+    );
+    await waitFor(() => expect(getDoc).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.change(codeBox(), { target: { value: '<html>v2</html>' } });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+  });
+});

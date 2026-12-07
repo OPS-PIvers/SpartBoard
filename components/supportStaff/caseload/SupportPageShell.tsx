@@ -44,6 +44,8 @@ interface SupportPageShellProps<T extends string> {
   onTab: (tab: T) => void;
   /** Under the selected student's name: their Classes, and a Class filter where there is one. */
   subhead?: React.ReactNode;
+  /** The panel fills the page's height and scrolls itself (the Courses tab). */
+  fillPanel?: boolean;
   anchors: SupportPageAnchors;
   /** The selected tab's panel. */
   children: React.ReactNode;
@@ -66,6 +68,7 @@ export function SupportPageShell<T extends string>({
   tab,
   onTab,
   subhead,
+  fillPanel = false,
   anchors,
   children,
 }: SupportPageShellProps<T>) {
@@ -167,12 +170,16 @@ export function SupportPageShell<T extends string>({
           </ul>
         </nav>
         <main
-          className={`min-w-0 flex-1 flex-col overflow-y-auto pb-24 md:flex ${
-            onStudent ? 'flex' : 'hidden'
-          }`}
+          className={`min-w-0 flex-1 flex-col md:flex ${
+            fillPanel ? 'overflow-hidden' : 'overflow-y-auto pb-24'
+          } ${onStudent ? 'flex' : 'hidden'}`}
         >
           {selected && (
-            <div className="flex w-full flex-col gap-4 px-4 py-5 md:px-8">
+            <div
+              className={`flex w-full flex-col gap-4 px-4 py-5 md:px-8 ${
+                fillPanel ? 'min-h-0 flex-1' : ''
+              }`}
+            >
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <h2 className="min-w-0 break-words text-xl font-bold text-slate-900">
                   {selected.name}
@@ -208,6 +215,7 @@ export function SupportPageShell<T extends string>({
                 id="support-tab-panel"
                 role="tabpanel"
                 aria-labelledby={`support-tab-${tab}`}
+                className={fillPanel ? 'flex min-h-0 flex-1 flex-col' : ''}
               >
                 {children}
               </div>
