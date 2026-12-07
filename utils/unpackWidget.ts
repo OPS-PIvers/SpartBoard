@@ -459,6 +459,10 @@ type Draft = DraftBody & {
   file?: string;
   /** The page point of the clickable element this part draws. */
   at?: { x: number; y: number };
+  /** The element this part was read from, so Preview can find it again on the live widget. */
+  el?: Element;
+  /** Which of the element's child nodes held this text, or -1 for the text inside its painted box. */
+  node?: number;
 };
 /** Credits a taken-apart component's inner Pieces to its file, unless a nested component already claimed them. */
 const fromFile = (d: Draft, file: string): Draft => {
@@ -513,6 +517,27 @@ export const dateFieldText = (type: string, value: string): string => {
 };
 
 /** Walks a working widget's DOM and returns flat Pieces for one Frame, root first. */
+/** Steps from `from` (or the body, marked by a leading slash) down to `el`, as index plus tag per level; undefined when `el` is outside the body. */
+export function elementPath(
+  el: Element,
+  from: Element | null,
+  body: Element
+): string | undefined {
+  const steps: string[] = [];
+  let at: Element | null = el;
+  while (at && at !== from && at !== body) {
+    const parent: Element | null = at.parentElement;
+    if (!parent) return undefined;
+    steps.push(
+      `${Array.prototype.indexOf.call(parent.children, at)}${at.localName}`
+    );
+    at = parent;
+  }
+  if (!at) return undefined;
+  const rel = steps.reverse().join('/');
+  return at === body && from !== body ? `/${rel}` : rel;
+}
+
 export function unpackWidget(
   root: HTMLElement,
   frameId: string,
@@ -1112,12 +1137,14 @@ export function unpackWidget(
               icon,
               style: iconLook(s, cs),
               children: [],
+              el,
             },
           ]
         : [
             {
               kind: 'box',
               name: 'Drawing',
+              el,
               rect,
               style: measure(s, cs, BOX_KEYS),
               children: [],
@@ -1139,6 +1166,7 @@ export function unpackWidget(
           style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
           children: [],
           visual: true,
+          el,
         },
       ];
     }
@@ -1148,13 +1176,14 @@ export function unpackWidget(
       const field = MEDIA_TAGS[tag];
       const type = (el.getAttribute('type') ?? '').toLowerCase();
       if (tag === 'INPUT' && (type === 'checkbox' || type === 'radio'))
-        return [choice(el as HTMLInputElement, cs, rect, type)];
+        return [{ ...choice(el as HTMLInputElement, cs, rect, type), el }];
       const words = probe && budget > 0 ? fieldWords(el, cs, rect) : null;
       if (words) budget--;
       return [
         {
           kind: 'box',
           name: placeholder ? `${field}: ${placeholder}` : field,
+          el,
           rect,
           style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
           children: words ? [words] : [],
@@ -1252,6 +1281,7 @@ export function unpackWidget(
       return [
         {
           kind: 'text',
+          el,
           rect: textRect,
           text,
           ...(rich && rich.runs.some((r) => r.style)
@@ -1292,9 +1322,14 @@ export function unpackWidget(
         ...(rich.runs.some((r) => r.style) ? { runs: rich.runs } : {}),
         style: textStyle(el, cs, el),
         children: [],
+        el,
+        node: -1,
       });
     }
-    for (const node of rich ? [] : Array.from(el.childNodes)) {
+    for (const [nodeIndex, node] of (rich
+      ? []
+      : Array.from(el.childNodes)
+    ).entries()) {
       if (node.nodeType === 3) {
         const text = cleanText(node.textContent ?? '');
         if (!text || budget <= 0) continue;
@@ -1317,6 +1352,8 @@ export function unpackWidget(
           text,
           style: textStyle(el, cs, node),
           children: [],
+          el,
+          node: nodeIndex,
         });
       } else if (node.nodeType === 1) {
         children.push(...walk(node as Element, false, childClip));
@@ -1362,6 +1399,7 @@ export function unpackWidget(
     return [
       {
         kind: 'box',
+        el,
         rect,
         style: layout ? measure(style, cs, [...BOX_KEYS, 'padding']) : boxStyle,
         layout,
@@ -1472,6 +1510,7 @@ export function unpackWidget(
           component: marker.component,
           props,
           children: [],
+          el,
         },
       ]);
     }
@@ -1486,19 +1525,33 @@ export function unpackWidget(
   } finally {
     probe?.dispose();
   }
-  const origin = (file?: string, at?: Draft['at']): PieceOrigin => ({
+  const body = root.ownerDocument.body;
+  // Where the part's element sits, from its parent Piece's element (or the page body), for Preview.
+  const pathOf = (draft: Draft, from: Element | null): string | undefined => {
+    if (!draft.el) return undefined;
+    const tail =
+      draft.node === undefined ? '' : draft.node < 0 ? '~' : `#${draft.node}`;
+    return `${elementPath(draft.el, from, body) ?? ''}${tail}` || undefined;
+  };
+  const origin = (
+    file?: string,
+    at?: Draft['at'],
+    path?: string
+  ): PieceOrigin => ({
     widgetType,
     ...(file ? { file } : {}),
     ...(at ? { at } : {}),
+    ...(path ? { path } : {}),
   });
   const out: SketchPiece[] = [];
 
   const emit = (
     draft: Draft,
-    parent: { id: string | null; rect: Rect },
+    parent: { id: string | null; rect: Rect; el: Element | null },
     order: number
   ) => {
     const id = newId();
+    const path = pathOf(draft, parent.el);
     const base = {
       id,
       frameId,
@@ -1526,7 +1579,11 @@ export function unpackWidget(
           component: draft.component,
           props: draft.props,
           name: draft.component,
-          origin: origin(`components/common/${draft.component}.tsx`, draft.at),
+          origin: origin(
+            `components/common/${draft.component}.tsx`,
+            draft.at,
+            path
+          ),
         });
         return;
       case 'text':
@@ -1537,7 +1594,7 @@ export function unpackWidget(
           ...(draft.runs ? { runs: draft.runs } : {}),
           copy: matchCopy(draft.text),
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile, draft.at),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         return;
@@ -1547,7 +1604,7 @@ export function unpackWidget(
           kind: 'icon',
           icon: draft.icon,
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile, draft.at),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         return;
@@ -1556,7 +1613,7 @@ export function unpackWidget(
           ...base,
           kind: 'divider',
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile, draft.at),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         return;
@@ -1569,7 +1626,7 @@ export function unpackWidget(
           ...(draft.kind === 'box' && draft.picture
             ? { picture: draft.picture }
             : {}),
-          origin: origin(draft.file ?? options.sourceFile, draft.at),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         draft.children.forEach((c, i) =>
@@ -1577,6 +1634,7 @@ export function unpackWidget(
             c,
             {
               id,
+              el: path && draft.el ? draft.el : parent.el,
               rect: draft.inset
                 ? {
                     ...draft.rect,
@@ -1598,6 +1656,7 @@ export function unpackWidget(
       d,
       {
         id: null,
+        el: null,
         rect: {
           left: rootRect.left,
           top: rootRect.top,

@@ -1,11 +1,12 @@
 // An edited widget Frame, Packed: its Pieces run as a live preview, and a click on a widget button opens the live widget there.
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { SketchFrame, SketchPiece, SketchPoint } from '@/types/sketch';
 import { tokenHex } from '@/config/playgroundTokens';
 import type { PackedNav } from './prototypeLinks';
 import { PackedFrame } from './PackedFrame';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { widgetWindowSize } from './sketchOps';
+import { addedPieces, liveEdits } from './liveEdits';
 
 interface Props {
   frame: SketchFrame;
@@ -17,6 +18,8 @@ interface Props {
   onSelect: () => void;
   panning: boolean;
 }
+
+const noop = (): void => undefined;
 
 export const PackedWidgetFrame: React.FC<Props> = (props) => {
   const { frame, nav, onNav, onSelect } = props;
@@ -40,6 +43,30 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
       setAnswered(0);
     }
   }
+  const edits = useMemo(
+    () =>
+      frame.content.kind === 'widget'
+        ? liveEdits(
+            frame.content.unpack?.base,
+            props.piecesByFrame.get(frame.id) ?? []
+          )
+        : [],
+    [frame, props.piecesByFrame]
+  );
+  // Pieces added in Edit can't go into the live widget, so they draw over it.
+  const added = useMemo(() => {
+    if (frame.content.kind !== 'widget') return null;
+    const list = addedPieces(
+      frame.content.unpack?.base,
+      props.piecesByFrame.get(frame.id) ?? []
+    );
+    return list.length ? new Map([[frame.id, list]]) : null;
+  }, [frame, props.piecesByFrame]);
+  const movedIds = useMemo(
+    () =>
+      new Set(edits.flatMap((e) => (e.id && (e.move || e.size) ? [e.id] : []))),
+    [edits]
+  );
   if (frame.content.kind !== 'widget') return null;
   const widget = frame.content;
   const win = widgetWindowSize(frame);
@@ -87,6 +114,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
             view={widget.view}
             clicks={widget.clicks}
             windowColor={tokenHex(frame.fill)}
+            edits={edits}
             testClick={testClick}
             onTestClick={(clicked) => {
               setAnswered(testClick?.n ?? 0);
@@ -96,9 +124,25 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
           />
         </div>
       )}
+      {live && added && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          inert
+          data-testid="playground-live-added"
+        >
+          <PackedFrame
+            {...props}
+            piecesByFrame={added}
+            nav={{ page: frame.id, overlay: null }}
+            onNav={noop}
+            onSelect={noop}
+          />
+        </div>
+      )}
       {!live && (
         <PackedFrame
           {...props}
+          movedIds={movedIds}
           onUnlinkedClick={(at) => {
             if (pending) return;
             setMounted(true);

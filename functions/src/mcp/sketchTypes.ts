@@ -158,7 +158,11 @@ export interface PieceOrigin {
   /** Repo-relative file the markup came from, when known. */
   file?: string;
   /** Where the widget page drew this clickable part. */
-  at?: { x: number; y: number };
+  at?: {
+    x: number;
+    y: number; /** Where Unpack read it on the widget page, so Preview can find it on the live widget. */
+    path?: string;
+  };
 }
 
 interface PieceBase {
@@ -640,6 +644,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
             widgetType: v.origin.widgetType,
             ...(optStr(v.origin.file) ? { file: optStr(v.origin.file) } : {}),
             ...(parsePoint(v.origin.at) ? { at: parsePoint(v.origin.at) } : {}),
+            ...(optStr(v.origin.path) ? { path: optStr(v.origin.path) } : {}),
           },
         }
       : {}),

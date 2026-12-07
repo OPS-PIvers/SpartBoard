@@ -303,6 +303,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
             widgetType: v.origin.widgetType as WidgetType,
             ...(optStr(v.origin.file) ? { file: optStr(v.origin.file) } : {}),
             ...(parsePoint(v.origin.at) ? { at: parsePoint(v.origin.at) } : {}),
+            ...(optStr(v.origin.path) ? { path: optStr(v.origin.path) } : {}),
           },
         }
       : {}),
