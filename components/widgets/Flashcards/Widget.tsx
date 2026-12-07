@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Layers, LogIn } from 'lucide-react';
 import type {
@@ -191,6 +192,14 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
       { pickItem: true }
     );
   };
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: controller.assignmentsApi.loading,
+    open: (a, results) => showResults(a, results ? 'results' : 'monitor'),
+    onPage: config.view === 'results',
+  });
 
   if (!user) {
     return <ScaledEmptyState icon={LogIn} title="Sign in required" />;

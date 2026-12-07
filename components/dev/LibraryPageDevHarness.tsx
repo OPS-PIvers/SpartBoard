@@ -1,4 +1,4 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=assigned|quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import type {
   ClassRoster,
@@ -38,6 +38,13 @@ import {
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
+import {
+  UnifiedAssignmentsFixture,
+  type UnifiedAssignmentRow,
+} from '@/components/assignmentsHub/useUnifiedAssignments';
+import { AssignedResponsesFixture } from '@/components/widgets/QuizWidget/components/assignedResponsesFixture';
+import { HUB_FIXTURE } from './hubAssignedFixtures';
+import { ASSIGNED_RESPONSES, ASSIGNED_ROSTERS } from './assignedTabFixtures';
 import { AuthProvider } from '@/context/AuthContext';
 import {
   DashboardContext,
@@ -817,6 +824,7 @@ const Page: React.FC = () => {
       miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
       guidedLearningSource={guidedLearning}
       initialSection={section}
+      assignmentPageFixture={assignmentPageFixture}
       renderQuizzes={(tab, onTabChange) => (
         <FixtureQuizzes
           tab={tab}
@@ -829,13 +837,34 @@ const Page: React.FC = () => {
   );
 };
 
+const SESSION_VIEW: Partial<
+  Record<UnifiedAssignmentRow['kind'], [string, string]>
+> = {
+  quiz: ['quiz-monitor', 'quiz-results'],
+  'video-activity': ['va-monitor', 'va-results'],
+};
+
+/** The session views harness's monitor or results, in place of the widget the real page mounts. */
+const assignmentPageFixture = (row: UnifiedAssignmentRow) => {
+  const views = SESSION_VIEW[row.kind];
+  if (!views) return undefined;
+  const view = row.status === 'inactive' ? views[1] : views[0];
+  return (
+    <iframe
+      title={row.title}
+      src={`/session-views-dev?view=${view}&full=1`}
+      className="h-full w-full border-0"
+    />
+  );
+};
+
 export const LibraryPageDevHarness: React.FC = () => {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const dashboard = useMemo(
     () =>
       ({
         toasts,
-        rosters: ROSTERS,
+        rosters: [...ROSTERS, ...ASSIGNED_ROSTERS],
         updateRoster: () => Promise.resolve(),
         addToast: (message: string, type: Toast['type'] = 'info') =>
           setToasts((prev) => [
@@ -861,7 +890,11 @@ export const LibraryPageDevHarness: React.FC = () => {
     <DashboardContext.Provider value={dashboard}>
       <DialogProvider>
         <AuthProvider>
-          <Page />
+          <UnifiedAssignmentsFixture.Provider value={HUB_FIXTURE}>
+            <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
+              <Page />
+            </AssignedResponsesFixture.Provider>
+          </UnifiedAssignmentsFixture.Provider>
           <DialogContainer />
         </AuthProvider>
       </DialogProvider>

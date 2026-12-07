@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 /**
  * VideoActivityWidget — main orchestrator component.
  * Manages view state (manager / create / results) and the editor modal.
@@ -588,6 +589,127 @@ const TeacherVideoActivityWidget: React.FC<{
     },
     [attachSyncLinkage, detachSyncLinkage, loadActivityData, plcs, user]
   );
+
+  const openArchiveResults = async (
+    assignment: VideoActivityAssignment
+  ): Promise<void> => {
+    // Subscribe to the responses subcollection up-front so the listener
+    // is live by the time Results mounts.
+    subscribeToSession(assignment.id);
+    // Hydrate the real session doc: Results loads the key from it (legacy
+    // `questions` or `publicQuestions` + `key/answers`); a synthetic one has neither.
+    try {
+      const snap = await getDoc(
+        doc(db, 'video_activity_sessions', assignment.id)
+      );
+      if (snap.exists()) {
+        setSelectedSession(snap.data() as VideoActivitySession);
+      } else {
+        // Session doc missing (e.g. deleted) — fall back to a
+        // minimal object so the empty-state rendering at least
+        // shows the assignment context rather than crashing.
+        setSelectedSession({
+          id: assignment.id,
+          activityId: assignment.activityId,
+          activityTitle: assignment.activityTitle,
+          assignmentName: assignment.className ?? assignment.activityTitle,
+          teacherUid: assignment.teacherUid,
+          youtubeUrl: '',
+          questions: [],
+          settings: assignment.sessionSettings,
+          status: assignment.status === 'active' ? 'active' : 'ended',
+          allowedPins: [],
+          createdAt: assignment.createdAt,
+        });
+        addToast(
+          'Session data no longer available — showing limited results.',
+          'info'
+        );
+      }
+    } catch (err) {
+      addToast(
+        err instanceof Error
+          ? err.message
+          : 'Failed to load assignment results',
+        'error'
+      );
+      return;
+    }
+    updateWidget(
+      widget.id,
+      {
+        config: {
+          ...config,
+          view: 'results',
+          selectedActivityId: assignment.activityId,
+          selectedActivityOwnerUid: uid ?? null,
+          selectedActivityTitle: assignment.activityTitle,
+          resultsSessionId: assignment.id,
+        },
+      },
+      { pickItem: true }
+    );
+  };
+
+  const openArchiveMonitor = async (
+    assignment: VideoActivityAssignment
+  ): Promise<void> => {
+    // Fetch the session doc up-front so we can confirm it exists
+    // before arming the live listeners. Subscribing first would leak
+    // an open Firestore listener on every error / missing-session
+    // path here. The attempt token guards against a stale resolution
+    // clobbering a newer click for a different assignment.
+    const myAttempt = ++sessionLoadAttemptRef.current;
+    let sessionDoc: VideoActivitySession;
+    try {
+      const snap = await getDoc(
+        doc(db, 'video_activity_sessions', assignment.id)
+      );
+      if (myAttempt !== sessionLoadAttemptRef.current) return;
+      if (!snap.exists()) {
+        addToast(
+          'Session data no longer available — cannot open monitor.',
+          'error'
+        );
+        return;
+      }
+      sessionDoc = snap.data() as VideoActivitySession;
+    } catch (err) {
+      if (myAttempt !== sessionLoadAttemptRef.current) return;
+      addToast(
+        err instanceof Error
+          ? err.message
+          : 'Failed to open assignment monitor',
+        'error'
+      );
+      return;
+    }
+    setSelectedSession(sessionDoc);
+    subscribeToSession(assignment.id);
+    updateWidget(
+      widget.id,
+      {
+        config: {
+          ...config,
+          view: 'monitor',
+          selectedActivityId: assignment.activityId,
+          selectedActivityOwnerUid: uid ?? null,
+          selectedActivityTitle: assignment.activityTitle,
+          resultsSessionId: assignment.id,
+        },
+      },
+      { pickItem: true }
+    );
+  };
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading,
+    open: (a, results) =>
+      results ? openArchiveResults(a) : openArchiveMonitor(a),
+    onPage: config.view === 'monitor' || config.view === 'results',
+  });
 
   // ─── Guards ────────────────────────────────────────────────────────────────
 
@@ -1201,113 +1323,8 @@ const TeacherVideoActivityWidget: React.FC<{
             );
           }
         }}
-        onArchiveResults={async (assignment) => {
-          // Subscribe to the responses subcollection up-front so the listener
-          // is live by the time Results mounts.
-          subscribeToSession(assignment.id);
-          // Hydrate the real session doc: Results loads the key from it (legacy
-          // `questions` or `publicQuestions` + `key/answers`); a synthetic one has neither.
-          try {
-            const snap = await getDoc(
-              doc(db, 'video_activity_sessions', assignment.id)
-            );
-            if (snap.exists()) {
-              setSelectedSession(snap.data() as VideoActivitySession);
-            } else {
-              // Session doc missing (e.g. deleted) — fall back to a
-              // minimal object so the empty-state rendering at least
-              // shows the assignment context rather than crashing.
-              setSelectedSession({
-                id: assignment.id,
-                activityId: assignment.activityId,
-                activityTitle: assignment.activityTitle,
-                assignmentName:
-                  assignment.className ?? assignment.activityTitle,
-                teacherUid: assignment.teacherUid,
-                youtubeUrl: '',
-                questions: [],
-                settings: assignment.sessionSettings,
-                status: assignment.status === 'active' ? 'active' : 'ended',
-                allowedPins: [],
-                createdAt: assignment.createdAt,
-              });
-              addToast(
-                'Session data no longer available — showing limited results.',
-                'info'
-              );
-            }
-          } catch (err) {
-            addToast(
-              err instanceof Error
-                ? err.message
-                : 'Failed to load assignment results',
-              'error'
-            );
-            return;
-          }
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'results',
-                selectedActivityId: assignment.activityId,
-                selectedActivityOwnerUid: uid ?? null,
-                selectedActivityTitle: assignment.activityTitle,
-                resultsSessionId: assignment.id,
-              },
-            },
-            { pickItem: true }
-          );
-        }}
-        onArchiveMonitor={async (assignment) => {
-          // Fetch the session doc up-front so we can confirm it exists
-          // before arming the live listeners. Subscribing first would leak
-          // an open Firestore listener on every error / missing-session
-          // path here. The attempt token guards against a stale resolution
-          // clobbering a newer click for a different assignment.
-          const myAttempt = ++sessionLoadAttemptRef.current;
-          let sessionDoc: VideoActivitySession;
-          try {
-            const snap = await getDoc(
-              doc(db, 'video_activity_sessions', assignment.id)
-            );
-            if (myAttempt !== sessionLoadAttemptRef.current) return;
-            if (!snap.exists()) {
-              addToast(
-                'Session data no longer available — cannot open monitor.',
-                'error'
-              );
-              return;
-            }
-            sessionDoc = snap.data() as VideoActivitySession;
-          } catch (err) {
-            if (myAttempt !== sessionLoadAttemptRef.current) return;
-            addToast(
-              err instanceof Error
-                ? err.message
-                : 'Failed to open assignment monitor',
-              'error'
-            );
-            return;
-          }
-          setSelectedSession(sessionDoc);
-          subscribeToSession(assignment.id);
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'monitor',
-                selectedActivityId: assignment.activityId,
-                selectedActivityOwnerUid: uid ?? null,
-                selectedActivityTitle: assignment.activityTitle,
-                resultsSessionId: assignment.id,
-              },
-            },
-            { pickItem: true }
-          );
-        }}
+        onArchiveResults={openArchiveResults}
+        onArchiveMonitor={openArchiveMonitor}
         onArchivePublishScores={(assignment) =>
           setPublishingAssignment(assignment)
         }

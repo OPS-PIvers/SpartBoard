@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import React, {
@@ -586,6 +587,18 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const handleImportSaved = useCallback(() => {
     addToast('Mini-apps imported', 'success');
   }, [addToast]);
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading,
+    open: (assignment, results) => {
+      if (!canAccessFeature('mini-app-results')) return false;
+      setMonitoring({ assignment, view: results ? 'results' : 'monitor' });
+      return true;
+    },
+    onPage: monitoring != null,
+  });
 
   // --- RENDER: RUNNING MODE ---
   if (activeApp) {
