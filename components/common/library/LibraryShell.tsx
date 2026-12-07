@@ -21,7 +21,6 @@ import {
   LibraryFolderPanelContext,
   type FolderPanelMode,
 } from './LibraryFolderPanelContext';
-import { LibraryPreviewSlotContext } from './LibraryPreviewSlotContext';
 import { LibraryRowWidthContext } from './LibraryRowWidthContext';
 import { SegmentedTabs } from '@/components/common/sessionViews/SegmentedTabs';
 import { TOOLS } from '@/config/tools';
@@ -230,7 +229,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   // buttons never push off-screen. A crude width threshold based on the number
   // of buttons keeps parity with the inline/overflow logic on library cards.
   const rootRef = useRef<HTMLElement>(null);
-  const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
   const [rootWidth, setRootWidth] = useState<number | null>(null);
   const [rootHeight, setRootHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -635,23 +633,19 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
             }}
             data-testid="library-scroll"
           >
-            <LibraryPreviewSlotContext.Provider value={previewSlot}>
-              <LibraryRowWidthContext.Provider value={rowWidth}>
-                <LibraryFolderViewContext.Provider value={activeFolderView}>
-                  {activeFolderView && (
-                    <FolderViewHeader
-                      model={activeFolderView}
-                      viewMode={folderViewMode}
-                      includeRows={false}
-                    />
-                  )}
-                  {children}
-                </LibraryFolderViewContext.Provider>
-              </LibraryRowWidthContext.Provider>
-            </LibraryPreviewSlotContext.Provider>
+            <LibraryRowWidthContext.Provider value={rowWidth}>
+              <LibraryFolderViewContext.Provider value={activeFolderView}>
+                {activeFolderView && (
+                  <FolderViewHeader
+                    model={activeFolderView}
+                    viewMode={folderViewMode}
+                    includeRows={false}
+                  />
+                )}
+                {children}
+              </LibraryFolderViewContext.Provider>
+            </LibraryRowWidthContext.Provider>
           </div>
-          {/* Preview panes portal here so they sit outside the scroller at full height. */}
-          <div ref={setPreviewSlot} className="contents" />
         </div>
       </div>
     </section>

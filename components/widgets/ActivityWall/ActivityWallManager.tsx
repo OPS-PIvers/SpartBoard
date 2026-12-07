@@ -281,6 +281,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
               ],
             })
       }
+      onClick={readOnly ? undefined : () => onEdit(entry)}
       viewMode={view.state.viewMode}
       meta={entry}
       selectionMode={selectionMode}

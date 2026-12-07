@@ -85,36 +85,6 @@ export const useGuidedLearningLibrary = ({
     [loadSetData, sets]
   );
 
-  // Fire-and-forget warmup on card select so Play is instant.
-  const prefetchSet = useCallback(
-    (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ) => {
-      void fetchSetCached(setId, driveFileId, buildingEntry).catch(
-        () => undefined
-      );
-    },
-    [fetchSetCached]
-  );
-
-  // Silent loader for the library's inline preview (no loading pane).
-  const loadSetForPreview = useCallback(
-    async (
-      setId: string,
-      driveFileId?: string,
-      buildingEntry?: GuidedLearningBuildingSetIndex
-    ): Promise<GuidedLearningSet | null> => {
-      try {
-        return await fetchSetCached(setId, driveFileId, buildingEntry);
-      } catch {
-        return null;
-      }
-    },
-    [fetchSetCached]
-  );
-
   const [loadingSet, setLoadingSet] = useState(false);
 
   // Load set data with the loading pane and an error toast.
@@ -335,8 +305,6 @@ export const useGuidedLearningLibrary = ({
 
   return {
     fetchSetCached,
-    prefetchSet,
-    loadSetForPreview,
     loadSet,
     loadSetQuietly,
     loadingSet,

@@ -351,7 +351,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
                 ]}
                 viewMode="list"
                 sortable={false}
-                onClick={() => setOpen({ rubric: r, editing: false })}
+                onClick={() => setOpen({ rubric: r, editing: true })}
               />
             )}
           />

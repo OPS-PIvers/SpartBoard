@@ -285,8 +285,6 @@ const TeacherGuidedLearningWidget: React.FC<{
 
   const {
     fetchSetCached,
-    prefetchSet,
-    loadSetForPreview,
     loadSet,
     loadSetQuietly,
     loadingSet,
@@ -1018,8 +1016,6 @@ const TeacherGuidedLearningWidget: React.FC<{
             {config.view === 'library' && (
               <Suspense fallback={<LazySpinner />}>
                 <GuidedLearningManager
-                  onPrefetchSet={prefetchSet}
-                  loadSetForPreview={loadSetForPreview}
                   userId={user?.uid}
                   sets={sets}
                   buildingSets={buildingSets}

@@ -218,8 +218,6 @@ const SectionBody: React.FC<
         isAdmin={isAdmin ?? false}
         visibleTabs={[]}
         canRecordTour={false}
-        onPrefetchSet={gl.prefetchSet}
-        loadSetForPreview={gl.loadSetForPreview}
         onPlay={(setId, driveFileId, buildingEntry) =>
           void play(setId, driveFileId, buildingEntry)
         }
