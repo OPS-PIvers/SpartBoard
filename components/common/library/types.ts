@@ -257,6 +257,8 @@ export interface LibraryShellProps {
   clearsConnectionTab?: boolean;
   /** ASSIGNED_TAB.md D12: Library (and Banks) plus one Assigned tab, which takes the `active` key; `archive` folds into it. */
   assignedLayout?: boolean;
+  /** On the Library page: a white title row with this title in place of the tab bar. */
+  pageTitle?: string;
 }
 
 /* ─── LibraryToolbar (search / sort / filter / view-mode) ─────────────────── */

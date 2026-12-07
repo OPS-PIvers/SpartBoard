@@ -1,9 +1,12 @@
-// DEV-only: the Library page on fixture rubrics (/library-page-dev, add ?empty=1 for no rubrics).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for no rubrics, ?section=quizzes|banks, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
-import type { Rubric } from '@/types';
+import type { QuestionBankData, QuizData, Rubric } from '@/types';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
 import { LibraryPage } from '@/components/libraryPage/LibraryPage';
+import { QuizEditorModal } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
+import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
+import { QuizView } from './LibraryManagersDevHarness';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -160,10 +163,125 @@ const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
   );
 };
 
+const mc = (id: string, text: string, right: string, wrong: string[]) => ({
+  id,
+  type: 'MC' as const,
+  text,
+  timeLimit: 30,
+  correctAnswer: right,
+  incorrectAnswers: wrong,
+});
+
+const EDITOR_QUESTIONS = [
+  mc('q1', 'Which planet is closest to the sun?', 'Mercury', ['Venus', 'Mars']),
+  {
+    id: 'q2',
+    type: 'FIB' as const,
+    text: 'The capital of France is ____.',
+    timeLimit: 30,
+    correctAnswer: 'Paris',
+    incorrectAnswers: [],
+  },
+  mc('q3', 'Which gas do plants take in?', 'Carbon dioxide', [
+    'Oxygen',
+    'Nitrogen',
+  ]),
+  {
+    id: 'q4',
+    type: 'free-response' as const,
+    text: 'Explain how you solved problem 3.',
+    timeLimit: 0,
+    correctAnswer: '',
+    incorrectAnswers: [],
+  },
+];
+
+const EDITOR_QUIZ: QuizData = {
+  id: 'dev-library-quiz',
+  title: 'Unit 1 checkpoint',
+  createdAt: NOW - 20 * DAY,
+  updatedAt: NOW - DAY,
+  questions: EDITOR_QUESTIONS,
+};
+
+const EDITOR_BANK: QuestionBankData = {
+  id: 'dev-library-bank',
+  title: 'Question bank 1',
+  createdAt: NOW - 20 * DAY,
+  updatedAt: NOW - DAY,
+  questions: EDITOR_QUESTIONS.slice(0, 3),
+};
+
+const PAGE = 'fixed inset-0 z-modal flex flex-col bg-white';
+
+const FixtureQuizzes: React.FC<{
+  tab: 'library' | 'banks';
+  onTabChange: (tab: 'library' | 'banks') => void;
+  initialOpen: string | null;
+}> = ({ tab, onTabChange, initialOpen }) => {
+  const [open, setOpen] = useState<string | null>(initialOpen);
+  const backLabel =
+    tab === 'banks' ? 'Back to Question banks' : 'Back to Quizzes';
+  return (
+    <div className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
+      <QuizView
+        page={{
+          tab,
+          onTabChange: (t) => {
+            if (t === 'library' || t === 'banks') onTabChange(t);
+          },
+          onEdit: () => setOpen('quiz'),
+          onEditBank: () => setOpen('bank'),
+        }}
+      />
+      {open === 'quiz' && (
+        <div className={PAGE}>
+          <QuizEditorModal
+            isOpen
+            quiz={EDITOR_QUIZ}
+            asPage={{ backLabel }}
+            onClose={() => setOpen(null)}
+            onSave={() => Promise.resolve()}
+          />
+        </div>
+      )}
+      {open === 'bank' && (
+        <div className={PAGE}>
+          <BankEditorModal
+            isOpen
+            bank={EDITOR_BANK}
+            asPage={{ backLabel }}
+            onClose={() => setOpen(null)}
+            onSave={() => Promise.resolve()}
+            aiAllowed={false}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Page: React.FC = () => {
-  const empty = new URLSearchParams(window.location.search).has('empty');
+  const params = new URLSearchParams(window.location.search);
+  const empty = params.has('empty');
+  const section = params.get('section');
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
-  return <LibraryPage onClose={() => undefined} rubricsSource={source} />;
+  return (
+    <LibraryPage
+      onClose={() => undefined}
+      rubricsSource={source}
+      initialSection={
+        section === 'quizzes' || section === 'banks' ? section : undefined
+      }
+      renderQuizzes={(tab, onTabChange) => (
+        <FixtureQuizzes
+          tab={tab}
+          onTabChange={onTabChange}
+          initialOpen={params.get('open')}
+        />
+      )}
+    />
+  );
 };
 
 export const LibraryPageDevHarness: React.FC = () => {

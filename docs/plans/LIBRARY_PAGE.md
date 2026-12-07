@@ -14,6 +14,7 @@ Approved by Paul 2026-12-07 (option B of the rubric-home prototypes, PR #7435). 
 
 - One `components/libraryPage/<Kind>Section.tsx`, one entry in `SECTIONS` in `LibraryPage.tsx`.
 - Reuse the widget's own library list (`LibraryShell`, `LibraryGrid`, `LibraryItemCard`, its hooks and delete policy). Never copy it.
+- Pass `pageTitle` to the manager's `LibraryShell`: a white title row with the section name replaces the widget's tab bar.
 - Open items with `useLibraryPageItem`, inside a `fixed inset-0 z-modal` page like `RubricsSection`.
 - Assignment kinds reuse the Quiz shared shells for monitor, Live view, results and grader (`.claude/rules/assignment-shells.md`).
 - Every new control gets a tour anchor; the section's files go on the `board.library-page` surface.
@@ -24,7 +25,7 @@ Approved by Paul 2026-12-07 (option B of the rubric-home prototypes, PR #7435). 
 Each runs in its own thread from `dev-paul`. `SECTIONS` is the one shared line: on a conflict, merge `dev-paul` and keep every entry.
 
 1. **Assigned.** Every kind's assigned work in one list (reuse `components/common/library/assigned/` and the hub's `HubAssignedList`), rows open the assignment page as a page. `/library?section=assigned` opens it directly.
-2. **Quizzes and question banks.**
+2. **Quizzes and question banks.** Built: one Quiz widget run on the page (`QuizzesSection`, `LocalWidgetConfigScope`), both nav entries driving its Library and Question banks views. A section whose manager needs its widget's whole wiring reuses it this way.
 3. **Video Activities.**
 4. **Guided Learning.**
 5. **Flashcards.**

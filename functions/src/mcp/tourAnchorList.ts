@@ -9676,7 +9676,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Back arrow on an editor opened as a page from the Library page",
     "scope": "widget type",
     "panel": true,
-    "closes": "own"
+    "closes": "own",
+    "routes": [
+      {
+        "surface": "board.shared-shells",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "quiz-editor.add-question",
