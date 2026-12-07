@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   GraduationCap,
+  ChevronDown,
   HeartHandshake,
   Loader2,
   Lock,
+  Pencil,
   Plus,
   UsersRound,
 } from 'lucide-react';
@@ -114,7 +116,7 @@ const CELL_BUTTON =
 const LINK =
   'inline-flex min-h-[32px] items-center gap-1 rounded-sm text-sm font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 const COLUMNS =
-  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_minmax(14rem,1.7fr)_minmax(7rem,0.6fr)] lg:gap-x-6';
+  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_minmax(11rem,1fr)_minmax(13rem,1fr)_minmax(14rem,1.7fr)_minmax(7rem,0.6fr)] lg:gap-x-6';
 
 const approved = (s: SupportedStudent) =>
   s.classes.some((c) => c.staff.some((x) => x.approval === 'approved'));
@@ -446,21 +448,21 @@ export const StudentSupportsPage: React.FC<{
 
   const accommodationRows = (rows: SetAccommodation[]) =>
     rows.length === 0 ? (
-      <p className="py-1.5 text-sm text-slate-500">Same as class</p>
+      <p className="py-2 text-sm text-slate-500">Same as class</p>
     ) : (
-      <ul className="divide-y divide-slate-100 border-y border-slate-100">
+      <dl className="divide-y divide-slate-100">
         {rows.map((r) => (
-          <li
+          <div
             key={r.key}
-            className="flex items-baseline justify-between gap-4 py-1.5 text-sm"
+            className="flex items-baseline justify-between gap-4 py-2 text-sm"
           >
-            <span className="min-w-0 text-slate-600">{r.label}</span>
-            <span className="min-w-0 break-words text-right font-semibold text-slate-900">
+            <dt className="min-w-0 text-slate-600">{r.label}</dt>
+            <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
               {r.value}
-            </span>
-          </li>
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     );
 
   const accommodationsCell = (s: SupportedStudent, i: number) => {
@@ -480,47 +482,60 @@ export const StudentSupportsPage: React.FC<{
           'student-supports',
           `row-${i}`
         )}
-        triggerClassName={`${CELL_BUTTON} rounded-lg`}
+        triggerClassName="min-h-[36px] items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:border-brand-blue-primary hover:bg-brand-blue-lighter/40 hover:text-brand-blue-primary"
         panelWidth={360}
+        flush
         panel={(close) => (
-          <div className="flex flex-col gap-3">
-            {byClass.map(({ cls, rows }) => (
-              <section key={cls.rosterId} className="flex flex-col gap-1">
-                {byClass.length > 1 && (
-                  <h3 className="break-words text-sm font-bold text-slate-900">
-                    {cls.className}
-                  </h3>
+          <div className="flex flex-col">
+            <header className="border-b border-slate-200 px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-900">
+                Accommodations
+              </h3>
+              <p className="break-words text-xs text-slate-500">{s.name}</p>
+            </header>
+            <div className="flex flex-col gap-3 px-4 py-2">
+              {byClass.map(({ cls, rows }) => (
+                <section key={cls.rosterId}>
+                  {byClass.length > 1 && (
+                    <h4 className="break-words pt-2 text-xs font-semibold text-slate-500">
+                      {cls.className}
+                    </h4>
+                  )}
+                  {accommodationRows(rows)}
+                </section>
+              ))}
+            </div>
+            <footer className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setDialog({
+                    kind: 'accommodations',
+                    student: s,
+                    classId: byClass[0]?.cls.classId,
+                  });
+                }}
+                {...tourFieldAttr(
+                  'student-supports.accommodations-edit',
+                  'student-supports',
+                  `row-${i}`
                 )}
-                {accommodationRows(rows)}
-              </section>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                setDialog({
-                  kind: 'accommodations',
-                  student: s,
-                  classId: byClass[0]?.cls.classId,
-                });
-              }}
-              {...tourFieldAttr(
-                'student-supports.accommodations-edit',
-                'student-supports',
-                `row-${i}`
-              )}
-              className="inline-flex min-h-[40px] items-center justify-center self-center rounded-lg bg-brand-blue-primary px-5 text-sm font-semibold text-white hover:bg-brand-blue-dark"
-            >
-              Edit
-            </button>
+                className="inline-flex min-h-[36px] items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+              >
+                <Pencil className="h-4 w-4" aria-hidden />
+                Edit
+              </button>
+            </footer>
           </div>
         )}
       >
-        <span className="text-sm text-slate-800">
+        <span>
           {count === 0
             ? 'Same as class'
             : `${count} ${count === 1 ? 'accommodation' : 'accommodations'}`}
         </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
       </BadgePopover>
     );
   };
