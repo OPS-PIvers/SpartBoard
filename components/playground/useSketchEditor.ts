@@ -58,8 +58,7 @@ const errorCode = (err: unknown): string | null =>
 
 /** True when the Sketch's editor fields would pass the document size limit. */
 export const isOverDocLimit = (s: Sketch): boolean =>
-  new TextEncoder().encode(JSON.stringify(toStored(s))).length >
-  DOC_LIMIT_BYTES;
+  utf8Bytes(JSON.stringify(toStored(s))) > DOC_LIMIT_BYTES;
 
 const isNotFound = (err: unknown): boolean =>
   typeof err === 'object' &&
