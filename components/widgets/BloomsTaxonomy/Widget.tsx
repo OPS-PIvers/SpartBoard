@@ -1,6 +1,6 @@
 import React from 'react';
 import { WidgetData, BloomsTaxonomyConfig } from '@/types';
-import { BloomsQuestionStarters } from './QuestionStarters';
+import { BloomsQuestionStarters } from './QuestionStarters.tsx';
 
 export const BloomsTaxonomyWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
