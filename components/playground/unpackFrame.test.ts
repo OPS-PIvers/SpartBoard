@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SketchFrame, SketchPiece } from '@/types/sketch';
-import { findUnpackLayers, findWidgetRoot, unpackFrame } from './unpackFrame';
+import {
+  findUnpackLayers,
+  findWidgetRoot,
+  settleMotion,
+  unpackFrame,
+} from './unpackFrame';
 
 vi.mock('@/utils/copyIndex', () => ({
   loadCopyIndex: () =>
@@ -218,5 +223,30 @@ describe('unpackFrame after a View change', () => {
     expect(findUnpackLayers(document, rootOf(document))).toEqual([
       rootOf(document),
     ]);
+  });
+});
+
+describe('settleMotion', () => {
+  const anim = (endTime: number) => ({
+    effect: { getComputedTiming: () => ({ endTime }) },
+    finish: vi.fn(),
+    cancel: vi.fn(),
+  });
+
+  it('ends transitions and stops looping animations, so parts are read at rest', () => {
+    const transition = anim(300);
+    const loop = anim(Infinity);
+    const doc = {
+      getAnimations: () => [transition, loop],
+    } as unknown as Document;
+    settleMotion(doc);
+    expect(transition.finish).toHaveBeenCalled();
+    expect(transition.cancel).not.toHaveBeenCalled();
+    expect(loop.cancel).toHaveBeenCalled();
+    expect(loop.finish).not.toHaveBeenCalled();
+  });
+
+  it('does nothing where the page has no animation list', () => {
+    expect(() => settleMotion({} as Document)).not.toThrow();
   });
 });
