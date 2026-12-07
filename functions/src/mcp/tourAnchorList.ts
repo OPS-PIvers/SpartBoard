@@ -80629,6 +80629,67 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.now-status",
+    "label": "A student's status menu in the Caseload All students table",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-status-item",
+    "label": "An action in a student's status menu on Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview",
+          "caseload.now-status:caseload#row-1"
+        ],
+        "reveal": "caseload.now-status:caseload#row-1",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-time",
+    "label": "Time left and Add time in the Caseload All students table",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.accommodations-start-hold",
     "label": "Takes tests with Support staff switch in a student's accommodations on Caseload",
     "scope": "board",

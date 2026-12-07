@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Loader2, Pause } from 'lucide-react';
+import { ChevronDown, Loader2, Pause, Plus } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -51,6 +51,7 @@ const TONE: Record<Tone, string> = {
 
 const CELL = 'px-3 py-3 align-middle';
 const WIDE = 'hidden [@container(min-width:36rem)]:table-cell';
+const WIDEST = 'hidden [@container(min-width:60rem)]:table-cell';
 
 interface RowProps {
   name: string;
@@ -62,7 +63,9 @@ interface RowProps {
   onOpenWork: (compositeId: string) => void;
 }
 
-const StatusCell: React.FC<{ row: CaseloadNowRow | undefined }> = ({ row }) => {
+const StatusLabel: React.FC<{ row: CaseloadNowRow | undefined }> = ({
+  row,
+}) => {
   if (!row) return <span className={TONE.muted}>Nothing open</span>;
   const s = statusOf(row);
   return (
@@ -77,10 +80,76 @@ const StatusCell: React.FC<{ row: CaseloadNowRow | undefined }> = ({ row }) => {
   );
 };
 
+/** The status, as a menu of what can change it when there is anything. */
+const StatusCell: React.FC<{
+  row: CaseloadNowRow | undefined;
+  items: LibraryMenuAction[];
+  name: string;
+  rowKey: string;
+}> = ({ row, items, name, rowKey }) =>
+  items.length === 0 ? (
+    <StatusLabel row={row} />
+  ) : (
+    <OverflowMenu
+      items={items}
+      ariaLabel={`Change status for ${name}`}
+      triggerContent={
+        <span className="inline-flex items-center gap-1">
+          <StatusLabel row={row} />
+          <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
+        </span>
+      }
+      triggerClassName="-mx-2 rounded-lg px-2 py-1 hover:bg-slate-100"
+      triggerAnchor={tourFieldAttr('caseload.now-status', 'caseload', rowKey)}
+      itemAnchor={(path) =>
+        tourFieldAttr(
+          'caseload.now-status-item',
+          'caseload',
+          `${rowKey}-${path}`
+        )
+      }
+    />
+  );
+
+/** Time left, with Add time when the work is timed. */
+const TimeCell: React.FC<{
+  deadline: number | null;
+  onAdd: (() => void) | undefined;
+  rowKey: string;
+}> = ({ deadline, onAdd, rowKey }) => {
+  const time =
+    deadline !== null ? (
+      <span
+        className="inline-flex"
+        style={{ '--widget-text-scale': 1.3 } as React.CSSProperties}
+      >
+        <RosterTimeLeft deadline={deadline} />
+      </span>
+    ) : null;
+  if (!onAdd) return time;
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      title="Add time"
+      {...tourFieldAttr('caseload.now-time', 'caseload', rowKey)}
+      className="-mx-2 inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 hover:bg-slate-100"
+    >
+      {time}
+      <span className="inline-flex items-center gap-0.5 text-sm font-semibold text-brand-blue-primary">
+        <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+        Add time
+      </span>
+    </button>
+  );
+};
+
 /** One student: name, what they're on, where they are, and time left. */
 const Row: React.FC<
   RowProps & {
     menu: LibraryMenuAction[];
+    statusItems?: LibraryMenuAction[];
+    onAddTime?: () => void;
     busy?: boolean;
     below?: React.ReactNode;
   }
@@ -89,6 +158,8 @@ const Row: React.FC<
   row,
   index,
   menu,
+  statusItems = [],
+  onAddTime,
   busy = false,
   below,
   onOpenStudent,
@@ -99,6 +170,8 @@ const Row: React.FC<
     row ? onOpenWork(caseloadCompositeId(row)) : onOpenStudent();
   const deadline =
     row && row.status === 'inProgress' && !row.paused ? row.deadline : null;
+  const rowKey = `row-${index + 1}`;
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
   return (
     <>
       <tr
@@ -113,43 +186,40 @@ const Row: React.FC<
               e.stopPropagation();
               open();
             }}
-            {...tourFieldAttr(
-              'caseload.now-row',
-              'caseload',
-              `row-${index + 1}`
-            )}
-            className="text-left font-bold text-slate-800 [overflow-wrap:anywhere] group-hover:text-brand-blue-primary"
+            {...tourFieldAttr('caseload.now-row', 'caseload', rowKey)}
+            className="text-left font-bold text-slate-800 [overflow-wrap:break-word] group-hover:text-brand-blue-primary"
           >
             {name}
           </button>
           <span className="block text-slate-500 [@container(min-width:36rem)]:hidden">
             {work}
           </span>
+          <span className="hidden text-slate-500 [@container(min-width:36rem)]:block [@container(min-width:60rem)]:hidden">
+            {row?.className}
+          </span>
+        </td>
+        <td className={`${CELL} ${WIDEST} whitespace-nowrap text-slate-700`}>
+          {row?.className}
         </td>
         <td className={`${CELL} ${WIDE} text-slate-700`}>{work}</td>
-        <td className={CELL}>
-          <StatusCell row={row} />
+        <td className={CELL} onClick={stop}>
+          <StatusCell
+            row={row}
+            items={statusItems}
+            name={name}
+            rowKey={rowKey}
+          />
         </td>
-        <td className={`${CELL} ${WIDE}`}>
-          {deadline !== null && (
-            <span
-              className="inline-flex"
-              style={{ '--widget-text-scale': 1.3 } as React.CSSProperties}
-            >
-              <RosterTimeLeft deadline={deadline} />
-            </span>
-          )}
+        <td className={`${CELL} ${WIDE}`} onClick={stop}>
+          <TimeCell deadline={deadline} onAdd={onAddTime} rowKey={rowKey} />
         </td>
-        <td
-          className={`${CELL} w-0 text-right`}
-          onClick={(e) => e.stopPropagation()}
-        >
+        <td className={`${CELL} w-0 text-right`} onClick={stop}>
           {menu.length > 0 && (
             <OverflowMenu
               items={menu}
               ariaLabel={`More for ${name}`}
               {...libraryMenuProps({
-                rowKey: `row-${index + 1}`,
+                rowKey,
                 widgetType: 'caseload',
                 archive: true,
               })}
@@ -159,7 +229,7 @@ const Row: React.FC<
       </tr>
       {below && (
         <tr>
-          <td colSpan={5} className="px-3 pb-3">
+          <td colSpan={6} className="px-3 pb-3">
             {below}
           </td>
         </tr>
@@ -168,11 +238,22 @@ const Row: React.FC<
   );
 };
 
-const openStudentItem = (p: RowProps): LibraryMenuAction => ({
-  id: 'open-student',
-  label: 'Open student',
-  onClick: p.onOpenStudent,
-});
+/** Open the work and the student, under every row's ⋯. */
+const baseMenu = (p: RowProps): LibraryMenuAction[] => {
+  const { row } = p;
+  return [
+    ...(row
+      ? [
+          {
+            id: 'open-work',
+            label: 'Open assignment',
+            onClick: () => p.onOpenWork(caseloadCompositeId(row)),
+          },
+        ]
+      : []),
+    { id: 'open-student', label: 'Open student', onClick: p.onOpenStudent },
+  ];
+};
 
 const RunRow: React.FC<
   RowProps & {
@@ -202,17 +283,22 @@ const RunRow: React.FC<
       },
       p.refresh
     );
-  const menu: LibraryMenuAction[] = [
+  const item = (c: (typeof controls)[number]): LibraryMenuAction => ({
+    id: c.field,
+    label: c.label,
+    onClick: c.onClick,
+    ...(c.field === 'end' ? { confirmLabel: 'Submit now' } : {}),
+  });
+  const statusItems: LibraryMenuAction[] = [
     ...(row.waitingForStart
       ? [{ id: 'start', label: 'Start', onClick: start }]
       : []),
-    ...controls.map((c): LibraryMenuAction => ({
-      id: c.field,
-      label: c.label,
-      onClick: c.onClick,
-      ...(c.field === 'end' ? { confirmLabel: 'Submit now' } : {}),
-    })),
-    openStudentItem(p),
+    ...controls.filter((c) => c.field !== 'paper-copy').map(item),
+  ];
+  const addTimeControl = controls.find((c) => c.field === 'add-time');
+  const menu: LibraryMenuAction[] = [
+    ...controls.filter((c) => c.field === 'paper-copy').map(item),
+    ...baseMenu(p),
   ];
   const below =
     addingTime || error ? (
@@ -227,14 +313,23 @@ const RunRow: React.FC<
         )}
       </div>
     ) : null;
-  return <Row {...p} menu={menu} busy={busy} below={below} />;
+  return (
+    <Row
+      {...p}
+      menu={menu}
+      statusItems={statusItems}
+      onAddTime={addTimeControl?.onClick}
+      busy={busy}
+      below={below}
+    />
+  );
 };
 
 const StudentRow: React.FC<RowProps> = (p) =>
   p.run && p.row && (p.row.kind === 'quiz' || p.row.kind === 'writing') ? (
     <RunRow {...p} row={p.row} run={p.run} kind={p.row.kind} />
   ) : (
-    <Row {...p} menu={[openStudentItem(p)]} />
+    <Row {...p} menu={baseMenu(p)} />
   );
 
 const HEAD = 'px-3 pb-2 text-left text-xs font-semibold text-slate-500';
@@ -288,6 +383,7 @@ export const CaseloadOverview: React.FC<{
         <thead>
           <tr>
             <th className={HEAD}>Student</th>
+            <th className={`${HEAD} ${WIDEST}`}>Class</th>
             <th className={`${HEAD} ${WIDE}`}>Assignment</th>
             <th className={HEAD}>Status</th>
             <th className={`${HEAD} ${WIDE}`}>Time left</th>
