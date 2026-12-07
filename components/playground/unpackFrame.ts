@@ -90,6 +90,20 @@ const isBlank = (pieces: SketchPiece[]): boolean =>
     pieces[0].kind === 'box' &&
     Object.keys(pieces[0].style ?? {}).length === 0);
 
+/** Ends the page's motion so Unpack reads each part at rest: transitions jump to their end, looping animations stop. */
+export const settleMotion = (doc: Document): void => {
+  if (typeof doc.getAnimations !== 'function') return;
+  for (const a of doc.getAnimations()) {
+    try {
+      const end = a.effect?.getComputedTiming().endTime;
+      if (typeof end === 'number' && Number.isFinite(end)) a.finish();
+      else a.cancel();
+    } catch {
+      a.cancel();
+    }
+  }
+};
+
 /** Reads a working widget's page into Pieces for the same Frame, placed exactly where the page draws them (S3). */
 export async function unpackFrame(
   frame: SketchFrame,
@@ -101,6 +115,7 @@ export async function unpackFrame(
   if (!findWidgetRoot(doc) || !sceneReady(doc))
     throw new Error('The widget has not finished loading');
   const { widgetType } = frame.content;
+  settleMotion(doc);
   const early = findWidgetRoot(doc);
   const [index, sourceFile, pictures] = await Promise.all([
     loadCopyIndex(),
@@ -114,6 +129,8 @@ export async function unpackFrame(
   // Read the page as it is now, not as it was before the copy list loaded.
   const live = doc.defaultView ? findWidgetRoot(doc) : null;
   if (!live) throw new Error('The widget reloaded during unpack');
+  // The page kept running while the copy list loaded.
+  settleMotion(doc);
   const stats = { truncated: false };
   const options: UnpackOptions = {
     matchCopy: (text) => index.match(text, widgetType),
