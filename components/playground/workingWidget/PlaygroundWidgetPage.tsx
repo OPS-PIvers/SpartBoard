@@ -40,6 +40,7 @@ import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assign
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   DEFAULT_GLOBAL_STYLE,
+  type ClassRoster,
   type Dashboard,
   type GlobalStyle,
   type LiveSession,
@@ -55,8 +56,13 @@ import {
   buildHarnessDashboard,
 } from '@/components/dev/widgetGrader/harnessContexts';
 import { seedFirestoreDocs } from '@/components/dev/widgetGrader/harnessSeed';
+import { HARNESS_UID } from '@/components/dev/widgetGrader/fixtures/types';
 import { WIDGET_STUBS } from '@/components/dev/widgetGrader/stubs';
-import { BLOCKED_MESSAGE, installNetworkGuard } from './networkGuard';
+import {
+  BLOCKED_MESSAGE,
+  installNetworkGuard,
+  serveDriveFiles,
+} from './networkGuard';
 import {
   WINDOW_COLOR_READY,
   parseWorkingWidgetUrl,
@@ -211,6 +217,9 @@ const noSession = (): Promise<LiveSession> =>
 let showBlockedToast: () => void = noop;
 const reportBlocked = (): void => showBlockedToast();
 
+// Classes the sample data needs on the board, so responses show student names.
+let liveRosters: ClassRoster[] = [];
+
 /** Cuts this page off from the backend before any fixture data is written. Runs once. */
 let isolation: Promise<void> | null = null;
 const isolate = (params: WorkingWidgetParams): Promise<void> => {
@@ -221,11 +230,28 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
     const data =
       params.view && params.fixture === 'empty' ? 'typical' : params.fixture;
     const fixture = WIDGET_FIXTURES[params.widgetType]?.[data];
-    const seeds = fixture?.firestoreDocs;
+    const live =
+      data === 'typical'
+        ? (await import('@/components/dev/playgroundLiveData')).liveDataFor(
+            params.widgetType
+          )
+        : null;
+    const seeds = { ...fixture?.firestoreDocs, ...live?.firestoreDocs };
     seedFirestoreDocs(seeds);
+    if (live) {
+      serveDriveFiles(live.driveFiles);
+      liveRosters = live.rosters;
+      // The auth-bypass harness reads quizzes from its local mock Drive instead.
+      if (isAuthBypass)
+        for (const [id, body] of Object.entries(live.driveFiles))
+          localStorage.setItem(
+            `mock_quiz_drive:${HARNESS_UID}:${id}`,
+            JSON.stringify(body)
+          );
+    }
     WIDGET_STUBS[params.widgetType]?.install?.();
     // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
-    if (!seeds || Object.keys(seeds).length === 0) watchPendingWrites();
+    if (Object.keys(seeds).length === 0) watchPendingWrites();
     else watchSeededCollections(Object.keys(seeds));
   })();
   return isolation;
@@ -390,7 +416,10 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
     [widget, background, globalStyle, layout.pageW, layout.pageH]
   );
   const rosters = useMemo(
-    () => WIDGET_FIXTURES[params.widgetType]?.[params.fixture].rosters ?? [],
+    () => [
+      ...(WIDGET_FIXTURES[params.widgetType]?.[params.fixture].rosters ?? []),
+      ...liveRosters,
+    ],
     [params]
   );
   const dashboardValue = useMemo(

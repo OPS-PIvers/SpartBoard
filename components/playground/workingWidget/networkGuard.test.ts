@@ -2,9 +2,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   answerCallables,
   installNetworkGuard,
+  serveDriveFiles,
   isBlockedRequest,
   isDriveRequest,
 } from './networkGuard';
+import { QuizDriveService } from '@/utils/quizDriveService';
 import {
   parseWorkingWidgetUrl,
   workingWidgetLayout,
@@ -17,6 +19,42 @@ describe('installNetworkGuard', () => {
     undo?.();
     undo = null;
     answerCallables(null);
+    serveDriveFiles(null);
+  });
+
+  it('serves sample Drive files to reads and still blocks other Drive requests', async () => {
+    window.fetch = vi.fn(() => Promise.resolve(new Response('real')));
+    const onBlocked = vi.fn();
+    undo = installNetworkGuard(window, onBlocked);
+    serveDriveFiles({ 'drive-1': { title: 'Fractions Review' } });
+
+    const res = await fetch(
+      'https://www.googleapis.com/drive/v3/files/drive-1?alt=media'
+    );
+    expect(await res.json()).toEqual({ title: 'Fractions Review' });
+    await expect(
+      fetch('https://www.googleapis.com/drive/v3/files/other?alt=media')
+    ).rejects.toThrow();
+    await expect(
+      fetch('https://www.googleapis.com/upload/drive/v3/files/drive-1', {
+        method: 'PATCH',
+        body: '{}',
+      })
+    ).rejects.toThrow();
+  });
+
+  it('lets the real Drive service open a sample quiz on the offline token', async () => {
+    const real = vi.fn(() => Promise.reject(new Error('went out')));
+    window.fetch = real;
+    undo = installNetworkGuard(window, vi.fn());
+    serveDriveFiles({
+      'drive-q': { id: 'q', title: 'Fractions Review', questions: [] },
+    });
+    const drive = new QuizDriveService('playground-offline');
+    await expect(drive.loadQuiz('drive-q')).resolves.toMatchObject({
+      title: 'Fractions Review',
+    });
+    expect(real).not.toHaveBeenCalled();
   });
 
   it('answers a callable a scene registered and blocks the rest', async () => {
