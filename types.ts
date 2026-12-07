@@ -5493,6 +5493,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   showPreviousAnswers?: boolean;
   /** With `showPreviousAnswers`, those answers are marked right or wrong, and graded typed answers show a score. */
   showPreviousVerdicts?: boolean;
+  /** With `showPreviousAnswers`, students can copy their typed last answer into the answer box, even with copy and paste blocked. */
+  allowPreviousAnswerCopy?: boolean;
   /** Results protection set at assign; mirrored to the session's `protection` (flag submit-results-publish). */
   resultsProtection?: ResultsProtection | null;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
@@ -5996,6 +5998,8 @@ export interface QuizSession
   showPreviousAnswers?: boolean;
   /** With `showPreviousAnswers`, the callable also returns marks and graded scores. */
   showPreviousVerdicts?: boolean;
+  /** With `showPreviousAnswers`, a Copy to my answer button on typed last answers. */
+  allowPreviousAnswerCopy?: boolean;
   /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
   answerPoints?: boolean;
   /** Choose-all extra picks cost a point and selecting every option scores 0 (flag choose-all-extra-picks). */
