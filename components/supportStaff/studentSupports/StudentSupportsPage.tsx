@@ -9,6 +9,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  Trash2,
   UsersRound,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -403,93 +404,160 @@ export const StudentSupportsPage: React.FC<{
       </button>
     );
 
+  const initials = (name: string) => {
+    const [last = '', first = ''] = name.split(', ');
+    return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+  };
+
+  const editStaffButton = (
+    s: SupportedStudent,
+    i: number,
+    ci: number,
+    cls: SupportedClass,
+    close: () => void,
+    label: string,
+    className: string
+  ) => (
+    <button
+      type="button"
+      onClick={() => {
+        close();
+        setEditing(eligible.find((r) => r.id === cls.rosterId) ?? null);
+      }}
+      {...tourFieldAttr(
+        'student-supports.edit-staff',
+        'student-supports',
+        `row-${i}-${ci}`
+      )}
+      className={className}
+    >
+      <Pencil className="h-3.5 w-3.5" aria-hidden />
+      {label}
+    </button>
+  );
+
   const staffPanel = (
     s: SupportedStudent,
     i: number,
     list: SupportedClass[],
     close: () => void
   ) => (
-    <div className="flex flex-col gap-4">
-      {list.map((cls, ci) => (
-        <section key={cls.rosterId} className="flex flex-col gap-1">
-          <h3 className="break-words text-sm font-bold text-slate-900">
-            {cls.className}
-          </h3>
-          <ul className="divide-y divide-slate-100 border-y border-slate-100">
-            {cls.staff.map((x, j) => (
-              <li
-                key={x.email}
-                className="flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-1 py-2"
-              >
-                <span className="min-w-0 flex-1 break-words text-sm text-slate-900">
-                  {staffName(x.email)}
-                </span>
-                {x.approval === 'pending' && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      close();
-                      void approve(s, x.email);
-                    }}
-                    {...tourFieldAttr(
-                      'student-supports.approve-staff',
-                      'student-supports',
-                      `panel-${i}-${ci}-${j}`
-                    )}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
-                  >
-                    <CircleCheck className="h-3.5 w-3.5" aria-hidden />
-                    Approve
-                  </button>
+    <div className="flex flex-col">
+      <header className="border-b border-slate-200 px-4 py-3">
+        <h3 className="text-sm font-bold text-slate-900">Support staff</h3>
+        <p className="break-words text-xs text-slate-500">{s.name}</p>
+      </header>
+      <div className="flex flex-col gap-3 px-4 py-2">
+        {list.map((cls, ci) => (
+          <section key={cls.rosterId}>
+            {list.length > 1 && (
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <h4 className="min-w-0 break-words text-xs font-semibold text-slate-500">
+                  {cls.className}
+                </h4>
+                {editStaffButton(
+                  s,
+                  i,
+                  ci,
+                  cls,
+                  close,
+                  'Add or edit',
+                  'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-brand-blue-primary hover:bg-brand-blue-lighter/60'
                 )}
-                {x.route === 'admin' ? (
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"
-                    title="Only an admin can remove staff an admin added."
-                  >
-                    <Lock className="h-3.5 w-3.5" aria-hidden />
-                    Added by an admin
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      close();
-                      void remove(s, cls, x.email);
-                    }}
-                    {...tourFieldAttr(
-                      'student-supports.remove-staff',
-                      'student-supports',
-                      `row-${i}-${ci}-${j}`
-                    )}
-                    className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-brand-red-primary hover:bg-red-50 disabled:opacity-50"
-                  >
-                    Remove
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              setEditing(eligible.find((r) => r.id === cls.rosterId) ?? null);
-            }}
-            {...tourFieldAttr(
-              'student-supports.edit-staff',
-              'student-supports',
-              `row-${i}-${ci}`
+              </div>
             )}
-            className={`${LINK} self-start`}
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            Add or edit support staff
-          </button>
-        </section>
-      ))}
+            <ul className="divide-y divide-slate-100">
+              {cls.staff.map((x, j) => {
+                const who = staffName(x.email);
+                const pending = x.approval === 'pending';
+                return (
+                  <li key={x.email} className="flex items-center gap-3 py-2.5">
+                    <span
+                      aria-hidden
+                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                        pending
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-brand-blue-lighter text-brand-blue-dark'
+                      }`}
+                    >
+                      {initials(who)}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="break-words text-sm font-semibold text-slate-900">
+                        {who}
+                      </span>
+                      <span className="break-all text-xs text-slate-500">
+                        {pending ? 'Waiting for you' : x.email}
+                      </span>
+                    </span>
+                    {pending && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          close();
+                          void approve(s, x.email);
+                        }}
+                        {...tourFieldAttr(
+                          'student-supports.approve-staff',
+                          'student-supports',
+                          `panel-${i}-${ci}-${j}`
+                        )}
+                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+                      >
+                        <CircleCheck className="h-3.5 w-3.5" aria-hidden />
+                        Approve
+                      </button>
+                    )}
+                    {x.route === 'admin' ? (
+                      <span
+                        className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"
+                        title="Added by an admin. Only an admin can remove them."
+                        role="img"
+                        aria-label="Added by an admin"
+                      >
+                        <Lock className="h-4 w-4" aria-hidden />
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          close();
+                          void remove(s, cls, x.email);
+                        }}
+                        title={`Remove ${who}`}
+                        aria-label={`Remove ${who}`}
+                        {...tourFieldAttr(
+                          'student-supports.remove-staff',
+                          'student-supports',
+                          `row-${i}-${ci}-${j}`
+                        )}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-brand-red-primary disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {list.length === 1 && (
+        <footer className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
+          {editStaffButton(
+            s,
+            i,
+            0,
+            list[0],
+            close,
+            'Add or edit support staff',
+            'inline-flex min-h-[36px] items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2'
+          )}
+        </footer>
+      )}
     </div>
   );
 
@@ -523,6 +591,7 @@ export const StudentSupportsPage: React.FC<{
                 }
                 triggerClassName="-mx-1 min-w-0 rounded-md px-1 py-0.5 text-left text-sm text-slate-800 hover:bg-brand-blue-lighter/60"
                 panelWidth={380}
+                flush
                 shrink
                 panel={panel}
               >
