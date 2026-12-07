@@ -1,0 +1,1 @@
+- [ ] **PT-230 Should PIN joiners stop seeing right/wrong and the answer key during a video activity?** In self-paced sessions with "show result" and "reveal answer" on, students who join by PIN still see both (security finding). Fixing it changes what they see. Put the fix behind a preview flag, or ship it for everyone? Tell an agent your choice (AB-254).
