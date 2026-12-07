@@ -445,6 +445,26 @@ describe('working widget frames', () => {
     expect(frame(packed.sketch, id)).toEqual(before);
   });
 
+  it('replaces edited Pieces with the live widget as it is now, only when asked', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const moved = {
+      ...open,
+      pieces: open.pieces.map((p) => (p.id === 'title' ? { ...p, x: 40 } : p)),
+    };
+    const locked = packFrame(moved, id).sketch;
+    const rolled = [{ ...unpackedPieces(id)[0], id: 'rolled', x: 9 }];
+    expect(unpackInPlace(locked, id, rolled)).toBe(locked);
+    const again = unpackInPlace(locked, id, rolled, true);
+    expect(
+      again.pieces.filter((p) => p.frameId === id).map((p) => p.id)
+    ).toEqual(['rolled']);
+    expect(frame(again, id).content).toMatchObject({
+      unpack: { state: 'open' },
+    });
+    expect(packFrame(again, id).edited).toBe(false);
+  });
+
   it('locks edited Pieces when packed, then reopens or resets them', () => {
     const { s, id } = widgetFrame();
     const open = unpackInPlace(s, id, unpackedPieces(id));

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_KEYS } from '@/components/dev/playgroundScenes';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import { WIDGET_VIEWS, findWidgetView } from './widgetViews';
+import { liveDataFor } from '@/components/dev/playgroundLiveData';
+import {
+  LIVE_FLOW_WIDGETS,
+  WIDGET_VIEWS,
+  findWidgetView,
+  pickableViews,
+} from './widgetViews';
 
 describe('Playground widget views', () => {
   it('gives every listed view a sample scene, and every scene a listed view', () => {
@@ -24,5 +30,38 @@ describe('Playground widget views', () => {
     expect(findWidgetView('quiz', 'nope')).toBeNull();
     expect(findWidgetView('quiz', '../x')).toBeNull();
     expect(findWidgetView('quiz', 'results')?.label).toBe('Results');
+  });
+
+  it('gives every live-flow widget sample data and lists only its student screens', () => {
+    for (const type of LIVE_FLOW_WIDGETS) {
+      expect(liveDataFor(type)).not.toBeNull();
+      expect(pickableViews(type).every((v) => v.surface === 'page')).toBe(true);
+    }
+    // A Frame already on a teacher view keeps it in its list.
+    expect(pickableViews('quiz', 'monitor').map((v) => v.id)).toContain(
+      'monitor'
+    );
+    expect(pickableViews('writing')).toEqual(WIDGET_VIEWS.writing);
+  });
+
+  it('opens every sample quiz from Drive and gives each assignment a class at work', () => {
+    const data = liveDataFor('quiz');
+    if (!data) throw new Error('no quiz data');
+    const metas = Object.entries(data.firestoreDocs).filter(([path]) =>
+      /\/quizzes\/[^/]+$/.test(path)
+    );
+    expect(metas.length).toBeGreaterThan(0);
+    for (const [, meta] of metas)
+      expect(data.driveFiles[String(meta.driveFileId)]).toBeDefined();
+    const sessions = Object.keys(data.firestoreDocs).filter((path) =>
+      /^quiz_sessions\/[^/]+$/.test(path)
+    );
+    expect(sessions.length).toBe(4);
+    for (const path of sessions) {
+      const answers = Object.keys(data.firestoreDocs).filter((p) =>
+        p.startsWith(`${path}/responses/`)
+      );
+      expect(answers.length).toBeGreaterThan(5);
+    }
   });
 });

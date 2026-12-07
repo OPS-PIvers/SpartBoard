@@ -415,10 +415,13 @@ const unpackRecord = (own: readonly SketchPiece[]): WidgetUnpack => {
 export function unpackInPlace(
   s: Sketch,
   frameId: string,
-  pieces: SketchPiece[]
+  pieces: SketchPiece[],
+  /** The live widget of an edited Frame was unpacked: its Pieces replace the edited ones. */
+  replaceEdited = false
 ): Sketch {
   const frame = s.frames.find((f) => f.id === frameId);
-  if (frame?.content.kind !== 'widget' || frame.content.unpack) return s;
+  if (frame?.content.kind !== 'widget') return s;
+  if (frame.content.unpack && !replaceEdited) return s;
   const own = pieces.map((p) => ({ ...p, frameId }));
   // Keep the window size, so packing brings the widget back at the same size after a resize.
   const win = widgetWindowSize(frame);

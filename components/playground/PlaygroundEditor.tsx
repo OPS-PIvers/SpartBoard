@@ -3376,6 +3376,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                             setSelection({ kind: 'frame', id })
                           }
                           onDelete={deleteSelection}
+                          live={packedNav[f.id]?.live === true}
                         />
                       </>
                     ) : undefined
@@ -3384,7 +3385,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     f.content.kind === 'widget' || showShellToggle(f) ? (
                       <>
                         {selectedFrame?.id !== f.id && (
-                          <FramePackToggle frame={f} commit={commit} compact />
+                          <FramePackToggle
+                            frame={f}
+                            commit={commit}
+                            compact
+                            live={packedNav[f.id]?.live === true}
+                          />
                         )}
                         {isPackedPreview(f) && (
                           <PackedCrumb
