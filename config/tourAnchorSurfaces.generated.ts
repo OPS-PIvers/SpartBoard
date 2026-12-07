@@ -4299,6 +4299,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-page.nav': ['board.library-page'],
     'library-page.new-rubric': ['board.library-page'],
     'library-page.import': ['board.library-page'],
+    'library-page.assignment-back': ['board.library-page'],
     'library-page.import-option': ['board.library-page'],
     'caseload.back': ['board.caseload'],
     'caseload.retry': ['board.caseload'],

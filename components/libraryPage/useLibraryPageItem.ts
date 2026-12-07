@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const isItemEntry = (state: unknown): boolean =>
   typeof state === 'object' &&
@@ -15,7 +15,7 @@ export function useLibraryPageItem<T>(): [T | null, (next: T | null) => void] {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const set = (next: T | null) => {
+  const set = useCallback((next: T | null) => {
     if (next === null) {
       if (isItemEntry(window.history.state)) window.history.back();
       setItem(null);
@@ -26,6 +26,6 @@ export function useLibraryPageItem<T>(): [T | null, (next: T | null) => void] {
       window.history.pushState({ ...base, libraryItem: true }, '');
     }
     setItem(next);
-  };
+  }, []);
   return [item, set];
 }

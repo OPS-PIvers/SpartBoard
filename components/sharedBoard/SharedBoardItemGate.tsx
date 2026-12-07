@@ -1,9 +1,13 @@
 // A library widget on a Synced or View-Only board that is open on a colleague's item (co-teaching plan D5).
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { useDashboard } from '@/context/useDashboard';
+import {
+  useLocalWidgetDashboard,
+  type WidgetConfigRecord,
+} from '@/components/common/useLocalWidgetDashboard';
 import { useSharedBoardItem } from '@/hooks/useSharedBoardItem';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
@@ -12,9 +16,6 @@ import type {
   SharedBoardItemKind,
 } from '@/utils/sharedBoardItems';
 import type { WidgetData } from '@/types';
-
-/** Widget config without the whole config union, which is too wide to spread. */
-type WidgetConfigRecord = Record<string, unknown>;
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
 const NOTE = 'min(12px, 3.5cqmin)';
@@ -116,44 +117,7 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
   label,
   children,
 }) => {
-  const dashboard = useDashboard();
-  const [config, setConfig] = useState<WidgetConfigRecord>(
-    widget.config as WidgetConfigRecord
-  );
-  const widgetId = widget.id;
-  const realUpdate = dashboard.updateWidget;
-  const value = useMemo(
-    () => ({
-      ...dashboard,
-      updateWidget: (
-        id: string,
-        updates: Partial<WidgetData>,
-        opts?: {
-          immediate?: boolean;
-          skipHistory?: boolean;
-          joinHistory?: boolean;
-          pickItem?: boolean;
-        }
-      ) => {
-        if (id !== widgetId) {
-          realUpdate(id, updates, opts);
-          return;
-        }
-        const { config: nextConfig, ...rest } = updates;
-        if (nextConfig) {
-          const patch = nextConfig as WidgetConfigRecord;
-          setConfig((prev) => ({ ...prev, ...patch }));
-        }
-        if (Object.keys(rest).length > 0) realUpdate(id, rest, opts);
-      },
-    }),
-    [dashboard, realUpdate, widgetId]
-  );
-  const localWidget = useMemo(
-    (): WidgetData => ({ ...widget, config }),
-    [widget, config]
-  );
-
+  const { value, localWidget } = useLocalWidgetDashboard(widget);
   return (
     <DashboardContext.Provider value={value}>
       <div className="flex h-full min-h-0 flex-col">

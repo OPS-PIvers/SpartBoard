@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useReopenedForAutoEnd } from '@/hooks/useReopenedForAutoEnd';
 import React, {
   lazy,
@@ -2917,6 +2918,45 @@ const TeacherQuizWidget: React.FC<{
     return true;
   };
 
+  const openArchiveResults = async (a: QuizAssignment): Promise<boolean> => {
+    const meta = quizzes.find((q) => q.id === a.quizId);
+    if (!meta) {
+      addToast(
+        'Quiz is no longer in your library — cannot open results.',
+        'error'
+      );
+      return false;
+    }
+    const data = await loadAnswerKeyQuiz(meta, a);
+    if (!data) return false;
+    updateWidget(
+      widget.id,
+      {
+        config: {
+          ...config,
+          view: 'results',
+          selectedQuizId: a.quizId,
+          selectedQuizTitle: a.quizTitle,
+          activeAssignmentId: a.id,
+          periodName: a.periodName ?? '',
+          periodNames: a.periodNames ?? [],
+          teacherName: a.teacherName ?? '',
+        },
+      },
+      { pickItem: true }
+    );
+    return true;
+  };
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading || quizzesLoading,
+    open: (a, results) =>
+      results ? openArchiveResults(a) : openArchiveMonitor(a),
+    onPage: config.view === 'monitor' || config.view === 'results',
+  });
+
   // ─── Guard: not signed in ──────────────────────────────────────────────────
   if (!user) {
     return (
@@ -4759,32 +4799,7 @@ const TeacherQuizWidget: React.FC<{
           );
         }}
         onArchiveResults={async (a) => {
-          const meta = quizzes.find((q) => q.id === a.quizId);
-          if (!meta) {
-            addToast(
-              'Quiz is no longer in your library — cannot open results.',
-              'error'
-            );
-            return;
-          }
-          const data = await loadAnswerKeyQuiz(meta, a);
-          if (!data) return;
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'results',
-                selectedQuizId: a.quizId,
-                selectedQuizTitle: a.quizTitle,
-                activeAssignmentId: a.id,
-                periodName: a.periodName ?? '',
-                periodNames: a.periodNames ?? [],
-                teacherName: a.teacherName ?? '',
-              },
-            },
-            { pickItem: true }
-          );
+          await openArchiveResults(a);
         }}
         onArchiveEditSettings={
           isReview

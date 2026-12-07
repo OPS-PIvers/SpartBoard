@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -793,6 +794,14 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
       { pickItem: true }
     );
   };
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading,
+    open: (a, results) => showResults(a, results ? 'results' : 'monitor'),
+    onPage: config.view === 'results',
+  });
 
   if (!user) {
     return <ScaledEmptyState icon={LogIn} title="Sign in required" />;

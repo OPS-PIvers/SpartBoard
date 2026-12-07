@@ -1,21 +1,39 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  ClipboardList,
+  Library,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricsSection } from './RubricsSection';
+import { AssignedSection } from './AssignedSection';
+import type { UnifiedAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
 
-type LibrarySection = 'rubrics';
+type LibrarySection = 'rubrics' | 'assigned';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [{ id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck }];
+  [
+    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+    { id: 'assigned', label: 'Assigned', icon: ClipboardList },
+  ];
+
+/** `/library?section=assigned` opens that section. */
+const sectionFromUrl = (): LibrarySection => {
+  const asked = new URLSearchParams(window.location.search).get('section');
+  return SECTIONS.find((s) => s.id === asked)?.id ?? SECTIONS[0].id;
+};
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-}> = ({ onClose, rubricsSource }) => {
-  const [section, setSection] = useState<LibrarySection>('rubrics');
+  /** Fixture assignment pages for the dev page. */
+  assignmentPageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
+}> = ({ onClose, rubricsSource, assignmentPageFixture }) => {
+  const [section, setSection] = useState<LibrarySection>(sectionFromUrl);
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -70,6 +88,9 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {section === 'assigned' && (
+            <AssignedSection pageFixture={assignmentPageFixture} />
+          )}
         </main>
       </div>
     </div>

@@ -1,9 +1,16 @@
-// DEV-only: the Library page on fixture rubrics (/library-page-dev, add ?empty=1 for no rubrics).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for no rubrics, ?section=assigned for Assigned).
 import React, { useMemo, useState } from 'react';
 import type { Rubric } from '@/types';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
 import { LibraryPage } from '@/components/libraryPage/LibraryPage';
+import {
+  UnifiedAssignmentsFixture,
+  type UnifiedAssignmentRow,
+} from '@/components/assignmentsHub/useUnifiedAssignments';
+import { AssignedResponsesFixture } from '@/components/widgets/QuizWidget/components/assignedResponsesFixture';
+import { HUB_FIXTURE } from './hubAssignedFixtures';
+import { ASSIGNED_RESPONSES, ASSIGNED_ROSTERS } from './assignedTabFixtures';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -163,7 +170,34 @@ const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
 const Page: React.FC = () => {
   const empty = new URLSearchParams(window.location.search).has('empty');
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
-  return <LibraryPage onClose={() => undefined} rubricsSource={source} />;
+  return (
+    <LibraryPage
+      onClose={() => undefined}
+      rubricsSource={source}
+      assignmentPageFixture={assignmentPageFixture}
+    />
+  );
+};
+
+const SESSION_VIEW: Partial<
+  Record<UnifiedAssignmentRow['kind'], [string, string]>
+> = {
+  quiz: ['quiz-monitor', 'quiz-results'],
+  'video-activity': ['va-monitor', 'va-results'],
+};
+
+/** The session views harness's monitor or results, in place of the widget the real page mounts. */
+const assignmentPageFixture = (row: UnifiedAssignmentRow) => {
+  const views = SESSION_VIEW[row.kind];
+  if (!views) return undefined;
+  const view = row.status === 'inactive' ? views[1] : views[0];
+  return (
+    <iframe
+      title={row.title}
+      src={`/session-views-dev?view=${view}&full=1`}
+      className="h-full w-full border-0"
+    />
+  );
 };
 
 export const LibraryPageDevHarness: React.FC = () => {
@@ -179,6 +213,7 @@ export const LibraryPageDevHarness: React.FC = () => {
           ]),
         removeToast: (id: string) =>
           setToasts((prev) => prev.filter((t) => t.id !== id)),
+        rosters: ASSIGNED_ROSTERS,
       }) as unknown as DashboardContextValue,
     [toasts]
   );
@@ -186,7 +221,11 @@ export const LibraryPageDevHarness: React.FC = () => {
     <DashboardContext.Provider value={dashboard}>
       <DialogProvider>
         <AuthProvider>
-          <Page />
+          <UnifiedAssignmentsFixture.Provider value={HUB_FIXTURE}>
+            <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
+              <Page />
+            </AssignedResponsesFixture.Provider>
+          </UnifiedAssignmentsFixture.Provider>
           <DialogContainer />
         </AuthProvider>
       </DialogProvider>

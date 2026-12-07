@@ -18633,6 +18633,9 @@ export const TOUR_ANCHORS = {
     creates: true,
   },
   'library-page.import': { label: 'Import button on the Library page' },
+  'library-page.assignment-back': {
+    label: 'Back to Assigned button on an assignment page in the Library page',
+  },
   'library-page.import-option': {
     label: 'Choice in the Library page Import menu, by choice',
     perField: true,

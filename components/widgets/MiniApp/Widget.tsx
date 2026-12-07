@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { copyText } from '@/utils/copyText';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
@@ -1585,6 +1586,18 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         onClose={closeAssign}
       />
     );
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading,
+    open: (assignment, results) => {
+      if (!canAccessFeature('mini-app-results')) return false;
+      setMonitoring({ assignment, view: results ? 'results' : 'monitor' });
+      return true;
+    },
+    onPage: monitoring != null,
+  });
 
   // --- RENDER: RUNNING MODE ---
   if (activeApp) {
