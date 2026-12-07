@@ -43,6 +43,17 @@ const cycleFolderPanelSetting = (
   return 'full';
 };
 
+// On the Library page's white title row: a solid accent primary and an outlined secondary.
+const lightVariantClass = (
+  variant: 'primary' | 'secondary',
+  accented: boolean
+): string =>
+  variant === 'primary'
+    ? accented
+      ? 'bg-(--library-accent) hover:brightness-95 text-white'
+      : 'bg-brand-blue-primary hover:bg-brand-blue-dark text-white'
+    : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300';
+
 interface TabDef {
   key: LibraryTab;
   label: string;
@@ -61,15 +72,17 @@ const renderActionButton = (
   key?: string,
   extraClass = '',
   accented = false,
-  tourProps: Record<string, string> = {}
+  tourProps: Record<string, string> = {},
+  onLight = false
 ): React.ReactElement => {
   const Icon = action.icon;
   const base =
     'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-bold transition-all shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
   // Buttons sit on the solid blue header bar: primary inverts to a white
   // chip; secondary is a translucent white ghost.
-  const variantClass =
-    variant === 'primary'
+  const variantClass = onLight
+    ? lightVariantClass(variant, accented)
+    : variant === 'primary'
       ? accented
         ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
         : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
@@ -132,6 +145,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   folderView,
   folderViewMode = 'list',
   assignedLayout = false,
+  pageTitle,
 }) => {
   const activeFolderView =
     tab === 'library' || tab === 'banks' ? (folderView ?? null) : null;
@@ -188,8 +202,9 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   // nav at all), so we treat undefined/null as "show all" but respect
   // an explicit empty array if a caller really wants to suppress the
   // tab bar.
-  const tabs =
-    visibleTabs == null
+  const tabs = pageTitle
+    ? []
+    : visibleTabs == null
       ? allTabs
       : allTabs.filter((tabDef) => visibleTabs.includes(tabDef.key));
 
@@ -314,11 +329,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         primaryAction != null ||
         (secondaryActions != null && secondaryActions.length > 0)) && (
         <div
-          className={`flex items-center justify-between shrink-0 ${accent ? '' : 'bg-brand-blue-primary'}`}
+          className={`flex items-center justify-between shrink-0 ${pageTitle ? 'bg-white' : accent ? '' : 'bg-brand-blue-primary'}`}
           style={{
             ...(accent
               ? ({
-                  backgroundColor: accent,
+                  ...(pageTitle ? {} : { backgroundColor: accent }),
                   '--library-accent': accent,
                 } as React.CSSProperties)
               : {}),
@@ -328,7 +343,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
             paddingBlock: 'min(8px, 1.8cqmin)',
           }}
         >
-          {tabs.length > 0 ? (
+          {pageTitle ? (
+            <h2 className="min-w-0 truncate text-lg font-bold text-slate-800">
+              {pageTitle}
+            </h2>
+          ) : tabs.length > 0 ? (
             <SegmentedTabs
               tabs={tabs}
               value={tab}
@@ -374,7 +393,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     triggerAnchor={anchor}
                     tourId="library-shell.secondary-menu-item"
                     tourScope={widgetType ?? 'library'}
-                    triggerClassName="gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 bg-white/15 hover:bg-white/25 text-white border border-white/30"
+                    triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
+                      pageTitle
+                        ? lightVariantClass('secondary', false)
+                        : 'bg-white/15 hover:bg-white/25 text-white border border-white/30'
+                    }`}
                     triggerStyle={{
                       paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
                       paddingBlock: 'min(8px, 1.8cqmin)',
@@ -408,7 +431,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     `secondary-${i}`,
                     '',
                     false,
-                    anchor
+                    anchor,
+                    !!pageTitle
                   )
                 );
               })}
@@ -428,9 +452,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     tourId="library-shell.new-menu-item"
                     tourScope={widgetType ?? 'library'}
                     triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
-                      accent
-                        ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
-                        : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
+                      pageTitle
+                        ? lightVariantClass('primary', accent != null)
+                        : accent
+                          ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
+                          : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
                     }`}
                     triggerStyle={{
                       paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
@@ -469,7 +495,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     accent != null,
                     widgetType
                       ? tourTypeAttr('library-shell.new', widgetType)
-                      : tourAttr('library-shell.new')
+                      : tourAttr('library-shell.new'),
+                    !!pageTitle
                   )
                 ))}
             </div>

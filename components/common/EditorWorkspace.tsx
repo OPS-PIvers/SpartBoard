@@ -93,7 +93,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       bodyClassName="p-0! overflow-hidden! relative"
     >
       <div
-        className="grid h-full w-full"
+        className={`grid h-full w-full ${shellProps.asPage ? 'max-md:grid-cols-[minmax(0,1fr)]! max-md:auto-rows-max max-md:overflow-y-auto' : ''}`}
         style={{
           gridTemplateColumns: `minmax(0, ${ctxFr}fr) minmax(0, ${detailFr}fr)`,
         }}
