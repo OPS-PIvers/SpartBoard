@@ -117,9 +117,9 @@ export const SPA_NAVIGATE_EVENT = 'spa:navigate';
  * SPA-navigate to `path`: push it onto history and notify the router. Use for
  * forward navigation (clicking a PLC, switching sections) so back/forward work.
  */
-export function spaNavigate(path: string): void {
+export function spaNavigate(path: string, state: unknown = null): void {
   if (typeof window === 'undefined') return;
-  window.history.pushState(null, '', path);
+  window.history.pushState(state, '', path);
   window.dispatchEvent(new Event(SPA_NAVIGATE_EVENT));
 }
 
