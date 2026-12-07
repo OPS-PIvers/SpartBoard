@@ -19,16 +19,12 @@ import {
 } from '@/utils/miniAppResults';
 import { createPortal } from 'react-dom';
 import { useDashboard } from '@/context/useDashboard';
-import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
-import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
-import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { miniAppLifecycle } from './utils/miniAppClassLifecycle';
 import {
   AssignmentMode,
   MiniAppItem,
   MiniAppConfig,
-  GlobalMiniAppItem,
   MiniAppAssignment,
   WidgetComponentProps,
 } from '@/types';
@@ -47,18 +43,14 @@ import {
   QrCode,
 } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
-import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { logError } from '@/utils/logError';
-import { shareMiniApp } from '@/utils/miniAppShare';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
-import { buildMiniAppExportFilename } from './exportFilename';
 import { WidgetLayout } from '../WidgetLayout';
 import { useAuth } from '@/context/useAuth';
 import { followConnection, followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
 import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
-import { useFolders } from '@/hooks/useFolders';
 import {
   collection,
   doc,
@@ -66,9 +58,7 @@ import {
   limit,
   query,
   setDoc,
-  deleteDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
 import { db, functions } from '@/config/firebase';
 import { httpsCallable } from 'firebase/functions';
@@ -117,6 +107,7 @@ import {
   withoutLiveClasses,
 } from '@/utils/openAssignmentClasses';
 import { useMiniAppSync } from './hooks/useMiniAppSync';
+import { useMiniAppLibrary } from './hooks/useMiniAppLibrary';
 import { useDialog } from '@/context/useDialog';
 import { useSavedWidgets } from '@/context/useSavedWidgets';
 import { ImportWizard } from '@/components/common/library/importer';
@@ -125,10 +116,7 @@ import {
   takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
-import {
-  createMiniAppImportAdapter,
-  type MiniAppImportData,
-} from './adapters/miniAppImportAdapter';
+import { type MiniAppImportData } from './adapters/miniAppImportAdapter';
 import type { LibraryTab } from '@/components/common/library/types';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -141,7 +129,7 @@ import {
   useMiniAppKeeper,
   useSandboxedMiniApps,
 } from '@/hooks/useTourSandboxed';
-import { isSandboxId, isTourSandboxActive } from '@/utils/tourSandbox';
+import { isSandboxId } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { miniAppCanSubmit, stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
@@ -534,7 +522,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const [managerTab, setManagerTab] = useState<LibraryTab>('library');
-  const [savingGlobalId, setSavingGlobalId] = useState<string | null>(null);
   const [showImportWizard, setShowImportWizard] = useState(false);
   const importHandoff = useImportHandoff(widget.id);
   const miniAppHandoff =
@@ -543,15 +530,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     if (miniAppHandoff) takeImportHandoff(widget.id);
     setShowImportWizard(false);
   };
-  const appDuplicate = useLibraryDuplicate({
-    duplicate: (app: MiniAppItem) => duplicateMiniApp(app),
-    addToast,
-    onError: (err, app) =>
-      logError('MiniAppWidget.handleDuplicate', err, {
-        userId: user?.uid,
-        sourceAppId: app.id,
-      }),
-  });
+  const miniApps = useMiniAppLibrary({ library, realLibrary, addToast });
+  const appDuplicate = miniApps.appDuplicate;
 
   // Per-teacher MiniApp assignment archive — populates the In Progress /
   // Archive tabs. Lives in `/users/{uid}/miniapp_assignments/`.
@@ -947,11 +927,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   };
   const [editingApp, setEditingApp] = useState<MiniAppItem | null>(null);
 
-  const { folders: miniAppFolders, moveItem: moveMiniAppItem } = useFolders(
-    user?.uid,
-    'miniapp'
-  );
-
   // Unsaved paste state: shown as an overlay when activeAppUnsaved is true
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [pendingSaveTitle, setPendingSaveTitle] = useState('');
@@ -1215,16 +1190,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   };
 
   const handleCreate = () => {
-    setEditingApp({
-      id: crypto.randomUUID(),
-      title: '',
-      html: '',
-      createdAt: Date.now(),
-      order:
-        library.length > 0
-          ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
-          : 0,
-    });
+    setEditingApp(miniApps.newApp());
   };
 
   const handleEdit = (app: MiniAppItem) => {
@@ -1237,151 +1203,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     if (app) setEditingApp(withoutClaudeReview({ ...app }));
   });
 
-  const removeMiniApp = async (app: MiniAppItem) => {
-    if (!user) throw new Error('Not signed in.');
-    if (!sandboxMiniAppWrite(app, realLibrary, true))
-      await deleteDoc(doc(db, 'users', user.uid, 'miniapps', app.id));
-  };
-  const appDelete = useLibraryDelete<MiniAppItem>({
-    noun: LIBRARY_ITEM_NOUNS.miniApp,
-    titleOf: (app) => app.title,
-    remove: (app) => removeMiniApp(app),
-    addToast,
-    onError: (err) => console.error(err),
-  });
-
-  /**
-   * Phase 5 — duplicate a mini-app. MiniApps are Firestore-only (no
-   * Drive backing), so this is a simple deep-clone + new id + suggested
-   * title. Ordering uses the same "new items go to the front" rule that
-   * `handleCreate` uses, so the duplicate appears at the top of the
-   * personal library where the teacher just acted.
-   */
-  const duplicateMiniApp = async (app: MiniAppItem): Promise<MiniAppItem> => {
-    if (!user) throw new Error('Not signed in.');
-    const copy: MiniAppItem = {
-      ...app,
-      id: crypto.randomUUID(),
-      title: suggestDuplicateTitle(app.title),
-      createdAt: Date.now(),
-      order:
-        library.length > 0
-          ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
-          : 0,
-    };
-    const appsRef = collection(db, 'users', user.uid, 'miniapps');
-    if (!sandboxMiniAppWrite(copy, realLibrary))
-      await setDoc(doc(appsRef, copy.id), copy);
-    return copy;
-  };
-
-  const saveMiniApp = async (updated: MiniAppItem) => {
-    if (!user) throw new Error('Not authenticated');
-    const existing = library.find((a) => a.id === updated.id);
-    const appData: MiniAppItem = stampSubmitCheck({
-      ...withoutClaudeReview(updated),
-      createdAt: existing?.createdAt ?? updated.createdAt,
-      order: existing?.order ?? updated.order ?? 0,
-    });
-    const docRef = doc(db, 'users', user.uid, 'miniapps', appData.id);
-    if (!sandboxMiniAppWrite(appData, realLibrary))
-      await setDoc(docRef, appData);
-    // The editor autosaves, so only the first write is news.
-    if (!existing) addToast('App created!', 'success');
-  };
-
-  const handleReorder = useCallback(
-    async (nextOrderedIds: string[]) => {
-      if (!user || isTourSandboxActive()) return;
-
-      const byId = new Map(library.map((a) => [a.id, a]));
-      const orderedIdSet = new Set(nextOrderedIds);
-      const reordered: MiniAppItem[] = [];
-      for (const id of nextOrderedIds) {
-        const app = byId.get(id);
-        if (app) reordered.push(app);
-      }
-      // Append any library items whose ids weren't in the requested ordering
-      // (defensive — should not happen, but keeps data consistent). Using a
-      // Set keeps this O(n) even if the teacher's library grows large.
-      for (const app of library) {
-        if (!orderedIdSet.has(app.id)) reordered.push(app);
-      }
-
-      const batch = writeBatch(db);
-      reordered.forEach((app, index) => {
-        const docRef = doc(db, 'users', user.uid, 'miniapps', app.id);
-        batch.set(docRef, { ...app, order: index });
-      });
-
-      try {
-        await batch.commit();
-      } catch (err) {
-        console.error('Failed to save reorder', err);
-        addToast('Failed to save order', 'error');
-      }
-    },
-    [library, user, addToast]
-  );
-
-  const handleSaveToLibrary = async (app: GlobalMiniAppItem) => {
-    if (!user) return;
-    if (library.some((a) => a.title === app.title && a.html === app.html)) {
-      addToast('App is already in your library', 'info');
-      return;
-    }
-    setSavingGlobalId(app.id);
-    try {
-      const id = crypto.randomUUID() as string;
-      const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = stampSubmitCheck({
-        id,
-        title: app.title,
-        html: app.html,
-        createdAt: Date.now(),
-        order: library.length,
-      });
-      if (!sandboxMiniAppWrite(appData, realLibrary))
-        await setDoc(doc(appsRef, id), appData);
-      addToast(`"${app.title}" added to your library`, 'success');
-    } catch (err) {
-      console.error(err);
-      addToast('Failed to save app', 'error');
-    } finally {
-      setSavingGlobalId(null);
-    }
-  };
-
+  const appDelete = miniApps.appDelete;
   const shareOn = canAccessFeature('mini-app-share-link') && !inShare;
-  const handleShare = async (app: MiniAppItem) => {
-    if (!user) return;
-    let url: string;
-    try {
-      url = await shareMiniApp(user.uid, app);
-    } catch (err) {
-      logError('MiniAppWidget.handleShare', err, { appId: app.id });
-      addToast("Couldn't create a share link. Try again.", 'error');
-      return;
-    }
-    await copyLinkWithToast(url, addToast, {
-      success: 'Share link copied.',
-      failure: `Share link: ${url}`,
-      failureType: 'info',
-    });
-  };
-
-  const handleExport = () => {
-    const blob = new Blob([JSON.stringify(library, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = buildMiniAppExportFilename();
-    a.click();
-    URL.revokeObjectURL(url);
-    addToast('Library exported successfully', 'success');
-  };
 
   // Ends a session from the AssignmentsModal and keeps the miniapp_assignments
   // archive row in sync. If an active assignment row already exists for the
@@ -1520,12 +1343,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     [deleteAssignment, showConfirm, addToast]
   );
 
-  // Import Wizard adapter (rebuilt per user so save() closes over uid).
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
-  const importAdapter = React.useMemo(() => {
-    if (!user?.uid) return null;
-    return createMiniAppImportAdapter(user.uid);
-  }, [user?.uid]);
+  const importAdapter = miniApps.importAdapter;
 
   const handleImportSaved = useCallback(() => {
     addToast('Mini-apps imported', 'success');
@@ -2005,27 +1823,15 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       <MiniAppEditorModal
         isOpen={!!editingApp}
         app={editingApp}
-        folders={editingApp ? miniAppFolders : undefined}
+        folders={editingApp ? miniApps.folders : undefined}
         folderId={editingApp?.folderId ?? null}
         onFolderChange={
           editingApp
-            ? async (folderId) => {
-                try {
-                  await moveMiniAppItem(editingApp.id, folderId);
-                  addToast('Folder updated.', 'success');
-                } catch (err) {
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Failed to update folder',
-                    'error'
-                  );
-                }
-              }
+            ? (folderId) => void miniApps.moveToFolder(editingApp.id, folderId)
             : undefined
         }
         onClose={() => setEditingApp(null)}
-        onSave={saveMiniApp}
+        onSave={miniApps.saveApp}
         resultsOn={resultsOn}
       />
       {/* Import wizard (Wave 2 shared primitive) */}
@@ -2075,7 +1881,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 shareOn
                   ? (app) => {
                       markPreviewUsed('mini-app-share-link');
-                      void handleShare(app);
+                      void miniApps.share(app);
                     }
                   : undefined
               }
@@ -2087,11 +1893,13 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 return review ? [review] : [];
               }}
               onShowAssignments={handleOpenAssignments}
-              onReorder={handleReorder}
-              onSaveGlobalToLibrary={(app) => void handleSaveToLibrary(app)}
-              savingGlobalId={savingGlobalId}
+              onReorder={miniApps.reorder}
+              onSaveGlobalToLibrary={(app) =>
+                void miniApps.saveGlobalToLibrary(app)
+              }
+              savingGlobalId={miniApps.savingGlobalId}
               onImport={() => setShowImportWizard(true)}
-              onExport={handleExport}
+              onExport={miniApps.exportLibrary}
               onArchiveCopyUrl={(a) => void handleArchiveCopyUrl(a)}
               onArchiveEnd={(a) => void handleArchiveEnd(a)}
               onArchiveReactivate={(a) => void handleArchiveReactivate(a)}
