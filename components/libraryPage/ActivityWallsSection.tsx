@@ -119,7 +119,7 @@ export const ActivityWallsSection: React.FC<{
   }
 
   return (
-    <div className="min-h-0 flex-1 bg-white" style={{ containerType: 'size' }}>
+    <div className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
       <ActivityWallManager
         widget={{ id: '', type: 'activity-wall', config: view }}
         uid={user?.uid}

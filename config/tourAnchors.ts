@@ -18644,13 +18644,6 @@ export const TOUR_ANCHORS = {
     creates: true,
   },
   'library-page.import': { label: 'Import button on the Library page' },
-  'library-page.video-activity-new': {
-    label: 'New activity button in Library page Video Activities',
-    creates: true,
-  },
-  'library-page.video-activity-import': {
-    label: 'Import button in Library page Video Activities',
-  },
   'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
   'library-page.mini-app-back': {
     label: 'Back button on a Mini App opened from the Library page',
