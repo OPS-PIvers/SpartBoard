@@ -1,7 +1,7 @@
 // Activity Wall library on the widget face, on the same shell as Quiz and Video Activity.
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { CheckSquare, LayoutGrid, Loader2, Rocket } from 'lucide-react';
+import { CheckSquare, LayoutGrid, Loader2, Play } from 'lucide-react';
 import type {
   ActivityWallConfig,
   ActivityWallLibraryEntry,
@@ -285,7 +285,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
         openAssign
           ? {
               label: 'Assign',
-              icon: Rocket,
+              icon: Play,
               onClick: () => openAssign(entry),
             }
           : wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)
