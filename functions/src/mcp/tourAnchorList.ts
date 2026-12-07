@@ -80609,8 +80609,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "caseload.now-more",
-    "label": "More open count on a student's row on Caseload All students",
+    "id": "caseload.now-row",
+    "label": "A student's name in the Caseload All students table",
     "scope": "field",
     "routes": [
       {

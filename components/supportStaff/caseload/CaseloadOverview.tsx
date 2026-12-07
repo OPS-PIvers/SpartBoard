@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Loader2, Pause } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
-import { AssignedClassRow } from '@/components/common/library/assigned/AssignedClassRow';
-import type { AccessBadge } from '@/components/common/library/assigned/assignedWording';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { libraryMenuProps } from '@/components/common/library/libraryMenuProps';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { RosterTimeLeft } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
@@ -19,111 +19,167 @@ import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
 import { useRunControls } from './useRunControls';
 
-const LOW_TIME_MS = 5 * 60_000;
-
-/** Lower comes first: whoever needs an adult soonest. */
-const needRank = (r: CaseloadNowRow, at: number): number => {
+/** Lower comes first: the work a student most likely needs an adult for. */
+const needRank = (r: CaseloadNowRow): number => {
   if (r.handRaised) return 0;
   if (r.waitingForStart) return 1;
-  if (
-    r.status === 'inProgress' &&
-    r.deadline !== null &&
-    r.deadline - at < LOW_TIME_MS
-  )
-    return 2;
-  if (r.paused) return 3;
-  if (r.status === 'inProgress') return 4;
-  if (r.status === 'notStarted') return 5;
-  return 6;
+  if (r.paused) return 2;
+  if (r.status === 'inProgress') return 3;
+  if (r.status === 'notStarted') return 4;
+  return 5;
 };
 
-const badgeOf = (r: CaseloadNowRow): AccessBadge => {
-  if (r.handRaised) return { label: 'Hand raised', tone: 'info', dot: true };
+type Tone = 'info' | 'success' | 'warn' | 'muted' | 'plain';
+
+const statusOf = (r: CaseloadNowRow): { label: string; tone: Tone } => {
+  if (r.handRaised) return { label: 'Hand raised', tone: 'info' };
   if (r.waitingForStart) return { label: 'Waiting for Start', tone: 'info' };
   if (r.status === 'inProgress' && r.paused)
     return { label: 'Paused', tone: 'warn' };
-  if (r.status === 'inProgress')
-    return { label: 'Working', tone: 'success', dot: true };
-  if (r.status === 'done') return { label: 'Submitted', tone: 'neutral' };
-  return { label: 'Not started', tone: 'scheduled' };
+  if (r.status === 'inProgress') return { label: 'Working', tone: 'success' };
+  if (r.status === 'done') return { label: 'Submitted', tone: 'plain' };
+  return { label: 'Not started', tone: 'plain' };
 };
 
-const answered = (r: CaseloadNowRow): string =>
-  r.status === 'inProgress' && r.answered !== null
-    ? `${r.answered} answered`
-    : '';
+const TONE: Record<Tone, string> = {
+  info: 'font-semibold text-brand-blue-primary',
+  success: 'font-semibold text-emerald-700',
+  warn: 'font-semibold text-amber-700',
+  plain: 'text-slate-700',
+  muted: 'text-slate-400',
+};
 
-interface RowCtx {
+const CELL = 'px-3 py-3 align-middle';
+const WIDE = 'hidden [@container(min-width:36rem)]:table-cell';
+
+interface RowProps {
+  name: string;
+  row: CaseloadNowRow | undefined;
+  index: number;
   run: CaseloadRunSource | undefined;
   refresh: () => void;
-  onOpenStudent: (sid: string) => void;
-  onOpenWork: (sid: string, compositeId: string) => void;
+  onOpenStudent: () => void;
+  onOpenWork: (compositeId: string) => void;
 }
 
-interface WorkRowProps {
-  ctx: RowCtx;
-  /** The student's name, or the assignment on a row opened from "more open". */
-  title: string;
-  row: CaseloadNowRow;
-  tourIndex: number;
-  /** The "2 more open" count after the status sentence. */
-  extra?: React.ReactNode;
-  /** The title already names the assignment. */
-  titleIsWork?: boolean;
-}
-
-const openWork = (p: WorkRowProps) => () =>
-  p.ctx.onOpenWork(p.row.studentSourcedId, caseloadCompositeId(p.row));
-
-const detailFor = (p: WorkRowProps): string =>
-  [
-    p.titleIsWork ? '' : p.row.title || GRADEBOOK_KIND_META[p.row.kind].label,
-    answered(p.row),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-const metaFor = (p: WorkRowProps): React.ReactNode => {
-  const deadline =
-    p.row.status === 'inProgress' && !p.row.paused ? p.row.deadline : null;
-  if (deadline === null && !p.extra) return null;
+const StatusCell: React.FC<{ row: CaseloadNowRow | undefined }> = ({ row }) => {
+  if (!row) return <span className={TONE.muted}>Nothing open</span>;
+  const s = statusOf(row);
   return (
     <span
-      className="inline-flex items-center"
-      style={
-        { gap: '0.6em', '--widget-text-scale': 1.15 } as React.CSSProperties
-      }
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap ${TONE[s.tone]}`}
     >
-      {deadline !== null && <RosterTimeLeft deadline={deadline} />}
-      {p.extra}
+      {s.tone === 'warn' && (
+        <Pause aria-hidden="true" strokeWidth={2.5} className="h-3.5 w-3.5" />
+      )}
+      {s.label}
     </span>
   );
 };
 
-const openStudentItem = (p: WorkRowProps): LibraryMenuAction => ({
+/** One student: name, what they're on, where they are, and time left. */
+const Row: React.FC<
+  RowProps & {
+    menu: LibraryMenuAction[];
+    busy?: boolean;
+    below?: React.ReactNode;
+  }
+> = ({
+  name,
+  row,
+  index,
+  menu,
+  busy = false,
+  below,
+  onOpenStudent,
+  onOpenWork,
+}) => {
+  const work = row ? row.title || GRADEBOOK_KIND_META[row.kind].label : '';
+  const open = () =>
+    row ? onOpenWork(caseloadCompositeId(row)) : onOpenStudent();
+  const deadline =
+    row && row.status === 'inProgress' && !row.paused ? row.deadline : null;
+  return (
+    <>
+      <tr
+        onClick={open}
+        aria-busy={busy || undefined}
+        className="group cursor-pointer border-t border-slate-200/70 hover:bg-slate-50"
+      >
+        <td className={CELL}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              open();
+            }}
+            {...tourFieldAttr(
+              'caseload.now-row',
+              'caseload',
+              `row-${index + 1}`
+            )}
+            className="text-left font-bold text-slate-800 [overflow-wrap:anywhere] group-hover:text-brand-blue-primary"
+          >
+            {name}
+          </button>
+          <span className="block text-slate-500 [@container(min-width:36rem)]:hidden">
+            {work}
+          </span>
+        </td>
+        <td className={`${CELL} ${WIDE} text-slate-700`}>{work}</td>
+        <td className={CELL}>
+          <StatusCell row={row} />
+        </td>
+        <td className={`${CELL} ${WIDE}`}>
+          {deadline !== null && (
+            <span
+              className="inline-flex"
+              style={{ '--widget-text-scale': 1.3 } as React.CSSProperties}
+            >
+              <RosterTimeLeft deadline={deadline} />
+            </span>
+          )}
+        </td>
+        <td
+          className={`${CELL} w-0 text-right`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {menu.length > 0 && (
+            <OverflowMenu
+              items={menu}
+              ariaLabel={`More for ${name}`}
+              {...libraryMenuProps({
+                rowKey: `row-${index + 1}`,
+                widgetType: 'caseload',
+                archive: true,
+              })}
+            />
+          )}
+        </td>
+      </tr>
+      {below && (
+        <tr>
+          <td colSpan={5} className="px-3 pb-3">
+            {below}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+};
+
+const openStudentItem = (p: RowProps): LibraryMenuAction => ({
   id: 'open-student',
   label: 'Open student',
-  onClick: () => p.ctx.onOpenStudent(p.row.studentSourcedId),
+  onClick: p.onOpenStudent,
 });
 
-/** Every row sits in a box, so each one keeps its hairline. */
-const ROW = 'border-b border-slate-200/60 last:border-b-0';
-
-const PlainWorkRow: React.FC<WorkRowProps> = (p) => (
-  <AssignedClassRow
-    title={p.title}
-    badge={badgeOf(p.row)}
-    detail={detailFor(p)}
-    main={{ label: 'Open', onClick: openWork(p) }}
-    menuActions={p.titleIsWork ? [] : [openStudentItem(p)]}
-    meta={metaFor(p)}
-    tourIndex={p.tourIndex}
-    tourWidgetType="caseload"
-  />
-);
-
-const RunWorkRow: React.FC<
-  WorkRowProps & { run: CaseloadRunSource; kind: 'quiz' | 'writing' }
+const RunRow: React.FC<
+  RowProps & {
+    row: CaseloadNowRow;
+    run: CaseloadRunSource;
+    kind: 'quiz' | 'writing';
+  }
 > = (p) => {
   const { row } = p;
   const { busy, error, controls, addingTime, closeAddTime, addTime, start } =
@@ -144,117 +200,46 @@ const RunWorkRow: React.FC<
         paused: row.paused,
         timed: row.timed,
       },
-      p.ctx.refresh
+      p.refresh
     );
-  const resume = controls.find((c) => c.field === 'resume');
-  // One button by state: Start, Resume, else Open.
-  const main = row.waitingForStart
-    ? { label: 'Start', onClick: start }
-    : resume
-      ? { label: resume.label, onClick: resume.onClick }
-      : null;
   const menu: LibraryMenuAction[] = [
-    ...(main ? [{ id: 'open', label: 'Open', onClick: openWork(p) }] : []),
-    ...controls
-      .filter((c) => !(main && c === resume))
-      .map((c): LibraryMenuAction => ({
-        id: c.field,
-        label: c.label,
-        onClick: c.onClick,
-        ...(c.field === 'end' ? { confirmLabel: 'Submit now' } : {}),
-      })),
-    ...(p.titleIsWork ? [] : [openStudentItem(p)]),
+    ...(row.waitingForStart
+      ? [{ id: 'start', label: 'Start', onClick: start }]
+      : []),
+    ...controls.map((c): LibraryMenuAction => ({
+      id: c.field,
+      label: c.label,
+      onClick: c.onClick,
+      ...(c.field === 'end' ? { confirmLabel: 'Submit now' } : {}),
+    })),
+    openStudentItem(p),
   ];
-  return (
-    <div className={ROW}>
-      <AssignedClassRow
-        title={p.title}
-        badge={badgeOf(row)}
-        detail={detailFor(p)}
-        main={main ?? { label: 'Open', onClick: openWork(p) }}
-        menuActions={menu}
-        busy={busy}
-        meta={metaFor(p)}
-        tourIndex={p.tourIndex}
-        tourWidgetType="caseload"
-      />
-      {(addingTime || error) && (
-        <div className="flex flex-col gap-2 px-1 pb-3">
-          {addingTime && (
-            <AddTimeForm busy={busy} onAdd={addTime} onCancel={closeAddTime} />
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-brand-red-primary">
-              {error}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
+  const below =
+    addingTime || error ? (
+      <div className="flex flex-col gap-2">
+        {addingTime && (
+          <AddTimeForm busy={busy} onAdd={addTime} onCancel={closeAddTime} />
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-brand-red-primary">
+            {error}
+          </p>
+        )}
+      </div>
+    ) : null;
+  return <Row {...p} menu={menu} busy={busy} below={below} />;
 };
 
-const WorkRow: React.FC<WorkRowProps> = (p) =>
-  p.ctx.run && (p.row.kind === 'quiz' || p.row.kind === 'writing') ? (
-    <RunWorkRow {...p} run={p.ctx.run} kind={p.row.kind} />
+const StudentRow: React.FC<RowProps> = (p) =>
+  p.run && p.row && (p.row.kind === 'quiz' || p.row.kind === 'writing') ? (
+    <RunRow {...p} row={p.row} run={p.run} kind={p.row.kind} />
   ) : (
-    <PlainWorkRow {...p} />
+    <Row {...p} menu={[openStudentItem(p)]} />
   );
 
-/** One student's most urgent open work, with the rest behind a count. */
-const StudentRow: React.FC<{
-  ctx: RowCtx;
-  name: string;
-  rows: CaseloadNowRow[];
-  tourIndex: number;
-}> = ({ ctx, name, rows, tourIndex }) => {
-  const [open, setOpen] = useState(false);
-  const [first, ...more] = rows;
-  return (
-    <div className={ROW}>
-      <WorkRow
-        ctx={ctx}
-        title={name}
-        row={first}
-        tourIndex={tourIndex}
-        extra={
-          more.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              {...tourFieldAttr(
-                'caseload.now-more',
-                'caseload',
-                `row-${tourIndex + 1}`
-              )}
-              className="relative z-[1] font-semibold text-brand-blue-primary hover:underline"
-            >
-              {more.length} more open
-            </button>
-          )
-        }
-      />
-      {open &&
-        more.map((m) => (
-          <div
-            key={`${m.kind}:${m.sessionId}`}
-            className="border-t border-slate-200/60 pl-6"
-          >
-            <WorkRow
-              ctx={ctx}
-              title={m.title || GRADEBOOK_KIND_META[m.kind].label}
-              row={m}
-              tourIndex={tourIndex}
-              titleIsWork
-            />
-          </div>
-        ))}
-    </div>
-  );
-};
+const HEAD = 'px-3 pb-2 text-left text-xs font-semibold text-slate-500';
 
-/** Every student on one list, whoever needs an adult first. */
+/** Every student in one table, at a glance. */
 export const CaseloadOverview: React.FC<{
   source: CaseloadSource;
   students: CaseloadRailStudent[];
@@ -262,22 +247,18 @@ export const CaseloadOverview: React.FC<{
   onOpenWork: (sourcedId: string, compositeId: string) => void;
 }> = ({ source, students, onOpenStudent, onOpenWork }) => {
   const { state, reload, refresh } = useCaseloadNow(source, true);
-  const groups = useMemo(() => {
+  const list = useMemo(() => {
     if (state.status !== 'ready') return [];
-    const { rows, at } = state.data;
-    const rank = (list: CaseloadNowRow[]) =>
-      list[0] ? needRank(list[0], at) : 9;
+    const { rows } = state.data;
     return students
       .map((s) => ({
         s,
         name: caseloadStudentName(s),
-        rows: rows
+        row: rows
           .filter((r) => r.studentSourcedId === s.sourcedId)
-          .sort((a, b) => needRank(a, at) - needRank(b, at)),
+          .sort((a, b) => needRank(a) - needRank(b))[0],
       }))
-      .sort(
-        (a, b) => rank(a.rows) - rank(b.rows) || a.name.localeCompare(b.name)
-      );
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [state, students]);
 
   if (state.status === 'loading')
@@ -301,38 +282,35 @@ export const CaseloadOverview: React.FC<{
       />
     );
 
-  const ctx: RowCtx = { run: source.run, refresh, onOpenStudent, onOpenWork };
   return (
-    <div
-      className="border-t border-slate-200/60"
-      style={{ containerType: 'inline-size' }}
-    >
-      {groups.map(({ s, name, rows }, i) =>
-        rows.length > 0 ? (
-          <StudentRow
-            key={s.sourcedId}
-            ctx={ctx}
-            name={name}
-            rows={rows}
-            tourIndex={i}
-          />
-        ) : (
-          <div key={s.sourcedId} className={ROW}>
-            <AssignedClassRow
-              title={name}
-              badge={{ label: 'Nothing open', tone: 'neutral' }}
-              detail=""
-              main={{
-                label: 'Open',
-                onClick: () => onOpenStudent(s.sourcedId),
-              }}
-              menuActions={[]}
-              tourIndex={i}
-              tourWidgetType="caseload"
+    <div style={{ containerType: 'inline-size' }}>
+      <table className="w-full border-collapse text-[15px]">
+        <thead>
+          <tr>
+            <th className={HEAD}>Student</th>
+            <th className={`${HEAD} ${WIDE}`}>Assignment</th>
+            <th className={HEAD}>Status</th>
+            <th className={`${HEAD} ${WIDE}`}>Time left</th>
+            <th className={HEAD}>
+              <span className="sr-only">More</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map(({ s, name, row }, i) => (
+            <StudentRow
+              key={s.sourcedId}
+              name={name}
+              row={row}
+              index={i}
+              run={source.run}
+              refresh={refresh}
+              onOpenStudent={() => onOpenStudent(s.sourcedId)}
+              onOpenWork={(id) => onOpenWork(s.sourcedId, id)}
             />
-          </div>
-        )
-      )}
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };

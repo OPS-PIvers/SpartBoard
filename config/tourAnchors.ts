@@ -18808,8 +18808,8 @@ export const TOUR_ANCHORS = {
   'caseload.overview': {
     label: 'All students at the top of the Caseload student list',
   },
-  'caseload.now-more': {
-    label: "More open count on a student's row on Caseload All students",
+  'caseload.now-row': {
+    label: "A student's name in the Caseload All students table",
     perField: true,
   },
   'caseload.accommodations-start-hold': {
