@@ -35,4 +35,38 @@ describe('EditorModalShell as a page', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(showConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it('closes on browser back, and stays open when the teacher keeps editing', async () => {
+    // Let the first test's page entry go, then start from a plain entry.
+    await new Promise((r) => setTimeout(r, 20));
+    window.history.replaceState(null, '');
+    const onClose = vi.fn();
+    const shell = (
+      <EditorModalShell
+        isOpen
+        title="Quiz"
+        isDirty
+        onSave={() => undefined}
+        onClose={onClose}
+        asPage={{ backLabel: 'Back to Quizzes' }}
+      >
+        <div>body</div>
+      </EditorModalShell>
+    );
+    render(shell);
+    expect(window.history.state).toMatchObject({ libraryItem: true });
+
+    showConfirm.mockClear();
+    showConfirm.mockResolvedValueOnce(false);
+    window.history.back();
+    await waitFor(() => expect(showConfirm).toHaveBeenCalledTimes(1));
+    // Keep editing puts the page's history entry back.
+    await waitFor(() =>
+      expect(window.history.state).toMatchObject({ libraryItem: true })
+    );
+    expect(onClose).not.toHaveBeenCalled();
+
+    window.history.back();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
 });
