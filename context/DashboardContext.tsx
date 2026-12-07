@@ -68,7 +68,10 @@ import {
   type SaveBaseline,
 } from '@/utils/dashboardSaveMerge';
 import { stableStringify } from '@/utils/stableStringify';
-import { duplicatedWidgetConfig } from '@/utils/duplicatedWidgetConfig';
+import {
+  duplicatedWidgetConfig,
+  withOwnNextUpSessions,
+} from '@/utils/duplicatedWidgetConfig';
 import { keepLocalUseStamps, withoutUseStamps } from '@/utils/widgetUse';
 import {
   mergePendingSnapshotWidgets,
@@ -6469,7 +6472,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // inheriting the source's last-edit timestamp while we wait for
       // Firestore to ack.
       const duplicated: Dashboard = {
-        ...sanitizeBoardSnapshot(structuredClone(dashboard)),
+        ...withOwnNextUpSessions(
+          sanitizeBoardSnapshot(structuredClone(dashboard))
+        ),
         id: crypto.randomUUID(),
         name: suggestDuplicateTitle(dashboard.name),
         collectionId: dashboard.collectionId,
@@ -6549,7 +6554,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // then reassign `collectionId` to the new Collection and stamp
       // `updatedAt` so the optimistic card shows a "just edited" date.
       const clones: Dashboard[] = children.map((dash, i) => ({
-        ...sanitizeBoardSnapshot(structuredClone(dash)),
+        ...withOwnNextUpSessions(sanitizeBoardSnapshot(structuredClone(dash))),
         id: crypto.randomUUID(),
         // Explicit false (sanitizeBoardSnapshot strips isDefault) so no cloned
         // child is persisted as a default board — keeps Firestore consistent.
