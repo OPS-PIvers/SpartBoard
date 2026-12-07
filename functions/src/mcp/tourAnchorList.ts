@@ -79636,6 +79636,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.folders",
+    "label": "Folders button on the Library page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.folders-close",
+    "label": "Close button on the Library page folder sheet on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library",
+          "library-page.folders"
+        ],
+        "reveal": "library-page.folders"
+      }
+    ]
+  },
+  {
     "id": "library-page.nav",
     "label": "Section in the Library page list, by section",
     "scope": "field",
