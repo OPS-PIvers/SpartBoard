@@ -1591,26 +1591,18 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       assignedLayout={assignedOn}
       visibleTabs={libraryOnly ? [] : undefined}
-      primaryAction={
-        libraryOnly
-          ? undefined
-          : {
-              label: 'New',
-              icon: Plus,
-              onClick: onNew,
-            }
-      }
-      secondaryActions={
-        libraryOnly
-          ? undefined
-          : [
-              {
-                label: 'Import',
-                icon: FileUp,
-                onClick: onImport,
-              },
-            ]
-      }
+      primaryAction={{
+        label: libraryOnly ? 'New activity' : 'New',
+        icon: Plus,
+        onClick: onNew,
+      }}
+      secondaryActions={[
+        {
+          label: 'Import',
+          icon: FileUp,
+          onClick: onImport,
+        },
+      ]}
       toolbarSlot={toolbar}
       filterSidebarSlot={folderSidebarSlot}
     >
