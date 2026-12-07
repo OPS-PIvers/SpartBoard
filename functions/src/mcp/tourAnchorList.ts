@@ -80609,64 +80609,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "caseload.now-student",
-    "label": "A student's name on Caseload All students",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload",
-          "caseload.overview"
-        ],
-        "reveal": "caseload.overview",
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.now-work",
-    "label": "An assignment on Caseload All students",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload",
-          "caseload.overview"
-        ],
-        "reveal": "caseload.overview",
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.now-action",
-    "label": "Start, Pause, Resume, Add time, Submit for student or Print paper copy on Caseload All students",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload",
-          "caseload.overview"
-        ],
-        "reveal": "caseload.overview",
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
+    "id": "caseload.now-more",
+    "label": "More open count on a student's row on Caseload All students",
+    "scope": "field"
   },
   {
     "id": "caseload.accommodations-start-hold",

@@ -21,7 +21,7 @@ import {
 } from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
 import { CoursesTab } from './CoursesTab';
-import { CaseloadOverview, type OverviewLayout } from './CaseloadOverview';
+import { CaseloadOverview } from './CaseloadOverview';
 import {
   SupportPageShell,
   type SupportPageAnchors,
@@ -65,9 +65,7 @@ export const CaseloadPage: React.FC<{
   onClose: () => void;
   /** Fixed clock for fixtures; defaults to the time the page opened. */
   now?: number;
-  /** Which All students layout to show while one is picked. */
-  layout?: OverviewLayout;
-}> = ({ source, enabled, onClose, now: fixedNow, layout = 'students' }) => {
+}> = ({ source, enabled, onClose, now: fixedNow }) => {
   const { canAccessFeature } = useAuth();
   const { state, reload } = useCaseload(source, enabled);
   const [openedAt] = useState(() => Date.now());
@@ -200,8 +198,6 @@ export const CaseloadPage: React.FC<{
           <CaseloadOverview
             source={source}
             students={students}
-            layout={layout}
-            now={now}
             onOpenStudent={(sid) => {
               setPicked(sid);
               setOpenWork(null);

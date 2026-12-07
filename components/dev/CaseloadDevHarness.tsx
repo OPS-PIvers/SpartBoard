@@ -1,4 +1,4 @@
-// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?layout=students|work|list` picks the All students layout; `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
+// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -8,7 +8,6 @@ import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
 import { StudentSupportsPage } from '@/components/supportStaff/studentSupports/StudentSupportsPage';
 import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
 import type { ClassRoster } from '@/types';
-import type { OverviewLayout } from '@/components/supportStaff/caseload/CaseloadOverview';
 import type {
   CaseloadClass,
   CaseloadNow,
@@ -1013,24 +1012,21 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, notes, run, loadNow, layout }] = useState<{
+  const [{ empty, page, notes, run, loadNow }] = useState<{
     empty: boolean;
     page: string | null;
     notes: SupportNotesSource;
     run: CaseloadRunSource | undefined;
     loadNow: () => Promise<CaseloadNow>;
-    layout: OverviewLayout;
   }>(() => {
     const params = new URLSearchParams(window.location.search);
     const now = nowFixture(params.has('norun') ? undefined : fixtureRun());
-    const picked = params.get('layout');
     return {
       empty: params.has('empty'),
       page: params.get('page'),
       notes: notesFixture(params.get('drive') === 'off'),
       run: now.run,
       loadNow: now.load,
-      layout: picked === 'work' || picked === 'list' ? picked : 'students',
     };
   });
   const versions = useRef<StudentVersionRow[]>(VERSIONS);
@@ -1090,12 +1086,6 @@ const Harness: React.FC = () => {
       />
     );
   return (
-    <CaseloadPage
-      source={source}
-      enabled
-      now={NOW}
-      layout={layout}
-      onClose={() => undefined}
-    />
+    <CaseloadPage source={source} enabled now={NOW} onClose={() => undefined} />
   );
 };

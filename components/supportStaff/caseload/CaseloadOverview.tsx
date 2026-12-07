@@ -1,25 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ChevronRight,
-  Hand,
-  Loader2,
-  Pause,
-  Play,
-  Printer,
-  RotateCcw,
-  Send,
-  TimerReset,
-  Unlock,
-  type LucideIcon,
-} from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
+import { AssignedClassRow } from '@/components/common/library/assigned/AssignedClassRow';
+import type { AccessBadge } from '@/components/common/library/assigned/assignedWording';
+import type { LibraryMenuAction } from '@/components/common/library/types';
 import { RosterTimeLeft } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
 import { caseloadCompositeId } from '@/utils/supportStaff/caseloadLanding';
 import {
   caseloadStudentName,
-  caseloadWorkWhen,
   type CaseloadNowRow,
   type CaseloadRailStudent,
   type CaseloadRunSource,
@@ -27,31 +17,18 @@ import {
 } from '@/utils/supportStaff/caseload';
 import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
-import { useRunControls, type RunControlField } from './useRunControls';
-
-/** The three layouts on offer while Paul picks one. */
-export type OverviewLayout = 'students' | 'work' | 'list';
-
-const ICONS: Record<RunControlField, LucideIcon> = {
-  reopen: RotateCcw,
-  unlock: Unlock,
-  pause: Pause,
-  resume: Play,
-  'add-time': TimerReset,
-  end: Send,
-  'paper-copy': Printer,
-};
+import { useRunControls } from './useRunControls';
 
 const LOW_TIME_MS = 5 * 60_000;
 
 /** Lower comes first: whoever needs an adult soonest. */
-const needRank = (r: CaseloadNowRow, now: number): number => {
+const needRank = (r: CaseloadNowRow, at: number): number => {
   if (r.handRaised) return 0;
   if (r.waitingForStart) return 1;
   if (
     r.status === 'inProgress' &&
     r.deadline !== null &&
-    r.deadline - now < LOW_TIME_MS
+    r.deadline - at < LOW_TIME_MS
   )
     return 2;
   if (r.paused) return 3;
@@ -60,189 +37,248 @@ const needRank = (r: CaseloadNowRow, now: number): number => {
   return 6;
 };
 
-const rowKey = (r: CaseloadNowRow) =>
-  `${r.studentSourcedId}|${r.kind}:${r.sessionId}`;
+const badgeOf = (r: CaseloadNowRow): AccessBadge => {
+  if (r.handRaised) return { label: 'Hand raised', tone: 'info', dot: true };
+  if (r.waitingForStart) return { label: 'Waiting for Start', tone: 'info' };
+  if (r.status === 'inProgress' && r.paused)
+    return { label: 'Paused', tone: 'warn' };
+  if (r.status === 'inProgress')
+    return { label: 'Working', tone: 'success', dot: true };
+  if (r.status === 'done') return { label: 'Submitted', tone: 'neutral' };
+  return { label: 'Not started', tone: 'scheduled' };
+};
 
-/** Status words for one student on one piece of work. */
-const NowStatus: React.FC<{ row: CaseloadNowRow }> = ({ row }) => {
-  const parts: React.ReactNode[] = [];
-  if (row.handRaised)
-    parts.push(
-      <span
-        key="hand"
-        className="inline-flex items-center gap-1 font-semibold text-amber-700"
-      >
-        <Hand aria-hidden className="h-4 w-4" />
-        Hand raised
-      </span>
-    );
-  if (row.waitingForStart)
-    parts.push(
-      <span key="wait" className="font-semibold text-amber-700">
-        Waiting for Start
-      </span>
-    );
-  else if (row.status === 'notStarted')
-    parts.push(
-      <span key="ns" className="text-slate-500">
-        Not started
-      </span>
-    );
-  if (row.status === 'inProgress') {
-    if (row.paused)
-      parts.push(
-        <span key="paused" className="font-semibold text-amber-700">
-          Paused
-        </span>
-      );
-    else if (row.deadline !== null)
-      parts.push(<RosterTimeLeft key="time" deadline={row.deadline} />);
-    parts.push(
-      <span key="ans" className="tabular-nums text-slate-600">
-        {row.answered !== null ? `${row.answered} answered` : 'Started'}
-      </span>
-    );
-  }
-  if (row.status === 'done')
-    parts.push(
-      <span key="done" className="font-semibold text-emerald-700">
-        Submitted
-      </span>
-    );
+const answered = (r: CaseloadNowRow): string =>
+  r.status === 'inProgress' && r.answered !== null
+    ? `${r.answered} answered`
+    : '';
+
+interface RowCtx {
+  run: CaseloadRunSource | undefined;
+  refresh: () => void;
+  onOpenStudent: (sid: string) => void;
+  onOpenWork: (sid: string, compositeId: string) => void;
+}
+
+interface WorkRowProps {
+  ctx: RowCtx;
+  /** The student's name, or the assignment on a row opened from "more open". */
+  title: string;
+  row: CaseloadNowRow;
+  tourIndex: number;
+  /** The "2 more open" count after the status sentence. */
+  extra?: React.ReactNode;
+  /** The title already names the assignment. */
+  titleIsWork?: boolean;
+}
+
+const openWork = (p: WorkRowProps) => () =>
+  p.ctx.onOpenWork(p.row.studentSourcedId, caseloadCompositeId(p.row));
+
+const detailFor = (p: WorkRowProps): string =>
+  [
+    p.titleIsWork ? '' : p.row.title || GRADEBOOK_KIND_META[p.row.kind].label,
+    answered(p.row),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+const metaFor = (p: WorkRowProps): React.ReactNode => {
+  const deadline =
+    p.row.status === 'inProgress' && !p.row.paused ? p.row.deadline : null;
+  if (deadline === null && !p.extra) return null;
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
-      style={{ '--widget-text-scale': 1.27 } as React.CSSProperties}
+    <span
+      className="inline-flex items-center"
+      style={
+        { gap: '0.6em', '--widget-text-scale': 1.15 } as React.CSSProperties
+      }
     >
-      {parts}
-    </div>
+      {deadline !== null && <RosterTimeLeft deadline={deadline} />}
+      {p.extra}
+    </span>
   );
 };
 
-/** One-tap run controls for one student's Quiz or Writing work. */
-const NowControls: React.FC<{
-  run: CaseloadRunSource;
-  row: CaseloadNowRow;
-  name: string;
-  refresh: () => void;
-}> = ({ run, row, name, refresh }) => {
-  const kind = row.kind === 'quiz' || row.kind === 'writing' ? row.kind : null;
-  const [confirming, setConfirming] = useState(false);
+const openStudentItem = (p: WorkRowProps): LibraryMenuAction => ({
+  id: 'open-student',
+  label: 'Open student',
+  onClick: () => p.ctx.onOpenStudent(p.row.studentSourcedId),
+});
+
+/** Every row sits in a box, so each one keeps its hairline. */
+const ROW = 'border-b border-slate-200/60 last:border-b-0';
+
+const PlainWorkRow: React.FC<WorkRowProps> = (p) => (
+  <AssignedClassRow
+    title={p.title}
+    badge={badgeOf(p.row)}
+    detail={detailFor(p)}
+    main={{ label: 'Open', onClick: openWork(p) }}
+    menuActions={p.titleIsWork ? [] : [openStudentItem(p)]}
+    meta={metaFor(p)}
+    tourIndex={p.tourIndex}
+    tourWidgetType="caseload"
+  />
+);
+
+const RunWorkRow: React.FC<
+  WorkRowProps & { run: CaseloadRunSource; kind: 'quiz' | 'writing' }
+> = (p) => {
+  const { row } = p;
   const { busy, error, controls, addingTime, closeAddTime, addTime, start } =
     useRunControls(
-      run,
+      p.run,
       {
         teacherUid: row.teacherUid,
         rosterId: row.rosterId,
-        kind: kind ?? 'quiz',
+        kind: p.kind,
         sessionId: row.sessionId,
         studentSourcedId: row.studentSourcedId,
       },
       {
-        kind: kind ?? 'quiz',
+        kind: p.kind,
         status: row.status,
         ended: false,
         locked: row.locked,
         paused: row.paused,
         timed: row.timed,
       },
-      refresh
+      p.ctx.refresh
     );
-  if (!kind) return null;
+  const resume = controls.find((c) => c.field === 'resume');
+  // One button by state: Start, Resume, else Open.
+  const main = row.waitingForStart
+    ? { label: 'Start', onClick: start }
+    : resume
+      ? { label: resume.label, onClick: resume.onClick }
+      : null;
+  const menu: LibraryMenuAction[] = [
+    ...(main ? [{ id: 'open', label: 'Open', onClick: openWork(p) }] : []),
+    ...controls
+      .filter((c) => !(main && c === resume))
+      .map((c): LibraryMenuAction => ({
+        id: c.field,
+        label: c.label,
+        onClick: c.onClick,
+        ...(c.field === 'end' ? { confirmLabel: 'Submit now' } : {}),
+      })),
+    ...(p.titleIsWork ? [] : [openStudentItem(p)]),
+  ];
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {row.waitingForStart && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={start}
-            {...tourFieldAttr('caseload.now-action', 'caseload', 'start')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            <Play aria-hidden className="h-4 w-4" />
-            Start
-          </button>
-        )}
-        {controls.map((c) => {
-          const Icon = ICONS[c.field];
-          const ask = c.field === 'end' && confirming;
-          return (
-            <button
-              key={c.field}
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                if (c.field === 'end' && !confirming) {
-                  setConfirming(true);
-                  return;
-                }
-                setConfirming(false);
-                c.onClick();
-              }}
-              onBlur={() => c.field === 'end' && setConfirming(false)}
-              {...tourFieldAttr('caseload.now-action', 'caseload', c.field)}
-              aria-label={ask ? `Submit now for ${name}` : undefined}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold disabled:opacity-50 ${
-                ask
-                  ? 'border-brand-red-primary bg-brand-red-primary text-white'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Icon aria-hidden className="h-4 w-4" />
-              {ask ? 'Submit now' : c.label}
-            </button>
-          );
-        })}
-      </div>
-      {addingTime && (
-        <AddTimeForm busy={busy} onAdd={addTime} onCancel={closeAddTime} />
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-brand-red-primary">
-          {error}
-        </p>
+    <div className={ROW}>
+      <AssignedClassRow
+        title={p.title}
+        badge={badgeOf(row)}
+        detail={detailFor(p)}
+        main={main ?? { label: 'Open', onClick: openWork(p) }}
+        menuActions={menu}
+        busy={busy}
+        meta={metaFor(p)}
+        tourIndex={p.tourIndex}
+        tourWidgetType="caseload"
+      />
+      {(addingTime || error) && (
+        <div className="flex flex-col gap-2 px-1 pb-3">
+          {addingTime && (
+            <AddTimeForm busy={busy} onAdd={addTime} onCancel={closeAddTime} />
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-brand-red-primary">
+              {error}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
 };
 
-interface OverviewProps {
+const WorkRow: React.FC<WorkRowProps> = (p) =>
+  p.ctx.run && (p.row.kind === 'quiz' || p.row.kind === 'writing') ? (
+    <RunWorkRow {...p} run={p.ctx.run} kind={p.row.kind} />
+  ) : (
+    <PlainWorkRow {...p} />
+  );
+
+/** One student's most urgent open work, with the rest behind a count. */
+const StudentRow: React.FC<{
+  ctx: RowCtx;
+  name: string;
+  rows: CaseloadNowRow[];
+  tourIndex: number;
+}> = ({ ctx, name, rows, tourIndex }) => {
+  const [open, setOpen] = useState(false);
+  const [first, ...more] = rows;
+  return (
+    <div className={ROW}>
+      <WorkRow
+        ctx={ctx}
+        title={name}
+        row={first}
+        tourIndex={tourIndex}
+        extra={
+          more.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              {...tourFieldAttr(
+                'caseload.now-more',
+                'caseload',
+                `row-${tourIndex + 1}`
+              )}
+              className="relative z-[1] font-semibold text-brand-blue-primary hover:underline"
+            >
+              {more.length} more open
+            </button>
+          )
+        }
+      />
+      {open &&
+        more.map((m) => (
+          <div
+            key={`${m.kind}:${m.sessionId}`}
+            className="border-t border-slate-200/60 pl-6"
+          >
+            <WorkRow
+              ctx={ctx}
+              title={m.title || GRADEBOOK_KIND_META[m.kind].label}
+              row={m}
+              tourIndex={tourIndex}
+              titleIsWork
+            />
+          </div>
+        ))}
+    </div>
+  );
+};
+
+/** Every student on one list, whoever needs an adult first. */
+export const CaseloadOverview: React.FC<{
   source: CaseloadSource;
   students: CaseloadRailStudent[];
-  layout: OverviewLayout;
-  now: number;
   onOpenStudent: (sourcedId: string) => void;
   onOpenWork: (sourcedId: string, compositeId: string) => void;
-}
-
-/** Every student's open work on one screen, with the run controls one tap away. */
-export const CaseloadOverview: React.FC<OverviewProps> = ({
-  source,
-  students,
-  layout,
-  now,
-  onOpenStudent,
-  onOpenWork,
-}) => {
+}> = ({ source, students, onOpenStudent, onOpenWork }) => {
   const { state, reload, refresh } = useCaseloadNow(source, true);
-  const byId = useMemo(
-    () => new Map(students.map((s) => [s.sourcedId, s])),
-    [students]
-  );
-  const rows = useMemo(
-    () =>
-      state.status === 'ready'
-        ? [...state.data.rows].sort(
-            (a, b) =>
-              needRank(a, state.data.at) - needRank(b, state.data.at) ||
-              caseloadStudentName(byId.get(a.studentSourcedId)).localeCompare(
-                caseloadStudentName(byId.get(b.studentSourcedId))
-              )
-          )
-        : [],
-    [state, byId]
-  );
+  const groups = useMemo(() => {
+    if (state.status !== 'ready') return [];
+    const { rows, at } = state.data;
+    const rank = (list: CaseloadNowRow[]) =>
+      list[0] ? needRank(list[0], at) : 9;
+    return students
+      .map((s) => ({
+        s,
+        name: caseloadStudentName(s),
+        rows: rows
+          .filter((r) => r.studentSourcedId === s.sourcedId)
+          .sort((a, b) => needRank(a, at) - needRank(b, at)),
+      }))
+      .sort(
+        (a, b) => rank(a.rows) - rank(b.rows) || a.name.localeCompare(b.name)
+      );
+  }, [state, students]);
 
   if (state.status === 'loading')
     return (
@@ -265,266 +301,38 @@ export const CaseloadOverview: React.FC<OverviewProps> = ({
       />
     );
 
-  const nameOf = (sid: string) => caseloadStudentName(byId.get(sid));
-  const ctx: RowCtx = {
-    run: source.run,
-    refresh,
-    now,
-    at: state.data.at,
-    nameOf,
-    onOpenStudent,
-    onOpenWork,
-  };
-
-  if (layout === 'students')
-    return <ByStudent ctx={ctx} rows={rows} students={students} />;
-  if (rows.length === 0)
-    return (
-      <CaseloadMessage
-        title="No open work"
-        body="Your students' open assignments show here."
-      />
-    );
-  if (layout === 'work') return <ByWork ctx={ctx} rows={rows} />;
-  return <OneList ctx={ctx} rows={rows} />;
-};
-
-interface RowCtx {
-  run: CaseloadRunSource | undefined;
-  refresh: () => void;
-  /** The page's clock, for due dates. */
-  now: number;
-  /** When the rows arrived, for ranking by time left. */
-  at: number;
-  nameOf: (sid: string) => string;
-  onOpenStudent: (sid: string) => void;
-  onOpenWork: (sid: string, compositeId: string) => void;
-}
-
-/** "Quiz · Period 3 Math · Due Dec 2" under a work title. */
-const workMeta = (row: CaseloadNowRow, now: number) =>
-  [
-    GRADEBOOK_KIND_META[row.kind].label,
-    row.className,
-    caseloadWorkWhen({ openAt: null, dueAt: row.dueAt }, now),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-const WorkTitle: React.FC<{
-  ctx: RowCtx;
-  row: CaseloadNowRow;
-  index: number;
-  meta?: boolean;
-}> = ({ ctx, row, index, meta = true }) => {
-  const Icon = GRADEBOOK_KIND_META[row.kind].icon;
+  const ctx: RowCtx = { run: source.run, refresh, onOpenStudent, onOpenWork };
   return (
-    <button
-      type="button"
-      onClick={() =>
-        ctx.onOpenWork(row.studentSourcedId, caseloadCompositeId(row))
-      }
-      {...tourFieldAttr('caseload.now-work', 'caseload', `row-${index}`)}
-      className="group flex min-w-0 items-start gap-2 rounded-md text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+    <div
+      className="border-t border-slate-200/60"
+      style={{ containerType: 'inline-size' }}
     >
-      <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-      <span className="min-w-0">
-        <span className="block break-words font-semibold text-slate-900 group-hover:underline">
-          {row.title || GRADEBOOK_KIND_META[row.kind].label}
-        </span>
-        {meta && (
-          <span className="block text-sm text-slate-500">
-            {workMeta(row, ctx.now)}
-          </span>
-        )}
-      </span>
-    </button>
-  );
-};
-
-const StudentName: React.FC<{
-  ctx: RowCtx;
-  sid: string;
-  index: number;
-  big?: boolean;
-}> = ({ ctx, sid, index, big = false }) => (
-  <button
-    type="button"
-    onClick={() => ctx.onOpenStudent(sid)}
-    {...tourFieldAttr('caseload.now-student', 'caseload', `row-${index}`)}
-    className={`inline-flex min-h-[32px] min-w-0 items-center gap-1 rounded-md text-left font-bold text-slate-900 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-      big ? 'text-lg' : 'text-base'
-    }`}
-  >
-    <span className="min-w-0 break-words">{ctx.nameOf(sid)}</span>
-    <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
-  </button>
-);
-
-/** Option A: one block per student, each listing that student's open work. */
-const ByStudent: React.FC<{
-  ctx: RowCtx;
-  rows: CaseloadNowRow[];
-  students: CaseloadRailStudent[];
-}> = ({ ctx, rows, students }) => {
-  const groups = students
-    .map((s) => ({
-      s,
-      rows: rows.filter((r) => r.studentSourcedId === s.sourcedId),
-    }))
-    .sort(
-      (a, b) =>
-        (a.rows.length
-          ? Math.min(...a.rows.map((r) => needRank(r, ctx.at)))
-          : 9) -
-        (b.rows.length
-          ? Math.min(...b.rows.map((r) => needRank(r, ctx.at)))
-          : 9)
-    );
-  let n = 0;
-  return (
-    <div style={{ containerType: 'inline-size' }}>
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 [@container(min-width:48rem)]:grid-cols-2 [@container(min-width:80rem)]:grid-cols-3">
-        {groups.map(({ s, rows: mine }, i) => (
-          <section
+      {groups.map(({ s, name, rows }, i) =>
+        rows.length > 0 ? (
+          <StudentRow
             key={s.sourcedId}
-            className="flex flex-col gap-3 bg-white p-4"
-          >
-            <StudentName ctx={ctx} sid={s.sourcedId} index={i} big />
-            {mine.length === 0 ? (
-              <p className="text-sm text-slate-500">No open work</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-slate-100">
-                {mine.map((row) => {
-                  const index = n++;
-                  return (
-                    <li
-                      key={rowKey(row)}
-                      className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
-                    >
-                      <WorkTitle ctx={ctx} row={row} index={index} />
-                      <NowStatus row={row} />
-                      {ctx.run && (
-                        <NowControls
-                          run={ctx.run}
-                          row={row}
-                          name={ctx.nameOf(row.studentSourcedId)}
-                          refresh={ctx.refresh}
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-/** Option B: one section per assignment, with each student on it below. */
-const ByWork: React.FC<{ ctx: RowCtx; rows: CaseloadNowRow[] }> = ({
-  ctx,
-  rows,
-}) => {
-  const groups: CaseloadNowRow[][] = [];
-  const at = new Map<string, number>();
-  for (const r of rows) {
-    const k = `${r.teacherUid}|${r.kind}:${r.sessionId}`;
-    const i = at.get(k);
-    if (i === undefined) {
-      at.set(k, groups.length);
-      groups.push([r]);
-    } else groups[i].push(r);
-  }
-  let n = 0;
-  return (
-    <div className="flex flex-col gap-6">
-      {groups.map((group) => {
-        const head = group[0];
-        const Icon = GRADEBOOK_KIND_META[head.kind].icon;
-        return (
-          <section key={rowKey(head)} className="flex flex-col gap-2">
-            <div className="flex items-start gap-2">
-              <Icon
-                aria-hidden
-                className="mt-1 h-5 w-5 shrink-0 text-slate-500"
-              />
-              <div className="min-w-0">
-                <h3 className="break-words text-base font-bold text-slate-900">
-                  {head.title || GRADEBOOK_KIND_META[head.kind].label}
-                </h3>
-                <p className="text-sm text-slate-500">
-                  {workMeta(head, ctx.now)}
-                </p>
-              </div>
-            </div>
-            <ul className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
-              {group.map((row) => {
-                const index = n++;
-                return (
-                  <li
-                    key={rowKey(row)}
-                    className="flex flex-wrap items-center gap-x-6 gap-y-2 px-3 py-3"
-                  >
-                    <div className="min-w-0 flex-[1_1_12rem]">
-                      <StudentName
-                        ctx={ctx}
-                        sid={row.studentSourcedId}
-                        index={index}
-                      />
-                    </div>
-                    <div className="min-w-0 flex-[1_1_10rem]">
-                      <NowStatus row={row} />
-                    </div>
-                    {ctx.run && (
-                      <NowControls
-                        run={ctx.run}
-                        row={row}
-                        name={ctx.nameOf(row.studentSourcedId)}
-                        refresh={ctx.refresh}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-};
-
-/** Option C: one list, whoever needs an adult first. */
-const OneList: React.FC<{ ctx: RowCtx; rows: CaseloadNowRow[] }> = ({
-  ctx,
-  rows,
-}) => (
-  <ul className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
-    {rows.map((row, index) => (
-      <li
-        key={rowKey(row)}
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 px-3 py-3"
-      >
-        <div className="flex min-w-0 flex-[1_1_14rem] flex-col">
-          <StudentName ctx={ctx} sid={row.studentSourcedId} index={index} />
-          <WorkTitle ctx={ctx} row={row} index={index} meta={false} />
-        </div>
-        <div className="min-w-0 flex-[1_1_10rem]">
-          <NowStatus row={row} />
-        </div>
-        {ctx.run && (
-          <NowControls
-            run={ctx.run}
-            row={row}
-            name={ctx.nameOf(row.studentSourcedId)}
-            refresh={ctx.refresh}
+            ctx={ctx}
+            name={name}
+            rows={rows}
+            tourIndex={i}
           />
-        )}
-      </li>
-    ))}
-  </ul>
-);
+        ) : (
+          <div key={s.sourcedId} className={ROW}>
+            <AssignedClassRow
+              title={name}
+              badge={{ label: 'Nothing open', tone: 'neutral' }}
+              detail=""
+              main={{
+                label: 'Open',
+                onClick: () => onOpenStudent(s.sourcedId),
+              }}
+              menuActions={[]}
+              tourIndex={i}
+              tourWidgetType="caseload"
+            />
+          </div>
+        )
+      )}
+    </div>
+  );
+};
