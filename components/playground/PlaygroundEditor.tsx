@@ -153,6 +153,11 @@ import {
   topSelected,
   type GroupItem,
 } from './groupResize';
+import {
+  drawnTextSizes,
+  measureTextHeight,
+  rewrapTextStyle,
+} from './textBoxResize';
 import { framesSelection, selectedFrameIds, type Selection } from './selection';
 import {
   LONG_PRESS_MS,
@@ -247,6 +252,7 @@ type Gesture =
             base: SketchPiece[];
             items: GroupItem[];
             fontPx: Map<string, number>;
+            linePx: Map<string, number>;
           }
         | { kind: 'frames'; frames0: SketchFrame[] };
     }
@@ -260,6 +266,13 @@ type Gesture =
       abs0: Rect;
       parentAbs: { x: number; y: number };
       others: GuideRect[];
+      /** A text Piece resizes like a slide text box: sides re-wrap, corners scale. */
+      text: {
+        el: HTMLElement | null;
+        base: SketchPiece[];
+        fontPx: Map<string, number>;
+        linePx: Map<string, number>;
+      } | null;
     }
   | {
       type: 'marquee';
@@ -884,18 +897,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const box0 = unionRect(items.map((i) => i.abs0));
     if (!box0 || items.length === 0) return;
     // Text drawn at an inherited size scales from what is on screen now.
-    const fontPx = new Map<string, number>();
-    for (const item of items) {
-      for (const id of subtreeIds(sketch, item.id)) {
-        const p = sketch.pieces.find((q) => q.id === id);
-        const el =
-          p?.kind === 'text'
-            ? body?.querySelector(`[data-piece-id="${CSS.escape(id)}"]`)
-            : null;
-        const px = el ? parseFloat(getComputedStyle(el).fontSize) : NaN;
-        if (Number.isFinite(px) && px > 0) fontPx.set(id, px);
-      }
-    }
+    const { fontPx, linePx } = drawnTextSizes(
+      body,
+      items.flatMap((item) => [...subtreeIds(sketch, item.id)])
+    );
     beginGesture();
     gesture.current = {
       type: 'group-resize',
@@ -903,7 +908,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       sy: e.clientY,
       handle,
       box0,
-      target: { kind: 'pieces', base: sketch.pieces, items, fontPx },
+      target: { kind: 'pieces', base: sketch.pieces, items, fontPx, linePx },
     };
   };
 
@@ -932,6 +937,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const parentAbs = piece.parentId
       ? (measurePieceInner(body, piece.parentId, zoom) ?? { x: 0, y: 0 })
       : { x: 0, y: 0 };
+    const textEl =
+      piece.kind === 'text'
+        ? (body?.querySelector<HTMLElement>(
+            `[data-piece-id="${CSS.escape(id)}"]`
+          ) ?? null)
+        : null;
     beginGesture();
     gesture.current = {
       type: 'piece-resize',
@@ -943,6 +954,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       abs0,
       parentAbs: { x: parentAbs.x, y: parentAbs.y },
       others: snapTargetsFor(piece.frameId, subtreeIds(sketch, id)),
+      text:
+        piece.kind === 'text'
+          ? {
+              el: textEl,
+              base: sketch.pieces,
+              ...drawnTextSizes(body, [id]),
+            }
+          : null,
     };
   };
 
@@ -1486,6 +1505,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         return;
       }
       case 'piece-resize': {
+        const text = g.text;
+        // A text box's corner scales the words with the box, as in Slides; Shift frees it.
+        if (text && isCornerHandle(g.handle) && !e.shiftKey) {
+          const box = groupBoxAfterDrag(g.abs0, g.handle, dx, dy, false, 8);
+          setGuides(null);
+          preview((s) =>
+            resizePieceGroup(
+              s,
+              text.base,
+              [{ id: g.id, abs0: g.abs0, parentAbs: g.parentAbs }],
+              g.abs0,
+              box,
+              {
+                proportional: true,
+                fontPx: text.fontPx,
+                linePx: text.linePx,
+              }
+            )
+          );
+          return;
+        }
         let r = resizeRect(g.abs0, g.handle, dx, dy);
         const edges = resizeEdges(g.handle);
         if (showGrid) {
@@ -1523,7 +1563,32 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           });
         }
         const w = Math.max(4, Math.round(r.w));
-        const h = Math.max(4, Math.round(r.h));
+        let h = Math.max(4, Math.round(r.h));
+        if (text) {
+          const base = text.base.find((q) => q.id === g.id);
+          // Width changes re-wrap the words; the box never gets shorter than its text.
+          const style =
+            edges.x !== null ? rewrapTextStyle(base?.style) : base?.style;
+          const fit = text.el ? measureTextHeight(text.el, w, style) : 0;
+          const grown = Math.max(h, fit);
+          const y = edges.y === 'start' ? r.y + r.h - grown : r.y;
+          h = grown;
+          // Firestore refuses undefined, so style is left off when there is none.
+          preview((s) =>
+            updatePiece(s, g.id, (q) => {
+              const { style: _style, ...rest } = q;
+              return {
+                ...rest,
+                ...(style ? { style } : {}),
+                x: Math.round(r.x - g.parentAbs.x),
+                y: Math.round(y - g.parentAbs.y),
+                w,
+                h,
+              };
+            })
+          );
+          return;
+        }
         preview((s) =>
           updatePiece(s, g.id, (q) => ({
             ...q,
