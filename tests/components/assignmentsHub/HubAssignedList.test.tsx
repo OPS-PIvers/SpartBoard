@@ -144,6 +144,11 @@ const sources = {
     reopenAssignment: vi.fn(),
   },
   writing: { records: [essay] },
+  activityWall: {
+    assignments: [],
+    endAssignment: vi.fn(),
+    reopenAssignment: vi.fn(),
+  },
 } as unknown as UnifiedAssignmentSources;
 
 const row = (id: string, kind: UnifiedAssignmentRow['kind']) =>
