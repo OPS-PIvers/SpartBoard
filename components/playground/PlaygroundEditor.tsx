@@ -1871,7 +1871,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         const moving = new Set(
           roots.flatMap((id) => [...subtreeIds(sketch, id)])
         );
-        const target = pieceDropTarget(hitIds, g.drops, moving, pt);
+        const box = unionRect(
+          [...absAt.keys()].flatMap((id) => {
+            const a = g.abs0.get(id);
+            const at = absAt.get(id);
+            return a && at ? [{ ...a, x: at.x, y: at.y }] : [];
+          })
+        );
+        const target = pieceDropTarget(
+          hitIds,
+          g.drops,
+          moving,
+          pt,
+          box ?? undefined
+        );
         const to = target?.id ?? null;
         // Lifted layers dropped back over their own row go back into it.
         if (to !== from || (g.lifted.length > 0 && to !== null)) {
@@ -1931,7 +1944,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           hitIds,
           g.drops,
           subtreeIds(sketch, id),
-          pt
+          pt,
+          g.last
         );
         const p = sketch.pieces.find((x) => x.id === id);
         if (p && (target?.id ?? null) !== p.parentId) {
