@@ -41,6 +41,7 @@ import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   DEFAULT_GLOBAL_STYLE,
   type ClassRoster,
+  type GlobalFeature,
   type Dashboard,
   type GlobalStyle,
   type LiveSession,
@@ -219,9 +220,11 @@ const reportBlocked = (): void => showBlockedToast();
 
 // Classes the sample data needs on the board, so responses show student names.
 let liveRosters: ClassRoster[] = [];
-// Preview features the sample data's views sit behind.
-let liveFeatures = new Set<string>();
 let LiveWrapper: React.FC<{ children: React.ReactNode }> = React.Fragment;
+// Preview features the sample data turns on, so the widget shows the views an admin sees.
+let liveFeatures: ReadonlySet<GlobalFeature> = new Set();
+// Where the widget starts on sample data, so its own buttons are in view.
+let liveConfig: Record<string, unknown> = {};
 
 /** Cuts this page off from the backend before any fixture data is written. Runs once. */
 let isolation: Promise<void> | null = null;
@@ -244,7 +247,8 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
     if (live) {
       serveDriveFiles(live.driveFiles);
       liveRosters = live.rosters;
-      liveFeatures = new Set(live.features);
+      liveFeatures = new Set(live.features ?? []);
+      liveConfig = live.config ?? {};
       if (live.Wrapper) LiveWrapper = live.Wrapper;
       // The bypass harness has no signed-in user; student-name lookups need the teacher's uid.
       if (isAuthBypass && !auth.currentUser)
@@ -329,7 +333,11 @@ const buildWidget = (params: WorkingWidgetParams): WidgetData => {
     z: 1,
     flipped: params.showSettings,
     customTitle: fixture?.customTitle ?? null,
-    config: structuredClone({ ...base, ...(fixture?.config ?? {}) }),
+    config: structuredClone({
+      ...base,
+      ...(fixture?.config ?? {}),
+      ...liveConfig,
+    }),
   };
 };
 

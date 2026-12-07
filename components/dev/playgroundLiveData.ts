@@ -18,6 +18,7 @@ import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { writingLiveData } from './playgroundWritingLiveData';
+import { miniAppLiveData } from './playgroundMiniAppLiveData';
 import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
 import { glLiveData } from './playgroundGlLiveData';
 
@@ -32,8 +33,10 @@ export interface LiveData {
   rosters: ClassRoster[];
   /** Wraps the board in a provider the sample data needs. */
   Wrapper?: React.FC<{ children: React.ReactNode }>;
-  /** Preview features the widget's views sit behind, on here as they are for an admin. */
+  /** Preview features an admin sees that open the widget's views. */
   features?: GlobalFeature[];
+  /** Widget settings that start it where its buttons show, over the fixture's. */
+  config?: Record<string, unknown>;
   /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
   bypassDrivePrefix?: string;
 }
@@ -440,6 +443,7 @@ const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
     driveFiles: {},
     features: ['assignment-page', 'quiz-live-view', 'writing-peer-review'],
   }),
+  miniApp: miniAppLiveData,
   flashcards: flashcardsLiveData,
   'guided-learning': glLiveData,
 };

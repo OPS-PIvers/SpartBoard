@@ -39,7 +39,8 @@ export interface StudentLandingLayoutProps {
   initialSeen?: SeenMarks;
   firstName: string | null;
   pseudonymUid: string | null;
-  onSignOut: () => void;
+  /** Absent hides Sign out (staff viewing a student's page). */
+  onSignOut?: () => void;
   onLockedClick: (a: AssignmentSummary) => void;
   onOpenGradeOnly: (item: DoneItem) => void;
   /** Shown above the page content, e.g. a partial-load warning. */
@@ -195,7 +196,7 @@ export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
           </div>
           <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-sm text-white/70">
             <span className="truncate">{firstName ?? ''}</span>
-            <SignOutButton onClick={onSignOut} tone="dark" />
+            {onSignOut && <SignOutButton onClick={onSignOut} tone="dark" />}
           </div>
         </aside>
         <main
@@ -293,7 +294,7 @@ export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
             {classList('light')}
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 px-2.5 pt-3 text-sm text-slate-600">
               <span className="truncate">{firstName ?? ''}</span>
-              <SignOutButton onClick={onSignOut} tone="light" />
+              {onSignOut && <SignOutButton onClick={onSignOut} tone="light" />}
             </div>
           </div>
         </>

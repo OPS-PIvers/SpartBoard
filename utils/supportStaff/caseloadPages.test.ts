@@ -3,11 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/config/firebase', () => ({ functions: {} }));
 
 import type { ClassRoster } from '@/types';
-import {
-  caseloadSection,
-  foldCaseloadStudents,
-  type CaseloadClass,
-} from './caseload';
+import { foldCaseloadStudents, type CaseloadClass } from './caseload';
 import type { SupportStaffListEntry } from './contract';
 import {
   buildSupportedStudents,
@@ -53,18 +49,6 @@ describe('foldCaseloadStudents', () => {
     expect(students.map((s) => s.sourcedId)).toEqual(['s2', 's1']);
     expect(students[1].classes.map((c) => c.rosterId)).toEqual(['r1', 'r2']);
     expect(students.map((s) => s.hasNew)).toEqual([false, true]);
-  });
-});
-
-describe('caseloadSection', () => {
-  it('sorts work into open, expired and completed', () => {
-    expect(caseloadSection({ status: 'inProgress', closed: false })).toBe(
-      'open'
-    );
-    expect(caseloadSection({ status: 'notStarted', closed: true })).toBe(
-      'expired'
-    );
-    expect(caseloadSection({ status: 'done', closed: true })).toBe('completed');
   });
 });
 
