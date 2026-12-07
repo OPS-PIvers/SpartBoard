@@ -11,6 +11,7 @@ import {
   Download,
   ExternalLink,
   Loader2,
+  Plus,
   Share2,
   Upload,
   X,
@@ -25,11 +26,12 @@ import {
   suggestDuplicateTitle,
   useLibraryDuplicate,
 } from '@/components/common/library';
-import { useRubrics } from '@/hooks/useRubrics';
+import { useRubrics, type UseRubricsResult } from '@/hooks/useRubrics';
 import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
 import { rubricTotalPoints, withFittedScale } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
+import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
 import { isScoringGuide } from '@/utils/rubricGuide';
 import { validateRubric } from '@/utils/rubricValidate';
 import { blankRubric } from '@/utils/rubricBlank';
@@ -49,6 +51,8 @@ export interface RubricBuilderPanelProps {
   requiredTotal?: number;
   /** Attaching scores the rubric out of these points, the question's worth on an assigned quiz. */
   fitTotal?: number;
+  /** Replaces the live library, for the dev page. */
+  source?: UseRubricsResult;
 }
 
 const labelClass =
@@ -76,6 +80,11 @@ const rubricSignature = (r: Rubric): string =>
     ]),
   ]);
 
+const stamped = (r: Rubric): Rubric => ({
+  ...withFittedScale(r),
+  updatedAt: Date.now(),
+});
+
 // Accepts a bare share id or a pasted rubric share link.
 const extractShareId = (input: string): string => {
   const trimmed = input.trim();
@@ -94,9 +103,11 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   attachLabel = 'Attach to question',
   requiredTotal,
   fitTotal,
+  source,
 }) => {
+  const live = useRubrics(source ? undefined : teacherUid);
   const { rubrics, saveRubric, shareRubric, importSharedRubric } =
-    useRubrics(teacherUid);
+    source ?? live;
   const { showConfirm } = useDialog();
   const [duplicateStatus, setDuplicateStatus] = useState<{
     message: string;
@@ -214,7 +225,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const handleSaveToLibrary = async () => {
     setSaveError(null);
     try {
-      await saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() });
+      await saveRubric(stamped(draft));
       loadedSignatureRef.current = rubricSignature(draft);
     } catch (err) {
       setSaveError(
@@ -308,52 +319,43 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     }
   };
 
-  const libraryField = (
-    <>
-      <div>
-        <label className={labelClass} htmlFor="rubric-library-select">
-          Library
-        </label>
-        <select
-          id="rubric-library-select"
-          {...tourTypeAttr('quiz-rubric.builder-library', 'quiz')}
-          className={`${inputClass} appearance-none`}
-          value=""
-          onChange={async (e) => {
-            const pickedId = e.target.value;
-            if (rubricSignature(draft) !== loadedSignatureRef.current) {
-              const ok = await showConfirm(
-                'Loading another rubric replaces the criteria and levels you have edited here. Save to library first if you want to keep them.',
-                {
-                  title: 'Discard unsaved rubric edits?',
-                  variant: 'warning',
-                  confirmLabel: 'Discard and Load',
-                }
-              );
-              if (!ok) return;
-            }
-            const picked = rubrics.find((r) => r.id === pickedId);
-            const next = picked ? { ...picked } : blankRubric();
-            loadedSignatureRef.current = rubricSignature(next);
-            setDraft(next);
-            setLoadCount((n) => n + 1);
-            setCsvErrors([]);
-            setCsvWarnings([]);
-            setShareUrl(null);
-            setShareError(null);
-            setCopied(false);
-          }}
-        >
-          <option value="">New rubric…</option>
-          {rubrics.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.title || 'Untitled rubric'}
-            </option>
-          ))}
-        </select>
-      </div>
-    </>
-  );
+  const loadRubric = async (pickedId: string | null) => {
+    if (rubricSignature(draft) !== loadedSignatureRef.current) {
+      const ok = await showConfirm(
+        'Loading another rubric replaces the criteria and levels you have edited here. Save to library first if you want to keep them.',
+        {
+          title: 'Discard unsaved rubric edits?',
+          variant: 'warning',
+          confirmLabel: 'Discard and Load',
+        }
+      );
+      if (!ok) return;
+    }
+    const picked = rubrics.find((r) => r.id === pickedId);
+    const next = picked ? { ...picked } : blankRubric();
+    loadedSignatureRef.current = rubricSignature(next);
+    setDraft(next);
+    setLoadCount((n) => n + 1);
+    setCsvErrors([]);
+    setCsvWarnings([]);
+    setShareUrl(null);
+    setShareError(null);
+    setCopied(false);
+  };
+  const picker: OverflowMenuItem[] = [
+    {
+      id: 'new',
+      label: 'New rubric',
+      icon: Plus,
+      onClick: () => void loadRubric(null),
+    },
+    ...rubrics.map((r) => ({
+      id: r.id,
+      label: r.title || 'Untitled rubric',
+      checked: r.id === draft.id,
+      onClick: () => void loadRubric(r.id),
+    })),
+  ];
   const importBox = (
     <>
       <div className="space-y-1">
@@ -646,7 +648,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     // Keeps Escape in the rubric modal from also closing the host editor.
     <div onKeyDown={(e) => e.stopPropagation()}>
       <RubricTableModal
-        key={loadCount}
         rubric={draft}
         order={levelOrder}
         onOrderChange={switchLevelOrder}
@@ -656,6 +657,8 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
         controlled={{
           draft,
           setDraft,
+          picker,
+          loadKey: loadCount,
           toolbar: (
             <div className="mb-4 space-y-3">
               {isStale && (
@@ -664,10 +667,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                   Library copy changed. Re-attach to update.
                 </p>
               )}
-              <div className="grid gap-3 md:grid-cols-2">
-                {libraryField}
-                {importBox}
-              </div>
+              <div className="max-w-xl">{importBox}</div>
             </div>
           ),
           belowTable: (
