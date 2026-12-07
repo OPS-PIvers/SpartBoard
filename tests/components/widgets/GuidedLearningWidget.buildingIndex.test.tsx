@@ -122,19 +122,12 @@ vi.mock(
   () => ({
     GuidedLearningManager: (props: {
       buildingSets: GuidedLearningBuildingSetIndex[];
-      onPrefetchSet: EntryHandler;
       onPlay: EntryHandler;
     }) => (
       <div>
         {props.buildingSets.map((entry) => (
           <div key={entry.id}>
             <span>{entry.title}</span>
-            <button
-              type="button"
-              onClick={() => props.onPrefetchSet(entry.id, undefined, entry)}
-            >
-              Select
-            </button>
             <button
               type="button"
               onClick={() => props.onPlay(entry.id, undefined, entry)}
@@ -171,10 +164,9 @@ describe('GuidedLearningWidget building sets from the index', () => {
     expect(loadBuildingSet).not.toHaveBeenCalled();
   });
 
-  it('fetches the full set once across select and Play', async () => {
+  it('fetches the full set once on Play', async () => {
     render(<GuidedLearningWidget widget={widget} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
 
     await waitFor(() =>
       expect(updateWidget).toHaveBeenCalledWith(
