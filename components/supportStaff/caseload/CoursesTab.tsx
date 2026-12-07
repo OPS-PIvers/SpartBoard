@@ -153,11 +153,12 @@ export const CoursesTab: React.FC<{
   const intercept = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
     const row = target.closest<HTMLElement>('[data-tour-field]');
-    const link = target.closest('a[href]');
+    const link = target.closest('a[href^="#caseload/"]');
     const id =
       row && ROW_ANCHORS.has(row.dataset.tour ?? '')
         ? row.dataset.tourField
         : undefined;
+    // Agenda and other real links pass through; only the student's work links are swallowed.
     if (link || (id && landing.byId.has(id))) {
       e.preventDefault();
       e.stopPropagation();
