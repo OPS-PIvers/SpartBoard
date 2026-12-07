@@ -14,6 +14,7 @@ import {
   disableNetwork,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   waitForPendingWrites,
 } from 'firebase/firestore';
@@ -268,6 +269,35 @@ const reportBlocked = (): void => showBlockedToast();
 // Classes the sample data needs on the board, so responses show student names.
 let liveRosters: ClassRoster[] = [];
 let LiveWrapper: React.FC<{ children: React.ReactNode }> = React.Fragment;
+// Each feature as the district's saved access gives it to a teacher; unsaved ones keep their code default.
+let savedAccess: ReadonlyMap<GlobalFeature, boolean> = new Map();
+const SAVED_ACCESS_MS = 3000;
+
+/** Reads the saved access settings once, while the page is still online. */
+const loadSavedAccess = async (): Promise<void> => {
+  if (isAuthBypass) return;
+  try {
+    const snap = await Promise.race([
+      getDocs(collection(db, 'global_permissions_public')),
+      new Promise<never>((_, reject) =>
+        window.setTimeout(() => reject(new Error('timeout')), SAVED_ACCESS_MS)
+      ),
+    ]);
+    savedAccess = new Map(
+      snap.docs.map((d) => {
+        const rollout = d.get('rolloutPercent') as unknown;
+        const on =
+          d.get('enabled') === true &&
+          d.get('accessLevel') === 'public' &&
+          (typeof rollout !== 'number' || rollout >= 100);
+        return [d.id as GlobalFeature, on];
+      })
+    );
+  } catch {
+    savedAccess = new Map();
+  }
+};
+
 // Preview features the sample data turns on, so the widget shows the views an admin sees.
 let liveFeatures: ReadonlySet<GlobalFeature> = new Set();
 // Where the widget starts on sample data, so its own buttons are in view.
@@ -323,7 +353,9 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
       params.widgetType,
       params.view
         ? ALL_ACCESS
-        : (id) => liveFeatures.has(id) || pageAuth.canAccessFeature(id)
+        : (id) =>
+            liveFeatures.has(id) ||
+            (savedAccess.get(id) ?? pageAuth.canAccessFeature(id))
     );
     // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
     if (Object.keys(seeds).length === 0) watchPendingWrites();
@@ -627,7 +659,10 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
     let cancelled = false;
     const allowed = adminCheck ? checkAdmin() : Promise.resolve(true);
     void allowed.then(async (isAdmin) => {
-      if (isAdmin && PARSED.ok) await isolate(PARSED.params);
+      if (isAdmin && PARSED.ok) {
+        await loadSavedAccess();
+        await isolate(PARSED.params);
+      }
       if (!cancelled) setGate(isAdmin ? 'ready' : 'denied');
     });
     return () => {
@@ -650,7 +685,8 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
   const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
   const harnessAuth = buildHarnessAuth(fixture?.auth);
   const baseAccess = (id: GlobalFeature): boolean =>
-    liveFeatures.has(id) || harnessAuth.canAccessFeature(id);
+    liveFeatures.has(id) ||
+    (savedAccess.get(id) ?? harnessAuth.canAccessFeature(id));
   return (
     <AuthContext.Provider
       value={{
