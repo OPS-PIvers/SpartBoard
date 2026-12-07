@@ -1,5 +1,5 @@
 // A selected Frame's controls: a format row (widget, fill, size) and the bar on the canvas above it (view, pack, chosen, actions).
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppWindow,
   CopyPlus,
@@ -43,6 +43,7 @@ import { ColorPicker } from './ColorPicker';
 import { CopyImageMenu } from './CopyImageMenu';
 import { FramePackToggle } from './FramePackToggle';
 import { frameFlagsKey, useFrameFlags } from './frameFlags';
+import { usePlaygroundHost } from './playgroundHost';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import {
@@ -113,12 +114,27 @@ const FramePreviewsSelect: React.FC<{
   commit: Commit;
 }> = ({ frame, commit }) => {
   const asked = useFrameFlags(frameFlagsKey(frame));
+  const { graduatedPreviews } = usePlaygroundHost();
+  const [graduated, setGraduated] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  useEffect(() => {
+    let live = true;
+    void graduatedPreviews?.().then((ids) => {
+      if (live) setGraduated(ids);
+    });
+    return () => {
+      live = false;
+    };
+  }, [graduatedPreviews]);
   const own = frame.content.kind === 'widget' ? frame.content.flags : undefined;
   const flags: Record<string, boolean> = own ?? {};
-  // Only previews, like the Previews tab in Admin Settings.
+  // Only what the Previews tab in Admin Settings lists.
   const isOn = (f: (typeof asked)[number]) => flags[f.id] ?? f.base;
   const rows = asked
-    .filter((f) => FEATURE_DEFAULTS[f.id].stage === 'preview')
+    .filter(
+      (f) => FEATURE_DEFAULTS[f.id].stage === 'preview' && !graduated.has(f.id)
+    )
     .sort((a, b) =>
       FEATURE_DEFAULTS[a.id].label.localeCompare(FEATURE_DEFAULTS[b.id].label)
     );
