@@ -119,6 +119,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   counts,
   tabLabels,
   visibleTabs,
+  heading,
   primaryAction,
   secondaryActions,
   clearsConnectionTab = false,
@@ -309,6 +310,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
           title — redundant inside the widget) + folder-tab nav, recovering
           a full bar of vertical space for content. */}
       {(tabs.length > 0 ||
+        heading != null ||
         primaryAction != null ||
         (secondaryActions != null && secondaryActions.length > 0)) && (
         <div
@@ -338,6 +340,16 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
               tourId="library-shell.tab"
               tourScope={widgetType ?? 'library'}
             />
+          ) : heading ? (
+            <h2
+              className="min-w-0 truncate font-bold text-white"
+              style={{
+                fontSize:
+                  'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              {heading}
+            </h2>
           ) : (
             <div className="min-w-0" />
           )}
