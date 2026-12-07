@@ -1653,6 +1653,59 @@ describe('RandomWidget avoid recent partners', () => {
     );
   });
 
+  it('records Rotate as the newest round, replacing the last one', () => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
+      mockDashboardContext
+    );
+    render(
+      <RandomWidget
+        widget={{
+          id: 'test-id',
+          type: 'random',
+          config: {
+            firstNames: 'A\nB\nC\nD',
+            lastNames: '',
+            rosterMode: 'custom',
+            mode: 'groups',
+            groupSize: 2,
+            soundEnabled: false,
+            avoidRecentPartners: true,
+            lastResult: [
+              { id: 'g1', names: ['A', 'B'] },
+              { id: 'g2', names: ['C', 'D'] },
+            ],
+            recentGroupings: [
+              {
+                scope: 'custom',
+                groups: [{ names: ['A', 'B'] }, { names: ['C', 'D'] }],
+              },
+            ],
+          },
+          x: 0,
+          y: 0,
+          w: 300,
+          h: 200,
+          z: 1,
+          flipped: false,
+        }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate groups' }));
+    const call = mockUpdateWidget.mock.calls.find(
+      ([id, u]) =>
+        id === 'test-id' &&
+        'lastResult' in (((u as Partial<WidgetData>).config ?? {}) as object)
+    ) as [string, Partial<WidgetData>] | undefined;
+    const config = call?.[1].config as RandomConfig;
+    const rotated = config.lastResult as RandomGroup[];
+    expect(config.recentGroupings).toHaveLength(1);
+    expect(config.recentGroupings?.[0].groups.map((g) => g.names)).toEqual(
+      rotated.map((g) => g.names)
+    );
+  });
+
   it('changes nothing with the setting off', async () => {
     vi.useFakeTimers();
     vi.clearAllMocks();

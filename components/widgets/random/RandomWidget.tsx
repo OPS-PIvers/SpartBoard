@@ -67,6 +67,7 @@ import {
   safeSize,
   makeAvoidingRecent,
   addRecentGrouping,
+  replaceLastRecentGrouping,
   type RecentGrouping,
 } from './groupMaker';
 import {
@@ -781,6 +782,17 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       let update: Partial<RandomConfig> = { ...(extra ?? {}) };
       if (mode === 'groups') {
         update = { ...update, lastResult: nextGroups };
+        if (avoidRecentPartners && !update.recentGroupings) {
+          const scope =
+            rosterMode === 'class' && activeRoster
+              ? `class:${activeRoster.id}`
+              : 'custom';
+          update.recentGroupings = replaceLastRecentGrouping(
+            config.recentGroupings,
+            scope,
+            nextGroups
+          );
+        }
         setDisplayResult(nextGroups);
       } else if (mode === 'jigsaw') {
         if (jigsawView === 'expert') {
@@ -803,7 +815,16 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       }
       updateWidget(widget.id, { config: update });
     },
-    [mode, jigsawView, updateWidget, widget.id]
+    [
+      mode,
+      jigsawView,
+      avoidRecentPartners,
+      rosterMode,
+      activeRoster,
+      config.recentGroupings,
+      updateWidget,
+      widget.id,
+    ]
   );
 
   const handleToggleLock = useCallback(
