@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
+import { PageSelect } from '@/components/supportStaff/caseload/PageSelect';
+import { caseloadLook } from '@/components/supportStaff/caseload/caseloadTone';
 import type { StudentOverride } from '@/types';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
@@ -57,6 +59,7 @@ export const SharedAccommodationsEditor: React.FC<
   setStartHold,
 }) => {
   const { t } = useTranslation();
+  const look = caseloadLook();
   const [sets, setSets] = useState<StaffSharedSets | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [picked, setScope] = useState(ALL);
@@ -176,34 +179,36 @@ export const SharedAccommodationsEditor: React.FC<
 
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-4 py-3">
-        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <span className="font-semibold">
-            {t('supportStaff.accommodations.appliesTo', {
-              defaultValue: 'Applies to',
-            })}
-          </span>
-          <select
-            {...tourAttr('caseload.accommodations-scope')}
-            value={scope}
-            onChange={(e) => selectScope(e.target.value)}
-            className="min-h-9 min-w-0 max-w-[16rem] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800"
-          >
-            {!classOnly && (
-              <option value={ALL}>
-                {t('supportStaff.accommodations.allClasses', {
-                  defaultValue: 'All classes',
-                })}
-              </option>
-            )}
-            {sets.classes.map((c) => (
-              <option key={c.classlinkClassId} value={c.classlinkClassId}>
-                {classNames[c.classlinkClassId] ?? c.classlinkClassId}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div
+        className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-xl border-b px-4 py-3 ${
+          look === 'a'
+            ? 'border-slate-200'
+            : 'border-brand-blue-primary/20 bg-brand-blue-lighter'
+        }`}
+      >
+        <h3 className="text-base font-bold text-brand-blue-dark">{title}</h3>
+        <PageSelect
+          label={t('supportStaff.accommodations.appliesTo', {
+            defaultValue: 'Applies to',
+          })}
+          anchor={tourAttr('caseload.accommodations-scope')}
+          value={scope}
+          onChange={selectScope}
+          maxWidthClass="max-w-[16rem]"
+        >
+          {!classOnly && (
+            <option value={ALL}>
+              {t('supportStaff.accommodations.allClasses', {
+                defaultValue: 'All classes',
+              })}
+            </option>
+          )}
+          {sets.classes.map((c) => (
+            <option key={c.classlinkClassId} value={c.classlinkClassId}>
+              {classNames[c.classlinkClassId] ?? c.classlinkClassId}
+            </option>
+          ))}
+        </PageSelect>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto scroll-inset px-4 py-3 pb-6">
         <StandingAccommodationRules
@@ -211,6 +216,7 @@ export const SharedAccommodationsEditor: React.FC<
           onUpdate={(fn) => setDraft((prev) => fn(prev ?? saved))}
           readAloudAvailable={readAloudAvailable}
           speechToTextAvailable={speechToTextAvailable}
+          markSet={look === 'a' ? 'dot' : look === 'b' ? 'tint' : 'both'}
         />
         {setStartHold && scopeClass && (
           <div
