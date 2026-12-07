@@ -1,4 +1,4 @@
-// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
+// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports, `?drive=off` Notes before Drive.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -6,7 +6,11 @@ import type { StaffSharedSets } from '@/utils/supportStaff/sharedAccommodations'
 import type { QuizQuestion, QuizResponse } from '@/types';
 import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
 import { StudentSupportsPage } from '@/components/supportStaff/studentSupports/StudentSupportsPage';
-import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
+import {
+  teacherSetsForStudent,
+  type StudentSupportsSource,
+} from '@/utils/supportStaff/studentSupports';
+import type { TeacherSharedSets } from '@/utils/supportStaff/sharedAccommodations';
 import type { ClassRoster } from '@/types';
 import type {
   CaseloadClass,
@@ -24,6 +28,7 @@ import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
 import type {
   StudentVersionRow,
   SupportNoteRow,
+  SupportNotesLatest,
   SupportStaffListEntry,
   SupportStaffLogRow,
 } from '@/utils/supportStaff/contract';
@@ -896,7 +901,7 @@ const ROSTERS = [
     id: 'r1',
     name: 'Period 3 Math 7',
     driveFileId: null,
-    studentCount: 3,
+    studentCount: 6,
     createdAt: NOW - 90 * DAY,
     origin: 'classlink',
     classlinkClassId: 'c1',
@@ -904,17 +909,37 @@ const ROSTERS = [
       rosterStudent('s1', 'Ana', 'Rivera'),
       rosterStudent('s2', 'Mohammed', 'Abdul-Rahman Castellanos-Whitfield'),
       rosterStudent('s3', 'Jo', 'Ng'),
+      rosterStudent('s4', 'Sofía', 'Hernández'),
+      rosterStudent('s5', 'Theo', 'Anderson'),
+      rosterStudent('s6', 'Priya', 'Raman'),
+    ],
+  },
+  {
+    id: 'r2',
+    name: 'Period 4 Math 7',
+    driveFileId: null,
+    studentCount: 3,
+    createdAt: NOW - 90 * DAY,
+    origin: 'classlink',
+    classlinkClassId: 'c2',
+    students: [
+      rosterStudent('s7', 'Liam', "O'Connor"),
+      rosterStudent('s8', 'Amara', 'Okafor'),
+      rosterStudent('s9', 'Bao', 'Tran'),
     ],
   },
   {
     id: 'r3',
     name: 'Period 5 Math 7 Advisory and Intervention Block',
     driveFileId: null,
-    studentCount: 1,
+    studentCount: 2,
     createdAt: NOW - 90 * DAY,
     origin: 'classlink',
     classlinkClassId: 'c3',
-    students: [rosterStudent('s1', 'Ana', 'Rivera')],
+    students: [
+      rosterStudent('s1', 'Ana', 'Rivera'),
+      rosterStudent('s8', 'Amara', 'Okafor'),
+    ],
   },
 ] as unknown as ClassRoster[];
 
@@ -934,20 +959,69 @@ const STAFF: Record<string, SupportStaffListEntry[]> = {
   r1: [
     {
       staffEmail: 'casey.manager@orono.k12.mn.us',
-      students: [staffStudent('s1'), staffStudent('s2')],
+      students: [staffStudent('s1'), staffStudent('s2'), staffStudent('s4')],
     },
     {
       staffEmail: 'pat.speech@orono.k12.mn.us',
-      students: [staffStudent('s1', { route: 'admin', approval: 'pending' })],
+      students: [
+        staffStudent('s1', { route: 'admin', approval: 'pending' }),
+        staffStudent('s5'),
+      ],
+    },
+    {
+      staffEmail: 'dana.el@orono.k12.mn.us',
+      students: [staffStudent('s4'), staffStudent('s6')],
+    },
+  ],
+  r2: [
+    {
+      staffEmail: 'casey.manager@orono.k12.mn.us',
+      students: [staffStudent('s7'), staffStudent('s8')],
+    },
+    {
+      staffEmail: 'morgan.para@orono.k12.mn.us',
+      students: [staffStudent('s9', { approval: 'pending' })],
     },
   ],
   r3: [
     {
       staffEmail: 'casey.manager@orono.k12.mn.us',
-      students: [staffStudent('s1', { route: 'admin' })],
+      students: [staffStudent('s1', { route: 'admin' }), staffStudent('s8')],
     },
   ],
 };
+
+const set = (override: Record<string, unknown>, startHold = false) => ({
+  override,
+  cleared: [],
+  changes: {},
+  carriedIn: false,
+  startHold,
+});
+
+/** The teacher's whole view: Class id, then student key. */
+const TEACHER_SETS = {
+  c1: {
+    s1: {
+      wide: ACCOMMODATIONS.wide,
+      cls: ACCOMMODATIONS.classes[0].cls,
+    },
+    s2: {
+      wide: set({ timeMultiplier: 2, speechToText: true }),
+      cls: set({ modifiedQuestions: true }),
+    },
+    s4: { wide: set({ language: 'es', readAloud: true }), cls: null },
+    s5: { wide: null, cls: set({ tabWarningThreshold: 'off' }, true) },
+  },
+  c2: {
+    s7: { wide: set({ timeMultiplier: 'unlimited' }), cls: null },
+    s8: { wide: set({ answerChoices: 2, readAloud: true }), cls: null },
+  },
+  c3: {
+    s1: { wide: ACCOMMODATIONS.wide, cls: null },
+    s8: { wide: set({ answerChoices: 2, readAloud: true }), cls: null },
+  },
+} as unknown as TeacherSharedSets;
 
 const SUPPORTS: StudentSupportsSource = {
   loadStaff: (rosterId) => Promise.resolve(STAFF[rosterId] ?? []),
@@ -955,74 +1029,122 @@ const SUPPORTS: StudentSupportsSource = {
   loadLog: (sid) =>
     Promise.resolve(LOG.filter((r) => r.studentSourcedId === sid)),
   accommodations: {
-    load: () =>
-      Promise.resolve({
-        ...ACCOMMODATIONS,
-        classes: [
-          ...ACCOMMODATIONS.classes,
-          { teacherUid: 't1', classlinkClassId: 'c3', cls: null },
-        ],
-      }),
+    loadAll: () => Promise.resolve(TEACHER_SETS),
+    load: (sid) =>
+      Promise.resolve(teacherSetsForStudent(TEACHER_SETS, sid, 't1')),
     save: () => Promise.resolve(),
     setStartHold: () => Promise.resolve(),
   },
 };
 
+const note = (id: string, over: Partial<SupportNoteRow>): SupportNoteRow => ({
+  id,
+  replyTo: null,
+  writerEmail: 'casey.manager@orono.k12.mn.us',
+  writerName: 'Manager, Casey',
+  mine: false,
+  at: NOW - DAY,
+  editedAt: null,
+  unread: false,
+  readerUids: ['t1', 't2'],
+  text: '',
+  ...over,
+});
+
 const NOTES: Record<string, SupportNoteRow[]> = {
   s1: [
-    {
-      id: 'n1',
-      replyTo: null,
-      writerEmail: 'casey.manager@orono.k12.mn.us',
-      mine: false,
+    note('n1', {
       at: NOW - 2 * DAY,
-      readerUids: ['t1', 't2'],
       text: 'Ana does best with the passage read aloud before she starts. She used the full extra time on Friday.',
-    },
-    {
-      id: 'n2',
+    }),
+    note('n2', {
       replyTo: 'n1',
       writerEmail: 'jordan.lee@orono.k12.mn.us',
-      mine: false,
+      writerName: 'Lee, Jordan',
+      mine: true,
       at: NOW - DAY,
-      readerUids: ['t1', 't2'],
       text: 'Thanks. I will read it with her before Thursday’s quiz.',
-    },
-    {
-      id: 'n3',
-      replyTo: null,
+    }),
+    note('n2b', {
+      replyTo: 'n1',
+      at: NOW - 5 * HOUR,
+      unread: true,
+      text: 'Sounds good. I will be in the room for the second half of the period.',
+    }),
+    note('n3', {
       writerEmail: 'pat.speech@orono.k12.mn.us',
-      mine: false,
+      writerName: 'Speech, Pat',
       at: NOW - 6 * DAY,
       readerUids: ['t1'],
       text: null,
-    },
+    }),
+    note('n4', {
+      writerEmail: 'jordan.lee@orono.k12.mn.us',
+      writerName: 'Lee, Jordan',
+      mine: true,
+      at: NOW - 4 * DAY,
+      editedAt: NOW - 3 * DAY,
+      text: 'Ana asked to sit near the front for tests. I moved her seat this week.',
+    }),
+  ],
+  s2: [
+    note('n5', {
+      at: NOW - 3 * HOUR,
+      unread: true,
+      text: 'Mohammed is using speech to text for the written answers now. It is going well.',
+    }),
+  ],
+  s8: [
+    note('n6', {
+      writerEmail: 'jordan.lee@orono.k12.mn.us',
+      writerName: 'Lee, Jordan',
+      mine: true,
+      at: NOW - 2 * DAY,
+      text: 'Amara finished the unit test early. Can we try 2 choices on the next quiz?',
+    }),
   ],
 };
 
-/** In-memory notes; a saved note shows at once and nothing leaves the page. */
+/** In-memory notes; a saved, changed or deleted note shows at once and nothing leaves the page. */
 function notesFixture(driveOff: boolean): SupportNotesSource {
   const rows: Record<string, SupportNoteRow[]> = structuredClone(NOTES);
   let connected = !driveOff;
+  const all = () => Object.values(rows).flat();
   return {
-    load: (sid) =>
-      Promise.resolve({
-        notes: rows[sid] ?? [],
+    load: (sid) => {
+      return Promise.resolve({
+        notes: structuredClone(rows[sid] ?? []),
         teacherUids: ['t1', 't2'],
-        teacherNames: { t1: 'Jordan Lee', t2: 'Sam Okafor' },
+        teacherNames: { t1: 'Lee, Jordan', t2: 'Okafor, Sam' },
         driveConnected: connected,
-      }),
-    save: (note) => {
-      const list = (rows[note.studentSourcedId] ??= []);
-      list.push({
-        id: `new-${list.length}`,
-        replyTo: note.replyTo ?? null,
-        writerEmail: 'you@orono.k12.mn.us',
-        mine: true,
-        at: NOW,
-        readerUids: note.teacherUids ?? ['t1', 't2'],
-        text: note.text,
       });
+    },
+    save: (n) => {
+      const list = (rows[n.studentSourcedId] ??= []);
+      list.push(
+        note(`new-${all().length}`, {
+          replyTo: n.replyTo ?? null,
+          writerEmail: 'jordan.lee@orono.k12.mn.us',
+          writerName: 'Lee, Jordan',
+          mine: true,
+          at: NOW,
+          readerUids: n.teacherUids ?? ['t1', 't2'],
+          text: n.text,
+        })
+      );
+      return Promise.resolve();
+    },
+    edit: (id, text) => {
+      const row = all().find((r) => r.id === id);
+      if (row) {
+        row.text = text;
+        row.editedAt = NOW;
+      }
+      return Promise.resolve();
+    },
+    remove: (id) => {
+      for (const [sid, list] of Object.entries(rows))
+        rows[sid] = list.filter((r) => r.id !== id && r.replyTo !== id);
       return Promise.resolve();
     },
     connectDrive: () => {
@@ -1032,7 +1154,25 @@ function notesFixture(driveOff: boolean): SupportNotesSource {
   };
 }
 
-const UNREAD = { caseload: { s1: 2 }, supports: { s1: 2 } };
+/** The newest message per student, as getSupportNotesLatestV1 shapes it. */
+const notesLatest = (keys: string[]): Promise<SupportNotesLatest> => {
+  const students: SupportNotesLatest['students'] = {};
+  for (const key of keys) {
+    const list = NOTES[key] ?? [];
+    if (list.length === 0) continue;
+    const latest = [...list].sort(
+      (a, b) => (b.editedAt ?? b.at) - (a.editedAt ?? a.at)
+    )[0];
+    students[key] = {
+      latest,
+      threads: list.filter((r) => r.replyTo === null).length,
+      unread: list.filter((r) => r.unread).length,
+    };
+  }
+  return Promise.resolve({ students });
+};
+
+const UNREAD = { caseload: { s1: 1, s2: 1 }, supports: { s1: 1, s2: 1 } };
 const notesUnread = () => Promise.resolve(UNREAD);
 
 export const CaseloadDevHarness: React.FC = () => (
@@ -1105,7 +1245,7 @@ const Harness: React.FC = () => {
     [empty, notes, run, loadNow]
   );
   const supports = useMemo(
-    () => ({ ...SUPPORTS, notes, notesUnread }),
+    () => ({ ...SUPPORTS, notes, notesUnread, notesLatest }),
     [notes]
   );
   if (page === 'supports')

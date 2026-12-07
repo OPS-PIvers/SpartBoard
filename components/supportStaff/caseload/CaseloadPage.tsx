@@ -48,6 +48,12 @@ const NOTE_ANCHORS: NotesAnchors = {
   replyText: tourAttr('caseload.note-reply-text'),
   replySave: tourAttr('caseload.note-reply-save'),
   replyCancel: tourAttr('caseload.note-reply-cancel'),
+  thread: (i) => tourFieldAttr('caseload.note-thread', 'caseload', `row-${i}`),
+  edit: (k) => tourFieldAttr('caseload.note-edit', 'caseload', k),
+  remove: (k) => tourFieldAttr('caseload.note-delete', 'caseload', k),
+  editText: tourAttr('caseload.note-edit-text'),
+  editSave: tourAttr('caseload.note-edit-save'),
+  editCancel: tourAttr('caseload.note-edit-cancel'),
 };
 
 const ANCHORS: SupportPageAnchors = {

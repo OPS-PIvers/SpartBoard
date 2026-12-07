@@ -1,0 +1,128 @@
+// The left rail of a full page (Library, Student supports, Caseload): a strip on phones, a column from md up.
+import React from 'react';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
+
+type PhoneLayout = 'strip' | 'column';
+const PhoneLayoutContext = React.createContext<PhoneLayout>('strip');
+
+interface PageNavRailProps {
+  label: string;
+  /** strip: a sideways row above the page on phones. column: the whole phone screen (one pane at a time). */
+  phone?: PhoneLayout;
+  /** Above the rows and outside their scroll, such as a search field. */
+  header?: React.ReactNode;
+  /** Extra classes on the rail, such as hiding it on phones while a pane is open. */
+  className?: string;
+  navRef?: React.Ref<HTMLElement>;
+  children: React.ReactNode;
+}
+
+export const PageNavRail: React.FC<PageNavRailProps> = ({
+  label,
+  phone = 'strip',
+  header,
+  className = '',
+  navRef,
+  children,
+}) => (
+  <nav
+    ref={navRef}
+    aria-label={label}
+    className={`flex shrink-0 flex-col bg-white ${
+      phone === 'strip'
+        ? 'border-b border-slate-200 md:w-64 md:border-b-0 md:border-r'
+        : 'w-full border-r border-slate-200 md:w-64'
+    } ${className}`}
+  >
+    {header}
+    <div
+      className={
+        phone === 'strip'
+          ? 'flex gap-1 overflow-x-auto px-2 py-2 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:pb-6 md:pt-3'
+          : 'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-24 pt-3'
+      }
+    >
+      <PhoneLayoutContext.Provider value={phone}>
+        {children}
+      </PhoneLayoutContext.Provider>
+    </div>
+  </nav>
+);
+
+interface PageNavButtonProps {
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  selected: boolean;
+  onClick: () => void;
+  anchor: TourAnchorAttrs;
+  count?: number;
+  /** A dot for something new. */
+  dot?: boolean;
+  /** Keeps the label on one line in a phone strip. */
+  nowrapOnPhone?: boolean;
+}
+
+export const PageNavButton: React.FC<PageNavButtonProps> = ({
+  label,
+  icon: Icon,
+  selected,
+  onClick,
+  anchor,
+  count,
+  dot = false,
+  nowrapOnPhone = true,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-current={selected ? 'page' : undefined}
+    {...anchor}
+    className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
+      selected
+        ? 'bg-brand-blue-primary text-white'
+        : 'text-slate-700 hover:bg-slate-100'
+    }`}
+  >
+    {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+    <span
+      className={`min-w-0 flex-1 ${
+        nowrapOnPhone ? 'whitespace-nowrap md:whitespace-normal' : ''
+      } break-words`}
+    >
+      {label}
+    </span>
+    {count !== undefined && (
+      <span
+        className={`shrink-0 text-xs font-medium tabular-nums ${
+          selected ? 'text-white/80' : 'text-slate-500'
+        }`}
+      >
+        {count}
+      </span>
+    )}
+    {dot && (
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${
+          selected ? 'bg-white' : 'bg-brand-blue-primary'
+        }`}
+        role="img"
+        aria-label="New"
+      />
+    )}
+  </button>
+);
+
+/** A hairline between groups of rail rows. */
+export const PageNavSeparator: React.FC = () => {
+  const phone = React.useContext(PhoneLayoutContext);
+  return (
+    <div
+      role="separator"
+      className={`shrink-0 border-slate-200 ${
+        phone === 'strip'
+          ? 'mx-1 self-stretch border-l md:mx-3 md:my-2 md:border-l-0 md:border-t'
+          : 'mx-3 my-2 border-t'
+      }`}
+    />
+  );
+};

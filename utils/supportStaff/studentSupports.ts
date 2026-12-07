@@ -4,6 +4,7 @@ import { compareNameText, lastFirstOrUnnamed } from '@/utils/studentName';
 import { supportStaffStudentKey } from './api';
 import type { SupportNotesSource } from './notes';
 import type {
+  SupportNotesLatest,
   SupportNotesUnread,
   SupportStaffApproval,
   SupportStaffListEntry,
@@ -52,7 +53,11 @@ export interface StudentSupportsSource {
   /** Support notes data; absent means the live callables and the writer's own Drive. */
   notes?: SupportNotesSource;
   notesUnread?: () => Promise<SupportNotesUnread>;
+  /** Newest note per student for the table; absent means the live callable. */
+  notesLatest?: (studentKeys: string[]) => Promise<SupportNotesLatest>;
   accommodations: {
+    /** Every student's sets in the teacher's Classes, for the table. */
+    loadAll: () => Promise<TeacherSharedSets>;
     load: (studentKey: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
     /** C25; absent hides the switch (the run preview is off). */
