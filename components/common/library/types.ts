@@ -230,8 +230,6 @@ export interface LibraryShellProps {
    * should hide In Progress / Archive to keep the chrome compact.
    */
   visibleTabs?: LibraryTab[];
-  /** Title shown in the header bar when no tabs show (the Library page). */
-  heading?: string;
   /** Header right-side primary CTA, e.g. "+ New Quiz". */
   primaryAction?: LibraryPrimaryAction;
   /** Header right-side secondary buttons, e.g. Import, Export. */
