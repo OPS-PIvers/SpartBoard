@@ -18635,6 +18635,12 @@ export const TOUR_ANCHORS = {
   'gradebook.close': { label: 'Close button in the gradebook header' },
   'caseload.close': { label: 'Back button in the Caseload header' },
   'library-page.close': { label: 'Back button in the Library page header' },
+  'library-page.folders': {
+    label: 'Folders button on the Library page on a phone',
+  },
+  'library-page.folders-close': {
+    label: 'Close button on the Library page folder sheet on a phone',
+  },
   'library-page.nav': {
     label: 'Section in the Library page list, by section',
     perField: true,

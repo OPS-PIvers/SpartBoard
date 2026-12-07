@@ -850,6 +850,7 @@ const PageNavButton: React.FC<{
     type="button"
     onClick={onClick}
     aria-current={selected ? 'location' : undefined}
+    data-closes-sheet={muted ? undefined : true}
     {...tourAttr(tourId)}
     className={`flex h-8 items-center gap-2.5 rounded-md pl-6 pr-2 text-left text-[13px] transition-colors ${
       selected

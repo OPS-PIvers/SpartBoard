@@ -4298,6 +4298,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'gradebook.close': ['guidedLearning.gradebook'],
     'caseload.close': ['board.caseload'],
     'library-page.close': ['board.library-page'],
+    'library-page.folders': ['board.library-page'],
+    'library-page.folders-close': ['board.library-page'],
     'library-page.nav': ['board.library-page'],
     'library-page.new-rubric': ['board.library-page'],
     'library-page.import': ['board.library-page'],

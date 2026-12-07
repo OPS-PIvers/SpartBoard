@@ -30,7 +30,9 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { RubricsSection } from './RubricsSection';
+import { PhoneFolderSheet } from './PhoneFolderSheet';
 import { AssignedSection } from './AssignedSection';
 import type { UnifiedAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
 import {
@@ -158,7 +160,11 @@ export const LibraryPage: React.FC<{
   const [section, setSection] = useState<LibrarySection>(
     () => initialSection ?? sectionFromUrl()
   );
-  const [folderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
+  const [navFolderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
+  const [phoneFolderSlot, setPhoneFolderSlot] = useState<HTMLElement | null>(
+    null
+  );
+  const folderSlot = useIsMobile() ? phoneFolderSlot : navFolderSlot;
   const rootHandler = useRef<(() => void) | null>(null);
   const setRootHandler = useCallback((handler: (() => void) | null) => {
     rootHandler.current = handler;
@@ -236,6 +242,7 @@ export const LibraryPage: React.FC<{
                 {selected && (
                   <div
                     ref={setFolderSlot}
+                    data-folder-slot
                     className={`hidden empty:hidden md:mb-2 md:block ${
                       subnav === 'guide'
                         ? 'md:ml-5 md:mt-1 md:border-l md:border-slate-200'
@@ -247,6 +254,7 @@ export const LibraryPage: React.FC<{
             );
           })}
         </nav>
+        <PhoneFolderSheet setSlot={setPhoneFolderSlot} />
         <LibraryPageChromeContext.Provider value={chrome}>
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
             {section === 'rubrics' && <RubricsSection source={rubricsSource} />}

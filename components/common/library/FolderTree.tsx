@@ -422,6 +422,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
           }`}
           aria-label={`${folder.name}, ${count} items`}
           aria-pressed={isSelected}
+          data-closes-sheet={onPage || undefined}
           {...tourFieldAttr(
             'library-shell.folder-tree-item',
             FOLDER_TOUR_TYPE,
