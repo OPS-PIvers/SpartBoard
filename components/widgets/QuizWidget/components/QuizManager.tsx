@@ -181,7 +181,7 @@ import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import { QUIZ_TRANSLATION_FEATURE } from '@/config/quizTranslation';
 import { useDialog } from '@/context/useDialog';
@@ -4176,7 +4176,8 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   // `share-link-tracking` global permission.
   const auth = useAuth();
   const trackingEnabled = auth.canAccessFeature('share-link-tracking');
-  const showJoinCode = urlLive && !a.paper && canShowJoinCode(auth);
+  const showJoinCode =
+    urlLive && !a.paper && canShowJoinCode(auth, classBuildingIds(a, rosters));
   const { count } = useSessionViewCount(
     'quiz_sessions',
     // Quiz assignment id is also the underlying session id (1:1 — see the

@@ -119,7 +119,7 @@ import {
   type ClassStatus,
 } from '@/utils/assignedStatus';
 import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import {
   EXTEND_MS,
   todaysBell,
@@ -334,7 +334,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const { addToast, setAbsentStudents } = useDashboard();
   // Read via context so a provider-less (sub portal) mount keeps today's behavior.
   const authContext = useContext(AuthContext);
-  const joinCodeAllowed = canShowJoinCode(authContext);
+  const joinCodeAllowed = canShowJoinCode(
+    authContext,
+    classBuildingIds(session, rosters)
+  );
   const showJoinCode = !!session.code && joinCodeAllowed;
   const paperCopiesOn = authContext?.user?.uid === session.teacherUid;
   const paperSeats = usePaperCopySeats(

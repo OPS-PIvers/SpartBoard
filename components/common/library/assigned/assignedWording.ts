@@ -4,6 +4,9 @@ import type {
   AssignedStatus,
   ClassStatus,
 } from '@/utils/assignedStatus';
+import type { PeriodAccess, PeriodAccessSessionFields } from '@/types';
+import { dueLockAt } from '@/utils/periodAccess';
+import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
 
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
@@ -17,6 +20,53 @@ export function formatOpensAt(ms: number, nowMs: number): string {
   });
   if (at.toDateString() === new Date(nowMs).toDateString()) return time;
   return `${at.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`;
+}
+
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+/** A ready class's bell time, or null under Manual, which runs only on Start and End. */
+export function classBellText(
+  run: Pick<PeriodAccessSessionFields, 'accessMode'>,
+  bell: EpochWindow | null | undefined
+): string | null {
+  if (!bell || run.accessMode === 'assessment') return null;
+  return `${clock(bell.openAt)} to ${clock(bell.closeAt - BELL_CLOSE_CUSHION_MS)}`;
+}
+
+/** The row footer's close phrase; Manual closes only when ended or at a due date that locks. */
+export function closeText(
+  run: Pick<
+    PeriodAccessSessionFields,
+    'accessMode' | 'periodAccess' | 'dueLocks'
+  > & { dueAt?: number | null },
+  nowMs: number,
+  bellCloseOn: (row: PeriodAccess, atMs: number) => number | null
+): string | null {
+  const rows = Object.values(run.periodAccess ?? {});
+  if (run.accessMode === 'assessment' || rows.length === 0) {
+    const due = dueLockAt(run);
+    return due != null
+      ? `Closes ${formatOpensAt(due, nowMs)}`
+      : 'Closes manually';
+  }
+  const closes = rows.filter(
+    (r): r is PeriodAccess & { closeAt: number } => r.closeAt != null
+  );
+  if (closes.length === 0) return 'Closes manually';
+  if (
+    closes.some(
+      (r) => bellCloseOn(r, r.closeAt - BELL_CLOSE_CUSHION_MS - 1) === r.closeAt
+    )
+  )
+    return 'Closes at the end of each class';
+  const times = new Set(closes.map((r) => r.closeAt));
+  return times.size === 1
+    ? `Closes ${formatOpensAt(closes[0].closeAt, nowMs)}`
+    : null;
 }
 
 const turnedIn = (submitted: number, total: number | null) =>
