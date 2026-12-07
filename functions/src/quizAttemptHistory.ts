@@ -337,14 +337,16 @@ async function moveRemovedAttempts(
     const raw: unknown = list.data()?.attempts;
     const scores = Array.isArray(raw) ? (raw as IndexAttempt[]) : [];
     // On a rejoined key only the moved attempts' entries go; the new occupant's stay.
-    const moved = rejoined ? scores.filter((s) => movedNs.has(s.n)) : scores;
+    const isMoved = (s: IndexAttempt) =>
+      movedNs.has(s.n) && (typeof s.at !== 'number' || s.at <= w.eventAt);
+    const moved = rejoined ? scores.filter(isMoved) : scores;
     if (archive && (!retry || moved.length > 0)) {
       await archive.ref.set({ attemptScores: moved }, { merge: true });
     }
     if (!rejoined) await list.ref.delete();
     else if (moved.length > 0)
       await list.ref.update({
-        attempts: scores.filter((s) => !movedNs.has(s.n)),
+        attempts: scores.filter((s) => !isMoved(s)),
       });
   }
 }

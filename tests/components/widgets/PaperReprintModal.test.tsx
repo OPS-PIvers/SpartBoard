@@ -124,7 +124,7 @@ describe('PaperReprintModal', () => {
           },
         ],
       },
-      { ...BATCH, sheetLayout: 'questions', stimulusMm: { q1: 500 } }
+      { ...BATCH, sheetLayout: 'questions' }
     );
     fireEvent.click(screen.getByLabelText('Baker, Jo'));
     const button = screen.getByRole('button', { name: /^Print$/ });

@@ -295,7 +295,8 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
         const base = reprintBlocker(
           batch,
           analyses[i],
-          loading ? undefined : layout?.layout.stimulusMm
+          loading ? undefined : layout?.layout.stimulusMm,
+          quiz.updatedAt
         );
         if (base) return base;
         if (loading) return null;

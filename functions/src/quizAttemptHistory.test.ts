@@ -462,6 +462,38 @@ describe('applyAttemptWrite', () => {
     ).toEqual([{ n: 1, at: T, points: 2, max: 2, state: 'scored' }]);
   });
 
+  it("keeps a re-joined student's own attempt 1 when a removal retry runs", async () => {
+    const stub = seed({
+      'quiz_sessions/qs1/archived_responses/u1__2': {
+        originalResponseKey: 'u1',
+        archivedAt: T + 4,
+      },
+    });
+    await apply(stub, write(undefined, done()));
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    stub.store.set(
+      'quiz_sessions/qs1/archived_responses/u1__2/attempts/1',
+      copy!
+    );
+    stub.store.delete(`${RESPONSE}/attempts/1`);
+    // The new student completes their own attempt 1 before the retry.
+    const list = stub.get(SCORES)!;
+    const mine = { n: 1, at: T + 20, points: 1, max: 2, state: 'scored' };
+    stub.store.set(SCORES, {
+      ...list,
+      attempts: [...(list.attempts as unknown[]), mine],
+    });
+    stub.store.set(RESPONSE, reset({ studentUid: 'intruder' }));
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(done(), undefined, T + 5)
+    );
+    expect(stub.get(SCORES)?.attempts).toEqual([mine]);
+    expect(
+      stub.get('quiz_sessions/qs1/archived_responses/u1__2')?.attemptScores
+    ).toEqual([{ n: 1, at: T, points: 2, max: 2, state: 'scored' }]);
+  });
+
   it('writes nothing for a late event about a removed response', async () => {
     const stub = seed();
     await applyAttemptWrite(stub.db as unknown as Db, write(undefined, done()));

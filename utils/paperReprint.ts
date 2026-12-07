@@ -83,7 +83,8 @@ export function reprintBlocker(
   batch: PaperBatch,
   analysis: Pick<PaperQuizAnalysis, 'rows'> &
     Partial<Pick<PaperQuizAnalysis, 'groups'>>,
-  stimulusMm?: Readonly<Record<string, number>>
+  stimulusMm?: Readonly<Record<string, number>>,
+  quizUpdatedAt?: number
 ): ReprintBlocker {
   if (batch.versions?.length && !isStudentSubsetCopy(batch)) return 'versions';
   const groups = analysis.groups ?? [];
@@ -103,11 +104,20 @@ export function reprintBlocker(
     return 'changed';
   if (plain.some((i, k) => analysis.rows[k]?.questionId !== i.questionId))
     return 'changed';
-  // An in-flow stimulus block taller than the one printed would overlap the bubbles; a stack with none saved takes none.
-  for (const [id, mm] of Object.entries(stimulusMm ?? {})) {
-    if (mm > (batch.stimulusMm?.[id] ?? 0) + STIMULUS_TOLERANCE_MM)
+  // A taller in-flow stimulus block would overlap the bubbles; a stack with no heights saved is judged by whether the quiz was edited since.
+  const blocks = Object.entries(stimulusMm ?? {});
+  if (batch.stimulusMm) {
+    const saved = batch.stimulusMm;
+    if (
+      blocks.some(([id, mm]) => mm > (saved[id] ?? 0) + STIMULUS_TOLERANCE_MM)
+    )
       return 'changed';
-  }
+  } else if (
+    quizUpdatedAt !== undefined &&
+    quizUpdatedAt > batch.createdAt &&
+    blocks.some(([, mm]) => mm > 0)
+  )
+    return 'changed';
   return null;
 }
 
