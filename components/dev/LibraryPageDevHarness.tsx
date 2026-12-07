@@ -1,7 +1,9 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|writing|projects, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|flashcards|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import type {
   ClassRoster,
+  FlashcardAssignment,
+  FlashcardSet,
   GlobalMiniAppItem,
   MiniAppItem,
   QuestionBankData,
@@ -22,6 +24,7 @@ import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplic
 import { QuizEditorModal } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
 import { QuizView } from './LibraryManagersDevHarness';
+import { useFixtureFolders } from './libraryFixtureFolders';
 import {
   useProjectsFixtures,
   useWritingFixtures,
@@ -481,6 +484,171 @@ const useFixtureVideoActivities = (
   }, [activities]);
 };
 
+const cardsFrom = (id: string, pairs: [string, string][]) =>
+  pairs.map(([term, definition], i) => ({
+    id: `${id}-c${i}`,
+    term,
+    definition,
+  }));
+
+const fcSet = (
+  id: string,
+  title: string,
+  pairs: [string, string][],
+  days: number,
+  folderId: string | null,
+  languages: [string, string] = ['en-US', 'en-US']
+): FlashcardSet => ({
+  id,
+  title,
+  termLanguage: languages[0],
+  definitionLanguage: languages[1],
+  cards: cardsFrom(id, pairs),
+  folderId,
+  createdAt: NOW - (days + 20) * DAY,
+  updatedAt: NOW - days * DAY,
+});
+
+const GREETINGS: [string, string][] = [
+  ['hola', 'hello'],
+  ['buenos días', 'good morning'],
+  ['buenas tardes', 'good afternoon'],
+  ['¿Cómo te llamas?', 'What is your name?'],
+  ['me llamo', 'my name is'],
+  ['mucho gusto', 'nice to meet you'],
+  ['adiós', 'goodbye'],
+  ['hasta luego', 'see you later'],
+];
+
+const CELL: [string, string][] = [
+  ['nucleus', 'Holds the cell’s DNA and controls its activities.'],
+  ['mitochondria', 'Releases energy from food through cellular respiration.'],
+  ['ribosome', 'Builds proteins.'],
+  ['cell membrane', 'Controls what enters and leaves the cell.'],
+  ['chloroplast', 'Captures light energy for photosynthesis.'],
+  ['vacuole', 'Stores water and nutrients.'],
+];
+
+const FLASHCARD_SETS: FlashcardSet[] = [
+  fcSet('fc0', 'Saludos y despedidas', GREETINGS, 0, 'unit-1', [
+    'es-ES',
+    'en-US',
+  ]),
+  fcSet('fc1', 'Cell Organelles', CELL, 1, null),
+  fcSet(
+    'fc2',
+    'Unit 2 Vocabulary: En la escuela (classroom objects, subjects and school places)',
+    [
+      ['el lápiz', 'pencil'],
+      ['la mochila', 'backpack'],
+      ['la biblioteca', 'library'],
+      ['las matemáticas', 'math'],
+      ['el horario', 'schedule'],
+    ],
+    3,
+    'unit-2-wk1',
+    ['es-ES', 'en-US']
+  ),
+  fcSet(
+    'fc3',
+    'Constitution Amendments 1-10',
+    [
+      [
+        '1st Amendment',
+        'Freedom of religion, speech, press, assembly, petition',
+      ],
+      ['2nd Amendment', 'Right to bear arms'],
+      ['4th Amendment', 'No unreasonable searches and seizures'],
+      ['5th Amendment', 'Due process; no self-incrimination'],
+    ],
+    6,
+    null
+  ),
+  fcSet(
+    'fc4',
+    'Sight words list C',
+    [
+      ['because', 'because'],
+      ['friend', 'friend'],
+      ['their', 'their'],
+      ['would', 'would'],
+    ],
+    12,
+    'review'
+  ),
+  fcSet(
+    'fc5',
+    'Periodic table: first 20 elements',
+    [
+      ['H', 'Hydrogen'],
+      ['He', 'Helium'],
+      ['Li', 'Lithium'],
+      ['Be', 'Beryllium'],
+      ['B', 'Boron'],
+      ['C', 'Carbon'],
+    ],
+    20,
+    null
+  ),
+  fcSet(
+    'fc6',
+    'Los números 1-20',
+    [
+      ['uno', 'one'],
+      ['dos', 'two'],
+    ],
+    34,
+    'unit-1',
+    ['es-ES', 'en-US']
+  ),
+];
+
+const FLASHCARD_ASSIGNMENTS: FlashcardAssignment[] = [
+  {
+    id: 'fca0',
+    sessionId: 'fcs0',
+    setId: 'fc1',
+    setTitle: 'Cell Organelles',
+    teacherUid: 'mock-user-id',
+    kind: 'check',
+    checkMode: 'test',
+    periodNames: ['Period 2'],
+    rosterIds: ['roster-2'],
+    status: 'active',
+    createdAt: NOW - 3600_000,
+    updatedAt: NOW - 3600_000,
+  },
+  {
+    id: 'fca1',
+    sessionId: 'fcs1',
+    setId: 'fc3',
+    setTitle: 'Constitution Amendments 1-10',
+    teacherUid: 'mock-user-id',
+    kind: 'check',
+    checkMode: 'write',
+    periodNames: ['Period 4'],
+    rosterIds: ['roster-4'],
+    status: 'ended',
+    createdAt: NOW - 5 * DAY,
+    updatedAt: NOW - 4 * DAY,
+    endedAt: NOW - 4 * DAY,
+  },
+];
+
+const useFixtureFlashcards = (empty: boolean) => {
+  const [sets, setSets] = useState(empty ? [] : FLASHCARD_SETS);
+  const folders = useFixtureFolders((itemId, folderId) =>
+    setSets((prev) =>
+      prev.map((set) => (set.id === itemId ? { ...set, folderId } : set))
+    )
+  );
+  return {
+    sets,
+    assignments: empty ? [] : FLASHCARD_ASSIGNMENTS,
+    folders: empty ? { ...folders, folders: [] } : folders,
+  };
+};
+
 const Page: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const empty = params.has('empty');
@@ -489,6 +657,7 @@ const Page: React.FC = () => {
   const writingSources = useWritingFixtures(empty);
   const projectsSources = useProjectsFixtures(empty);
   const videos = useFixtureVideoActivities(empty ? [] : VIDEO_ACTIVITIES);
+  const flashcards = useFixtureFlashcards(empty);
   return (
     <LibraryPage
       onClose={() => undefined}
@@ -496,6 +665,7 @@ const Page: React.FC = () => {
       writingSources={writingSources}
       projectsSources={projectsSources}
       videoActivitiesSource={videos}
+      flashcardsSource={flashcards}
       miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
       initialSection={section}
       renderQuizzes={(tab, onTabChange) => (

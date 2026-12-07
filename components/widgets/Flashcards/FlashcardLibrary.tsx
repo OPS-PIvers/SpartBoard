@@ -103,6 +103,8 @@ interface FlashcardLibraryProps {
   classLifecycle?: FlashcardLifecycle;
   /** Bell periods and class sizes for the Assigned tab. */
   rosters?: ClassRoster[];
+  /** Sets only, no tabs: the Library page has its own Assigned section. */
+  libraryOnly?: boolean;
 }
 
 const titleComparator = (
@@ -163,6 +165,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   onBulkDelete,
   classLifecycle,
   rosters = [],
+  libraryOnly = false,
 }) => {
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   const assignedOn = !!classLifecycle;
@@ -582,7 +585,8 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       widgetType="flashcards"
       tab={tab}
       onTabChange={onTabChange}
-      visibleTabs={['library', 'active', 'archive']}
+      visibleTabs={libraryOnly ? [] : ['library', 'active', 'archive']}
+      heading={libraryOnly ? 'Flashcards' : undefined}
       tabLabels={{ archive: 'Completed' }}
       assignedLayout={assignedOn}
       counts={{
