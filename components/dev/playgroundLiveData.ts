@@ -16,6 +16,7 @@ import { toPublicQuestion } from '@/hooks/useQuizSession';
 import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
+import { videoLiveData } from './playgroundLiveVideo';
 import { miniAppLiveData } from './playgroundMiniAppLiveData';
 import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
 import { glLiveData } from './playgroundGlLiveData';
@@ -434,6 +435,7 @@ const quizLiveData = (): LiveData => {
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
+  'video-activity': videoLiveData,
   miniApp: miniAppLiveData,
   flashcards: flashcardsLiveData,
   'guided-learning': glLiveData,

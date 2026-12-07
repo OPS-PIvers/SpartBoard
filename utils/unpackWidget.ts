@@ -496,6 +496,22 @@ type DraftBody =
       children: [];
     };
 
+const DATE_FIELDS = ['date', 'time', 'datetime-local'];
+
+/** A date or time field's value as the browser shows it in US English, such as 12/06/2026 or 05:32 PM. */
+export const dateFieldText = (type: string, value: string): string => {
+  const [, y, mo, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value) ?? [];
+  const [, h, mi] = /(?:^|T)(\d{2}):(\d{2})/.exec(value) ?? [];
+  const date = y ? `${mo}/${d}/${y}` : '';
+  const hour = Number(h);
+  const time = h
+    ? `${String(hour % 12 || 12).padStart(2, '0')}:${mi} ${hour < 12 ? 'AM' : 'PM'}`
+    : '';
+  if (type === 'date') return date;
+  if (type === 'time') return time;
+  return date && time ? `${date}, ${time}` : '';
+};
+
 /** Walks a working widget's DOM and returns flat Pieces for one Frame, root first. */
 export function unpackWidget(
   root: HTMLElement,
@@ -933,6 +949,7 @@ export function unpackWidget(
         'number',
         'password',
         '',
+        ...DATE_FIELDS,
       ].includes(type)
     )
       return null;
@@ -940,7 +957,9 @@ export function unpackWidget(
     const value =
       tag === 'SELECT'
         ? ((el as HTMLSelectElement).selectedOptions?.[0]?.text ?? '')
-        : (field.value ?? '');
+        : DATE_FIELDS.includes(type)
+          ? dateFieldText(type, field.value ?? '')
+          : (field.value ?? '');
     const text = type === 'password' ? '•'.repeat(value.length) : value;
     const placeholder = !text ? (el.getAttribute('placeholder') ?? '') : '';
     const shown =
