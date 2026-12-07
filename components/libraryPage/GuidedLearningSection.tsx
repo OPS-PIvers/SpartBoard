@@ -2,7 +2,6 @@
 import React, { Suspense, lazy } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type {
-  GuidedLearningAssignment,
   GuidedLearningBuildingSetIndex,
   GuidedLearningSet,
 } from '@/types';
@@ -12,7 +11,15 @@ import {
   useGuidedLearning,
   type UseGuidedLearningResult,
 } from '@/hooks/useGuidedLearning';
-import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignments';
+import {
+  useGuidedLearningAssignments,
+  type UseGuidedLearningAssignmentsResult,
+} from '@/hooks/useGuidedLearningAssignments';
+import {
+  useGuidedLearningSessionTeacher,
+  type UseGuidedLearningSessionTeacherResult,
+} from '@/hooks/useGuidedLearningSession';
+import { useGuidedLearningAssignFlow } from '@/components/widgets/GuidedLearning/useGuidedLearningAssignFlow';
 import { useFolders } from '@/hooks/useFolders';
 import { tourAttr } from '@/config/tourAnchors';
 import { requestEditTour } from '@/components/tours/editor/tourEditStore';
@@ -38,7 +45,8 @@ const NO_SESSIONS: Record<string, string> = {};
 /** Fixture library for the dev page. */
 export interface GuidedLearningSectionSource {
   library: UseGuidedLearningResult;
-  assignments: GuidedLearningAssignment[];
+  archive: UseGuidedLearningAssignmentsResult;
+  createSession: UseGuidedLearningSessionTeacherResult['createSession'];
 }
 
 type OpenSet = { kind: 'edit' } | { kind: 'play'; set: GuidedLearningSet };
@@ -58,12 +66,7 @@ export const GuidedLearningSection: React.FC<{
   onCloseLibrary: () => void;
 }> = ({ source, onCloseLibrary }) =>
   source ? (
-    <SectionBody
-      library={source.library}
-      assignments={source.assignments}
-      assignmentsLoading={false}
-      onCloseLibrary={onCloseLibrary}
-    />
+    <SectionBody {...source} onCloseLibrary={onCloseLibrary} />
   ) : (
     <LiveSection onCloseLibrary={onCloseLibrary} />
   );
@@ -73,26 +76,25 @@ const LiveSection: React.FC<{ onCloseLibrary: () => void }> = ({
 }) => {
   const { user, canAccessFeature } = useAuth();
   const library = useGuidedLearning(user?.uid);
-  const { assignments, loading } = useGuidedLearningAssignments(
+  const archive = useGuidedLearningAssignments(
     user?.uid,
     canAccessFeature('assignment-page') || canAccessFeature('assigned-tab')
   );
+  const { createSession } = useGuidedLearningSessionTeacher(user?.uid);
   return (
     <SectionBody
       library={library}
-      assignments={assignments}
-      assignmentsLoading={loading}
+      archive={archive}
+      createSession={createSession}
       onCloseLibrary={onCloseLibrary}
     />
   );
 };
 
-const SectionBody: React.FC<{
-  library: UseGuidedLearningResult;
-  assignments: GuidedLearningAssignment[];
-  assignmentsLoading: boolean;
-  onCloseLibrary: () => void;
-}> = ({ library, assignments, assignmentsLoading, onCloseLibrary }) => {
+const SectionBody: React.FC<
+  GuidedLearningSectionSource & { onCloseLibrary: () => void }
+> = ({ library, archive, createSession, onCloseLibrary }) => {
+  const { assignments, loading: assignmentsLoading } = archive;
   const { user, isAdmin } = useAuth();
   const { addToast } = useDashboard();
   const { folders } = useFolders(user?.uid, 'guided_learning');
@@ -104,6 +106,12 @@ const SectionBody: React.FC<{
     addToast,
   });
   const [open, setOpen] = useLibraryPageItem<OpenSet>();
+  // Assign is an action, so its stepper opens as a dialog over the list.
+  const assign = useGuidedLearningAssignFlow({
+    archive,
+    createSession,
+    loadSet: gl.loadSet,
+  });
   const { sets, buildingSets } = library;
 
   const edit = async (
@@ -215,6 +223,10 @@ const SectionBody: React.FC<{
         onPlay={(setId, driveFileId, buildingEntry) =>
           void play(setId, driveFileId, buildingEntry)
         }
+        onAssign={(setId, driveFileId, buildingEntry) =>
+          void assign.handleAssign(setId, driveFileId, buildingEntry)
+        }
+        assignmentMode={assign.assignmentMode}
         onEdit={(setId, driveFileId, buildingEntry) =>
           void edit(setId, driveFileId, buildingEntry)
         }
@@ -256,6 +268,7 @@ const SectionBody: React.FC<{
         onAssignmentDelete={noop}
         onError={(message) => addToast(message, 'error')}
       />
+      {assign.dialogs}
       {gl.loadingSet && (
         <div className="absolute inset-0 bg-white/60">
           <Spinner />

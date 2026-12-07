@@ -6,6 +6,7 @@ import type {
   GuidedLearningSetMetadata,
 } from '@/types';
 import type { UseGuidedLearningResult } from '@/hooks/useGuidedLearning';
+import type { UseGuidedLearningAssignmentsResult } from '@/hooks/useGuidedLearningAssignments';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import type { GuidedLearningSectionSource } from '@/components/libraryPage/GuidedLearningSection';
 
@@ -172,5 +173,45 @@ export const useFixtureGuidedLearning = (
         Promise.reject(new Error('Not on the dev page')),
     };
   }, [store]);
-  return { library, assignments: empty ? [] : ASSIGNMENTS };
+  const [assignments, setAssignments] = useState<GuidedLearningAssignment[]>(
+    empty ? [] : ASSIGNMENTS
+  );
+  const archive = useMemo<UseGuidedLearningAssignmentsResult>(
+    () => ({
+      assignments,
+      loading: false,
+      error: null,
+      hasOlder: false,
+      showOlder: () => undefined,
+      createAssignment: (input) => {
+        const now = Date.now();
+        const created: GuidedLearningAssignment = {
+          ...input,
+          id: input.sessionId,
+          teacherUid: 'mock-user-id',
+          status: 'active',
+          createdAt: now,
+          updatedAt: now,
+        };
+        setAssignments((list) => [created, ...list]);
+        return Promise.resolve(created);
+      },
+      archiveAssignment: () => Promise.resolve(),
+      unarchiveAssignment: () => Promise.resolve(),
+      deleteAssignment: () => Promise.resolve(),
+      publishAssignmentScores: () => Promise.resolve({ responsesUpdated: 0 }),
+      unpublishAssignmentScores: () => Promise.resolve(),
+      setAssignmentClasses: () => Promise.resolve(),
+    }),
+    [assignments]
+  );
+  return {
+    library,
+    archive,
+    // A sandbox id, so assigning skips the per-student targets call.
+    createSession: () =>
+      Promise.resolve(
+        `${window.location.origin}/guided-learning/tour-sandbox-${crypto.randomUUID()}`
+      ),
+  };
 };
