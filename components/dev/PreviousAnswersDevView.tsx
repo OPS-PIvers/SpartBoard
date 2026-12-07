@@ -85,6 +85,7 @@ const params = new URLSearchParams(window.location.search);
 export const PreviousAnswersDevView: React.FC = () => {
   const which = params.get('q') ?? 'ma';
   const marks = params.get('marks') === '1';
+  const copy = params.get('copy') === '1';
   const question = QUESTIONS[which === 'over' ? 'ma' : which] ?? QUESTIONS.ma;
   const previous = PREVIOUS[which] ?? PREVIOUS.ma;
   const session: QuizSession = {
@@ -93,6 +94,8 @@ export const PreviousAnswersDevView: React.FC = () => {
     attemptLimit: 3,
     showPreviousAnswers: true,
     showPreviousVerdicts: marks,
+    allowPreviousAnswerCopy: copy,
+    blockCopyPaste: copy,
     handRaiseEnabled: params.get('hand') !== '0',
     publicQuestions: [question],
     totalQuestions: 1,
@@ -112,7 +115,7 @@ export const PreviousAnswersDevView: React.FC = () => {
     <PreviousAnswersLoaderContext.Provider value={loader}>
       <div className="h-full overflow-y-auto">
         <ActiveQuiz
-          key={`${which}-${marks}`}
+          key={`${which}-${marks}-${copy}`}
           session={session}
           currentQuestion={question}
           alreadyAnswered={false}

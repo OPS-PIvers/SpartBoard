@@ -20884,6 +20884,9 @@ export const TOUR_ANCHORS = {
   'student.quiz.previous-answer': {
     label: 'Show past attempts button on a question during a later attempt',
   },
+  'student.quiz.previous-answer-copy': {
+    label: 'Copy to my answer button under a past attempt answer',
+  },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',
     perField: true,

@@ -21,6 +21,7 @@ import {
   TYPICAL_WALLS,
 } from './widgetGrader/fixtures/activityWallSamples';
 import { mirrorSessionFromEntry } from '@/utils/activityWallNormalize';
+import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
 import { glLiveData } from './playgroundGlLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
@@ -480,6 +481,7 @@ const activityWallLiveData = (): LiveData => {
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
   'activity-wall': activityWallLiveData,
+  flashcards: flashcardsLiveData,
   'guided-learning': glLiveData,
 };
 
