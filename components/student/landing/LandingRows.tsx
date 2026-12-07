@@ -30,6 +30,7 @@ import {
   type StudentGradeRow,
 } from '@/utils/gradebook/studentGrades';
 import type { LandingClass } from './types';
+import { LandingRowExtrasContext } from './rowExtras';
 import {
   SchoolProfileBlockedContext,
   needsSchoolProfile,
@@ -161,7 +162,7 @@ const LiveMark: React.FC = () => (
 );
 
 const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
-  <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-600">
+  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-slate-600">
     <span
       aria-hidden="true"
       className="h-2 w-2 shrink-0 rounded-full"
@@ -283,6 +284,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           ? 'Requires your school-managed Chrome profile'
           : null;
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
+  const extras = useContext(LandingRowExtrasContext)?.(a.compositeId);
   const tour = tourFieldAttr(
     'student.assignments.work-row',
     'student-assignments',
@@ -317,6 +319,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           )}
         </span>
       </span>
+      {extras}
     </>
   );
   if (row.state === 'upcoming' || locked) {
@@ -542,6 +545,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
   const { showAlert } = useDialog();
   const a = item.row?.assignment;
   const comment = gradebook ? item.grade?.comment : null;
+  const extras = useContext(LandingRowExtrasContext)?.(item.key);
   const body = (
     <>
       <KindIcon kind={item.kind} />
@@ -566,6 +570,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
         {gradebook
           ? gradebookRight(item, isNew)
           : completedRight(item, check, nowMs)}
+        {extras}
       </span>
     </>
   );

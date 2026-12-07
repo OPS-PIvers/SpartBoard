@@ -5376,6 +5376,10 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.rubric-table-back': {
+    label: 'Back button on a rubric opened as a page',
+    perWidgetType: true,
+  },
   'quiz-grading.rubric-table-edit': {
     label: 'Edit button on the full rubric table',
     perWidgetType: true,
@@ -12177,6 +12181,10 @@ export const TOUR_ANCHORS = {
     label: 'Sample data select for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-previews': {
+    label: 'Previews menu for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-window': {
     label: 'Window toggle for a working widget Playground frame',
     panel: true,
@@ -12194,7 +12202,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'playground.frame-unpack': {
-    label: 'Packed or Unpacked control for a Playground frame',
+    label: 'Preview or Edit control for a Playground frame',
     panel: true,
   },
   'playground.frame-reset': {
@@ -15651,6 +15659,7 @@ export const TOUR_ANCHORS = {
   'sidebar.quick-link': { label: 'Shorten URL button in the top bar' },
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
+  'sidebar.library': { label: 'Library item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
@@ -18618,8 +18627,23 @@ export const TOUR_ANCHORS = {
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
   'caseload.close': { label: 'Back button in the Caseload header' },
+  'library-page.close': { label: 'Back button in the Library page header' },
+  'library-page.nav': {
+    label: 'Section in the Library page list, by section',
+    perField: true,
+  },
+  'library-page.new-rubric': {
+    label: 'New rubric button on the Library page',
+    creates: true,
+  },
+  'library-page.import': { label: 'Import button on the Library page' },
+  'library-page.import-option': {
+    label: 'Choice in the Library page Import menu, by choice',
+    perField: true,
+    panel: true,
+  },
   'caseload.back': {
-    label: 'Back to assignments button on a piece of Caseload work',
+    label: 'Back to courses button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
   'caseload.search': { label: 'Search students field on the Caseload page' },
@@ -18629,18 +18653,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
-    perField: true,
-  },
-  'caseload.class-filter': {
-    label: "Class picker above a Caseload student's assignments",
-  },
-  'caseload.agenda-toggle': {
-    label: "Show agenda button on a class in a Caseload student's assignments",
-    perField: true,
-  },
-  'caseload.work-row': {
-    label: "Assigned work row in a Caseload student's assignments",
+      'Courses, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'student-supports.close': {
@@ -20863,6 +20876,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.previous-answer': {
     label: 'Show past attempts button on a question during a later attempt',
+  },
+  'student.quiz.previous-answer-copy': {
+    label: 'Copy to my answer button under a past attempt answer',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

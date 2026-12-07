@@ -6605,6 +6605,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#focus-mode",
       "assign#learning-targets",
       "assign#mini-app-show-results",
+      "assign#previous-answer-copy",
       "assign#previous-answer-marks",
       "assign#previous-answers",
       "assign#raise-hand",
@@ -21750,6 +21751,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Print button on the full rubric table",
     "scope": "widget type",
     "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-scoring",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.rubric-table-back",
+    "label": "Back button on a rubric opened as a page",
+    "scope": "widget type",
     "keys": [
       "quiz"
     ],
@@ -51229,6 +51245,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.frame-previews",
+    "label": "Previews menu for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-window",
     "label": "Window toggle for a working widget Playground frame",
     "scope": "board",
@@ -51298,7 +51331,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "playground.frame-unpack",
-    "label": "Packed or Unpacked control for a Playground frame",
+    "label": "Preview or Edit control for a Playground frame",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -67798,6 +67831,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sidebar.library",
+    "label": "Library item in the menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": [
+          "sidebar.open-menu"
+        ],
+        "reveal": "sidebar.open-menu"
+      }
+    ]
+  },
+  {
     "id": "sidebar.caseload",
     "label": "Caseload item in the menu",
     "scope": "board",
@@ -79535,8 +79584,86 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.close",
+    "label": "Back button in the Library page header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.nav",
+    "label": "Section in the Library page list, by section",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.new-rubric",
+    "label": "New rubric button on the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.import",
+    "label": "Import button on the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.import-option",
+    "label": "Choice in the Library page Import menu, by choice",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library",
+          "library-page.import"
+        ],
+        "reveal": "library-page.import"
+      }
+    ]
+  },
+  {
     "id": "caseload.back",
-    "label": "Back to assignments button on a piece of Caseload work",
+    "label": "Back to courses button on a piece of Caseload work",
     "scope": "board",
     "routes": [
       {
@@ -79545,9 +79672,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -79610,61 +79737,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.tab",
-    "label": "Assignments, Accommodations, Notes or Activity log tab for a Caseload student",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.class-filter",
-    "label": "Class picker above a Caseload student's assignments",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.agenda-toggle",
-    "label": "Show agenda button on a class in a Caseload student's assignments",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "board.caseload",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.caseload"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "caseload.work-row",
-    "label": "Assigned work row in a Caseload student's assignments",
+    "label": "Courses, Accommodations, Notes or Activity log tab for a Caseload student",
     "scope": "field",
     "routes": [
       {
@@ -80183,9 +80256,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80203,9 +80276,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80223,9 +80296,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80243,9 +80316,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80263,9 +80336,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -80283,7 +80356,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu"
         ],
         "reveal": "caseload.run-menu",
@@ -80304,7 +80377,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
         ],
@@ -80326,7 +80399,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
         ],
@@ -80348,7 +80421,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0",
+          "caseload.tab:caseload#assignments",
           "caseload.run-menu",
           "caseload.run-action:caseload#add-time"
         ],
@@ -80370,9 +80443,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.work-row:caseload#row-0"
+          "caseload.tab:caseload#assignments"
         ],
-        "reveal": "caseload.work-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#assignments",
         "needs": [
           "student-data"
         ]
@@ -89183,6 +89256,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.previous-answer",
     "label": "Show past attempts button on a question during a later attempt",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.previous-answer-copy",
+    "label": "Copy to my answer button under a past attempt answer",
     "scope": "board",
     "routes": [
       {

@@ -11,6 +11,7 @@ import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
+import { frameFlagsKey, reportFrameFlags } from './frameFlags';
 
 // Each name-row part's last shown width; the row is scaled by 1/zoom inside a canvas scaled by zoom, so these are screen px.
 const partWidths = new WeakMap<Element, { key: string; w: number }>();
@@ -43,6 +44,8 @@ interface Props {
   labelRoom?: number;
   /** Renames the Frame from its name on the canvas; omitted, the name can't be edited there. */
   onRename?: (name: string) => void;
+  /** A press inside the Frame's live widget. */
+  onPressWidget?: () => void;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -63,6 +66,7 @@ export const FrameView: React.FC<Props> = ({
   floatingBar,
   labelRoom,
   onRename,
+  onPressWidget,
 }) => {
   const [renaming, setRenaming] = useState(false);
   const floatRef = useRef<HTMLDivElement>(null);
@@ -247,6 +251,12 @@ export const FrameView: React.FC<Props> = ({
             showToolbar={widget.toolbar === true}
             view={widget.view}
             clicks={widget.clicks}
+            live
+            onPressInside={onPressWidget}
+            flags={widget.flags}
+            onFlagsAsked={(asked) =>
+              reportFrameFlags(frameFlagsKey(frame), asked)
+            }
             windowColor={tokenHex(frame.fill)}
           />
         )}

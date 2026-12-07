@@ -205,6 +205,8 @@ interface RowModel<A> {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
+  /** False when the responses listener is skipped, so the counts would read zero. */
+  counted: boolean;
   picked: PickedStudents | null;
 }
 
@@ -277,6 +279,7 @@ export function RunAssignedTab<A extends RunAssignment>(
       bells,
       viewOnly: viewOnly(a),
       published: scoresShown(a.scoreVisibility),
+      counted: wants(a),
       picked,
     };
   });
@@ -620,7 +623,8 @@ function RunAssignedRowHost<A extends RunAssignment>({
 
   // Responses that carry no class can't be counted per class, so the line shows the total.
   const turnsIn = submits ? submits(a) : true;
-  const counts = turnsIn && (classCounts ? classCounts(a) : true);
+  const counts =
+    turnsIn && row.counted && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
   // Published rows skip the responses listener, so the text reads the doc.
   const detail: string | undefined =

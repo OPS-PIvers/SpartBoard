@@ -42,6 +42,8 @@ export type FrameContent =
       toolbar?: boolean;
       /** Page points clicked in order once the widget loads, to reach a view a button opens. */
       clicks?: { x: number; y: number }[];
+      /** Preview or feature switches set for this Frame only, by feature id; absent ones keep their default. */
+      flags?: Record<string, boolean>;
     }
   | { kind: 'unpacked'; widgetType: string; fixture: SketchFixture };
 
@@ -438,6 +440,18 @@ const parseClicks = (v: unknown): { clicks?: { x: number; y: number }[] } => {
   return clicks.length ? { clicks } : {};
 };
 
+const FLAG_ID = /^[a-z0-9-]{1,64}$/;
+const MAX_FLAGS = 60;
+const parseFlags = (v: unknown): { flags?: Record<string, boolean> } => {
+  if (!isObj(v)) return {};
+  const flags = Object.fromEntries(
+    Object.entries(v)
+      .filter(([id, on]) => FLAG_ID.test(id) && typeof on === 'boolean')
+      .slice(0, MAX_FLAGS)
+  ) as Record<string, boolean>;
+  return Object.keys(flags).length ? { flags } : {};
+};
+
 const parseContent = (v: unknown): FrameContent => {
   if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
   const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
@@ -455,6 +469,7 @@ const parseContent = (v: unknown): FrameContent => {
         : {}),
       ...(v.toolbar === true ? { toolbar: true } : {}),
       ...parseClicks(v.clicks),
+      ...parseFlags(v.flags),
       ...(isObj(v.unpack) &&
       (v.unpack.state === 'open' || v.unpack.state === 'locked')
         ? {

@@ -7,7 +7,6 @@ import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAcco
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import { setStartHold } from '@/utils/supportStaff/sharedAccommodations';
 import {
-  caseloadClassKey,
   caseloadStudentName,
   foldCaseloadStudents,
   type CaseloadSource,
@@ -21,8 +20,7 @@ import {
   type NotesAnchors,
 } from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
-import { AssignmentsTab } from './AssignmentsTab';
-import { PageSelect } from './PageSelect';
+import { CoursesTab } from './CoursesTab';
 import {
   SupportPageShell,
   type SupportPageAnchors,
@@ -32,7 +30,7 @@ import {
 type Tab = 'assignments' | 'accommodations' | 'notes' | 'log';
 
 const TABS: SupportTab<Tab>[] = [
-  { id: 'assignments', label: 'Assignments' },
+  { id: 'assignments', label: 'Courses' },
   { id: 'accommodations', label: 'Accommodations' },
   { id: 'notes', label: 'Notes' },
   { id: 'log', label: 'Activity log' },
@@ -59,8 +57,6 @@ const ANCHORS: SupportPageAnchors = {
   tab: (id) => tourFieldAttr('caseload.tab', 'caseload', id),
 };
 
-const ALL = '';
-
 /** Full page for Support staff: a rail of their students, and each student's work, accommodations and activity log (CASELOAD_REDESIGN.md C1 to C6). */
 export const CaseloadPage: React.FC<{
   source: CaseloadSource;
@@ -83,18 +79,12 @@ export const CaseloadPage: React.FC<{
   );
   const tab = pickedTab === 'notes' && !notesOn ? 'assignments' : pickedTab;
   const unread = useSupportNotesUnread(notesOn, source.notesUnread).caseload;
-  const [filter, setFilter] = useState<{ student: string; classKey: string }>({
-    student: '',
-    classKey: ALL,
-  });
 
   const students = useMemo(
     () => (state.status === 'ready' ? foldCaseloadStudents(state.data) : []),
     [state]
   );
   const student = students.find((s) => s.sourcedId === picked) ?? students[0];
-  const classKey =
-    student && filter.student === student.sourcedId ? filter.classKey : ALL;
   const classNames = useMemo(
     () =>
       Object.fromEntries(
@@ -106,11 +96,10 @@ export const CaseloadPage: React.FC<{
   let panel: React.ReactNode = null;
   if (student && tab === 'assignments') {
     panel = (
-      <AssignmentsTab
+      <CoursesTab
         key={student.sourcedId}
         source={source}
         student={student}
-        classKey={classKey || null}
         now={now}
       />
     );
@@ -158,26 +147,12 @@ export const CaseloadPage: React.FC<{
     );
   }
 
-  const several = (student?.classes.length ?? 0) > 1;
-  const subhead = !student ? null : several && tab === 'assignments' ? (
-    <PageSelect
-      label="Class"
-      anchor={tourAttr('caseload.class-filter')}
-      value={classKey}
-      onChange={(v) => setFilter({ student: student.sourcedId, classKey: v })}
-    >
-      <option value={ALL}>All classes</option>
-      {student.classes.map((c) => (
-        <option key={caseloadClassKey(c)} value={caseloadClassKey(c)}>
-          {c.className}
-        </option>
-      ))}
-    </PageSelect>
-  ) : (
-    <p className="min-w-0 break-words text-sm text-slate-500">
-      {student.classes.map((c) => c.className).join(' · ')}
-    </p>
-  );
+  const subhead =
+    student && tab !== 'assignments' ? (
+      <p className="min-w-0 break-words text-sm text-slate-500">
+        {student.classes.map((c) => c.className).join(' · ')}
+      </p>
+    ) : null;
 
   return (
     <SupportPageShell
@@ -205,6 +180,7 @@ export const CaseloadPage: React.FC<{
       tab={tab}
       onTab={setTab}
       subhead={subhead}
+      fillPanel={tab === 'assignments'}
       anchors={ANCHORS}
     >
       {panel}

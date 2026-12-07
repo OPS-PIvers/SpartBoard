@@ -1,8 +1,10 @@
 // Sample data under a Playground working widget, so its own buttons reach every view: Monitor, Results, Grader, rubric, editor.
 
+import type React from 'react';
 import { Timestamp } from 'firebase/firestore';
 import type {
   ClassRoster,
+  GlobalFeature,
   QuizAssignment,
   QuizData,
   QuizMetadata,
@@ -15,6 +17,17 @@ import { toPublicQuestion } from '@/hooks/useQuizSession';
 import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
+import { writingLiveData } from './playgroundWritingLiveData';
+import { videoLiveData } from './playgroundLiveVideo';
+import { miniAppLiveData } from './playgroundMiniAppLiveData';
+import {
+  SAMPLE_COMMENTS,
+  SAMPLE_LIKES,
+  TYPICAL_WALLS,
+} from './widgetGrader/fixtures/activityWallSamples';
+import { mirrorSessionFromEntry } from '@/utils/activityWallNormalize';
+import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
+import { glLiveData } from './playgroundGlLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -25,6 +38,14 @@ export interface LiveData {
   driveFiles: Record<string, unknown>;
   /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
+  /** Wraps the board in a provider the sample data needs. */
+  Wrapper?: React.FC<{ children: React.ReactNode }>;
+  /** Preview features an admin sees that open the widget's views. */
+  features?: GlobalFeature[];
+  /** Widget settings that start it where its buttons show, over the fixture's. */
+  config?: Record<string, unknown>;
+  /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
+  bypassDrivePrefix?: string;
 }
 
 const NOW = Date.now();
@@ -414,11 +435,72 @@ const quizLiveData = (): LiveData => {
     ))
       firestoreDocs[`quiz_sessions/${id}/responses/${key}`] = r;
   });
-  return { firestoreDocs, driveFiles, rosters: [roster] };
+  return {
+    firestoreDocs,
+    driveFiles,
+    rosters: [roster],
+    bypassDrivePrefix: 'mock_quiz_drive',
+  };
+};
+
+// The photosynthesis wall already has a public gallery link, so Share shows a live link.
+const SHARED_WALL = 'wall-1';
+const WALL_SHARE_ID = 'fx-wall-share';
+
+const activityWallLiveData = (): LiveData => {
+  const firestoreDocs: Docs = {};
+  for (const { entry } of TYPICAL_WALLS) {
+    const session = mirrorSessionFromEntry(entry, HARNESS_UID);
+    const shared = entry.id === SHARED_WALL;
+    firestoreDocs[`activity_wall_sessions/${session.id}`] = {
+      ...session,
+      ...(shared ? { publiclyShared: true, latestShareId: WALL_SHARE_ID } : {}),
+    };
+    if (!shared) continue;
+    firestoreDocs[`shared_activity_walls/${WALL_SHARE_ID}`] = {
+      id: WALL_SHARE_ID,
+      sessionId: session.id,
+      originalAuthor: HARNESS_UID,
+      title: entry.title,
+      prompt: entry.prompt,
+      mode: entry.mode,
+      identificationMode: entry.identificationMode,
+      allowComments: true,
+      allowCommentResponses: true,
+      allowLikes: true,
+      expiresAt: null,
+      createdAt: NOW - 2 * DAY,
+    };
+    for (const [postId, count] of SAMPLE_LIKES)
+      for (let n = 0; n < count; n++) {
+        const id = `${postId}__s${n}`;
+        firestoreDocs[`activity_wall_sessions/${session.id}/likes/${id}`] = {
+          id,
+          submissionId: postId,
+          authorUid: `s${n}`,
+          createdAt: NOW - (n + 5) * MIN,
+        };
+      }
+    for (const c of SAMPLE_COMMENTS)
+      firestoreDocs[`activity_wall_sessions/${session.id}/comments/${c.id}`] = {
+        ...c,
+      };
+  }
+  return { firestoreDocs, driveFiles: {}, rosters: [] };
 };
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
+  writing: () => ({
+    ...writingLiveData(),
+    driveFiles: {},
+    features: ['assignment-page', 'quiz-live-view', 'writing-peer-review'],
+  }),
+  'video-activity': videoLiveData,
+  miniApp: miniAppLiveData,
+  'activity-wall': activityWallLiveData,
+  flashcards: flashcardsLiveData,
+  'guided-learning': glLiveData,
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */

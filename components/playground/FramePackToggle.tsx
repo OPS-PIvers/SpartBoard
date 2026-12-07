@@ -1,4 +1,4 @@
-// Packed/Unpacked on a working widget's Frame (S3) or a Shell Frame's live preview, in the inspector and above the Frame on the canvas.
+// Preview/Edit (packed/unpacked) on a working widget's Frame (S3) or a Shell Frame's live preview, in the inspector and above the Frame on the canvas.
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { Sketch, SketchFrame } from '@/types/sketch';
@@ -30,6 +30,7 @@ const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
   a.content.windowH === b.content.windowH &&
   a.content.view === b.content.view &&
   a.content.toolbar === b.content.toolbar &&
+  JSON.stringify(a.content.flags) === JSON.stringify(b.content.flags) &&
   a.showChrome === b.showChrome &&
   a.showSettings === b.showSettings;
 
@@ -71,7 +72,7 @@ export const FramePackToggle: React.FC<Props> = ({
       return;
     }
     if (!canUnpack) {
-      setMessage('Open this sketch in SpartBoard to unpack the widget.');
+      setMessage('Open this sketch in SpartBoard to edit the widget.');
       return;
     }
     if (unpacking.has(frame.id)) return;
@@ -94,7 +95,7 @@ export const FramePackToggle: React.FC<Props> = ({
         setMessage('800 piece limit reached. Additional pieces were skipped.');
     } catch (err) {
       logError('playground.unpack', err);
-      setMessage("This widget couldn't be unpacked. Try again.");
+      setMessage("This widget couldn't be opened for editing. Try again.");
     } finally {
       unpacking.delete(frame.id);
       setBusy(false);
@@ -112,8 +113,8 @@ export const FramePackToggle: React.FC<Props> = ({
   };
 
   const options: { value: Mode; label: string }[] = [
-    { value: 'packed', label: 'Packed' },
-    { value: 'unpacked', label: 'Unpacked' },
+    { value: 'packed', label: 'Preview' },
+    { value: 'unpacked', label: 'Edit' },
   ];
   const status = message && (
     <p role="status" className="text-xs text-slate-700">
@@ -139,7 +140,7 @@ export const FramePackToggle: React.FC<Props> = ({
           {busy && (
             <Loader2
               className="h-4 w-4 animate-spin text-slate-500"
-              aria-label="Unpacking"
+              aria-label="Opening for editing"
             />
           )}
         </div>
@@ -161,7 +162,7 @@ export const FramePackToggle: React.FC<Props> = ({
         {options.map((o) => {
           const on = o.value === mode;
           return (
-            // no-tour-anchor: one option of the Packed/Unpacked group, which carries the anchor
+            // no-tour-anchor: one option of the Preview/Edit group, which carries the anchor
             <button
               key={o.value}
               type="button"

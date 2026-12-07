@@ -16,6 +16,8 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('firebase/firestore', () => ({
   doc: () => ({}),
+  collection: () => ({}),
+  getDocs: () => Promise.resolve({ docs: [] }),
   getDoc: () => Promise.resolve({ exists: () => fs.isAdmin }),
   disableNetwork: fs.disableNetwork,
   waitForPendingWrites: () => Promise.resolve(),

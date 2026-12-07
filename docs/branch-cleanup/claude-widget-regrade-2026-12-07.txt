@@ -1,1 +1,0 @@
-claude/widget-regrade-2026-12-07 (re-grade of Poll, Seating and Reveal, weekly widget loop)
