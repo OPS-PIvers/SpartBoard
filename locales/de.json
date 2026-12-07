@@ -98,6 +98,7 @@
       "backgrounds": "Hintergründe",
       "assignments": "Aufgaben",
       "gradebook": "Notenbuch",
+      "library": "Bibliothek",
       "caseload": "Betreuungsliste",
       "studentSupports": "Schülerunterstützung",
       "classes": "Meine Klassen",
@@ -5218,8 +5219,11 @@
     "hint": "Schüler können bei jeder Frage sehen, was sie im letzten Versuch geantwortet haben.",
     "marksLabel": "Richtig- oder Falsch-Markierungen anzeigen",
     "marksHint": "Schüler können sehen, ob ihre Antwort auf diese Frage richtig oder falsch war, wenn sie vorherige Versuche ansehen. Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
+    "copyLabel": "Schülern erlauben, ihre vorherigen Antworten zu kopieren",
+    "copyHint": "Schüler können ihre letzte Antwort kopieren, auch wenn Kopieren und Einfügen gesperrt ist.",
     "show": "Vorherige Versuche anzeigen",
     "hide": "Vorherige Versuche ausblenden",
-    "heading": "Deine letzte Antwort"
+    "heading": "Deine letzte Antwort",
+    "copy": "In meine Antwort kopieren"
   }
 }

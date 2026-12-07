@@ -18,6 +18,7 @@ import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { writingLiveData } from './playgroundWritingLiveData';
+import { glLiveData } from './playgroundGlLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -32,6 +33,8 @@ export interface LiveData {
   Wrapper?: React.FC<{ children: React.ReactNode }>;
   /** Preview features the widget's views sit behind, on here as they are for an admin. */
   features?: GlobalFeature[];
+  /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
+  bypassDrivePrefix?: string;
 }
 
 const NOW = Date.now();
@@ -421,7 +424,12 @@ const quizLiveData = (): LiveData => {
     ))
       firestoreDocs[`quiz_sessions/${id}/responses/${key}`] = r;
   });
-  return { firestoreDocs, driveFiles, rosters: [roster] };
+  return {
+    firestoreDocs,
+    driveFiles,
+    rosters: [roster],
+    bypassDrivePrefix: 'mock_quiz_drive',
+  };
 };
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
@@ -431,6 +439,7 @@ const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
     driveFiles: {},
     features: ['assignment-page', 'quiz-live-view', 'writing-peer-review'],
   }),
+  'guided-learning': glLiveData,
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */

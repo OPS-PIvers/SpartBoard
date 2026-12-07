@@ -35,7 +35,9 @@ describe('Playground widget views', () => {
   it('gives every live-flow widget sample data and lists only its student screens', () => {
     for (const type of LIVE_FLOW_WIDGETS) {
       expect(liveDataFor(type)).not.toBeNull();
-      expect(pickableViews(type).every((v) => v.surface === 'page')).toBe(true);
+      expect(
+        pickableViews(type).every((v) => v.inList ?? v.surface === 'page')
+      ).toBe(true);
     }
     // A Frame already on a teacher view keeps it in its list.
     expect(pickableViews('quiz', 'monitor').map((v) => v.id)).toContain(
@@ -62,5 +64,38 @@ describe('Playground widget views', () => {
       );
       expect(answers.length).toBeGreaterThan(5);
     }
+  });
+
+  it('opens every sample Guided Learning set and gives each assignment a class at work', () => {
+    const data = liveDataFor('guided-learning');
+    if (!data) throw new Error('no Guided Learning data');
+    const sets = Object.entries(data.firestoreDocs).filter(([path]) =>
+      /\/guided_learning\/[^/]+$/.test(path)
+    );
+    expect(sets.length).toBe(6);
+    for (const [, meta] of sets) {
+      const body = data.driveFiles[String(meta.driveFileId)] as {
+        steps: unknown[];
+      };
+      expect(body.steps.length).toBe(meta.stepCount);
+    }
+    const assignments = Object.keys(data.firestoreDocs).filter((path) =>
+      /\/guided_learning_assignments\/[^/]+$/.test(path)
+    );
+    expect(assignments.length).toBe(3);
+    for (const path of assignments) {
+      const id = path.split('/').pop();
+      const answers = Object.keys(data.firestoreDocs).filter((p) =>
+        p.startsWith(`guided_learning_sessions/${id}/responses/`)
+      );
+      expect(answers.length).toBeGreaterThan(5);
+    }
+    expect(pickableViews('guided-learning').map((v) => v.id)).toEqual([
+      'create',
+      'record',
+      'shared',
+      'student',
+      'question',
+    ]);
   });
 });

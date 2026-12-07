@@ -256,11 +256,11 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
           }),
           set: noop,
         });
-      // The auth-bypass harness reads quizzes from its local mock Drive instead.
-      if (isAuthBypass)
+      // The auth-bypass harness reads Drive files from its local mock Drive instead.
+      if (isAuthBypass && live.bypassDrivePrefix)
         for (const [id, body] of Object.entries(live.driveFiles))
           localStorage.setItem(
-            `mock_quiz_drive:${HARNESS_UID}:${id}`,
+            `${live.bypassDrivePrefix}:${HARNESS_UID}:${id}`,
             JSON.stringify(body)
           );
     }

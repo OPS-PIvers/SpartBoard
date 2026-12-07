@@ -115,7 +115,7 @@ describe('WritingEditorModal', () => {
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Essay rubric' },
     });
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Claim' },
     });
     fireEvent.change(screen.getByLabelText('Level 1 name'), {

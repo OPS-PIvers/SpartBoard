@@ -98,6 +98,7 @@
       "backgrounds": "Arrière-plans",
       "assignments": "Devoirs",
       "gradebook": "Carnet de notes",
+      "library": "Bibliothèque",
       "caseload": "Élèves suivis",
       "studentSupports": "Soutiens aux élèves",
       "classes": "Mes Classes",
@@ -5218,8 +5219,11 @@
     "hint": "Les élèves peuvent voir ce qu'ils ont répondu à la dernière tentative pour chaque question.",
     "marksLabel": "Inclure les marques correct ou incorrect",
     "marksHint": "Les élèves peuvent voir si leur réponse à cette question était correcte ou incorrecte en consultant les tentatives précédentes. Les réponses écrites affichent une note une fois corrigées.",
+    "copyLabel": "Permettre aux élèves de copier leurs réponses précédentes",
+    "copyHint": "Les élèves peuvent copier leur dernière réponse même si le copier-coller est bloqué.",
     "show": "Afficher les tentatives précédentes",
     "hide": "Masquer les tentatives précédentes",
-    "heading": "Ta dernière réponse"
+    "heading": "Ta dernière réponse",
+    "copy": "Copier dans ma réponse"
   }
 }
