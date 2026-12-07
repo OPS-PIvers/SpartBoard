@@ -29301,6 +29301,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "activity-wall-editor.back",
+    "label": "Back button on the Activity Wall editor page in the Library page",
+    "scope": "board",
+    "panel": true,
+    "closes": "library.activity-wall.editor",
+    "closes_path": [
+      "activity-wall.empty-open-library",
+      "library-shell.new:activity-wall"
+    ],
+    "routes": [
+      {
+        "surface": "library.activity-wall.editor",
+        "kind": "modal",
+        "path": [
+          "activity-wall.empty-open-library",
+          "library-shell.new:activity-wall"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "library-shell.new",
     "label": "Primary create/import button in a library shell header",
     "scope": "widget type",

@@ -20,6 +20,7 @@ import {
   Layers,
   Library,
   Loader2,
+  MessagesSquare,
   NotebookPen,
   PlayCircle,
 } from 'lucide-react';
@@ -38,6 +39,10 @@ import type { ProjectsLibrarySources } from '@/components/widgets/Projects/compo
 import { VideoActivitiesSection } from './VideoActivitiesSection';
 import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 import type { QuizLibraryTab } from './QuizzesSection';
+import {
+  ActivityWallsSection,
+  type ActivityWallsSource,
+} from './ActivityWallsSection';
 
 const QuizzesSection = lazy(() =>
   import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
@@ -50,6 +55,7 @@ export type LibrarySection =
   | 'video-activities'
   | 'flashcards'
   | 'mini-apps'
+  | 'activity-walls'
   | 'writing'
   | 'projects';
 
@@ -61,6 +67,7 @@ const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
     { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
     { id: 'flashcards', label: 'Flashcards', icon: Layers },
     { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+    { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
     { id: 'writing', label: 'Writing', icon: NotebookPen },
     { id: 'projects', label: 'Projects', icon: FolderKanban },
   ];
@@ -92,6 +99,8 @@ export const LibraryPage: React.FC<{
     tab: QuizLibraryTab,
     onTabChange: (tab: QuizLibraryTab) => void
   ) => React.ReactNode;
+  /** Fixture walls and folders for the dev page. */
+  activityWallsSource?: ActivityWallsSource;
   /** Fixture Writing library for the dev page. */
   writingSources?: WritingLibrarySources;
   /** Fixture Projects library for the dev page. */
@@ -106,6 +115,7 @@ export const LibraryPage: React.FC<{
   videoActivitiesSource,
   miniAppsSource,
   renderQuizzes,
+  activityWallsSource,
   writingSources,
   projectsSources,
   flashcardsSource,
@@ -210,6 +220,12 @@ export const LibraryPage: React.FC<{
             )}
             {section === 'mini-apps' && (
               <MiniAppsSection source={miniAppsSource} />
+            )}
+            {section === 'activity-walls' && (
+              <ActivityWallsSection
+                onLeave={onClose}
+                source={activityWallsSource}
+              />
             )}
             {section === 'writing' && (
               <WritingSection sources={writingSources} />

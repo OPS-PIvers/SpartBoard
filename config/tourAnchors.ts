@@ -7221,6 +7221,11 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'library.activity-wall.editor',
   },
+  'activity-wall-editor.back': {
+    label: 'Back button on the Activity Wall editor page in the Library page',
+    panel: true,
+    closes: 'library.activity-wall.editor',
+  },
   'library-shell.new': {
     label: 'Primary create/import button in a library shell header',
     perWidgetType: true,
