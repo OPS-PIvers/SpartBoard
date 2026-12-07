@@ -144,7 +144,10 @@ describe('createKeptPageLoader', () => {
 });
 
 describe('printReadyPage', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   function stubCanvas(jpeg: Blob | null) {
     const draw = vi.fn();
@@ -189,6 +192,30 @@ describe('printReadyPage', () => {
     expect(await printReadyPage(webp)).toBe(webp);
     vi.stubGlobal('createImageBitmap', undefined);
     expect(await printReadyPage(webp)).toBe(webp);
+  });
+
+  it('hands the loader a JPEG from both the Drive and callable paths', async () => {
+    const jpeg = new Blob(['jpg'], { type: 'image/jpeg' });
+    stubCanvas(jpeg);
+    const callPage = vi.fn().mockResolvedValue({
+      status: 'ready',
+      mimeType: 'image/webp',
+      data: btoa('webp-bytes'),
+      source: 'storage',
+    });
+    const fetchDriveBlob = vi
+      .fn()
+      .mockResolvedValue(new Blob(['drive'], { type: 'image/webp' }));
+    const load = createKeptPageLoader({ callPage, fetchDriveBlob });
+    const archived = {
+      archiveStatus: 'archived',
+      driveFileId: 'd1',
+    } as never;
+    expect(await load('s1', ref(1, archived))).toBe(jpeg);
+    expect(fetchDriveBlob).toHaveBeenCalled();
+    expect(callPage).not.toHaveBeenCalled();
+    expect(await createKeptPageLoader({ callPage })('s1', ref(2))).toBe(jpeg);
+    expect(callPage).toHaveBeenCalled();
   });
 
   it('leaves a JPEG alone', async () => {
