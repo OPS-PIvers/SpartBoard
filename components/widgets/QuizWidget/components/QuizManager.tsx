@@ -494,6 +494,8 @@ interface QuizManagerProps {
   config: QuizConfig;
 
   managerTab?: QuizManagerTab;
+  /** On the Library page: this title in place of the tabs (Assigned is its own section there). */
+  pageTitle?: string;
   /** Whole-assignment writes the Assigned tab's class actions drive (ASSIGNED_TAB.md D21). */
   classLifecycle?: QuizLifecycle;
   /** Opens the preview pane on this quiz; a new object reopens it. */
@@ -900,6 +902,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   rosters,
   config,
   managerTab: managerTabProp = 'library',
+  pageTitle,
   classLifecycle,
   revealRequest = null,
   onTabChange,
@@ -3108,6 +3111,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           tabLabels,
           clearsConnectionTab,
           assignedLayout: assignedOn,
+          pageTitle,
         }}
         headerAction={banksInLibrary ? primaryAction : undefined}
         libraryFolders={
@@ -3185,6 +3189,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       counts={tabCounts}
       tabLabels={tabLabels}
       assignedLayout={assignedOn}
+      pageTitle={pageTitle}
       primaryAction={primaryAction}
       toolbarSlot={toolbar}
       filterSidebarSlot={folderSidebarSlot}
