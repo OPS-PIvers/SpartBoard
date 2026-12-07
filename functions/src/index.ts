@@ -219,6 +219,7 @@ export {
   caseloadAddTimeV1,
   getCaseloadLiveV1,
   getCaseloadPaperCopyV1,
+  saveCaseloadPaperCopyV1,
   caseloadStartAttemptV1,
   setCaseloadStartHoldV1,
   startHeldStudentV1,
