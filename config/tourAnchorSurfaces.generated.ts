@@ -2753,6 +2753,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.frame-view': ['board.playground-page'],
     'playground.frame-widget': ['board.playground-page'],
     'playground.frame-fixture': ['board.playground-page'],
+    'playground.frame-previews': ['board.playground-page'],
     'playground.frame-window': ['board.playground-page'],
     'playground.frame-settings': ['board.playground-page'],
     'playground.frame-toolbar': ['board.playground-page'],

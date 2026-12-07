@@ -16,6 +16,8 @@ export interface PlaygroundHost {
   canUnpack: boolean;
   /** Where My components are listed and saved. */
   components: ComponentLibrary;
+  /** Previews an admin graduated to Features; absent where Firestore can't be read. */
+  graduatedPreviews?: () => Promise<ReadonlySet<string>>;
   /** Replaces the Admin Settings link and Copy for Claude in the top bar. */
   toolbarEnd?: ReactNode;
 }
@@ -25,6 +27,8 @@ export const PAGE_HOST: PlaygroundHost = {
   widgetOrigin: () => window.location.origin,
   savesPicture: true,
   canUnpack: true,
+  graduatedPreviews: () =>
+    import('./graduatedPreviews').then((m) => m.loadGraduatedPreviews()),
   components: lazyComponentLibrary(() =>
     import('./firestoreComponentLibrary').then(
       (m) => m.firestoreComponentLibrary

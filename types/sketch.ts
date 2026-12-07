@@ -42,6 +42,8 @@ export type FrameContent =
       toolbar?: boolean;
       /** Page points clicked in order once the widget loads, to reach a view a button opens. */
       clicks?: SketchPoint[];
+      /** Preview or feature switches set for this Frame only, by feature id; absent ones keep their default. */
+      flags?: Record<string, boolean>;
     }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
 

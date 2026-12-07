@@ -3365,6 +3365,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     commit((s) => updateFrame(s, f.id, { name }))
                   }
                   labelRoom={labelRoom(sketch.frames, f, zoom)}
+                  onPressWidget={() => {
+                    if (!selectedFrameIds(liveSelection).includes(f.id))
+                      setSelection({ kind: 'frame', id: f.id });
+                  }}
                   floatingBar={
                     selectedFrame?.id === f.id ? (
                       <>

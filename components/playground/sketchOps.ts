@@ -265,6 +265,8 @@ export function setWidgetOptions(
     showToolbar?: boolean;
     /** Null goes back to the widget itself. */
     view?: string | null;
+    /** The Frame's own preview and feature switches; empty clears them. */
+    flags?: Record<string, boolean>;
   }
 ): Sketch {
   const before = s.frames.find((f) => f.id === frameId);
@@ -280,8 +282,14 @@ export function setWidgetOptions(
       showSettings,
       showToolbar,
     });
-    const { view: oldView, toolbar: _toolbar, ...content } = f.content;
+    const {
+      view: oldView,
+      toolbar: _toolbar,
+      flags: oldFlags,
+      ...content
+    } = f.content;
     const view = patch.view === undefined ? oldView : patch.view;
+    const flags = patch.flags ?? oldFlags;
     return {
       ...f,
       showChrome,
@@ -295,6 +303,7 @@ export function setWidgetOptions(
         windowH: win.h,
         ...(view ? { view } : {}),
         ...(showToolbar ? { toolbar: true } : {}),
+        ...(flags && Object.keys(flags).length ? { flags } : {}),
       },
     };
   });

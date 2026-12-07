@@ -1,6 +1,7 @@
 // URL and layout of the isolated page a Playground Frame loads for a working widget (UI_PLAYGROUND.md D24, D25).
 
-import type { WidgetType } from '@/types';
+import type { GlobalFeature, WidgetType } from '@/types';
+import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import type { SketchFixture } from '@/types/sketch';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { findWidgetView } from './widgetViews';
@@ -33,7 +34,47 @@ export interface WorkingWidgetParams {
   view: string | null;
   /** Page points clicked in order once the widget loads. */
   clicks?: readonly { x: number; y: number }[];
+  /** Preview and feature switches set for this Frame; absent ones keep their default. */
+  flags?: FrameFlags;
 }
+
+export type FrameFlags = Readonly<Partial<Record<GlobalFeature, boolean>>>;
+
+/** A feature the widget page checked, with its value before the Frame's own switches. */
+export interface AskedFlag {
+  id: GlobalFeature;
+  base: boolean;
+}
+
+/** Message the working widget's page posts to its Frame listing the features the widget checked. */
+export const FLAGS_ASKED_MESSAGE = 'playground-flags-asked';
+
+export const isFeatureId = (id: unknown): id is GlobalFeature =>
+  typeof id === 'string' && Object.hasOwn(FEATURE_DEFAULTS, id);
+
+/** The features in a message from the widget page, or null when the message isn't one. */
+export const readFlagsAskedMessage = (data: unknown): AskedFlag[] | null => {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as { type?: unknown; flags?: unknown };
+  if (d.type !== FLAGS_ASKED_MESSAGE || !Array.isArray(d.flags)) return null;
+  return d.flags.flatMap((f: unknown) => {
+    const o = f as { id?: unknown; base?: unknown } | null;
+    return o && isFeatureId(o.id) && typeof o.base === 'boolean'
+      ? [{ id: o.id, base: o.base }]
+      : [];
+  });
+};
+
+/** Keeps only real feature ids, so a saved Frame never asks the page for an unknown switch. */
+export const cleanFlags = (
+  flags: Readonly<Record<string, boolean>> | undefined
+): FrameFlags | undefined => {
+  if (!flags) return undefined;
+  const out: Partial<Record<GlobalFeature, boolean>> = {};
+  for (const [id, on] of Object.entries(flags))
+    if (isFeatureId(id) && typeof on === 'boolean') out[id] = on;
+  return Object.keys(out).length ? out : undefined;
+};
 
 /** Message a Frame posts into its working widget's page to colour the window. */
 export const WINDOW_COLOR_MESSAGE = 'playground-window-color';
@@ -109,6 +150,10 @@ export const workingWidgetUrl = (p: WorkingWidgetParams): string => {
   if (p.view) q.set('scene', p.view);
   for (const c of p.clicks ?? [])
     q.append('click', `${Math.round(c.x)},${Math.round(c.y)}`);
+  for (const [id, on] of Object.entries(cleanFlags(p.flags) ?? {}).sort(
+    ([a], [b]) => a.localeCompare(b)
+  ))
+    q.append(on ? 'on' : 'off', id);
   return `${WORKING_WIDGET_PATH}?${q.toString()}`;
 };
 
@@ -137,6 +182,12 @@ export const parseWorkingWidgetUrl = (search: string): ParsedWorkingWidget => {
       const p = point(x, y);
       return p && p.x >= 0 && p.y >= 0 ? [p] : [];
     });
+  const flags = cleanFlags(
+    Object.fromEntries([
+      ...q.getAll('on').map((id) => [id, true] as const),
+      ...q.getAll('off').map((id) => [id, false] as const),
+    ])
+  );
   return {
     ok: true,
     params: {
@@ -149,6 +200,7 @@ export const parseWorkingWidgetUrl = (search: string): ParsedWorkingWidget => {
       showToolbar: q.get('toolbar') === '1',
       view: findWidgetView(widgetType, q.get('scene'))?.id ?? null,
       ...(clicks.length ? { clicks } : {}),
+      ...(flags ? { flags } : {}),
     },
   };
 };

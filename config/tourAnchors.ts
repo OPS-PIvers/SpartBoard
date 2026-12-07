@@ -12181,6 +12181,10 @@ export const TOUR_ANCHORS = {
     label: 'Sample data select for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-previews': {
+    label: 'Previews menu for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-window': {
     label: 'Window toggle for a working widget Playground frame',
     panel: true,
@@ -12198,7 +12202,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'playground.frame-unpack': {
-    label: 'Packed or Unpacked control for a Playground frame',
+    label: 'Preview or Edit control for a Playground frame',
     panel: true,
   },
   'playground.frame-reset': {

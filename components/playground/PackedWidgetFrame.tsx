@@ -7,6 +7,7 @@ import { PackedFrame } from './PackedFrame';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { widgetWindowSize } from './sketchOps';
 import { addedPieces, liveEdits } from './liveEdits';
+import { frameFlagsKey, reportFrameFlags } from './frameFlags';
 
 interface Props {
   frame: SketchFrame;
@@ -113,6 +114,10 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
             showToolbar={widget.toolbar === true}
             view={widget.view}
             clicks={widget.clicks}
+            flags={widget.flags}
+            onFlagsAsked={(asked) =>
+              reportFrameFlags(frameFlagsKey(frame), asked)
+            }
             windowColor={tokenHex(frame.fill)}
             edits={edits}
             testClick={testClick}

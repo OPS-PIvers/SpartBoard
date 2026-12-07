@@ -124,7 +124,7 @@ export const CopyImageMenu: React.FC<Props> = ({
       : [];
   const reason =
     changeState.kind === 'unknown'
-      ? "Changes can't be listed for this frame. Reset it to the live widget and unpack it again."
+      ? "Changes can't be listed for this frame. Reset it to the live widget and select Edit again."
       : 'Nothing was changed from the live widget';
 
   const finish = (ok: boolean) => {
