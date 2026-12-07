@@ -132,11 +132,11 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
 
   it('offers no remove button for the last remaining criterion', () => {
     open();
-    expect(screen.queryByLabelText('Remove criterion 1')).toBeNull();
+    expect(screen.queryByLabelText('Remove category 1')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add criterion' }));
-    expect(screen.getByLabelText('Remove criterion 1')).toBeEnabled();
-    expect(screen.getByLabelText('Remove criterion 2')).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    expect(screen.getByLabelText('Remove category 1')).toBeEnabled();
+    expect(screen.getByLabelText('Remove category 2')).toBeEnabled();
   });
 
   it('keeps a teacher-typed title when importing criteria from CSV', async () => {
@@ -147,7 +147,7 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByLabelText<HTMLInputElement>('Criterion 1 name').value
+        screen.getByLabelText<HTMLInputElement>('Category 1 name').value
       ).toBe('Voice')
     );
     expect(titleInput().value).toBe('My draft');

@@ -14,7 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
+import type { Rubric } from '@/types';
 import {
   RUBRIC_TEMPLATE_CSV,
   RUBRIC_TEMPLATE_SHEET_URL,
@@ -31,6 +31,7 @@ import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
 import { isScoringGuide } from '@/utils/rubricGuide';
 import { validateRubric } from '@/utils/rubricValidate';
+import { blankRubric } from '@/utils/rubricBlank';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
 
@@ -73,29 +74,6 @@ const rubricSignature = (r: Rubric): string =>
       c.guide ? (c.guide.examples ?? []).map((e) => e.trim()) : null,
     ]),
   ]);
-
-const newLevel = (points: number): RubricLevel => ({
-  id: crypto.randomUUID(),
-  label: '',
-  points,
-});
-
-const newCriterion = (): RubricCriterion => ({
-  id: crypto.randomUUID(),
-  name: '',
-  levels: [newLevel(0), newLevel(1)],
-});
-
-const blankRubric = (): Rubric => {
-  const now = Date.now();
-  return {
-    id: crypto.randomUUID(),
-    title: '',
-    criteria: [newCriterion()],
-    createdAt: now,
-    updatedAt: now,
-  };
-};
 
 // Accepts a bare share id or a pasted rubric share link.
 const extractShareId = (input: string): string => {

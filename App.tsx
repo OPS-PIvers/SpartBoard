@@ -270,6 +270,11 @@ const GradebookRouteHost = lazy(() =>
     default: module.GradebookRouteHost,
   }))
 );
+const LibraryRouteHost = lazy(() =>
+  import('./components/libraryPage/LibraryRouteHost').then((module) => ({
+    default: module.LibraryRouteHost,
+  }))
+);
 const CaseloadRouteHost = lazy(() =>
   import('./components/supportStaff/caseload/CaseloadRouteHost').then(
     (module) => ({ default: module.CaseloadRouteHost })
@@ -345,10 +350,10 @@ const SupportAccommodationsDevHarness = import.meta.env.DEV
       )
     )
   : null;
-const RubricHomeDevHarness = import.meta.env.DEV
+const LibraryPageDevHarness = import.meta.env.DEV
   ? lazy(() =>
-      import('./components/dev/RubricHomeDevHarness').then((module) => ({
-        default: module.RubricHomeDevHarness,
+      import('./components/dev/LibraryPageDevHarness').then((module) => ({
+        default: module.LibraryPageDevHarness,
       }))
     )
   : null;
@@ -1097,6 +1102,11 @@ const AppContent: React.FC = () => {
           <GradebookRouteHost parsed={gradebookParsed} />
         </Suspense>
       )}
+      {pathname === '/library' && canAccessFeature('library-page') && (
+        <Suspense fallback={<FullPageLoader />}>
+          <LibraryRouteHost />
+        </Suspense>
+      )}
       {pathname === '/caseload' && canAccessFeature('support-staff') && (
         <Suspense fallback={<FullPageLoader />}>
           <CaseloadRouteHost />
@@ -1554,12 +1564,12 @@ const App: React.FC = () => {
 
   if (
     import.meta.env.DEV &&
-    RubricHomeDevHarness &&
-    pathname === '/rubric-home-dev'
+    LibraryPageDevHarness &&
+    pathname === '/library-page-dev'
   ) {
     return (
       <Suspense fallback={<FullPageLoader />}>
-        <RubricHomeDevHarness />
+        <LibraryPageDevHarness />
       </Suspense>
     );
   }

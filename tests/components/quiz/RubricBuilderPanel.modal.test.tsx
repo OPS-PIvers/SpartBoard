@@ -63,7 +63,7 @@ describe('RubricBuilderPanel as the rubric modal', () => {
       target: { value: LIBRARY_RUBRIC.id },
     });
     const name =
-      await screen.findByLabelText<HTMLTextAreaElement>('Criterion 1 name');
+      await screen.findByLabelText<HTMLTextAreaElement>('Category 1 name');
     expect(name.value).toBe('Thesis');
     fireEvent.change(name, { target: { value: 'Claim' } });
     fireEvent.click(screen.getByRole('button', { name: 'Attach to question' }));
