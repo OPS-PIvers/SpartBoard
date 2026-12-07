@@ -94,7 +94,11 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
                 value,
                 showPreviousAnswers
                   ? { showPreviousAnswers }
-                  : { showPreviousAnswers, showPreviousVerdicts: false }
+                  : {
+                      showPreviousAnswers,
+                      showPreviousVerdicts: false,
+                      allowPreviousAnswerCopy: false,
+                    }
               )
             )
           }
@@ -119,6 +123,30 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
           checked={o.showPreviousVerdicts === true}
           onChange={(showPreviousVerdicts) =>
             onChange(patchQuizSessionOptions(value, { showPreviousVerdicts }))
+          }
+        />
+      )}
+      {previousRows && previousOn && (
+        <StepToggleRow
+          label={t(
+            'quizPreviousAnswers.copyLabel',
+            'Let students copy their previous responses'
+          )}
+          hint={t(
+            'quizPreviousAnswers.copyHint',
+            'Students can copy their last response even when copy and paste is blocked.'
+          )}
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'previous-answer-copy'
+          )}
+          sub
+          checked={o.allowPreviousAnswerCopy === true}
+          onChange={(allowPreviousAnswerCopy) =>
+            onChange(
+              patchQuizSessionOptions(value, { allowPreviousAnswerCopy })
+            )
           }
         />
       )}

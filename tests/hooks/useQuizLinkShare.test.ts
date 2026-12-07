@@ -79,6 +79,7 @@ const VIEW_ONLY_OPTIONS = {
   showRightWrongOnSubmit: false,
   showPreviousAnswers: false,
   showPreviousVerdicts: false,
+  allowPreviousAnswerCopy: false,
   resultsProtection: null,
   timeLimitMinutes: null,
   shuffleQuestions: false,
