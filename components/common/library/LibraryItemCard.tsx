@@ -278,6 +278,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   // On the Library page a row has room to wrap, so names are never cut off.
   const wrapText = useLibraryPageChrome() != null;
   const narrowRow = rowWidth != null && rowWidth < 640;
+  const phoneRow = rowWidth != null && rowWidth < 480;
   const rowTight =
     !isList ||
     (rowWidth != null &&
@@ -579,9 +580,8 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               />
             )}
             {/* Goes icon-only on narrow rows; a second CTA beside it collapses sooner. */}
-            {!(secondaryPrimaryAction ? rowTight : rowCompact) && (
-              <span>{primaryAction.label}</span>
-            )}
+            {!(secondaryPrimaryAction ? rowTight : rowCompact) &&
+              !(wrapText && phoneRow) && <span>{primaryAction.label}</span>}
           </button>
         )}
         {secondaryActions && secondaryActions.length > 0 && (
