@@ -4,6 +4,7 @@ import { Plus, Minus, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
+import { ScoreHoldButton } from './ScoreHoldButton';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -122,6 +123,7 @@ export const ScoreboardItem = React.memo(
     pointValues = DEFAULT_POINTS,
     leader = null,
     showLeader = false,
+    onOpenKeypad,
   }: {
     team: ScoreboardTeam;
     teamPosition?: number;
@@ -131,8 +133,12 @@ export const ScoreboardItem = React.memo(
     leader?: LeaderMark;
     /** Reserves the leader line on every card so scores stay level. */
     showLeader?: boolean;
+    /** Set when holding + or - opens the custom amount keypad. */
+    onOpenKeypad?: (teamId: string, sign: 1 | -1) => void;
   }) => {
     const { t } = useTranslation();
+    const holdFor = (sign: 1 | -1) =>
+      onOpenKeypad ? () => onOpenKeypad(team.id, sign) : undefined;
     const shownScore = useCountUp(team.score);
     const nameLength = Math.max(team.name.length, 8);
     const fieldKey = `team-${teamPosition}`;
@@ -240,8 +246,9 @@ export const ScoreboardItem = React.memo(
                 className="flex flex-wrap items-center justify-center w-full"
                 style={{ gap: 'clamp(2px, 2cqw, 14px)' }}
               >
-                <button
-                  onClick={() => onUpdateScore(team.id, -pointValues[0])}
+                <ScoreHoldButton
+                  onTap={() => onUpdateScore(team.id, -pointValues[0])}
+                  onHold={holdFor(-1)}
                   aria-label={t('widgets.scoreboard.removePoints', {
                     count: pointValues[0],
                   })}
@@ -255,11 +262,12 @@ export const ScoreboardItem = React.memo(
                   style={amountButtonStyle}
                 >
                   {formatScoreDelta(-pointValues[0])}
-                </button>
+                </ScoreHoldButton>
                 {pointValues.map((value, i) => (
-                  <button
+                  <ScoreHoldButton
                     key={value}
-                    onClick={() => onUpdateScore(team.id, value)}
+                    onTap={() => onUpdateScore(team.id, value)}
+                    onHold={holdFor(1)}
                     aria-label={t('widgets.scoreboard.addPoints', {
                       count: value,
                     })}
@@ -279,7 +287,7 @@ export const ScoreboardItem = React.memo(
                     style={amountButtonStyle}
                   >
                     {formatScoreDelta(value)}
-                  </button>
+                  </ScoreHoldButton>
                 ))}
               </div>
             </div>
@@ -289,8 +297,9 @@ export const ScoreboardItem = React.memo(
               className="flex flex-wrap content-center items-center justify-center w-full flex-1 min-h-0 [@container(min-aspect-ratio:1.4)]:flex-nowrap"
               style={{ gap: 'clamp(4px, 4cqmin, 24px)' }}
             >
-              <button
-                onClick={() => onUpdateScore(team.id, -1)}
+              <ScoreHoldButton
+                onTap={() => onUpdateScore(team.id, -1)}
+                onHold={holdFor(-1)}
                 aria-label="Decrease score"
                 {...tourFieldAttr(
                   'scoreboard.remove-point',
@@ -307,7 +316,7 @@ export const ScoreboardItem = React.memo(
                     height: 'clamp(12px, 14cqmin, 56px)',
                   }}
                 />
-              </button>
+              </ScoreHoldButton>
               {/* --fs-pick is only set inside the container query, so the fallback picks the stacked size. */}
               <div
                 className="order-first basis-full font-black text-white tabular-nums drop-shadow-xs text-center min-w-0 leading-none [@container(min-aspect-ratio:1.4)]:order-0 [@container(min-aspect-ratio:1.4)]:basis-auto [@container(min-aspect-ratio:1.4)]:flex-1 [@container(min-aspect-ratio:1.4)]:[--fs-pick:var(--fs-side)]"
@@ -320,8 +329,9 @@ export const ScoreboardItem = React.memo(
               >
                 {shownScore}
               </div>
-              <button
-                onClick={() => onUpdateScore(team.id, 1)}
+              <ScoreHoldButton
+                onTap={() => onUpdateScore(team.id, 1)}
+                onHold={holdFor(1)}
                 aria-label="Increase score"
                 {...tourFieldAttr(
                   'scoreboard.add-point',
@@ -338,7 +348,7 @@ export const ScoreboardItem = React.memo(
                     height: 'clamp(12px, 14cqmin, 56px)',
                   }}
                 />
-              </button>
+              </ScoreHoldButton>
             </div>
           )}
         </div>
@@ -353,6 +363,7 @@ export const ScoreboardItem = React.memo(
     // we prevent all `ScoreboardItem`s from re-rendering when only a single team's score updates.
     return (
       prevProps.onUpdateScore === nextProps.onUpdateScore &&
+      prevProps.onOpenKeypad === nextProps.onOpenKeypad &&
       prevProps.teamPosition === nextProps.teamPosition &&
       prevProps.widgetId === nextProps.widgetId &&
       prevProps.team.id === nextProps.team.id &&

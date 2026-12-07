@@ -163,6 +163,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'rubric-print',
   'rubric-score-scaling',
   'schoology-quiz-import',
+  'scoreboard-custom-points',
   'screen-recording',
   'seating-chart-plans',
   'share-content-safeguards',

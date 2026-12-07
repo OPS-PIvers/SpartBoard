@@ -64,3 +64,30 @@ export function scoreboardTeamLetter(index: number): string {
   } while (remaining >= 0);
   return label;
 }
+
+const normName = (name: string) => name.trim().toLocaleLowerCase();
+
+/** First free default team name; boards that already use letter names keep using letters. */
+export function nextScoreboardTeamName(
+  existingNames: readonly string[],
+  numbered: (count: number) => string,
+  lettered: (letter: string) => string
+): string {
+  const taken = new Set(existingNames.map(normName));
+  const span = existingNames.length + 26;
+  let lettersInUse = false;
+  let numbersInUse = false;
+  for (let i = 0; i < span; i += 1) {
+    if (taken.has(normName(lettered(scoreboardTeamLetter(i))))) {
+      lettersInUse = true;
+    }
+    if (taken.has(normName(numbered(i + 1)))) numbersInUse = true;
+  }
+  const nameAt = (i: number) =>
+    lettersInUse && !numbersInUse
+      ? lettered(scoreboardTeamLetter(i))
+      : numbered(i + 1);
+  let index = 0;
+  while (taken.has(normName(nameAt(index)))) index += 1;
+  return nameAt(index);
+}
