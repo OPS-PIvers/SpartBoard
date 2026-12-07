@@ -430,6 +430,14 @@ export const SURFACES: TourSurfaceMap = {
       'components/activityWall/render/DatedTimelineLayout.tsx',
     ],
   },
+  'library.activity-wall.assign': {
+    label: 'Activity Wall assign stepper',
+    kind: 'modal',
+    files: ['components/widgets/ActivityWall/ActivityWallAssignStepper.tsx'],
+    opensWith: 'library-shell.card-primary-action:activity-wall#row-1',
+    parent: 'library.activity-wall',
+    needs: ['library-item', 'class'],
+  },
   'library.activity-wall.library': {
     label: 'Activity Wall library',
     kind: 'modal',

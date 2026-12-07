@@ -18512,6 +18512,44 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'activity-wall.assign-mode-switch': {
+    label:
+      'One wall for all classes or A wall for each class switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-class-picker': {
+    label: 'Class list in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-class-row': {
+    label: 'Class checkbox in the Activity Wall assign dialog class list',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'activity-wall-assign-class-row',
+  },
+  'activity-wall.assign-moderation': {
+    label: 'Require moderation switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-show-names': {
+    label: 'Show names switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-student-view': {
+    label: 'Students can see posts switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.class-wall': {
+    label: "Class wall picker in the Activity Wall's title bar",
+    perWidget: true,
+    requires: 'widget-restored',
+  },
   'mini-app.stepper-class-picker': {
     label: 'Class list in the Mini App assign dialog',
     perWidgetType: true,

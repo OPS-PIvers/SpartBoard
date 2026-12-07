@@ -961,7 +961,7 @@ service cloud.firestore {
         allow read: if coll in ['claude_activity', 'claude_revisions', 'courses', 'mcp_grants', 'writing_assignment_records'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['district_links', 'gradebook_classes', 'gradebook_settings', 'group_email_alerts', 'import_inbox', 'music_stations', 'projects', 'rubrics', 'schoology_import_inbox', 'writing_assignments'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['plc_state', 'quiz_assignments'] && (ownsUser(userId));
-        allow read, write: if coll in ['dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
+        allow read, write: if coll in ['activity_wall_assignments', 'dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
         allow read, write: if coll in ['activity_wall_activities', 'collections', 'gl_media_tombstones', 'guided_learning', 'guided_learning_assignments', 'mini_app_keys', 'miniapp_assignments', 'miniapps', 'notebooks', 'pdfs', 'question_banks', 'quizzes', 'saved_widgets', 'video_activities', 'video_activity_assignments'] && (ownsUser(userId));
         allow read, write: if coll in ['activity_wall_folders', 'board_item_picks', 'flashcard_folders', 'guided_learning_folders', 'miniapp_folders', 'paper_batches', 'projects_folders', 'question_bank_folders', 'quiz_folders', 'video_activity_folders', 'writing_folders'] && (ownsUserTeacher(userId) && notAnon());
       }

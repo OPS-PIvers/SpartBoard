@@ -33,6 +33,7 @@ export const SESSIONS_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'mini-app': 'mini_app_sessions',
   flashcards: 'flashcard_sessions',
   writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
 
 export const SUBCOLLECTION_BY_KIND: Record<AssignmentKind, string> = {
@@ -42,6 +43,7 @@ export const SUBCOLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'mini-app': 'submissions',
   flashcards: 'progress',
   writing: 'responses',
+  'activity-wall': 'submissions',
 };
 
 export interface AssignmentRosterStatusResult {

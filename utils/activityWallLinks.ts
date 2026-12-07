@@ -6,6 +6,13 @@ export const activityWallSessionId = (
   activityId: string
 ): string => `${teacherUid}_${activityId}`;
 
+/** Session id of one class's own wall, from a per-class assignment. */
+export const activityWallClassSessionId = (
+  teacherUid: string,
+  activityId: string,
+  assignmentId: string
+): string => `${teacherUid}_${activityId}__${assignmentId}`;
+
 /** Path a student lands on to post, before any sign-in routing. */
 export const activityWallStudentPath = (sessionId: string): string =>
   `/activity-wall/${sessionId}`;

@@ -81,6 +81,7 @@ const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'mini-app': 'miniapp_assignments',
   flashcards: 'flashcard_assignments',
   writing: 'writing_assignment_records',
+  'activity-wall': 'activity_wall_assignments',
 };
 
 const SESSION_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
@@ -90,6 +91,7 @@ const SESSION_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'mini-app': 'mini_app_sessions',
   flashcards: 'flashcard_sessions',
   writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
 
 export interface SaveAssignmentEditResult {
@@ -173,6 +175,8 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       classContext?: ClassTargetingContext,
       mixed?: MixedTargetingEdit
     ): Promise<SaveAssignmentEditResult> => {
+      if (row.kind === 'activity-wall')
+        throw new Error('Activity Walls change classes through Assign.');
       const previous = assignmentRowToTargetingValue(row);
       // Expand once so the assignment doc stores the same snapshot the CF fans
       // out. Roster defaults are NOT re-applied: the stored snapshot is frozen,

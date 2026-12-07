@@ -2831,6 +2831,30 @@ export interface ActivityWallLibraryEntry {
   order?: number;
 }
 
+/** Wall layout an assignment uses: one wall for every class, or a wall per class. */
+export type ActivityWallAssignMode = 'shared' | 'per-class';
+
+/** `users/{uid}/activity_wall_assignments/{id}`: one wall assigned to classes. */
+export interface ActivityWallAssignment {
+  id: string;
+  teacherUid: string;
+  activityId: string;
+  title: string;
+  wallMode: ActivityWallAssignMode;
+  /** The wall's own session for a shared wall; a per-class wall's own session otherwise. */
+  sessionId: string;
+  status: 'active' | 'inactive';
+  createdAt: number;
+  rosterIds: string[];
+  classIds: string[];
+  /** Class names at assign time, for the Assigned list. */
+  periodNames?: string[];
+  className?: string;
+  closedAt?: number | null;
+  doneAt?: number | null;
+  openedAt?: number | null;
+}
+
 export interface ActivityWallBuildingConfig {
   defaultMode?: ActivityWallMode;
   defaultIdentificationMode?: ActivityWallIdentificationMode;
@@ -2874,6 +2898,8 @@ export interface ActivityWallConfig {
   activeActivityOwnerUid?: string | null;
   /** The wall the library was opened over; the library shows while that wall stays open. */
   libraryOverWallId?: string | null;
+  /** The per-class assignment whose own wall is on show; null shows the wall itself. */
+  activeClassWallId?: string | null;
   libraryViewMode?: 'grid' | 'list';
   folderPanelMode?: 'auto' | 'full' | 'rail' | 'hidden';
   draftActivity?: ActivityWallActivity;
@@ -5768,7 +5794,8 @@ export type AssignmentKind =
   | 'guided-learning'
   | 'mini-app'
   | 'flashcards'
-  | 'writing';
+  | 'writing'
+  | 'activity-wall';
 
 /** Per-period gate state (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md). */
 export type PeriodAccessState = 'closed' | 'open' | 'paused';
@@ -12478,6 +12505,7 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
   | 'student-attempts-left'
+  | 'activity-wall-assign'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */

@@ -4,6 +4,7 @@ import {
   Compass,
   FileQuestion,
   Film,
+  LayoutGrid,
   Layers3,
   NotebookPen,
 } from 'lucide-react';
@@ -42,5 +43,10 @@ export const KIND_META: Record<
     icon: NotebookPen,
     labelKey: 'assignmentsHub.kind.writing',
     fallback: 'Writing',
+  },
+  'activity-wall': {
+    icon: LayoutGrid,
+    labelKey: 'assignmentsHub.kind.activityWall',
+    fallback: 'Activity Wall',
   },
 };

@@ -1,4 +1,4 @@
-// useUnifiedAssignments — normalizes the six per-teacher assignment collections into one flat, sortable list for the Assignments hub (spec §5 D1). Read-only.
+// useUnifiedAssignments — normalizes the seven per-teacher assignment collections into one flat, sortable list for the Assignments hub (spec §5 D1). Read-only.
 
 import { createContext, useContext, useMemo } from 'react';
 import {
@@ -10,6 +10,7 @@ import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignmen
 import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
 import { useFlashcardAssignments } from '@/hooks/useFlashcardAssignments';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
+import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
 import type {
   AssignmentKind,
   ClassRoster,
@@ -78,6 +79,7 @@ export interface UnifiedAssignmentSources {
   miniApp: ReturnType<typeof useMiniAppAssignments>;
   flashcards: ReturnType<typeof useFlashcardAssignments>;
   writing: ReturnType<typeof useWritingAssignmentSessions>;
+  activityWall: ReturnType<typeof useActivityWallAssignments>;
 }
 
 /** Dev harness only: fixture docs in place of the teacher's listeners. */
@@ -163,12 +165,14 @@ export const useUnifiedAssignments = (
   const liveWriting = useWritingAssignmentSessions(
     writingEnabled ? uid : undefined
   );
+  const liveWall = useActivityWallAssignments(uid);
   const quiz = fixture?.quiz ?? liveQuiz;
   const va = fixture?.videoActivity ?? liveVa;
   const gl = fixture?.guidedLearning ?? liveGl;
   const miniApp = fixture?.miniApp ?? liveMiniApp;
   const flashcards = fixture?.flashcards ?? liveFlashcards;
   const writing = fixture?.writing ?? liveWriting;
+  const activityWall = fixture?.activityWall ?? liveWall;
 
   const rosterNamesById = useMemo(() => {
     const map = new Map<string, string>();
@@ -303,6 +307,23 @@ export const useUnifiedAssignments = (
       ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
     }));
 
+    const wallRows: UnifiedAssignmentRow[] = activityWall.assignments.map(
+      (a) => ({
+        id: a.id,
+        kind: 'activity-wall',
+        title: a.title,
+        className: resolveClassName(a.className, a.rosterIds, rosterNamesById),
+        status: a.status === 'inactive' ? 'inactive' : 'active',
+        targetMode: 'class',
+        targetSkippedCount: 0,
+        createdAt: a.createdAt,
+        sessionId: a.sessionId,
+        rosterIds: a.rosterIds,
+        periodNames: a.periodNames,
+        classIds: a.classIds,
+      })
+    );
+
     return [
       ...quizRows,
       ...vaRows,
@@ -310,6 +331,7 @@ export const useUnifiedAssignments = (
       ...miniAppRows,
       ...flashcardRows,
       ...writingRows,
+      ...wallRows,
     ].sort((a, b) => b.createdAt - a.createdAt);
   }, [
     quiz.assignments,
@@ -318,6 +340,7 @@ export const useUnifiedAssignments = (
     miniApp.assignments,
     flashcards.assignments,
     writing.records,
+    activityWall.assignments,
     rosterNamesById,
   ]);
 
@@ -329,7 +352,8 @@ export const useUnifiedAssignments = (
       gl.loading ||
       miniApp.loading ||
       flashcards.loading ||
-      writing.loading,
+      writing.loading ||
+      activityWall.loading,
     quizPlcActions: {
       share: quiz.shareAssignmentWithPlc,
       stopSharing: quiz.stopSharingAssignmentWithPlc,
@@ -341,6 +365,7 @@ export const useUnifiedAssignments = (
       miniApp,
       flashcards,
       writing,
+      activityWall,
     },
   };
 };

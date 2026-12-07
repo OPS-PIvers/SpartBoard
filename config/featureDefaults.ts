@@ -2108,6 +2108,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'activity-wall-assign': {
+    label: 'Assign Activity Walls',
+    icon: LayoutGrid,
+    description:
+      'Teachers assign a wall to classes from the library. Each class can get its own wall.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+    previewWidgets: ['activity-wall'],
+  },
   'student-attempts-left': {
     label: 'Attempts left for students',
     icon: GraduationCap,

@@ -112,6 +112,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'view-as-sub-portal',
   'student-live-tours',
   'student-attempts-left',
+  'activity-wall-assign',
   'support-staff',
   'support-notes',
   'support-staff-run',

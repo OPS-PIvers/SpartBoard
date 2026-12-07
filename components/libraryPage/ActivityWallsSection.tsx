@@ -150,6 +150,7 @@ export const ActivityWallsSection: React.FC<{
           })
         }
         folders={source?.folders}
+        onSave={saveActivity}
       />
     </div>
   );

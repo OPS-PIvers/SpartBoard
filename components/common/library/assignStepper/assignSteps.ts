@@ -17,6 +17,7 @@ export type AssignStepId =
   | 'sheets'
   | 'written'
   | 'writing'
+  | 'wall'
   | 'sharing';
 
 /** Steps of the class group editor, which reuses this stepper. */
@@ -110,6 +111,7 @@ const TITLES: Record<AssignStepId, string> = {
   sheets: 'Response sheets',
   written: 'Written answers',
   writing: 'Writing rules',
+  wall: 'Wall rules',
   sharing: 'Sharing',
 };
 

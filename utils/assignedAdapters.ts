@@ -1,4 +1,5 @@
 import type {
+  ActivityWallAssignment,
   FlashcardAssignment,
   FlashcardProgress,
   GuidedLearningAssignment,
@@ -168,5 +169,29 @@ export function writingAssignedInput(
       scoresPublished: session?.scorePublishedAt != null,
     },
     session ? extras : { ...extras, needsGrading: null }
+  );
+}
+
+/** One student's Activity Wall posts as the row counts them: a post is submitted work. */
+export const activityWallAssignedResponse = (): AssignedResponse => ({
+  started: true,
+  submitted: true,
+});
+
+/** Normalizes an Activity Wall assignment; a wall publishes no scores. */
+export function activityWallAssignedInput(
+  a: ActivityWallAssignment,
+  extras: AssignedExtras
+): AssignedInput {
+  return buildAssignedInput(
+    a,
+    {
+      kind: 'activity-wall',
+      title: a.title,
+      viewOnly: false,
+      publishesScores: false,
+      scoresPublished: false,
+    },
+    extras
   );
 }
