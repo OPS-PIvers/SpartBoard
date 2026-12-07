@@ -79683,36 +79683,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-page.new-rubric",
-    "label": "New rubric button on the Library page",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "library-page.import",
-    "label": "Import button on the Library page",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library"
-        ]
-      }
-    ]
-  },
-  {
     "id": "library-page.assignment-back",
     "label": "Back to Assignments button on an assignment page in the Library page",
     "scope": "board",
@@ -79787,24 +79757,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.library"
         ]
-      }
-    ]
-  },
-  {
-    "id": "library-page.import-option",
-    "label": "Choice in the Library page Import menu, by choice",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library",
-          "library-page.import"
-        ],
-        "reveal": "library-page.import"
       }
     ]
   },

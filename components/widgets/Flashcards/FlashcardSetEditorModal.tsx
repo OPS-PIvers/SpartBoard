@@ -436,7 +436,7 @@ export const FlashcardSetEditorModal: React.FC<
       )}
       <div>
         <div
-          className="grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center"
+          className="grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center [@container(max-width:520px)]:grid-cols-[auto_auto_minmax(0,1fr)_auto]"
           style={{
             gap: 'min(8px, 2cqmin)',
             padding: '0 min(4px, 1cqmin) min(6px, 1.5cqmin)',
@@ -459,48 +459,50 @@ export const FlashcardSetEditorModal: React.FC<
           >
             0
           </span>
-          <div className="flex min-w-0 justify-center">
-            <FlashcardLanguageField
-              key={`term-${swapCount}`}
-              label="Term language"
-              heading="Term"
-              value={termLanguage}
-              onChange={(tag) => {
-                setSettledLanguage((p) => ({ ...p, term: true }));
-                setTermLanguage(tag);
-              }}
-              tourField="term"
-            />
-          </div>
-          <div className="relative flex min-w-0 justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                swapSides();
-                setSwapCount((n) => n + 1);
-              }}
-              aria-label="Swap terms and definitions"
-              title="Swap terms and definitions"
-              {...tourTypeAttr('flashcards.swap-sides', 'flashcards')}
-              className="touch-target-expand absolute top-1/2 left-0 rounded-lg text-slate-500 hover:bg-slate-200/60 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-rose-500/30 outline-hidden"
-              style={{
-                padding: 'min(4px, 1cqmin)',
-                transform: 'translate(calc(-50% - min(4px, 1cqmin)), -50%)',
-              }}
-            >
-              <ArrowLeftRight style={COLUMN_ICON} />
-            </button>
-            <FlashcardLanguageField
-              key={`definition-${swapCount}`}
-              label="Definition language"
-              heading="Definition"
-              value={definitionLanguage}
-              onChange={(tag) => {
-                setSettledLanguage((p) => ({ ...p, definition: true }));
-                setDefinitionLanguage(tag);
-              }}
-              tourField="definition"
-            />
+          <div className="contents [@container(max-width:520px)]:flex [@container(max-width:520px)]:min-w-0 [@container(max-width:520px)]:flex-col [@container(max-width:520px)]:gap-2">
+            <div className="flex min-w-0 justify-center">
+              <FlashcardLanguageField
+                key={`term-${swapCount}`}
+                label="Term language"
+                heading="Term"
+                value={termLanguage}
+                onChange={(tag) => {
+                  setSettledLanguage((p) => ({ ...p, term: true }));
+                  setTermLanguage(tag);
+                }}
+                tourField="term"
+              />
+            </div>
+            <div className="relative flex min-w-0 justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  swapSides();
+                  setSwapCount((n) => n + 1);
+                }}
+                aria-label="Swap terms and definitions"
+                title="Swap terms and definitions"
+                {...tourTypeAttr('flashcards.swap-sides', 'flashcards')}
+                className="touch-target-expand absolute top-1/2 left-0 rounded-lg text-slate-500 hover:bg-slate-200/60 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-rose-500/30 outline-hidden"
+                style={{
+                  padding: 'min(4px, 1cqmin)',
+                  transform: 'translate(calc(-50% - min(4px, 1cqmin)), -50%)',
+                }}
+              >
+                <ArrowLeftRight style={COLUMN_ICON} />
+              </button>
+              <FlashcardLanguageField
+                key={`definition-${swapCount}`}
+                label="Definition language"
+                heading="Definition"
+                value={definitionLanguage}
+                onChange={(tag) => {
+                  setSettledLanguage((p) => ({ ...p, definition: true }));
+                  setDefinitionLanguage(tag);
+                }}
+                tourField="definition"
+              />
+            </div>
           </div>
           <span
             aria-hidden

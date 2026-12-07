@@ -18645,11 +18645,6 @@ export const TOUR_ANCHORS = {
     label: 'Section in the Library page list, by section',
     perField: true,
   },
-  'library-page.new-rubric': {
-    label: 'New rubric button on the Library page',
-    creates: true,
-  },
-  'library-page.import': { label: 'Import button on the Library page' },
   'library-page.assignment-back': {
     label:
       'Back to Assignments button on an assignment page in the Library page',
@@ -18664,11 +18659,6 @@ export const TOUR_ANCHORS = {
   },
   'library-page.mini-app-edit': {
     label: 'Edit button on a Mini App opened from the Library page',
-  },
-  'library-page.import-option': {
-    label: 'Choice in the Library page Import menu, by choice',
-    perField: true,
-    panel: true,
   },
   'caseload.back': {
     label: 'Back to assignments button on a piece of Caseload work',

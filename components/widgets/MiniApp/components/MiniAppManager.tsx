@@ -666,7 +666,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   const primaryAction = readOnly
     ? undefined
     : {
-        label: 'New App',
+        label: 'New app',
         icon: Plus,
         onClick: onCreate,
       };

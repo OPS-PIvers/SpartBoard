@@ -277,7 +277,6 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   const rowCompact = useCompactListRow(isList);
   // On the Library page a row has room to wrap, so names are never cut off.
   const wrapText = useLibraryPageChrome() != null;
-  const narrowRow = rowWidth != null && rowWidth < 640;
   const phoneRow = rowWidth != null && rowWidth < 480;
   const rowTight =
     !isList ||
@@ -417,7 +416,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
       )}
 
       {/* Drag handle (left edge) — hidden in selection mode */}
-      {!selectionMode && !rowCompact && !(wrapText && narrowRow) && dragHandle}
+      {!selectionMode && !rowCompact && !wrapText && dragHandle}
 
       {/* Thumbnail */}
       {thumbnail && (
