@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   BookOpen,
   Activity,
@@ -32,6 +34,8 @@ import {
   resolveFolderPanelMode,
   resolveHeaderLabels,
 } from './libraryShellLayout';
+
+const PAGE_FOLDER_PANEL = { mode: 'full' as FolderPanelMode };
 
 const cycleFolderPanelSetting = (
   current: FolderPanelMode
@@ -144,8 +148,10 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   folderView,
   folderViewMode = 'list',
   assignedLayout = false,
-  pageTitle,
+  pageTitle: pageTitleProp,
 }) => {
+  const pageChrome = useLibraryPageChrome();
+  const pageTitle = pageChrome?.title ?? pageTitleProp;
   const activeFolderView =
     tab === 'library' || tab === 'banks' ? (folderView ?? null) : null;
   // When the caller doesn't wire a controlled setting, fall back to internal
@@ -285,10 +291,12 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     [effectiveFolderPanelMode]
   );
   const shouldRenderFolderPanel =
-    filterSidebarSlot != null && effectiveFolderPanelMode !== 'hidden';
+    !pageChrome &&
+    filterSidebarSlot != null &&
+    effectiveFolderPanelMode !== 'hidden';
 
   const showFoldersButton =
-    !shouldRenderFolderPanel && filterSidebarSlot != null ? (
+    !pageChrome && !shouldRenderFolderPanel && filterSidebarSlot != null ? (
       <button
         type="button"
         onClick={() => chooseFolderPanelSetting('full')}
@@ -519,6 +527,14 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         </div>
       )}
 
+      {pageChrome?.folderSlot &&
+        filterSidebarSlot != null &&
+        createPortal(
+          <LibraryFolderPanelContext.Provider value={PAGE_FOLDER_PANEL}>
+            {filterSidebarSlot}
+          </LibraryFolderPanelContext.Provider>,
+          pageChrome.folderSlot
+        )}
       <div className="flex flex-1 min-h-0">
         {shouldRenderFolderPanel && (
           <LibraryFolderPanelContext.Provider value={folderPanelContextValue}>

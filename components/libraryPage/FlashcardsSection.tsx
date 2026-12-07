@@ -139,7 +139,7 @@ export const FlashcardsSection: React.FC<{
   return (
     <>
       <div
-        className="relative min-h-0 flex-1 md:m-4 md:overflow-hidden md:rounded-2xl md:border md:border-slate-200 md:shadow-xs"
+        className="relative min-h-0 flex-1"
         style={{ containerType: 'size' }}
       >
         <FlashcardLibrary

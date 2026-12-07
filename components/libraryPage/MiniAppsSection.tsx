@@ -151,7 +151,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col p-4 md:p-6"
+      className="flex min-h-0 flex-1 flex-col"
       {...tourAttr('library-page.mini-apps')}
     >
       {miniApps.importAdapter && (
@@ -163,7 +163,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
         />
       )}
       <div
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 shadow-xs"
+        className="relative flex min-h-0 flex-1 flex-col"
         style={{ containerType: 'size' }}
       >
         <MiniAppManager

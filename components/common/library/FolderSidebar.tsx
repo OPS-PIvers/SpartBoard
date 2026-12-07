@@ -10,7 +10,8 @@
  * Intended slot: `LibraryShellProps.filterSidebarSlot`.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   FolderPlus,
   Inbox,
@@ -383,13 +384,21 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     if (folderView) folderView.navigate({ kind: 'folder', folderId });
     else onSelectFolder(folderId);
   };
+  const pageChrome = useLibraryPageChrome();
+  const selectRoot = useEffectEvent(() => selectFolder(null));
+  const setRootHandler = pageChrome?.setRootHandler;
+  useEffect(() => {
+    if (!setRootHandler) return undefined;
+    setRootHandler(() => selectRoot());
+    return () => setRootHandler(null);
+  }, [setRootHandler]);
 
   return (
     <div
       className="flex flex-col gap-1 w-full"
       style={{ padding: isRail ? 'min(4px, 1cqmin)' : 'min(8px, 2cqmin)' }}
     >
-      {!isRail && (
+      {!isRail && !pageChrome && (
         <header
           className="flex items-center justify-between"
           style={{
@@ -430,26 +439,28 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </header>
       )}
 
-      {/* Root entry: "Library" in the folder view, "All items" otherwise */}
-      <SidebarNavButton
-        anchor={anchors?.root}
-        dropRef={enableDrop ? rootDroppable.setNodeRef : undefined}
-        isOver={isRootOver}
-        isRail={isRail}
-        icon={folderView ? Home : Inbox}
-        label={folderView ? LIBRARY_ROOT_LABEL : 'All items'}
-        selected={
-          folderView
-            ? isAt({ kind: 'folder', folderId: null })
-            : !extraSelected && selectedFolderId === null
-        }
-        count={folderView ? undefined : totalItemCount}
-        onClick={() => selectFolder(null)}
-        tourId="library-shell.folder-root"
-      />
+      {/* Root entry: "Library" in the folder view, "All items" otherwise; the Library page's own menu entry stands in for it */}
+      {!pageChrome && (
+        <SidebarNavButton
+          anchor={anchors?.root}
+          dropRef={enableDrop ? rootDroppable.setNodeRef : undefined}
+          isOver={isRootOver}
+          isRail={isRail}
+          icon={folderView ? Home : Inbox}
+          label={folderView ? LIBRARY_ROOT_LABEL : 'All items'}
+          selected={
+            folderView
+              ? isAt({ kind: 'folder', folderId: null })
+              : !extraSelected && selectedFolderId === null
+          }
+          count={folderView ? undefined : totalItemCount}
+          onClick={() => selectFolder(null)}
+          tourId="library-shell.folder-root"
+        />
+      )}
 
       {/* Inline new-folder at root */}
-      {!isRail && creatingUnder === null && (
+      {!isRail && !pageChrome && creatingUnder === null && (
         <FolderNameInput
           initial=""
           placeholder="New folder name"
@@ -589,7 +600,29 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </>
       )}
 
-      {extraNav && extraNav.length > 0 && (
+      {pageChrome && creatingUnder === null && (
+        <FolderNameInput
+          initial=""
+          placeholder="New folder name"
+          anchor={newFolderAnchor}
+          className={NEW_FOLDER_INPUT_CLASS}
+          onCommit={(name) => void handleCreate(null, name)}
+          onCancel={() => setCreatingUnder(undefined)}
+        />
+      )}
+      {pageChrome && onCreateFolder && creatingUnder === undefined && (
+        <SidebarNavButton
+          anchor={anchors?.newFolder}
+          isRail={false}
+          icon={FolderPlus}
+          label="New folder"
+          selected={false}
+          onClick={() => setCreatingUnder(null)}
+          tourId="library-shell.new-folder"
+        />
+      )}
+
+      {!pageChrome && extraNav && extraNav.length > 0 && (
         <>
           <div
             className="border-t border-brand-gray-lightest"
