@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   GraduationCap,
-  ChevronDown,
   HeartHandshake,
   Loader2,
   Lock,
@@ -116,7 +115,7 @@ const CELL_BUTTON =
 const LINK =
   'inline-flex min-h-[32px] items-center gap-1 rounded-sm text-sm font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 const COLUMNS =
-  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_minmax(11rem,1fr)_minmax(13rem,1fr)_minmax(14rem,1.7fr)_minmax(7rem,0.6fr)] lg:gap-x-6';
+  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_minmax(14rem,1.7fr)_minmax(7rem,0.6fr)] lg:gap-x-6';
 
 const approved = (s: SupportedStudent) =>
   s.classes.some((c) => c.staff.some((x) => x.approval === 'approved'));
@@ -482,7 +481,7 @@ export const StudentSupportsPage: React.FC<{
           'student-supports',
           `row-${i}`
         )}
-        triggerClassName="min-h-[36px] items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:border-brand-blue-primary hover:bg-brand-blue-lighter/40 hover:text-brand-blue-primary"
+        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
         panelWidth={360}
         flush
         panel={(close) => (
@@ -535,7 +534,6 @@ export const StudentSupportsPage: React.FC<{
             ? 'Same as class'
             : `${count} ${count === 1 ? 'accommodation' : 'accommodations'}`}
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
       </BadgePopover>
     );
   };
