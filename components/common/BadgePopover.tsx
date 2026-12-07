@@ -28,6 +28,8 @@ interface BadgePopoverProps {
   triggerAttrs?: TourAnchorAttrs;
   /** Panel width in px. */
   panelWidth?: number;
+  /** No inner padding, for panels with their own header and footer bands. */
+  flush?: boolean;
 }
 
 const DEFAULT_PANEL_WIDTH = 340;
@@ -53,6 +55,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
   panelZIndex = Z_INDEX.popover,
   triggerAttrs,
   panelWidth: PANEL_WIDTH = DEFAULT_PANEL_WIDTH,
+  flush = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<PanelPos | null>(null);
@@ -173,7 +176,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
                 maxWidth: 'calc(100vw - 16px)',
                 zIndex: panelZIndex,
               }}
-              className="overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg focus:outline-hidden"
+              className={`overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white text-sm shadow-lg focus:outline-hidden ${flush ? '' : 'p-3'}`}
             >
               {typeof panel === 'function' ? panel(closePanel) : panel}
             </div>
