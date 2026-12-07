@@ -167,7 +167,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
         style={{ containerType: 'size' }}
       >
         <MiniAppManager
-          userId={source ? undefined : user?.uid}
+          userId={user?.uid}
           tab={tab}
           onTabChange={setTab}
           visibleTabs={NO_TABS}
