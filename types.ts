@@ -12489,7 +12489,9 @@ export type GlobalFeature =
   /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
   | 'class-editor-page'
   /** Quiz and Video Activity: published scores follow later grades, edits and resubmits. */
-  | 'published-score-sync';
+  | 'published-score-sync'
+  /** Sidebar Library page; Rubrics first, then Assigned and every library. */
+  | 'library-page';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

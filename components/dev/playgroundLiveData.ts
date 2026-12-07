@@ -16,6 +16,7 @@ import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
+import { glLiveData } from './playgroundGlLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -26,6 +27,8 @@ export interface LiveData {
   driveFiles: Record<string, unknown>;
   /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
+  /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
+  bypassDrivePrefix?: string;
 }
 
 const NOW = Date.now();
@@ -415,12 +418,18 @@ const quizLiveData = (): LiveData => {
     ))
       firestoreDocs[`quiz_sessions/${id}/responses/${key}`] = r;
   });
-  return { firestoreDocs, driveFiles, rosters: [roster] };
+  return {
+    firestoreDocs,
+    driveFiles,
+    rosters: [roster],
+    bypassDrivePrefix: 'mock_quiz_drive',
+  };
 };
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
   flashcards: flashcardsLiveData,
+  'guided-learning': glLiveData,
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */

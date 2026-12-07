@@ -5376,6 +5376,10 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.rubric-table-back': {
+    label: 'Back button on a rubric opened as a page',
+    perWidgetType: true,
+  },
   'quiz-grading.rubric-table-edit': {
     label: 'Edit button on the full rubric table',
     perWidgetType: true,
@@ -15651,6 +15655,7 @@ export const TOUR_ANCHORS = {
   'sidebar.quick-link': { label: 'Shorten URL button in the top bar' },
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
+  'sidebar.library': { label: 'Library item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
@@ -18618,6 +18623,21 @@ export const TOUR_ANCHORS = {
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
   'caseload.close': { label: 'Back button in the Caseload header' },
+  'library-page.close': { label: 'Back button in the Library page header' },
+  'library-page.nav': {
+    label: 'Section in the Library page list, by section',
+    perField: true,
+  },
+  'library-page.new-rubric': {
+    label: 'New rubric button on the Library page',
+    creates: true,
+  },
+  'library-page.import': { label: 'Import button on the Library page' },
+  'library-page.import-option': {
+    label: 'Choice in the Library page Import menu, by choice',
+    perField: true,
+    panel: true,
+  },
   'caseload.back': {
     label: 'Back to assignments button on a piece of Caseload work',
   },
