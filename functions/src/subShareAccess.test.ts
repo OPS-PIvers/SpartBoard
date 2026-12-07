@@ -140,6 +140,7 @@ describe('subSwitchAllows (twin of the rules subSwitchOk)', () => {
     const g = { ...on, buildings: ['high'] };
     expect(subSwitchAllows(g, E, false, ['high'])).toBe(true);
     expect(subSwitchAllows(g, E, false, ['middle'])).toBe(false);
+    expect(subSwitchAllows(g, E, false, ['orono-high-school'])).toBe(false);
     expect(subSwitchAllows(g, E, false, undefined)).toBe(false);
     expect(subSwitchAllows(g, E, true, undefined)).toBe(true);
   });

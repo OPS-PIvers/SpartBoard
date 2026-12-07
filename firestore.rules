@@ -480,7 +480,7 @@ service cloud.firestore {
     }
     // A buildings limit admits a sub whose own profile names one of them.
     function subBuildingsOk(b) {
-      return b == null || b.size() == 0 || dbGet4('users', request.auth.uid, 'userProfile', 'profile').data.get('selectedBuildings', []).hasAny(b);
+      return b == null || b.size() == 0 || dbGet4('users', authUid(), 'userProfile', 'profile').data.get('selectedBuildings', []).hasAny(b);
     }
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the

@@ -71,7 +71,8 @@ type SwitchState =
   | 'null-rollout'
   | 'beta-mixed-case'
   | 'buildings-with-sub'
-  | 'buildings-without-sub';
+  | 'buildings-without-sub'
+  | 'buildings-legacy-profile';
 
 const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
   on: { enabled: true, accessLevel: 'public' },
@@ -114,6 +115,11 @@ const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
     enabled: true,
     accessLevel: 'public',
     buildings: ['high'],
+  },
+  'buildings-legacy-profile': {
+    enabled: true,
+    accessLevel: 'public',
+    buildings: ['schumann'],
   },
   'buildings-without-sub': {
     enabled: true,
@@ -222,7 +228,7 @@ beforeAll(async () => {
     await seedDistrictStaff(db, [TEACHER_EMAIL, SUB_EMAIL, ADMIN_EMAIL]);
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { email: ADMIN_EMAIL });
     await setDoc(doc(db, `users/${SUB_UID}/userProfile/profile`), {
-      selectedBuildings: ['high'],
+      selectedBuildings: ['high', 'schumann-elementary'],
     });
     await setDoc(doc(db, 'admin_settings/sub_launch_as_teacher'), {
       enabled: true,
@@ -407,6 +413,15 @@ describe('substitute sharing switch', () => {
     }
   });
 
+  describe('limited to a building the sub profile names only by a legacy id', () => {
+    beforeEach(() => setSwitch('buildings-legacy-profile'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSub()));
+      });
+    }
+  });
+
   describe('limited to a building the sub profile does not name', () => {
     beforeEach(() => setSwitch('buildings-without-sub'));
     for (const { kind, read } of READS) {
@@ -415,11 +430,11 @@ describe('substitute sharing switch', () => {
       });
     }
 
-    it('lets an admin read the run they launched as a sub', async () => {
+    it('lets an admin read the focus run they launched as a sub', async () => {
+      const db = asAdmin();
+      await assertSucceeds(getDoc(doc(db, `focus_sessions/${FOCUS_ID}`)));
       await assertSucceeds(
-        getDoc(
-          doc(asAdmin(), `quiz_sessions/${SESSION_ID}/responses/${STUDENT_UID}`)
-        )
+        getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`))
       );
     });
   });
