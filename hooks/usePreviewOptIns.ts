@@ -7,6 +7,7 @@ import {
 } from '@/config/featureDefaults';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
+  isOnOwnSwitch,
   isOpenToOptIn,
   outrankedInChoiceGroup,
   previewChoiceRivals,
@@ -22,11 +23,6 @@ export interface PreviewOptIn {
   busy: boolean;
   failed: boolean;
 }
-
-const onList = (list: readonly string[], email: string | null | undefined) => {
-  const lower = email?.toLowerCase();
-  return !!lower && list.some((e) => e.toLowerCase() === lower);
-};
 
 /** Previews the signed-in teacher can opt in to, optionally only one widget's, with a switch for each. */
 export const usePreviewOptIns = (widget?: string) => {
@@ -55,7 +51,7 @@ export const usePreviewOptIns = (widget?: string) => {
         )
       )
       .map((p) => {
-        const listed = onList(p.betaUsers ?? [], email);
+        const listed = isOnOwnSwitch(p.betaUsers, email);
         const asked = pending.get(p.featureId);
         return {
           featureId: p.featureId,
