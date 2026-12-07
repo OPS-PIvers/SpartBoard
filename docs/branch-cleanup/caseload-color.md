@@ -1,1 +1,0 @@
-- `claude/project-thread-o83k78` (Caseload color options): delete once its PR merges.
