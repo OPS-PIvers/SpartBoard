@@ -31,6 +31,8 @@ interface EditorWorkspaceProps {
   tourScope?: string;
   /** Pass-through to `EditorModalShell.saveAnchor`. */
   saveAnchor?: TourAnchorAttrs;
+  /** Pass-through to `EditorModalShell.asPage`. */
+  asPage?: { backLabel: string };
   onClose: () => void;
   confirmDiscardMessage?: string;
   confirmDiscardTitle?: string;
