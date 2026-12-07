@@ -479,9 +479,11 @@ service cloud.firestore {
       return lvl in ['public', 'beta'] && (e in g.get('betaUsers', []) || (lvl == 'public' && (!(rp is number) || rp >= 100)));
     }
     // A buildings limit admits a sub whose own profile names one of them.
+    // shorthands: off (expands at every sub read)
     function subBuildingsOk(b) {
-      return b == null || b.size() == 0 || dbGet4('users', authUid(), 'userProfile', 'profile').data.get('selectedBuildings', []).hasAny(b);
+      return b == null || b.size() == 0 || dbGet4('users', request.auth.uid, 'userProfile', 'profile').data.get('selectedBuildings', []).hasAny(b);
     }
+    // shorthands: on
 
     // The monitor stamp is launchSubAssignmentV1's to write (it runs through the
     // Admin SDK, which skips these rules). A client create must not carry it and
