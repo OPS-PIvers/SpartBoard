@@ -8,7 +8,6 @@ import { PieceView } from './PieceView';
 import { shellZones } from './shells';
 import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
-import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
 import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
@@ -133,6 +132,12 @@ export const FrameView: React.FC<Props> = ({
   // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
   const unpack = widget?.unpack;
   const step = gridStep(zoom);
+  // A widget Frame is the widget's own window: no page of its own, and its corners.
+  const bodyShape = widget
+    ? frame.showChrome
+      ? 'rounded-2xl'
+      : ''
+    : `bg-white ${fill ? '' : 'rounded-xl'}`;
 
   return (
     <div
@@ -227,17 +232,10 @@ export const FrameView: React.FC<Props> = ({
             ? { backgroundColor: tokenColor(frame.fill) }
             : undefined
         }
-        className={`absolute inset-0 overflow-hidden bg-white [container-type:size] ${fill ? '' : 'rounded-xl'} ${
+        className={`absolute inset-0 overflow-hidden [container-type:size] ${bodyShape} ${
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
       >
-        {unpack && (
-          // The working widget's page background, so the window reads as it does live.
-          <div
-            aria-hidden
-            className={`absolute inset-0 pointer-events-none ${frame.showChrome ? WORKING_WIDGET_BACKGROUND : 'bg-slate-50'}`}
-          />
-        )}
         {widget && win && !unpack && (
           <WorkingWidgetFrame
             widgetType={widget.widgetType}
@@ -250,7 +248,6 @@ export const FrameView: React.FC<Props> = ({
             view={widget.view}
             clicks={widget.clicks}
             windowColor={tokenHex(frame.fill)}
-            className="bg-slate-50"
           />
         )}
         {packedView}

@@ -11,10 +11,7 @@ import {
 
 export const WORKING_WIDGET_PATH = '/playground-widget';
 
-/** The page colour around a working widget's window when its chrome shows. */
-export const WORKING_WIDGET_BACKGROUND = 'bg-slate-800';
-
-/** Room around the window for its selection outline and toolbar when chrome shows. */
+/** Room around the window for the board's tool menu when the widget shows its toolbars. */
 export const CHROME_MARGIN = 24;
 export const CHROME_TOOLBAR_ROOM = 56;
 /** Room under the window for a widget's own floating toolbar, such as Mini Apps or Embed. */
@@ -164,15 +161,12 @@ type LayoutInput = Pick<
   Partial<Pick<WorkingWidgetParams, 'showToolbar'>>;
 
 export const workingWidgetLayout = (p: LayoutInput) => {
-  const room = p.showChrome || !!p.showToolbar;
+  // The Frame is the window itself; only shown toolbars need room outside it.
+  const room = !!p.showToolbar;
   const left = room ? CHROME_MARGIN : 0;
   const top = room ? CHROME_TOOLBAR_ROOM : 0;
   const right = room ? CHROME_MARGIN : 0;
-  const bottom = p.showToolbar
-    ? WIDGET_TOOLBAR_ROOM
-    : p.showChrome
-      ? CHROME_MARGIN
-      : 0;
+  const bottom = room ? WIDGET_TOOLBAR_ROOM : 0;
   const drawer = p.showSettings ? DRAWER_DEFAULT_WIDTH : 0;
   return {
     windowX: left,

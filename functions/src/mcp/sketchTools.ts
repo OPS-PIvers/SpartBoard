@@ -398,8 +398,6 @@ export function sketchIssues(
   return issues;
 }
 
-const CHROME_W = 48;
-const CHROME_H = 80;
 const windowSide = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
 
@@ -421,8 +419,9 @@ export function sizeWidgetFrames(frames: Raw[]): Raw[] {
     return {
       ...f,
       showChrome: chrome,
-      w: size.w + (chrome ? CHROME_W : 0),
-      h: size.h + (chrome ? CHROME_H : 0),
+      // The Frame is the widget's window, with or without its chrome.
+      w: size.w,
+      h: size.h,
       sizesDesignedAt: [{ w: size.w, h: size.h }],
       content: { ...c, windowW: size.w, windowH: size.h },
     };

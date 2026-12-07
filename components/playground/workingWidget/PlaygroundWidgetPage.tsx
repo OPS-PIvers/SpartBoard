@@ -61,7 +61,6 @@ import {
   WINDOW_COLOR_READY,
   parseWorkingWidgetUrl,
   readWindowColorMessage,
-  WORKING_WIDGET_BACKGROUND,
   workingWidgetLayout,
   type WorkingWidgetParams,
 } from './frameParams';
@@ -311,21 +310,19 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
   const [selectedIdState, setSelectedId] = useState<string | null>(
     params.showSettings || params.showToolbar ? WIDGET_ID : null
   );
-  // Selection shows the toolbar, which is window chrome.
+  // Selection shows the tool menu, which only has room when the toolbar is on.
   const selectedId =
-    params.showChrome || params.showToolbar ? selectedIdState : null;
+    params.showToolbar || params.showSettings ? selectedIdState : null;
   const sceneView: WidgetViewOption | null = findWidgetView(
     params.widgetType,
     params.view
   );
   const globalStyle = params.showChrome ? DEFAULT_GLOBAL_STYLE : BARE_STYLE;
-  const background = params.showChrome
-    ? WORKING_WIDGET_BACKGROUND
-    : 'bg-transparent';
+  // No page around the window: the Frame on the canvas is the window's edge.
+  const background = 'bg-transparent';
   useEffect(() => {
-    if (params.showChrome) return;
     document.body.style.backgroundColor = 'transparent';
-  }, [params.showChrome]);
+  }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const layout = workingWidgetLayout(params);
 
