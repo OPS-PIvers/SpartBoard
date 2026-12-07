@@ -100,31 +100,32 @@ export const AssignmentPageHost: React.FC<{
     }),
     [row.id, row.status, onBack]
   );
+  // The widget's own page header has the back arrow and title, so this one steps aside.
+  const ownHeader = !fixture && state !== 'shown';
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col bg-white"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="assignment-page-title"
+      aria-label={row.title}
     >
-      <header className="flex shrink-0 items-center gap-3 bg-brand-blue-primary px-4 py-3 text-white md:px-6">
-        <button
-          type="button"
-          onClick={onBack}
-          {...tourAttr('library-page.assignment-back')}
-          className="relative touch-target-expand -ml-1.5 shrink-0 rounded-lg p-1.5 hover:bg-white/20"
-          aria-label="Back to Assigned"
-          title="Back to Assigned"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
-        </button>
-        <h2
-          id="assignment-page-title"
-          className="min-w-0 truncate text-base font-bold md:text-lg"
-        >
-          {row.title}
-        </h2>
-      </header>
+      {ownHeader && (
+        <header className="flex shrink-0 items-center gap-3 bg-brand-blue-primary px-4 py-3 text-white md:px-6">
+          <button
+            type="button"
+            onClick={onBack}
+            {...tourAttr('library-page.assignment-back')}
+            className="relative touch-target-expand -ml-1.5 shrink-0 rounded-lg p-1.5 hover:bg-white/20"
+            aria-label="Back to Assigned"
+            title="Back to Assigned"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </button>
+          <h2 className="min-w-0 truncate text-base font-bold md:text-lg">
+            {row.title}
+          </h2>
+        </header>
+      )}
       <div className="relative flex min-h-0 flex-1">
         {fixture ??
           (state === 'roster' ? (

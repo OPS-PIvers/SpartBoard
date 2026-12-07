@@ -70,6 +70,8 @@ interface FlashcardSetEditorModalProps {
   aiEnabled: boolean;
   /** Tests inject the reference lookup. */
   speakLookup?: SpeakLookupCall;
+  /** Shows the editor as a page with a back arrow (the Library page). */
+  asPage?: { backLabel: string };
 }
 
 const DETECT_DELAY_MS = 800;
@@ -82,7 +84,7 @@ const COLUMN_ICON = {
 /** The Flashcards set editor in Quiz's dialog: inline term and definition rows, saved as you type. */
 export const FlashcardSetEditorModal: React.FC<
   FlashcardSetEditorModalProps
-> = ({ set, isNew, onPersist, onClose, aiEnabled, speakLookup }) => {
+> = ({ set, isNew, onPersist, onClose, aiEnabled, speakLookup, asPage }) => {
   const { t } = useTranslation();
   const state = useFlashcardEditorState(set, speakLookup);
   const {
@@ -555,6 +557,7 @@ export const FlashcardSetEditorModal: React.FC<
       onClose={() => void finishAndClose()}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
+      asPage={asPage}
     >
       <div
         className="min-h-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"

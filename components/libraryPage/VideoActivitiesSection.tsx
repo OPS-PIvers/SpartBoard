@@ -1,6 +1,6 @@
 // Library page > Video Activities: the widget's own library list; an activity opens as a page.
 import React from 'react';
-import { FilePlus2, Loader2, Upload } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { VideoActivityData, VideoActivityMetadata } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -18,7 +18,6 @@ import { useLibraryDuplicate } from '@/components/common/library/useLibraryDupli
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getVideoActivityBehavior } from '@/utils/videoActivityBehavior';
 import { logError } from '@/utils/logError';
-import { tourAttr } from '@/config/tourAnchors';
 import { VideoActivityManager } from '@/components/widgets/VideoActivityWidget/components/VideoActivityManager';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { Creator } from '@/components/widgets/VideoActivityWidget/components/Creator';
@@ -185,31 +184,8 @@ export const VideoActivitiesSection: React.FC<{
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4 md:px-6 md:pt-6">
-        <h2 className="grow text-lg font-bold text-slate-800">
-          Video Activities
-        </h2>
-        <button
-          type="button"
-          onClick={() => setOpen({ kind: 'import' })}
-          {...tourAttr('library-page.video-activity-import')}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <Upload className="h-4 w-4" aria-hidden />
-          Import
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen({ kind: 'new', activity: blankActivity() })}
-          {...tourAttr('library-page.video-activity-new')}
-          className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark"
-        >
-          <FilePlus2 className="h-4 w-4" aria-hidden />
-          New activity
-        </button>
-      </div>
       <div
-        className="min-h-0 flex-1 px-4 pb-4 pt-3 md:px-6 md:pb-6"
+        className="relative min-h-0 flex-1"
         style={{ containerType: 'size' }}
       >
         {!source && !user ? (
@@ -220,7 +196,7 @@ export const VideoActivitiesSection: React.FC<{
             />
           </div>
         ) : (
-          <div className="h-full overflow-hidden rounded-xl border border-slate-200">
+          <div className="h-full">
             <VideoActivityManager
               libraryOnly
               userId={uid}

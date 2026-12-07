@@ -79646,40 +79646,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board"
   },
   {
-    "id": "library-page.video-activity-new",
-    "label": "New activity button in Library page Video Activities",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library",
-          "library-page.nav:library-page#video-activities"
-        ],
-        "reveal": "library-page.nav:library-page#video-activities"
-      }
-    ]
-  },
-  {
-    "id": "library-page.video-activity-import",
-    "label": "Import button in Library page Video Activities",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library",
-          "library-page.nav:library-page#video-activities"
-        ],
-        "reveal": "library-page.nav:library-page#video-activities"
-      }
-    ]
-  },
-  {
     "id": "library-page.mini-apps",
     "label": "Mini Apps list on the Library page",
     "scope": "board",
