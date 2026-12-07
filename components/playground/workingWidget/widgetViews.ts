@@ -136,6 +136,7 @@ export const WIDGET_VIEWS: Partial<
 export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'quiz',
   'writing',
+  'video-activity',
   'miniApp',
   'flashcards',
   'guided-learning',

@@ -18,6 +18,7 @@ import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { writingLiveData } from './playgroundWritingLiveData';
+import { videoLiveData } from './playgroundLiveVideo';
 import { miniAppLiveData } from './playgroundMiniAppLiveData';
 import { flashcardsLiveData } from './playgroundFlashcardsLiveData';
 import { glLiveData } from './playgroundGlLiveData';
@@ -443,6 +444,7 @@ const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
     driveFiles: {},
     features: ['assignment-page', 'quiz-live-view', 'writing-peer-review'],
   }),
+  'video-activity': videoLiveData,
   miniApp: miniAppLiveData,
   flashcards: flashcardsLiveData,
   'guided-learning': glLiveData,
