@@ -27,6 +27,7 @@ import { LibraryGridLockContext } from './LibraryGridLockContext';
 import {
   LibraryRowWidthContext,
   ROW_TIGHT_BELOW_PX,
+  ROW_TWO_ACTIONS_TIGHT_BELOW_PX,
   useCompactListRow,
 } from './LibraryRowWidthContext';
 import { useLibraryFolderView } from './LibraryFolderViewContext';
@@ -278,7 +279,12 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   const wrapText = useLibraryPageChrome() != null;
   const narrowRow = rowWidth != null && rowWidth < 640;
   const rowTight =
-    !isList || (rowWidth != null && rowWidth < ROW_TIGHT_BELOW_PX);
+    !isList ||
+    (rowWidth != null &&
+      rowWidth <
+        (secondaryPrimaryAction
+          ? ROW_TWO_ACTIONS_TIGHT_BELOW_PX
+          : ROW_TIGHT_BELOW_PX));
   const tourRowKey = tourIndex != null ? `row-${tourIndex + 1}` : undefined;
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
 

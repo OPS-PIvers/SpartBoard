@@ -9682,6 +9682,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.shared-shells",
         "kind": "shared",
         "path": []
+      },
+      {
+        "surface": "guidedLearning.studio",
+        "kind": "editor",
+        "widget_type": "guided-learning",
+        "path": [
+          "library-shell.card-open:guided-learning#row-1",
+          "gl-manager.preview-open-editor"
+        ],
+        "opened_by": [
+          "library-shell.new:guided-learning"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item"
+        ]
       }
     ]
   },
@@ -79653,6 +79669,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "library-page.import",
     "label": "Import button on the Library page",
     "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.gl-play-back",
+    "label": "Back button on a Guided Learning set played from the Library page",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "board.library-page",

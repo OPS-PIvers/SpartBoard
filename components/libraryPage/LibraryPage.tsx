@@ -23,6 +23,7 @@ import {
   MessagesSquare,
   NotebookPen,
   PlayCircle,
+  GraduationCap,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
@@ -38,6 +39,10 @@ import type { WritingLibrarySources } from '@/components/widgets/Writing/compone
 import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
 import { VideoActivitiesSection } from './VideoActivitiesSection';
 import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
+import {
+  GuidedLearningSection,
+  type GuidedLearningSectionSource,
+} from './GuidedLearningSection';
 import type { QuizLibraryTab } from './QuizzesSection';
 import {
   ActivityWallsSection,
@@ -53,6 +58,7 @@ export type LibrarySection =
   | 'quizzes'
   | 'banks'
   | 'video-activities'
+  | 'guided-learning'
   | 'flashcards'
   | 'mini-apps'
   | 'activity-walls'
@@ -65,6 +71,7 @@ const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
     { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
     { id: 'banks', label: 'Question banks', icon: Library },
     { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+    { id: 'guided-learning', label: 'Guided Learning', icon: GraduationCap },
     { id: 'flashcards', label: 'Flashcards', icon: Layers },
     { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
     { id: 'activity-walls', label: 'Activity Walls', icon: MessagesSquare },
@@ -94,6 +101,8 @@ export const LibraryPage: React.FC<{
   videoActivitiesSource?: UseVideoActivityResult;
   /** Fixture mini apps for the dev page. */
   miniAppsSource?: MiniAppsFixture;
+  /** Fixture Guided Learning sets for the dev page. */
+  guidedLearningSource?: GuidedLearningSectionSource;
   /** Fixture Quiz library for the dev page, in place of the live one. */
   renderQuizzes?: (
     tab: QuizLibraryTab,
@@ -114,6 +123,7 @@ export const LibraryPage: React.FC<{
   rubricsSource,
   videoActivitiesSource,
   miniAppsSource,
+  guidedLearningSource,
   renderQuizzes,
   activityWallsSource,
   writingSources,
@@ -217,6 +227,12 @@ export const LibraryPage: React.FC<{
             )}
             {section === 'flashcards' && (
               <FlashcardsSection source={flashcardsSource} />
+            )}
+            {section === 'guided-learning' && (
+              <GuidedLearningSection
+                source={guidedLearningSource}
+                onCloseLibrary={onClose}
+              />
             )}
             {section === 'mini-apps' && (
               <MiniAppsSection source={miniAppsSource} />

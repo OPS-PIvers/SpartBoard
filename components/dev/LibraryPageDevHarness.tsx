@@ -1,4 +1,4 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import type {
   ClassRoster,
@@ -25,6 +25,7 @@ import {
   type LibrarySection,
 } from '@/components/libraryPage/LibraryPage';
 import type { MiniAppsFixture } from '@/components/libraryPage/MiniAppsSection';
+import { useFixtureGuidedLearning } from './libraryPageGlFixtures';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { QuizEditorModal } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
@@ -802,6 +803,7 @@ const Page: React.FC = () => {
   const writingSources = useWritingFixtures(empty);
   const projectsSources = useProjectsFixtures(empty);
   const videos = useFixtureVideoActivities(empty ? [] : VIDEO_ACTIVITIES);
+  const guidedLearning = useFixtureGuidedLearning(empty);
   const flashcards = useFixtureFlashcards(empty);
   const walls = useFixtureWalls(empty ? [] : WALLS);
   return (
@@ -813,6 +815,7 @@ const Page: React.FC = () => {
       videoActivitiesSource={videos}
       flashcardsSource={flashcards}
       miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
+      guidedLearningSource={guidedLearning}
       initialSection={section}
       renderQuizzes={(tab, onTabChange) => (
         <FixtureQuizzes
