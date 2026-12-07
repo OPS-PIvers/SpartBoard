@@ -18702,6 +18702,15 @@ export const TOUR_ANCHORS = {
     label: 'Class in the Add or edit support staff menu on Student supports',
     perField: true,
   },
+  'student-supports.copy-email': {
+    label: 'Copy email button next to a support staff name on Student supports',
+    perField: true,
+  },
+  'student-supports.approve-staff': {
+    label:
+      'Approve button for support staff waiting on you on Student supports',
+    perField: true,
+  },
   'student-supports.staff-cell': {
     label: 'Support staff cell for a student on Student supports',
     perField: true,

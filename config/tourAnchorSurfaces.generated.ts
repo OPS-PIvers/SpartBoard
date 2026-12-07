@@ -4319,6 +4319,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'student-supports.class-filter': ['board.student-supports'],
     'student-supports.add-staff': ['board.student-supports'],
     'student-supports.add-staff-class': ['board.student-supports'],
+    'student-supports.copy-email': ['board.student-supports'],
+    'student-supports.approve-staff': ['board.student-supports'],
     'student-supports.staff-cell': ['board.student-supports'],
     'student-supports.accommodations-cell': ['board.student-supports'],
     'student-supports.accommodations-edit': ['board.student-supports'],

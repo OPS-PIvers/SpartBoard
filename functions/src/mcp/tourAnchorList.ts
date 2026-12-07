@@ -79998,6 +79998,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student-supports.copy-email",
+    "label": "Copy email button next to a support staff name on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.approve-staff",
+    "label": "Approve button for support staff waiting on you on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "student-supports.staff-cell",
     "label": "Support staff cell for a student on Student supports",
     "scope": "field",

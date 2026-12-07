@@ -28,6 +28,7 @@ import type {
   SupportNoteRow,
   SupportNotesLatest,
   SupportStaffListEntry,
+  SupportStaffRequestRow,
   SupportStaffLogRow,
 } from '@/utils/supportStaff/contract';
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
@@ -773,9 +774,41 @@ const TEACHER_SETS = {
   },
 } as unknown as TeacherSharedSets;
 
+const pendingRequests = (): SupportStaffRequestRow[] =>
+  Object.entries(STAFF).flatMap(([rosterId, entries]) =>
+    entries.flatMap((e) =>
+      e.students
+        .filter((st) => st.approval === 'pending')
+        .map((st) => ({
+          grantId: `${rosterId}|${e.staffEmail}|${st.studentSourcedId}`,
+          staffEmail: e.staffEmail,
+          rosterId,
+          classlinkClassId: rosterId,
+          studentSourcedId: st.studentSourcedId,
+          approval: 'pending' as const,
+          addedByEmail: 'admin@orono.k12.mn.us',
+          addedAt: Date.UTC(2026, 10, 30),
+        }))
+    )
+  );
+
 const SUPPORTS: StudentSupportsSource = {
-  loadStaff: (rosterId) => Promise.resolve(STAFF[rosterId] ?? []),
+  loadStaff: (rosterId) =>
+    Promise.resolve(structuredClone(STAFF[rosterId] ?? [])),
   removeStaff: () => Promise.resolve(),
+  requests: {
+    list: () => Promise.resolve(pendingRequests()),
+    respond: ({ grantIds, decision }) => {
+      for (const id of grantIds) {
+        const [rosterId, email, sid] = id.split('|');
+        const st = STAFF[rosterId]
+          ?.find((e) => e.staffEmail === email)
+          ?.students.find((x) => x.studentSourcedId === sid);
+        if (st) st.approval = decision === 'approve' ? 'approved' : 'declined';
+      }
+      return Promise.resolve();
+    },
+  },
   loadLog: (sid) =>
     Promise.resolve(LOG.filter((r) => r.studentSourcedId === sid)),
   accommodations: {
