@@ -528,10 +528,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   if (asPage) {
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-white">
-        <div
-          className="flex shrink-0 items-center gap-3 px-4 py-3.5 text-white md:px-6"
-          style={{ backgroundColor: LIBRARY_HEADER_ACCENTS['activity-wall'] }}
-        >
+        <div className="flex shrink-0 items-center gap-3 bg-brand-blue-primary px-4 py-3.5 text-white md:px-6">
           <button
             type="button"
             onClick={requestClose}
