@@ -1,2 +1,0 @@
-claude/release-fix-bank-draw-join
-claude/project-thread-b9alca (release 2026.12.05 and its follow-ups)

@@ -1,7 +1,0 @@
-nightly/debugger-log-2026-12-01 (#7037 debugger run 140 log)
-nightly/unifier-log-2026-12-01 (#7028 unifier run 163 log)
-nightly/build-2026-12-01 (#7036 parseGeminiJson citation arrays)
-nightly/admin-2026-12-01 (#7035 speech-to-text meter rollover)
-nightly/state-2026-12-01 (#7034 imageProcessing rejects)
-nightly/dashboard-2026-12-01 (#7033 screenshot tip with blocked storage)
-nightly/widgets-2026-12-01 (#7032 Lunch Count pool-hidden student)
