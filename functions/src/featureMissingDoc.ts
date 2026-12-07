@@ -120,6 +120,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'results-final-score',
   'class-editor-page',
   'published-score-sync',
+  'library-page',
   'help-center-ai',
   'share-link-tracking',
   'video-activity-share-sync',

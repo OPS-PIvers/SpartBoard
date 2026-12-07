@@ -314,8 +314,6 @@ const responsesFor = (
     });
     return {
       studentUid: student.uid,
-      // The name lookup answers on the signed-in Playground; the auth-bypass harness has no user, so it shows this.
-      name: `${student.givenName} ${student.familyName}`,
       joinedAt,
       answers,
       completedAt: state === 'done' ? joinedAt + 8 * MIN : null,
@@ -503,6 +501,8 @@ export const videoLiveData = (): LiveData => {
   return {
     firestoreDocs,
     driveFiles,
+    // Video activities load through the quiz Drive service.
+    bypassDrivePrefix: 'mock_quiz_drive',
     rosters: [
       roster(PERIOD_1, PERIOD_1_STUDENTS),
       roster(PERIOD_3, PERIOD_3_STUDENTS),

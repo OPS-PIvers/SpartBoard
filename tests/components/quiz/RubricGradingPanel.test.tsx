@@ -465,7 +465,7 @@ describe('Full rubric table editing', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Claim' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -487,7 +487,7 @@ describe('Full rubric table editing', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    fireEvent.change(screen.getByLabelText('Criterion 2 level 1 points'), {
+    fireEvent.change(screen.getByLabelText('Category 2 level 1 points'), {
       target: { value: '1' },
     });
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -510,7 +510,7 @@ describe('Full rubric table editing', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
-    const field = screen.getByLabelText('Criterion 2 level 1 points');
+    const field = screen.getByLabelText('Category 2 level 1 points');
     fireEvent.change(field, { target: { value: '' } });
     expect(field).toHaveValue(null);
     fireEvent.blur(field);
@@ -553,8 +553,8 @@ describe('Full rubric table editing', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add level' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add criterion' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove criterion 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove category 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
     const saved = onSave.mock.calls[0][0];
@@ -585,15 +585,15 @@ describe('Full rubric table editing', () => {
         editLevels
       />
     );
-    expect(screen.queryByRole('button', { name: 'Add criterion' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add category' })).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Remove criterion 1' })
+      screen.queryByRole('button', { name: 'Remove category 1' })
     ).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Add level to criterion 2' })
+      screen.getByRole('button', { name: 'Add level to category 2' })
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'Remove criterion 1 level 3' })
+      screen.getByRole('button', { name: 'Remove category 1 level 3' })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -660,13 +660,13 @@ describe('Full rubric table editing', () => {
       />
     );
     expect(
-      screen.queryByRole('button', { name: 'Add level to criterion 1' })
+      screen.queryByRole('button', { name: 'Add level to category 1' })
     ).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Scoring guide' }));
     await screen.findByRole('spinbutton', { name: 'Part 1 points' });
     fireEvent.click(screen.getByRole('radio', { name: 'Levels' }));
     expect(
-      await screen.findByRole('button', { name: 'Add level to criterion 1' })
+      await screen.findByRole('button', { name: 'Add level to category 1' })
     ).toBeTruthy();
   });
 
