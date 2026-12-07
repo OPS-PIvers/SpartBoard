@@ -12,7 +12,6 @@ import {
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
 import { sanitizeQuizResponse } from '@/utils/security';
-import { printPaperTest } from '@/utils/paperTestPrint';
 import { logError } from '@/utils/logError';
 import { useCaseloadLive } from '@/hooks/supportStaff/useCaseload';
 import {
@@ -23,12 +22,20 @@ import {
   type CaseloadRunWriting,
   type CaseloadStudent,
 } from '@/utils/supportStaff/caseload';
-import { paperCopyJob } from '@/utils/supportStaff/paperCopy';
+import {
+  caseloadCopyGroup,
+  caseloadCopyPick,
+  caseloadCopyRosters,
+  caseloadPaperQuiz,
+} from '@/utils/supportStaff/paperCopy';
+import { printedGroupRecord } from '@/utils/paperPrintedVersions';
+import { PaperPrintModal } from '@/components/widgets/QuizWidget/components/PaperPrintModal';
 import {
   SUPPORT_RUN_MAX_MINUTES,
   type SupportRunAction,
 } from '@/utils/supportStaff/contract';
-import type { QuizResponse } from '@/types';
+import type { PaperBatch, QuizResponse } from '@/types';
+import type { CaseloadPaperCopy } from '@/utils/supportStaff/caseload';
 import { CaseloadMessage } from './CaseloadMessage';
 
 const small = {
@@ -119,6 +126,7 @@ export const StudentRunView: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [addingTime, setAddingTime] = useState(false);
   const [minutes, setMinutes] = useState('5');
+  const [paperCopy, setPaperCopy] = useState<CaseloadPaperCopy | null>(null);
 
   if (state.status === 'loading')
     return (
@@ -171,13 +179,18 @@ export const StudentRunView: React.FC<{
     setError(null);
     run
       .paperCopy(input)
-      .then(
-        (copy) => printPaperTest(paperCopyJob(copy)),
-        (err: unknown) => {
-          logError('caseload.paperCopy', err);
-          setError("The paper copy couldn't be made. Try again.");
-        }
-      )
+      .then(setPaperCopy, (err: unknown) => {
+        logError('caseload.paperCopy', err);
+        const reason = (err as { details?: { reason?: unknown } } | null)
+          ?.details?.reason;
+        setError(
+          reason === 'no-roster-row'
+            ? "This student's class list couldn't be read. Ask the teacher to print this copy."
+            : reason === 'paper-off'
+              ? 'Paper copies are not on.'
+              : "The paper copy couldn't be made. Try again."
+        );
+      })
       .finally(() => setBusy(false));
   };
 
@@ -354,6 +367,54 @@ export const StudentRunView: React.FC<{
           items={items}
         />
       </RosterRow>
+      {paperCopy && (
+        <CaseloadPaperPrint
+          copy={paperCopy}
+          onSave={(batch) => run.savePaperCopy(input, batch)}
+          onClose={() => setPaperCopy(null)}
+          onError={setError}
+        />
+      )}
     </div>
+  );
+};
+
+/** The teacher's own print dialog for this one student's copy, saved to the teacher's stacks. */
+const CaseloadPaperPrint: React.FC<{
+  copy: CaseloadPaperCopy;
+  onSave: (batch: PaperBatch) => Promise<void>;
+  onClose: () => void;
+  onError: (message: string) => void;
+}> = ({ copy, onSave, onClose, onError }) => {
+  const pick = useMemo(() => caseloadCopyPick(copy), [copy]);
+  const quiz = useMemo(() => caseloadPaperQuiz(copy), [copy]);
+  const group = useMemo(() => caseloadCopyGroup(copy, pick), [copy, pick]);
+  const rosters = useMemo(() => caseloadCopyRosters(copy), [copy]);
+  return (
+    <PaperPrintModal
+      quiz={quiz}
+      group={group}
+      rosters={rosters}
+      onSaveBatch={(batch) =>
+        onSave({
+          ...batch,
+          // A question subset grades only the questions this copy printed.
+          ...(pick.questionIds && !batch.versions
+            ? {
+                versions: [
+                  {
+                    label: '',
+                    servedQuestionIds: pick.questionIds,
+                    swaps: {},
+                  },
+                ],
+              }
+            : {}),
+          printedGroup: printedGroupRecord(pick),
+        })
+      }
+      onClose={onClose}
+      onError={onError}
+    />
   );
 };
