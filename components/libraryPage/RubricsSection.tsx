@@ -18,6 +18,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useRubrics, type UseRubricsResult } from '@/hooks/useRubrics';
+import { useLibraryPageItem } from './useLibraryPageItem';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
@@ -83,7 +84,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     shareRubric,
     importSharedRubric,
   } = source ?? live;
-  const [open, setOpen] = useState<OpenRubric | null>(null);
+  const [open, setOpen] = useLibraryPageItem<OpenRubric>();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: string; dir: LibrarySortDir }>({
     key: 'updated',
@@ -113,7 +114,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     if (problem) throw new Error(problem);
     await saveRubric(rubric);
     // A saved rubric reopens in its view, with the newest copy.
-    setOpen((o) => (o && !o.editing ? { rubric, editing: false } : o));
+    if (open && !open.editing) setOpen({ rubric, editing: false });
   };
 
   const share = async (rubric: Rubric) => {
