@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { PageNavButton, PageNavRail } from '@/components/common/PageNavRail';
 import { CaseloadMessage } from './CaseloadMessage';
 
 export interface SupportRailStudent {
@@ -145,61 +146,42 @@ export function SupportPageShell<T extends string>({
   } else {
     body = (
       <>
-        <nav
-          aria-label="Students"
-          className={`w-full shrink-0 flex-col border-r border-slate-200 bg-white md:flex md:w-72 ${
-            onStudent ? 'hidden' : 'flex'
-          }`}
+        <PageNavRail
+          label="Students"
+          phone="column"
+          className={onStudent ? 'max-md:hidden' : ''}
+          header={
+            <div className="px-3 pt-3">
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                placeholder="Search students"
+                anchor={anchors.search}
+                size="md"
+              />
+            </div>
+          }
         >
-          <div className="border-b border-slate-200 p-3">
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Search students"
-              anchor={anchors.search}
-              size="md"
+          {shown.map((s, i) => (
+            <PageNavButton
+              key={s.id}
+              label={s.name}
+              selected={s.id === selected?.id}
+              onClick={() => {
+                onSelect(s.id);
+                setOnStudent(true);
+              }}
+              anchor={anchors.student(i)}
+              dot={s.hasNew}
+              nowrapOnPhone={false}
             />
-          </div>
-          <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto pb-24">
-            {shown.map((s, i) => {
-              const current = s.id === selected?.id;
-              return (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelect(s.id);
-                      setOnStudent(true);
-                    }}
-                    aria-current={current ? 'true' : undefined}
-                    {...anchors.student(i)}
-                    className={`flex min-h-[44px] w-full items-center gap-2 px-4 py-2.5 text-left text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary ${
-                      current
-                        ? 'bg-brand-blue-primary font-semibold text-white'
-                        : 'font-medium text-slate-800 hover:bg-brand-blue-lighter/50'
-                    }`}
-                  >
-                    <span className="min-w-0 flex-1 break-words">{s.name}</span>
-                    {s.hasNew && (
-                      <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                          current ? 'bg-white' : 'bg-brand-blue-primary'
-                        }`}
-                        role="img"
-                        aria-label="New"
-                      />
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-            {shown.length === 0 && (
-              <li className="px-4 py-3 text-sm text-slate-500">
-                No students match.
-              </li>
-            )}
-          </ul>
-        </nav>
+          ))}
+          {shown.length === 0 && (
+            <p className="px-3 py-2 text-sm text-slate-500">
+              No students match.
+            </p>
+          )}
+        </PageNavRail>
         <main
           className={`min-w-0 flex-1 flex-col md:flex ${
             fillPanel ? 'overflow-hidden' : 'overflow-y-auto pb-24'

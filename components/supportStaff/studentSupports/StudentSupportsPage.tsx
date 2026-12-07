@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { HeartHandshake, Loader2, Lock, Plus } from 'lucide-react';
+import {
+  GraduationCap,
+  HeartHandshake,
+  Loader2,
+  Lock,
+  Plus,
+  UsersRound,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -11,7 +18,11 @@ import { SearchField } from '@/components/common/SearchField';
 import { SupportStaffModal } from '@/components/classes/SupportStaffModal';
 import { ActivityLog } from '@/components/supportStaff/caseload/ActivityLog';
 import { CaseloadMessage } from '@/components/supportStaff/caseload/CaseloadMessage';
-import { PageSelect } from '@/components/supportStaff/caseload/PageSelect';
+import {
+  PageNavButton,
+  PageNavRail,
+  PageNavSeparator,
+} from '@/components/common/PageNavRail';
 import { SupportPageHeader } from '@/components/supportStaff/caseload/SupportPageShell';
 import {
   NotesTab,
@@ -43,10 +54,7 @@ import {
   type SupportedClass,
   type SupportedStudent,
 } from '@/utils/supportStaff/studentSupports';
-import {
-  AccommodationsDialog,
-  type AccommodationsLayout,
-} from './AccommodationsDialog';
+import { AccommodationsDialog } from './AccommodationsDialog';
 
 const ALL = 'all';
 
@@ -124,15 +132,7 @@ export const StudentSupportsPage: React.FC<{
   rosters: ClassRoster[];
   enabled: boolean;
   onClose: () => void;
-  /** Step by step (default) or every setting on one page; the harness shows both. */
-  accommodationsLayout?: AccommodationsLayout;
-}> = ({
-  source,
-  rosters,
-  enabled,
-  onClose,
-  accommodationsLayout = 'stepper',
-}) => {
+}> = ({ source, rosters, enabled, onClose }) => {
   const { canAccessFeature, orgId } = useAuth();
   const { showConfirm, showAlert } = useDialog();
   const { staff: directory, load: loadDirectory } = useStaffDirectory(orgId);
@@ -604,71 +604,42 @@ export const StudentSupportsPage: React.FC<{
   } else {
     body = (
       <>
-        <nav
-          aria-label="Classes"
-          className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white pb-24 md:flex"
-        >
-          <ul className="divide-y divide-slate-100">
-            {[
-              { id: ALL, name: 'All classes', count: students.length },
-              ...classes.map((r) => ({
-                id: r.id,
-                name: r.name,
-                count: countIn(r.id),
-              })),
-            ].map((c, i) => {
-              const current = c.id === filter;
-              return (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => setClassFilter(c.id)}
-                    aria-current={current ? 'true' : undefined}
-                    {...tourFieldAttr(
-                      'student-supports.class-filter',
-                      'student-supports',
-                      i === 0 ? 'all' : `row-${i - 1}`
-                    )}
-                    className={`flex min-h-[44px] w-full items-center gap-2 px-4 py-2.5 text-left text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary ${
-                      current
-                        ? 'bg-brand-blue-primary font-semibold text-white'
-                        : 'font-medium text-slate-800 hover:bg-brand-blue-lighter/50'
-                    }`}
-                  >
-                    <span className="min-w-0 flex-1 break-words">{c.name}</span>
-                    <span
-                      className={`shrink-0 text-xs ${current ? 'text-white/80' : 'text-slate-500'}`}
-                    >
-                      {c.count}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <PageNavRail label="Classes">
+          <PageNavButton
+            label="All classes"
+            icon={UsersRound}
+            selected={filter === ALL}
+            onClick={() => setClassFilter(ALL)}
+            count={students.length}
+            anchor={tourFieldAttr(
+              'student-supports.class-filter',
+              'student-supports',
+              'all'
+            )}
+          />
+          <PageNavSeparator />
+          {classes.map((r, i) => (
+            <PageNavButton
+              key={r.id}
+              label={r.name}
+              icon={GraduationCap}
+              selected={filter === r.id}
+              onClick={() => setClassFilter(r.id)}
+              count={countIn(r.id)}
+              anchor={tourFieldAttr(
+                'student-supports.class-filter',
+                'student-supports',
+                `row-${i}`
+              )}
+            />
+          ))}
+        </PageNavRail>
         <main className="min-w-0 flex-1 overflow-y-auto pb-24">
           <div className="flex w-full flex-col gap-4 px-4 py-5 md:px-8">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="hidden min-w-0 break-words text-xl font-bold text-slate-900 md:block">
                 {filterName}
               </h2>
-              <div className="md:hidden">
-                <PageSelect
-                  label="Class"
-                  anchor={tourAttr('student-supports.class-select')}
-                  value={filter}
-                  onChange={setClassFilter}
-                  maxWidthClass="max-w-[14rem]"
-                >
-                  <option value={ALL}>All classes</option>
-                  {classes.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </PageSelect>
-              </div>
               <div className="ml-auto flex flex-wrap items-center gap-3">
                 <div className="w-56">
                   <SearchField
@@ -810,7 +781,7 @@ export const StudentSupportsPage: React.FC<{
           onBack={onClose}
           anchor={tourAttr('student-supports.close')}
         />
-        <div className="flex min-h-0 flex-1">{body}</div>
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">{body}</div>
       </div>
       {dialog?.kind === 'notes' &&
         studentDialog(
@@ -839,7 +810,6 @@ export const StudentSupportsPage: React.FC<{
         )}
       {dialog?.kind === 'accommodations' && (
         <AccommodationsDialog
-          layout={accommodationsLayout}
           studentSourcedId={dialog.student.key}
           studentName={dialog.student.name}
           classNames={classNamesOf(dialog.student)}

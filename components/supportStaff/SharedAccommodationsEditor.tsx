@@ -29,15 +29,11 @@ export interface SharedAccommodationsEditorProps {
   speechToTextAvailable: boolean;
   /** A teacher sets each Class's adjustments, never the student-wide set. */
   classOnly?: boolean;
-  /** The Class to open on. */
-  initialScope?: string;
   /** Swappable for the dev harness. */
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
   /** C25: saves "Takes tests with Support staff" for a Class; absent hides the switch. */
   setStartHold?: (input: SetStartHoldInput) => Promise<void>;
-  /** Called after a save. */
-  onSaved?: () => void;
 }
 
 export const SharedAccommodationsEditor: React.FC<
@@ -50,11 +46,9 @@ export const SharedAccommodationsEditor: React.FC<
   readAloudAvailable,
   speechToTextAvailable,
   classOnly = false,
-  initialScope,
   load,
   save,
   setStartHold,
-  onSaved,
 }) => {
   const { t } = useTranslation();
   const {
@@ -76,14 +70,13 @@ export const SharedAccommodationsEditor: React.FC<
   } = useSharedAccommodationsDraft({
     studentSourcedId,
     classOnly,
-    initialScope,
     load,
     save,
     setStartHold,
   });
   const handleSave = async () => {
     if (!dirty || saving) return;
-    if (await submit()) onSaved?.();
+    await submit();
   };
 
   if (loadError) {

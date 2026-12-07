@@ -79960,24 +79960,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "student-supports.class-select",
-    "label": "Class picker on Student supports on a phone",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.student-supports",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.student-supports"
-        ],
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
     "id": "student-supports.add-staff",
     "label": "Add or edit support staff button at the top of Student supports",
     "scope": "board",
@@ -80116,27 +80098,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student-supports.accommodations-continue",
     "label": "Continue button when editing accommodations on Student supports",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.student-supports",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.student-supports",
-          "student-supports.accommodations-cell:student-supports",
-          "student-supports.accommodations-edit:student-supports"
-        ],
-        "reveal": "student-supports.accommodations-edit:student-supports",
-        "needs": [
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "student-supports.accommodations-close",
-    "label": "Close button on the accommodations dialog on Student supports",
     "scope": "board",
     "routes": [
       {

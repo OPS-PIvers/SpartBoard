@@ -18695,9 +18695,6 @@ export const TOUR_ANCHORS = {
     label: 'All classes or a class in the Student supports class list',
     perField: true,
   },
-  'student-supports.class-select': {
-    label: 'Class picker on Student supports on a phone',
-  },
   'student-supports.add-staff': {
     label: 'Add or edit support staff button at the top of Student supports',
   },
@@ -18728,9 +18725,6 @@ export const TOUR_ANCHORS = {
   },
   'student-supports.accommodations-continue': {
     label: 'Continue button when editing accommodations on Student supports',
-  },
-  'student-supports.accommodations-close': {
-    label: 'Close button on the accommodations dialog on Student supports',
   },
   'student-supports.notes-cell': {
     label: 'Notes cell for a student on Student supports',

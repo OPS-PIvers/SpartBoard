@@ -320,8 +320,6 @@ export const SURFACES: TourSurfaceMap = {
         'student-supports.accommodations-edit:student-supports',
       'student-supports.accommodations-continue':
         'student-supports.accommodations-edit:student-supports',
-      'student-supports.accommodations-close':
-        'student-supports.accommodations-edit:student-supports',
     },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.

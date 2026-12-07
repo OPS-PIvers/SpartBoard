@@ -1,4 +1,4 @@
-// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports (`&acc=page` one-page accommodations), `?drive=off` Notes before Drive.
+// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports, `?drive=off` Notes before Drive.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -934,12 +934,11 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, notes, run, acc }] = useState(() => {
+  const [{ empty, page, notes, run }] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return {
       empty: params.has('empty'),
       page: params.get('page'),
-      acc: params.get('acc'),
       notes: notesFixture(params.get('drive') === 'off'),
       run: params.has('norun') ? undefined : fixtureRun(),
     };
@@ -995,7 +994,6 @@ const Harness: React.FC = () => {
       <StudentSupportsPage
         source={supports}
         rosters={empty ? [] : ROSTERS}
-        accommodationsLayout={acc === 'page' ? 'page' : 'stepper'}
         enabled
         onClose={() => undefined}
       />

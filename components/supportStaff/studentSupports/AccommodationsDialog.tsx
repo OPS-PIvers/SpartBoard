@@ -1,15 +1,12 @@
-// A student's accommodations on Student supports: a step at a time (the assign stepper), or every setting on one page.
+// A student's accommodations on Student supports, a step at a time in the assign stepper.
 import React from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Modal } from '@/components/common/Modal';
-import { ModalHeader } from '@/components/common/ModalHeader';
 import { Toggle } from '@/components/common/Toggle';
 import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
 import type { AssignStepDef } from '@/components/common/library/assignStepper/assignSteps';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
-import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { useSharedAccommodationsDraft } from '@/hooks/supportStaff/useSharedAccommodationsDraft';
 import {
   sectionValue,
@@ -18,10 +15,7 @@ import {
 } from '@/utils/supportStaff/accommodationSummary';
 import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
 
-export type AccommodationsLayout = 'stepper' | 'page';
-
 export interface AccommodationsDialogProps {
-  layout: AccommodationsLayout;
   studentSourcedId: string;
   studentName: string;
   /** Class id to its display name, for this student's Classes. */
@@ -45,7 +39,8 @@ const SECTIONS: Array<{
   { id: 'acc-focus', section: 'Focus' },
 ];
 
-const StepperDialog: React.FC<AccommodationsDialogProps> = ({
+/** Edits the same shared set as Caseload and Edit Class, through the same calls. */
+export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
   studentSourcedId,
   studentName,
   classNames,
@@ -209,58 +204,3 @@ const StepperDialog: React.FC<AccommodationsDialogProps> = ({
     />
   );
 };
-
-const PageDialog: React.FC<AccommodationsDialogProps> = ({
-  studentSourcedId,
-  studentName,
-  classNames,
-  initialScope,
-  readAloudAvailable,
-  speechToTextAvailable,
-  accommodations,
-  onClose,
-  onSaved,
-}) => (
-  <Modal
-    isOpen
-    onClose={onClose}
-    customHeader={
-      <ModalHeader
-        eyebrow="Accommodations"
-        title={studentName}
-        onClose={onClose}
-        closeAttrs={tourAttr('student-supports.accommodations-close')}
-      />
-    }
-    maxWidth="max-w-2xl"
-    className="h-[min(90dvh,52rem)] bg-white rounded-2xl shadow-2xl overflow-hidden"
-    contentClassName="flex min-h-0 flex-1 flex-col p-4"
-    ariaLabel={`Accommodations for ${studentName}`}
-    zIndex="z-modal-nested"
-  >
-    <SharedAccommodationsEditor
-      studentSourcedId={studentSourcedId}
-      studentName={studentName}
-      title="Accommodations"
-      classNames={classNames}
-      classOnly
-      initialScope={initialScope}
-      readAloudAvailable={readAloudAvailable}
-      speechToTextAvailable={speechToTextAvailable}
-      load={accommodations.load}
-      save={accommodations.save}
-      setStartHold={accommodations.setStartHold}
-      onSaved={onSaved}
-    />
-  </Modal>
-);
-
-/** Edits the same shared set as Caseload and Edit Class, through the same calls. */
-export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = (
-  props
-) =>
-  props.layout === 'page' ? (
-    <PageDialog {...props} />
-  ) : (
-    <StepperDialog {...props} />
-  );
