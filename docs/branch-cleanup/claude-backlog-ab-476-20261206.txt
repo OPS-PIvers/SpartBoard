@@ -1,0 +1,1 @@
+claude/backlog-ab-476-20261206 (AB-476: substitute sharing server check matches the rules)
