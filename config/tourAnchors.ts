@@ -2484,6 +2484,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'own',
   },
+  'editor.back': {
+    label: 'Back arrow on an editor opened as a page from the Library page',
+    perWidgetType: true,
+    panel: true,
+    closes: 'own',
+  },
   'quiz-editor.add-question': {
     label: 'Add question button in the Quiz editor',
     perWidgetType: true,
@@ -7212,6 +7218,11 @@ export const TOUR_ANCHORS = {
   'activity-wall-editor.cancel': {
     label: 'Cancel button in the Activity Wall editor',
     perWidget: true,
+    panel: true,
+    closes: 'library.activity-wall.editor',
+  },
+  'activity-wall-editor.back': {
+    label: 'Back button on the Activity Wall editor page in the Library page',
     panel: true,
     closes: 'library.activity-wall.editor',
   },
@@ -18628,19 +18639,30 @@ export const TOUR_ANCHORS = {
   'gradebook.close': { label: 'Close button in the gradebook header' },
   'caseload.close': { label: 'Back button in the Caseload header' },
   'library-page.close': { label: 'Back button in the Library page header' },
+  'library-page.folders': {
+    label: 'Folders button on the Library page on a phone',
+  },
+  'library-page.folders-close': {
+    label: 'Close button on the Library page folder sheet on a phone',
+  },
   'library-page.nav': {
     label: 'Section in the Library page list, by section',
     perField: true,
   },
-  'library-page.new-rubric': {
-    label: 'New rubric button on the Library page',
-    creates: true,
+  'library-page.assignment-back': {
+    label:
+      'Back to Assignments button on an assignment page in the Library page',
   },
-  'library-page.import': { label: 'Import button on the Library page' },
-  'library-page.import-option': {
-    label: 'Choice in the Library page Import menu, by choice',
-    perField: true,
+  'library-page.gl-play-back': {
+    label: 'Back button on a Guided Learning set played from the Library page',
     panel: true,
+  },
+  'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
+  'library-page.mini-app-back': {
+    label: 'Back button on a Mini App opened from the Library page',
+  },
+  'library-page.mini-app-edit': {
+    label: 'Edit button on a Mini App opened from the Library page',
   },
   'caseload.back': {
     label: 'Back to courses button on a piece of Caseload work',

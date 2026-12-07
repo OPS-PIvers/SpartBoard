@@ -7,7 +7,7 @@ import type { ProjectRun } from '@/types';
 import { logError } from '@/utils/logError';
 import { RUNS_COLLECTION } from '@/utils/projectRunWrites';
 
-interface UseProjectRunsResult {
+export interface UseProjectRunsResult {
   runs: ProjectRun[];
   loading: boolean;
   error: string | null;

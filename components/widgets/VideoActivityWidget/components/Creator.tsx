@@ -40,6 +40,8 @@ import { createVideoActivityImportAdapter } from '../adapters/videoActivityImpor
 
 interface CreatorProps {
   onBack: () => void;
+  /** Names the back arrow when the creator is a Library page item. */
+  backLabel?: string;
   onSave: (activity: VideoActivityData) => Promise<void>;
   /** Every AI gate already resolved by the widget (`gemini-functions`, `video-activity-ai`, config). */
   aiEnabled: boolean;
@@ -52,6 +54,7 @@ type DiscoverTab = 'search' | 'paste' | 'recommend';
 
 export const Creator: React.FC<CreatorProps> = ({
   onBack,
+  backLabel = 'Back',
   onSave,
   aiEnabled,
   createTemplateSheet,
@@ -260,6 +263,8 @@ export const Creator: React.FC<CreatorProps> = ({
         <button
           {...tourAttr('video-activity.creator-back')}
           onClick={step === 'info' ? onBack : () => setStep('info')}
+          aria-label={step === 'info' ? backLabel : 'Back'}
+          title={step === 'info' ? backLabel : 'Back'}
           className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-500"
         >
           <ArrowLeft

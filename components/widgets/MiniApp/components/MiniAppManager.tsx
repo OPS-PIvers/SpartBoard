@@ -233,6 +233,8 @@ export interface MiniAppManagerProps {
    * overrides regardless of the source filter.
    */
   readOnly?: boolean;
+  /** Restricts the shell's tabs, e.g. Library only on the Library page. */
+  visibleTabs?: LibraryTab[];
 }
 
 /* ─── Constants ───────────────────────────────────────────────────────────── */
@@ -466,6 +468,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   rosters = NO_ROSTERS,
   assignmentMode = 'submissions',
   readOnly = false,
+  visibleTabs,
 }) => {
   const isViewOnly = assignmentMode === 'view-only';
   // Some hosts mount the manager outside AuthProvider, so read the context softly.
@@ -663,7 +666,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   const primaryAction = readOnly
     ? undefined
     : {
-        label: 'New App',
+        label: 'New app',
         icon: Plus,
         onClick: onCreate,
       };
@@ -1700,6 +1703,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       folderViewMode={view.state.viewMode}
       tab={tab}
       onTabChange={onTabChange}
+      visibleTabs={visibleTabs}
       counts={{
         library: personalLibrary.length + globalLibrary.length,
         // The Assigned tab's Active section depends on grading, so it shows no count.

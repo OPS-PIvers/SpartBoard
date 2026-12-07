@@ -187,7 +187,8 @@ export interface GuidedLearningManagerProps {
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void;
-  onAssign: (
+  /** Unset (Library page) makes Play the card's main button. */
+  onAssign?: (
     setId: string,
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
@@ -270,8 +271,10 @@ export interface GuidedLearningManagerProps {
   importFocusCounter?: number;
   onCreateNewPersonal: () => void;
   onCreateNewBuilding: () => void;
-  /** Admin-only: opens AI authoring for a new set in the library being viewed. */
-  onOpenAIAuthoring: (library: 'personal' | 'building') => void;
+  /** Admin-only: opens AI authoring for a new set in the library being viewed; unset hides AI. */
+  onOpenAIAuthoring?: (library: 'personal' | 'building') => void;
+  /** False hides Record a tour, which records on the board. */
+  canRecordTour?: boolean;
   /**
    * Persist new personal-set ordering. Writes `order` to the metadata doc; the
    * Drive blob is untouched. Rejecting reverts the optimistic reorder.
@@ -328,6 +331,8 @@ export interface GuidedLearningManagerProps {
   assignedFocusCounter?: number;
   /** The tab it opens on; fixture pages use it to start on Assigned. */
   initialTab?: LibraryTab;
+  /** Tabs to show; the Library page shows only Library. */
+  visibleTabs?: LibraryTab[];
 }
 
 const NO_ROSTERS: readonly ClassRoster[] = [];
@@ -545,6 +550,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   rosters = NO_ROSTERS,
   assignedFocusCounter = 0,
   initialTab = 'library',
+  visibleTabs,
+  canRecordTour = true,
 }) => {
   const { t } = useTranslation();
   // Only admins can move a personal tour into the Help Center, so teachers keep theirs listed.
@@ -875,13 +882,13 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         onClick: onCreateNewBuilding,
       }
     : {
-        label: 'New Set',
+        label: 'New set',
         icon: Plus,
         onClick: onCreateNewPersonal,
       };
 
   const headerSecondary = [
-    ...(isAdmin
+    ...(isAdmin && canRecordTour
       ? [
           {
             label: 'Record a tour',
@@ -890,7 +897,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           },
         ]
       : []),
-    ...(aiAuthoring
+    ...(aiAuthoring && onOpenAIAuthoring
       ? [
           {
             label: 'AI',
@@ -1155,13 +1162,19 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         subtitle={subtitle}
         thumbnail={thumbnail}
         badges={badges}
-        secondaryPrimaryAction={{ label: 'Play', icon: Play, onClick: play }}
-        primaryAction={{
-          label: primaryActionLabel,
-          icon: Link2,
-          onClick: () =>
-            onAssign(rawId, entry.driveFileId, entry.buildingEntry),
-        }}
+        secondaryPrimaryAction={
+          onAssign ? { label: 'Play', icon: Play, onClick: play } : undefined
+        }
+        primaryAction={
+          onAssign
+            ? {
+                label: primaryActionLabel,
+                icon: Link2,
+                onClick: () =>
+                  onAssign(rawId, entry.driveFileId, entry.buildingEntry),
+              }
+            : { label: 'Play', icon: Play, onClick: play }
+        }
         secondaryActions={secondary}
         // Phase 5 follow-up — single-click opens preview pane, double-
         // click opens the editor (when the user can edit; for read-only
@@ -1500,7 +1513,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                     ? isAdmin
                       ? 'Use New Building Set or AI to add one.'
                       : undefined
-                    : 'Click New Set to make one.'
+                    : 'Select New set to make one.'
                 }
               />
             }
@@ -1727,8 +1740,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         thumbnail={thumbnail}
         badges={[{ label: MODE_LABELS[entry.mode], tone: 'info' }]}
         primaryAction={{
-          label: primaryActionLabel,
-          icon: Link2,
+          label: onAssign ? primaryActionLabel : 'Play',
+          icon: onAssign ? Link2 : Play,
           onClick: () => undefined,
         }}
         viewMode={view.state.viewMode}
@@ -1749,6 +1762,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       folderViewMode={view.state.viewMode}
       tab={tab}
       onTabChange={setTab}
+      visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
         library: allEntries.length,

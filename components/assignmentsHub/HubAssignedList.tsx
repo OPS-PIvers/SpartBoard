@@ -214,7 +214,7 @@ interface HubAssignedListProps {
 }
 
 const KindMeta: React.FC<{ label: string }> = ({ label }) => (
-  <span className="whitespace-nowrap text-slate-500">· {label}</span>
+  <span className="whitespace-nowrap text-slate-500">{label}</span>
 );
 
 /** The Assignments hub's Assigned list: every kind on the shared rows (ASSIGNED_TAB.md D18). */

@@ -10,7 +10,8 @@
  * Intended slot: `LibraryShellProps.filterSidebarSlot`.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   FolderPlus,
   Inbox,
@@ -383,13 +384,25 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     if (folderView) folderView.navigate({ kind: 'folder', folderId });
     else onSelectFolder(folderId);
   };
+  const pageChrome = useLibraryPageChrome();
+  const selectRoot = useEffectEvent(() => selectFolder(null));
+  const setRootHandler = pageChrome?.setRootHandler;
+  useEffect(() => {
+    if (!setRootHandler) return undefined;
+    setRootHandler(() => selectRoot());
+    return () => setRootHandler(null);
+  }, [setRootHandler]);
 
   return (
     <div
-      className="flex flex-col gap-1 w-full"
-      style={{ padding: isRail ? 'min(4px, 1cqmin)' : 'min(8px, 2cqmin)' }}
+      className={`flex w-full flex-col ${pageChrome ? 'gap-px py-1' : 'gap-1'}`}
+      style={
+        pageChrome
+          ? undefined
+          : { padding: isRail ? 'min(4px, 1cqmin)' : 'min(8px, 2cqmin)' }
+      }
     >
-      {!isRail && (
+      {!isRail && !pageChrome && (
         <header
           className="flex items-center justify-between"
           style={{
@@ -430,26 +443,28 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </header>
       )}
 
-      {/* Root entry: "Library" in the folder view, "All items" otherwise */}
-      <SidebarNavButton
-        anchor={anchors?.root}
-        dropRef={enableDrop ? rootDroppable.setNodeRef : undefined}
-        isOver={isRootOver}
-        isRail={isRail}
-        icon={folderView ? Home : Inbox}
-        label={folderView ? LIBRARY_ROOT_LABEL : 'All items'}
-        selected={
-          folderView
-            ? isAt({ kind: 'folder', folderId: null })
-            : !extraSelected && selectedFolderId === null
-        }
-        count={folderView ? undefined : totalItemCount}
-        onClick={() => selectFolder(null)}
-        tourId="library-shell.folder-root"
-      />
+      {/* Root entry: "Library" in the folder view, "All items" otherwise; the Library page's own menu entry stands in for it */}
+      {!pageChrome && (
+        <SidebarNavButton
+          anchor={anchors?.root}
+          dropRef={enableDrop ? rootDroppable.setNodeRef : undefined}
+          isOver={isRootOver}
+          isRail={isRail}
+          icon={folderView ? Home : Inbox}
+          label={folderView ? LIBRARY_ROOT_LABEL : 'All items'}
+          selected={
+            folderView
+              ? isAt({ kind: 'folder', folderId: null })
+              : !extraSelected && selectedFolderId === null
+          }
+          count={folderView ? undefined : totalItemCount}
+          onClick={() => selectFolder(null)}
+          tourId="library-shell.folder-root"
+        />
+      )}
 
       {/* Inline new-folder at root */}
-      {!isRail && creatingUnder === null && (
+      {!isRail && !pageChrome && creatingUnder === null && (
         <FolderNameInput
           initial=""
           placeholder="New folder name"
@@ -474,6 +489,25 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </p>
       )}
 
+      {pageChrome && folderView && (
+        <>
+          <PageNavButton
+            icon={List}
+            label="All items"
+            selected={isAt({ kind: 'all' })}
+            count={totalItemCount}
+            onClick={() => folderView.navigate({ kind: 'all' })}
+            tourId="library-shell.folder-view-all"
+          />
+          <PageNavButton
+            icon={Clock}
+            label="Recent"
+            selected={isAt({ kind: 'recent' })}
+            onClick={() => folderView.navigate({ kind: 'recent' })}
+            tourId="library-shell.folder-view-recent"
+          />
+        </>
+      )}
       <FolderTree
         folders={folders}
         parentId={null}
@@ -562,7 +596,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </div>
       )}
 
-      {folderView && (
+      {folderView && !pageChrome && (
         <>
           <div
             className="border-t border-brand-gray-lightest"
@@ -589,7 +623,29 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </>
       )}
 
-      {extraNav && extraNav.length > 0 && (
+      {pageChrome && creatingUnder === null && (
+        <FolderNameInput
+          initial=""
+          placeholder="New folder name"
+          anchor={newFolderAnchor}
+          className={NEW_FOLDER_INPUT_CLASS}
+          onCommit={(name) => void handleCreate(null, name)}
+          onCancel={() => setCreatingUnder(undefined)}
+        />
+      )}
+      {pageChrome && onCreateFolder && creatingUnder === undefined && (
+        <PageNavButton
+          anchor={anchors?.newFolder}
+          icon={FolderPlus}
+          label="New folder"
+          muted
+          selected={false}
+          onClick={() => setCreatingUnder(null)}
+          tourId="library-shell.new-folder"
+        />
+      )}
+
+      {!pageChrome && extraNav && extraNav.length > 0 && (
         <>
           <div
             className="border-t border-brand-gray-lightest"
@@ -729,6 +785,52 @@ const SidebarNavButton: React.FC<{
       >
         {count}
       </span>
+    )}
+  </button>
+);
+
+/** A row in the Library page's folder list; matches the folder rows' indent. */
+const PageNavButton: React.FC<{
+  icon: LucideIcon;
+  label: string;
+  selected: boolean;
+  count?: number;
+  muted?: boolean;
+  anchor?: TourAnchorAttrs;
+  onClick: () => void;
+  tourId: TourAnchorId;
+}> = ({
+  icon: Icon,
+  label,
+  selected,
+  count,
+  muted,
+  anchor,
+  onClick,
+  tourId,
+}) => (
+  <button
+    {...anchor}
+    type="button"
+    onClick={onClick}
+    aria-current={selected ? 'location' : undefined}
+    data-closes-sheet={muted ? undefined : true}
+    {...tourAttr(tourId)}
+    className={`flex h-8 items-center gap-2.5 rounded-md pl-6 pr-2 text-left text-[13px] transition-colors ${
+      selected
+        ? 'bg-brand-blue-primary/10 font-semibold text-brand-blue-primary'
+        : muted
+          ? 'font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+          : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+    }`}
+  >
+    <Icon
+      className={`h-4 w-4 shrink-0 ${selected ? '' : 'text-slate-400'}`}
+      aria-hidden
+    />
+    <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
+    {count != null && count > 0 && (
+      <span className="text-xs tabular-nums text-slate-400">{count}</span>
     )}
   </button>
 );

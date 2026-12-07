@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import { X } from 'lucide-react';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -62,6 +63,8 @@ export const LibraryPreviewPane: React.FC<LibraryPreviewPaneProps> = ({
   closeAnchor,
 }) => {
   const previewSlot = useContext(LibraryPreviewSlotContext);
+  // On the Library page a phone shows the preview over the list, not beside it.
+  const onPage = useLibraryPageChrome() != null;
   // Esc-to-close. Scoped to the document via capture-phase so the pane
   // intercepts Esc *before* any ancestor document-level listener (e.g. the
   // PLC dashboard's fullscreen-tile collapser) sees it. `stopImmediate`
@@ -119,7 +122,7 @@ export const LibraryPreviewPane: React.FC<LibraryPreviewPaneProps> = ({
     <aside
       role="complementary"
       aria-label="Item preview"
-      className="bg-white border-l border-slate-200 shadow-lg flex flex-col h-full shrink-0 motion-safe:animate-in motion-safe:slide-in-from-right-2 motion-safe:duration-200"
+      className={`bg-white border-l border-slate-200 shadow-lg flex flex-col h-full shrink-0 ${onPage ? 'max-md:absolute max-md:inset-0 max-md:z-10 max-md:w-full! max-md:border-l-0' : ''} motion-safe:animate-in motion-safe:slide-in-from-right-2 motion-safe:duration-200`}
       // Container-relative cap (`50%`) replaces the previous viewport cap
       // (`90vw`). The pane lives inside the widget's container, so a
       // narrow widget (e.g. 480px wide) used to give the pane 360px and

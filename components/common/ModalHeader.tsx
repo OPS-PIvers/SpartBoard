@@ -18,6 +18,8 @@ interface ModalHeaderProps {
   closeDisabled?: boolean;
   fullscreen?: boolean;
   onFullscreenToggle?: () => void;
+  /** Left of the title, e.g. a page's back arrow. */
+  leading?: React.ReactNode;
   /** Square top corners, e.g. in full screen. */
   square?: boolean;
   className?: string;
@@ -37,14 +39,17 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   fullscreen = false,
   onFullscreenToggle,
   square = false,
+  leading,
   className = '',
 }) => (
   <div
     data-modal-header=""
-    className={`flex items-center gap-3 px-6 py-3.5 shrink-0 text-white ${accent ? '' : 'bg-brand-blue-primary'} ${square ? '' : 'rounded-t-2xl'} ${className}`}
+    className={`flex items-center gap-3 px-6 py-3.5 shrink-0 text-white ${accent ? '' : 'bg-brand-blue-primary'} ${square ? 'flex-wrap' : 'rounded-t-2xl'} ${className}`}
     style={accent ? { backgroundColor: accent } : undefined}
   >
-    <div className="flex flex-col min-w-0 flex-1">
+    {leading}
+    {/* Full-page headers drop their actions to a second line before the title is cut off. */}
+    <div className={`flex flex-col min-w-0 flex-1 ${square ? 'basis-48' : ''}`}>
       {eyebrow && (
         <div className="text-xxs font-black uppercase tracking-widest text-white/75">
           {eyebrow}

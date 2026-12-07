@@ -41,6 +41,7 @@ import { folderColorSwatch } from './folderColors';
 import { FolderColorPicker } from './FolderColorPicker';
 import { FolderNameInput } from './FolderNameInput';
 import { isSourceFolderId } from './sourceFolders';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   buildFolderIndex,
   folderDropIndex,
@@ -166,7 +167,15 @@ const FolderRow: React.FC<FolderRowProps> = ({
   const panelMode = useFolderPanelMode();
   const drag = useContext(FolderDragContext);
   const isRail = panelMode === 'rail';
-  const iconTint = folderColorSwatch(folder.color)?.icon;
+  const onPage = useLibraryPageChrome() != null;
+  const iconTint =
+    folderColorSwatch(folder.color)?.icon ??
+    (onPage
+      ? isSelected
+        ? 'text-brand-blue-primary'
+        : 'text-slate-400'
+      : undefined);
+  const folderIconSize = onPage ? 16 : 14;
   // Source folders can't be renamed, recoloured, nested into or deleted (D21).
   const locked = isSourceFolderId(folder.id);
   const dropData = useMemo<FolderDropData>(
@@ -316,12 +325,16 @@ const FolderRow: React.FC<FolderRowProps> = ({
       {...dragHandlers}
       {...dropHandlers}
       data-testid={draggable ? 'folder-drag-row' : undefined}
-      className={`group relative flex items-center font-medium select-none rounded-lg transition-colors ${
-        drag?.draggingId === folder.id ? 'opacity-50' : ''
-      } ${
+      className={`group relative flex items-center select-none transition-colors ${
+        onPage ? 'min-h-8 rounded-md' : 'font-medium rounded-lg'
+      } ${drag?.draggingId === folder.id ? 'opacity-50' : ''} ${
         isSelected
-          ? 'bg-brand-blue-primary/10 text-brand-blue-dark'
-          : 'text-slate-700 hover:bg-slate-100'
+          ? onPage
+            ? 'bg-brand-blue-primary/10 font-semibold text-brand-blue-primary'
+            : 'bg-brand-blue-primary/10 text-brand-blue-dark'
+          : onPage
+            ? 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            : 'text-slate-700 hover:bg-slate-100'
       } ${
         isOver
           ? 'ring-2 ring-brand-blue-primary/60 bg-brand-blue-lighter/40'
@@ -329,8 +342,10 @@ const FolderRow: React.FC<FolderRowProps> = ({
       }`}
       style={{
         paddingLeft: depth * INDENT_PX + 4,
-        gap: 'min(4px, 1cqmin)',
-        fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+        gap: onPage ? 4 : 'min(4px, 1cqmin)',
+        fontSize: onPage
+          ? 13
+          : 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {hintPlace && (
@@ -374,9 +389,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
             className={`shrink-0 ${iconTint ?? 'text-brand-blue-primary/80'}`}
           >
             {isExpanded && hasChildren ? (
-              <FolderOpen size={14} />
+              <FolderOpen size={folderIconSize} />
             ) : (
-              <Folder size={14} />
+              <Folder size={folderIconSize} />
             )}
           </span>
           <FolderNameInput
@@ -402,9 +417,12 @@ const FolderRow: React.FC<FolderRowProps> = ({
               onStartRename(folder.id);
             }
           }}
-          className="flex-1 min-w-0 flex items-center gap-1 py-1 text-left cursor-pointer"
+          className={`flex-1 min-w-0 flex items-center py-1 text-left cursor-pointer ${
+            onPage ? 'gap-2.5' : 'gap-1'
+          }`}
           aria-label={`${folder.name}, ${count} items`}
           aria-pressed={isSelected}
+          data-closes-sheet={onPage || undefined}
           {...tourFieldAttr(
             'library-shell.folder-tree-item',
             FOLDER_TOUR_TYPE,
@@ -415,9 +433,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
             className={`shrink-0 ${iconTint ?? 'text-brand-blue-primary/80'}`}
           >
             {isExpanded && hasChildren ? (
-              <FolderOpen size={14} />
+              <FolderOpen size={folderIconSize} />
             ) : (
-              <Folder size={14} />
+              <Folder size={folderIconSize} />
             )}
           </span>
           <span className="flex-1 min-w-0 wrap-break-word">{folder.name}</span>
@@ -441,10 +459,12 @@ const FolderRow: React.FC<FolderRowProps> = ({
           {count > 0 && (
             <span
               aria-hidden="true"
-              className={`inline-flex items-center justify-center rounded-full font-bold leading-none transition-opacity ${
-                isSelected
-                  ? 'bg-brand-blue-primary/20 text-brand-blue-dark'
-                  : 'bg-slate-200 text-slate-600'
+              className={`inline-flex items-center justify-center leading-none transition-opacity ${
+                onPage
+                  ? 'text-xs tabular-nums text-slate-400'
+                  : isSelected
+                    ? 'rounded-full font-bold bg-brand-blue-primary/20 text-brand-blue-dark'
+                    : 'rounded-full font-bold bg-slate-200 text-slate-600'
               } ${
                 locked
                   ? ''
@@ -457,8 +477,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
               }
               style={{
                 paddingInline: 'min(6px, 1.5cqmin)',
-                fontSize:
-                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                fontSize: onPage
+                  ? 12
+                  : 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {count}

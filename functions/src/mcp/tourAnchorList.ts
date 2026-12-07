@@ -9672,6 +9672,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "editor.back",
+    "label": "Back arrow on an editor opened as a page from the Library page",
+    "scope": "widget type",
+    "panel": true,
+    "closes": "own",
+    "routes": [
+      {
+        "surface": "board.shared-shells",
+        "kind": "shared",
+        "path": []
+      },
+      {
+        "surface": "guidedLearning.studio",
+        "kind": "editor",
+        "widget_type": "guided-learning",
+        "path": [
+          "library-shell.card-open:guided-learning#row-1",
+          "gl-manager.preview-open-editor"
+        ],
+        "opened_by": [
+          "library-shell.new:guided-learning"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-editor.add-question",
     "label": "Add question button in the Quiz editor",
     "scope": "widget type",
@@ -29266,6 +29296,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "activity-wall-editor.cancel",
     "label": "Cancel button in the Activity Wall editor",
     "scope": "widget",
+    "panel": true,
+    "closes": "library.activity-wall.editor",
+    "closes_path": [
+      "activity-wall.empty-open-library",
+      "library-shell.new:activity-wall"
+    ],
+    "routes": [
+      {
+        "surface": "library.activity-wall.editor",
+        "kind": "modal",
+        "path": [
+          "activity-wall.empty-open-library",
+          "library-shell.new:activity-wall"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall-editor.back",
+    "label": "Back button on the Activity Wall editor page in the Library page",
+    "scope": "board",
     "panel": true,
     "closes": "library.activity-wall.editor",
     "closes_path": [
@@ -79599,6 +79653,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.folders",
+    "label": "Folders button on the Library page on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.folders-close",
+    "label": "Close button on the Library page folder sheet on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library",
+          "library-page.folders"
+        ],
+        "reveal": "library-page.folders"
+      }
+    ]
+  },
+  {
     "id": "library-page.nav",
     "label": "Section in the Library page list, by section",
     "scope": "field",
@@ -79614,40 +79700,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "library-page.new-rubric",
-    "label": "New rubric button on the Library page",
+    "id": "library-page.assignment-back",
+    "label": "Back to Assignments button on an assignment page in the Library page",
     "scope": "board",
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "library-page.import",
-    "label": "Import button on the Library page",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "board.library-page",
-        "kind": "page",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.library"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "library-page.import-option",
-    "label": "Choice in the Library page Import menu, by choice",
-    "scope": "field",
-    "panel": true,
     "routes": [
       {
         "surface": "board.library-page",
@@ -79655,9 +79710,70 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.library",
-          "library-page.import"
+          "assignments-hub.row:assignments-hub#row-1"
         ],
-        "reveal": "library-page.import"
+        "reveal": "assignments-hub.row:assignments-hub#row-1"
+      }
+    ]
+  },
+  {
+    "id": "library-page.gl-play-back",
+    "label": "Back button on a Guided Learning set played from the Library page",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-apps",
+    "label": "Mini Apps list on the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-app-back",
+    "label": "Back button on a Mini App opened from the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-app-edit",
+    "label": "Edit button on a Mini App opened from the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
       }
     ]
   },

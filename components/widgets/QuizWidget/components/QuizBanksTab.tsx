@@ -74,6 +74,7 @@ export interface QuizBanksTabProps {
     | 'widgetType'
     | 'clearsConnectionTab'
     | 'assignedLayout'
+    | 'pageTitle'
   >;
   onNewBank: () => void;
   /** Replaces the New bank and Import buttons when banks share the Quiz library header. */

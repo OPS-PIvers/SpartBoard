@@ -1,3 +1,4 @@
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useReopenedForAutoEnd } from '@/hooks/useReopenedForAutoEnd';
 import React, {
   lazy,
@@ -414,12 +415,31 @@ async function isStaffQuizAssignment(a: QuizAssignment): Promise<boolean> {
   }
 }
 
+/** On the Library page an open editor fills the screen as a page. */
+const LibraryPageFrame: React.FC<{
+  on: boolean;
+  children: React.ReactNode;
+}> = ({ on, children }) =>
+  on ? (
+    <div
+      className="fixed inset-0 z-modal flex flex-col bg-white"
+      role="dialog"
+      aria-modal="true"
+    >
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
+
 const TeacherQuizWidget: React.FC<{
   widget: WidgetData;
   variant?: QuizWidgetKind;
   /** Set while the viewer's own library stands in for a colleague's quiz on a shared board. */
   local?: SharedBoardLocal;
-}> = ({ widget, variant = 'quiz', local }) => {
+  /** Set on the Library page: no library tabs, and editors open as pages. */
+  page?: { backLabel: string };
+}> = ({ widget, variant = 'quiz', local, page }) => {
   const {
     updateWidget,
     addWidget,
@@ -2917,6 +2937,45 @@ const TeacherQuizWidget: React.FC<{
     return true;
   };
 
+  const openArchiveResults = async (a: QuizAssignment): Promise<boolean> => {
+    const meta = quizzes.find((q) => q.id === a.quizId);
+    if (!meta) {
+      addToast(
+        'Quiz is no longer in your library — cannot open results.',
+        'error'
+      );
+      return false;
+    }
+    const data = await loadAnswerKeyQuiz(meta, a);
+    if (!data) return false;
+    updateWidget(
+      widget.id,
+      {
+        config: {
+          ...config,
+          view: 'results',
+          selectedQuizId: a.quizId,
+          selectedQuizTitle: a.quizTitle,
+          activeAssignmentId: a.id,
+          periodName: a.periodName ?? '',
+          periodNames: a.periodNames ?? [],
+          teacherName: a.teacherName ?? '',
+        },
+      },
+      { pickItem: true }
+    );
+    return true;
+  };
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading || quizzesLoading,
+    open: (a, results) =>
+      results ? openArchiveResults(a) : openArchiveMonitor(a),
+    onPage: config.view === 'monitor' || config.view === 'results',
+  });
+
   // ─── Guard: not signed in ──────────────────────────────────────────────────
   if (!user) {
     return (
@@ -4593,6 +4652,13 @@ const TeacherQuizWidget: React.FC<{
         onBulkDelete={quizDelete.onBulkDelete}
         // ─── Archive tab ─────────────────────────────────────────────────────
         managerTab={config.managerTab ?? 'library'}
+        pageTitle={
+          page
+            ? config.managerTab === 'banks'
+              ? 'Question banks'
+              : 'Quizzes'
+            : undefined
+        }
         classLifecycle={assignedTabLifecycle}
         revealRequest={revealRequest}
         onTabChange={(tab) => handleUpdateQuizConfig({ managerTab: tab })}
@@ -4759,32 +4825,7 @@ const TeacherQuizWidget: React.FC<{
           );
         }}
         onArchiveResults={async (a) => {
-          const meta = quizzes.find((q) => q.id === a.quizId);
-          if (!meta) {
-            addToast(
-              'Quiz is no longer in your library — cannot open results.',
-              'error'
-            );
-            return;
-          }
-          const data = await loadAnswerKeyQuiz(meta, a);
-          if (!data) return;
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'results',
-                selectedQuizId: a.quizId,
-                selectedQuizTitle: a.quizTitle,
-                activeAssignmentId: a.id,
-                periodName: a.periodName ?? '',
-                periodNames: a.periodNames ?? [],
-                teacherName: a.teacherName ?? '',
-              },
-            },
-            { pickItem: true }
-          );
+          await openArchiveResults(a);
         }}
         onArchiveEditSettings={
           isReview
@@ -5030,141 +5071,147 @@ const TeacherQuizWidget: React.FC<{
           onRemoveBank={(item) => removeDistrictBank(user.uid, item.id)}
         />
       )}
-      <QuizEditorModal
-        isOpen={!!editingQuiz}
-        quiz={editingQuiz}
-        aiTimeLimits={isReview}
-        metadata={
-          editingMeta
-            ? (quizzes.find((q) => q.id === editingMeta.id) ?? null)
-            : null
-        }
-        hasScannedResponses={assignments.some(
-          (a) => a.quizId === editingMeta?.id && a.hasPaperResponses
-        )}
-        rescoredAssignmentCount={
-          editingMeta ? unfrozenAssignmentCount(editingMeta.id, assignments) : 0
-        }
-        bankApi={bankApi}
-        // A synced quiz publishes a new version to its PLC on every save, so
-        // that path keeps an explicit Save.
-        autosave={!editingMeta?.sync}
-        behavior={editingMeta ? getQuizBehavior(editingMeta) : undefined}
-        folders={editingMeta ? quizFolders : undefined}
-        folderId={
-          editingMeta
-            ? (quizzes.find((q) => q.id === editingMeta.id)?.folderId ?? null)
-            : null
-        }
-        onFolderChange={
-          editingMeta
-            ? async (folderId) => {
-                try {
-                  await moveQuizItem(editingMeta.id, folderId);
-                  addToast('Folder updated.', 'success');
-                } catch (err) {
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Failed to update folder',
-                    'error'
-                  );
-                }
-              }
-            : undefined
-        }
-        {...(canImportDocuments
-          ? {
-              answerKeyFill: {
-                onPickFromDrive: pickScanFromDrive,
-                onError: (message: string) => addToast(message, 'error'),
-              },
-            }
-          : {})}
-        onClose={() => {
-          // Only finished wording: an autosave can catch a half-typed choice.
-          const saved = latestSavedQuiz.current;
-          const finished = saved ?? editingQuiz;
-          latestSavedQuiz.current = null;
-          if (saved && editingMeta) syncPublishedAssignmentsOf(editingMeta.id);
-          if (finished) void syncPaperRewords(finished);
-          if (finished && editingMeta) {
-            void offerChooseCountUpdate(editingQuiz, finished, editingMeta);
+      <LibraryPageFrame on={!!page && !!editingQuiz}>
+        <QuizEditorModal
+          isOpen={!!editingQuiz}
+          quiz={editingQuiz}
+          asPage={page}
+          aiTimeLimits={isReview}
+          metadata={
+            editingMeta
+              ? (quizzes.find((q) => q.id === editingMeta.id) ?? null)
+              : null
           }
-          setEditingQuiz(null);
-          setEditingMeta(null);
-        }}
-        onSave={async (updated, behavior) => {
-          const isNew = !editingMeta;
-          setSavingQuizId(editingMeta?.id ?? null);
-          try {
-            const saved = await saveQuiz(
-              updated,
-              editingMeta?.driveFileId,
-              behavior
-            );
-            // Adopt what was written. Without this a new quiz keeps saving
-            // with no drive file id, so every retitled autosave orphans a file.
-            setEditingMeta(saved);
-            setLoadedQuizFileId(saved.driveFileId ?? null);
-            latestSavedQuiz.current = updated;
-            // Keep every PLC library row for this quiz in step with what was published.
-            if (saved.sync && plcs.length > 0) {
-              const published = getQuizBehavior(saved);
-              void mirrorPlcQuizHeadersBySyncGroup(
-                plcs.map((p) => p.id),
-                saved.sync.groupId,
-                {
-                  title: saved.title,
-                  questionCount: saved.questionCount,
-                  sessionMode: published.sessionMode,
-                  sessionOptions: published.sessionOptions,
-                  attemptLimit: published.attemptLimit,
-                }
-              );
-            }
-          } catch (err) {
-            if (err instanceof SyncedQuizVersionConflictError) {
-              // A peer published a newer version of this synced quiz
-              // between when the editor opened and Save was clicked. The
-              // earlier behavior was to keep the editor open and tell the
-              // teacher to "pull and re-apply" — but the pull affordance
-              // (library-card pill) is unreachable while the modal is
-              // open, leaving the user stuck. Better UX: auto-pull the
-              // canonical content into the local Drive replica and close
-              // the editor with a clear, actionable toast. The teacher's
-              // unsaved edits ARE lost, but the system reaches a
-              // coherent state and they can re-open against the fresh
-              // canonical to re-apply.
-              if (editingMeta) {
-                try {
-                  await pullSyncedQuiz(editingMeta);
-                } catch (pullErr) {
-                  logError('Widget.onSave.autoPullAfterConflict', pullErr, {
-                    quizId: editingMeta.id,
-                    syncGroupId: editingMeta.sync?.groupId ?? null,
-                  });
-                }
-              }
-              setEditingQuiz(null);
-              setEditingMeta(null);
-              addToast(
-                'Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.',
-                'warning'
-              );
-              return;
-            }
-            throw err;
-          } finally {
-            setSavingQuizId(null);
+          hasScannedResponses={assignments.some(
+            (a) => a.quizId === editingMeta?.id && a.hasPaperResponses
+          )}
+          rescoredAssignmentCount={
+            editingMeta
+              ? unfrozenAssignmentCount(editingMeta.id, assignments)
+              : 0
           }
-          setLoadedQuizData(updated);
-          // Autosaved writes are not news; a synced Save publishes, so it is.
-          if (isNew) addToast('Quiz created!', 'success');
-          else if (editingMeta?.sync)
-            addToast('Update published to your PLC.', 'success');
-        }}
-      />
+          bankApi={bankApi}
+          // A synced quiz publishes a new version to its PLC on every save, so
+          // that path keeps an explicit Save.
+          autosave={!editingMeta?.sync}
+          behavior={editingMeta ? getQuizBehavior(editingMeta) : undefined}
+          folders={editingMeta ? quizFolders : undefined}
+          folderId={
+            editingMeta
+              ? (quizzes.find((q) => q.id === editingMeta.id)?.folderId ?? null)
+              : null
+          }
+          onFolderChange={
+            editingMeta
+              ? async (folderId) => {
+                  try {
+                    await moveQuizItem(editingMeta.id, folderId);
+                    addToast('Folder updated.', 'success');
+                  } catch (err) {
+                    addToast(
+                      err instanceof Error
+                        ? err.message
+                        : 'Failed to update folder',
+                      'error'
+                    );
+                  }
+                }
+              : undefined
+          }
+          {...(canImportDocuments
+            ? {
+                answerKeyFill: {
+                  onPickFromDrive: pickScanFromDrive,
+                  onError: (message: string) => addToast(message, 'error'),
+                },
+              }
+            : {})}
+          onClose={() => {
+            // Only finished wording: an autosave can catch a half-typed choice.
+            const saved = latestSavedQuiz.current;
+            const finished = saved ?? editingQuiz;
+            latestSavedQuiz.current = null;
+            if (saved && editingMeta)
+              syncPublishedAssignmentsOf(editingMeta.id);
+            if (finished) void syncPaperRewords(finished);
+            if (finished && editingMeta) {
+              void offerChooseCountUpdate(editingQuiz, finished, editingMeta);
+            }
+            setEditingQuiz(null);
+            setEditingMeta(null);
+          }}
+          onSave={async (updated, behavior) => {
+            const isNew = !editingMeta;
+            setSavingQuizId(editingMeta?.id ?? null);
+            try {
+              const saved = await saveQuiz(
+                updated,
+                editingMeta?.driveFileId,
+                behavior
+              );
+              // Adopt what was written. Without this a new quiz keeps saving
+              // with no drive file id, so every retitled autosave orphans a file.
+              setEditingMeta(saved);
+              setLoadedQuizFileId(saved.driveFileId ?? null);
+              latestSavedQuiz.current = updated;
+              // Keep every PLC library row for this quiz in step with what was published.
+              if (saved.sync && plcs.length > 0) {
+                const published = getQuizBehavior(saved);
+                void mirrorPlcQuizHeadersBySyncGroup(
+                  plcs.map((p) => p.id),
+                  saved.sync.groupId,
+                  {
+                    title: saved.title,
+                    questionCount: saved.questionCount,
+                    sessionMode: published.sessionMode,
+                    sessionOptions: published.sessionOptions,
+                    attemptLimit: published.attemptLimit,
+                  }
+                );
+              }
+            } catch (err) {
+              if (err instanceof SyncedQuizVersionConflictError) {
+                // A peer published a newer version of this synced quiz
+                // between when the editor opened and Save was clicked. The
+                // earlier behavior was to keep the editor open and tell the
+                // teacher to "pull and re-apply" — but the pull affordance
+                // (library-card pill) is unreachable while the modal is
+                // open, leaving the user stuck. Better UX: auto-pull the
+                // canonical content into the local Drive replica and close
+                // the editor with a clear, actionable toast. The teacher's
+                // unsaved edits ARE lost, but the system reaches a
+                // coherent state and they can re-open against the fresh
+                // canonical to re-apply.
+                if (editingMeta) {
+                  try {
+                    await pullSyncedQuiz(editingMeta);
+                  } catch (pullErr) {
+                    logError('Widget.onSave.autoPullAfterConflict', pullErr, {
+                      quizId: editingMeta.id,
+                      syncGroupId: editingMeta.sync?.groupId ?? null,
+                    });
+                  }
+                }
+                setEditingQuiz(null);
+                setEditingMeta(null);
+                addToast(
+                  'Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.',
+                  'warning'
+                );
+                return;
+              }
+              throw err;
+            } finally {
+              setSavingQuizId(null);
+            }
+            setLoadedQuizData(updated);
+            // Autosaved writes are not news; a synced Save publishes, so it is.
+            if (isNew) addToast('Quiz created!', 'success');
+            else if (editingMeta?.sync)
+              addToast('Update published to your PLC.', 'success');
+          }}
+        />
+      </LibraryPageFrame>
       {syncConflicts[0] && (
         <PlcSyncConflictPrompt
           conflict={syncConflicts[0]}
@@ -5272,45 +5319,49 @@ const TeacherQuizWidget: React.FC<{
           onClose={() => setShareBankTarget(null)}
         />
       )}
-      <BankEditorModal
-        isOpen={!!editingBank}
-        bank={editingBank}
-        aiAllowed={bankAiAllowed}
-        folders={editingBankMeta ? bankFolders : undefined}
-        folderId={
-          editingBankMeta
-            ? (banks.find((b) => b.id === editingBankMeta.id)?.folderId ?? null)
-            : null
-        }
-        onFolderChange={
-          editingBankMeta
-            ? async (folderId) => {
-                try {
-                  await moveBankItem(editingBankMeta.id, folderId);
-                  addToast('Folder updated.', 'success');
-                } catch (err) {
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Failed to update folder',
-                    'error'
-                  );
+      <LibraryPageFrame on={!!page && !!editingBank}>
+        <BankEditorModal
+          isOpen={!!editingBank}
+          bank={editingBank}
+          asPage={page}
+          aiAllowed={bankAiAllowed}
+          folders={editingBankMeta ? bankFolders : undefined}
+          folderId={
+            editingBankMeta
+              ? (banks.find((b) => b.id === editingBankMeta.id)?.folderId ??
+                null)
+              : null
+          }
+          onFolderChange={
+            editingBankMeta
+              ? async (folderId) => {
+                  try {
+                    await moveBankItem(editingBankMeta.id, folderId);
+                    addToast('Folder updated.', 'success');
+                  } catch (err) {
+                    addToast(
+                      err instanceof Error
+                        ? err.message
+                        : 'Failed to update folder',
+                      'error'
+                    );
+                  }
                 }
-              }
-            : undefined
-        }
-        onClose={() => {
-          setEditingBank(null);
-          setEditingBankMeta(null);
-        }}
-        onSave={async (bank) => {
-          await saveBank(bank, editingBankMeta?.driveFileId);
-          addToast(
-            editingBankMeta ? 'Bank saved.' : 'Bank created.',
-            'success'
-          );
-        }}
-      />
+              : undefined
+          }
+          onClose={() => {
+            setEditingBank(null);
+            setEditingBankMeta(null);
+          }}
+          onSave={async (bank) => {
+            await saveBank(bank, editingBankMeta?.driveFileId);
+            addToast(
+              editingBankMeta ? 'Bank saved.' : 'Bank created.',
+              'success'
+            );
+          }}
+        />
+      </LibraryPageFrame>
       {paperPrintQuiz && paperPrintMeta && user?.uid && (
         <PaperPrintModal
           quiz={paperPrintQuiz}
@@ -5630,3 +5681,12 @@ export const ReviewWidget: React.FC<{ widget: WidgetData }> = ({ widget }) =>
   ) : (
     <TeacherQuizWidget widget={widget} variant="review" />
   );
+
+/** The teacher's Quiz library on the Library page, with editors opening as pages. */
+export const QuizLibraryPageView: React.FC<{
+  widget: WidgetData;
+  backLabel: string;
+}> = ({ widget, backLabel }) => {
+  const page = useMemo(() => ({ backLabel }), [backLabel]);
+  return <TeacherQuizWidget widget={widget} page={page} />;
+};
