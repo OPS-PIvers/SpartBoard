@@ -6,6 +6,9 @@ import type { SketchFixture, SketchPoint } from '@/types/sketch';
 import {
   CLICK_AT_MESSAGE,
   readClickAtResult,
+  readFlagsAskedMessage,
+  type AskedFlag,
+  type FrameFlags,
   WINDOW_COLOR_MESSAGE,
   WINDOW_COLOR_READY,
   workingWidgetFrameSize,
@@ -29,12 +32,20 @@ export interface WorkingWidgetFrameProps {
   windowColor?: string;
   /** False keeps the widget a picture: double-click does nothing. */
   interactive?: boolean;
+  /** Takes clicks at once, with no double-click to enter; the Frame's name moves it. */
+  live?: boolean;
+  /** A press inside a live widget, so the canvas can select its Frame. */
+  onPressInside?: () => void;
   /** Single click (D27). */
   onSelect?: () => void;
   /** Fires when double-click enters the widget and when Esc or an outside click steps out. */
   onEnteredChange?: (entered: boolean) => void;
   /** Page points clicked in order once the widget loads. */
   clicks?: readonly SketchPoint[];
+  /** Preview and feature switches set for this Frame. */
+  flags?: FrameFlags;
+  /** The features the widget has checked so far, for the Frame's Previews menu. */
+  onFlagsAsked?: (flags: AskedFlag[]) => void;
   /** A click to make on the live widget; a new `n` sends another. With `enter`, it only enters the widget. */
   testClick?: (SketchPoint & { n: number; enter?: boolean }) | null;
   /** Whether anything responded to the test click; when it did, the widget is entered. */
@@ -49,6 +60,29 @@ const sameOriginWindow = (w: Window | null | undefined): Window | null => {
   } catch {
     return null;
   }
+};
+
+/** Whether a wheel turn can still scroll something under the pointer inside the widget. */
+const scrollsInside = (e: WheelEvent): boolean => {
+  const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+  const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+  for (
+    let el = e.target instanceof Element ? e.target : null;
+    el;
+    el = el.parentElement
+  ) {
+    const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+    if (!style) break;
+    const y = /(auto|scroll)/.test(style.overflowY);
+    const x = /(auto|scroll)/.test(style.overflowX);
+    if (y && dy < 0 && el.scrollTop > 0) return true;
+    if (y && dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1)
+      return true;
+    if (x && dx < 0 && el.scrollLeft > 0) return true;
+    if (x && dx > 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+      return true;
+  }
+  return false;
 };
 
 const openDialog = (w: Window | null | undefined): boolean =>
@@ -73,9 +107,13 @@ export const WorkingWidgetFrame = React.forwardRef<
     view,
     windowColor,
     interactive = true,
+    live = false,
+    onPressInside,
     onSelect,
     onEnteredChange,
     clicks,
+    flags,
+    onFlagsAsked,
     testClick,
     onTestClick,
     className = '',
@@ -94,7 +132,7 @@ export const WorkingWidgetFrame = React.forwardRef<
     setEnterN(testClick.n);
     setEnteredState(true);
   }
-  const entered = enteredState && interactive;
+  const entered = (live || enteredState) && interactive;
   const src = host.widgetSrc(
     workingWidgetUrl({
       widgetType,
@@ -106,6 +144,7 @@ export const WorkingWidgetFrame = React.forwardRef<
       showToolbar,
       view: view ?? null,
       clicks,
+      flags,
     })
   );
   const size = workingWidgetFrameSize({
@@ -118,9 +157,13 @@ export const WorkingWidgetFrame = React.forwardRef<
 
   const onEnteredChangeRef = useRef(onEnteredChange);
   const onTestClickRef = useRef(onTestClick);
+  const onFlagsAskedRef = useRef(onFlagsAsked);
+  const onPressInsideRef = useRef(onPressInside);
   React.useLayoutEffect(() => {
+    onPressInsideRef.current = onPressInside;
     onEnteredChangeRef.current = onEnteredChange;
     onTestClickRef.current = onTestClick;
+    onFlagsAskedRef.current = onFlagsAsked;
   });
   // The page asks for its colour once its script runs, which also means it can take a test click.
   const [readySrc, setReadySrc] = useState<string | null>(null);
@@ -133,7 +176,7 @@ export const WorkingWidgetFrame = React.forwardRef<
 
   // Esc inside the widget or a press anywhere outside the Frame steps out.
   useEffect(() => {
-    if (!entered) return;
+    if (!entered || live) return;
     iframeRef.current?.focus();
     const frameWindow = iframeRef.current?.contentWindow;
     const exit = () => {
@@ -159,7 +202,42 @@ export const WorkingWidgetFrame = React.forwardRef<
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onOutside, true);
     };
-  }, [entered, loads]);
+  }, [entered, live, loads]);
+
+  // A live widget selects its Frame on a press, and hands canvas zoom and spare scrolling back to the canvas.
+  useEffect(() => {
+    if (!live) return;
+    const iframe = iframeRef.current;
+    const page = sameOriginWindow(iframe?.contentWindow);
+    if (!iframe || !page) return;
+    const onPress = () => onPressInsideRef.current?.();
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey) && scrollsInside(e)) return;
+      e.preventDefault();
+      const box = iframe.getBoundingClientRect();
+      const scale = iframe.offsetWidth ? box.width / iframe.offsetWidth : 1;
+      iframe.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          clientX: box.left + e.clientX * scale,
+          clientY: box.top + e.clientY * scale,
+          deltaX: e.deltaX,
+          deltaY: e.deltaY,
+          deltaMode: e.deltaMode,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          shiftKey: e.shiftKey,
+        })
+      );
+    };
+    page.addEventListener('pointerdown', onPress, true);
+    page.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      page.removeEventListener('pointerdown', onPress, true);
+      page.removeEventListener('wheel', onWheel);
+    };
+  }, [live, loads]);
 
   const testN = testClick?.n;
   const testX = testClick?.x;
@@ -197,6 +275,21 @@ export const WorkingWidgetFrame = React.forwardRef<
     }
     return () => window.removeEventListener('message', onMessage);
   }, [testN, testX, testY, testEnter, pageReady, host, src]);
+
+  // The widget page lists the features it checked; the Frame's Previews menu shows them.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (
+        e.source !== iframeRef.current?.contentWindow ||
+        e.origin !== host.widgetOrigin()
+      )
+        return;
+      const asked = readFlagsAskedMessage(e.data);
+      if (asked) onFlagsAskedRef.current?.(asked);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [host]);
 
   // The window colour goes in by message so a new colour doesn't reload the widget.
   useEffect(() => {
@@ -247,10 +340,10 @@ export const WorkingWidgetFrame = React.forwardRef<
         tabIndex={entered ? 0 : -1}
         onLoad={() => {
           setLoads((n) => n + 1);
-          if (entered) iframeRef.current?.focus();
+          if (entered && !live) iframeRef.current?.focus();
         }}
       />
-      {!entered && (
+      {!entered && !live && (
         // no-tour-anchor: admin-only design tool; tours don't walk the Playground canvas
         <div
           className="absolute inset-0 cursor-default"
@@ -263,7 +356,7 @@ export const WorkingWidgetFrame = React.forwardRef<
           }}
         />
       )}
-      {entered && (
+      {entered && !live && (
         <div
           className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-brand-blue-primary"
           aria-hidden="true"

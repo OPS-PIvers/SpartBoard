@@ -38,6 +38,7 @@ import { getTitle } from '@/utils/widgetHelpers';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
 
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
+import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import {
   DEFAULT_GLOBAL_STYLE,
   type ClassRoster,
@@ -47,6 +48,7 @@ import {
   type LiveSession,
   type Toast,
   type WidgetData,
+  type WidgetType,
 } from '@/types';
 import {
   UNSUPPORTED_FIXTURES,
@@ -65,6 +67,7 @@ import {
   serveDriveFiles,
 } from './networkGuard';
 import {
+  FLAGS_ASKED_MESSAGE,
   WINDOW_COLOR_READY,
   parseWorkingWidgetUrl,
   readWindowColorMessage,
@@ -117,6 +120,49 @@ const SceneHost = lazy(() =>
 
 const ALL_ACCESS = (): boolean => true;
 
+// Every feature the widget checks, with its value before the Frame's switches, for the Frame's Previews menu.
+const askedFlags = new Map<GlobalFeature, boolean>();
+let reportTimer: number | undefined;
+const reportAskedFlags = (): void => {
+  if (reportTimer !== undefined || window.parent === window) return;
+  reportTimer = window.setTimeout(() => {
+    reportTimer = undefined;
+    window.parent.postMessage(
+      {
+        type: FLAGS_ASKED_MESSAGE,
+        flags: [...askedFlags].map(([id, base]) => ({ id, base })),
+      },
+      IN_CHAT ? '*' : window.location.origin
+    );
+  }, 150);
+};
+
+/** Applies the Frame's own switches over a feature check and records what was asked. */
+const withFrameFlags =
+  (check: (id: GlobalFeature) => boolean) =>
+  (id: GlobalFeature): boolean => {
+    const base = check(id);
+    if (askedFlags.get(id) !== base) {
+      askedFlags.set(id, base);
+      reportAskedFlags();
+    }
+    const frameFlags = PARSED.ok ? PARSED.params.flags : undefined;
+    return frameFlags?.[id] ?? base;
+  };
+
+/** The previews a widget names in the registry show in the menu before the widget checks them. */
+const seedWidgetFlags = (
+  type: WidgetType,
+  check: (id: GlobalFeature) => boolean
+): void => {
+  for (const [id, def] of Object.entries(FEATURE_DEFAULTS) as [
+    GlobalFeature,
+    (typeof FEATURE_DEFAULTS)[GlobalFeature],
+  ][])
+    if (def.widget === type || def.previewWidgets?.includes(type))
+      withFrameFlags(check)(id);
+};
+
 /** A widget view on sample data, as an admin sees it, with sample classes. */
 const SceneContent: React.FC<{ params: WorkingWidgetParams }> = ({
   params,
@@ -128,7 +174,7 @@ const SceneContent: React.FC<{ params: WorkingWidgetParams }> = ({
       auth && {
         ...auth,
         isAdmin: true,
-        canAccessFeature: ALL_ACCESS,
+        canAccessFeature: withFrameFlags(ALL_ACCESS),
         canAccessWidget: ALL_ACCESS,
       },
     [auth]
@@ -269,6 +315,15 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
           );
     }
     WIDGET_STUBS[params.widgetType]?.install?.();
+    const pageAuth = buildHarnessAuth(
+      WIDGET_FIXTURES[params.widgetType]?.[params.fixture]?.auth
+    );
+    seedWidgetFlags(
+      params.widgetType,
+      params.view
+        ? ALL_ACCESS
+        : (id) => liveFeatures.has(id) || pageAuth.canAccessFeature(id)
+    );
     // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
     if (Object.keys(seeds).length === 0) watchPendingWrites();
     else watchSeededCollections(Object.keys(seeds));
@@ -593,12 +648,13 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
   const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
   const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
   const harnessAuth = buildHarnessAuth(fixture?.auth);
+  const baseAccess = (id: GlobalFeature): boolean =>
+    liveFeatures.has(id) || harnessAuth.canAccessFeature(id);
   return (
     <AuthContext.Provider
       value={{
         ...harnessAuth,
-        canAccessFeature: (id) =>
-          liveFeatures.has(id) || harnessAuth.canAccessFeature(id),
+        canAccessFeature: withFrameFlags(baseAccess),
         googleAccessToken: OFFLINE_DRIVE_TOKEN,
       }}
     >
