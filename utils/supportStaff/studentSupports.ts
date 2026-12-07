@@ -9,6 +9,7 @@ import type {
   SupportStaffApproval,
   SupportStaffListEntry,
   SupportStaffLogRow,
+  SupportStaffRequestRow,
   SupportStaffRoute,
 } from './contract';
 import {
@@ -50,6 +51,14 @@ export interface StudentSupportsSource {
     studentIds: string[];
   }) => Promise<unknown>;
   loadLog?: (studentKey: string) => Promise<SupportStaffLogRow[]>;
+  /** Admin adds waiting on the teacher; absent means the live callables. */
+  requests?: {
+    list: () => Promise<SupportStaffRequestRow[]>;
+    respond: (input: {
+      grantIds: string[];
+      decision: 'approve' | 'decline';
+    }) => Promise<unknown>;
+  };
   /** Support notes data; absent means the live callables and the writer's own Drive. */
   notes?: SupportNotesSource;
   notesUnread?: () => Promise<SupportNotesUnread>;

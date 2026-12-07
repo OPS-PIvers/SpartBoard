@@ -9617,8 +9617,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -9659,7 +9658,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -9688,8 +9686,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -16005,12 +16002,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16025,12 +16020,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16048,12 +16041,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16068,12 +16059,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16091,12 +16080,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16111,12 +16098,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16131,12 +16116,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16154,12 +16137,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16177,12 +16158,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16200,12 +16179,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16223,12 +16200,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -16246,12 +16221,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.preview",
         "kind": "panel",
         "path": [
-          "library-shell.card-open:quiz#row-1",
-          "quiz-library.preview-check-answers:quiz"
+          "library-shell.card-menu:quiz#row-1"
         ],
         "needs": [
-          "library-item",
-          "widget-on-stage"
+          "library-item"
         ]
       }
     ]
@@ -24123,52 +24096,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "library-item",
           "student-data",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-library.preview-open-editor",
-    "label": "Open editor button in the Quiz library preview pane",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.card-open:quiz#row-1"
-        ],
-        "reveal": "library-shell.card-open:quiz#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-library.preview-check-answers",
-    "label": "Check answers button in the Quiz library preview pane",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.card-open:quiz#row-1"
-        ],
-        "reveal": "library-shell.card-open:quiz#row-1",
-        "needs": [
           "widget-on-stage"
         ]
       }
@@ -41509,7 +41436,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -41524,7 +41450,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -41539,8 +41464,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -41556,7 +41480,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.shortcuts"
         ],
         "needs": [
@@ -61209,7 +61132,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61222,8 +61144,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -61246,8 +61167,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -61271,7 +61191,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -61295,7 +61214,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -61318,7 +61236,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -61341,7 +61258,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -61364,7 +61280,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -61388,7 +61303,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
@@ -61411,7 +61325,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61433,7 +61346,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61455,7 +61367,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61477,7 +61388,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61499,7 +61409,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61521,7 +61430,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61543,7 +61451,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61565,7 +61472,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61587,7 +61493,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61609,7 +61514,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61632,7 +61536,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61654,7 +61557,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61676,7 +61578,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61698,7 +61599,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61720,7 +61620,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.welcome"
         ],
@@ -61744,7 +61643,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.welcome"
         ],
@@ -61768,7 +61666,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.trim-toggle"
         ],
@@ -61792,7 +61689,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.trim-toggle"
         ],
@@ -61816,7 +61712,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -61839,7 +61734,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -61862,7 +61756,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -61885,7 +61778,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -61908,7 +61800,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -61931,7 +61822,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -61954,7 +61844,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -61977,7 +61866,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62000,7 +61888,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62023,7 +61910,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62046,7 +61932,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62069,7 +61954,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62092,7 +61976,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62115,7 +61998,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62138,7 +62020,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62161,7 +62042,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62184,7 +62064,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62207,7 +62086,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip"
         ],
@@ -62230,7 +62108,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62255,7 +62132,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62280,7 +62156,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62305,7 +62180,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62331,7 +62205,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62356,7 +62229,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62381,7 +62253,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62406,7 +62277,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62432,7 +62302,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62457,7 +62326,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62482,7 +62350,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62508,7 +62375,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -62533,7 +62399,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.step-chip",
           "gl-editor.step-interaction"
@@ -63699,25 +63564,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "gl-manager.preview-play",
-    "label": "Play preview button in the Guided Learning library",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "guidedLearning.face",
-        "kind": "widget",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1"
-        ],
-        "reveal": "library-shell.card-open:guided-learning#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "gl-manager.open-in-help-center",
     "label": "Open in Help Center button on the moved-to-Help-Center notice",
     "scope": "board",
@@ -64520,7 +64366,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64544,7 +64389,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64568,7 +64412,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64592,7 +64435,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64616,7 +64458,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64640,7 +64481,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64664,7 +64504,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64688,7 +64527,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64712,7 +64550,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
@@ -64735,8 +64572,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64759,8 +64595,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64783,8 +64618,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64807,8 +64641,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64831,8 +64664,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64855,8 +64687,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64879,8 +64710,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64904,8 +64734,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64928,8 +64757,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64953,7 +64781,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.device-size"
         ],
         "reveal": "studio.device-size",
@@ -64975,8 +64802,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -64999,8 +64825,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65023,8 +64848,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65047,8 +64871,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65071,8 +64894,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65095,8 +64917,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65119,8 +64940,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65143,8 +64963,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65167,8 +64986,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65192,8 +65010,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65219,8 +65036,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65243,8 +65059,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65268,7 +65083,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.properties"
         ],
         "reveal": "studio.properties",
@@ -65290,8 +65104,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65314,8 +65127,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65338,8 +65150,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65363,7 +65174,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.tool-blur"
         ],
         "reveal": "studio.tool-blur",
@@ -65387,7 +65197,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.tool-blur"
         ],
         "reveal": "studio.tool-blur",
@@ -65410,7 +65219,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.tool-blur"
         ],
         "reveal": "studio.tool-blur",
@@ -65432,8 +65240,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65456,8 +65263,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65480,8 +65286,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65504,8 +65309,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65528,8 +65332,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65553,8 +65356,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65577,8 +65379,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65601,8 +65402,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65625,8 +65425,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65649,8 +65448,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65674,7 +65472,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
@@ -65699,7 +65496,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
@@ -65724,7 +65520,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
@@ -65748,7 +65543,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
@@ -65772,7 +65566,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
@@ -65797,7 +65590,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "reveal": "studio.timeline-step",
@@ -65820,7 +65612,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "reveal": "studio.timeline-step",
@@ -65844,7 +65635,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "reveal": "studio.timeline-step",
@@ -65867,8 +65657,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -65892,7 +65681,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.play"
         ],
         "needs": [
@@ -65914,7 +65702,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.play"
         ],
         "needs": [
@@ -65937,7 +65724,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "reveal": "studio.timeline-step",
@@ -65962,7 +65748,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "reveal": "studio.timeline-step",
@@ -65984,8 +65769,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66008,8 +65792,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66032,8 +65815,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66057,7 +65839,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.welcome-card"
         ],
         "reveal": "studio.welcome-card",
@@ -66081,7 +65862,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.welcome-card"
         ],
         "reveal": "studio.welcome-card",
@@ -66104,7 +65884,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.welcome-card"
         ],
         "reveal": "studio.welcome-card",
@@ -66126,8 +65905,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66150,8 +65928,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66174,8 +65951,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66199,7 +65975,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66223,7 +65998,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66247,7 +66021,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66272,7 +66045,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66296,7 +66068,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66320,7 +66091,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66344,7 +66114,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66369,7 +66138,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66393,7 +66161,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66417,7 +66184,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66442,7 +66208,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66466,7 +66231,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step",
           "studio.step-interaction"
         ],
@@ -66490,7 +66254,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66515,7 +66278,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66539,8 +66301,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66563,8 +66324,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66587,8 +66347,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66611,8 +66370,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66635,8 +66393,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66659,8 +66416,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66684,7 +66440,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66709,7 +66464,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66734,7 +66488,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66759,7 +66512,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66784,7 +66536,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66809,7 +66560,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66834,7 +66584,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66859,7 +66608,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66884,7 +66632,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -66908,8 +66655,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66932,8 +66678,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66956,8 +66701,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -66980,8 +66724,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -80001,6 +79744,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student-supports.copy-email",
+    "label": "Copy email button next to a support staff name on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.approve-staff",
+    "label": "Approve button for support staff waiting on you on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "student-supports.staff-cell",
     "label": "Support staff cell for a student on Student supports",
     "scope": "field",
@@ -83730,7 +83509,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -83752,7 +83530,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -83774,7 +83551,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -83796,7 +83572,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic"
         ],
         "needs": [
@@ -83809,8 +83584,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -83834,7 +83608,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-capture.menu"
         ],
@@ -83850,7 +83623,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-capture.menu"
         ],
         "reveal": "gl-capture.menu",
@@ -83872,8 +83644,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -83896,8 +83667,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -83920,8 +83690,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -83944,8 +83713,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -83968,8 +83736,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor"
+          "library-shell.card-open:guided-learning#row-1"
         ],
         "opened_by": [
           "library-shell.new:guided-learning"
@@ -83985,7 +83752,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.timeline-step"
         ],
         "opened_by": [
@@ -84075,46 +83841,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "gl-manager.preview-close",
-    "label": "Close button in the Guided Learning preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.face",
-        "kind": "widget",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1"
-        ],
-        "reveal": "library-shell.card-open:guided-learning#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-manager.preview-open-editor",
-    "label": "Open editor button in the Guided Learning preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.face",
-        "kind": "widget",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1"
-        ],
-        "reveal": "library-shell.card-open:guided-learning#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "gl-folder-picker.root",
     "label": "No folder row in the folder picker",
     "scope": "board",
@@ -84126,7 +83852,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.folder"
         ],
@@ -84151,7 +83876,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.folder"
         ],
         "reveal": "studio.folder",
@@ -84176,7 +83900,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.folder"
         ],
@@ -84201,7 +83924,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "studio.folder"
         ],
         "reveal": "studio.folder",
@@ -84698,125 +84420,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "video-activity",
         "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mini-app.preview-close",
-    "label": "Close button in the Mini App preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.mini-app",
-        "kind": "widget",
-        "widget_type": "miniApp",
-        "path": [
-          "library-shell.card-open:miniApp#row-1"
-        ],
-        "reveal": "library-shell.card-open:miniApp#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mini-app.preview-open-editor",
-    "label": "Open editor button in the Mini App preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.mini-app",
-        "kind": "widget",
-        "widget_type": "miniApp",
-        "path": [
-          "library-shell.card-open:miniApp#row-1"
-        ],
-        "reveal": "library-shell.card-open:miniApp#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "mini-app.preview-save-library",
-    "label": "Save to my library button in the Mini App preview",
-    "scope": "board",
-    "panel": true,
-    "persists": true,
-    "sandboxed": true,
-    "routes": [
-      {
-        "surface": "library.mini-app",
-        "kind": "widget",
-        "widget_type": "miniApp",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-library.preview-close",
-    "label": "Close button in the Quiz preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.card-open:quiz#row-1"
-        ],
-        "reveal": "library-shell.card-open:quiz#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "video-activity.preview-close",
-    "label": "Close button in the Video Activity preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.video-activity",
-        "kind": "widget",
-        "widget_type": "video-activity",
-        "path": [
-          "library-shell.card-open:video-activity#row-1"
-        ],
-        "reveal": "library-shell.card-open:video-activity#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "video-activity.preview-open-editor",
-    "label": "Open editor button in the Video Activity preview",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.video-activity",
-        "kind": "widget",
-        "widget_type": "video-activity",
-        "path": [
-          "library-shell.card-open:video-activity#row-1"
-        ],
-        "reveal": "library-shell.card-open:video-activity#row-1",
         "needs": [
           "widget-on-stage"
         ]
@@ -86495,7 +86098,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-manager.preview-open-editor",
           "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],

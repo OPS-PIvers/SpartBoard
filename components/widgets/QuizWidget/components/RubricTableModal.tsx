@@ -465,9 +465,13 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       </button>
     );
 
+  const headerButton =
+    'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
+
+  // One bar: back, title, type, Print, order, then points on the right.
   const header = (
     <div
-      className={`mb-4 flex shrink-0 items-start gap-3 bg-brand-blue-primary px-6 py-3.5 text-white ${fullscreen || asPage ? '' : 'rounded-t-2xl'}`}
+      className={`mb-4 flex shrink-0 items-start gap-2 bg-brand-blue-primary px-4 py-2.5 text-white sm:gap-3 sm:px-6 ${fullscreen || asPage ? '' : 'rounded-t-2xl'}`}
     >
       {asPage && (
         <button
@@ -476,13 +480,15 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           {...tourTypeAttr('quiz-grading.rubric-table-back', 'quiz')}
           aria-label={asPage.backLabel}
           title={asPage.backLabel}
-          className="relative touch-target-expand -ml-2 mt-0.5 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
+          className="relative touch-target-expand -ml-1.5 mt-0.5 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
         >
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </button>
       )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <div
+          className={`flex min-w-0 items-center gap-2 ${editing ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
+        >
           {editing ? (
             <input
               value={shown.title}
@@ -496,10 +502,10 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                 'quiz',
                 'title'
               )}
-              className={`${fieldBase} max-w-xl text-lg font-bold focus:ring-white/70`}
+              className={`${fieldBase} py-1.5 text-base font-bold focus:ring-white/70`}
             />
           ) : (
-            <h3 className="break-words text-lg font-bold text-white">
+            <h3 className="min-w-0 break-words text-lg font-bold text-white">
               {shown.title}
             </h3>
           )}
@@ -508,128 +514,139 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
               type="button"
               onClick={startEditing}
               {...tourTypeAttr('quiz-grading.rubric-table-edit', 'quiz')}
-              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              className={headerButton}
             >
               <Pencil className="h-4 w-4" aria-hidden />
               Edit
             </button>
           )}
         </div>
-        <p className="mt-1 text-sm text-white/80">
-          {shown.criteria.length}{' '}
-          {shown.criteria.length === 1 ? 'category' : 'categories'} ·{' '}
-          {pts(rubricMaxPoints(shown))}
-          {!editing &&
-            rubricTotalPoints(shown) !== rubricMaxPoints(shown) &&
-            ` · Total points ${rubricTotalPoints(shown)}`}
-          {scored.length > 0 && !editing && (
-            <span className="font-semibold text-white">
-              {' '}
-              · {forStudent ? 'Rubric score' : 'This student'} {earned} /{' '}
-              {rubricMaxPoints(rubric)}
-              {rubricConverts(rubric) &&
-                ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
-            </span>
-          )}
-        </p>
-        {editing && canSetTotal && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white">
-            <label htmlFor="rubric-total-points" className="font-semibold">
-              Total points
-            </label>
-            <input
-              id="rubric-total-points"
-              type="number"
-              min={1}
-              step={1}
-              inputMode="numeric"
-              value={shown.totalPoints ?? ''}
-              placeholder={String(rubricMaxPoints(shown))}
-              onChange={(e) => {
-                const n = Math.round(Number(e.target.value));
-                setDraft((d) => {
-                  if (!d) return d;
-                  const { totalPoints: _total, ...rest } = d;
-                  return e.target.value.trim() !== '' && n >= 1
-                    ? { ...rest, totalPoints: n }
-                    : rest;
-                });
-              }}
-              {...tourFieldAttr(
-                'quiz-grading.rubric-table-field',
-                'quiz',
-                'total-points'
-              )}
-              className={`${fieldCore} w-24 focus:ring-white/70`}
-            />
-            {shown.totalPoints !== undefined && (
+        {(levelEdits || canPrint || !guideEditing) && (
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-2">
+            {levelEdits && (
+              <div className="mr-2">
+                <RubricTemplateSwitch
+                  guide={isScoringGuide(shown)}
+                  onSwitch={(toGuide) => void switchTemplate(toGuide)}
+                  anchor={tourTypeAttr(
+                    'quiz-grading.rubric-table-template',
+                    'quiz'
+                  )}
+                />
+              </div>
+            )}
+            {canPrint && (
               <button
                 type="button"
-                onClick={() =>
-                  setDraft((d) => {
-                    if (!d) return d;
-                    const { totalPoints: _total, ...rest } = d;
-                    return rest;
-                  })
-                }
-                {...tourFieldAttr(
-                  'quiz-grading.rubric-table-field',
-                  'quiz',
-                  'use-rubric-total'
-                )}
-                className="rounded-md px-2 py-1 font-semibold text-white underline transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+                onClick={() => {
+                  setPrintError(null);
+                  try {
+                    printRubric(shown, order);
+                  } catch (err) {
+                    setPrintError(
+                      err instanceof Error
+                        ? err.message
+                        : 'The rubric could not print.'
+                    );
+                  }
+                }}
+                aria-label="Print"
+                title="Print"
+                {...tourTypeAttr('quiz-grading.rubric-table-print', 'quiz')}
+                className={headerButton}
               >
-                {`Use rubric total (${rubricMaxPoints(shown)})`}
+                <Printer className="h-4 w-4" aria-hidden />
+                <span className="hidden sm:inline">Print</span>
+              </button>
+            )}
+            {!guideEditing && (
+              <button
+                type="button"
+                onClick={onOrderChange}
+                {...tourTypeAttr('quiz-grading.rubric-table-order', 'quiz')}
+                title={
+                  order === 'high-first' ? 'Highest first' : 'Lowest first'
+                }
+                aria-label={`Level order: ${order === 'high-first' ? 'Highest' : 'Lowest'} first. Switch to ${order === 'high-first' ? 'lowest' : 'highest'} first`}
+                className={headerButton}
+              >
+                <ArrowLeftRight className="h-4 w-4" aria-hidden />
+                <span className="hidden sm:inline">
+                  {order === 'high-first' ? 'Highest first' : 'Lowest first'}
+                </span>
               </button>
             )}
           </div>
         )}
+        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-white">
+          {scored.length > 0 && !editing ? (
+            <span className="font-semibold">
+              {forStudent ? 'Rubric score' : 'This student'} {earned} /{' '}
+              {rubricMaxPoints(rubric)}
+              {rubricConverts(rubric) &&
+                ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
+            </span>
+          ) : editing && canSetTotal ? (
+            <>
+              <label htmlFor="rubric-total-points" className="font-semibold">
+                Total points
+              </label>
+              <input
+                id="rubric-total-points"
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                value={shown.totalPoints ?? ''}
+                placeholder={String(rubricMaxPoints(shown))}
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value));
+                  setDraft((d) => {
+                    if (!d) return d;
+                    const { totalPoints: _total, ...rest } = d;
+                    return e.target.value.trim() !== '' && n >= 1
+                      ? { ...rest, totalPoints: n }
+                      : rest;
+                  });
+                }}
+                {...tourFieldAttr(
+                  'quiz-grading.rubric-table-field',
+                  'quiz',
+                  'total-points'
+                )}
+                className={`${fieldCore} w-20 py-1.5 focus:ring-white/70`}
+              />
+              {shown.totalPoints !== undefined && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((d) => {
+                      if (!d) return d;
+                      const { totalPoints: _total, ...rest } = d;
+                      return rest;
+                    })
+                  }
+                  {...tourFieldAttr(
+                    'quiz-grading.rubric-table-field',
+                    'quiz',
+                    'use-rubric-total'
+                  )}
+                  className="rounded-md px-2 py-1 font-semibold text-white underline transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  {`Use rubric total (${rubricMaxPoints(shown)})`}
+                </button>
+              )}
+            </>
+          ) : (
+            <span>
+              <span className="font-semibold">Total points</span>{' '}
+              {rubricTotalPoints(shown)}
+            </span>
+          )}
+        </div>
       </div>
-      {levelEdits && (
-        <RubricTemplateSwitch
-          guide={isScoringGuide(shown)}
-          onSwitch={(toGuide) => void switchTemplate(toGuide)}
-          anchor={tourTypeAttr('quiz-grading.rubric-table-template', 'quiz')}
-        />
-      )}
-      {canPrint && (
-        <button
-          type="button"
-          onClick={() => {
-            setPrintError(null);
-            try {
-              printRubric(shown, order);
-            } catch (err) {
-              setPrintError(
-                err instanceof Error
-                  ? err.message
-                  : 'The rubric could not print.'
-              );
-            }
-          }}
-          aria-label="Print"
-          title="Print"
-          {...tourTypeAttr('quiz-grading.rubric-table-print', 'quiz')}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-        >
-          <Printer className="h-4 w-4" aria-hidden />
-          <span className="hidden sm:inline">Print</span>
-        </button>
-      )}
-      {!guideEditing && (
-        <button
-          type="button"
-          onClick={onOrderChange}
-          {...tourTypeAttr('quiz-grading.rubric-table-order', 'quiz')}
-          aria-label={`Level order: ${order === 'high-first' ? 'Highest' : 'Lowest'} first. Switch to ${order === 'high-first' ? 'lowest' : 'highest'} first`}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-        >
-          <ArrowLeftRight className="h-4 w-4" aria-hidden />
-          {order === 'high-first' ? 'Highest first' : 'Lowest first'}
-        </button>
-      )}
       {!asPage && (
-        <>
+        <div className="flex shrink-0 items-center gap-1">
           <FullscreenToggleButton
             fullscreen={fullscreen}
             onToggle={() => setFullscreen(!fullscreen)}
@@ -644,7 +661,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           >
             <X size={20} />
           </button>
-        </>
+        </div>
       )}
     </div>
   );

@@ -89,7 +89,6 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
-import { LibraryPreviewPane } from '@/components/common/library/LibraryPreviewPane';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import type {
@@ -507,15 +506,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Phase 5 follow-up — preview pane state. Stores the row's composite
-  // id (e.g. `personal:abc`/`global:xyz`); deriving the live row from
-  // the current `view.visibleItems` on every render means the pane
-  // always shows the latest Firestore snapshot and auto-closes when an
-  // admin republishes a global app or a teacher's library shifts the
-  // row away (subagent review flag on PR #1588: the previous
-  // object-pinned state could have routed "Save to my library" against
-  // the stale HTML of a republished global app).
-  const [previewRowId, setPreviewRowId] = useState<string | null>(null);
   const [prevTab, setPrevTab] = useState(tab);
   if (prevTab !== tab) {
     setPrevTab(tab);
@@ -970,10 +960,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             : undefined
         }
         secondaryActions={visibleSecondary}
-        // Phase 5 follow-up — single-click opens preview pane,
-        // double-click opens editor. Suppress the edit shortcut for subs.
-        onClick={() => setPreviewRowId(getRowId(row))}
-        onDoubleClick={readOnly ? undefined : () => onEdit(app)}
+        onClick={readOnly ? () => onRun(app) : () => onEdit(app)}
         sortable={!selectionMode && !readOnly}
         viewMode={view.state.viewMode}
         selectionMode={selectionMode}
@@ -1118,12 +1105,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             : undefined
         }
         secondaryActions={visibleSecondary}
-        // Global apps are read-only here. Single-click still opens the
-        // preview pane (so teachers can inspect what they'd be saving
-        // before clicking "Save to my library"); no double-click for
-        // editor because there is no editor for global apps from this
-        // surface.
-        onClick={() => setPreviewRowId(getRowId(row))}
+        onClick={() => onRun(app)}
         badges={
           placedChip ? [{ label: placedChip, tone: 'neutral' }] : undefined
         }
@@ -1576,23 +1558,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             emptyState={empty}
           />
         </div>
-        {(() => {
-          const livePreviewRow = previewRowId
-            ? (view.visibleItems.find((r) => getRowId(r) === previewRowId) ??
-              null)
-            : null;
-          if (!livePreviewRow) return null;
-          return (
-            <MiniAppPreviewPane
-              row={livePreviewRow}
-              onClose={() => setPreviewRowId(null)}
-              onEdit={onEdit}
-              onSaveGlobalToLibrary={onSaveGlobalToLibrary}
-              savingGlobalId={savingGlobalId}
-              isViewOnly={isViewOnly}
-            />
-          );
-        })()}
       </div>
     );
   }
@@ -1769,96 +1734,5 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         </>
       )}
     </MarkNoResultsContext.Provider>
-  );
-};
-
-/**
- * Preview pane content for the MiniAppManager. Renders the app's HTML
- * inside a sandboxed iframe so the teacher can see what the app looks
- * like before opening the editor.
- *
- * Security note — the preview sandbox is DELIBERATELY tighter than the
- * runtime player's:
- *
- *   preview:  sandbox="allow-scripts"
- *   runtime:  sandbox="allow-scripts allow-forms allow-popups allow-modals"
- *
- * Neither grants `allow-same-origin` — app html is untrusted (AI-generated
- * or imported), and on a `srcDoc` iframe that flag hands the app's JS the
- * PARENT document's own origin (DOM/localStorage access to the teacher's
- * live session), not some isolated app-local storage. Apps talk to the host
- * purely over the SPART_MINIAPP_INIT/RESULT postMessage protocol (see
- * aiGeneration.ts), which needs no same-origin grant. Preview additionally
- * withholds `allow-forms`/`allow-popups`/`allow-modals` so a teacher
- * inspecting a malicious global app (review path) sees a strictly quieter
- * surface than runtime: forms POST, `window.open`, and `alert/confirm/
- * prompt` will look inert in preview yet work at runtime.
- */
-const MiniAppPreviewPane: React.FC<{
-  row: UnifiedRow;
-  onClose: () => void;
-  onEdit: (app: MiniAppItem) => void;
-  onSaveGlobalToLibrary: (app: GlobalMiniAppItem) => void;
-  savingGlobalId: string | null;
-  isViewOnly: boolean;
-}> = ({
-  row,
-  onClose,
-  onEdit,
-  onSaveGlobalToLibrary,
-  savingGlobalId,
-  isViewOnly,
-}) => {
-  const app = row.item;
-  const isPersonal = row.kind === 'personal';
-  const saving = !isPersonal && savingGlobalId === app.id;
-  return (
-    <LibraryPreviewPane
-      isOpen={true}
-      onClose={onClose}
-      closeAnchor={tourTypeAttr('mini-app.preview-close', 'miniApp')}
-      title={app.title}
-      subtitle={<MiniAppRowMeta app={app} />}
-      primaryAction={
-        isPersonal && !isViewOnly
-          ? {
-              label: 'Open editor',
-              icon: Pencil,
-              anchor: tourTypeAttr('mini-app.preview-open-editor', 'miniApp'),
-              onClick: () => {
-                const a = app;
-                onClose();
-                onEdit(a);
-              },
-            }
-          : !isPersonal
-            ? {
-                label: saving ? 'Saving…' : 'Save to my library',
-                icon: Pencil,
-                anchor: tourTypeAttr(
-                  'mini-app.preview-save-library',
-                  'miniApp'
-                ),
-                disabled: saving,
-                onClick: () => {
-                  const a = app as GlobalMiniAppItem;
-                  onSaveGlobalToLibrary(a);
-                },
-              }
-            : undefined
-      }
-    >
-      {/*
-        See the component header for the sandbox security trade-off.
-        `srcDoc` inlines the HTML directly so no real URL is needed.
-      */}
-      <iframe
-        title={`Preview of ${app.title}`}
-        srcDoc={app.html}
-        sandbox="allow-scripts"
-        className="w-full aspect-4/3 rounded-lg border border-slate-200 bg-white"
-        loading="lazy"
-      />
-    </LibraryPreviewPane>
   );
 };

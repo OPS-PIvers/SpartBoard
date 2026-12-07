@@ -17,7 +17,7 @@
  * hint as the drag-handle tooltip at reduced opacity.
  */
 
-import React, { useContext, useEffect, useRef } from 'react';
+import React, { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
@@ -43,15 +43,6 @@ import type {
   LibraryIconAction,
   LibraryItemCardProps,
 } from './types';
-
-/**
- * Window for treating two body-clicks as a double-click rather than two
- * single-clicks. 250ms is tight for users with slower motor control (OS
- * defaults are typically 500ms on Windows and macOS), but anything longer
- * makes the preview pane feel laggy on quick single clicks. Bump if user
- * reports come in.
- */
-export const DBLCLICK_DELAY_MS = 250;
 
 /* ─── Badge tone styles ───────────────────────────────────────────────────── */
 
@@ -255,7 +246,6 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     iconActions,
     secondaryActions,
     onClick,
-    onDoubleClick,
     viewMode = 'grid',
     dragHandle,
     isDragOverlay,
@@ -288,53 +278,21 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   const tourRowKey = tourIndex != null ? `row-${tourIndex + 1}` : undefined;
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
 
-  // Single-click vs double-click coordination. The browser fires
-  // `onClick` AND `onDoubleClick` on a real dblclick; without a delay
-  // the preview pane would flash open before the editor lands. Standard
-  // pattern: start a DBLCLICK_DELAY_MS timer on the first click and
-  // cancel it if a second click arrives within the window. Refs avoid
-  // the render churn of useState while still surviving across re-renders
-  // of the memoized card.
-  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    return () => {
-      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
-    };
-  }, []);
-
   const handleBodyClick = (e: React.MouseEvent<HTMLDivElement>) => {
     // Ignore bubbled events from buttons / links / menus inside the card.
     if ((e.target as HTMLElement).closest('button, a, [role="menu"]')) return;
+    // A double-click's second click would open the item twice.
+    if (e.detail > 1) return;
     if (selectionMode) {
       onSelectionToggle?.();
       return;
     }
-    if (!onDoubleClick) {
-      // Legacy path — no double-click distinction wanted by the host.
-      onClick?.();
-      return;
-    }
-    if (clickTimerRef.current) {
-      // Second click arrived inside the detection window. Cancel the
-      // pending single-click and treat as a dblclick.
-      clearTimeout(clickTimerRef.current);
-      clickTimerRef.current = null;
-      onDoubleClick();
-      return;
-    }
-    clickTimerRef.current = setTimeout(() => {
-      clickTimerRef.current = null;
-      onClick?.();
-    }, DBLCLICK_DELAY_MS);
+    onClick?.();
   };
 
   return (
     <div
-      onClick={
-        (onClick ?? onDoubleClick ?? selectionMode)
-          ? handleBodyClick
-          : undefined
-      }
+      onClick={(onClick ?? selectionMode) ? handleBodyClick : undefined}
       {...(tourRowKey
         ? tourFieldAttr(
             'library-shell.card-open',
@@ -355,7 +313,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
           : isList
             ? 'bg-white hover:bg-slate-50'
             : 'border-brand-gray-lighter bg-white hover:bg-brand-blue-lighter/10',
-        (onClick ?? onDoubleClick ?? selectionMode) && 'cursor-pointer',
+        (onClick ?? selectionMode) && 'cursor-pointer',
         isDragging && 'opacity-50',
         dropTarget &&
           'bg-brand-blue-lighter/40 ring-2 ring-inset ring-brand-blue-primary',

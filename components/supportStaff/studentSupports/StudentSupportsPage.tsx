@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Check,
+  CircleCheck,
+  Copy,
   GraduationCap,
-  ChevronDown,
   HeartHandshake,
   Loader2,
   Lock,
   Pencil,
   Plus,
+  Trash2,
   UsersRound,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -36,6 +39,12 @@ import {
 } from '@/hooks/supportStaff/useSupportNotes';
 import type { ClassRoster, StudentOverride } from '@/types';
 import { logError } from '@/utils/logError';
+import { copyText } from '@/utils/copyText';
+import {
+  listSupportStaffRequests,
+  respondSupportStaffRequests,
+} from '@/utils/supportStaff/adminApi';
+import type { SupportStaffRequestRow } from '@/utils/supportStaff/contract';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import {
   mergeSupportAccommodations,
@@ -116,7 +125,7 @@ const CELL_BUTTON =
 const LINK =
   'inline-flex min-h-[32px] items-center gap-1 rounded-sm text-sm font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 const COLUMNS =
-  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_minmax(11rem,1fr)_minmax(13rem,1fr)_minmax(14rem,1.7fr)_minmax(7rem,0.6fr)] lg:gap-x-6';
+  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_minmax(14rem,1.7fr)_minmax(7rem,0.6fr)] lg:gap-x-6';
 
 const approved = (s: SupportedStudent) =>
   s.classes.some((c) => c.staff.some((x) => x.approval === 'approved'));
@@ -151,6 +160,8 @@ export const StudentSupportsPage: React.FC<{
   const [notesVersion, setNotesVersion] = useState(0);
   const [sets, setSets] = useState<TeacherSharedSets>({});
   const [setsVersion, setSetsVersion] = useState(0);
+  const [requests, setRequests] = useState<SupportStaffRequestRow[]>([]);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   // Support notes ride their own flag (C24); without it the column is not offered.
   const notesOn = useSupportNotesEnabled() && enabled;
   const unread = useSupportNotesUnread(notesOn, source.notesUnread).supports;
@@ -180,6 +191,18 @@ export const StudentSupportsPage: React.FC<{
       live = false;
     };
   }, [source, enabled, rosterIds, attempt]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    (source.requests?.list ?? listSupportStaffRequests)().then(
+      (rows) => live && setRequests(rows),
+      (err: unknown) => logError('studentSupports.requests', err)
+    );
+    return () => {
+      live = false;
+    };
+  }, [source, enabled, attempt]);
 
   const students = useMemo(
     () =>
@@ -253,6 +276,48 @@ export const StudentSupportsPage: React.FC<{
     } finally {
       setBusy(false);
     }
+  };
+
+  const approve = async (student: SupportedStudent, email: string) => {
+    const pendingIn = student.classes.filter((c) =>
+      c.staff.some((x) => x.email === email && x.approval === 'pending')
+    );
+    const grantIds = requests
+      .filter(
+        (r) =>
+          r.approval === 'pending' &&
+          r.staffEmail === email &&
+          r.studentSourcedId === student.key &&
+          pendingIn.some((c) => c.rosterId === r.rosterId)
+      )
+      .map((r) => r.grantId);
+    if (grantIds.length === 0) {
+      setEditing(eligible.find((r) => r.id === pendingIn[0]?.rosterId) ?? null);
+      return;
+    }
+    setBusy(true);
+    try {
+      await (source.requests?.respond ?? respondSupportStaffRequests)({
+        grantIds,
+        decision: 'approve',
+      });
+      reload();
+    } catch (err) {
+      logError('studentSupports.approve', err);
+      await showAlert(`Couldn't approve ${staffName(email)}. Try again.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyEmail = async (student: SupportedStudent, email: string) => {
+    const ok = await copyText(email, (err) =>
+      logError('studentSupports.copyEmail', err)
+    );
+    if (!ok) return;
+    const key = `${student.key}|${email}`;
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((k) => (k === key ? null : k)), 1500);
   };
 
   const classes = eligible.filter((r) =>
@@ -339,110 +404,240 @@ export const StudentSupportsPage: React.FC<{
       </button>
     );
 
+  const initials = (name: string) => {
+    const [last = '', first = ''] = name.split(', ');
+    return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+  };
+
+  const editStaffButton = (
+    s: SupportedStudent,
+    i: number,
+    ci: number,
+    cls: SupportedClass,
+    close: () => void,
+    label: string,
+    className: string
+  ) => (
+    <button
+      type="button"
+      onClick={() => {
+        close();
+        setEditing(eligible.find((r) => r.id === cls.rosterId) ?? null);
+      }}
+      {...tourFieldAttr(
+        'student-supports.edit-staff',
+        'student-supports',
+        `row-${i}-${ci}`
+      )}
+      className={className}
+    >
+      <Pencil className="h-3.5 w-3.5" aria-hidden />
+      {label}
+    </button>
+  );
+
+  const staffPanel = (
+    s: SupportedStudent,
+    i: number,
+    list: SupportedClass[],
+    close: () => void
+  ) => (
+    <div className="flex flex-col">
+      <header className="border-b border-slate-200 px-4 py-3">
+        <h3 className="text-sm font-bold text-slate-900">Support staff</h3>
+        <p className="break-words text-xs text-slate-500">{s.name}</p>
+      </header>
+      <div className="flex flex-col gap-3 px-4 py-2">
+        {list.map((cls, ci) => (
+          <section key={cls.rosterId}>
+            {list.length > 1 && (
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <h4 className="min-w-0 break-words text-xs font-semibold text-slate-500">
+                  {cls.className}
+                </h4>
+                {editStaffButton(
+                  s,
+                  i,
+                  ci,
+                  cls,
+                  close,
+                  'Add or edit',
+                  'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-brand-blue-primary hover:bg-brand-blue-lighter/60'
+                )}
+              </div>
+            )}
+            <ul className="divide-y divide-slate-100">
+              {cls.staff.map((x, j) => {
+                const who = staffName(x.email);
+                const pending = x.approval === 'pending';
+                return (
+                  <li key={x.email} className="flex items-center gap-3 py-2.5">
+                    <span
+                      aria-hidden
+                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                        pending
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-brand-blue-lighter text-brand-blue-dark'
+                      }`}
+                    >
+                      {initials(who)}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="break-words text-sm font-semibold text-slate-900">
+                        {who}
+                      </span>
+                      <span className="break-all text-xs text-slate-500">
+                        {pending ? 'Waiting for you' : x.email}
+                      </span>
+                    </span>
+                    {pending && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          close();
+                          void approve(s, x.email);
+                        }}
+                        {...tourFieldAttr(
+                          'student-supports.approve-staff',
+                          'student-supports',
+                          `panel-${i}-${ci}-${j}`
+                        )}
+                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+                      >
+                        <CircleCheck className="h-3.5 w-3.5" aria-hidden />
+                        Approve
+                      </button>
+                    )}
+                    {x.route === 'admin' ? (
+                      <span
+                        className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"
+                        title="Added by an admin. Only an admin can remove them."
+                        role="img"
+                        aria-label="Added by an admin"
+                      >
+                        <Lock className="h-4 w-4" aria-hidden />
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          close();
+                          void remove(s, cls, x.email);
+                        }}
+                        title={`Remove ${who}`}
+                        aria-label={`Remove ${who}`}
+                        {...tourFieldAttr(
+                          'student-supports.remove-staff',
+                          'student-supports',
+                          `row-${i}-${ci}-${j}`
+                        )}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-brand-red-primary disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {list.length === 1 && (
+        <footer className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
+          {editStaffButton(
+            s,
+            i,
+            0,
+            list[0],
+            close,
+            'Add or edit support staff',
+            'inline-flex min-h-[36px] items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2'
+          )}
+        </footer>
+      )}
+    </div>
+  );
+
   const staffCell = (s: SupportedStudent, i: number) => {
     const list = rowClasses(s);
-    const names = [
-      ...new Map(
-        list.flatMap((c) => c.staff).map((x) => [x.email, x])
-      ).values(),
+    const emails = [
+      ...new Set(list.flatMap((c) => c.staff.map((x) => x.email))),
     ];
+    const panel = (close: () => void) => staffPanel(s, i, list, close);
     return (
-      <BadgePopover
-        triggerLabel={`Support staff for ${s.name}`}
-        dialogLabel={`Support staff for ${s.name}`}
-        triggerAttrs={tourFieldAttr(
-          'student-supports.staff-cell',
-          'student-supports',
-          `row-${i}`
-        )}
-        triggerClassName={`${CELL_BUTTON} rounded-lg`}
-        panelWidth={380}
-        panel={(close) => (
-          <div className="flex flex-col gap-4">
-            {list.map((cls, ci) => (
-              <section key={cls.rosterId} className="flex flex-col gap-1">
-                <h3 className="break-words text-sm font-bold text-slate-900">
-                  {cls.className}
-                </h3>
-                <ul className="divide-y divide-slate-100 border-y border-slate-100">
-                  {cls.staff.map((x, j) => (
-                    <li
-                      key={x.email}
-                      className="flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-1 py-2"
-                    >
-                      <span className="min-w-0 flex-1 break-words text-sm text-slate-900">
-                        {staffName(x.email)}
-                      </span>
-                      {x.approval === 'pending' && (
-                        <span className="shrink-0 text-xs font-semibold text-amber-700">
-                          Waiting for you
-                        </span>
-                      )}
-                      {x.route === 'admin' ? (
-                        <span
-                          className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500"
-                          title="Only an admin can remove staff an admin added."
-                        >
-                          <Lock className="h-3.5 w-3.5" aria-hidden />
-                          Added by an admin
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            close();
-                            void remove(s, cls, x.email);
-                          }}
-                          {...tourFieldAttr(
-                            'student-supports.remove-staff',
-                            'student-supports',
-                            `row-${i}-${ci}-${j}`
-                          )}
-                          className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-brand-red-primary hover:bg-red-50 disabled:opacity-50"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+      <ul className="flex flex-col gap-0.5">
+        {emails.map((email, j) => {
+          const who = staffName(email);
+          const pending = list.some((c) =>
+            c.staff.some((x) => x.email === email && x.approval === 'pending')
+          );
+          const copied = copiedKey === `${s.key}|${email}`;
+          return (
+            <li key={email} className="group flex min-w-0 items-center gap-1">
+              <BadgePopover
+                triggerLabel={`Support staff for ${s.name}`}
+                dialogLabel={`Support staff for ${s.name}`}
+                triggerAttrs={
+                  j === 0
+                    ? tourFieldAttr(
+                        'student-supports.staff-cell',
+                        'student-supports',
+                        `row-${i}`
+                      )
+                    : undefined
+                }
+                triggerClassName="-mx-1 min-w-0 rounded-md px-1 py-0.5 text-left text-sm text-slate-800 hover:bg-brand-blue-lighter/60"
+                panelWidth={380}
+                flush
+                shrink
+                panel={panel}
+              >
+                <span className="min-w-0 break-words">{who}</span>
+              </BadgePopover>
+              {pending && (
                 <button
                   type="button"
-                  onClick={() => {
-                    close();
-                    setEditing(
-                      eligible.find((r) => r.id === cls.rosterId) ?? null
-                    );
-                  }}
+                  disabled={busy}
+                  onClick={() => void approve(s, email)}
+                  title={`Approve ${who}`}
+                  aria-label={`Approve ${who}`}
                   {...tourFieldAttr(
-                    'student-supports.edit-staff',
+                    'student-supports.approve-staff',
                     'student-supports',
-                    `row-${i}-${ci}`
+                    `row-${i}-${j}`
                   )}
-                  className={`${LINK} self-start`}
+                  className="relative touch-target-expand shrink-0 rounded-md p-1 text-amber-600 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
                 >
-                  <Plus className="h-4 w-4" aria-hidden />
-                  Add or edit support staff
+                  <CircleCheck className="h-4 w-4" aria-hidden />
                 </button>
-              </section>
-            ))}
-          </div>
-        )}
-      >
-        <span className="flex flex-col">
-          {names.map((x) => (
-            <span key={x.email} className="break-words text-sm text-slate-800">
-              {staffName(x.email)}
-              {x.approval === 'pending' && (
-                <span className="ml-1.5 text-xs font-semibold text-amber-700">
-                  Waiting for you
-                </span>
               )}
-            </span>
-          ))}
-        </span>
-      </BadgePopover>
+              <button
+                type="button"
+                onClick={() => void copyEmail(s, email)}
+                title={copied ? 'Copied' : `Copy ${email}`}
+                aria-label={`Copy email for ${who}`}
+                {...tourFieldAttr(
+                  'student-supports.copy-email',
+                  'student-supports',
+                  `row-${i}-${j}`
+                )}
+                className={`relative touch-target-expand shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary focus-visible:opacity-100 touch:opacity-100 group-hover:opacity-100 ${
+                  copied ? 'opacity-100 text-emerald-600' : 'opacity-0'
+                }`}
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden />
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     );
   };
 
@@ -482,7 +677,7 @@ export const StudentSupportsPage: React.FC<{
           'student-supports',
           `row-${i}`
         )}
-        triggerClassName="min-h-[36px] items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:border-brand-blue-primary hover:bg-brand-blue-lighter/40 hover:text-brand-blue-primary"
+        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
         panelWidth={360}
         flush
         panel={(close) => (
@@ -535,7 +730,6 @@ export const StudentSupportsPage: React.FC<{
             ? 'Same as class'
             : `${count} ${count === 1 ? 'accommodation' : 'accommodations'}`}
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
       </BadgePopover>
     );
   };

@@ -1023,14 +1023,9 @@ const TeacherQuizWidget: React.FC<{
   // `responses` — guarantees aggregate stats recompute after a mid-view
   // submission delete even if the upstream snapshot state lagged.
   const [resultsEnterToken, setResultsEnterToken] = useState(0);
-  // Library quiz the preview pane opens on, set by a PLC status chip.
-  const [revealRequest, setRevealRequest] = useState<{
-    quizId: string;
-  } | null>(null);
   const [prevView, setPrevView] = useState(config.view);
   if (config.view !== prevView) {
     setPrevView(config.view);
-    if (prevView === 'manager') setRevealRequest(null);
     if (config.view === 'results') {
       setResultsEnterToken((n) => n + 1);
     }
@@ -2123,7 +2118,26 @@ const TeacherQuizWidget: React.FC<{
     clearPendingAssignmentEdit();
   }, [pendingAssignmentEditId, assignments, clearPendingAssignmentEdit]);
 
-  // Honor a PLC status chip: open my live monitor for that quiz, or show it in the library.
+  const openQuizEditor = useCallback(
+    async (meta: QuizMetadata) => {
+      const data = await loadQuiz(meta);
+      if (data && isDistrictCopy(meta)) {
+        // Read-only copy: open the answer check instead of the editor.
+        setLoadedQuizFileId(null);
+        setLoadedQuizData(await withSampleBankDraw(data));
+        setView('preview');
+        return;
+      }
+      if (data) {
+        setEditingQuiz(data);
+        setEditingMeta(meta);
+        claudeReview.markReviewed(meta);
+      }
+    },
+    [loadQuiz, isDistrictCopy, withSampleBankDraw, setView, claudeReview]
+  );
+
+  // Honor a PLC status chip: open my live monitor for that quiz, or open it from the library.
   React.useEffect(() => {
     if (!pendingQuizReveal) return;
     if (
@@ -2170,8 +2184,8 @@ const TeacherQuizWidget: React.FC<{
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- unchanged reveal; the compiler now reaches this effect
-    setRevealRequest(meta && live.length === 0 ? { quizId: meta.id } : null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the quiz from Drive first; state is set after the await
+    if (meta && live.length === 0) void openQuizEditor(meta);
     updateWidget(widget.id, {
       config: {
         ...config,
@@ -2189,6 +2203,7 @@ const TeacherQuizWidget: React.FC<{
     quizzes,
     kindAssignments,
     loadAnswerKeyQuiz,
+    openQuizEditor,
     updateWidget,
     config,
   ]);
@@ -4570,21 +4585,7 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
-        onEdit={async (meta) => {
-          const data = await loadQuiz(meta);
-          if (data && isDistrictCopy(meta)) {
-            // Read-only copy: open the answer check instead of the editor.
-            setLoadedQuizFileId(null);
-            setLoadedQuizData(await withSampleBankDraw(data));
-            setView('preview');
-            return;
-          }
-          if (data) {
-            setEditingQuiz(data);
-            setEditingMeta(meta);
-            claudeReview.markReviewed(meta);
-          }
-        }}
+        onEdit={openQuizEditor}
         onPreview={async (meta) => {
           const data = await loadQuiz(meta);
           if (!data) return;
@@ -4660,7 +4661,6 @@ const TeacherQuizWidget: React.FC<{
             : undefined
         }
         classLifecycle={assignedTabLifecycle}
-        revealRequest={revealRequest}
         onTabChange={(tab) => handleUpdateQuizConfig({ managerTab: tab })}
         // ─── Banks tab ───────────────────────────────────────────────────────
         banks={banks}
