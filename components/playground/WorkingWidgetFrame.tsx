@@ -227,13 +227,19 @@ export const WorkingWidgetFrame = React.forwardRef<
 
   // Edits go in by message too, so the page keeps them on the widget as it changes.
   const editsJson = edits?.length ? JSON.stringify(edits) : '';
+  const sentEdits = useRef(false);
   useEffect(() => {
-    if (!editsJson) return;
+    // Once edits went in, an empty list goes too, so the page takes them off.
+    if (!editsJson && !sentEdits.current) return;
+    sentEdits.current = true;
     const target = iframeRef.current?.contentWindow;
     const origin = host.widgetOrigin();
     const post = () =>
       target?.postMessage(
-        { type: LIVE_EDITS_MESSAGE, edits: JSON.parse(editsJson) as unknown },
+        {
+          type: LIVE_EDITS_MESSAGE,
+          edits: editsJson ? (JSON.parse(editsJson) as unknown) : [],
+        },
         origin
       );
     post();
