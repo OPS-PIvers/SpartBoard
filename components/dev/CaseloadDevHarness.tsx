@@ -184,9 +184,9 @@ const CLASSES: CaseloadClass[] = [
         isNew: false,
       },
       {
-        kind: 'activity-wall',
+        kind: 'flashcards',
         sessionId: 'aw-1',
-        title: 'What surprised you about cells?',
+        title: 'Organelle matching',
         createdAt: NOW - 5 * DAY,
         openAt: null,
         dueAt: NOW - 2 * DAY,
@@ -195,9 +195,9 @@ const CLASSES: CaseloadClass[] = [
         isNew: false,
       },
       {
-        kind: 'projects',
+        kind: 'quiz',
         sessionId: 'pj-1',
-        title: 'Cell model project',
+        title: 'Cell membrane check',
         createdAt: NOW - 5 * DAY,
         openAt: null,
         dueAt: NOW - 3 * DAY,

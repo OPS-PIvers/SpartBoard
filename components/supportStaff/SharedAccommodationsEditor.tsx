@@ -5,7 +5,6 @@ import { Loader2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
 import { PageSelect } from '@/components/supportStaff/caseload/PageSelect';
-import { caseloadLook } from '@/components/supportStaff/caseload/caseloadTone';
 import type { StudentOverride } from '@/types';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
@@ -59,7 +58,6 @@ export const SharedAccommodationsEditor: React.FC<
   setStartHold,
 }) => {
   const { t } = useTranslation();
-  const look = caseloadLook();
   const [sets, setSets] = useState<StaffSharedSets | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [picked, setScope] = useState(ALL);
@@ -179,13 +177,7 @@ export const SharedAccommodationsEditor: React.FC<
 
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-200 bg-white">
-      <div
-        className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-xl border-b px-4 py-3 ${
-          look === 'a'
-            ? 'border-slate-200'
-            : 'border-brand-blue-primary/20 bg-brand-blue-lighter'
-        }`}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-xl border-b border-brand-blue-primary/20 bg-brand-blue-lighter px-4 py-3">
         <h3 className="text-base font-bold text-brand-blue-dark">{title}</h3>
         <PageSelect
           label={t('supportStaff.accommodations.appliesTo', {
@@ -216,7 +208,7 @@ export const SharedAccommodationsEditor: React.FC<
           onUpdate={(fn) => setDraft((prev) => fn(prev ?? saved))}
           readAloudAvailable={readAloudAvailable}
           speechToTextAvailable={speechToTextAvailable}
-          markSet={look === 'a' ? 'dot' : look === 'b' ? 'tint' : 'both'}
+          emphasizeSet
         />
         {setStartHold && scopeClass && (
           <div

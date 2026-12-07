@@ -38,7 +38,7 @@ export interface StandingAccommodationRulesProps {
   speechToTextAvailable: boolean;
   onSharingChange?: (sharing: boolean) => void;
   /** Marks each setting that differs from the class, and colors the group headings. */
-  markSet?: 'dot' | 'tint' | 'both';
+  emphasizeSet?: boolean;
 }
 
 const DEFAULT_TAB_WARNINGS = 3;
@@ -55,11 +55,11 @@ const HEADING_ICONS: Record<string, LucideIcon> = {
   Focus: ShieldCheck,
 };
 
-const Heading: React.FC<{
-  text: string;
-  markSet?: StandingAccommodationRulesProps['markSet'];
-}> = ({ text, markSet }) => {
-  if (!markSet)
+const Heading: React.FC<{ text: string; colored: boolean }> = ({
+  text,
+  colored,
+}) => {
+  if (!colored)
     return (
       <div className="pb-0.5 pt-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
         {text}
@@ -67,14 +67,8 @@ const Heading: React.FC<{
     );
   const Icon = HEADING_ICONS[text];
   return (
-    <div
-      className={`mb-1 flex items-center gap-2 text-sm font-bold ${
-        markSet === 'tint'
-          ? 'pt-2 text-slate-800'
-          : 'pt-2 text-brand-blue-primary'
-      }`}
-    >
-      {Icon && <Icon className="h-4 w-4 text-brand-blue-primary" aria-hidden />}
+    <div className="mb-1 flex items-center gap-2 pt-2 text-sm font-bold text-brand-blue-primary">
+      {Icon && <Icon className="h-4 w-4" aria-hidden />}
       {text}
     </div>
   );
@@ -88,7 +82,7 @@ export const StandingAccommodationRules: React.FC<
   readAloudAvailable,
   speechToTextAvailable,
   onSharingChange,
-  markSet,
+  emphasizeSet = false,
 }) => {
   const auth = useContext(AuthContext);
   const translationOn = auth?.canAccessFeature?.('quiz-translation') === true;
@@ -110,11 +104,30 @@ export const StandingAccommodationRules: React.FC<
   const classOrSet = (v: number | 'off' | undefined): ClassOrSet =>
     v === undefined ? 'class' : v === 'off' ? 'off' : 'set';
 
+  const isSet: Record<string, boolean> = {
+    answers: override.answerChoices !== undefined,
+    modified: override.modifiedQuestions === true,
+    time: override.timeMultiplier !== undefined,
+    read: override.readAloud === true,
+    stt: override.speechToText === true,
+    lang: !!override.language,
+    supports: (override.supports?.length ?? 0) > 0,
+    copy: override.blockCopyPaste !== undefined,
+    browser: override.skipSchoolProfile === true,
+    tabs: tabWarnings !== undefined,
+    away: tabAway !== undefined,
+  };
+  const em = (key: string) => emphasizeSet && isSet[key] === true;
+
   const blocks: Array<{ heading: string; rows: React.ReactNode[] }> = [
     {
       heading: 'Questions',
       rows: [
-        <ModificationRow key="answers" label="Answer choices">
+        <ModificationRow
+          key="answers"
+          label="Answer choices"
+          emphasized={em('answers')}
+        >
           <SegmentedControl<AnswerChoices>
             role="radiogroup"
             ariaLabel="Answer choices"
@@ -138,7 +151,11 @@ export const StandingAccommodationRules: React.FC<
             ]}
           />
         </ModificationRow>,
-        <ModificationRow key="modified" label="Modified questions">
+        <ModificationRow
+          key="modified"
+          label="Modified questions"
+          emphasized={em('modified')}
+        >
           <Toggle
             size="sm"
             checked={override.modifiedQuestions === true}
@@ -152,7 +169,7 @@ export const StandingAccommodationRules: React.FC<
     {
       heading: 'Time',
       rows: [
-        <ModificationRow key="time" label="Time limit">
+        <ModificationRow key="time" label="Time limit" emphasized={em('time')}>
           <SegmentedControl<TimeChoice>
             role="radiogroup"
             ariaLabel="Time limit"
@@ -190,7 +207,11 @@ export const StandingAccommodationRules: React.FC<
       heading: 'Help',
       rows: [
         readAloudAvailable && (
-          <ModificationRow key="read" label="Read aloud">
+          <ModificationRow
+            key="read"
+            label="Read aloud"
+            emphasized={em('read')}
+          >
             <Toggle
               size="sm"
               checked={override.readAloud === true}
@@ -202,7 +223,7 @@ export const StandingAccommodationRules: React.FC<
         ),
         speechToTextAvailable && (
           <React.Fragment key="stt">
-            <ModificationRow label="Speech to text">
+            <ModificationRow label="Speech to text" emphasized={em('stt')}>
               <Toggle
                 size="sm"
                 checked={override.speechToText === true}
@@ -222,7 +243,7 @@ export const StandingAccommodationRules: React.FC<
           </React.Fragment>
         ),
         translationOn && languageOptions.length > 0 && (
-          <ModificationRow key="lang" label="Language">
+          <ModificationRow key="lang" label="Language" emphasized={em('lang')}>
             <span className="relative">
               <select
                 value={override.language ?? ''}
@@ -232,7 +253,7 @@ export const StandingAccommodationRules: React.FC<
                 aria-label="Language"
                 {...tourAttr('override-row.language')}
                 className={`h-8 w-44 rounded-lg border bg-white px-2.5 text-sm touch:h-11 ${
-                  markSet
+                  emphasizeSet
                     ? 'appearance-none border-brand-blue-primary/40 pr-8 font-semibold text-brand-blue-dark'
                     : 'border-slate-300 text-slate-700'
                 }`}
@@ -244,7 +265,7 @@ export const StandingAccommodationRules: React.FC<
                   </option>
                 ))}
               </select>
-              {markSet && (
+              {emphasizeSet && (
                 <ChevronDown
                   className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-blue-primary"
                   aria-hidden
@@ -270,7 +291,11 @@ export const StandingAccommodationRules: React.FC<
       heading: 'Focus',
       rows: [
         pageProtectionsOn && (
-          <ModificationRow key="copy" label="Copy, paste and print">
+          <ModificationRow
+            key="copy"
+            label="Copy, paste and print"
+            emphasized={em('copy')}
+          >
             <SegmentedControl<'class' | 'block' | 'allow'>
               role="radiogroup"
               ariaLabel="Copy, paste and print"
@@ -297,7 +322,11 @@ export const StandingAccommodationRules: React.FC<
           </ModificationRow>
         ),
         schoolProfileOn && (
-          <ModificationRow key="browser" label="Allow any browser">
+          <ModificationRow
+            key="browser"
+            label="Allow any browser"
+            emphasized={em('browser')}
+          >
             <Toggle
               size="sm"
               checked={override.skipSchoolProfile === true}
@@ -307,7 +336,11 @@ export const StandingAccommodationRules: React.FC<
             />
           </ModificationRow>
         ),
-        <ModificationRow key="tabs" label="Auto-submit after tab switches">
+        <ModificationRow
+          key="tabs"
+          label="Auto-submit after tab switches"
+          emphasized={em('tabs')}
+        >
           <span className="flex items-center gap-2">
             {typeof tabWarnings === 'number' && (
               <StepNumberField
@@ -344,7 +377,11 @@ export const StandingAccommodationRules: React.FC<
           </span>
         </ModificationRow>,
         tabAwayTimerOn && (
-          <ModificationRow key="away" label="Auto-submit if away too long">
+          <ModificationRow
+            key="away"
+            label="Auto-submit if away too long"
+            emphasized={em('away')}
+          >
             <span className="flex items-center gap-2">
               {typeof tabAway === 'number' && (
                 <StepNumberField
@@ -385,43 +422,14 @@ export const StandingAccommodationRules: React.FC<
     },
   ];
 
-  const isSet: Record<string, boolean> = {
-    answers: override.answerChoices !== undefined,
-    modified: override.modifiedQuestions === true,
-    time: override.timeMultiplier !== undefined,
-    read: override.readAloud === true,
-    stt: override.speechToText === true,
-    lang: !!override.language,
-    supports: (override.supports?.length ?? 0) > 0,
-    copy: override.blockCopyPaste !== undefined,
-    browser: override.skipSchoolProfile === true,
-    tabs: tabWarnings !== undefined,
-    away: tabAway !== undefined,
-  };
   const mark = (row: React.ReactNode) => {
-    if (!markSet || !React.isValidElement(row)) return row;
+    if (!emphasizeSet || !React.isValidElement(row)) return row;
     const on = isSet[String(row.key)] === true;
-    const dot = markSet !== 'tint';
-    const tint = markSet !== 'dot';
     return (
       <div
         key={row.key}
-        className={`relative ${tint ? '-mx-4 pr-4' : ''} ${
-          tint ? (dot ? 'pl-8' : 'pl-4') : dot ? 'pl-4' : ''
-        } ${on && tint ? 'bg-brand-blue-primary/10' : ''} ${
-          on
-            ? '[&>div>span:first-child]:font-semibold [&>div>span:first-child]:text-brand-blue-dark'
-            : ''
-        }`}
+        className={`-mx-2 rounded-lg px-2 ${on ? 'bg-brand-blue-primary/10' : ''}`}
       >
-        {on && dot && (
-          <span
-            className={`absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-brand-blue-primary ${
-              tint ? 'left-4' : 'left-0'
-            }`}
-            aria-hidden
-          />
-        )}
         {row}
       </div>
     );
@@ -434,7 +442,7 @@ export const StandingAccommodationRules: React.FC<
         if (rows.length === 0) return null;
         return (
           <div key={block.heading} className="pt-2 first:pt-0">
-            <Heading text={block.heading} markSet={markSet} />
+            <Heading text={block.heading} colored={emphasizeSet} />
             <div className="divide-y divide-slate-100">{rows.map(mark)}</div>
           </div>
         );

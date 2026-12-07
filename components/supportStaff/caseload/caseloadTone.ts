@@ -26,24 +26,21 @@ export const kindAccent = (kind: GradebookKind): string =>
 
 export const SECTION_TONE: Record<
   CaseloadSection,
-  { icon: LucideIcon; text: string; band: string; count: string }
+  { icon: LucideIcon; text: string; count: string }
 > = {
   open: {
     icon: CircleDot,
     text: 'text-brand-blue-primary',
-    band: 'bg-brand-blue-lighter text-brand-blue-dark',
     count: 'bg-brand-blue-lighter text-brand-blue-dark',
   },
   expired: {
     icon: AlertCircle,
     text: 'text-red-700',
-    band: 'bg-red-50 text-red-800',
     count: 'bg-red-100 text-red-800',
   },
   completed: {
     icon: CheckCircle2,
     text: 'text-emerald-700',
-    band: 'bg-emerald-50 text-emerald-800',
     count: 'bg-emerald-100 text-emerald-800',
   },
 };
@@ -55,14 +52,4 @@ export const scoreTone = (percent: number, awaitingGrade: boolean): string => {
   if (percent >= 80) return 'bg-emerald-100 text-emerald-800';
   if (percent >= 60) return 'bg-amber-100 text-amber-800';
   return 'bg-red-100 text-red-800';
-};
-
-// TEMP: design options for review, read from ?look=a|b|c on the harness. Removed after Paul picks.
-export type CaseloadLook = 'a' | 'b' | 'c';
-export const caseloadLook = (): CaseloadLook => {
-  const v =
-    typeof window === 'undefined'
-      ? null
-      : new URLSearchParams(window.location.search).get('look');
-  return v === 'a' || v === 'b' ? v : 'c';
 };
