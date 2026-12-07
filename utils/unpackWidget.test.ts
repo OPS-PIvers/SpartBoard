@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSketch } from '@/utils/sketch';
 import { pieceMarker } from '@/utils/pieceMarker';
-import { styleFromClasses, unpackWidget } from './unpackWidget';
+import { dateFieldText, styleFromClasses, unpackWidget } from './unpackWidget';
 
 const rectOf = (el: Element | null): DOMRect => {
   const raw = el?.getAttribute?.('data-r');
@@ -507,5 +507,17 @@ describe('unpackWidget', () => {
     });
     expect(pieces[0]).toMatchObject({ w: 200, h: 100 });
     expect(pieces[1]).toMatchObject({ x: 10, y: 20, w: 50, h: 10 });
+  });
+});
+
+describe('dateFieldText', () => {
+  it('shows date and time fields as the browser does', () => {
+    expect(dateFieldText('date', '2026-12-06')).toBe('12/06/2026');
+    expect(dateFieldText('time', '17:32')).toBe('05:32 PM');
+    expect(dateFieldText('time', '00:05')).toBe('12:05 AM');
+    expect(dateFieldText('datetime-local', '2026-12-09T09:15')).toBe(
+      '12/09/2026, 09:15 AM'
+    );
+    expect(dateFieldText('date', '')).toBe('');
   });
 });

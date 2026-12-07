@@ -64,4 +64,26 @@ describe('Playground widget views', () => {
       expect(answers.length).toBeGreaterThan(5);
     }
   });
+
+  it('opens every sample video activity from Drive and gives each assignment its key and a class at work', () => {
+    const data = liveDataFor('video-activity');
+    if (!data) throw new Error('no video activity data');
+    const metas = Object.entries(data.firestoreDocs).filter(([path]) =>
+      /\/video_activities\/[^/]+$/.test(path)
+    );
+    expect(metas.length).toBe(6);
+    for (const [, meta] of metas)
+      expect(data.driveFiles[String(meta.driveFileId)]).toBeDefined();
+    const sessions = Object.keys(data.firestoreDocs).filter((path) =>
+      /^video_activity_sessions\/[^/]+$/.test(path)
+    );
+    expect(sessions.length).toBe(3);
+    for (const path of sessions) {
+      expect(data.firestoreDocs[`${path}/key/answers`]).toBeDefined();
+      const answers = Object.keys(data.firestoreDocs).filter((p) =>
+        p.startsWith(`${path}/responses/`)
+      );
+      expect(answers.length).toBeGreaterThan(5);
+    }
+  });
 });

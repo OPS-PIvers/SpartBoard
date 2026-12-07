@@ -15,6 +15,7 @@ import { toPublicQuestion } from '@/hooks/useQuizSession';
 import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
+import { videoLiveData } from './playgroundLiveVideo';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -419,6 +420,7 @@ const quizLiveData = (): LiveData => {
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
+  'video-activity': videoLiveData,
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */
