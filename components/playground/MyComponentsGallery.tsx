@@ -20,7 +20,44 @@ export const ComponentPreview: React.FC<{
   maxW: number;
   maxH: number;
 }> = ({ component, maxW, maxH }) => {
-  const scale = Math.min(1, maxW / component.w, maxH / component.h);
+  // Self-sizing pieces can draw past the saved size, so fit what actually renders.
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState({
+    x: 0,
+    y: 0,
+    w: component.w,
+    h: component.h,
+  });
+  const scale = Math.min(1, maxW / drawn.w, maxH / drawn.h);
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+    const o = el.getBoundingClientRect();
+    const s = o.width / el.offsetWidth || 1;
+    let x0 = 0;
+    let y0 = 0;
+    let x1 = component.w;
+    let y1 = component.h;
+    for (const c of el.querySelectorAll('*')) {
+      const r = c.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      x0 = Math.min(x0, (r.left - o.left) / s);
+      y0 = Math.min(y0, (r.top - o.top) / s);
+      x1 = Math.max(x1, (r.right - o.left) / s);
+      y1 = Math.max(y1, (r.bottom - o.top) / s);
+    }
+    const next = {
+      x: Math.floor(x0),
+      y: Math.floor(y0),
+      w: Math.ceil(x1 - x0),
+      h: Math.ceil(y1 - y0),
+    };
+    setDrawn((d) =>
+      d.x === next.x && d.y === next.y && d.w === next.w && d.h === next.h
+        ? d
+        : next
+    );
+  }, [component]);
   const childrenOf = useMemo(() => {
     const byParent = new Map<string, SketchPiece[]>();
     for (const p of component.pieces)
@@ -34,16 +71,17 @@ export const ComponentPreview: React.FC<{
   return (
     <div
       className="pointer-events-none relative shrink-0"
-      style={{ width: component.w * scale, height: component.h * scale }}
+      style={{ width: drawn.w * scale, height: drawn.h * scale }}
       inert
       aria-hidden
     >
       <div
+        ref={innerRef}
         className="absolute left-0 top-0 origin-top-left"
         style={{
           width: component.w,
           height: component.h,
-          transform: `scale(${scale})`,
+          transform: `scale(${scale}) translate(${-drawn.x}px, ${-drawn.y}px)`,
         }}
       >
         {componentRoots(component).map((p) => (

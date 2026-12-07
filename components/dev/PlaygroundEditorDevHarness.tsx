@@ -167,6 +167,7 @@ const linkedSeed = (start: Sketch): Sketch => {
       kind: 'component',
       component: 'Button',
       props: { children: 'Filter', variant: 'secondary' },
+      size: { w: 77, h: 30 },
     },
     { x: 0, y: 0 }
   );
@@ -176,15 +177,18 @@ const linkedSeed = (start: Sketch): Sketch => {
       kind: 'component',
       component: 'Button',
       props: { children: 'Select', variant: 'secondary' },
+      size: { w: 78, h: 30 },
     },
     { x: 0, y: 0 }
   );
   let monitor = '';
-  [
-    ['Unit 5 Vocabulary Quiz', 'Monitor'],
-    ['Chapter 3 Quiz', 'Publish scores'],
-    ['Cell Structure Exit Ticket', 'Open'],
-  ].forEach(([title, action], i) => {
+  (
+    [
+      ['Unit 5 Vocabulary Quiz', 'Monitor', 93],
+      ['Chapter 3 Quiz', 'Publish scores', 140],
+      ['Cell Structure Exit Ticket', 'Open', 66],
+    ] as const
+  ).forEach(([title, action, w], i) => {
     const card = row(84 + i * 132, 116);
     add(
       card,
@@ -193,7 +197,13 @@ const linkedSeed = (start: Sketch): Sketch => {
     );
     const b = add(
       card,
-      { kind: 'component', component: 'Button', props: { children: action } },
+      // Seeded at their drawn size, so saved samples fit before the editor measures them.
+      {
+        kind: 'component',
+        component: 'Button',
+        props: { children: action },
+        size: { w, h: 30 },
+      },
       { x: 0, y: 0 }
     );
     if (i === 0) monitor = b;

@@ -9,6 +9,10 @@ import {
   type SketchPerson,
 } from '@/types/sketch';
 import { capPictures, parseSketch } from '@/utils/sketch';
+import { capBases, utf8Bytes } from '@/utils/sketchChanges';
+
+/** Under Firestore's 1 MiB document limit, with room for its own overhead. */
+const MAX_STORED_BYTES = 950_000;
 import { logError } from '@/utils/logError';
 
 const SAVE_DELAY_MS = 600;
@@ -128,8 +132,14 @@ export const firestoreSketchStore: SketchStore = {
 /** Firestore refuses undefined fields; a JSON round trip drops them. */
 export const toStored = (s: Sketch): Record<string, unknown> => {
   const { id: _id, ...rest } = s;
+  const out = { ...rest, pieces: capPictures(rest.pieces) };
+  const text = JSON.stringify(out);
+  // Change lists are the first thing a full Sketch gives up.
+  const fits = utf8Bytes(text) <= MAX_STORED_BYTES;
   return JSON.parse(
-    JSON.stringify({ ...rest, pieces: capPictures(rest.pieces) })
+    fits
+      ? text
+      : JSON.stringify({ ...out, frames: capBases(out.frames, false) })
   ) as Record<string, unknown>;
 };
 

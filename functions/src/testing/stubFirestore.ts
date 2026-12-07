@@ -178,7 +178,10 @@ export function makeStubFirestore(
         where: [...opts.where, { field, op, value }],
       }),
     orderBy: (field, dir = 'asc') =>
-      makeQuery(label, candidates, { ...opts, orderBy: { field, dir } }),
+      // A documentId order only breaks ties, so it keeps the first order.
+      field === '__name__' && opts.orderBy
+        ? makeQuery(label, candidates, opts)
+        : makeQuery(label, candidates, { ...opts, orderBy: { field, dir } }),
     limit: (n) => makeQuery(label, candidates, { ...opts, limit: n }),
     startAfter: (snap) =>
       makeQuery(label, candidates, { ...opts, after: snap.ref.path }),

@@ -17,8 +17,10 @@ const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 export interface SmoothView {
-  /** Eases toward the view `to` returns; repeated calls build on the last target, so wheel notches add up. */
-  glideTo: (to: (target: View) => View) => void;
+  /** Eases toward the view `to` returns, given the glide's target and the view on screen now. */
+  glideTo: (to: (target: View, shown: View) => View) => void;
+  /** Ends a glide where it is, so a drag or pinch starts from the view on screen. */
+  stop: () => void;
   /** Moves by a screen offset right away, carrying any glide in progress with it. */
   panBy: (dx: number, dy: number) => void;
 }
@@ -66,10 +68,12 @@ export function useSmoothView(
         Math.abs(next.y - to.y) < 0.5;
       const out = done ? to : next;
       shown.current = out;
+      viewRef.current = out;
       mine.current.add(out);
       setView(out);
       if (done) {
         target.current = null;
+        shown.current = null;
         return;
       }
       raf.current = requestAnimationFrame(loop);
@@ -80,11 +84,14 @@ export function useSmoothView(
   }, [setView]);
 
   const glideTo = useCallback(
-    (to: (t: View) => View) => {
-      const next = to(target.current ?? shown.current ?? viewRef.current);
+    (to: (t: View, shown: View) => View) => {
+      // A finished glide never bases the next one: the view may have been panned since.
+      const now = shown.current ?? viewRef.current;
+      const next = to(target.current ?? now, now);
       if (reducedMotion()) {
         target.current = null;
         shown.current = null;
+        viewRef.current = next;
         setView(next);
         return;
       }
@@ -109,10 +116,20 @@ export function useSmoothView(
         setView(shown.current);
         return;
       }
-      setView(move);
+      // Kept current right away, so a zoom in the same frame starts from the panned view.
+      const next = move(viewRef.current);
+      viewRef.current = next;
+      mine.current.add(next);
+      setView(next);
     },
     [setView]
   );
 
-  return { glideTo, panBy };
+  const stop = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    target.current = null;
+    shown.current = null;
+  }, []);
+
+  return { glideTo, panBy, stop };
 }

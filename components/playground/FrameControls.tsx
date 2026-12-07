@@ -40,7 +40,7 @@ import {
 } from './sketchOps';
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ColorPicker } from './ColorPicker';
-import { CopyImageButton } from './CopyImageButton';
+import { CopyImageMenu } from './CopyImageMenu';
 import { FramePackToggle } from './FramePackToggle';
 import {
   WIDGET_VIEW_DEFAULT,
@@ -474,10 +474,11 @@ export const FrameCanvasBar: React.FC<{
       >
         <CopyPlus className="h-4 w-4" aria-hidden />
       </button>
-      <CopyImageButton
-        compact
+      <CopyImageMenu
+        sketch={sketch}
+        frame={frame}
         icon={ImageDown}
-        className="h-7! w-7!"
+        className={canvasIcon}
         anchor={tourAttr('playground.frame-copy-image')}
         options={{ dropShadow: true }}
         getElement={() =>

@@ -5,6 +5,7 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     Timestamp: { fromMillis: (ms: number) => ms },
+    FieldPath: { documentId: () => '__name__' },
   }),
 }));
 vi.mock('firebase-functions/logger', () => ({

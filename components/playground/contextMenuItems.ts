@@ -2,7 +2,14 @@
 import type { LayerMove } from './sketchOps';
 
 export type ContextAction =
-  'replace' | 'cut' | 'copy' | 'paste' | 'duplicate' | 'delete' | LayerMove;
+  | 'open-view'
+  | 'replace'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'duplicate'
+  | 'delete'
+  | LayerMove;
 
 /** What was right-clicked: Pieces, a Frame, a note or the empty canvas. */
 export type ContextTarget = 'pieces' | 'frame' | 'instruction' | 'canvas';
@@ -10,11 +17,13 @@ export type ContextTarget = 'pieces' | 'frame' | 'instruction' | 'canvas';
 /** The menu's groups for each target, top to bottom. */
 export function contextGroups(
   target: ContextTarget,
-  opts: { canReplace: boolean; canLayer: boolean }
+  opts: { canReplace: boolean; canLayer: boolean; canOpenView?: boolean }
 ): ContextAction[][] {
+  const open: ContextAction[][] = opts.canOpenView ? [['open-view']] : [];
   switch (target) {
     case 'pieces': {
       const groups: ContextAction[][] = [
+        ...open,
         opts.canReplace ? ['replace'] : [],
         ['cut', 'copy', 'paste', 'duplicate', 'delete'],
         opts.canLayer ? ['front', 'forward', 'backward', 'back'] : [],
@@ -22,7 +31,7 @@ export function contextGroups(
       return groups.filter((g) => g.length);
     }
     case 'frame':
-      return [['copy', 'paste', 'duplicate', 'delete']];
+      return [...open, ['copy', 'paste', 'duplicate', 'delete']];
     case 'instruction':
       return [['delete']];
     case 'canvas':

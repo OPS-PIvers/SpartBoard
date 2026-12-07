@@ -368,6 +368,58 @@ describe('sketch tools', () => {
     expect(got.images).toEqual([]);
   });
 
+  it('lists changes from the live widget in place of the Unpack baseline, and keeps the baseline on update', async () => {
+    const base = [
+      {
+        id: 'w1',
+        frameId: 'f1',
+        parentId: null,
+        order: 0,
+        x: 0,
+        y: 0,
+        w: 120,
+        h: 20,
+        kind: 'text',
+        text: 'Hot lunch',
+        copy: { source: 'new' },
+      },
+    ];
+    const doc = stored();
+    const frames = doc.frames as Data[];
+    env.docs.set('playground_sketches/s1', {
+      ...doc,
+      frames: [
+        {
+          ...frames[0],
+          content: {
+            kind: 'widget',
+            widgetType: 'lunchCount',
+            fixture: 'typical',
+            unpack: { state: 'open', fingerprint: 'x', base },
+          },
+        },
+        ...frames.slice(1),
+      ],
+      pieces: [{ ...base[0], text: 'Hot Lunch', x: 8 }],
+    });
+    const call = await connect();
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    const frame = (got.frames as Data[])[0];
+    expect(JSON.stringify(frame.content)).not.toContain('base');
+    expect(frame.changes_from_live_widget).toContain(
+      '1. Changed Text "Hot lunch" [w1], now at x 8, y 0, 120×20:\n   - text "Hot lunch" → "Hot Lunch"\n   - moved 8 right: x 0 → 8, y 0 → 0'
+    );
+    await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: got.updated_at,
+      frames: got.frames,
+    });
+    const saved = env.docs.get('playground_sketches/s1') as Data;
+    expect(((saved.frames as Data[])[0].content as Data).unpack).toMatchObject({
+      base,
+    });
+  });
+
   it('reads a sketch without a picture', async () => {
     const call = await connect();
     const got = await call('get_sketch', { sketch_id: 's1' });

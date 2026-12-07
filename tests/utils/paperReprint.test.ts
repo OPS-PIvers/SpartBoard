@@ -125,6 +125,36 @@ describe('paperReprint', () => {
     );
   });
 
+  it('blocks a reprint when an in-flow stimulus block got taller, and allows an equal or shorter one', () => {
+    const rows = [{ questionId: 'q1' }, { questionId: 'q2' }];
+    const printed = { ...BATCH, stimulusMm: { q1: 40, q2: 30 } };
+    expect(
+      reprintBlocker(printed, { rows } as never, { q1: 40, q2: 30 })
+    ).toBeNull();
+    expect(reprintBlocker(printed, { rows } as never, { q1: 20 })).toBeNull();
+    expect(reprintBlocker(printed, { rows } as never, { q1: 55 })).toBe(
+      'changed'
+    );
+    // A block added after printing, or a stack saved without heights, has no room reserved.
+    expect(reprintBlocker(printed, { rows } as never, { q3: 10 })).toBe(
+      'changed'
+    );
+    expect(reprintBlocker(BATCH, { rows } as never, {})).toBeNull();
+  });
+
+  it('judges a stack printed before heights were saved by whether the quiz was edited since', () => {
+    const rows = [{ questionId: 'q1' }, { questionId: 'q2' }];
+    const old = { ...BATCH, createdAt: 100 };
+    // Unedited quiz with a stimulus: reprints.
+    expect(reprintBlocker(old, { rows } as never, { q1: 40 }, 100)).toBeNull();
+    expect(reprintBlocker(old, { rows } as never, { q1: 40 }, 50)).toBeNull();
+    // Edited since printing, with a block in the flow: refused.
+    expect(reprintBlocker(old, { rows } as never, { q1: 40 }, 101)).toBe(
+      'changed'
+    );
+    expect(reprintBlocker(old, { rows } as never, {}, 101)).toBeNull();
+  });
+
   it('reprints a stack that printed grouped rows, and blocks one whose groups changed', () => {
     const item = (
       questionId: string,

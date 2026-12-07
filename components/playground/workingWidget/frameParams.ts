@@ -34,6 +34,8 @@ export interface WorkingWidgetParams {
   showToolbar: boolean;
   /** A view from widgetViews.ts; null is the widget itself. */
   view: string | null;
+  /** Page points clicked in order once the widget loads. */
+  clicks?: readonly { x: number; y: number }[];
 }
 
 /** Message a Frame posts into its working widget's page to colour the window. */
@@ -42,7 +44,42 @@ export const WINDOW_COLOR_MESSAGE = 'playground-window-color';
 /** Message the working widget's page posts to its Frame once it can take a colour. */
 export const WINDOW_COLOR_READY = 'playground-window-color-ready';
 
+/** Message a Frame posts into its working widget's page to click the live widget at a page point. */
+export const CLICK_AT_MESSAGE = 'playground-click-at';
+
+/** The page's answer: whether anything there responded to the click. */
+export const CLICK_AT_RESULT = 'playground-click-at-result';
+
 const HEX = /^#[0-9a-f]{6}$/i;
+
+const point = (x: unknown, y: unknown): { x: number; y: number } | null =>
+  typeof x === 'number' &&
+  typeof y === 'number' &&
+  Number.isFinite(x) &&
+  Number.isFinite(y)
+    ? { x, y }
+    : null;
+
+/** A click request from the Frame, or null when the message isn't one. */
+export const readClickAtMessage = (
+  data: unknown
+): { n: number; x: number; y: number } | null => {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as { type?: unknown; n?: unknown; x?: unknown; y?: unknown };
+  const p = point(d.x, d.y);
+  if (d.type !== CLICK_AT_MESSAGE || !p || typeof d.n !== 'number') return null;
+  return { n: d.n, ...p };
+};
+
+/** The page's answer to a click request, or null when the message isn't one. */
+export const readClickAtResult = (
+  data: unknown
+): { n: number; clicked: boolean } | null => {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as { type?: unknown; n?: unknown; clicked?: unknown };
+  if (d.type !== CLICK_AT_RESULT || typeof d.n !== 'number') return null;
+  return { n: d.n, clicked: d.clicked === true };
+};
 
 /** The window colour in a message from the Frame, or null when the message isn't one. */
 export const readWindowColorMessage = (
@@ -58,6 +95,7 @@ export const readWindowColorMessage = (
 };
 
 const FIXTURES: readonly SketchFixture[] = ['empty', 'typical', 'stress'];
+const MAX_CLICKS = 20;
 const MIN_SIDE = 80;
 const MAX_SIDE = 4000;
 
@@ -72,6 +110,8 @@ export const workingWidgetUrl = (p: WorkingWidgetParams): string => {
   });
   if (p.showToolbar) q.set('toolbar', '1');
   if (p.view) q.set('scene', p.view);
+  for (const c of p.clicks ?? [])
+    q.append('click', `${Math.round(c.x)},${Math.round(c.y)}`);
   return `${WORKING_WIDGET_PATH}?${q.toString()}`;
 };
 
@@ -92,6 +132,14 @@ export const parseWorkingWidgetUrl = (search: string): ParsedWorkingWidget => {
   }
   const widgetType = type as WidgetType;
   const defaults = WIDGET_DEFAULTS[widgetType];
+  const clicks = q
+    .getAll('click')
+    .slice(0, MAX_CLICKS)
+    .flatMap((raw) => {
+      const [x, y] = raw.split(',').map(Number);
+      const p = point(x, y);
+      return p && p.x >= 0 && p.y >= 0 ? [p] : [];
+    });
   return {
     ok: true,
     params: {
@@ -103,6 +151,7 @@ export const parseWorkingWidgetUrl = (search: string): ParsedWorkingWidget => {
       showSettings: q.get('settings') === '1',
       showToolbar: q.get('toolbar') === '1',
       view: findWidgetView(widgetType, q.get('scene'))?.id ?? null,
+      ...(clicks.length ? { clicks } : {}),
     },
   };
 };

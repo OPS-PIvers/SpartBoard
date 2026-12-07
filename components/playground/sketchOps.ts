@@ -10,16 +10,23 @@ import type {
   ShellKind,
   Sketch,
   SketchFrame,
+  SketchPoint,
   SketchInstruction,
   SketchPiece,
   SketchPointer,
   AssignmentView,
   FrameContent,
   SketchFixture,
+  WidgetUnpack,
 } from '@/types/sketch';
 import type { WidgetType } from '@/types';
 import { childPieces, MAX_NOTE_POINTERS, newSketchId } from '@/utils/sketch';
 import { arrowBounds } from './calloutGeometry';
+import {
+  frameRects,
+  piecesFingerprint,
+  unpackBase,
+} from '@/utils/sketchChanges';
 import {
   LARGE_SIZE,
   MAXIMIZED_SIZE,
@@ -40,6 +47,8 @@ import {
 import { DRAWER_DEFAULT_WIDTH } from '@/components/settings/drawerConstants';
 import { GAP_PX } from '@/config/playgroundTokens';
 import { frameSpot, type FrameArea } from './framePlacement';
+
+export { piecesFingerprint };
 
 export interface Rect {
   x: number;
@@ -306,6 +315,40 @@ export function widgetPresetSize(
   };
 }
 
+/** A duplicate's Unpack record: the fingerprint and baseline follow the new Piece ids. */
+const copyUnpack = (
+  unpack: WidgetUnpack,
+  pieces: readonly SketchPiece[],
+  copies: readonly SketchPiece[],
+  idMap: ReadonlyMap<string, string>,
+  frameId: string
+): WidgetUnpack => {
+  const fingerprint =
+    piecesFingerprint(pieces) === unpack.fingerprint
+      ? piecesFingerprint(copies)
+      : unpack.fingerprint;
+  if (!unpack.base) return { ...unpack, fingerprint };
+  // A removed Piece's id has no copy, so it gets a fresh one that matches nothing.
+  const fresh = new Map<string, string>();
+  const idOf = (old: string): string => {
+    const known = idMap.get(old) ?? fresh.get(old);
+    if (known) return known;
+    const id = newSketchId();
+    fresh.set(old, id);
+    return id;
+  };
+  return {
+    ...unpack,
+    fingerprint,
+    base: unpack.base.map((p) => ({
+      ...p,
+      id: idOf(p.id),
+      frameId,
+      parentId: p.parentId ? idOf(p.parentId) : null,
+    })),
+  };
+};
+
 /** D12: a copy of a Frame and its Pieces beside it, to try a variant. */
 export function duplicateFrame(
   s: Sketch,
@@ -324,15 +367,10 @@ export function duplicateFrame(
     parentId: p.parentId ? (idMap.get(p.parentId) ?? null) : null,
   }));
   const content: FrameContent =
-    src.content.kind === 'widget' &&
-    src.content.unpack &&
-    piecesFingerprint(pieces) === src.content.unpack.fingerprint
+    src.content.kind === 'widget' && src.content.unpack
       ? {
           ...src.content,
-          unpack: {
-            ...src.content.unpack,
-            fingerprint: piecesFingerprint(copies),
-          },
+          unpack: copyUnpack(src.content.unpack, pieces, copies, idMap, id),
         }
       : src.content;
   const frame: SketchFrame = {
@@ -356,39 +394,22 @@ export function duplicateFrame(
   };
 }
 
-/** Key-sorted JSON, so a reloaded Sketch fingerprints the same as the one Unpack made. */
-const canonical = (v: unknown): string => {
-  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
-  if (v && typeof v === 'object') {
-    const entries = Object.entries(v as Record<string, unknown>)
-      .filter(([, x]) => x !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, x]) => `${JSON.stringify(k)}:${canonical(x)}`).join(',')}}`;
-  }
-  return JSON.stringify(v);
-};
-
-/** A short hash of a Frame's Pieces, to tell whether anything changed since Unpack. */
-export function piecesFingerprint(pieces: readonly SketchPiece[]): string {
-  const text = canonical(
-    [...pieces].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  );
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193);
-    h2 = Math.imul(h2 ^ c, 0x5bd1e995);
-  }
-  return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
-}
-
 const framePieces = (s: Sketch, frameId: string) =>
   s.pieces.filter((p) => p.frameId === frameId);
 
 /** S3: true while a working widget's Pieces stand in for it on its Frame. */
 export const isUnpackedWidget = (f: SketchFrame): boolean =>
   f.content.kind === 'widget' && f.content.unpack !== undefined;
+
+/** A fresh Unpack record, keeping the Pieces as they came out when they fit. */
+const unpackRecord = (own: readonly SketchPiece[]): WidgetUnpack => {
+  const base = unpackBase(own);
+  return {
+    state: 'open',
+    fingerprint: piecesFingerprint(own),
+    ...(base ? { base } : {}),
+  };
+};
 
 /** S3: puts a widget's Pieces on its own Frame, in the widget's place, ready to edit. */
 export function unpackInPlace(
@@ -410,7 +431,7 @@ export function unpackInPlace(
               ...f.content,
               windowW: win.w,
               windowH: win.h,
-              unpack: { state: 'open', fingerprint: piecesFingerprint(own) },
+              unpack: unpackRecord(own),
             },
           }
         : f
@@ -815,6 +836,31 @@ export const updatePiece = (
 /** A Piece and every Piece nested in it. */
 export function subtreeIds(s: Sketch, id: string): Set<string> {
   return subtreeIn(s.pieces, id);
+}
+
+/** A layer and everything inside it, now or as Unpack left it, with its top-left in the Frame. */
+export function pieceAndBase(
+  s: Sketch,
+  id: string
+): {
+  ids: Set<string>;
+  origin: { x: number; y: number };
+  baseOrigin: { x: number; y: number };
+} {
+  const ids = subtreeIn(s.pieces, id);
+  const piece = s.pieces.find((p) => p.id === id);
+  const frame = s.frames.find((f) => f.id === piece?.frameId);
+  const base =
+    frame?.content.kind === 'widget' ? frame.content.unpack?.base : undefined;
+  const now = new Set(s.pieces.map((p) => p.id));
+  // Removed layers that sat inside this one; a child moved elsewhere is not part of it.
+  if (base) for (const b of subtreeIn(base, id)) if (!now.has(b)) ids.add(b);
+  const at = frameRects(
+    s.pieces.filter((p) => p.frameId === piece?.frameId)
+  ).get(id);
+  const was = base ? frameRects(base).get(id) : undefined;
+  const origin = { x: at?.x ?? 0, y: at?.y ?? 0 };
+  return { ids, origin, baseOrigin: was ? { x: was.x, y: was.y } : origin };
 }
 
 function subtreeIn(pieces: readonly SketchPiece[], id: string): Set<string> {
@@ -1584,4 +1630,38 @@ export function layerPieces(
     return { ...p, order: o };
   });
   return changed ? { ...s, pieces } : s;
+}
+
+/** A new live widget Frame beside this one, showing the view a click at `at` opens. */
+export function openConnectedView(
+  s: Sketch,
+  frameId: string,
+  at: SketchPoint,
+  name: string
+): { sketch: Sketch; frameId: string } {
+  const src = s.frames.find((f) => f.id === frameId);
+  if (src?.content.kind !== 'widget') return { sketch: s, frameId };
+  const id = newSketchId();
+  const { unpack: _unpack, ...content } = src.content;
+  const page = workingWidgetFrameSize({
+    ...widgetWindowSize(src),
+    showChrome: src.showChrome,
+    showSettings: src.showSettings,
+    showToolbar: content.toolbar === true,
+  });
+  const point = { x: Math.round(at.x), y: Math.round(at.y) };
+  const frame: SketchFrame = {
+    ...src,
+    id,
+    name,
+    x: src.x + src.w + 80,
+    w: page.w,
+    h: page.h,
+    content: { ...content, clicks: [...(content.clicks ?? []), point] },
+  };
+  // Shift Frames to the right of the source so the new one never overlaps one.
+  const shifted = s.frames.map((f) =>
+    f.x > src.x && f.id !== src.id ? { ...f, x: f.x + page.w + 80 } : f
+  );
+  return { sketch: { ...s, frames: [...shifted, frame] }, frameId: id };
 }

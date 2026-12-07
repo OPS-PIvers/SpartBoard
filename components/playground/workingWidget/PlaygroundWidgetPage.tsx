@@ -67,6 +67,7 @@ import {
   type WorkingWidgetParams,
 } from './frameParams';
 import { findWidgetView, type WidgetViewOption } from './widgetViews';
+import { listenForTestClicks, replayClicks, unblockAudio } from './pageClicks';
 
 const WIDGET_ID = 'playground-widget';
 // Without window chrome the widget sits square-cornered on the canvas itself.
@@ -300,6 +301,10 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
     buildWidget(params)
   );
   const color = useSyncExternalStore(subscribeColor, readColor);
+  // The Frame's saved clicks run once the widget has drawn.
+  useEffect(() => {
+    void replayClicks(params);
+  }, [params]);
   const widget = useMemo(
     () => (color ? { ...baseWidget, backgroundColor: color } : baseWidget),
     [baseWidget, color]
@@ -429,6 +434,7 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
         data-playground-fixture={params.fixture}
         data-playground-chrome={params.showChrome ? 'on' : 'off'}
         data-playground-view={sceneView?.id ?? 'widget'}
+        data-playground-clicks={params.clicks?.length}
       >
         {sceneView?.surface === 'page' ? (
           <div
@@ -483,6 +489,10 @@ const PageMessage: React.FC<{ text: string }> = ({ text }) => (
 );
 
 const PARSED = parseWorkingWidgetUrl(window.location.search);
+if (PARSED.ok && window.parent !== window) {
+  unblockAudio();
+  listenForTestClicks(PARSED.params, IN_CHAT);
+}
 
 type Gate = 'checking' | 'denied' | 'ready' | 'failed';
 

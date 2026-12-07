@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pieceStyleProps } from './pieceStyle';
+import { pieceStyleProps, pieceZoom, withZoom } from './pieceStyle';
 
 describe('pieceStyleProps', () => {
   it('keeps token classes and inlines arbitrary colours', () => {
@@ -50,5 +50,19 @@ describe('turned parts', () => {
     expect(
       pieceStyleProps({ turn: 'rotate-[calc(1turn)] scale-[x]' }).style
     ).toEqual({});
+  });
+});
+
+describe('zoom', () => {
+  it('reads, writes and draws a zoom class', () => {
+    expect(pieceZoom({ turn: 'rotate-[45deg] [zoom:0.8]' })).toBe(0.8);
+    expect(pieceZoom(undefined)).toBe(1);
+    expect(withZoom('rotate-[45deg] [zoom:0.8]', 0.5)).toBe(
+      'rotate-[45deg] [zoom:0.5]'
+    );
+    expect(withZoom('[zoom:0.8]', 1)).toBe('');
+    expect(pieceStyleProps({ turn: '[zoom:0.5]' }).style).toEqual({
+      zoom: '0.5',
+    });
   });
 });

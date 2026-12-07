@@ -213,6 +213,31 @@ describe('analyzePaperQuiz written list', () => {
     expect(plain).not.toHaveProperty('layoutVersion');
     expect(plain).not.toHaveProperty('pageMaps');
   });
+
+  it('saves the in-flow stimulus block heights the page maps were planned with', () => {
+    const analysis = analyzePaperQuiz(mixed, { written: true });
+    const planned = planPaperPages({
+      entries: analysis.entries,
+      grid: 2,
+      stems: true,
+    });
+    if (!planned.ok) throw new Error('refused');
+    const input = {
+      batchId: 'b',
+      quizId: 'quiz-1',
+      selections: [],
+      questionCount: analysis.rows.length,
+      choiceCount: analysis.sheetChoiceCount,
+      spareCount: 1,
+      includeKeySheet: false,
+      pageMaps: planned.pageMaps,
+      createdAt: 0,
+    };
+    expect(
+      planPaperBatch({ ...input, stimulusMm: { q1: 40 } }).batch.stimulusMm
+    ).toEqual({ q1: 40 });
+    expect(planPaperBatch(input).batch).not.toHaveProperty('stimulusMm');
+  });
 });
 
 describe('analyzePaperQuiz', () => {
