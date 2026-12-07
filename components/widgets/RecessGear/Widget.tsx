@@ -22,6 +22,7 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { matchTemperatureRanges } from '@/utils/temperatureRange';
 
 interface GearItem {
   label: string;
@@ -126,31 +127,14 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       adminConfig?.temperatureRanges &&
       adminConfig.temperatureRanges.length > 0
     ) {
-      const gear: GearItem[] = [];
-
-      adminConfig.temperatureRanges.forEach((range) => {
-        let matches = false;
-        const type = range.type ?? 'range';
-
-        if (type === 'range') {
-          matches = temp >= range.min && temp <= range.max;
-        } else if (type === 'above') {
-          matches = temp > range.min;
-        } else if (type === 'below') {
-          matches = temp < range.max;
-        }
-
-        if (matches) {
-          gear.push({
-            label: range.label,
-            icon: range.icon,
-            imageUrl: range.imageUrl,
-            category: range.category,
-          });
-        }
-      });
-
-      return gear;
+      return matchTemperatureRanges(adminConfig.temperatureRanges, temp).map(
+        (range): GearItem => ({
+          label: range.label,
+          icon: range.icon,
+          imageUrl: range.imageUrl,
+          category: range.category,
+        })
+      );
     }
 
     // Fallback to legacy hardcoded logic
