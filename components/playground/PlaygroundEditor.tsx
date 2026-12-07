@@ -899,7 +899,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     // Text drawn at an inherited size scales from what is on screen now.
     const { fontPx, linePx } = drawnTextSizes(
       body,
-      items.flatMap((item) => subtreeIds(sketch, item.id))
+      items.flatMap((item) => [...subtreeIds(sketch, item.id)])
     );
     beginGesture();
     gesture.current = {
