@@ -21,6 +21,14 @@ vi.mock('firebase/firestore', () => ({
   deleteDoc: vi.fn(),
   doc: vi.fn(),
   getDoc: vi.fn(),
+  getDocs: vi.fn(() => Promise.resolve({ docs: [] })),
+  where: vi.fn(),
+  writeBatch: vi.fn(() => ({
+    set: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    commit: vi.fn(() => Promise.resolve()),
+  })),
   onSnapshot: vi.fn(),
   orderBy: vi.fn((field: string, dir: 'asc' | 'desc') => ({
     __orderBy: { field, dir },

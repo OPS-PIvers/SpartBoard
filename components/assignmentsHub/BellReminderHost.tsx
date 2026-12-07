@@ -295,6 +295,7 @@ const ACCENT_TYPE: Record<OtherKind, WidgetType> = {
   'mini-app': 'miniApp',
   flashcards: 'flashcards',
   writing: 'writing',
+  'activity-wall': 'activity-wall',
 };
 
 /** The shared make-up step for every other kind, as its Assigned tab opens it. */

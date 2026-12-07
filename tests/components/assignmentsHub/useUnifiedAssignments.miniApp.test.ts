@@ -26,6 +26,14 @@ vi.mock('@/hooks/useVideoActivityAssignments', () => ({
 vi.mock('@/hooks/useGuidedLearningAssignments', () => ({
   useGuidedLearningAssignments: () => empty,
 }));
+vi.mock('@/hooks/useActivityWallAssignments', () => ({
+  useActivityWallAssignments: () => ({
+    assignments: [],
+    loading: false,
+    endAssignment: vi.fn(),
+    reopenAssignment: vi.fn(),
+  }),
+}));
 vi.mock('@/hooks/useFlashcardAssignments', () => ({
   useFlashcardAssignments: () => empty,
 }));

@@ -4,7 +4,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { wallTypeOn, type WallPostType } from '@/utils/activityWallTypes';
 import { ToggleRow } from './ToggleRow';
 
-interface SubmissionTypesTogglesProps {
+interface PostTypesTogglesProps {
   value: ActivityWallAllowedTypes;
   onChange: (value: ActivityWallAllowedTypes) => void;
   widgetId: string;
@@ -20,7 +20,7 @@ const TYPE_ROWS: { key: WallPostType; label: string; hint?: string }[] = [
 ];
 
 /** Per-wall submission kinds; the last one left on can't be turned off. */
-export const SubmissionTypesToggles: React.FC<SubmissionTypesTogglesProps> = ({
+export const PostTypesToggles: React.FC<PostTypesTogglesProps> = ({
   value,
   onChange,
   widgetId,

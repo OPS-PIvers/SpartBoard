@@ -2128,7 +2128,8 @@
       "guidedLearning": "Aprendizaje Guiado",
       "miniApp": "Mini App",
       "flashcards": "Tarjetas",
-      "writing": "Escritura"
+      "writing": "Escritura",
+      "activityWall": "Muro de actividades"
     },
     "flashcardKind": {
       "check": "Evaluación",

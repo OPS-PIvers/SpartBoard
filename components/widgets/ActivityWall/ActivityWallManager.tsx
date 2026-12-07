@@ -1,7 +1,7 @@
 // Activity Wall library on the widget face, on the same shell as Quiz and Video Activity.
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { CheckSquare, LayoutGrid, Loader2 } from 'lucide-react';
+import { CheckSquare, LayoutGrid, Loader2, Play } from 'lucide-react';
 import type {
   ActivityWallConfig,
   ActivityWallLibraryEntry,
@@ -31,6 +31,9 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { WallThumbnail } from './WallThumbnail';
+import { useAuth } from '@/context/useAuth';
+import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
+import { useActivityWallAssignFlow } from './useActivityWallAssignFlow';
 import {
   useWallLibraryActions,
   wallBadges,
@@ -116,6 +119,8 @@ interface ActivityWallManagerProps {
   confirm: (message: string) => Promise<boolean>;
   /** Fixture folders for the dev harness. */
   folders?: UseFoldersResult;
+  /** Saves a wall; with it, each row offers Assign. */
+  onSave?: (entry: ActivityWallLibraryEntry) => Promise<void>;
 }
 
 export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
@@ -137,6 +142,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
   addToast,
   confirm,
   folders,
+  onSave,
 }) => {
   const config = widget.config as ActivityWallConfig;
   const canWrite = !!uid && !readOnly;
@@ -147,6 +153,17 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const selection = useLibrarySelection();
+  const { canAccessFeature } = useAuth();
+  const assignOn = canAccessFeature('activity-wall-assign') && !readOnly;
+  const { assignments } = useActivityWallAssignments(
+    assignOn ? uid : undefined
+  );
+  const assignFlow = useActivityWallAssignFlow({
+    uid,
+    assignments,
+    saveActivity: assignOn && onSave ? onSave : null,
+  });
+  const { openAssign } = assignFlow;
 
   const { counts, clearPosts, wallDelete } = useWallLibraryActions({
     active: true,
@@ -264,7 +281,20 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       subtitle={wallSubtitle(entry, counts[entry.id])}
       thumbnail={<WallThumbnail entry={entry} />}
       badges={wallBadges(entry, activeEntryId, badgesFor?.(entry))}
-      primaryAction={wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)}
+      primaryAction={
+        openAssign
+          ? {
+              label: 'Assign',
+              icon: Play,
+              onClick: () => openAssign(entry),
+            }
+          : wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)
+      }
+      secondaryPrimaryAction={
+        openAssign
+          ? wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)
+          : undefined
+      }
       secondaryActions={
         readOnly
           ? []
@@ -482,6 +512,8 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       ) : (
         shell
       )}
+
+      {assignFlow.dialog}
 
       {folderPickerTarget && (
         <FolderPickerPopover

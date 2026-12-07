@@ -22,7 +22,7 @@ import { SectionsEditor } from './SectionsEditor';
 import { cleanTimePeriods, timePeriodError } from './timePeriods';
 import type { WallStructure } from './constants';
 import { AppearancePicker } from './AppearancePicker';
-import { SubmissionTypesToggles } from './SubmissionTypesToggles';
+import { PostTypesToggles } from './PostTypesToggles';
 import { ModerationAndAccess } from './ModerationAndAccess';
 import { LimitsAndEditing } from './LimitsAndEditing';
 import { EngagementSettings } from './EngagementSettings';
@@ -76,7 +76,10 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   newFolderId,
   asPage,
 }) => {
-  const { user, featurePermissions, selectedBuildings } = useAuth();
+  const { user, featurePermissions, selectedBuildings, canAccessFeature } =
+    useAuth();
+  // Assign owns a teacher's own wall's classes once it is on.
+  const assignOwnsClasses = canAccessFeature('activity-wall-assign');
   const { saveActivity } = useActivityWallLibrary(user?.uid);
   const titleId = useId();
   const promptId = useId();
@@ -426,7 +429,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
                 'submission-types'
               )}
             >
-              <SubmissionTypesToggles
+              <PostTypesToggles
                 value={
                   draft.allowedTypes ?? {
                     photo: false,
@@ -478,7 +481,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
               studentsCanSeePosts={draft.studentsCanSeePosts ?? true}
               classIds={draft.classIds ?? []}
               classLock={classLock}
-              classes={classes}
+              classes={assignOwnsClasses && !classLock ? [] : classes}
               widgetId={widgetId}
               widgetType={widgetType}
               onChange={(next) => patch(next)}

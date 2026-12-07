@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type {
+  ActivityWallAssignment,
   ActivityWallLibraryEntry,
   ActivityWallSession,
   ActivityWallSubmission,
@@ -27,6 +28,11 @@ import {
 } from '@/utils/activityWallNormalize';
 import type { WallMovePatch } from '@/components/activityWall/render';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
+import {
+  classWallSession,
+  setWallAssignmentOpen,
+  syncSharedWallAssignments,
+} from '@/utils/activityWallAssign';
 import { isSandboxed } from '@/utils/tourSandbox';
 
 /** Firestore caps a batch at 500 writes; stay under it with room to spare. */
@@ -207,16 +213,32 @@ export const useActivityWallSession = (
   entry: ActivityWallLibraryEntry | null,
   saveActivity: (entry: ActivityWallLibraryEntry) => Promise<void>,
   /** "shareId/hostUid" of a live board share whose members may read this wall. */
-  boardShareEntry?: string | null
+  boardShareEntry?: string | null,
+  /** The class wall on show, and the wall's assignments that its Open and Closed keep in step. */
+  assigned?: {
+    classWall: ActivityWallAssignment | null;
+    assignments: readonly ActivityWallAssignment[];
+  }
 ): UseActivityWallSessionResult => {
-  const sessionId = uid && entry ? activityWallSessionId(uid, entry.id) : null;
+  const classWall =
+    assigned?.classWall && entry && assigned.classWall.activityId === entry.id
+      ? assigned.classWall
+      : null;
+  const sessionId =
+    uid && entry
+      ? classWall
+        ? classWall.sessionId
+        : activityWallSessionId(uid, entry.id)
+      : null;
 
   const session = useMemo<ActivityWallSession | null>(
     () =>
       uid && entry
-        ? mirrorSessionFromEntry(entry, uid, { timelineDates: true })
+        ? classWall
+          ? classWallSession(entry, uid, classWall)
+          : mirrorSessionFromEntry(entry, uid, { timelineDates: true })
         : null,
-    [entry, uid]
+    [entry, uid, classWall]
   );
 
   const [state, setState] = useState<{
@@ -414,9 +436,15 @@ export const useActivityWallSession = (
   const { approve, reject, deletePost, movePost, pinPost, editPost } =
     useWallPostActions(sessionId);
 
+  const assignments = assigned?.assignments;
   const setAcceptingResponses = useCallback(
     async (accepting: boolean) => {
       if (!entry || !uid) return;
+      // A class's own wall opens and closes on its own, with its Assigned row.
+      if (classWall) {
+        await setWallAssignmentOpen(uid, classWall, accepting);
+        return;
+      }
       const next = {
         ...entry,
         acceptingResponses: accepting,
@@ -424,8 +452,10 @@ export const useActivityWallSession = (
       };
       await saveActivity(next);
       await writeSessionMirror(uid, next);
+      if (assignments)
+        await syncSharedWallAssignments(uid, entry.id, accepting, assignments);
     },
-    [entry, saveActivity, uid]
+    [entry, saveActivity, uid, classWall, assignments]
   );
 
   const setStudentsCanSeePosts = useCallback(

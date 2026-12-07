@@ -3441,7 +3441,8 @@
       "guidedLearning": "Guided Learning",
       "miniApp": "Mini App",
       "flashcards": "Flashcards",
-      "writing": "Writing"
+      "writing": "Writing",
+      "activityWall": "Activity Wall"
     },
     "flashcardKind": {
       "check": "Check",

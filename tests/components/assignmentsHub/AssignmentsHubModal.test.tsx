@@ -30,6 +30,14 @@ vi.mock('@/hooks/useGuidedLearningAssignments', () => ({
 vi.mock('@/hooks/useMiniAppAssignments', () => ({
   useMiniAppAssignments: vi.fn(),
 }));
+vi.mock('@/hooks/useActivityWallAssignments', () => ({
+  useActivityWallAssignments: () => ({
+    assignments: [],
+    loading: false,
+    endAssignment: vi.fn(),
+    reopenAssignment: vi.fn(),
+  }),
+}));
 vi.mock('@/hooks/useFlashcardAssignments', () => ({
   useFlashcardAssignments: vi.fn(),
 }));

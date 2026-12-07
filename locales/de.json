@@ -2127,7 +2127,8 @@
       "guidedLearning": "Geführtes Lernen",
       "miniApp": "Mini-App",
       "flashcards": "Karteikarten",
-      "writing": "Schreiben"
+      "writing": "Schreiben",
+      "activityWall": "Aktivitätswand"
     },
     "flashcardKind": {
       "check": "Überprüfung",

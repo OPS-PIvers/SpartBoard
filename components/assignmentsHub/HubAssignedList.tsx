@@ -52,6 +52,7 @@ import {
   type AssignedStatus,
 } from '@/utils/assignedStatus';
 import {
+  activityWallAssignedResponse,
   flashcardAssignedResponse,
   guidedLearningAssignedResponse,
   miniAppAssignedResponse,
@@ -190,6 +191,18 @@ function tally(
         responses: (docs as FlashcardProgress[]).map(flashcardAssignedResponse),
         needsGrading: 0,
       };
+    case 'activity-wall': {
+      // One student is one response, however many posts they made; teacher posts don't count.
+      const authors = new Set(
+        (docs as { authorUid?: string; authorRole?: string }[])
+          .filter((d) => d.authorRole !== 'teacher')
+          .map((d, i) => d.authorUid ?? `post-${i}`)
+      );
+      return {
+        responses: [...authors].map(() => activityWallAssignedResponse()),
+        needsGrading: 0,
+      };
+    }
     case 'writing':
       return {
         responses: (docs as WritingResponse[]).map(writingAssignedResponse),

@@ -2127,7 +2127,8 @@
       "guidedLearning": "Apprentissage Guidé",
       "miniApp": "Mini App",
       "flashcards": "Cartes mémoire",
-      "writing": "Écriture"
+      "writing": "Écriture",
+      "activityWall": "Mur d'activités"
     },
     "flashcardKind": {
       "check": "Contrôle",

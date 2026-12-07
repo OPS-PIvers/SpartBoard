@@ -1153,6 +1153,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         config: {
           activeActivityId: 'wall-1',
           activeActivityOwnerUid: 'teacher-1',
+          activeClassWallId: null,
           libraryOverWallId: null,
         },
       })
@@ -1198,6 +1199,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         config: {
           activeActivityId: 'wall-2',
           activeActivityOwnerUid: 'teacher-1',
+          activeClassWallId: null,
           libraryOverWallId: null,
         },
       })

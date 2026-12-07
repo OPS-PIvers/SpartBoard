@@ -78917,6 +78917,145 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "activity-wall.assign-mode-switch",
+    "label": "One wall for all classes or A wall for each class switch in the Activity Wall assign dialog",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.activity-wall.assign",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:activity-wall#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "class",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall.assign-class-picker",
+    "label": "Class list in the Activity Wall assign dialog",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.activity-wall.assign",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:activity-wall#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "class",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall.assign-class-row",
+    "label": "Class checkbox in the Activity Wall assign dialog class list",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "activity-wall-assign-class-row",
+    "routes": [
+      {
+        "surface": "library.activity-wall.assign",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:activity-wall#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "class",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall.assign-moderation",
+    "label": "Require moderation switch in the Activity Wall assign dialog",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.activity-wall.assign",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:activity-wall#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "class",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall.assign-show-names",
+    "label": "Show names switch in the Activity Wall assign dialog",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.activity-wall.assign",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:activity-wall#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "class",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall.assign-student-view",
+    "label": "Students can see posts switch in the Activity Wall assign dialog",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.activity-wall.assign",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:activity-wall#row-1"
+        ],
+        "needs": [
+          "library-item",
+          "class",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "activity-wall.class-wall",
+    "label": "Class wall picker in the Activity Wall's title bar",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "library.activity-wall",
+        "kind": "widget",
+        "widget_type": "activity-wall",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "mini-app.stepper-class-picker",
     "label": "Class list in the Mini App assign dialog",
     "scope": "widget type",

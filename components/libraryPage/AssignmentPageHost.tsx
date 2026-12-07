@@ -26,6 +26,7 @@ const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
   'mini-app': 'miniApp',
   flashcards: 'flashcards',
   writing: 'writing',
+  'activity-wall': 'activity-wall',
 };
 
 const Spinner: React.FC = () => (
