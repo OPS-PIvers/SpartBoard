@@ -88,6 +88,42 @@ const answered = (url: string, body: unknown): Response | null => {
   });
 };
 
+/** Sample Drive files by id, served to Drive reads so a widget opens its sample items. */
+const driveFiles = new Map<string, unknown>();
+
+/** Lets the page's sample data answer Drive file reads; null clears them. */
+export const serveDriveFiles = (
+  files: Record<string, unknown> | null
+): void => {
+  driveFiles.clear();
+  for (const [id, body] of Object.entries(files ?? {}))
+    driveFiles.set(id, body);
+};
+
+const DRIVE_FILE = /^\/(?:upload\/)?drive\/v3\/files\/([^/]+)$/;
+
+/** A sample file's content or metadata for a Drive read, else null. */
+export const driveAnswer = (url: string): Response | null => {
+  let u: URL;
+  try {
+    u = new URL(url, 'http://localhost');
+  } catch {
+    return null;
+  }
+  if (!isDriveRequest(url)) return null;
+  const id = DRIVE_FILE.exec(u.pathname)?.[1];
+  if (!id || !driveFiles.has(decodeURIComponent(id))) return null;
+  const fileId = decodeURIComponent(id);
+  const body =
+    u.searchParams.get('alt') === 'media'
+      ? driveFiles.get(fileId)
+      : { id: fileId, name: fileId, mimeType: 'application/json' };
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+
 const urlOf = (input: RequestInfo | URL): string =>
   input instanceof Request ? input.url : String(input);
 
@@ -140,8 +176,11 @@ export const installNetworkGuard = (
       if (!isQuiet(urlOf(input))) onBlocked();
       return Promise.reject(new TypeError(BLOCKED_MESSAGE));
     }
-    if (isDriveRequest(urlOf(input)))
+    if (isDriveRequest(urlOf(input))) {
+      const file = driveAnswer(urlOf(input));
+      if (file) return Promise.resolve(file);
       return Promise.reject(new TypeError(BLOCKED_MESSAGE));
+    }
     return originalFetch.call(win, input, init);
   };
 

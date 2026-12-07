@@ -1,6 +1,7 @@
 // Reads and saves the sketch canvas through the connector, for the Playground editor in a Claude chat.
 import type { Sketch } from '@/types/sketch';
 import { parseSketch } from '@/utils/sketch';
+import { fitWidgetFrames } from '@/components/playground/sketchOps';
 import {
   toStored,
   type SketchStore,
@@ -44,7 +45,7 @@ export function readCanvasView(result: {
     sketch_id: d.sketch_id,
     updated_at: d.updated_at,
     open_url: typeof d.open_url === 'string' ? d.open_url : '',
-    sketch: parseSketch(d.sketch_id, stored),
+    sketch: fitWidgetFrames(parseSketch(d.sketch_id, stored)),
   };
 }
 

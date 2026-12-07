@@ -44,7 +44,7 @@ import { CopyImageMenu } from './CopyImageMenu';
 import { FramePackToggle } from './FramePackToggle';
 import {
   WIDGET_VIEW_DEFAULT,
-  widgetViewsFor,
+  pickableViews,
 } from './workingWidget/widgetViews';
 
 type Commit = (fn: (s: Sketch) => Sketch) => void;
@@ -328,7 +328,7 @@ const FrameViewSelect: React.FC<{ frame: SketchFrame; commit: Commit }> = ({
 }) => {
   if (frame.content.kind === 'widget') {
     const widget = unpackedWidget(frame);
-    const views = widget ? widgetViewsFor(widget.widgetType) : [];
+    const views = widget ? pickableViews(widget.widgetType, widget.view) : [];
     if (!widget || views.length === 0) return null;
     return (
       <select
@@ -429,12 +429,14 @@ export const FrameCanvasBar: React.FC<{
   commit: Commit;
   onDuplicated: (id: string) => void;
   onDelete: () => void;
-}> = ({ sketch, frame, commit, onDuplicated, onDelete }) => {
+  /** The Frame is showing its live widget. */
+  live?: boolean;
+}> = ({ sketch, frame, commit, onDuplicated, onDelete, live }) => {
   const chosen = sketch.chosenFrameId === frame.id;
   return (
     <div className={floatingRowClass}>
       <FrameViewSelect frame={frame} commit={commit} />
-      <FramePackToggle frame={frame} commit={commit} compact />
+      <FramePackToggle frame={frame} commit={commit} compact live={live} />
       <button
         {...tourAttr('playground.frame-chosen')}
         type="button"

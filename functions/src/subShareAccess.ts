@@ -70,18 +70,63 @@ export interface VerifiedSubShare {
   expiresAt: number;
 }
 
-/** The sub passes `substitute-sharing` the way the client's /subs gate checks it. */
+/** Server twin of the rules' subSwitchOk: the narrower targeting firestore.rules can check for a sub. */
+export function subSwitchAllows(
+  g: admin.firestore.DocumentData | undefined,
+  email: string,
+  isAdmin: boolean,
+  selectedBuildings: unknown
+): boolean {
+  if (!g) return true;
+  const has = (list: unknown): boolean =>
+    Array.isArray(list) && list.includes(email);
+  if (g.enabled !== true || g.excludedUsers === null || has(g.excludedUsers))
+    return false;
+  if (isAdmin) return true;
+  const level: unknown = g.accessLevel ?? '';
+  if (level !== 'public' && level !== 'beta') return false;
+  const rp: unknown = g.rolloutPercent === undefined ? 100 : g.rolloutPercent;
+  const levelOk =
+    has(g.betaUsers) ||
+    (level === 'public' && (typeof rp !== 'number' || rp >= 100));
+  if (!levelOk) return false;
+  const b: unknown = g.buildings === undefined ? [] : g.buildings;
+  if (b === null || (Array.isArray(b) && b.length === 0)) return true;
+  return (
+    Array.isArray(b) &&
+    Array.isArray(selectedBuildings) &&
+    selectedBuildings.some((id: unknown) => b.includes(id))
+  );
+}
+
+/** The sub passes `substitute-sharing` both as the client's /subs gate and as firestore.rules check it. */
 async function subSharingGranted(
   db: admin.firestore.Firestore,
   sub: { email: string; uid: string }
 ): Promise<boolean> {
   const { isGlobalFeatureGranted } = await import('./featureGrant');
-  return isGlobalFeatureGranted(
-    db,
-    'substitute-sharing',
+  const [granted, rulesOk] = await Promise.all([
+    isGlobalFeatureGranted(db, 'substitute-sharing', sub.email, sub.uid),
+    rulesSwitchAllows(db, sub),
+  ]).catch(() => [false, false]);
+  return granted && rulesOk;
+}
+
+async function rulesSwitchAllows(
+  db: admin.firestore.Firestore,
+  sub: { email: string; uid: string }
+): Promise<boolean> {
+  const [g, adminDoc, profile] = await Promise.all([
+    db.doc('global_permissions/substitute-sharing').get(),
+    db.doc(`admins/${sub.email}`).get(),
+    db.doc(`users/${sub.uid}/userProfile/profile`).get(),
+  ]);
+  return subSwitchAllows(
+    g.exists ? g.data() : undefined,
     sub.email,
-    sub.uid
-  ).catch(() => false);
+    adminDoc.exists,
+    profile.exists ? profile.data()?.selectedBuildings : undefined
+  );
 }
 
 /** A live substitute share that names this caller, and its teacher, while substitute sharing is open to them. */

@@ -239,3 +239,39 @@ describe('size limits', () => {
     );
   });
 });
+
+describe('line height', () => {
+  it('scales a fixed named line height', () => {
+    expect(scaleTextClasses('leading-5', 2, null)).toBe('leading-[40px]');
+  });
+
+  it('gives inherited text a line height that scales with its letters', () => {
+    const one: SketchPiece[] = [
+      {
+        ...piece({ id: 't', x: 0, y: 0, w: 100, h: 20 }),
+        kind: 'text',
+        text: 'Counts in the gradebook',
+        copy: { source: 'new' },
+        style: { textSize: 'text-sm' },
+      },
+    ];
+    const out = resizePieceGroup(
+      sketchOf(one),
+      one,
+      [
+        {
+          id: 't',
+          abs0: { x: 0, y: 0, w: 100, h: 20 },
+          parentAbs: { x: 0, y: 0 },
+        },
+      ],
+      { x: 0, y: 0, w: 100, h: 20 },
+      { x: 0, y: 0, w: 200, h: 40 },
+      { proportional: true, linePx: new Map([['t', 20]]) }
+    );
+    const t = out.pieces[0];
+    expect(t.style?.textSize).toBe('text-[28px]');
+    expect(t.style?.leading).toBe('leading-[40px]');
+    expect(t.h).toBe(40);
+  });
+});

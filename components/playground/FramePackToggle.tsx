@@ -22,7 +22,8 @@ const unpacking = new Set<string>();
 const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
   a.content.kind === 'widget' &&
   b.content.kind === 'widget' &&
-  !a.content.unpack &&
+  a.content.unpack?.fingerprint === b.content.unpack?.fingerprint &&
+  a.content.unpack?.state === b.content.unpack?.state &&
   a.content.widgetType === b.content.widgetType &&
   a.content.fixture === b.content.fixture &&
   a.content.windowW === b.content.windowW &&
@@ -37,12 +38,15 @@ interface Props {
   commit: (fn: (s: Sketch) => Sketch) => void;
   /** The small version that sits beside the Frame's name on the canvas. */
   compact?: boolean;
+  /** An edited Frame is showing its live widget, so Unpack reads that widget as it is now. */
+  live?: boolean;
 }
 
 export const FramePackToggle: React.FC<Props> = ({
   frame,
   commit,
   compact = false,
+  live = false,
 }) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -61,7 +65,8 @@ export const FramePackToggle: React.FC<Props> = ({
 
   const toUnpacked = async () => {
     setMessage(null);
-    if (unpack) {
+    if (unpack && !live) {
+      if (unpacking.has(frame.id)) return;
       commit((s) => reopenUnpacked(s, frame.id));
       return;
     }
@@ -82,7 +87,7 @@ export const FramePackToggle: React.FC<Props> = ({
       commit((s) => {
         const now = s.frames.find((f) => f.id === frame.id);
         return now && sameWidget(now, frame)
-          ? unpackInPlace(s, frame.id, out.pieces)
+          ? unpackInPlace(s, frame.id, out.pieces, !!unpack)
           : s;
       });
       if (out.truncated)

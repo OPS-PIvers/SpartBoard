@@ -129,6 +129,21 @@ export const WIDGET_VIEWS: Partial<
   review: [w('library', 'Library')],
 };
 
+/** Widgets whose own buttons reach every teacher view on sample data (components/dev/playgroundLiveData.ts). */
+export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
+  'quiz',
+]);
+
+/** The views a Frame's view list offers: a live-flow widget lists only screens its buttons can't open, such as the student's. */
+export const pickableViews = (
+  type: WidgetType,
+  current?: string | null
+): readonly WidgetViewOption[] => {
+  const all = widgetViewsFor(type);
+  if (!LIVE_FLOW_WIDGETS.has(type)) return all;
+  return all.filter((v) => v.surface === 'page' || v.id === current);
+};
+
 const VIEW_ID = /^[a-z0-9-]{1,40}$/;
 
 /** The views a widget offers, or none when only the widget itself exists. */
