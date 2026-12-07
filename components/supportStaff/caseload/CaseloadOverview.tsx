@@ -383,8 +383,8 @@ const ByStudent: React.FC<{
     );
   let n = 0;
   return (
-    <div className="@container">
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 @3xl:grid-cols-2 @7xl:grid-cols-3">
+    <div style={{ containerType: 'inline-size' }}>
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 [@container(min-width:48rem)]:grid-cols-2 [@container(min-width:80rem)]:grid-cols-3">
         {groups.map(({ s, rows: mine }, i) => (
           <section
             key={s.sourcedId}
