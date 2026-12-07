@@ -1,0 +1,1 @@
+claude/backlog-ab-176-20261206 (AB-176: kept scan pages re-encode to same-size JPEG for print; 60-page set 72 MB/14 s to 18 MB/0.3 s)

@@ -79,6 +79,38 @@ function base64Blob(data: string, type: string): Blob {
   return new Blob([bytes], { type });
 }
 
+/** Chromium prints a WebP or PNG page as full-colour Flate (about 1.2 MB a page); JPEG passes through at about 0.3 MB. */
+export const PRINT_PAGE_JPEG_QUALITY = 0.85;
+
+/** Same-size JPEG of a kept page for printing, so marks still line up; the original when it can't encode. */
+export async function printReadyPage(blob: Blob): Promise<Blob> {
+  if (blob.type === 'image/jpeg') return blob;
+  if (typeof createImageBitmap !== 'function') return blob;
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      return blob;
+    }
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const jpeg = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', PRINT_PAGE_JPEG_QUALITY)
+    );
+    canvas.width = 0;
+    canvas.height = 0;
+    return jpeg?.type === 'image/jpeg' ? jpeg : blob;
+  } catch {
+    return blob;
+  }
+}
+
 /** Drive first once archived, else `getPaperPageV1`; a refusal (a teammate, the flag off) is a missing page. */
 export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
   return async (sessionId, ref) => {
@@ -87,7 +119,7 @@ export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
     const driveFileId = ref.archive?.driveFileId;
     if (source === 'drive' && driveFileId && deps.fetchDriveBlob) {
       try {
-        return await deps.fetchDriveBlob(driveFileId);
+        return await printReadyPage(await deps.fetchDriveBlob(driveFileId));
       } catch {
         // A lapsed grant or a moved file; the server can still read it.
       }
@@ -98,7 +130,9 @@ export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
         responseKey: ref.responseKey,
         page: ref.page,
       });
-      return res.status === 'ready' ? base64Blob(res.data, res.mimeType) : null;
+      return res.status === 'ready'
+        ? await printReadyPage(base64Blob(res.data, res.mimeType))
+        : null;
     } catch (err) {
       deps.onFailure?.(ref, err);
       return null;
