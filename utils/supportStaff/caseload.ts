@@ -272,6 +272,52 @@ export const callableCaseloadRun: CaseloadRunSource = {
   },
 };
 
+/** getCaseloadNowV1: one attached student on one open piece of work, for the overview. */
+export interface CaseloadNowRow {
+  teacherUid: string;
+  rosterId: string;
+  classlinkClassId: string;
+  className: string;
+  studentSourcedId: string;
+  kind: CaseloadKind;
+  sessionId: string;
+  title: string;
+  dueAt: number | null;
+  status: CaseloadRowStatus;
+  answered: number | null;
+  submittedAt: number | null;
+  locked: boolean;
+  paused: boolean;
+  waitingForStart: boolean;
+  timed: boolean;
+  /** Epoch ms the clock runs out; null with no limit or while paused. */
+  deadline: number | null;
+  handRaised: boolean;
+}
+
+/** One open session; a poll that names them skips the look across the school year. */
+export interface CaseloadNowSession {
+  teacherUid: string;
+  kind: CaseloadKind;
+  sessionId: string;
+  createdAt: number | null;
+}
+
+export interface CaseloadNow {
+  rows: CaseloadNowRow[];
+  sessions: CaseloadNowSession[];
+}
+
+export const loadCaseloadNow = async (
+  sessions?: CaseloadNowSession[]
+): Promise<CaseloadNow> => {
+  const call = httpsCallable<{ sessions?: CaseloadNowSession[] }, CaseloadNow>(
+    functions,
+    'getCaseloadNowV1'
+  );
+  return (await call(sessions ? { sessions } : {})).data;
+};
+
 /** Where the page gets its data; the dev harness swaps in fixtures. */
 export interface CaseloadSource {
   loadCaseload: () => Promise<CaseloadClass[]>;
@@ -281,6 +327,8 @@ export interface CaseloadSource {
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
   loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
+  /** Every student's open work for the overview; absent means the live callable. */
+  loadNow?: (sessions?: CaseloadNowSession[]) => Promise<CaseloadNow>;
   /** One student's activity log; absent means the live callable. */
   loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
   /** Support notes data; absent means the live callables and the writer's own Drive. */

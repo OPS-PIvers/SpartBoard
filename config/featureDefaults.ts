@@ -2131,6 +2131,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'scoreboard-custom-points': {
+    label: 'Scoreboard custom points',
+    icon: Calculator,
+    description:
+      'Hold + or - on a Scoreboard team to enter any number of points.',
+    previewWidgets: ['scoreboard'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,

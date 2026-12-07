@@ -13,10 +13,6 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'quiz-library.bulk-merge': 'quiz.select-mode',
       'quiz-library.bulk-share-plc': 'quiz.select-mode',
-      'quiz-library.preview-close': 'library-shell.card-open:quiz#row-1',
-      'quiz-library.preview-open-editor': 'library-shell.card-open:quiz#row-1',
-      'quiz-library.preview-check-answers':
-        'library-shell.card-open:quiz#row-1',
       'library-shell.new-menu-item': 'library-shell.new:quiz',
       'library-shell.archive-primary-action': 'library-shell.tab:quiz#archive',
       'quiz-library.assign-paper':
@@ -282,7 +278,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.preview': {
     label: 'Quiz check-answers preview',
     kind: 'panel',
-    opensWith: 'quiz-library.preview-check-answers:quiz',
+    opensWith: 'library-shell.card-menu:quiz#row-1',
     needs: ['library-item'],
     files: [`${C}QuizPreview.tsx`],
   },

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Check,
+  ChevronDown,
   Pencil,
   Plus,
   Printer,
@@ -19,6 +20,10 @@ import type {
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButton';
+import {
+  OverflowMenu,
+  type OverflowMenuItem,
+} from '@/components/common/OverflowMenu';
 import {
   tourFieldAttr,
   tourTypeAttr,
@@ -78,6 +83,10 @@ interface RubricTableModalProps {
     toolbar?: ReactNode;
     belowTable?: ReactNode;
     footer: ReactNode;
+    /** Other rubrics to load, in a menu beside the title; the title then renames from a pencil. */
+    picker?: OverflowMenuItem[];
+    /** Bumped when the host loads another rubric into the draft. */
+    loadKey?: number;
   };
 }
 
@@ -240,6 +249,24 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  // A rubric loaded in place keeps the window (and full screen) but starts its editing state fresh.
+  const loadKey = controlled?.loadKey ?? 0;
+  const [seenLoadKey, setSeenLoadKey] = useState(loadKey);
+  if (loadKey !== seenLoadKey) {
+    setSeenLoadKey(loadKey);
+    setRenaming(false);
+    setError(null);
+    setPrintError(null);
+    if (controlled)
+      setEditShared(
+        sharedLabels(
+          controlled.draft.criteria.map((c) =>
+            orderRubricLevels(c.levels, order)
+          )
+        ) !== null
+      );
+  }
   const auth = useContext(AuthContext);
   const canPrint = !forStudent && !!auth?.canAccessFeature('rubric-print');
   const canSetTotal = !!auth?.canAccessFeature('rubric-score-scaling');
@@ -468,6 +495,8 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const headerButton =
     'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
 
+  const titleAsText =
+    editing && !!controlled?.picker && !renaming && !!shown.title.trim();
   // One bar: back, title, type, Print, order, then points on the right.
   const header = (
     <div
@@ -487,10 +516,35 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       )}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <div
-          className={`flex min-w-0 items-center gap-2 ${editing ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
+          className={`flex min-w-0 items-center gap-2 ${editing && !titleAsText ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
         >
-          {editing ? (
+          {titleAsText ? (
+            <>
+              <h3 className="min-w-0 break-words text-lg font-bold text-white">
+                {shown.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRenaming(true)}
+                aria-label="Rename rubric"
+                title="Rename rubric"
+                {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
+                className={`${headerButton} touch-target-expand relative`}
+              >
+                <Pencil className="h-4 w-4" aria-hidden />
+              </button>
+            </>
+          ) : editing ? (
             <input
+              autoFocus={renaming}
+              onFocus={() => {
+                if (controlled?.picker) setRenaming(true);
+              }}
+              onBlur={() => setRenaming(false)}
+              onKeyDown={(e) => {
+                if (controlled?.picker && e.key === 'Enter')
+                  e.currentTarget.blur();
+              }}
               value={shown.title}
               onChange={(e) =>
                 setDraft((d) => (d ? { ...d, title: e.target.value } : d))
@@ -519,6 +573,23 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
               <Pencil className="h-4 w-4" aria-hidden />
               Edit
             </button>
+          )}
+          {controlled?.picker && (
+            <OverflowMenu
+              items={controlled.picker}
+              ariaLabel="Select a rubric"
+              triggerTitle="Select a rubric"
+              triggerIcon={ChevronDown}
+              triggerClassName="relative touch-target-expand rounded-md text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              triggerAnchor={tourTypeAttr(
+                'quiz-rubric.builder-library',
+                'quiz'
+              )}
+              itemAnchor={(path) =>
+                tourFieldAttr('quiz-rubric.builder-library-row', 'quiz', path)
+              }
+              destructiveLast={false}
+            />
           )}
         </div>
         {(levelEdits || canPrint || !guideEditing) && (
@@ -707,7 +778,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     </div>
   );
 
-  const body = (
+  const bodyContent = (
     <>
       {printError && (
         <p className="mb-3 text-sm font-semibold text-brand-red-dark">
@@ -1241,6 +1312,9 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       {controlled?.belowTable}
     </>
   );
+
+  // Keyed so a rubric loaded in place gets fresh fields without rebuilding the window.
+  const body = <React.Fragment key={loadKey}>{bodyContent}</React.Fragment>;
 
   if (asPage) {
     return (

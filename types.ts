@@ -12506,6 +12506,8 @@ export type GlobalFeature =
   /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
   | 'student-attempts-left'
   | 'activity-wall-assign'
+  /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
+  | 'scoreboard-custom-points'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */

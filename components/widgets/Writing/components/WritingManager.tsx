@@ -513,7 +513,6 @@ export const WritingManager: React.FC<
         selected={selection.isSelected(item.id)}
         onSelectionToggle={() => selection.toggle(item.id)}
         onClick={() => setEditingId(item.id)}
-        onDoubleClick={() => setEditingId(item.id)}
         tourIndex={index}
         tourWidgetType="writing"
       />

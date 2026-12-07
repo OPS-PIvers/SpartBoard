@@ -787,7 +787,6 @@ const GuidedLearningManagerView: React.FC<{
     onPlay={noop}
     onEdit={noop}
     onAssign={noop}
-    loadSetForPreview={() => Promise.resolve(null)}
     onDeletePersonal={noop}
     onBulkDeletePersonal={() => Promise.resolve(false)}
     onDeleteBuilding={noop}
