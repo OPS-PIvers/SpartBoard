@@ -583,6 +583,8 @@ export interface PaperBatchInput {
   blankChoices?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
+  /** In-flow stimulus block heights the page maps were planned with, saved so a reprint can refuse a taller one. */
+  stimulusMm?: Readonly<Record<string, number>>;
   /** Balanced bank-slot versions, dealt in seat order within each class and across the spares (V24). */
   versions?: PaperBatchVersion[];
   /** Deal versions one per sheet across the whole stack (random forms) instead of restarting in each class. */
@@ -724,6 +726,9 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(input.sheetLayout ? { sheetLayout: input.sheetLayout } : {}),
+    ...(input.pageMaps && Object.keys(input.stimulusMm ?? {}).length > 0
+      ? { stimulusMm: { ...input.stimulusMm } }
+      : {}),
     ...(input.answersOnly ? { answersOnly: true as const } : {}),
     ...(input.blankChoices ? { blankChoices: true as const } : {}),
     ...(input.pageMaps?.some((m) =>
