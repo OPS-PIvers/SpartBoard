@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { CaseloadMessage } from './CaseloadMessage';
@@ -47,6 +47,14 @@ interface SupportPageShellProps<T extends string> {
   /** The panel fills the page's height and scrolls itself (the Courses tab). */
   fillPanel?: boolean;
   anchors: SupportPageAnchors;
+  /** A first rail entry for a page about every student; selected, it replaces the student's tabs. */
+  home?: {
+    label: string;
+    anchor: TourAnchorAttrs;
+    selected: boolean;
+    onSelect: () => void;
+    content: React.ReactNode;
+  };
   /** The selected tab's panel. */
   children: React.ReactNode;
 }
@@ -70,16 +78,19 @@ export function SupportPageShell<T extends string>({
   subhead,
   fillPanel = false,
   anchors,
+  home,
   children,
 }: SupportPageShellProps<T>) {
   const [query, setQuery] = useState('');
-  // Phones show one pane at a time: the rail, then the student.
-  const [onStudent, setOnStudent] = useState(false);
+  // Phones show one pane at a time: the rail, then the student. A home page opens first.
+  const [onStudent, setOnStudent] = useState(home?.selected ?? false);
   const q = query.trim().toLowerCase();
   const shown = q
     ? students.filter((s) => s.name.toLowerCase().includes(q))
     : students;
-  const selected = students.find((s) => s.id === selectedId);
+  const selected = home?.selected
+    ? undefined
+    : students.find((s) => s.id === selectedId);
   const phoneBack = () =>
     onStudent && window.matchMedia(PHONE).matches
       ? setOnStudent(false)
@@ -130,6 +141,29 @@ export function SupportPageShell<T extends string>({
             />
           </div>
           <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto pb-24">
+            {home && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    home.onSelect();
+                    setOnStudent(true);
+                  }}
+                  aria-current={home.selected ? 'true' : undefined}
+                  {...home.anchor}
+                  className={`flex min-h-[44px] w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary ${
+                    home.selected
+                      ? 'bg-brand-blue-primary text-white'
+                      : 'text-slate-800 hover:bg-brand-blue-lighter/50'
+                  }`}
+                >
+                  <UsersRound aria-hidden className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 flex-1 break-words">
+                    {home.label}
+                  </span>
+                </button>
+              </li>
+            )}
             {shown.map((s, i) => {
               const current = s.id === selected?.id;
               return (
@@ -174,6 +208,12 @@ export function SupportPageShell<T extends string>({
             fillPanel ? 'overflow-hidden' : 'overflow-y-auto pb-24'
           } ${onStudent ? 'flex' : 'hidden'}`}
         >
+          {home?.selected && (
+            <div className="flex w-full flex-col gap-4 px-4 py-5 md:px-8">
+              <h2 className="text-xl font-bold text-slate-900">{home.label}</h2>
+              {home.content}
+            </div>
+          )}
           {selected && (
             <div
               className={`flex w-full flex-col gap-4 px-4 py-5 md:px-8 ${

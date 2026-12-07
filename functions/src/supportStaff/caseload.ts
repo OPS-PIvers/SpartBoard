@@ -346,7 +346,7 @@ export const titleOf = (kind: CaseloadKind, s: Doc) =>
 type KindSession = { kind: CaseloadKind; id: string; data: Doc };
 
 /** Every kind's sessions this school year, loaded once per teacher. */
-function teacherSessions(
+export function teacherSessions(
   db: Firestore,
   groups: ClassGroup[],
   since: number

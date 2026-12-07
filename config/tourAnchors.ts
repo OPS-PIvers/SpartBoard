@@ -18805,6 +18805,22 @@ export const TOUR_ANCHORS = {
   'caseload.run-start': {
     label: 'Start button for a Caseload student who waits for an adult',
   },
+  'caseload.overview': {
+    label: 'All students at the top of the Caseload student list',
+  },
+  'caseload.now-student': {
+    label: "A student's name on Caseload All students",
+    perField: true,
+  },
+  'caseload.now-work': {
+    label: 'An assignment on Caseload All students',
+    perField: true,
+  },
+  'caseload.now-action': {
+    label:
+      'Start, Pause, Resume, Add time, Submit for student or Print paper copy on Caseload All students',
+    perField: true,
+  },
   'caseload.accommodations-start-hold': {
     label:
       "Takes tests with Support staff switch in a student's accommodations on Caseload",

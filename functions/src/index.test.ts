@@ -3938,6 +3938,7 @@ describe('index barrel — deployed export set', () => {
     'caseloadEndAttemptV1',
     'caseloadAddTimeV1',
     'getCaseloadLiveV1',
+    'getCaseloadNowV1',
     'getCaseloadPaperCopyV1',
     'caseloadStartAttemptV1',
     'setCaseloadStartHoldV1',

@@ -1,4 +1,4 @@
-// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
+// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?layout=students|work|list` picks the All students layout; `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -8,8 +8,11 @@ import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
 import { StudentSupportsPage } from '@/components/supportStaff/studentSupports/StudentSupportsPage';
 import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
 import type { ClassRoster } from '@/types';
+import type { OverviewLayout } from '@/components/supportStaff/caseload/CaseloadOverview';
 import type {
   CaseloadClass,
+  CaseloadNow,
+  CaseloadNowRow,
   CaseloadRunInput,
   CaseloadRunLive,
   CaseloadRunSource,
@@ -252,6 +255,222 @@ const CLASSES: CaseloadClass[] = [
     ],
   },
 ];
+
+const SCIENCE: CaseloadClass = {
+  teacherUid: 't3',
+  teacherName: 'Priya Patel',
+  rosterId: 'r3',
+  classlinkClassId: 'c3',
+  className: 'Period 4 Science 7',
+  students: [
+    { sourcedId: 's4', givenName: 'Maya', familyName: 'Johnson' },
+    { sourcedId: 's5', givenName: 'Bao', familyName: 'Nguyen' },
+    { sourcedId: 's6', givenName: 'Chidi', familyName: 'Okonkwo' },
+    { sourcedId: 's7', givenName: 'Elsa', familyName: 'Larsen' },
+    { sourcedId: 's8', givenName: 'Sofía', familyName: 'Hernández' },
+  ],
+  work: [
+    {
+      kind: 'quiz',
+      sessionId: 'quiz-4',
+      title: 'Cells unit test',
+      createdAt: NOW - 3_600_000,
+      openAt: null,
+      dueAt: NOW + DAY,
+      closeAt: null,
+      studentIds: ['s4', 's5', 's8'],
+      isNew: true,
+    },
+    {
+      kind: 'writing',
+      sessionId: 'wr-3',
+      title: 'Ecosystem essay',
+      createdAt: NOW - DAY,
+      openAt: null,
+      dueAt: NOW + 2 * DAY,
+      closeAt: null,
+      studentIds: ['s6'],
+      isNew: false,
+    },
+    {
+      kind: 'quiz',
+      sessionId: 'quiz-5',
+      title: 'Food web vocabulary check',
+      createdAt: NOW - DAY,
+      openAt: null,
+      dueAt: NOW,
+      closeAt: null,
+      studentIds: ['s7'],
+      isNew: false,
+    },
+    {
+      kind: 'video-activity',
+      sessionId: 'va-3',
+      title: 'Food webs video',
+      createdAt: NOW - 2 * DAY,
+      openAt: null,
+      dueAt: NOW + DAY,
+      closeAt: null,
+      studentIds: ['s4', 's5', 's6', 's7', 's8'],
+      isNew: false,
+    },
+  ],
+};
+CLASSES.push(SCIENCE);
+
+const MIN = 60_000;
+type NowFixture = Partial<CaseloadNowRow> &
+  Pick<CaseloadNowRow, 'studentSourcedId' | 'sessionId'>;
+/** The All students rows; clocks count from when the page first asks. */
+const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
+  {
+    studentSourcedId: 's2',
+    sessionId: 'quiz-1',
+    status: 'inProgress',
+    answered: 1,
+    handRaised: true,
+    minutesLeft: 12,
+  },
+  {
+    studentSourcedId: 's3',
+    sessionId: 'quiz-1',
+    status: 'notStarted',
+    waitingForStart: true,
+  },
+  {
+    studentSourcedId: 's1',
+    sessionId: 'quiz-1',
+    status: 'done',
+    answered: 3,
+    submittedAt: NOW - 40 * MIN,
+  },
+  {
+    studentSourcedId: 's1',
+    sessionId: 'va-1',
+    status: 'inProgress',
+    answered: 2,
+  },
+  {
+    studentSourcedId: 's4',
+    sessionId: 'quiz-4',
+    status: 'inProgress',
+    answered: 14,
+    minutesLeft: 3,
+  },
+  {
+    studentSourcedId: 's5',
+    sessionId: 'quiz-4',
+    status: 'inProgress',
+    answered: 8,
+    paused: true,
+  },
+  { studentSourcedId: 's8', sessionId: 'quiz-4', status: 'notStarted' },
+  {
+    studentSourcedId: 's6',
+    sessionId: 'wr-3',
+    status: 'inProgress',
+    minutesLeft: 25,
+  },
+  {
+    studentSourcedId: 's7',
+    sessionId: 'quiz-5',
+    status: 'inProgress',
+    answered: 6,
+    timed: false,
+  },
+  { studentSourcedId: 's7', sessionId: 'va-3', status: 'notStarted' },
+];
+
+function nowRows(at: number): CaseloadNowRow[] {
+  return NOW_FIXTURES.map(({ minutesLeft, ...f }) => {
+    const cls = CLASSES.find((c) =>
+      c.work.some((w) => w.sessionId === f.sessionId)
+    );
+    const work = cls?.work.find((w) => w.sessionId === f.sessionId);
+    return {
+      teacherUid: cls?.teacherUid ?? '',
+      rosterId: cls?.rosterId ?? '',
+      classlinkClassId: cls?.classlinkClassId ?? '',
+      className: cls?.className ?? '',
+      kind: work?.kind ?? 'quiz',
+      title: work?.title ?? '',
+      dueAt: work?.dueAt ?? null,
+      status: 'notStarted',
+      answered: null,
+      submittedAt: null,
+      locked: false,
+      paused: false,
+      waitingForStart: false,
+      timed: minutesLeft !== undefined,
+      deadline: minutesLeft !== undefined ? at + minutesLeft * MIN : null,
+      handRaised: false,
+      ...f,
+    };
+  });
+}
+
+/** All students rows that follow the run buttons. */
+function nowFixture(run: CaseloadRunSource | undefined) {
+  let rows: CaseloadNowRow[] | null = null;
+  const load = () => {
+    rows ??= nowRows(Date.now());
+    return Promise.resolve({ rows: rows.map((r) => ({ ...r })), sessions: [] });
+  };
+  const wrapped: CaseloadRunSource | undefined = run && {
+    ...run,
+    // The open view agrees with All students for the same student.
+    live: async (input, withQuestions) => {
+      const base = await run.live(input, withQuestions);
+      const r = (rows ?? nowRows(Date.now())).find(
+        (x) =>
+          x.studentSourcedId === input.studentSourcedId &&
+          x.sessionId === input.sessionId
+      );
+      if (!r) return base;
+      return {
+        ...base,
+        row: { ...base.row, status: r.status, answered: r.answered },
+        paused: r.paused,
+        handRaised: r.handRaised,
+        waitingForStart: r.waitingForStart,
+        timed: r.timed,
+        deadline: r.deadline,
+      };
+    },
+    act: (input, action, minutes) => {
+      rows = (rows ?? nowRows(Date.now())).map((r) => {
+        if (
+          r.studentSourcedId !== input.studentSourcedId ||
+          r.sessionId !== input.sessionId
+        )
+          return r;
+        const next = { ...r };
+        if (action === 'pause') next.paused = true;
+        if (action === 'resume') next.paused = false;
+        if (action === 'start') {
+          next.waitingForStart = false;
+          next.status = 'inProgress';
+          next.answered = 0;
+        }
+        if (action === 'add-time' && next.deadline !== null)
+          next.deadline += (minutes ?? 0) * MIN;
+        if (action === 'end') {
+          next.status = 'done';
+          next.submittedAt = Date.now();
+          next.paused = false;
+          next.handRaised = false;
+        }
+        if (action === 'reopen') {
+          next.status = 'inProgress';
+          next.submittedAt = null;
+        }
+        return next;
+      });
+      return run.act(input, action, minutes);
+    },
+  };
+  return { load, run: wrapped };
+}
 
 const WORK: Record<string, CaseloadWorkResult> = {
   'quiz-1': {
@@ -794,13 +1013,24 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, notes, run }] = useState(() => {
+  const [{ empty, page, notes, run, loadNow, layout }] = useState<{
+    empty: boolean;
+    page: string | null;
+    notes: SupportNotesSource;
+    run: CaseloadRunSource | undefined;
+    loadNow: () => Promise<CaseloadNow>;
+    layout: OverviewLayout;
+  }>(() => {
     const params = new URLSearchParams(window.location.search);
+    const now = nowFixture(params.has('norun') ? undefined : fixtureRun());
+    const picked = params.get('layout');
     return {
       empty: params.has('empty'),
       page: params.get('page'),
       notes: notesFixture(params.get('drive') === 'off'),
-      run: params.has('norun') ? undefined : fixtureRun(),
+      run: now.run,
+      loadNow: now.load,
+      layout: picked === 'work' || picked === 'list' ? picked : 'students',
     };
   });
   const versions = useRef<StudentVersionRow[]>(VERSIONS);
@@ -814,6 +1044,7 @@ const Harness: React.FC = () => {
       notesUnread,
       agendaEmbedUrl: () => 'about:blank',
       run,
+      loadNow,
       loadWork: (input) =>
         Promise.resolve(
           WORK[input.sessionId] ?? {
@@ -843,7 +1074,7 @@ const Harness: React.FC = () => {
         } satisfies StudentVersionCalls,
       },
     }),
-    [empty, notes, run]
+    [empty, notes, run, loadNow]
   );
   const supports = useMemo(
     () => ({ ...SUPPORTS, notes, notesUnread }),
@@ -859,6 +1090,12 @@ const Harness: React.FC = () => {
       />
     );
   return (
-    <CaseloadPage source={source} enabled now={NOW} onClose={() => undefined} />
+    <CaseloadPage
+      source={source}
+      enabled
+      now={NOW}
+      layout={layout}
+      onClose={() => undefined}
+    />
   );
 };
