@@ -87,14 +87,6 @@ export interface CaseloadStudentClass {
 export const caseloadClassKey = (c: { teacherUid: string; rosterId: string }) =>
   `${c.teacherUid}/${c.rosterId}`;
 
-export type CaseloadSection = 'open' | 'expired' | 'completed';
-
-/** Where a piece of work sits on the Assignments tab (C5). */
-export const caseloadSection = (
-  w: Pick<CaseloadStudentWork, 'status' | 'closed'>
-): CaseloadSection =>
-  w.status === 'done' ? 'completed' : w.closed ? 'expired' : 'open';
-
 /** One student on the rail, with every Class the caller sees them in (C3). */
 export interface CaseloadRailStudent extends CaseloadStudent {
   classes: CaseloadClass[];
