@@ -167,7 +167,7 @@ describe('ProjectEditorModal', () => {
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Group work' },
     });
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Teamwork' },
     });
     fireEvent.change(screen.getByLabelText('Level 1 name'), {
