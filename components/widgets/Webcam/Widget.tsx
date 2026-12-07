@@ -35,7 +35,7 @@ import { CapturedItem } from './types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useDocCamView } from './useDocCamView';
 import { DocCamViewControls } from './DocCamViewControls';
-import { DocCamInkLayer, DocCamInkToolbar } from './DocCamInk';
+import { DocCamInkLayer, DocCamInkToolbar } from './DocCamInk.tsx';
 import {
   type CompareSide,
   DocCamCompare,
