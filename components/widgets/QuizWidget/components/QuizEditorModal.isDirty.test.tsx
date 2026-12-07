@@ -185,7 +185,7 @@ describe('QuizEditorModal isDirty', () => {
 
     // Rename a criterion — the level points (and so the question's points)
     // are untouched, so only the snapshot itself differs.
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Thesis Statement' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Attach to question' }));

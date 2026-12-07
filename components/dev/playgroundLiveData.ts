@@ -17,6 +17,7 @@ import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
 import { miniAppLiveData } from './playgroundMiniAppLiveData';
+import { glLiveData } from './playgroundGlLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -31,6 +32,8 @@ export interface LiveData {
   features?: GlobalFeature[];
   /** Widget settings that start it where its buttons show, over the fixture's. */
   config?: Record<string, unknown>;
+  /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
+  bypassDrivePrefix?: string;
 }
 
 const NOW = Date.now();
@@ -420,12 +423,18 @@ const quizLiveData = (): LiveData => {
     ))
       firestoreDocs[`quiz_sessions/${id}/responses/${key}`] = r;
   });
-  return { firestoreDocs, driveFiles, rosters: [roster] };
+  return {
+    firestoreDocs,
+    driveFiles,
+    rosters: [roster],
+    bypassDrivePrefix: 'mock_quiz_drive',
+  };
 };
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
   miniApp: miniAppLiveData,
+  'guided-learning': glLiveData,
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */

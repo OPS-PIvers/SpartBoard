@@ -45,6 +45,7 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
   showRightWrongOnSubmit: false,
   showPreviousAnswers: false,
   showPreviousVerdicts: false,
+  allowPreviousAnswerCopy: false,
   resultsProtection: null,
   timeLimitMinutes: null,
   // No submissions, so nothing is rendered per student.
