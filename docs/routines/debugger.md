@@ -29,6 +29,11 @@
 
 | Area                   | Globs                                                                                      | Description                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Widgets | GuidedLearning `loadDevicePreset`/`DevicePresetPicker` turn a missing w or h into 240; RevealGrid memory auto-flip timer restarts on any config change; `isVideoEmbed` regex matches `data-src=` and misses `m.youtube.com`. (UrlWidget `mailto:` fixed #7420.) | 2026-12-07 | open |
+| Dashboard & Layout | `BellReminderHost` and `AssignmentsHubModal` both call `useUnifiedAssignments`, so the hub open means two sets of six assignment listeners (architectural, check hook dedup first). `useCardMenu` ArrowUp from index -1 lands on n-2. `TabAwayClock` NaN dashoffset if `limitMs` is 0. | 2026-12-07 | open |
+| Build & Tooling | `fetchOneRosterPages` still has no unit tests (cases: 200 then empty, 10 full pages returns null, missing key page 0, non-JSON body, budget error). It stops on a page under 200, wrong if ClassLink caps `limit` lower. Four near-duplicate OneRoster paginators; `staffClassStudents` drops classes past 30 and has no time budget. `supportStaff/adminRoute.ts` needs no `started` (checked, single reads). | 2026-12-07 | open |
+| Admin & Config | `combineDays` in `overviewMetrics.ts` drops `wau` on merged days only; `useAiUsageLog` `summarizeCallLog` uses `out[id] ??=` on a plain object; es `lunchCount.left` plural keys differ from en (minor). `isTourConditionRef` prototype-name bug is real but has no production caller (use `Object.hasOwn` if wired). | 2026-12-07 | open |
+| State & Data | (`navigationWriteRef` retry fixed #7421.) `useStudentAssignments` hydration failure has a Try again banner, so it is a known limit, not a bug. `useStudentProjectRun` `myOverride` still unchecked. | 2026-12-07 | open |
 | **Widgets**            | `components/widgets/**`, `components/settings/schema/**`, `components/settings/renderer/**` | All 60+ widget implementations, WidgetRegistry, WidgetRenderer, container-query scaling, plus the per-widget settings-schema/field-renderer framework (new 2026-09-06, admin-only/default-off) |
 | **Dashboard & Layout** | `components/layout/**`, `components/common/**`, `components/help/**`, `components/assignmentsHub/**`, `components/boardsModal/**`, `App.tsx`, `index.tsx`, `index.css`, `components/settings/*.ts(x)` (top-level), `components/settings/legacy/**` | Dashboard view, Sidebar, Dock, DraggableWindow, shared UI primitives, the settings-drawer chrome/host layer (new 2026-09-06), the Help Center modal (new ~2026-09-04, added to coverage 2026-09-13), the teacher Assignments Hub modal (added to coverage 2026-09-14), and the Boards & Collections modal (added to coverage 2026-09-18, closing a bootstrap-era area-coverage gap) |
 | **State & Data**       | `context/**`, `hooks/**`, `utils/**`, `types/**`, `types.ts`                               | React contexts (Auth, Dashboard, Dialog, etc.), all custom hooks, utility functions     |
@@ -882,6 +887,11 @@
 | 2026-12-06 | State & Data | `usePresenceHeartbeat` cleared presence on tab hide and never rewrote it on show, so a PLC teammate vanished for up to 45 s. [#7385](https://github.com/OPS-PIvers/SpartBoard/pull/7385) |
 | 2026-12-06 | Admin & Config | clean (Analytics `foldUsageBuildings`, `normalizeAnalyticsResponse`, `config/buildings.ts`; double-count lead needs legacy ids back) |
 | 2026-12-06 | Build & Tooling | `getClassLinkRosterV1` had no `/users` timeout, default 60 s function limit, ignored the shared budget, and turned budget errors into empty rosters. [#7386](https://github.com/OPS-PIvers/SpartBoard/pull/7386) |
+| 2026-12-07 | Widgets | `UrlWidget` `normalizeUrl` rewrote `mailto:a@b.com` into `https://mailto:a@b.com`, which opens `b.com`, and the settings blur saved it. Now leaves other schemes alone unless a digit follows the colon. [#7420](https://github.com/OPS-PIvers/SpartBoard/pull/7420) |
+| 2026-12-07 | Dashboard & Layout | clean (boardsModal DnD and multi-select, layout mounted boards and dock, common stores and library helpers, settings helpers, assignmentsHub). |
+| 2026-12-07 | State & Data | `DashboardContext` `navigationWriteRef` was set before the `setDoc` ran, so a failed navigation write was deduped and never retried. The catch now clears it. [#7421](https://github.com/OPS-PIvers/SpartBoard/pull/7421) |
+| 2026-12-07 | Admin & Config | Discarded: `isTourConditionRef` used `in` on `TOUR_FACTS`, so `'toString'` passed, but the only client caller is its test and the server copy uses a Set; no user-visible effect, so no PR. |
+| 2026-12-07 | Build & Tooling | clean (`fetchOneRosterPages` and its callers, `started` budget paths, duplicate paginators). |
 
 ## Backlog
 
@@ -1989,3 +1999,6 @@
 - 2026-12-06: four fixes (#7382, #7384-#7386), Admin clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green, about 70 min; the 30 min Monitor expires, re-arm it). Functions tests run from `functions/` (`pnpm exec vitest run src/<file>`). `dev-paul` moved twice mid-run with no overlap; branches rebased and related tests rerun. The open `nightly/unifier-log-*` PR is the unifier's.
 
 - Run count: **144** | Last run: **2026-12-06**
+- 2026-12-07: two fixes (#7420, #7421), Dashboard, Build and Admin (discarded: no production caller) clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green, about 60 min; re-arm the 30 min Monitor). `dev-paul` did not move.
+
+- Run count: **145** | Last run: **2026-12-07**
