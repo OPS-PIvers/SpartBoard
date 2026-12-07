@@ -429,3 +429,19 @@ export function addRecentGrouping(
     round,
   ].slice(-MAX_RECENT_GROUPINGS);
 }
+
+/** Replaces the newest round for `scope` with `groups` (or adds one when there is none). */
+export function replaceLastRecentGrouping(
+  history: RecentGrouping[] | undefined,
+  scope: string,
+  groups: RandomGroup[]
+): RecentGrouping[] {
+  const all = Array.isArray(history) ? history : [];
+  const idx = all.map((h) => h.scope).lastIndexOf(scope);
+  if (idx < 0) return addRecentGrouping(all, scope, groups);
+  const round: RecentGrouping = {
+    scope,
+    groups: groups.map((g) => ({ names: [...g.names] })),
+  };
+  return all.map((h, i) => (i === idx ? round : h));
+}

@@ -1535,6 +1535,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         ...(answersOnly ? { answersOnly: true as const } : {}),
         ...(blankChoices ? { blankChoices: true as const } : {}),
         ...(pageMaps ? { pageMaps } : {}),
+        ...(pageMaps &&
+        stimuliLayout &&
+        Object.keys(stimuliLayout.stimulusMm).length > 0
+          ? { stimulusMm: stimuliLayout.stimulusMm }
+          : {}),
         ...(versionPlan
           ? {
               versions: versionPlan.records,

@@ -40,6 +40,8 @@ export type FrameContent =
       view?: string;
       /** The widget shows selected, with its floating toolbars. */
       toolbar?: boolean;
+      /** Page points clicked in order once the widget loads, to reach a view a button opens. */
+      clicks?: SketchPoint[];
     }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
 
@@ -47,6 +49,13 @@ export type FrameContent =
 export interface WidgetUnpack {
   state: 'open' | 'locked';
   fingerprint: string;
+  /** The Pieces as Unpack left them, without pictures, to list what was changed from the live widget. */
+  base?: SketchPiece[];
+}
+
+export interface SketchPoint {
+  x: number;
+  y: number;
 }
 
 export interface SketchSize {
@@ -153,6 +162,8 @@ export interface PieceOrigin {
   widgetType: WidgetType;
   /** Repo-relative file the markup came from, when known. */
   file?: string;
+  /** Where the widget page drew this clickable part, so a Packed test can click the live widget there. */
+  at?: SketchPoint;
 }
 
 interface PieceBase {
@@ -305,6 +316,27 @@ export interface SketchPointer {
   y: number;
   frameId?: string;
   pieceId?: string;
+}
+
+/** Firestore collection of saved components, admin-only. */
+export const COMPONENTS_COLLECTION = 'playground_components';
+
+/** The Frame id every saved component's Pieces carry; placing one gives them a real Frame. */
+export const COMPONENT_FRAME_ID = 'component';
+
+export const MAX_COMPONENT_PIECES = 400;
+
+/** `playground_components/{id}`: Pieces an admin saved to reuse, top-level ones placed relative to the group's corner. */
+export interface SavedComponent {
+  id: string;
+  name: string;
+  /** The group's size in design pixels. */
+  w: number;
+  h: number;
+  pieces: SketchPiece[];
+  createdBy: SketchPerson;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface SketchPerson {

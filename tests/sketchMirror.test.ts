@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseSketch } from '@/utils/sketch';
-import { parseSketch as parseOnServer } from '@/functions/src/mcp/sketchTypes';
+import { parseSavedComponent, parseSketch } from '@/utils/sketch';
+import {
+  parseSavedComponent as parseComponentOnServer,
+  parseSketch as parseOnServer,
+} from '@/functions/src/mcp/sketchTypes';
 import type { PieceStyle } from '@/types/sketch';
 
 // The connector's copy (functions/src/mcp/sketchTypes.ts) must read every Sketch exactly as the app does.
@@ -57,6 +60,37 @@ const SAMPLES: unknown[] = [
           windowH: 300,
           view: 'results',
           toolbar: true,
+          unpack: {
+            state: 'locked',
+            fingerprint: 'abc',
+            base: [
+              {
+                id: 'b1',
+                frameId: 'f1',
+                kind: 'box',
+                picture: 'data:image/png;base64,AA',
+                x: 1,
+                y: 2,
+                w: 3,
+                h: 4,
+              },
+              {
+                id: 'b2',
+                frameId: 'f1',
+                parentId: 'b1',
+                kind: 'text',
+                text: 'Hi',
+                copy: { source: 'new' },
+              },
+              'junk',
+            ],
+          },
+          clicks: [
+            { x: 10.123, y: 20 },
+            { x: -1, y: 4 },
+            'x',
+            { x: 9000, y: 1 },
+          ],
         },
         showChrome: false,
         showSettings: true,
@@ -71,7 +105,16 @@ const SAMPLES: unknown[] = [
           assignmentView: 'grader',
         },
       },
-      { id: 'f5', content: { kind: 'shell', shell: 'blank' } },
+      {
+        id: 'f5',
+        content: { kind: 'shell', shell: 'blank' },
+        fill: 'bg-[#1a2b3c]',
+      },
+      {
+        id: 'f6',
+        content: { kind: 'shell', shell: 'blank' },
+        fill: 'bg-[red]',
+      },
       { content: {} },
       { id: 'f4', fill: 'bg-white border' },
       { id: 'f3', content: { kind: 'unpacked', widgetType: 'quiz' } },
@@ -108,6 +151,7 @@ const SAMPLES: unknown[] = [
         origin: {
           widgetType: 'poll',
           file: 'components/widgets/Poll/Widget.tsx',
+          at: { x: 40.5, y: 12 },
         },
         name: 'Header',
       },
@@ -253,5 +297,52 @@ describe('connector Sketch mirror', () => {
         .filter((k) => k !== 'bg')
         .sort()
     );
+  });
+});
+
+const COMPONENT_SAMPLES: unknown[] = [
+  null,
+  {},
+  {
+    name: '  Results header  ',
+    w: 400,
+    h: 40,
+    createdBy: { uid: 'u', email: 'e', name: 'n' },
+    createdAt: 1,
+    updatedAt: 2,
+    pieces: [
+      { id: 'a', frameId: 'elsewhere', kind: 'box', parentId: null },
+      { id: 'b', kind: 'text', text: 'Hi', parentId: 'a' },
+      {
+        id: 'c',
+        kind: 'box',
+        parentId: 'gone',
+        link: { frameId: 'x', open: 'view' },
+      },
+      'junk',
+    ],
+  },
+  { name: 'x'.repeat(200), w: -5, pieces: 'nope' },
+];
+
+describe('connector saved component mirror', () => {
+  it.each(COMPONENT_SAMPLES.map((s, i) => [i, s]))(
+    'parses component sample %i the same as the app',
+    (_i, sample) => {
+      expect(parseComponentOnServer('c', sample)).toEqual(
+        parseSavedComponent('c', sample)
+      );
+    }
+  );
+
+  it('keeps Pieces in the component frame and drops links', () => {
+    const c = parseSavedComponent('c', COMPONENT_SAMPLES[2]);
+    expect(c.name).toBe('Results header');
+    expect(c.pieces.map((p) => [p.id, p.frameId, p.parentId])).toEqual([
+      ['a', 'component', null],
+      ['b', 'component', 'a'],
+      ['c', 'component', null],
+    ]);
+    expect(c.pieces.some((p) => p.link)).toBe(false);
   });
 });

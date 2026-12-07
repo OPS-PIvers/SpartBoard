@@ -1,0 +1,1 @@
+claude/backlog-ab-442-20261206 (AB-442: expired quiz attempt scan keeps a resume cursor)

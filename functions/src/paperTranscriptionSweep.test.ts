@@ -486,6 +486,31 @@ describe('runPaperCropSweep', () => {
     expect(await runPaperCropSweep(s.deps)).toMatchObject({ expired: 1 });
     expect(s.deleted).toEqual([crop('q1')]);
   });
+
+  it('tries Drive before a first hold, so a never-stamped 61-day crop is archived, not lost', async () => {
+    const archive = vi.fn(() =>
+      Promise.resolve({
+        archiveStatus: 'archived' as const,
+        driveFileId: 'd1',
+      })
+    );
+    const s = setup(
+      {
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status: 'failed',
+          updatedAt: NOW - 61 * DAY,
+        }),
+      },
+      [old(crop('q1'), 61 * DAY)],
+      { archive }
+    );
+    expect(await runPaperCropSweep(s.deps)).toMatchObject({
+      archived: 1,
+      expired: 0,
+    });
+    expect(archive).toHaveBeenCalledTimes(1);
+    expect(s.deleted).toEqual([]);
+  });
 });
 
 describe('runPaperCropSweep, kept pages', () => {

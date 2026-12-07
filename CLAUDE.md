@@ -40,6 +40,7 @@ and every PR. On a `dev-*` push the preview hosting deploys once build and type-
 only after every gate, so a broken push never reaches functions or rules.
 Do not duplicate that locally.
 
+- **One command:** `pnpm check:changed` runs the checks below for your diff against `origin/dev-paul` (prettier, eslint, related and guard tests, pin tests, rules size, tour anchors, type-check when shared types change); `--plan` lists them without running. Use it in cloud worktrees, where the pre-commit hook doesn't run.
 - **Tests:** `pnpm exec vitest related --run <changed source and test files>` runs only the suites that import them.
 - **Lint + format:** the Husky pre-commit hook runs `eslint --fix --max-warnings 0` and `prettier --write` on staged files, so a successful commit is the lint gate. Lint is type-aware and takes about a minute; don't run it separately per file or per iteration.
 - **Types:** the TypeScript language server reports errors in files you edit. Run `pnpm run type-check` at most once per PR, from the main session, and only when the change touches shared types or exported signatures (`types.ts`, `context/*Value.ts`, anything imported across folders).

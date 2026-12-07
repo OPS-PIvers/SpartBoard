@@ -10,16 +10,23 @@ import type {
   ShellKind,
   Sketch,
   SketchFrame,
+  SketchPoint,
   SketchInstruction,
   SketchPiece,
   SketchPointer,
   AssignmentView,
   FrameContent,
   SketchFixture,
+  WidgetUnpack,
 } from '@/types/sketch';
 import type { WidgetType } from '@/types';
 import { childPieces, MAX_NOTE_POINTERS, newSketchId } from '@/utils/sketch';
 import { arrowBounds } from './calloutGeometry';
+import {
+  frameRects,
+  piecesFingerprint,
+  unpackBase,
+} from '@/utils/sketchChanges';
 import {
   LARGE_SIZE,
   MAXIMIZED_SIZE,
@@ -28,6 +35,8 @@ import {
 import { LIBRARY_WIDGET_SIZE, WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   PIECE_MANIFEST,
+  isPieceName,
+  type PiecePropSpec,
   type PieceName,
   type PiecePropValue,
 } from '@/config/pieceManifest';
@@ -37,6 +46,9 @@ import {
 } from './workingWidget/frameParams';
 import { DRAWER_DEFAULT_WIDTH } from '@/components/settings/drawerConstants';
 import { GAP_PX } from '@/config/playgroundTokens';
+import { frameSpot, type FrameArea } from './framePlacement';
+
+export { piecesFingerprint };
 
 export interface Rect {
   x: number;
@@ -105,17 +117,17 @@ export const withDesignedSize = (f: SketchFrame): SketchFrame =>
 export function addFrame(
   s: Sketch,
   shell: ShellKind,
-  assignmentView?: AssignmentView
+  assignmentView?: AssignmentView,
+  area?: FrameArea | null
 ): { sketch: Sketch; frameId: string } {
   const size = SHELL_DEFAULT_SIZE[shell];
-  const right = s.frames.reduce((m, f) => Math.max(m, f.x + f.w), -80);
-  const top = s.frames.length ? Math.min(...s.frames.map((f) => f.y)) : 0;
+  const spot = frameSpot(s.frames, size, area);
   const id = newSketchId();
   const frame: SketchFrame = {
     id,
     name: `Frame ${s.frames.length + 1}`,
-    x: right + 80,
-    y: top,
+    x: spot.x,
+    y: spot.y,
     w: size.w,
     h: size.h,
     content:
@@ -159,10 +171,17 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
   };
 }
 
+/** The size a Frame's label and W/H fields show: a working widget's own window, else the Frame. */
+export const frameShownSize = (f: SketchFrame): { w: number; h: number } =>
+  f.content.kind === 'widget' && !f.content.unpack
+    ? widgetWindowSize(f)
+    : { w: f.w, h: f.h };
+
 /** D24: a Frame holding a working widget on the Typical fixture. */
 export function addWidgetFrame(
   s: Sketch,
-  widgetType: WidgetType
+  widgetType: WidgetType,
+  area?: FrameArea | null
 ): { sketch: Sketch; frameId: string } {
   const r = addFrame(s, 'standard');
   const win = {
@@ -174,8 +193,10 @@ export function addWidgetFrame(
     showChrome: true,
     showSettings: false,
   });
+  const spot = frameSpot(s.frames, page, area);
   const sketch = replaceFrame(r.sketch, r.frameId, (f) => ({
     ...f,
+    ...spot,
     w: page.w,
     h: page.h,
     content: {
@@ -294,6 +315,40 @@ export function widgetPresetSize(
   };
 }
 
+/** A duplicate's Unpack record: the fingerprint and baseline follow the new Piece ids. */
+const copyUnpack = (
+  unpack: WidgetUnpack,
+  pieces: readonly SketchPiece[],
+  copies: readonly SketchPiece[],
+  idMap: ReadonlyMap<string, string>,
+  frameId: string
+): WidgetUnpack => {
+  const fingerprint =
+    piecesFingerprint(pieces) === unpack.fingerprint
+      ? piecesFingerprint(copies)
+      : unpack.fingerprint;
+  if (!unpack.base) return { ...unpack, fingerprint };
+  // A removed Piece's id has no copy, so it gets a fresh one that matches nothing.
+  const fresh = new Map<string, string>();
+  const idOf = (old: string): string => {
+    const known = idMap.get(old) ?? fresh.get(old);
+    if (known) return known;
+    const id = newSketchId();
+    fresh.set(old, id);
+    return id;
+  };
+  return {
+    ...unpack,
+    fingerprint,
+    base: unpack.base.map((p) => ({
+      ...p,
+      id: idOf(p.id),
+      frameId,
+      parentId: p.parentId ? idOf(p.parentId) : null,
+    })),
+  };
+};
+
 /** D12: a copy of a Frame and its Pieces beside it, to try a variant. */
 export function duplicateFrame(
   s: Sketch,
@@ -312,15 +367,10 @@ export function duplicateFrame(
     parentId: p.parentId ? (idMap.get(p.parentId) ?? null) : null,
   }));
   const content: FrameContent =
-    src.content.kind === 'widget' &&
-    src.content.unpack &&
-    piecesFingerprint(pieces) === src.content.unpack.fingerprint
+    src.content.kind === 'widget' && src.content.unpack
       ? {
           ...src.content,
-          unpack: {
-            ...src.content.unpack,
-            fingerprint: piecesFingerprint(copies),
-          },
+          unpack: copyUnpack(src.content.unpack, pieces, copies, idMap, id),
         }
       : src.content;
   const frame: SketchFrame = {
@@ -344,39 +394,22 @@ export function duplicateFrame(
   };
 }
 
-/** Key-sorted JSON, so a reloaded Sketch fingerprints the same as the one Unpack made. */
-const canonical = (v: unknown): string => {
-  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
-  if (v && typeof v === 'object') {
-    const entries = Object.entries(v as Record<string, unknown>)
-      .filter(([, x]) => x !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, x]) => `${JSON.stringify(k)}:${canonical(x)}`).join(',')}}`;
-  }
-  return JSON.stringify(v);
-};
-
-/** A short hash of a Frame's Pieces, to tell whether anything changed since Unpack. */
-export function piecesFingerprint(pieces: readonly SketchPiece[]): string {
-  const text = canonical(
-    [...pieces].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  );
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193);
-    h2 = Math.imul(h2 ^ c, 0x5bd1e995);
-  }
-  return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
-}
-
 const framePieces = (s: Sketch, frameId: string) =>
   s.pieces.filter((p) => p.frameId === frameId);
 
 /** S3: true while a working widget's Pieces stand in for it on its Frame. */
 export const isUnpackedWidget = (f: SketchFrame): boolean =>
   f.content.kind === 'widget' && f.content.unpack !== undefined;
+
+/** A fresh Unpack record, keeping the Pieces as they came out when they fit. */
+const unpackRecord = (own: readonly SketchPiece[]): WidgetUnpack => {
+  const base = unpackBase(own);
+  return {
+    state: 'open',
+    fingerprint: piecesFingerprint(own),
+    ...(base ? { base } : {}),
+  };
+};
 
 /** S3: puts a widget's Pieces on its own Frame, in the widget's place, ready to edit. */
 export function unpackInPlace(
@@ -398,7 +431,7 @@ export function unpackInPlace(
               ...f.content,
               windowW: win.w,
               windowH: win.h,
-              unpack: { state: 'open', fingerprint: piecesFingerprint(own) },
+              unpack: unpackRecord(own),
             },
           }
         : f
@@ -531,6 +564,19 @@ function unlinkInstruction(
 
 export const moveFrame = (s: Sketch, frameId: string, x: number, y: number) =>
   replaceFrame(s, frameId, (f) => ({ ...f, x: round(x), y: round(y) }));
+
+/** Moves several Frames by the same amount from where they started. */
+export function moveFrames(
+  s: Sketch,
+  from: readonly { id: string; x: number; y: number }[],
+  dx: number,
+  dy: number
+): Sketch {
+  return from.reduce((acc, f) => moveFrame(acc, f.id, f.x + dx, f.y + dy), s);
+}
+
+export const removeFrames = (s: Sketch, ids: readonly string[]) =>
+  ids.reduce(removeFrame, s);
 
 export const updateFrame = (
   s: Sketch,
@@ -792,6 +838,31 @@ export function subtreeIds(s: Sketch, id: string): Set<string> {
   return subtreeIn(s.pieces, id);
 }
 
+/** A layer and everything inside it, now or as Unpack left it, with its top-left in the Frame. */
+export function pieceAndBase(
+  s: Sketch,
+  id: string
+): {
+  ids: Set<string>;
+  origin: { x: number; y: number };
+  baseOrigin: { x: number; y: number };
+} {
+  const ids = subtreeIn(s.pieces, id);
+  const piece = s.pieces.find((p) => p.id === id);
+  const frame = s.frames.find((f) => f.id === piece?.frameId);
+  const base =
+    frame?.content.kind === 'widget' ? frame.content.unpack?.base : undefined;
+  const now = new Set(s.pieces.map((p) => p.id));
+  // Removed layers that sat inside this one; a child moved elsewhere is not part of it.
+  if (base) for (const b of subtreeIn(base, id)) if (!now.has(b)) ids.add(b);
+  const at = frameRects(
+    s.pieces.filter((p) => p.frameId === piece?.frameId)
+  ).get(id);
+  const was = base ? frameRects(base).get(id) : undefined;
+  const origin = { x: at?.x ?? 0, y: at?.y ?? 0 };
+  return { ids, origin, baseOrigin: was ? { x: was.x, y: was.y } : origin };
+}
+
 function subtreeIn(pieces: readonly SketchPiece[], id: string): Set<string> {
   const out = new Set([id]);
   let grew = true;
@@ -883,8 +954,30 @@ export function copyPieces(s: Sketch, ids: readonly string[]): PieceClipboard {
 export function pastePieces(
   s: Sketch,
   clip: PieceClipboard,
-  shift: number
+  shift: number,
+  /** From the right-click menu: paste at this spot in this Frame. */
+  into?: { frameId: string; at: { x: number; y: number } }
 ): { sketch: Sketch; frameId: string | null; ids: string[] } {
+  if (into && s.frames.some((f) => f.id === into.frameId)) {
+    const roots = clip.pieces.filter((p) => clip.roots.includes(p.id));
+    const minX = Math.min(...roots.map((p) => p.x));
+    const minY = Math.min(...roots.map((p) => p.y));
+    const placed: PieceClipboard = {
+      roots: clip.roots,
+      pieces: clip.pieces.map((p) =>
+        clip.roots.includes(p.id)
+          ? {
+              ...p,
+              frameId: into.frameId,
+              parentId: null,
+              x: round(into.at.x + p.x - minX),
+              y: round(into.at.y + p.y - minY),
+            }
+          : p
+      ),
+    };
+    return pastePieces(s, placed, 0);
+  }
   const fallbackFrame = s.chosenFrameId ?? s.frames[0]?.id ?? null;
   const idMap = new Map<string, string>();
   for (const p of clip.pieces) idMap.set(p.id, newSketchId());
@@ -1405,4 +1498,170 @@ export function addLinkedFrame(
     sketch: setPieceLink(next, pieceId, { frameId: id, open }),
     frameId: id,
   };
+}
+
+/** A Piece other Pieces can be dropped into: a box or a Card. */
+export const holdsPieces = (p: SketchPiece): boolean =>
+  p.kind === 'box' || (p.kind === 'component' && p.component === 'Card');
+
+/** A component's first plain text prop, such as a button's label. */
+const textProp = (component: string): PiecePropSpec | undefined =>
+  isPieceName(component)
+    ? (PIECE_MANIFEST[component].props as readonly PiecePropSpec[]).find(
+        (x) => x.kind === 'text'
+      )
+    : undefined;
+
+/** The words a Piece shows: a text's text or a component's first text prop. */
+function pieceWords(p: SketchPiece): string | null {
+  if (p.kind === 'text') return p.text;
+  if (p.kind !== 'component') return null;
+  const spec = textProp(p.component);
+  const v = spec ? p.props[spec.name] : undefined;
+  return typeof v === 'string' && v.trim() ? v : null;
+}
+
+/** Swaps a Piece for a gallery tile in place: same id, spot, size, name, link and children; the tile's look and kind. */
+export function replacePiece(s: Sketch, id: string, spec: NewPiece): Sketch {
+  const old = s.pieces.find((p) => p.id === id);
+  if (!old) return s;
+  const built = buildPiece(spec, {
+    id,
+    frameId: old.frameId,
+    parentId: old.parentId,
+    order: old.order,
+    x: old.x,
+    y: old.y,
+  });
+  let next: SketchPiece = { ...built, w: old.w, h: old.h };
+  const words = pieceWords(old);
+  if (next.kind === 'text' && words !== null)
+    next = {
+      ...next,
+      text: words,
+      copy: old.kind === 'text' ? old.copy : { source: 'new' },
+      ...(old.kind === 'text' && old.runs ? { runs: old.runs } : {}),
+    };
+  if (next.kind === 'component' && words !== null) {
+    const prop = textProp(next.component);
+    if (prop) next = { ...next, props: { ...next.props, [prop.name]: words } };
+  }
+  if (old.name) next.name = old.name;
+  if (old.link) next.link = old.link;
+  if (old.pins) next.pins = old.pins;
+  const keepsKids = holdsPieces(next);
+  if (keepsKids && old.layout) next.layout = old.layout;
+  const kids = keepsKids ? [] : childPieces(s.pieces, old.frameId, id);
+  if (!kids.length)
+    return { ...s, pieces: s.pieces.map((p) => (p.id === id ? next : p)) };
+  // Children of a box that became a leaf move up to its parent, where they were on screen, in the box's stacking slot.
+  const grand = old.parentId
+    ? s.pieces.find((p) => p.id === old.parentId)
+    : undefined;
+  const origin = grand ? absoluteRect(s, grand.id) : null;
+  const border = borderPx(grand?.style?.border);
+  const moved = new Map<string, { x: number; y: number }>();
+  for (const k of kids) {
+    const r = absoluteRect(s, k.id) ?? { x: k.x, y: k.y };
+    moved.set(k.id, {
+      x: round(r.x - (origin ? origin.x + border.left : 0)),
+      y: round(r.y - (origin ? origin.y + border.top : 0)),
+    });
+  }
+  const slots = childPieces(s.pieces, old.frameId, old.parentId).flatMap((c) =>
+    c.id === id ? [c.id, ...kids.map((k) => k.id)] : [c.id]
+  );
+  const orderOf = new Map(slots.map((sid, i) => [sid, i]));
+  return {
+    ...s,
+    pieces: s.pieces.map((p) => {
+      if (p.id === id) return { ...next, order: orderOf.get(id) ?? next.order };
+      const at = moved.get(p.id);
+      const order = orderOf.get(p.id);
+      if (at)
+        return { ...p, parentId: old.parentId, ...at, order: order ?? p.order };
+      return order === undefined || order === p.order ? p : { ...p, order };
+    }),
+  };
+}
+
+export type LayerMove = 'front' | 'forward' | 'backward' | 'back';
+
+/** Bring to front, forward, backward or to back among siblings, for every selected Piece at once. */
+export function layerPieces(
+  s: Sketch,
+  ids: readonly string[],
+  move: LayerMove
+): Sketch {
+  const picked = new Set(topmostIds(s, ids));
+  const groups = new Map<
+    string,
+    { frameId: string; parentId: string | null }
+  >();
+  for (const p of s.pieces)
+    if (picked.has(p.id))
+      groups.set(`${p.frameId}\u0000${p.parentId ?? ''}`, {
+        frameId: p.frameId,
+        parentId: p.parentId,
+      });
+  const orderOf = new Map<string, number>();
+  for (const { frameId, parentId } of groups.values()) {
+    let sib = [...childPieces(s.pieces, frameId, parentId)];
+    if (move === 'front' || move === 'back') {
+      const mine = sib.filter((c) => picked.has(c.id));
+      const rest = sib.filter((c) => !picked.has(c.id));
+      sib = move === 'front' ? [...rest, ...mine] : [...mine, ...rest];
+    } else if (move === 'forward') {
+      for (let i = sib.length - 2; i >= 0; i--)
+        if (picked.has(sib[i].id) && !picked.has(sib[i + 1].id))
+          [sib[i], sib[i + 1]] = [sib[i + 1], sib[i]];
+    } else {
+      for (let i = 1; i < sib.length; i++)
+        if (picked.has(sib[i].id) && !picked.has(sib[i - 1].id))
+          [sib[i], sib[i - 1]] = [sib[i - 1], sib[i]];
+    }
+    sib.forEach((c, k) => orderOf.set(c.id, k));
+  }
+  let changed = false;
+  const pieces = s.pieces.map((p) => {
+    const o = orderOf.get(p.id);
+    if (o === undefined || o === p.order) return p;
+    changed = true;
+    return { ...p, order: o };
+  });
+  return changed ? { ...s, pieces } : s;
+}
+
+/** A new live widget Frame beside this one, showing the view a click at `at` opens. */
+export function openConnectedView(
+  s: Sketch,
+  frameId: string,
+  at: SketchPoint,
+  name: string
+): { sketch: Sketch; frameId: string } {
+  const src = s.frames.find((f) => f.id === frameId);
+  if (src?.content.kind !== 'widget') return { sketch: s, frameId };
+  const id = newSketchId();
+  const { unpack: _unpack, ...content } = src.content;
+  const page = workingWidgetFrameSize({
+    ...widgetWindowSize(src),
+    showChrome: src.showChrome,
+    showSettings: src.showSettings,
+    showToolbar: content.toolbar === true,
+  });
+  const point = { x: Math.round(at.x), y: Math.round(at.y) };
+  const frame: SketchFrame = {
+    ...src,
+    id,
+    name,
+    x: src.x + src.w + 80,
+    w: page.w,
+    h: page.h,
+    content: { ...content, clicks: [...(content.clicks ?? []), point] },
+  };
+  // Shift Frames to the right of the source so the new one never overlaps one.
+  const shifted = s.frames.map((f) =>
+    f.x > src.x && f.id !== src.id ? { ...f, x: f.x + page.w + 80 } : f
+  );
+  return { sketch: { ...s, frames: [...shifted, frame] }, frameId: id };
 }

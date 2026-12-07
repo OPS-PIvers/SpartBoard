@@ -112,7 +112,7 @@ export const PiecePreview: React.FC<{
 };
 
 const PAD = 16;
-const TILE_H = 72;
+const TILE_H = 60;
 const WIDE_MAX_H = 140;
 
 /** Preview area height: small tiles stay even; wide tiles grow so the piece keeps a readable size. */
@@ -154,7 +154,7 @@ export const GalleryTileButton: React.FC<{
         }
       }}
       title={tile.label}
-      className={`group flex cursor-grab flex-col gap-1.5 text-left outline-hidden active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-40 ${
+      className={`group flex cursor-grab flex-col gap-1 text-left outline-hidden active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-40 ${
         tile.wide ? 'col-span-2' : ''
       }`}
     >
@@ -184,7 +184,7 @@ export const GalleryTileButton: React.FC<{
           }
           className="shrink-0"
         />
-        <span className="min-w-0 break-words text-xs font-medium leading-tight text-slate-600">
+        <span className="min-w-0 break-normal text-xs font-medium leading-tight text-slate-600 [overflow-wrap:normal]">
           {tile.label}
         </span>
       </span>

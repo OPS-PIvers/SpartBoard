@@ -1,5 +1,8 @@
 import type { WidgetType } from '../types';
+import { capBases } from '@/utils/sketchChanges';
 import {
+  COMPONENT_FRAME_ID,
+  MAX_COMPONENT_PIECES,
   PIECE_LINK_OPENS,
   SHAPE_DIRECTIONS,
   SHAPE_KINDS,
@@ -9,6 +12,7 @@ import {
   type PieceCopy,
   type PieceLink,
   type PieceStyle,
+  type SavedComponent,
   type ShellKind,
   type Sketch,
   type SketchFixture,
@@ -74,6 +78,29 @@ const windowSide = (n: unknown): boolean =>
 
 const VIEW_ID = /^[a-z0-9-]{1,40}$/;
 
+// A widget page point, kept inside the largest page a Frame can hold.
+const parsePoint = (v: unknown): { x: number; y: number } | undefined =>
+  isObj(v) &&
+  typeof v.x === 'number' &&
+  typeof v.y === 'number' &&
+  Number.isFinite(v.x) &&
+  Number.isFinite(v.y) &&
+  v.x >= 0 &&
+  v.y >= 0 &&
+  v.x <= 8000 &&
+  v.y <= 8000
+    ? { x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 }
+    : undefined;
+
+const MAX_CLICKS = 20;
+const parseClicks = (v: unknown): { clicks?: { x: number; y: number }[] } => {
+  const clicks = arr(v)
+    .slice(0, MAX_CLICKS)
+    .map(parsePoint)
+    .filter((p): p is { x: number; y: number } => !!p);
+  return clicks.length ? { clicks } : {};
+};
+
 const parseContent = (v: unknown): FrameContent => {
   if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
   const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
@@ -90,12 +117,16 @@ const parseContent = (v: unknown): FrameContent => {
         ? { view: v.view }
         : {}),
       ...(v.toolbar === true ? { toolbar: true } : {}),
+      ...parseClicks(v.clicks),
       ...(isObj(v.unpack) &&
       (v.unpack.state === 'open' || v.unpack.state === 'locked')
         ? {
             unpack: {
               state: v.unpack.state,
               fingerprint: str(v.unpack.fingerprint),
+              ...(Array.isArray(v.unpack.base)
+                ? { base: parseBase(v.unpack.base) }
+                : {}),
             },
           }
         : {}),
@@ -142,9 +173,11 @@ const parseFrame = (v: unknown): SketchFrame | null => {
   };
 };
 
-/** One `bg-*` class, nothing else. */
+/** One `bg-*` class or a `bg-[#rrggbb]` custom colour, nothing else. */
 function fillClass(v: unknown): boolean {
-  return typeof v === 'string' && /^bg-[a-z0-9-]+$/.test(v);
+  return (
+    typeof v === 'string' && /^bg-(?:[a-z0-9-]+|\[#[0-9a-f]{6}\])$/.test(v)
+  );
 }
 
 const parseStyle = (v: unknown): PieceStyle | undefined => {
@@ -269,6 +302,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
           origin: {
             widgetType: v.origin.widgetType as WidgetType,
             ...(optStr(v.origin.file) ? { file: optStr(v.origin.file) } : {}),
+            ...(parsePoint(v.origin.at) ? { at: parsePoint(v.origin.at) } : {}),
           },
         }
       : {}),
@@ -398,6 +432,22 @@ const parsePerson = (v: unknown): SketchPerson =>
 
 const isPresent = <T>(v: T | null): v is T => v !== null;
 
+const MAX_BASE_PIECES = 800;
+
+/** An Unpack baseline: plain Pieces with no pictures, capped like a Sketch's own list. */
+function parseBase(v: unknown[]): SketchPiece[] {
+  return v
+    .slice(0, MAX_BASE_PIECES)
+    .map(parsePiece)
+    .filter(isPresent)
+    .map((p) => {
+      if (p.kind !== 'box' || !p.picture) return p;
+      const { picture: _picture, ...rest } = p;
+      void _picture;
+      return rest;
+    });
+}
+
 const dropBadLink =
   (frameIds: ReadonlySet<string>) =>
   (p: SketchPiece): SketchPiece => {
@@ -411,7 +461,7 @@ const dropBadLink =
 /** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
 export function parseSketch(id: string, data: unknown): Sketch {
   const d = isObj(data) ? data : {};
-  const frames = arr(d.frames).map(parseFrame).filter(isPresent);
+  const frames = capBases(arr(d.frames).map(parseFrame).filter(isPresent));
   const frameIds = new Set(frames.map((f) => f.id));
   const pieces = arr(d.pieces)
     .map(parsePiece)
@@ -462,6 +512,29 @@ export function parseSketch(id: string, data: unknown): Sketch {
     ...(typeof d.pictureUpdatedAt === 'number'
       ? { pictureUpdatedAt: d.pictureUpdatedAt }
       : {}),
+  };
+}
+
+/** Reads a stored or connector-supplied saved component; links are dropped, since a component has no other Frames. */
+export function parseSavedComponent(id: string, data: unknown): SavedComponent {
+  const d = isObj(data) ? data : {};
+  const pieces = parseSketch(id, {
+    frames: [
+      { id: COMPONENT_FRAME_ID, content: { kind: 'shell', shell: 'blank' } },
+    ],
+    pieces: arr(d.pieces)
+      .slice(0, MAX_COMPONENT_PIECES)
+      .map((p) => (isObj(p) ? { ...p, frameId: COMPONENT_FRAME_ID } : p)),
+  }).pieces;
+  return {
+    id,
+    name: str(d.name).trim().slice(0, 80) || 'Component',
+    w: Math.max(1, num(d.w, 1)),
+    h: Math.max(1, num(d.h, 1)),
+    pieces,
+    createdBy: parsePerson(d.createdBy),
+    createdAt: num(d.createdAt),
+    updatedAt: num(d.updatedAt),
   };
 }
 

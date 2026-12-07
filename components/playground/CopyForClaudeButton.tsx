@@ -2,13 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, ClipboardCopy } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
 import type { Sketch } from '@/types/sketch';
-import { sketchHandoffLine } from '@/utils/sketchHandoff';
+import { sketchHandoffLine, sketchHandoffText } from '@/utils/sketchHandoff';
 import { copyText } from '@/utils/copyText';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
 interface CopyForClaudeButtonProps {
-  sketch: Pick<Sketch, 'id' | 'title'>;
+  /** With its frames and pieces, the copy also lists what was changed on unpacked widgets. */
+  sketch: Pick<Sketch, 'id' | 'title'> &
+    Partial<Pick<Sketch, 'frames' | 'pieces'>>;
   /** Icon only, for a Sketch list row. */
   compact?: boolean;
   className?: string;
@@ -16,7 +18,7 @@ interface CopyForClaudeButtonProps {
   labelClassName?: string;
 }
 
-/** D31: copies one line naming the Sketch for pasting into a chat with Claude. */
+/** D31: copies a line naming the Sketch, plus every change to unpacked widgets, for pasting into a chat with Claude. */
 export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   sketch,
   compact = false,
@@ -36,9 +38,15 @@ export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   const copy = async (e: React.MouseEvent) => {
     // A list row opens the Sketch on click; copying must not.
     e.stopPropagation();
-    const next: CopyState = (await copyText(sketchHandoffLine(sketch)))
-      ? 'copied'
-      : 'failed';
+    const text =
+      sketch.frames && sketch.pieces
+        ? sketchHandoffText({
+            ...sketch,
+            frames: sketch.frames,
+            pieces: sketch.pieces,
+          })
+        : sketchHandoffLine(sketch);
+    const next: CopyState = (await copyText(text)) ? 'copied' : 'failed';
     setState(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setState('idle'), 2000);

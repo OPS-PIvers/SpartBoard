@@ -6,6 +6,7 @@ import {
   makeNameGroups,
   makeRestrictedGroups,
   recentPairWeights,
+  replaceLastRecentGrouping,
   repeatScore,
   type RecentGrouping,
 } from './groupMaker';
@@ -105,5 +106,27 @@ describe('avoid recent partners', () => {
       return { groups: makeNameGroups(names(6), 2) };
     }, []);
     expect(calls).toBe(1);
+  });
+
+  it('replaces the newest round for the scope and leaves the rest', () => {
+    const h = [
+      round('c', [['A', 'B']]),
+      round('other', [['X', 'Y']]),
+      round('c', [['C', 'D']]),
+    ];
+    const next = replaceLastRecentGrouping(h, 'c', [
+      { id: 'g', names: ['A', 'D'] },
+    ]);
+    expect(next).toHaveLength(3);
+    expect(next[0]).toEqual(h[0]);
+    expect(next[1]).toEqual(h[1]);
+    expect(next[2]).toEqual(round('c', [['A', 'D']]));
+  });
+
+  it('adds a round when the scope has none', () => {
+    const next = replaceLastRecentGrouping(undefined, 'c', [
+      { id: 'g', names: ['A', 'B'] },
+    ]);
+    expect(next).toEqual([round('c', [['A', 'B']])]);
   });
 });

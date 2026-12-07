@@ -302,7 +302,10 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
       )}
 
       {submission.title && (
-        <h3 className="font-bold" style={{ fontSize: scale.title }}>
+        <h3
+          className="font-bold wrap-anywhere"
+          style={{ fontSize: scale.title }}
+        >
           {submission.title}
         </h3>
       )}

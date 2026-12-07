@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import type { ShapeKind, Sketch, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
-import type { Selection } from './PlaygroundEditor';
+import { selectedFrameIds, type Selection } from './selection';
 import { lucideIcon, pieceLabel } from './pieceStyle';
 
 interface Props {
@@ -145,8 +145,7 @@ export const LayersTree: React.FC<Props> = ({
       <ul>
         {sketch.frames.map((f) => {
           const open = !collapsed.has(f.id);
-          const frameSelected =
-            selection?.kind === 'frame' && selection.id === f.id;
+          const frameSelected = selectedFrameIds(selection).includes(f.id);
           return (
             <li key={f.id}>
               <div
