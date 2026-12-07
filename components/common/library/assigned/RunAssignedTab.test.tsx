@@ -328,8 +328,7 @@ describe('RunAssignedTab', () => {
       const a = ma({
         status: 'inactive',
         resultsVersion: 2,
-        closedAt: NOW - 1000,
-        scoreVisibility: 'score',
+        scoreVisibility: 'score-only',
         rosterIds: ['r1'],
       });
       const roster = {
