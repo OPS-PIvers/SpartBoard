@@ -79925,7 +79925,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student-supports.student-row",
-    "label": "Student row in the Student supports student list",
+    "label": "Student row in the Student supports table",
     "scope": "field",
     "routes": [
       {
@@ -79942,8 +79942,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "student-supports.tab",
-    "label": "Support staff, Accommodations, Notes or Activity log tab for a student on Student supports",
+    "id": "student-supports.class-filter",
+    "label": "All classes or a class in the Student supports class list",
     "scope": "field",
     "routes": [
       {
@@ -79953,6 +79953,278 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.student-supports"
         ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.class-select",
+    "label": "Class picker on Student supports on a phone",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.add-staff",
+    "label": "Add or edit support staff button at the top of Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.add-staff-class",
+    "label": "Class in the Add or edit support staff menu on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.add-staff"
+        ],
+        "reveal": "student-supports.add-staff",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.staff-cell",
+    "label": "Support staff cell for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.accommodations-cell",
+    "label": "Accommodations cell for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.accommodations-edit",
+    "label": "Edit button in a student’s accommodations list on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.accommodations-cell:student-supports"
+        ],
+        "reveal": "student-supports.accommodations-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.accommodations-step",
+    "label": "Class, Questions, Time, Help or Focus step when editing accommodations on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.accommodations-cell:student-supports",
+          "student-supports.accommodations-edit:student-supports"
+        ],
+        "reveal": "student-supports.accommodations-edit:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.accommodations-class",
+    "label": "Class choice when editing accommodations on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.accommodations-cell:student-supports",
+          "student-supports.accommodations-edit:student-supports"
+        ],
+        "reveal": "student-supports.accommodations-edit:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.accommodations-continue",
+    "label": "Continue button when editing accommodations on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.accommodations-cell:student-supports",
+          "student-supports.accommodations-edit:student-supports"
+        ],
+        "reveal": "student-supports.accommodations-edit:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.accommodations-close",
+    "label": "Close button on the accommodations dialog on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.accommodations-cell:student-supports",
+          "student-supports.accommodations-edit:student-supports"
+        ],
+        "reveal": "student-supports.accommodations-edit:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.notes-cell",
+    "label": "Notes cell for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.notes-close",
+    "label": "Close button on the Notes dialog on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.log-cell",
+    "label": "View log button for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.log-close",
+    "label": "Close button on the Activity log dialog on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.log-cell:student-supports"
+        ],
+        "reveal": "student-supports.log-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -79969,8 +80241,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.student-supports"
+          "sidebar.student-supports",
+          "student-supports.staff-cell:student-supports"
         ],
+        "reveal": "student-supports.staff-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -79989,8 +80263,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.student-supports"
+          "sidebar.student-supports",
+          "student-supports.staff-cell:student-supports"
         ],
+        "reveal": "student-supports.staff-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80180,6 +80456,129 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.note-thread",
+    "label": "Note thread on Caseload, opens or closes its replies",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-edit",
+    "label": "Edit button on your own note or reply on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-delete",
+    "label": "Delete button on your own note or reply on Caseload",
+    "scope": "field",
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-edit-text",
+    "label": "Edit note field on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-edit-save",
+    "label": "Save button when editing a note on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-edit-cancel",
+    "label": "Cancel button when editing a note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "student-supports.note-connect",
     "label": "Connect Google Drive button on the Notes tab on Student supports",
     "scope": "board",
@@ -80190,9 +80589,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80210,9 +80609,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80230,9 +80629,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80250,9 +80649,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80271,9 +80670,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80291,9 +80690,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80311,9 +80710,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80332,9 +80731,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80352,9 +80751,132 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.tab:student-supports#notes"
+          "student-supports.notes-cell:student-supports"
         ],
-        "reveal": "student-supports.tab:student-supports#notes",
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-thread",
+    "label": "Note thread on Student supports, opens or closes its replies",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-edit",
+    "label": "Edit button on your own note or reply on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-delete",
+    "label": "Delete button on your own note or reply on Student supports",
+    "scope": "field",
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-edit-text",
+    "label": "Edit note field on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-edit-save",
+    "label": "Save button when editing a note on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-edit-cancel",
+    "label": "Cancel button when editing a note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.notes-cell:student-supports"
+        ],
+        "reveal": "student-supports.notes-cell:student-supports",
         "needs": [
           "student-data"
         ]
@@ -80585,6 +81107,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "student-data"
         ]
+      },
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
       }
     ]
   },
@@ -80625,6 +81158,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "student-data"
         ]
+      },
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
       }
     ]
   },
@@ -80642,6 +81186,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "caseload.tab:caseload#accommodations"
         ],
         "reveal": "caseload.tab:caseload#accommodations",
+        "needs": [
+          "student-data"
+        ]
+      },
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
         "needs": [
           "student-data"
         ]

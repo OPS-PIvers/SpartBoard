@@ -1,28 +1,21 @@
 // S14-S17: one attached student's shared accommodations, for support staff on the Caseload page.
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
 import { PageSelect } from '@/components/supportStaff/caseload/PageSelect';
-import type { StudentOverride } from '@/types';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
 import {
-  mergeSupportAccommodationChanges,
-  mergeSupportAccommodations,
-} from '@/utils/supportStaff/contract';
-import {
-  diffStanding,
-  fetchStaffSharedSets,
-  isEmptyPatch,
-  saveSharedAccommodations,
-  type SaveSharedInput,
-  type SetStartHoldInput,
-  type StaffSharedSets,
+  ALL_CLASSES as ALL,
+  useSharedAccommodationsDraft,
+} from '@/hooks/supportStaff/useSharedAccommodationsDraft';
+import type {
+  SaveSharedInput,
+  SetStartHoldInput,
+  StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
-
-const ALL = '_all';
 
 export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
@@ -36,11 +29,15 @@ export interface SharedAccommodationsEditorProps {
   speechToTextAvailable: boolean;
   /** A teacher sets each Class's adjustments, never the student-wide set. */
   classOnly?: boolean;
+  /** The Class to open on. */
+  initialScope?: string;
   /** Swappable for the dev harness. */
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
   /** C25: saves "Takes tests with Support staff" for a Class; absent hides the switch. */
   setStartHold?: (input: SetStartHoldInput) => Promise<void>;
+  /** Called after a save. */
+  onSaved?: () => void;
 }
 
 export const SharedAccommodationsEditor: React.FC<
@@ -53,98 +50,40 @@ export const SharedAccommodationsEditor: React.FC<
   readAloudAvailable,
   speechToTextAvailable,
   classOnly = false,
-  load = fetchStaffSharedSets,
-  save = saveSharedAccommodations,
+  initialScope,
+  load,
+  save,
   setStartHold,
+  onSaved,
 }) => {
   const { t } = useTranslation();
-  const [sets, setSets] = useState<StaffSharedSets | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [picked, setScope] = useState(ALL);
-  const [draft, setDraft] = useState<StudentOverride | null>(null);
-  const [holdDraft, setHoldDraft] = useState<boolean | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    load(studentSourcedId)
-      .then((s) => {
-        if (!live) return;
-        setSets(s);
-        setLoadError(false);
-      })
-      .catch(() => {
-        if (live) setLoadError(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [load, studentSourcedId, reloadKey]);
-
-  const scope =
-    classOnly && picked === ALL
-      ? (sets?.classes[0]?.classlinkClassId ?? ALL)
-      : picked;
-  const scopeClass = sets?.classes.find((c) => c.classlinkClassId === scope);
-  const saved = useMemo<StudentOverride>(() => {
-    if (!sets) return {};
-    if (scope === ALL) return (sets.wide?.override ?? {}) as StudentOverride;
-    return mergeSupportAccommodations(
-      sets.wide,
-      scopeClass?.cls
-    ) as StudentOverride;
-  }, [sets, scope, scopeClass]);
-  const changes = useMemo(
-    () =>
-      scope === ALL
-        ? (sets?.wide?.changes ?? {})
-        : mergeSupportAccommodationChanges(sets?.wide, scopeClass?.cls),
-    [sets, scope, scopeClass]
-  );
-  const value = draft ?? saved;
-  const patch = diffStanding(saved, value);
-  const savedHold = scopeClass?.cls?.startHold === true;
-  const hold = holdDraft ?? savedHold;
-  const holdDirty = scopeClass !== undefined && hold !== savedHold;
-  const dirty = !isEmptyPatch(patch) || holdDirty;
-
-  const selectScope = (next: string) => {
-    setScope(next);
-    setDraft(null);
-    setHoldDraft(null);
-    setSaveError(false);
-  };
-
+  const {
+    sets,
+    loadError,
+    reload,
+    scope,
+    selectScope,
+    value,
+    update,
+    changes,
+    hold,
+    setHold: setHoldDraft,
+    canHold,
+    dirty,
+    saving,
+    saveError,
+    submit,
+  } = useSharedAccommodationsDraft({
+    studentSourcedId,
+    classOnly,
+    initialScope,
+    load,
+    save,
+    setStartHold,
+  });
   const handleSave = async () => {
     if (!dirty || saving) return;
-    setSaving(true);
-    setSaveError(false);
-    try {
-      if (!isEmptyPatch(patch))
-        await save({
-          studentSourcedId,
-          classlinkClassId: scope === ALL ? null : scope,
-          teacherUid: scope === ALL ? null : (scopeClass?.teacherUid ?? null),
-          ...patch,
-        });
-      if (holdDirty && scopeClass && setStartHold)
-        await setStartHold({
-          studentSourcedId,
-          classlinkClassId: scopeClass.classlinkClassId,
-          // A teacher's own Class needs no teacher id.
-          teacherUid: classOnly ? null : scopeClass.teacherUid,
-          on: hold,
-        });
-      setDraft(null);
-      setHoldDraft(null);
-      setReloadKey((k) => k + 1);
-    } catch {
-      setSaveError(true);
-    } finally {
-      setSaving(false);
-    }
+    if (await submit()) onSaved?.();
   };
 
   if (loadError) {
@@ -158,7 +97,7 @@ export const SharedAccommodationsEditor: React.FC<
         <button
           type="button"
           {...tourAttr('caseload.accommodations-retry')}
-          onClick={() => setReloadKey((k) => k + 1)}
+          onClick={reload}
           className="text-sm font-bold text-brand-blue-primary hover:underline"
         >
           {t('common.tryAgain', { defaultValue: 'Try again' })}
@@ -205,12 +144,12 @@ export const SharedAccommodationsEditor: React.FC<
       <div className="min-h-0 flex-1 overflow-y-auto scroll-inset px-4 py-3 pb-6">
         <StandingAccommodationRules
           override={value}
-          onUpdate={(fn) => setDraft((prev) => fn(prev ?? saved))}
+          onUpdate={update}
           readAloudAvailable={readAloudAvailable}
           speechToTextAvailable={speechToTextAvailable}
           emphasizeSet
         />
-        {setStartHold && scopeClass && (
+        {canHold && (
           <div
             className="mt-4 flex items-center justify-between gap-4 border-t border-slate-200 pt-4"
             title={t('supportStaff.startHold.title', {

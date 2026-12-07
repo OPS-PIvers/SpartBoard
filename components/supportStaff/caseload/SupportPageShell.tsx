@@ -53,6 +53,37 @@ interface SupportPageShellProps<T extends string> {
 
 const PHONE = '(max-width: 767px)';
 
+/** The brand bar across the top of Caseload and Student supports. */
+export const SupportPageHeader: React.FC<{
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onBack: () => void;
+  anchor: TourAnchorAttrs;
+  /** Right side of the bar. */
+  actions?: React.ReactNode;
+}> = ({ title, icon: Icon, onBack, anchor, actions }) => (
+  <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16">
+    <button
+      type="button"
+      onClick={onBack}
+      {...anchor}
+      className="relative touch-target-expand -ml-1.5 rounded-lg p-1.5 hover:bg-white/20"
+      aria-label="Back"
+      title="Back"
+    >
+      <ArrowLeft className="h-5 w-5" aria-hidden />
+    </button>
+    <Icon className="hidden h-5 w-5 text-white/70 md:block" aria-hidden />
+    <h1
+      id="support-page-title"
+      className="min-w-0 flex-1 text-base font-bold md:text-lg"
+    >
+      {title}
+    </h1>
+    {actions}
+  </header>
+);
+
 /** The two-pane page Caseload and Student supports share: a student rail, and tabs for the selected student (CASELOAD_REDESIGN.md C2 to C4, C19). */
 export function SupportPageShell<T extends string>({
   title,
@@ -233,22 +264,12 @@ export function SupportPageShell<T extends string>({
       aria-modal="true"
       aria-labelledby="support-page-title"
     >
-      <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16">
-        <button
-          type="button"
-          onClick={phoneBack}
-          {...anchors.close}
-          className="relative touch-target-expand -ml-1.5 rounded-lg p-1.5 hover:bg-white/20"
-          aria-label="Back"
-          title="Back"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
-        </button>
-        <Icon className="hidden h-5 w-5 text-white/70 md:block" aria-hidden />
-        <h1 id="support-page-title" className="text-base font-bold md:text-lg">
-          {title}
-        </h1>
-      </header>
+      <SupportPageHeader
+        title={title}
+        icon={Icon}
+        onBack={phoneBack}
+        anchor={anchors.close}
+      />
       <div className="flex min-h-0 flex-1">{body}</div>
     </div>
   );

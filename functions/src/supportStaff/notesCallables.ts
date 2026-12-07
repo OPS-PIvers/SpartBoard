@@ -11,8 +11,11 @@ import {
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { CLASS_LIVE_SECRETS, classLive } from './classLive';
 import {
+  handleDeleteSupportNote,
+  handleEditSupportNote,
   handleListSupportNotes,
   handleSaveSupportNote,
+  handleSupportNotesLatest,
   handleSupportNotesUnread,
   type NotesDeps,
   type OwnFileCheck,
@@ -154,4 +157,34 @@ export const getSupportNotesUnreadV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { read: true });
   const db = admin.firestore();
   return handleSupportNotesUnread(db, request.auth, deps(db));
+});
+
+// Changing a shared note reaches other people, so View as needs it unlocked (outward).
+export const editSupportNoteV1 = onCall(OPTIONS, async (request) => {
+  await assertViewAsAllowed(request, { outward: true });
+  const db = admin.firestore();
+  return handleEditSupportNote(
+    db,
+    request.auth,
+    request.data,
+    deps(db, { isLive: classLive(db, { throwOnOutage: true }) })
+  );
+});
+
+export const deleteSupportNoteV1 = onCall(OPTIONS, async (request) => {
+  await assertViewAsAllowed(request, { outward: true });
+  const db = admin.firestore();
+  return handleDeleteSupportNote(db, request.auth, request.data, deps(db));
+});
+
+// Read-only: lists the newest note per student without marking anything opened.
+export const getSupportNotesLatestV1 = onCall(OPTIONS, async (request) => {
+  const viewAs = await assertViewAsAllowed(request, { read: true });
+  const db = admin.firestore();
+  return handleSupportNotesLatest(
+    db,
+    request.auth,
+    request.data,
+    deps(db, { viewAs: viewAs !== null })
+  );
 });

@@ -4,11 +4,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ orgId: 'orono', user: { uid: 'me', email: 'me@x.org' } }),
 }));
-vi.mock('@/hooks/useStaffDirectory', () => ({
-  useStaffDirectory: () => ({
-    staff: [{ email: 'casey@x.org', name: 'Casey Manager' }],
-    load: () => undefined,
-  }),
+const confirm = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm: confirm }),
 }));
 vi.mock('@/hooks/supportStaff/useSupportNotes', () => ({
   useLiveSupportNotesSource: () => ({
@@ -35,6 +33,12 @@ const ANCHORS: NotesAnchors = {
   replyText: a('reply-text'),
   replySave: a('reply-save'),
   replyCancel: a('reply-cancel'),
+  thread: () => a('thread'),
+  edit: () => a('edit'),
+  remove: () => a('remove'),
+  editText: a('edit-text'),
+  editSave: a('edit-save'),
+  editCancel: a('edit-cancel'),
 };
 
 const result = (
@@ -45,8 +49,11 @@ const result = (
       id: 'n1',
       replyTo: null,
       writerEmail: 'casey@x.org',
+      writerName: 'Manager, Casey',
       mine: false,
       at: Date.UTC(2026, 10, 30, 18),
+      editedAt: null,
+      unread: false,
       readerUids: ['t1', 't2'],
       text: 'Read the passage aloud first.',
     },
@@ -54,14 +61,17 @@ const result = (
       id: 'n2',
       replyTo: null,
       writerEmail: 'casey@x.org',
+      writerName: 'Manager, Casey',
       mine: false,
       at: Date.UTC(2026, 10, 29, 18),
+      editedAt: null,
+      unread: true,
       readerUids: ['t1'],
       text: null,
     },
   ],
   teacherUids: ['t1', 't2'],
-  teacherNames: { t1: 'Jordan Lee', t2: 'Sam Okafor' },
+  teacherNames: { t1: 'Lee, Jordan', t2: 'Okafor, Sam' },
   driveConnected: true,
   ...over,
 });
@@ -70,6 +80,8 @@ function source(over: Partial<SupportNotesSource> = {}, res = result()) {
   const s: SupportNotesSource = {
     load: vi.fn(() => Promise.resolve(res)),
     save: vi.fn(() => Promise.resolve()),
+    edit: vi.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve()),
     connectDrive: vi.fn(() => Promise.resolve(true)),
     ...over,
   };
@@ -78,16 +90,36 @@ function source(over: Partial<SupportNotesSource> = {}, res = result()) {
 }
 
 describe('NotesTab', () => {
-  it('shows a note, its readers, and a note whose file is gone', async () => {
+  it('labels threads by author, opens the unread one and badges it', async () => {
     source();
     expect(
-      await screen.findByText('Read the passage aloud first.')
+      await screen.findByText('This note is no longer available')
     ).toBeInTheDocument();
-    expect(screen.getAllByText('Casey Manager')).toHaveLength(2);
-    expect(screen.getByText(/To Jordan Lee, Sam Okafor/)).toBeInTheDocument();
+    expect(screen.getAllByText('Manager, Casey').length).toBeGreaterThan(1);
+    expect(screen.getByText('1 new')).toBeInTheDocument();
+    expect(screen.getByText(/To Lee, Jordan; Okafor, Sam/)).toBeInTheDocument();
+    // The thread with nothing unread starts closed and opens on a tap.
+    expect(screen.queryByText('Read the passage aloud first.')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { expanded: false })[0]);
     expect(
-      screen.getByText('This note is no longer available')
+      screen.getByText('Read the passage aloud first.')
     ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('lets the writer edit and delete their own note', async () => {
+    const mine = result();
+    mine.notes[1] = { ...mine.notes[1], mine: true, text: 'Old text' };
+    const s = source({}, mine);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Edit note'), {
+      target: { value: 'New text' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(s.edit).toHaveBeenCalledWith('n2', 'New text'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(s.remove).toHaveBeenCalledWith('n2'));
+    expect(confirm).toHaveBeenCalled();
   });
 
   it('asks for Google Drive before a first note, then shows the note field', async () => {
@@ -121,7 +153,7 @@ describe('NotesTab', () => {
       target: { value: 'some' },
     });
     expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('Sam Okafor'));
+    fireEvent.click(screen.getByLabelText('Okafor, Sam'));
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
     await waitFor(() =>
       expect(s.save).toHaveBeenLastCalledWith({
@@ -145,7 +177,7 @@ describe('NotesTab', () => {
       expect(s.save).toHaveBeenCalledWith({
         studentSourcedId: 's1',
         text: 'Will do',
-        replyTo: 'n1',
+        replyTo: 'n2',
       })
     );
   });
