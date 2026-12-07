@@ -10,6 +10,7 @@ import React, {
 import {
   LibraryPageChromeContext,
   type LibraryPageChrome,
+  type LibrarySubnavStyle,
 } from '@/components/common/library/LibraryPageChromeContext';
 import {
   AppWindow,
@@ -118,6 +119,8 @@ export const LibraryPage: React.FC<{
   flashcardsSource?: FlashcardsSectionSource;
   /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
+  /** The folder list's look; the dev page shows each option. */
+  subnav?: LibrarySubnavStyle;
 }> = ({
   onClose,
   rubricsSource,
@@ -130,6 +133,7 @@ export const LibraryPage: React.FC<{
   projectsSources,
   flashcardsSource,
   initialSection = 'rubrics',
+  subnav = 'list',
 }) => {
   const [section, setSection] = useState<LibrarySection>(initialSection);
   const [folderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
@@ -140,8 +144,8 @@ export const LibraryPage: React.FC<{
   const sectionLabel =
     SECTIONS.find((entry) => entry.id === section)?.label ?? 'Library';
   const chrome = useMemo<LibraryPageChrome>(
-    () => ({ title: sectionLabel, folderSlot, setRootHandler }),
-    [sectionLabel, folderSlot, setRootHandler]
+    () => ({ title: sectionLabel, folderSlot, setRootHandler, subnav }),
+    [sectionLabel, folderSlot, setRootHandler, subnav]
   );
   const selectSection = (id: LibrarySection) => {
     if (id === section) rootHandler.current?.();
@@ -204,7 +208,11 @@ export const LibraryPage: React.FC<{
                 {selected && (
                   <div
                     ref={setFolderSlot}
-                    className="hidden empty:hidden md:mb-2 md:ml-4 md:mt-1 md:block md:border-l md:border-slate-200 md:pl-1"
+                    className={`hidden empty:hidden md:mb-2 md:block ${
+                      subnav === 'guide'
+                        ? 'md:ml-5 md:mt-1 md:border-l md:border-slate-200'
+                        : 'md:ml-4'
+                    }`}
                   />
                 )}
               </React.Fragment>
