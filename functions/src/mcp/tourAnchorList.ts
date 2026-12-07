@@ -22111,7 +22111,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
@@ -22121,7 +22121,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "quiz-rubric.builder-library-row",
     "label": "Rubric row in the rubric menu on the Quiz rubric builder, by position",
     "scope": "field",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.rubric-scoring",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "quiz-rubric.builder-rename",
@@ -22130,6 +22137,13 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "keys": [
       "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-scoring",
+        "kind": "shared",
+        "path": []
+      }
     ]
   },
   {
