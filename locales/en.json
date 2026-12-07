@@ -5287,8 +5287,7 @@
       "timeUpTitle": "Time's up",
       "tabSubmitTitle": "You left the page too many times",
       "submittingAnswers": "Submitting your answers…",
-      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake.",
-      "tryAgainError": "Couldn't start a new attempt. Try again."
+      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake."
     },
     "speak": {
       "player": {
@@ -5551,7 +5550,12 @@
   },
   "studentAssignment": {
     "excludedTitle": "This assignment is not for you",
-    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake."
+    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake.",
+    "attemptsLeft_one": "You have {{count}} attempt left.",
+    "attemptsLeft_other": "You have {{count}} attempts left.",
+    "attemptsUnlimited": "You have unlimited attempts.",
+    "newAttempt": "New attempt",
+    "tryAgainFailed": "Couldn't start a new attempt. Try again."
   },
   "shareWithSub": {
     "title": "Share with a sub",

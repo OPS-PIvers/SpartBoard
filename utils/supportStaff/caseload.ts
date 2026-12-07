@@ -71,6 +71,12 @@ export interface CaseloadStudentWork extends Omit<
   percent: number | null;
   awaitingGrade: boolean;
   submittedAt: number | null;
+  /** Multi-attempt work: the cap (null = unlimited); absent when retakes don't apply. */
+  attemptLimit?: number | null;
+  /** Attempts submitted so far, with attemptLimit. */
+  attemptsUsed?: number;
+  /** Another attempt waits on the teacher. */
+  retakeBlocked?: true;
 }
 
 export interface CaseloadStudentClass {

@@ -9,6 +9,7 @@ import type { LandingTab } from '@/components/student/landing/types';
 import { classPageView, readClassPageCopy } from '@/hooks/useClassPageAgendas';
 import { useCaseloadStudent } from '@/hooks/supportStaff/useCaseload';
 import { partitionLanding } from '@/utils/studentLanding';
+import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
 import { caseloadLanding } from '@/utils/supportStaff/caseloadLanding';
 import {
   caseloadClassKey,
@@ -70,9 +71,14 @@ export const CoursesTab: React.FC<{
   const [tab, setTab] = useState<LandingTab>('assignments');
   const data = state.status === 'ready' ? state.data : null;
   const landing = useMemo(() => caseloadLanding(data ?? []), [data]);
+  // Mirrors what the student sees on their own page.
+  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
   const partition = useMemo(
-    () => partitionLanding(landing.assignments, landing.checks, now),
-    [landing, now]
+    () =>
+      partitionLanding(landing.assignments, landing.checks, now, null, {
+        retakes: attemptsLeftOn,
+      }),
+    [landing, now, attemptsLeftOn]
   );
   const selected = data?.find((c) => caseloadClassKey(c) === classId);
   const agenda = useMemo(() => {

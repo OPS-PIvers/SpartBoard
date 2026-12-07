@@ -22,21 +22,27 @@ export function isStudentFeatureOpen(
 }
 
 export function useStudentFeatureOpen(
-  featureId: 'student-gradebook' | 'student-live-tours'
+  featureId:
+    'student-gradebook' | 'student-live-tours' | 'student-attempts-left'
 ): boolean {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
-    if (isAuthBypass) return;
-    return onSnapshot(
-      doc(db, 'global_permissions_public', featureId),
-      (snap) =>
-        setEnabled(
-          isStudentFeatureOpen(
-            snap.data() as Partial<GlobalFeaturePermission> | undefined
-          )
-        ),
-      () => setEnabled(false)
-    );
+    try {
+      if (isAuthBypass) return undefined;
+      return onSnapshot(
+        doc(db, 'global_permissions_public', featureId),
+        (snap) =>
+          setEnabled(
+            isStudentFeatureOpen(
+              snap.data() as Partial<GlobalFeaturePermission> | undefined
+            )
+          ),
+        () => setEnabled(false)
+      );
+    } catch {
+      // A gate that can't be read stays off; it never breaks the page.
+      return undefined;
+    }
   }, [featureId]);
   return enabled;
 }
