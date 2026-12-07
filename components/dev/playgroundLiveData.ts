@@ -1,8 +1,10 @@
 // Sample data under a Playground working widget, so its own buttons reach every view: Monitor, Results, Grader, rubric, editor.
 
+import type React from 'react';
 import { Timestamp } from 'firebase/firestore';
 import type {
   ClassRoster,
+  GlobalFeature,
   QuizAssignment,
   QuizData,
   QuizMetadata,
@@ -15,6 +17,7 @@ import { toPublicQuestion } from '@/hooks/useQuizSession';
 import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
+import { writingLiveData } from './playgroundWritingLiveData';
 
 type Docs = Record<string, Record<string, unknown>>;
 
@@ -25,6 +28,10 @@ export interface LiveData {
   driveFiles: Record<string, unknown>;
   /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
+  /** Wraps the board in a provider the sample data needs. */
+  Wrapper?: React.FC<{ children: React.ReactNode }>;
+  /** Preview features the widget's views sit behind, on here as they are for an admin. */
+  features?: GlobalFeature[];
 }
 
 const NOW = Date.now();
@@ -419,6 +426,11 @@ const quizLiveData = (): LiveData => {
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
+  writing: () => ({
+    ...writingLiveData(),
+    driveFiles: {},
+    features: ['assignment-page', 'quiz-live-view', 'writing-peer-review'],
+  }),
 };
 
 /** The sample data a widget's own buttons need, or null when the fixture alone covers it. */

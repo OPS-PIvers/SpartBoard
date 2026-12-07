@@ -219,6 +219,9 @@ const reportBlocked = (): void => showBlockedToast();
 
 // Classes the sample data needs on the board, so responses show student names.
 let liveRosters: ClassRoster[] = [];
+// Preview features the sample data's views sit behind.
+let liveFeatures = new Set<string>();
+let LiveWrapper: React.FC<{ children: React.ReactNode }> = React.Fragment;
 
 /** Cuts this page off from the backend before any fixture data is written. Runs once. */
 let isolation: Promise<void> | null = null;
@@ -241,6 +244,18 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
     if (live) {
       serveDriveFiles(live.driveFiles);
       liveRosters = live.rosters;
+      liveFeatures = new Set(live.features);
+      if (live.Wrapper) LiveWrapper = live.Wrapper;
+      // The bypass harness has no signed-in user; student-name lookups need the teacher's uid.
+      if (isAuthBypass && !auth.currentUser)
+        Object.defineProperty(auth, 'currentUser', {
+          configurable: true,
+          get: () => ({
+            uid: HARNESS_UID,
+            getIdToken: () => Promise.resolve('playground'),
+          }),
+          set: noop,
+        });
       // The auth-bypass harness reads quizzes from its local mock Drive instead.
       if (isAuthBypass)
         for (const [id, body] of Object.entries(live.driveFiles))
@@ -569,16 +584,21 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
 
   const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
   const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
+  const harnessAuth = buildHarnessAuth(fixture?.auth);
   return (
     <AuthContext.Provider
       value={{
-        ...buildHarnessAuth(fixture?.auth),
+        ...harnessAuth,
+        canAccessFeature: (id) =>
+          liveFeatures.has(id) || harnessAuth.canAccessFeature(id),
         googleAccessToken: OFFLINE_DRIVE_TOKEN,
       }}
     >
       <DialogProvider>
         <Wrapper>
-          <WorkingBoard params={params} />
+          <LiveWrapper>
+            <WorkingBoard params={params} />
+          </LiveWrapper>
         </Wrapper>
         <DialogContainer />
       </DialogProvider>

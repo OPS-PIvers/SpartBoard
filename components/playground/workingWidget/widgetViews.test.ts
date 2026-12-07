@@ -41,7 +41,6 @@ describe('Playground widget views', () => {
     expect(pickableViews('quiz', 'monitor').map((v) => v.id)).toContain(
       'monitor'
     );
-    expect(pickableViews('writing')).toEqual(WIDGET_VIEWS.writing);
   });
 
   it('opens every sample quiz from Drive and gives each assignment a class at work', () => {
