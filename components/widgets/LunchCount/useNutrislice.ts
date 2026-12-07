@@ -61,6 +61,10 @@ const isAltMealSectionName = (name: string | undefined): boolean => {
 const itemDisplayName = (item: NutrisliceMenuItem): string =>
   (item.food?.name ?? item.text ?? '').trim();
 
+// A text-only line ending in a colon (e.g. "New Breakfast Bowls:") labels the foods below it.
+const isHeadingLine = (item: NutrisliceMenuItem): boolean =>
+  !item.food?.name && itemDisplayName(item).endsWith(':');
+
 const toMenuItem = (
   item: NutrisliceMenuItem,
   fallbackName: string
@@ -179,6 +183,7 @@ export const useNutrislice = ({
               return;
             }
             sectionForIndex[idx] = item.section_name ?? currentSection;
+            if (isHeadingLine(item)) return;
 
             const sectionName = sectionForIndex[idx]?.toLowerCase() ?? '';
             const itemName = itemDisplayName(item).toLowerCase();
@@ -218,6 +223,7 @@ export const useNutrislice = ({
             entreeIndex = items.findIndex(
               (i, idx) =>
                 !i.is_section_title &&
+                !isHeadingLine(i) &&
                 itemDisplayName(i) &&
                 idx !== bentoIndex &&
                 !isAltMealSectionName(sectionForIndex[idx])
@@ -239,6 +245,7 @@ export const useNutrislice = ({
               }
               if (idx === bentoIndex) break;
               if (isAltMealSectionName(sectionForIndex[idx])) break;
+              if (isHeadingLine(item)) continue;
               const name = itemDisplayName(item);
               if (!name) continue;
               hotLunchSides.push(toMenuItem(item, name));
