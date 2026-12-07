@@ -220,6 +220,7 @@ const reportBlocked = (): void => showBlockedToast();
 
 // Classes the sample data needs on the board, so responses show student names.
 let liveRosters: ClassRoster[] = [];
+let LiveWrapper: React.FC<{ children: React.ReactNode }> = React.Fragment;
 // Preview features the sample data turns on, so the widget shows the views an admin sees.
 let liveFeatures: ReadonlySet<GlobalFeature> = new Set();
 // Where the widget starts on sample data, so its own buttons are in view.
@@ -248,6 +249,17 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
       liveRosters = live.rosters;
       liveFeatures = new Set(live.features ?? []);
       liveConfig = live.config ?? {};
+      if (live.Wrapper) LiveWrapper = live.Wrapper;
+      // The bypass harness has no signed-in user; student-name lookups need the teacher's uid.
+      if (isAuthBypass && !auth.currentUser)
+        Object.defineProperty(auth, 'currentUser', {
+          configurable: true,
+          get: () => ({
+            uid: HARNESS_UID,
+            getIdToken: () => Promise.resolve('playground'),
+          }),
+          set: noop,
+        });
       // The auth-bypass harness reads Drive files from its local mock Drive instead.
       if (isAuthBypass && live.bypassDrivePrefix)
         for (const [id, body] of Object.entries(live.driveFiles))
@@ -255,12 +267,6 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
             `${live.bypassDrivePrefix}:${HARNESS_UID}:${id}`,
             JSON.stringify(body)
           );
-      // Student-name lookups need a signed-in user; the bypass harness stands in the mock teacher.
-      if (isAuthBypass && !auth.currentUser)
-        Object.defineProperty(auth, 'currentUser', {
-          value: { uid: HARNESS_UID },
-          configurable: true,
-        });
     }
     WIDGET_STUBS[params.widgetType]?.install?.();
     // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
@@ -598,7 +604,9 @@ export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
     >
       <DialogProvider>
         <Wrapper>
-          <WorkingBoard params={params} />
+          <LiveWrapper>
+            <WorkingBoard params={params} />
+          </LiveWrapper>
         </Wrapper>
         <DialogContainer />
       </DialogProvider>

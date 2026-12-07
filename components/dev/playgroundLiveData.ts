@@ -1,5 +1,6 @@
 // Sample data under a Playground working widget, so its own buttons reach every view: Monitor, Results, Grader, rubric, editor.
 
+import type React from 'react';
 import { Timestamp } from 'firebase/firestore';
 import type {
   ClassRoster,
@@ -16,6 +17,7 @@ import { toPublicQuestion } from '@/hooks/useQuizSession';
 import { makeQuizMonitorRoster, makeQuizSession } from './sessionViewsMocks';
 import { WRITING_SAMPLE_RUBRIC } from './widgetGrader/fixtures/writingSamples';
 import { HARNESS_UID, userPath } from './widgetGrader/fixtures/types';
+import { writingLiveData } from './playgroundWritingLiveData';
 import { videoLiveData } from './playgroundLiveVideo';
 import { miniAppLiveData } from './playgroundMiniAppLiveData';
 import {
@@ -36,6 +38,8 @@ export interface LiveData {
   driveFiles: Record<string, unknown>;
   /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
+  /** Wraps the board in a provider the sample data needs. */
+  Wrapper?: React.FC<{ children: React.ReactNode }>;
   /** Preview features an admin sees that open the widget's views. */
   features?: GlobalFeature[];
   /** Widget settings that start it where its buttons show, over the fixture's. */
@@ -487,6 +491,11 @@ const activityWallLiveData = (): LiveData => {
 
 const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   quiz: quizLiveData,
+  writing: () => ({
+    ...writingLiveData(),
+    driveFiles: {},
+    features: ['assignment-page', 'quiz-live-view', 'writing-peer-review'],
+  }),
   'video-activity': videoLiveData,
   miniApp: miniAppLiveData,
   'activity-wall': activityWallLiveData,
