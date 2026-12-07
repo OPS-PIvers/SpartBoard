@@ -1,4 +1,4 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|writing|projects, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import type {
   ClassRoster,
@@ -8,11 +8,16 @@ import type {
   MiniAppItem,
   QuestionBankData,
   QuizData,
+  ActivityWallLayout,
+  ActivityWallLibraryEntry,
   Rubric,
   VideoActivityData,
   VideoActivityMetadata,
 } from '@/types';
 import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
+import type { UseActivityWallLibraryResult } from '@/hooks/useActivityWallLibrary';
+import type { ActivityWallsSource } from '@/components/libraryPage/ActivityWallsSection';
+import { buildDefaultWall } from '@/utils/activityWallNormalize';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
 import {
@@ -650,6 +655,146 @@ const useFixtureFlashcards = (empty: boolean) => {
   };
 };
 
+const wall = (
+  id: string,
+  title: string,
+  prompt: string,
+  layout: ActivityWallLayout,
+  days: number,
+  folderId: string | null,
+  extra: Partial<ActivityWallLibraryEntry> = {}
+): ActivityWallLibraryEntry => ({
+  ...buildDefaultWall(),
+  id,
+  title,
+  prompt,
+  layout,
+  folderId,
+  createdAt: NOW - (days + 20) * DAY,
+  updatedAt: NOW - days * DAY,
+  ...extra,
+});
+
+const WALLS: ActivityWallLibraryEntry[] = [
+  wall(
+    'w0',
+    'Exit ticket: what stuck today?',
+    'Share one idea.',
+    'wall',
+    0,
+    null
+  ),
+  wall(
+    'w1',
+    'Causes of World War I',
+    'Post evidence for each cause.',
+    'columns',
+    1,
+    'unit-1',
+    {
+      sections: [
+        { id: 'm', label: 'Militarism' },
+        { id: 'a', label: 'Alliances' },
+        { id: 'i', label: 'Imperialism' },
+        { id: 'n', label: 'Nationalism' },
+      ],
+    }
+  ),
+  wall(
+    'w2',
+    'Cold War timeline',
+    'Add an event with its date.',
+    'timeline',
+    3,
+    'unit-2-wk1'
+  ),
+  wall(
+    'w3',
+    'Where are you from? Map of our families',
+    'Drop a pin and tell us one thing about the place.',
+    'map',
+    6,
+    'unit-2-wk1',
+    { acceptingResponses: false }
+  ),
+  wall(
+    'w4',
+    'One word for photosynthesis',
+    'Type one word.',
+    'wordcloud',
+    9,
+    'unit-2-wk2'
+  ),
+  wall(
+    'w5',
+    'Compare the three branches',
+    'Fill in each box.',
+    'table',
+    14,
+    'review',
+    {
+      tableRows: [
+        { id: 'r1', label: 'Who' },
+        { id: 'r2', label: 'Power' },
+      ],
+      tableCols: [
+        { id: 'c1', label: 'Legislative' },
+        { id: 'c2', label: 'Executive' },
+        { id: 'c3', label: 'Judicial' },
+      ],
+    }
+  ),
+  wall(
+    'w6',
+    'Socratic seminar backchannel (Semester 2, periods 1 through 7)',
+    'What questions do you still have?',
+    'wall',
+    30,
+    null
+  ),
+].map((w, order) => ({ ...w, order }));
+
+const useFixtureWalls = (
+  initial: ActivityWallLibraryEntry[]
+): ActivityWallsSource => {
+  const [walls, setWalls] = useState(initial);
+  const folders = useFixtureFolders((itemId, folderId) =>
+    setWalls((list) =>
+      list.map((w) => (w.id === itemId ? { ...w, folderId } : w))
+    )
+  );
+  const library = useMemo<UseActivityWallLibraryResult>(
+    () => ({
+      activities: walls,
+      loading: false,
+      error: null,
+      saveActivity: (entry) => {
+        setWalls((list) =>
+          list.some((w) => w.id === entry.id)
+            ? list.map((w) => (w.id === entry.id ? entry : w))
+            : [{ ...entry, order: -1 }, ...list]
+        );
+        return Promise.resolve();
+      },
+      deleteActivity: (id) => {
+        setWalls((list) => list.filter((w) => w.id !== id));
+        return Promise.resolve();
+      },
+      clearActivityPosts: () => Promise.resolve(),
+      reorderActivities: (ids) => {
+        setWalls((list) =>
+          list.map((w) =>
+            ids.includes(w.id) ? { ...w, order: ids.indexOf(w.id) } : w
+          )
+        );
+        return Promise.resolve();
+      },
+    }),
+    [walls]
+  );
+  return { library, folders };
+};
+
 const Page: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const empty = params.has('empty');
@@ -660,6 +805,7 @@ const Page: React.FC = () => {
   const videos = useFixtureVideoActivities(empty ? [] : VIDEO_ACTIVITIES);
   const guidedLearning = useFixtureGuidedLearning(empty);
   const flashcards = useFixtureFlashcards(empty);
+  const walls = useFixtureWalls(empty ? [] : WALLS);
   return (
     <LibraryPage
       onClose={() => undefined}
@@ -678,6 +824,7 @@ const Page: React.FC = () => {
           initialOpen={params.get('open')}
         />
       )}
+      activityWallsSource={walls}
     />
   );
 };
@@ -694,6 +841,16 @@ export const LibraryPageDevHarness: React.FC = () => {
           setToasts((prev) => [
             ...prev,
             { id: String(prev.length + Date.now()), message, type },
+          ]),
+        isActiveBoardReadOnly: false,
+        addWidget: (type: string) =>
+          setToasts((prev) => [
+            ...prev,
+            {
+              id: String(prev.length + Date.now()),
+              message: `Added ${type} to the board.`,
+              type: 'info',
+            },
           ]),
         removeToast: (id: string) =>
           setToasts((prev) => prev.filter((t) => t.id !== id)),
