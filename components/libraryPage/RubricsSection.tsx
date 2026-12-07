@@ -25,10 +25,8 @@ import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
 import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
-import {
-  LIBRARY_ITEM_NOUNS,
-  useLibraryDeleteConfirm,
-} from '@/components/common/library/useLibraryDeleteConfirm';
+import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
+import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import type { LibrarySortDir } from '@/components/common/library/types';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
 import { tourAttr } from '@/config/tourAnchors';
@@ -74,7 +72,6 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
   const canPrint = canAccessFeature('rubric-print');
   const { addToast } = useDashboard();
   const { showPrompt } = useDialog();
-  const confirmDelete = useLibraryDeleteConfirm();
   const [order, switchOrder] = useRubricLevelOrder();
   const live = useRubrics(source ? undefined : user?.uid);
   const {
@@ -130,19 +127,13 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     }
   };
 
-  const remove = async (rubric: Rubric) => {
-    const ok = await confirmDelete({
-      titles: [rubric.title],
-      noun: LIBRARY_ITEM_NOUNS.rubric,
-      detail: 'Questions already using this rubric keep their copy.',
-    });
-    if (!ok) return;
-    try {
-      await deleteRubric(rubric.id);
-    } catch {
-      addToast("Couldn't delete this rubric. Try again.", 'error');
-    }
-  };
+  const { deleteOne } = useLibraryDelete<Rubric>({
+    noun: LIBRARY_ITEM_NOUNS.rubric,
+    titleOf: (r) => r.title || 'Untitled rubric',
+    remove: (r) => deleteRubric(r.id),
+    addToast,
+    detail: () => 'Questions already using this rubric keep their copy.',
+  });
 
   const importLink = async () => {
     const input = await showPrompt('Paste a rubric share link or code.', {
@@ -366,7 +357,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
                     label: 'Delete',
                     icon: Trash2,
                     destructive: true,
-                    onClick: () => void remove(r),
+                    onClick: () => void deleteOne(r),
                   },
                 ]}
                 viewMode="list"
