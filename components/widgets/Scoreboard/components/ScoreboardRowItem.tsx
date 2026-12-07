@@ -7,32 +7,12 @@ import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
 import { useCountUp } from '../useCountUp';
 
-import { ScoreboardColor, normalizeScoreboardColor } from '@/config/scoreboard';
+import {
+  SCOREBOARD_TEXT_COLORS as COLOR_TEXT,
+  ScoreboardColor,
+  normalizeScoreboardColor,
+} from '@/config/scoreboard';
 import { tourFieldAttr } from '@/config/tourAnchors';
-
-// Per-color text class used for the +/- button icons on white chips.
-// The row body itself now uses the solid team color as background with
-// white text, so we no longer need the /15 tinted-bg variants.
-const COLOR_TEXT: Record<ScoreboardColor, string> = {
-  'bg-sky-500': 'text-sky-700',
-  'bg-blue-500': 'text-blue-700',
-  'bg-indigo-500': 'text-indigo-700',
-  'bg-violet-500': 'text-violet-700',
-  'bg-purple-500': 'text-purple-700',
-  'bg-fuchsia-500': 'text-fuchsia-700',
-  'bg-pink-500': 'text-pink-700',
-  'bg-rose-500': 'text-rose-700',
-  'bg-red-500': 'text-red-700',
-  'bg-orange-500': 'text-orange-700',
-  'bg-amber-500': 'text-amber-700',
-  'bg-yellow-500': 'text-yellow-700',
-  'bg-lime-500': 'text-lime-700',
-  'bg-green-500': 'text-green-700',
-  'bg-emerald-500': 'text-emerald-700',
-  'bg-teal-600': 'text-teal-700',
-  'bg-cyan-500': 'text-cyan-700',
-  'bg-slate-600': 'text-slate-700',
-};
 
 const DEFAULT_POINTS: readonly number[] = [1];
 

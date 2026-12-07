@@ -2919,8 +2919,9 @@
       "removePoints_one": "Remove {{count}} point",
       "removePoints_other": "Remove {{count}} points",
       "holdForAmount": "Hold to enter an amount",
-      "switchToAdd": "Switch to add points",
-      "switchToRemove": "Switch to remove points",
+      "addSign": "Add",
+      "removeSign": "Remove",
+      "clearAmount": "Clear",
       "deleteDigit": "Delete last digit"
     },
     "sound": {

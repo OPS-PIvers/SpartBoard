@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Delete } from 'lucide-react';
+import { Delete, X } from 'lucide-react';
 import type { ScoreboardTeam } from '@/types';
-import { normalizeScoreboardColor } from '@/config/scoreboard';
+import {
+  SCOREBOARD_TEXT_COLORS,
+  normalizeScoreboardColor,
+} from '@/config/scoreboard';
 
 const MAX_DIGITS = 4;
 const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -10,9 +13,7 @@ const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 const focusOnMount = (el: HTMLDivElement | null) =>
   el?.focus({ preventScroll: true });
 
-const keyFont = 'calc(clamp(12px, 8cqmin, 44px) * var(--widget-text-scale, 1))';
-const keyClass =
-  'flex items-center justify-center min-h-0 min-w-0 rounded-lg bg-slate-100 text-slate-800 font-bold tabular-nums leading-none hover:bg-slate-200 active:scale-95 transition [-webkit-tap-highlight-color:transparent]';
+const scaled = (size: string) => `calc(${size} * var(--widget-text-scale, 1))`;
 
 export const ScoreboardKeypad: React.FC<{
   team: ScoreboardTeam;
@@ -24,7 +25,8 @@ export const ScoreboardKeypad: React.FC<{
   const [sign, setSign] = useState<1 | -1>(initialSign);
   const [digits, setDigits] = useState('');
   const amount = Number(digits || '0');
-  const colorClass = normalizeScoreboardColor(team.color);
+  const bg = normalizeScoreboardColor(team.color);
+  const text = SCOREBOARD_TEXT_COLORS[bg];
 
   const pressDigit = (digit: string) =>
     setDigits((current) => {
@@ -48,10 +50,10 @@ export const ScoreboardKeypad: React.FC<{
     e.stopPropagation();
   };
 
-  const confirmLabel =
-    sign > 0
-      ? t('widgets.scoreboard.addPoints', { count: amount })
-      : t('widgets.scoreboard.removePoints', { count: amount });
+  const keyFont = scaled('clamp(14px, 9cqmin, 52px)');
+  const keyClass = `flex items-center justify-center min-h-0 min-w-0 font-bold tabular-nums leading-none active:scale-95 transition [-webkit-tap-highlight-color:transparent] rounded-xl bg-white/15 text-white hover:bg-white/25`;
+  const segmentClass = (on: boolean) =>
+    `flex-1 min-w-0 rounded-lg font-bold leading-none transition ${on ? `bg-white ${text} shadow-xs` : 'text-white/85 hover:bg-white/10'}`;
 
   return (
     <div
@@ -61,41 +63,79 @@ export const ScoreboardKeypad: React.FC<{
       tabIndex={-1}
       ref={focusOnMount}
       onKeyDown={handleKeyDown}
-      className="absolute inset-0 z-20 bg-white outline-none select-none"
+      className={`absolute inset-0 z-20 outline-none select-none rounded-[inherit] ${bg} text-white`}
       style={{ containerType: 'size' }}
     >
       <div
-        className="grid h-full w-full [grid-template-areas:'info'_'keys'_'actions'] grid-rows-[auto_minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)] [@container(min-aspect-ratio:1.2)]:[grid-template-areas:'info_keys'_'actions_keys'] [@container(min-aspect-ratio:1.2)]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] [@container(min-aspect-ratio:1.2)]:grid-rows-[minmax(0,1fr)_auto]"
+        className="grid h-full w-full [grid-template-areas:'head'_'amount'_'keys'_'confirm'] grid-rows-[auto_auto_minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)] [@container(min-aspect-ratio:1.2)]:[grid-template-areas:'head_head'_'amount_keys'_'confirm_keys'] [@container(min-aspect-ratio:1.2)]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] [@container(min-aspect-ratio:1.2)]:grid-rows-[auto_minmax(0,1fr)_auto]"
         style={{
-          padding: 'clamp(6px, 4cqmin, 24px)',
-          gap: 'clamp(4px, 3cqmin, 16px)',
+          padding: 'clamp(18px, 4cqmin, 28px)',
+          columnGap: 'clamp(8px, 5cqmin, 32px)',
+          rowGap: 'clamp(6px, 3cqmin, 20px)',
         }}
       >
-        <div className="[grid-area:info] flex flex-col justify-center min-w-0 min-h-0">
+        <div
+          className="[grid-area:head] flex items-center min-w-0"
+          style={{ gap: 'clamp(4px, 2cqmin, 12px)' }}
+        >
           <div
-            className="flex items-center font-bold text-slate-700 min-w-0"
+            role="radiogroup"
+            className={`flex flex-1 min-w-0 rounded-xl bg-black/15`}
             style={{
-              fontSize:
-                'calc(clamp(11px, 6cqmin, 28px) * var(--widget-text-scale, 1))',
-              gap: 'clamp(4px, 2cqmin, 10px)',
+              padding: 'clamp(2px, 0.8cqmin, 5px)',
+              fontSize: scaled('clamp(11px, 5cqmin, 26px)'),
             }}
           >
-            <span
+            {([1, -1] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={sign === s}
+                // no-tour-anchor: the keypad only opens on a long press
+                onClick={() => setSign(s)}
+                className={segmentClass(sign === s)}
+                style={{ padding: 'clamp(5px, 2.2cqmin, 14px) 0.5em' }}
+              >
+                {s > 0
+                  ? t('widgets.scoreboard.addSign')
+                  : t('widgets.scoreboard.removeSign')}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            // no-tour-anchor: the keypad only opens on a long press
+            onClick={onClose}
+            aria-label={t('common.cancel')}
+            title={t('common.cancel')}
+            className={`shrink-0 flex items-center justify-center rounded-lg transition text-white/80 hover:bg-white/15`}
+            style={{ padding: 'clamp(4px, 1.8cqmin, 12px)' }}
+          >
+            <X
               aria-hidden="true"
-              className={`${colorClass} rounded-full shrink-0`}
-              style={{ width: '0.7em', height: '0.7em' }}
+              style={{
+                width: 'clamp(16px, 6cqmin, 36px)',
+                height: 'clamp(16px, 6cqmin, 36px)',
+              }}
             />
-            <span className="line-clamp-2 wrap-break-word leading-tight">
-              {team.name}
-            </span>
+          </button>
+        </div>
+
+        <div className="[grid-area:amount] flex flex-col justify-center min-w-0 min-h-0">
+          <div
+            className={`font-bold truncate text-white/90`}
+            style={{ fontSize: scaled('clamp(11px, 5.5cqmin, 30px)') }}
+            title={team.name}
+          >
+            {team.name}
           </div>
           <div
             aria-live="polite"
-            className="font-black text-slate-900 tabular-nums leading-none"
+            className={`font-black tabular-nums leading-none text-white`}
             style={{
-              fontSize:
-                'calc(clamp(20px, 16cqmin, 96px) * var(--widget-text-scale, 1))',
-              marginTop: 'clamp(2px, 1.5cqmin, 10px)',
+              fontSize: scaled('clamp(28px, 22cqmin, 160px)'),
+              marginTop: 'clamp(2px, 1cqmin, 8px)',
             }}
           >
             {sign > 0 ? '+' : '−'}
@@ -104,8 +144,8 @@ export const ScoreboardKeypad: React.FC<{
         </div>
 
         <div
-          className="[grid-area:keys] grid grid-cols-3 grid-rows-4 min-h-0"
-          style={{ gap: 'clamp(3px, 2cqmin, 10px)' }}
+          className={`[grid-area:keys] grid grid-cols-3 grid-rows-4 min-h-0`}
+          style={{ gap: 'clamp(4px, 2cqmin, 12px)' }}
         >
           {DIGIT_KEYS.map((digit) => (
             <button
@@ -122,21 +162,12 @@ export const ScoreboardKeypad: React.FC<{
           <button
             type="button"
             // no-tour-anchor: the keypad only opens on a long press
-            onClick={() => setSign((s) => (s > 0 ? -1 : 1))}
-            aria-label={
-              sign > 0
-                ? t('widgets.scoreboard.switchToRemove')
-                : t('widgets.scoreboard.switchToAdd')
-            }
-            title={
-              sign > 0
-                ? t('widgets.scoreboard.switchToRemove')
-                : t('widgets.scoreboard.switchToAdd')
-            }
+            onClick={() => setDigits('')}
+            aria-label={t('widgets.scoreboard.clearAmount')}
             className={keyClass}
-            style={{ fontSize: keyFont }}
+            style={{ fontSize: scaled('clamp(11px, 5.5cqmin, 30px)') }}
           >
-            +/{'−'}
+            {t('widgets.scoreboard.clearAmount')}
           </button>
           <button
             type="button"
@@ -163,34 +194,21 @@ export const ScoreboardKeypad: React.FC<{
           </button>
         </div>
 
-        <div
-          className="[grid-area:actions] flex items-stretch min-w-0 [@container(min-aspect-ratio:1.2)]:flex-col-reverse"
+        <button
+          type="button"
+          // no-tour-anchor: the keypad only opens on a long press
+          onClick={submit}
+          disabled={amount === 0}
+          className={`[grid-area:confirm] w-full min-w-0 rounded-xl font-bold leading-tight active:scale-[0.98] transition disabled:opacity-50 disabled:active:scale-100 bg-white ${text} shadow-xs hover:bg-slate-50`}
           style={{
-            gap: 'clamp(4px, 2cqmin, 10px)',
-            fontSize:
-              'calc(clamp(11px, 5cqmin, 24px) * var(--widget-text-scale, 1))',
+            padding: 'clamp(8px, 3cqmin, 20px)',
+            fontSize: scaled('clamp(12px, 5.5cqmin, 30px)'),
           }}
         >
-          <button
-            type="button"
-            // no-tour-anchor: the keypad only opens on a long press
-            onClick={onClose}
-            className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 active:scale-95 transition leading-tight"
-            style={{ padding: 'clamp(4px, 2.5cqmin, 14px)' }}
-          >
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            // no-tour-anchor: the keypad only opens on a long press
-            onClick={submit}
-            disabled={amount === 0}
-            className={`flex-[1.6] [@container(min-aspect-ratio:1.2)]:flex-1 min-w-0 rounded-lg ${colorClass} text-white font-bold hover:brightness-110 active:scale-95 transition leading-tight disabled:opacity-40 disabled:active:scale-100`}
-            style={{ padding: 'clamp(4px, 2.5cqmin, 14px)' }}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+          {sign > 0
+            ? t('widgets.scoreboard.addPoints', { count: amount })
+            : t('widgets.scoreboard.removePoints', { count: amount })}
+        </button>
       </div>
     </div>
   );

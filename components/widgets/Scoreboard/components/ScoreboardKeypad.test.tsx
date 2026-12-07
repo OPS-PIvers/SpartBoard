@@ -33,7 +33,7 @@ describe('ScoreboardKeypad', () => {
         onClose={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /switch to remove/i }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Remove' }));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: '7' });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
     expect(onSubmit).toHaveBeenCalledWith(-7);
