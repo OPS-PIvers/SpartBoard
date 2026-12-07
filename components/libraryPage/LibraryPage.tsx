@@ -1,22 +1,40 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useCallback, useState } from 'react';
 import {
+  AppWindow,
   ArrowLeft,
   ClipboardCheck,
+  ClipboardList,
   GraduationCap,
   Library,
+  Loader2,
+  PlayCircle,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
-import type { WidgetType } from '@/types';
-import { useAuth } from '@/context/useAuth';
+import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
+import { VideoActivitiesSection } from './VideoActivitiesSection';
+import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
 import {
   GuidedLearningSection,
   type GuidedLearningSectionSource,
 } from './GuidedLearningSection';
+import type { WidgetType } from '@/types';
+import { useAuth } from '@/context/useAuth';
+import type { QuizLibraryTab } from './QuizzesSection';
 
-export type LibrarySection = 'rubrics' | 'guided-learning';
+const QuizzesSection = lazy(() =>
+  import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
+);
+
+export type LibrarySection =
+  | 'rubrics'
+  | 'quizzes'
+  | 'banks'
+  | 'video-activities'
+  | 'guided-learning'
+  | 'mini-apps';
 
 const SECTIONS: {
   id: LibrarySection;
@@ -26,31 +44,69 @@ const SECTIONS: {
   widget?: WidgetType;
 }[] = [
   { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+  { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
+  { id: 'banks', label: 'Question banks', icon: Library },
+  { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
   {
     id: 'guided-learning',
     label: 'Guided Learning',
     icon: GraduationCap,
     widget: 'guided-learning',
   },
+  { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
 ];
+
+const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
+  quizzes: 'library',
+  banks: 'banks',
+};
+
+const sectionLoading = (
+  <div className="grid flex-1 place-items-center">
+    <Loader2
+      className="h-8 w-8 animate-spin text-brand-blue-primary"
+      aria-label="Loading"
+    />
+  </div>
+);
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
+  /** Fixture video activities for the dev page. */
+  videoActivitiesSource?: UseVideoActivityResult;
+  /** Fixture mini apps for the dev page. */
+  miniAppsSource?: MiniAppsFixture;
   /** Fixture Guided Learning sets for the dev page. */
   guidedLearningSource?: GuidedLearningSectionSource;
-  /** The section it opens on. */
+  /** Fixture Quiz library for the dev page, in place of the live one. */
+  renderQuizzes?: (
+    tab: QuizLibraryTab,
+    onTabChange: (tab: QuizLibraryTab) => void
+  ) => React.ReactNode;
+  /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
-}> = ({ onClose, rubricsSource, guidedLearningSource, initialSection }) => {
+}> = ({
+  onClose,
+  rubricsSource,
+  videoActivitiesSource,
+  miniAppsSource,
+  guidedLearningSource,
+  renderQuizzes,
+  initialSection = 'rubrics',
+}) => {
   const { canAccessWidget } = useAuth();
   const sections = SECTIONS.filter(
     (s) => !s.widget || canAccessWidget(s.widget)
   );
-  const [picked, setSection] = useState<LibrarySection>(
-    initialSection ?? 'rubrics'
-  );
+  const [picked, setSection] = useState<LibrarySection>(initialSection);
   const section = sections.some((s) => s.id === picked) ? picked : 'rubrics';
+  const quizTab = QUIZ_TAB[section];
+  const showQuizTab = useCallback(
+    (tab: QuizLibraryTab) => setSection(tab === 'banks' ? 'banks' : 'quizzes'),
+    []
+  );
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -105,11 +161,25 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {quizTab &&
+            (renderQuizzes ? (
+              renderQuizzes(quizTab, showQuizTab)
+            ) : (
+              <Suspense fallback={sectionLoading}>
+                <QuizzesSection tab={quizTab} onTabChange={showQuizTab} />
+              </Suspense>
+            ))}
+          {section === 'video-activities' && (
+            <VideoActivitiesSection source={videoActivitiesSource} />
+          )}
           {section === 'guided-learning' && (
             <GuidedLearningSection
               source={guidedLearningSource}
               onCloseLibrary={onClose}
             />
+          )}
+          {section === 'mini-apps' && (
+            <MiniAppsSection source={miniAppsSource} />
           )}
         </main>
       </div>

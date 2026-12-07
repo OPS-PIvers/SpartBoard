@@ -95,6 +95,8 @@ interface QuizEditorModalProps {
   behavior?: QuizBehaviorSettings;
   /** 'bank' hides run settings and edits a question bank's shared content. */
   mode?: 'quiz' | 'bank';
+  /** Opens as a page with a back arrow (Library page) instead of a window. */
+  asPage?: { backLabel: string };
   /** Bank mode: tags inherited by every question in the bank. */
   bankTargets?: QuestionTargetTag[];
   onBankTargetsChange?: (tags: QuestionTargetTag[]) => void;
@@ -305,6 +307,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   autosave = true,
   answerKeyFill,
   aiTimeLimits,
+  asPage,
 }) => {
   const { t } = useTranslation();
   const { canAccessFeature } = useAuth();
@@ -628,6 +631,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       onClose={onClose}
       saveLabel={isBank ? 'Save Bank' : 'Save Quiz'}
       saveAnchor={tourTypeAttr('editor.save', 'quiz')}
+      asPage={asPage}
       contextPane={
         <div className="flex flex-col h-full">
           {/* Questions / Stimuli / Languages segmented tab toggle */}
