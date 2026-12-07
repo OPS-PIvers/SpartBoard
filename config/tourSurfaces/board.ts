@@ -258,6 +258,11 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.run-add-time': 'caseload.run-action:caseload#add-time',
       'caseload.run-cancel': 'caseload.run-action:caseload#add-time',
       'caseload.run-start': 'caseload.tab:caseload#assignments',
+      'caseload.tab': 'caseload.student-row:caseload#row-0',
+      'caseload.now-row': 'caseload.overview',
+      'caseload.now-status': 'caseload.overview',
+      'caseload.now-status-item': 'caseload.now-status:caseload#row-1',
+      'caseload.now-time': 'caseload.overview',
       'caseload.accommodations-start-hold':
         'caseload.tab:caseload#accommodations',
       'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',

@@ -598,41 +598,89 @@ export async function handleRunLive(
     found ? await deps.scorer(input.kind, input.sessionId) : null
   );
   const r = found?.data ?? {};
+  const state = await runLiveState(
+    db,
+    input.kind,
+    input.sessionId,
+    session,
+    uid,
+    found,
+    deps
+  );
   const base = {
     kind: input.kind,
     title: titleOf(input.kind, session),
     row,
     ended: session.status === 'ended',
+    ...state,
   };
   if (input.kind === 'writing')
     return {
       ...base,
+      tabWarnings: 0,
+      response: found ? (plain(pick(r, WRITING_LIVE_FIELDS)) as Doc) : null,
+      questions: null,
+    };
+  const wantsQuestions = (raw as Doc | null)?.withQuestions === true;
+  return {
+    ...base,
+    tabWarnings:
+      typeof r.tabSwitchWarnings === 'number' ? r.tabSwitchWarnings : 0,
+    response: found ? (plain(pick(r, LIVE_FIELDS)) as Doc) : null,
+    questions: wantsQuestions
+      ? keyFor(
+          await deps.quizQuestions(input.teacherUid, input.sessionId, session),
+          row.status === 'done',
+          r
+        )
+      : null,
+  };
+}
+
+export type RunLiveState = Pick<
+  RunLiveResult,
+  'locked' | 'paused' | 'waitingForStart' | 'timed' | 'deadline' | 'handRaised'
+>;
+
+/** The clock, hold and hand of one student's attempt; the live view and the Caseload overview share it. */
+export async function runLiveState(
+  db: Firestore,
+  kind: SupportRunKind,
+  sessionId: string,
+  session: Doc,
+  uid: string,
+  found: { data: Doc } | null,
+  deps: Pick<RunDeps, 'now' | 'timeMultiplier'>,
+  /** The student's start hold doc, when the caller already read it. */
+  holdData?: unknown
+): Promise<RunLiveState> {
+  const r = found?.data ?? {};
+  if (kind === 'writing')
+    return {
       locked: false,
       paused: false,
       waitingForStart: false,
       timed: typeof r.deadlineAt === 'number',
       deadline: typeof r.deadlineAt === 'number' ? r.deadlineAt : null,
       handRaised: false,
-      tabWarnings: 0,
-      response: found ? (plain(pick(r, WRITING_LIVE_FIELDS)) as Doc) : null,
-      questions: null,
     };
-  const paused =
-    typeof (r.supportRun as Doc | undefined)?.pausedAt === 'number';
   const timed =
     typeof session.timeLimitMinutes === 'number' &&
     session.timeLimitMinutes > 0;
-  const wantsQuestions = (raw as Doc | null)?.withQuestions === true;
   return {
-    ...base,
     locked: isLocked(session, r),
-    paused,
+    paused: typeof (r.supportRun as Doc | undefined)?.pausedAt === 'number',
     waitingForStart:
       !found &&
       isWaitingForStart(
-        readStartHold((await startHoldRef(db, uid).get()).data(), deps.now),
+        readStartHold(
+          holdData !== undefined
+            ? holdData
+            : (await startHoldRef(db, uid).get()).data(),
+          deps.now
+        ),
         session,
-        input.sessionId
+        sessionId
       ),
     timed,
     deadline:
@@ -644,16 +692,6 @@ export async function handleRunLive(
           )
         : null,
     handRaised: r.handRaisedAt != null,
-    tabWarnings:
-      typeof r.tabSwitchWarnings === 'number' ? r.tabSwitchWarnings : 0,
-    response: found ? (plain(pick(r, LIVE_FIELDS)) as Doc) : null,
-    questions: wantsQuestions
-      ? keyFor(
-          await deps.quizQuestions(input.teacherUid, input.sessionId, session),
-          row.status === 'done',
-          r
-        )
-      : null,
   };
 }
 

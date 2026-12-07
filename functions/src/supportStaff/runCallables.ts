@@ -271,6 +271,26 @@ export const getCaseloadPaperCopyV1 = onCall(PAPER_OPTIONS, async (request) => {
   });
 });
 
+/** The Caseload overview: every attached student's open work, polled while the page is open. */
+export const getCaseloadNowV1 = onCall(
+  { ...OPTIONS, maxInstances: 40 },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const caller = await callerOf(db, request);
+    const deps = depsFor(db, caller, false);
+    if (!(await deps.featureOn(SUPPORT_STAFF_FEATURE_ID)))
+      throw new HttpsError('permission-denied', 'Caseload is not on.');
+    const { buildCaseloadNow, parseNowInput } = await import('./now');
+    return buildCaseloadNow(
+      db,
+      caller.email,
+      deps,
+      parseNowInput(request.data)
+    );
+  }
+);
+
 // Saving the printed copy writes the teacher's stack and a record entry, so read-only View as can't call it.
 export const saveCaseloadPaperCopyV1 = onCall(
   PAPER_OPTIONS,

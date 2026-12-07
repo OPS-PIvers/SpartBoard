@@ -221,6 +221,7 @@ export {
   caseloadEndAttemptV1,
   caseloadAddTimeV1,
   getCaseloadLiveV1,
+  getCaseloadNowV1,
   getCaseloadPaperCopyV1,
   saveCaseloadPaperCopyV1,
   caseloadStartAttemptV1,

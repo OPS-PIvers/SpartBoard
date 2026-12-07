@@ -21,6 +21,7 @@ import {
 } from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
 import { CoursesTab } from './CoursesTab';
+import { CaseloadOverview } from './CaseloadOverview';
 import {
   SupportPageShell,
   type SupportPageAnchors,
@@ -75,7 +76,9 @@ export const CaseloadPage: React.FC<{
   const { state, reload } = useCaseload(source, enabled);
   const [openedAt] = useState(() => Date.now());
   const now = fixedNow ?? openedAt;
+  // No student picked shows All students.
   const [picked, setPicked] = useState<string | null>(null);
+  const [openWork, setOpenWork] = useState<string | null>(null);
   const [pickedTab, setTab] = useState<Tab>('assignments');
   // Support notes ride their own flag (C24); without it the tab is not offered.
   const notesOn = useSupportNotesEnabled() && enabled;
@@ -90,7 +93,7 @@ export const CaseloadPage: React.FC<{
     () => (state.status === 'ready' ? foldCaseloadStudents(state.data) : []),
     [state]
   );
-  const student = students.find((s) => s.sourcedId === picked) ?? students[0];
+  const student = students.find((s) => s.sourcedId === picked);
   const classNames = useMemo(
     () =>
       Object.fromEntries(
@@ -103,10 +106,11 @@ export const CaseloadPage: React.FC<{
   if (student && tab === 'assignments') {
     panel = (
       <CoursesTab
-        key={student.sourcedId}
+        key={`${student.sourcedId}|${openWork ?? ''}`}
         source={source}
         student={student}
         now={now}
+        initialOpen={openWork}
       />
     );
   } else if (student && tab === 'accommodations') {
@@ -181,13 +185,38 @@ export const CaseloadPage: React.FC<{
         hasNew: s.hasNew || (unread[s.sourcedId] ?? 0) > 0,
       }))}
       selectedId={student?.sourcedId ?? null}
-      onSelect={setPicked}
+      onSelect={(id) => {
+        setPicked(id);
+        setOpenWork(null);
+      }}
       tabs={tabs}
       tab={tab}
       onTab={setTab}
       subhead={subhead}
-      fillPanel={tab === 'assignments'}
+      fillPanel={!!student && tab === 'assignments'}
       anchors={ANCHORS}
+      home={{
+        label: 'All students',
+        anchor: tourAttr('caseload.overview'),
+        selected: !student,
+        onSelect: () => setPicked(null),
+        content: (
+          <CaseloadOverview
+            source={source}
+            students={students}
+            onOpenStudent={(sid) => {
+              setPicked(sid);
+              setOpenWork(null);
+              setTab('assignments');
+            }}
+            onOpenWork={(sid, id) => {
+              setPicked(sid);
+              setOpenWork(id);
+              setTab('assignments');
+            }}
+          />
+        ),
+      }}
     >
       {panel}
     </SupportPageShell>

@@ -36,6 +36,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getSupportNotesUnreadV1: 'read',
   getSupportNotesLatestV1: 'read',
   getCaseloadLiveV1: 'read',
+  getCaseloadNowV1: 'read',
   getCaseloadPaperCopyV1: 'read',
   getOrgUserActivity: 'read',
   getPaperWrittenCropV1: 'read',

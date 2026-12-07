@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
-import { PageNavButton, PageNavRail } from '@/components/common/PageNavRail';
+import {
+  PageNavButton,
+  PageNavRail,
+  PageNavSeparator,
+} from '@/components/common/PageNavRail';
 import { CaseloadMessage } from './CaseloadMessage';
 
 export interface SupportRailStudent {
@@ -48,6 +52,14 @@ interface SupportPageShellProps<T extends string> {
   /** The panel fills the page's height and scrolls itself (the Courses tab). */
   fillPanel?: boolean;
   anchors: SupportPageAnchors;
+  /** A first rail entry for a page about every student; selected, it replaces the student's tabs. */
+  home?: {
+    label: string;
+    anchor: TourAnchorAttrs;
+    selected: boolean;
+    onSelect: () => void;
+    content: React.ReactNode;
+  };
   /** The selected tab's panel. */
   children: React.ReactNode;
 }
@@ -102,16 +114,19 @@ export function SupportPageShell<T extends string>({
   subhead,
   fillPanel = false,
   anchors,
+  home,
   children,
 }: SupportPageShellProps<T>) {
   const [query, setQuery] = useState('');
-  // Phones show one pane at a time: the rail, then the student.
-  const [onStudent, setOnStudent] = useState(false);
+  // Phones show one pane at a time: the rail, then the student. A home page opens first.
+  const [onStudent, setOnStudent] = useState(home?.selected ?? false);
   const q = query.trim().toLowerCase();
   const shown = q
     ? students.filter((s) => s.name.toLowerCase().includes(q))
     : students;
-  const selected = students.find((s) => s.id === selectedId);
+  const selected = home?.selected
+    ? undefined
+    : students.find((s) => s.id === selectedId);
   const phoneBack = () =>
     onStudent && window.matchMedia(PHONE).matches
       ? setOnStudent(false)
@@ -162,6 +177,22 @@ export function SupportPageShell<T extends string>({
             </div>
           }
         >
+          {home && (
+            <>
+              <PageNavButton
+                label={home.label}
+                icon={UsersRound}
+                selected={home.selected}
+                onClick={() => {
+                  home.onSelect();
+                  setOnStudent(true);
+                }}
+                anchor={home.anchor}
+                nowrapOnPhone={false}
+              />
+              <PageNavSeparator />
+            </>
+          )}
           {shown.map((s, i) => (
             <PageNavButton
               key={s.id}
@@ -187,6 +218,12 @@ export function SupportPageShell<T extends string>({
             fillPanel ? 'overflow-hidden' : 'overflow-y-auto pb-24'
           } ${onStudent ? 'flex' : 'hidden'}`}
         >
+          {home?.selected && (
+            <div className="flex w-full flex-col gap-4 px-4 py-5 md:px-8">
+              <h2 className="text-xl font-bold text-slate-900">{home.label}</h2>
+              {home.content}
+            </div>
+          )}
           {selected && (
             <div
               className={`flex w-full flex-col gap-4 px-4 py-5 md:px-8 ${

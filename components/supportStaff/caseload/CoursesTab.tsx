@@ -64,9 +64,11 @@ export const CoursesTab: React.FC<{
   source: CaseloadSource;
   student: CaseloadStudent;
   now: number;
-}> = ({ source, student, now }) => {
+  /** Work to open straight away, from All students. */
+  initialOpen?: string | null;
+}> = ({ source, student, now, initialOpen = null }) => {
   const { state, reload } = useCaseloadStudent(source, student.sourcedId);
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(initialOpen);
   const [classId, setClassId] = useState<string | null>(null);
   const [tab, setTab] = useState<LandingTab>('assignments');
   const data = state.status === 'ready' ? state.data : null;
