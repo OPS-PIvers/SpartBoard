@@ -508,37 +508,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
           />
         </>
       )}
-      {pageChrome?.subnav === 'heading' && (
-        <div className="mt-3 flex h-7 items-center justify-between pl-6 pr-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Folders
-          </span>
-          {onCreateFolder && (
-            <button
-              {...anchors?.newFolder}
-              type="button"
-              onClick={() => setCreatingUnder(null)}
-              className="relative touch-target-expand grid h-6 w-6 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-brand-blue-primary"
-              title="New folder"
-              aria-label="New folder"
-              {...tourAttr('library-shell.new-folder')}
-            >
-              <FolderPlus className="h-4 w-4" aria-hidden />
-            </button>
-          )}
-        </div>
-      )}
-      {pageChrome?.subnav === 'heading' && creatingUnder === null && (
-        <FolderNameInput
-          initial=""
-          placeholder="New folder name"
-          anchor={newFolderAnchor}
-          className={NEW_FOLDER_INPUT_CLASS}
-          onCommit={(name) => void handleCreate(null, name)}
-          onCancel={() => setCreatingUnder(undefined)}
-        />
-      )}
-
       <FolderTree
         folders={folders}
         parentId={null}
@@ -654,32 +623,27 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </>
       )}
 
-      {pageChrome &&
-        pageChrome.subnav !== 'heading' &&
-        creatingUnder === null && (
-          <FolderNameInput
-            initial=""
-            placeholder="New folder name"
-            anchor={newFolderAnchor}
-            className={NEW_FOLDER_INPUT_CLASS}
-            onCommit={(name) => void handleCreate(null, name)}
-            onCancel={() => setCreatingUnder(undefined)}
-          />
-        )}
-      {pageChrome &&
-        pageChrome.subnav !== 'heading' &&
-        onCreateFolder &&
-        creatingUnder === undefined && (
-          <PageNavButton
-            anchor={anchors?.newFolder}
-            icon={FolderPlus}
-            label="New folder"
-            muted
-            selected={false}
-            onClick={() => setCreatingUnder(null)}
-            tourId="library-shell.new-folder"
-          />
-        )}
+      {pageChrome && creatingUnder === null && (
+        <FolderNameInput
+          initial=""
+          placeholder="New folder name"
+          anchor={newFolderAnchor}
+          className={NEW_FOLDER_INPUT_CLASS}
+          onCommit={(name) => void handleCreate(null, name)}
+          onCancel={() => setCreatingUnder(undefined)}
+        />
+      )}
+      {pageChrome && onCreateFolder && creatingUnder === undefined && (
+        <PageNavButton
+          anchor={anchors?.newFolder}
+          icon={FolderPlus}
+          label="New folder"
+          muted
+          selected={false}
+          onClick={() => setCreatingUnder(null)}
+          tourId="library-shell.new-folder"
+        />
+      )}
 
       {!pageChrome && extraNav && extraNav.length > 0 && (
         <>
