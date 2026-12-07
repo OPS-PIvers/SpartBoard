@@ -19,6 +19,7 @@ import { EditableHeaderTitle } from './EditableHeaderTitle';
 import { useDialog } from '@/context/useDialog';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { useAutosave, type AutosaveStatus } from '@/hooks/useAutosave';
+import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { EditorAutosaveContext } from './editorAutosaveContext';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -260,7 +261,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     autosaveOnRef.current = autosaveOn;
   });
 
-  const requestClose = useCallback(async () => {
+  const requestClose = useCallback(async (): Promise<boolean> => {
     if (autosaveOnRef.current) {
       const saved = await autosaveRef.current.flush();
       if (!saved) {
@@ -273,15 +274,15 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
             cancelLabel: 'Keep editing',
           }
         );
-        if (!leave) return;
+        if (!leave) return false;
       }
       onCloseRef.current();
-      return;
+      return true;
     }
-    if (isSaving) return;
+    if (isSaving) return false;
     if (!isDirty) {
       onCloseRef.current();
-      return;
+      return true;
     }
     const ok = await showConfirm(confirmDiscardMessage, {
       title: confirmDiscardTitle,
@@ -290,6 +291,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       cancelLabel: 'Keep editing',
     });
     if (ok) onCloseRef.current();
+    return ok;
   }, [
     isDirty,
     isSaving,
@@ -482,6 +484,9 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     tourScope,
     saveAnchor,
   ]);
+
+  // On the Library page, browser back leaves the editor the way its back arrow does.
+  usePageHistoryEntry(Boolean(asPage) && isOpen, requestClose);
 
   const body = (
     <EditorAutosaveContext.Provider value={autosaveContext}>

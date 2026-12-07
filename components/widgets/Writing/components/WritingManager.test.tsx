@@ -28,9 +28,13 @@ vi.mock('@/context/useDialog', () => ({
 vi.mock('./WritingEditorModal', () => ({
   WritingEditorModal: ({
     assignment,
+    asPage,
   }: {
     assignment: WritingAssignmentDefinition;
-  }) => <div role="dialog">{`Editing ${assignment.id}`}</div>,
+    asPage?: { backLabel: string };
+  }) => (
+    <div role="dialog">{`Editing ${assignment.id}${asPage ? ` as a page (${asPage.backLabel})` : ''}`}</div>
+  ),
 }));
 
 const saveAssignment = vi.fn().mockResolvedValue(undefined);
@@ -202,5 +206,21 @@ describe('WritingManager', () => {
     expect(
       screen.getByText('No writing assignments in progress')
     ).toBeInTheDocument();
+  });
+
+  it('on the Library page shows only the library and opens the editor as a page', async () => {
+    mockLibrary([item()]);
+    render(
+      <WritingManager
+        libraryPage={{ config: { managerTab: 'active' }, update: vi.fn() }}
+      />
+    );
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Argument essay'));
+    // The row waits out a double-click before opening.
+    expect(
+      await screen.findByText('Editing wa-1 as a page (Back to Writing)')
+    ).toBeInTheDocument();
+    expect(updateWidget).not.toHaveBeenCalled();
   });
 });

@@ -485,11 +485,20 @@ export const QuizView: React.FC<{
   variant?: 'quiz' | 'review';
   assigned?: boolean;
   initialTab?: QuizManagerTab;
-}> = ({ variant, assigned = false, initialTab }) => {
+  /** The Library page: no tabs, and the page owns the tab. */
+  page?: {
+    tab: QuizManagerTab;
+    onTabChange: (tab: QuizManagerTab) => void;
+    onEdit: () => void;
+    onEditBank: () => void;
+  };
+}> = ({ variant, assigned = false, initialTab, page }) => {
   const [previewing, setPreviewing] = useState<QuizData | null>(null);
-  const [tab, setTab] = useState<QuizManagerTab>(
+  const [ownTab, setOwnTab] = useState<QuizManagerTab>(
     initialTab ?? (assigned ? 'active' : 'library')
   );
+  const tab = page?.tab ?? ownTab;
+  const setTab = page?.onTabChange ?? setOwnTab;
   const [reopening, setReopening] = useState(false);
   const [bulkPub, setBulkPub] = useState(0);
   const [quizzes, setQuizzes] = useState(QUIZZES);
@@ -518,7 +527,7 @@ export const QuizView: React.FC<{
         error={null}
         onNew={noop}
         onImport={noop}
-        onEdit={noop}
+        onEdit={page?.onEdit ?? noop}
         onPreview={noop}
         onStudentView={noop}
         onDuplicate={noop}
@@ -533,6 +542,9 @@ export const QuizView: React.FC<{
         periodAccess={PERIOD_ACCESS}
         config={QUIZ_CONFIG}
         managerTab={tab}
+        pageTitle={
+          page ? (tab === 'banks' ? 'Question banks' : 'Quizzes') : undefined
+        }
         onTabChange={setTab}
         banks={banks}
         onMoveBankToLibraryFolder={moveBank}
@@ -549,7 +561,7 @@ export const QuizView: React.FC<{
           : {})}
         onNewBank={noop}
         onImportBank={noop}
-        onEditBank={noop}
+        onEditBank={page?.onEditBank ?? noop}
         onDuplicateBank={noop}
         onDeleteBank={noop}
         assignments={[
