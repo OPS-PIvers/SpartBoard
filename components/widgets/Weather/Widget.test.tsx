@@ -159,6 +159,11 @@ describe('WeatherWidget', () => {
       }
     );
 
+    it('takes the closer range when the reading sits just past one', () => {
+      render(<WeatherWidget widget={withFeels(72, 32.4)} />);
+      expect(screen.getByText('It is freezing!')).toBeInTheDocument();
+    });
+
     it('falls back to the actual temperature without a feels-like reading', () => {
       render(<WeatherWidget widget={withFeels(90)} />);
       expect(screen.getByText('It is hot!')).toBeInTheDocument();
