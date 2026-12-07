@@ -178,8 +178,9 @@ export interface MiniAppManagerProps {
   /** Copies a share link a colleague opens to import the app. Omitted when the flag is off. */
   onShare?: (app: MiniAppItem) => void;
   onRun: (app: MiniAppItem) => void;
-  onAssign: (app: MiniAppItem) => void;
-  onShowAssignments: (app: MiniAppItem) => void;
+  /** Unset (the Library page) makes Run the row's main button. */
+  onAssign?: (app: MiniAppItem) => void;
+  onShowAssignments?: (app: MiniAppItem) => void;
   /** Persist a new ordering. Invoked by `useSortableReorder`. */
   onReorder: (nextOrderedIds: string[]) => Promise<void> | void;
 
@@ -233,6 +234,8 @@ export interface MiniAppManagerProps {
    * overrides regardless of the source filter.
    */
   readOnly?: boolean;
+  /** Restricts the shell's tabs, e.g. Library only on the Library page. */
+  visibleTabs?: LibraryTab[];
 }
 
 /* ─── Constants ───────────────────────────────────────────────────────────── */
@@ -466,7 +469,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   rosters = NO_ROSTERS,
   assignmentMode = 'submissions',
   readOnly = false,
+  visibleTabs,
 }) => {
+  const runAsPrimary = !onAssign;
   const isViewOnly = assignmentMode === 'view-only';
   // Some hosts mount the manager outside AuthProvider, so read the context softly.
   const auth = React.useContext(AuthContext);
@@ -808,7 +813,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       id: 'assignments',
       label: 'View assignments',
       icon: BarChart3,
-      onClick: () => onShowAssignments(app),
+      onClick: () => onShowAssignments?.(app),
     };
     const shareAction: LibraryMenuAction[] = onShare
       ? [
@@ -871,7 +876,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             id: 'assignments',
             label: 'View assignments',
             icon: BarChart3,
-            onClick: () => onShowAssignments(app),
+            onClick: () => onShowAssignments?.(app),
           },
           {
             id: 'edit',
@@ -912,9 +917,15 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     // disappear, the primary Assign/Share button hides, and double-click-
     // to-edit becomes a no-op (still opens the preview pane).
     const READ_ONLY_SAFE_ACTION_IDS = new Set(['run', 'assignments']);
-    const visibleSecondary = readOnly
-      ? secondary.filter((a) => READ_ONLY_SAFE_ACTION_IDS.has(a.id))
-      : secondary;
+    const visibleSecondary = (
+      readOnly
+        ? secondary.filter((a) => READ_ONLY_SAFE_ACTION_IDS.has(a.id))
+        : secondary
+    ).filter(
+      (a) =>
+        !(runAsPrimary && a.id === 'run') &&
+        !(!onShowAssignments && a.id === 'assignments')
+    );
 
     return (
       <LibraryItemCard<MiniAppItem>
@@ -936,11 +947,18 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         primaryAction={
           readOnly || isViewOnly
             ? undefined
-            : {
-                label: primaryActionLabel,
-                icon: Link2,
-                onClick: () => onAssign(app),
-              }
+            : runAsPrimary
+              ? {
+                  label: 'Run app',
+                  icon: Play,
+                  onClick: () => onRun(app),
+                  anchor: tourTypeAttr('mini-app.card-run', 'miniApp'),
+                }
+              : {
+                  label: primaryActionLabel,
+                  icon: Link2,
+                  onClick: () => onAssign?.(app),
+                }
         }
         iconActions={
           isViewOnly
@@ -953,14 +971,14 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                   onClick: () => onRun(app),
                   anchor: tourTypeAttr('mini-app.card-run', 'miniApp'),
                 },
-                ...(readOnly
+                ...(readOnly || runAsPrimary
                   ? []
                   : [
                       {
                         id: 'share',
                         label: 'Share link',
                         icon: Link2,
-                        onClick: () => onAssign(app),
+                        onClick: () => onAssign?.(app),
                       },
                     ]),
               ]
@@ -996,7 +1014,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                   id: 'assignments',
                   label: 'View assignments',
                   icon: BarChart3,
-                  onClick: () => onShowAssignments(app),
+                  onClick: () => onShowAssignments?.(app),
                 },
               ]
             : []),
@@ -1021,7 +1039,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             id: 'assignments',
             label: 'View assignments',
             icon: BarChart3,
-            onClick: () => onShowAssignments(app),
+            onClick: () => onShowAssignments?.(app),
           },
           {
             id: 'save',
@@ -1061,9 +1079,15 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     // my library" is authoring (it writes a copy into the teacher's
     // personal library), so it disappears in read-only mode too.
     const READ_ONLY_SAFE_ACTION_IDS = new Set(['run', 'assignments']);
-    const visibleSecondary = readOnly
-      ? secondary.filter((a) => READ_ONLY_SAFE_ACTION_IDS.has(a.id))
-      : secondary;
+    const visibleSecondary = (
+      readOnly
+        ? secondary.filter((a) => READ_ONLY_SAFE_ACTION_IDS.has(a.id))
+        : secondary
+    ).filter(
+      (a) =>
+        !(runAsPrimary && a.id === 'run') &&
+        !(!onShowAssignments && a.id === 'assignments')
+    );
 
     return (
       <LibraryItemCard<GlobalMiniAppItem>
@@ -1084,11 +1108,18 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         primaryAction={
           readOnly || isViewOnly
             ? undefined
-            : {
-                label: primaryActionLabel,
-                icon: Link2,
-                onClick: () => onAssign(app),
-              }
+            : runAsPrimary
+              ? {
+                  label: 'Run app',
+                  icon: Play,
+                  onClick: () => onRun(app),
+                  anchor: tourTypeAttr('mini-app.card-run', 'miniApp'),
+                }
+              : {
+                  label: primaryActionLabel,
+                  icon: Link2,
+                  onClick: () => onAssign?.(app),
+                }
         }
         iconActions={
           isViewOnly
@@ -1101,14 +1132,14 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                   onClick: () => onRun(app),
                   anchor: tourTypeAttr('mini-app.card-run', 'miniApp'),
                 },
-                ...(readOnly
+                ...(readOnly || runAsPrimary
                   ? []
                   : [
                       {
                         id: 'share',
                         label: 'Share link',
                         icon: Link2,
-                        onClick: () => onAssign(app),
+                        onClick: () => onAssign?.(app),
                       },
                     ]),
               ]
@@ -1700,6 +1731,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       folderViewMode={view.state.viewMode}
       tab={tab}
       onTabChange={onTabChange}
+      visibleTabs={visibleTabs}
       counts={{
         library: personalLibrary.length + globalLibrary.length,
         // The Assigned tab's Active section depends on grading, so it shows no count.

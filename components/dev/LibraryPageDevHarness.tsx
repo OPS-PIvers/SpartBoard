@@ -1,9 +1,10 @@
-// DEV-only: the Library page on fixture rubrics (/library-page-dev, add ?empty=1 for no rubrics).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=mini-apps).
 import React, { useMemo, useState } from 'react';
-import type { Rubric } from '@/types';
+import type { GlobalMiniAppItem, MiniAppItem, Rubric } from '@/types';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
 import { LibraryPage } from '@/components/libraryPage/LibraryPage';
+import type { MiniAppsFixture } from '@/components/libraryPage/MiniAppsSection';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -134,6 +135,87 @@ const RUBRICS: Rubric[] = [
   ),
 ];
 
+const appHtml = (title: string, color: string, body: string) =>
+  `<!doctype html><html><body style="margin:0;font-family:Lexend,sans-serif;background:${color};color:#fff;display:grid;place-items:center;height:100vh;text-align:center"><div><h1 style="font-size:48px;margin:0 0 12px">${title}</h1><p style="font-size:20px;margin:0">${body}</p><button style="margin-top:24px;font-size:20px;padding:12px 28px;border-radius:12px;border:0;background:#fff;color:${color}">Start</button></div></body></html>`;
+
+const app = (
+  id: string,
+  title: string,
+  days: number,
+  color: string,
+  body: string,
+  extra: Partial<MiniAppItem> = {}
+): MiniAppItem => ({
+  id,
+  title,
+  html: appHtml(title, color, body),
+  createdAt: NOW - days * DAY,
+  order: Number(id.slice(1)),
+  ...extra,
+});
+
+const MINI_APPS: MiniAppItem[] = [
+  app(
+    'a0',
+    'Fraction Pizza Builder',
+    1,
+    '#b45309',
+    'Build a pizza with the fraction shown.'
+  ),
+  app(
+    'a1',
+    'States and Capitals Match',
+    4,
+    '#1d4ed8',
+    'Drag each capital onto its state.'
+  ),
+  app(
+    'a2',
+    'Photosynthesis Sorting Game',
+    9,
+    '#15803d',
+    'Sort each item into inputs and outputs.'
+  ),
+  app(
+    'a3',
+    'Unit 4 Review: Causes of the American Revolution (Period 3 and Period 6)',
+    20,
+    '#7f1d1d',
+    'Answer each question before the timer runs out.'
+  ),
+  app('a4', 'Spin the Wheel', 33, '#6d28d9', 'Spin to pick a student.'),
+  app('a5', 'Sight Word Bingo', 60, '#0e7490', 'Mark each word you hear.'),
+];
+
+const GLOBAL_APPS: GlobalMiniAppItem[] = [
+  {
+    ...app(
+      'g0',
+      'Classroom Noise Meter',
+      90,
+      '#334155',
+      'Keep the bar in the green.'
+    ),
+    buildings: [],
+  },
+  {
+    ...app(
+      'g1',
+      'Random Group Generator',
+      120,
+      '#0f766e',
+      'Make groups in one tap.'
+    ),
+    buildings: [],
+  },
+];
+
+const MINI_APPS_FIXTURE: MiniAppsFixture = {
+  library: MINI_APPS,
+  globalLibrary: GLOBAL_APPS,
+};
+const NO_MINI_APPS: MiniAppsFixture = { library: [], globalLibrary: [] };
+
 const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
   const [rubrics, setRubrics] = useState(initial);
   return useMemo(
@@ -161,9 +243,19 @@ const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
 };
 
 const Page: React.FC = () => {
-  const empty = new URLSearchParams(window.location.search).has('empty');
+  const params = new URLSearchParams(window.location.search);
+  const empty = params.has('empty');
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
-  return <LibraryPage onClose={() => undefined} rubricsSource={source} />;
+  return (
+    <LibraryPage
+      onClose={() => undefined}
+      rubricsSource={source}
+      miniAppsSource={empty ? NO_MINI_APPS : MINI_APPS_FIXTURE}
+      initialSection={
+        params.get('section') === 'mini-apps' ? 'mini-apps' : undefined
+      }
+    />
+  );
 };
 
 export const LibraryPageDevHarness: React.FC = () => {
