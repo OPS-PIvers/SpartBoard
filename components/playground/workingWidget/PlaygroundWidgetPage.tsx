@@ -142,7 +142,8 @@ const withFrameFlags =
   (check: (id: GlobalFeature) => boolean) =>
   (id: GlobalFeature): boolean => {
     const base = check(id);
-    if (askedFlags.get(id) !== base) {
+    // The first answer stands, so a view's window and its scene never flip one feature back and forth.
+    if (!askedFlags.has(id)) {
       askedFlags.set(id, base);
       reportAskedFlags();
     }
