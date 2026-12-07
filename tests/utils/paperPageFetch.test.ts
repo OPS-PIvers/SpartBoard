@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuizResponse } from '@/types';
 import {
   createKeptPageLoader,
@@ -7,6 +7,7 @@ import {
   fetchKeptPages,
   keptPageRefs,
   keptPageScanId,
+  printReadyPage,
   type KeptPageRef,
 } from '@/utils/paperPageFetch';
 import { keptPageArtifactFor, scanResponse } from './fixtures/scanSheetFixture';
@@ -139,6 +140,60 @@ describe('createKeptPageLoader', () => {
     );
     expect(blob).toBeNull();
     expect(callPage).not.toHaveBeenCalled();
+  });
+});
+
+describe('printReadyPage', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubCanvas(jpeg: Blob | null) {
+    const draw = vi.fn();
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ fillStyle: '', fillRect: vi.fn(), drawImage: draw }),
+      toBlob: (cb: (b: Blob | null) => void) => cb(jpeg),
+    };
+    vi.spyOn(document, 'createElement').mockReturnValue(
+      canvas as unknown as HTMLCanvasElement
+    );
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 1275, height: 1650, close: vi.fn() })
+    );
+    return { canvas, draw };
+  }
+
+  it('re-encodes a WebP page as a JPEG at the same pixel size', async () => {
+    const jpeg = new Blob(['jpg'], { type: 'image/jpeg' });
+    const { draw } = stubCanvas(jpeg);
+    const out = await printReadyPage(
+      new Blob(['webp'], { type: 'image/webp' })
+    );
+    expect(out).toBe(jpeg);
+    expect(draw).toHaveBeenCalled();
+  });
+
+  it('keeps the original when the browser cannot encode a JPEG', async () => {
+    stubCanvas(new Blob(['png'], { type: 'image/png' }));
+    const webp = new Blob(['webp'], { type: 'image/webp' });
+    expect(await printReadyPage(webp)).toBe(webp);
+  });
+
+  it('keeps the original when decoding fails or is unavailable', async () => {
+    const webp = new Blob(['webp'], { type: 'image/webp' });
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockRejectedValue(new Error('x'))
+    );
+    expect(await printReadyPage(webp)).toBe(webp);
+    vi.stubGlobal('createImageBitmap', undefined);
+    expect(await printReadyPage(webp)).toBe(webp);
+  });
+
+  it('leaves a JPEG alone', async () => {
+    const jpeg = new Blob(['jpg'], { type: 'image/jpeg' });
+    expect(await printReadyPage(jpeg)).toBe(jpeg);
   });
 });
 
