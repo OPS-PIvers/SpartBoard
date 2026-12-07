@@ -423,6 +423,7 @@ export function unpackInPlace(
   if (frame?.content.kind !== 'widget') return s;
   if (frame.content.unpack && !replaceEdited) return s;
   const own = pieces.map((p) => ({ ...p, frameId }));
+  const gone = new Set(framePieces(s, frameId).map((p) => p.id));
   // Keep the window size, so packing brings the widget back at the same size after a resize.
   const win = widgetWindowSize(frame);
   return {
@@ -440,6 +441,7 @@ export function unpackInPlace(
         : f
     ),
     pieces: [...s.pieces.filter((p) => p.frameId !== frameId), ...own],
+    instructions: s.instructions.map((i) => unlinkInstruction(i, gone)),
   };
 }
 

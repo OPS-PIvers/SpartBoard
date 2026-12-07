@@ -452,10 +452,16 @@ describe('working widget frames', () => {
       ...open,
       pieces: open.pieces.map((p) => (p.id === 'title' ? { ...p, x: 40 } : p)),
     };
-    const locked = packFrame(moved, id).sketch;
+    const locked = addInstruction(
+      packFrame(moved, id).sketch,
+      'note',
+      { x: 0, y: 0 },
+      { frameId: id, pieceId: 'title' }
+    ).sketch;
     const rolled = [{ ...unpackedPieces(id)[0], id: 'rolled', x: 9 }];
     expect(unpackInPlace(locked, id, rolled)).toBe(locked);
     const again = unpackInPlace(locked, id, rolled, true);
+    expect(again.instructions[0]).not.toHaveProperty('pieceId');
     expect(
       again.pieces.filter((p) => p.frameId === id).map((p) => p.id)
     ).toEqual(['rolled']);

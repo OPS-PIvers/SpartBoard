@@ -23,6 +23,7 @@ const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
   a.content.kind === 'widget' &&
   b.content.kind === 'widget' &&
   a.content.unpack?.fingerprint === b.content.unpack?.fingerprint &&
+  a.content.unpack?.state === b.content.unpack?.state &&
   a.content.widgetType === b.content.widgetType &&
   a.content.fixture === b.content.fixture &&
   a.content.windowW === b.content.windowW &&
@@ -65,6 +66,7 @@ export const FramePackToggle: React.FC<Props> = ({
   const toUnpacked = async () => {
     setMessage(null);
     if (unpack && !live) {
+      if (unpacking.has(frame.id)) return;
       commit((s) => reopenUnpacked(s, frame.id));
       return;
     }
