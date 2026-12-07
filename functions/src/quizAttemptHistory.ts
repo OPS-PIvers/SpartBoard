@@ -303,7 +303,7 @@ async function moveRemovedAttempts(
     attempts.docs.map((d) => Number(d.data()?.n) || Number(d.id))
   );
   const list = await scoresRef(db, w.sessionId, w.responseKey).get();
-  if (attempts.docs.length === 0 && (rejoined || !list.exists)) return;
+  if (attempts.docs.length === 0 && !list.exists) return;
   // Sorted here rather than with orderBy, which would need a composite index.
   const archive = (
     await session
@@ -314,6 +314,16 @@ async function moveRemovedAttempts(
     .map((d) => ({ d, at: Number(d.data()?.archivedAt) || 0 }))
     .filter((a) => Math.abs(a.at - w.eventAt) <= ARCHIVE_MATCH_MS)
     .sort((a, b) => b.at - a.at)[0]?.d;
+  // A retry after the copies were deleted finds the removed occupant's attempts on the archive.
+  const retry = attempts.docs.length === 0 && rejoined;
+  if (retry) {
+    if (!archive) return;
+    const saved = await archive.ref
+      .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
+      .get();
+    for (const d of saved.docs)
+      movedNs.add(Number(d.data()?.n) || Number(d.id));
+  }
   for (const d of attempts.docs) {
     if (archive) {
       await archive.ref
@@ -327,14 +337,16 @@ async function moveRemovedAttempts(
     const raw: unknown = list.data()?.attempts;
     const scores = Array.isArray(raw) ? (raw as IndexAttempt[]) : [];
     // On a rejoined key only the moved attempts' entries go; the new occupant's stay.
-    const moved = rejoined ? scores.filter((s) => movedNs.has(s.n)) : scores;
-    if (archive) {
+    const isMoved = (s: IndexAttempt) =>
+      movedNs.has(s.n) && (typeof s.at !== 'number' || s.at <= w.eventAt);
+    const moved = rejoined ? scores.filter(isMoved) : scores;
+    if (archive && (!retry || moved.length > 0)) {
       await archive.ref.set({ attemptScores: moved }, { merge: true });
     }
     if (!rejoined) await list.ref.delete();
     else if (moved.length > 0)
       await list.ref.update({
-        attempts: scores.filter((s) => !movedNs.has(s.n)),
+        attempts: scores.filter((s) => !isMoved(s)),
       });
   }
 }

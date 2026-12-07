@@ -7124,6 +7124,8 @@ export interface PaperBatch {
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
   scoreBubbles?: true;
+  /** Height in mm of each stimulus block printed in the flow of a question-text page, by page map id, so a reprint can refuse a taller one. */
+  stimulusMm?: Record<string, number>;
   /** Each sheet ends with a rubric page per rubric-graded written question (`paper-rubric-pages`). */
   rubricPages?: true;
   /** One per physical page of a student sheet; `pagesPerSheet` equals its length when present. */
