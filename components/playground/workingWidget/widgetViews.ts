@@ -9,6 +9,8 @@ export interface WidgetViewOption {
   id: string;
   label: string;
   surface: WidgetViewSurface;
+  /** Overrides whether a live-flow widget's view list offers it; by default only page views. */
+  inList?: boolean;
 }
 
 /** The working widget on its Data fixture. */
@@ -103,12 +105,13 @@ export const WIDGET_VIEWS: Partial<
     w('assigned', 'Assigned'),
     w('monitor', 'Monitor'),
     w('results', 'Results'),
-    w('create', 'Create with AI'),
+    // The working widget runs without preview flags, so its own AI button stays hidden.
+    { ...w('create', 'Create with AI'), inList: true },
     w('import', 'Import'),
-    page('editor', 'Editor'),
+    { ...page('editor', 'Editor'), inList: false },
     page('record', 'Record a tour'),
     w('assign', 'Assign'),
-    w('shared', 'Shared board copy'),
+    { ...w('shared', 'Shared board copy'), inList: true },
     page('student', 'Student view'),
     page('question', 'Student question'),
   ],
@@ -132,6 +135,7 @@ export const WIDGET_VIEWS: Partial<
 /** Widgets whose own buttons reach every teacher view on sample data (components/dev/playgroundLiveData.ts). */
 export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'quiz',
+  'guided-learning',
 ]);
 
 /** The views a Frame's view list offers: a live-flow widget lists only screens its buttons can't open, such as the student's. */
@@ -141,7 +145,9 @@ export const pickableViews = (
 ): readonly WidgetViewOption[] => {
   const all = widgetViewsFor(type);
   if (!LIVE_FLOW_WIDGETS.has(type)) return all;
-  return all.filter((v) => v.surface === 'page' || v.id === current);
+  return all.filter(
+    (v) => (v.inList ?? v.surface === 'page') || v.id === current
+  );
 };
 
 const VIEW_ID = /^[a-z0-9-]{1,40}$/;
