@@ -1,39 +1,117 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useCallback, useState } from 'react';
 import {
+  AppWindow,
   ArrowLeft,
   ClipboardCheck,
   ClipboardList,
+  FolderKanban,
   Library,
+  ListChecks,
+  Loader2,
+  NotebookPen,
+  PlayCircle,
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
+import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { RubricsSection } from './RubricsSection';
 import { AssignedSection } from './AssignedSection';
 import type { UnifiedAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
+import { WritingSection } from './WritingSection';
+import { ProjectsSection } from './ProjectsSection';
+import type { WritingLibrarySources } from '@/components/widgets/Writing/components/WritingManager';
+import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
+import { VideoActivitiesSection } from './VideoActivitiesSection';
+import { MiniAppsSection, type MiniAppsFixture } from './MiniAppsSection';
+import type { QuizLibraryTab } from './QuizzesSection';
 
-type LibrarySection = 'rubrics' | 'assigned';
+const QuizzesSection = lazy(() =>
+  import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
+);
+
+export type LibrarySection =
+  | 'rubrics'
+  | 'assigned'
+  | 'quizzes'
+  | 'banks'
+  | 'video-activities'
+  | 'mini-apps'
+  | 'writing'
+  | 'projects';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
   [
     { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
-    { id: 'assigned', label: 'Assigned', icon: ClipboardList },
+    { id: 'assigned', label: 'Assigned', icon: ListChecks },
+    { id: 'quizzes', label: 'Quizzes', icon: ClipboardList },
+    { id: 'banks', label: 'Question banks', icon: Library },
+    { id: 'video-activities', label: 'Video Activities', icon: PlayCircle },
+    { id: 'mini-apps', label: 'Mini Apps', icon: AppWindow },
+    { id: 'writing', label: 'Writing', icon: NotebookPen },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
   ];
 
 /** `/library?section=assigned` opens that section. */
 const sectionFromUrl = (): LibrarySection => {
   const asked = new URLSearchParams(window.location.search).get('section');
-  return SECTIONS.find((s) => s.id === asked)?.id ?? SECTIONS[0].id;
+  return SECTIONS.find((s) => s.id === asked)?.id ?? 'rubrics';
 };
+
+const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
+  quizzes: 'library',
+  banks: 'banks',
+};
+
+const sectionLoading = (
+  <div className="grid flex-1 place-items-center">
+    <Loader2
+      className="h-8 w-8 animate-spin text-brand-blue-primary"
+      aria-label="Loading"
+    />
+  </div>
+);
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
+  /** Fixture video activities for the dev page. */
+  videoActivitiesSource?: UseVideoActivityResult;
+  /** Fixture mini apps for the dev page. */
+  miniAppsSource?: MiniAppsFixture;
+  /** Fixture Quiz library for the dev page, in place of the live one. */
+  renderQuizzes?: (
+    tab: QuizLibraryTab,
+    onTabChange: (tab: QuizLibraryTab) => void
+  ) => React.ReactNode;
+  /** Fixture Writing library for the dev page. */
+  writingSources?: WritingLibrarySources;
+  /** Fixture Projects library for the dev page. */
+  projectsSources?: ProjectsLibrarySources;
+  /** The section it opens on; the dev page uses it. */
+  initialSection?: LibrarySection;
   /** Fixture assignment pages for the dev page. */
   assignmentPageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
-}> = ({ onClose, rubricsSource, assignmentPageFixture }) => {
-  const [section, setSection] = useState<LibrarySection>(sectionFromUrl);
+}> = ({
+  onClose,
+  rubricsSource,
+  videoActivitiesSource,
+  miniAppsSource,
+  renderQuizzes,
+  writingSources,
+  projectsSources,
+  initialSection,
+  assignmentPageFixture,
+}) => {
+  const [section, setSection] = useState<LibrarySection>(
+    () => initialSection ?? sectionFromUrl()
+  );
+  const quizTab = QUIZ_TAB[section];
+  const showQuizTab = useCallback(
+    (tab: QuizLibraryTab) => setSection(tab === 'banks' ? 'banks' : 'quizzes'),
+    []
+  );
   return (
     <div
       className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
@@ -90,6 +168,24 @@ export const LibraryPage: React.FC<{
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
           {section === 'assigned' && (
             <AssignedSection pageFixture={assignmentPageFixture} />
+          )}
+          {quizTab &&
+            (renderQuizzes ? (
+              renderQuizzes(quizTab, showQuizTab)
+            ) : (
+              <Suspense fallback={sectionLoading}>
+                <QuizzesSection tab={quizTab} onTabChange={showQuizTab} />
+              </Suspense>
+            ))}
+          {section === 'video-activities' && (
+            <VideoActivitiesSection source={videoActivitiesSource} />
+          )}
+          {section === 'mini-apps' && (
+            <MiniAppsSection source={miniAppsSource} />
+          )}
+          {section === 'writing' && <WritingSection sources={writingSources} />}
+          {section === 'projects' && (
+            <ProjectsSection sources={projectsSources} />
           )}
         </main>
       </div>

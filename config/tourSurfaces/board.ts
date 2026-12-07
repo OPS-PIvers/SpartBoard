@@ -220,6 +220,10 @@ export const SURFACES: TourSurfaceMap = {
       'library-page.import-option': 'library-page.import',
       'library-page.assignment-back':
         'assignments-hub.row:assignments-hub#row-1',
+      'library-page.video-activity-new':
+        'library-page.nav:library-page#video-activities',
+      'library-page.video-activity-import':
+        'library-page.nav:library-page#video-activities',
     },
   },
   'board.caseload': {

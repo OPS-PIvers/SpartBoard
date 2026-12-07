@@ -4,10 +4,9 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { AssignmentKind, WidgetData, WidgetType } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import { DashboardContext } from '@/context/DashboardContextValue';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
-import { useLocalWidgetDashboard } from '@/components/common/useLocalWidgetDashboard';
+import { LocalWidgetConfigScope } from '@/components/sharedBoard/LocalWidgetConfigScope';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import { AssignmentDetailPane } from '@/components/assignmentsHub/AssignmentDetailPane';
 import type {
@@ -59,25 +58,26 @@ const WidgetPage: React.FC<{
     maximized: true,
     config: WIDGET_DEFAULTS[type]?.config ?? {},
   }));
-  const { value, localWidget } = useLocalWidgetDashboard(base);
   const Widget = WIDGET_COMPONENTS[type];
   if (!Widget) return null;
   return (
-    <DashboardContext.Provider value={value}>
-      <AssignmentPageIntentContext.Provider value={intent}>
-        <div
-          className="relative h-full w-full"
-          style={{ containerType: 'size' }}
-        >
-          <LazyChunkErrorBoundary>
-            <Suspense fallback={<Spinner />}>
-              <Widget widget={{ ...localWidget, w: width, h: height }} />
-            </Suspense>
-          </LazyChunkErrorBoundary>
-          {!shown && <Spinner />}
-        </div>
-      </AssignmentPageIntentContext.Provider>
-    </DashboardContext.Provider>
+    <LocalWidgetConfigScope widget={base}>
+      {(localWidget) => (
+        <AssignmentPageIntentContext.Provider value={intent}>
+          <div
+            className="relative h-full w-full"
+            style={{ containerType: 'size' }}
+          >
+            <LazyChunkErrorBoundary>
+              <Suspense fallback={<Spinner />}>
+                <Widget widget={{ ...localWidget, w: width, h: height }} />
+              </Suspense>
+            </LazyChunkErrorBoundary>
+            {!shown && <Spinner />}
+          </div>
+        </AssignmentPageIntentContext.Provider>
+      )}
+    </LocalWidgetConfigScope>
   );
 };
 

@@ -6605,6 +6605,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#focus-mode",
       "assign#learning-targets",
       "assign#mini-app-show-results",
+      "assign#previous-answer-copy",
       "assign#previous-answer-marks",
       "assign#previous-answers",
       "assign#raise-hand",
@@ -9667,6 +9668,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "widget-on-stage",
           "library-item"
         ]
+      }
+    ]
+  },
+  {
+    "id": "editor.back",
+    "label": "Back arrow on an editor opened as a page from the Library page",
+    "scope": "widget type",
+    "panel": true,
+    "closes": "own",
+    "routes": [
+      {
+        "surface": "board.shared-shells",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -79628,6 +79643,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "library-page.assignment-back",
     "label": "Back to Assigned button on an assignment page in the Library page",
+    "scope": "board"
+  },
+  {
+    "id": "library-page.video-activity-new",
+    "label": "New activity button in Library page Video Activities",
     "scope": "board",
     "routes": [
       {
@@ -79636,9 +79656,71 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.library",
-          "assignments-hub.row:assignments-hub#row-1"
+          "library-page.nav:library-page#video-activities"
         ],
-        "reveal": "assignments-hub.row:assignments-hub#row-1"
+        "reveal": "library-page.nav:library-page#video-activities"
+      }
+    ]
+  },
+  {
+    "id": "library-page.video-activity-import",
+    "label": "Import button in Library page Video Activities",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library",
+          "library-page.nav:library-page#video-activities"
+        ],
+        "reveal": "library-page.nav:library-page#video-activities"
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-apps",
+    "label": "Mini Apps list on the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-app-back",
+    "label": "Back button on a Mini App opened from the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.mini-app-edit",
+    "label": "Edit button on a Mini App opened from the Library page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
       }
     ]
   },
@@ -89309,6 +89391,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.previous-answer",
     "label": "Show past attempts button on a question during a later attempt",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.previous-answer-copy",
+    "label": "Copy to my answer button under a past attempt answer",
     "scope": "board",
     "routes": [
       {

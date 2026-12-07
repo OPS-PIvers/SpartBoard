@@ -3720,6 +3720,8 @@ export const ActiveQuiz: React.FC<{
       ? `${previousAttempts}:${session.showPreviousVerdicts === true}`
       : null
   );
+  // Bumped by Copy to my answer so the math box, which reads its value once, remounts.
+  const [previousCopies, setPreviousCopies] = useState(0);
 
   if (!currentQuestion) {
     return (
@@ -4281,6 +4283,22 @@ export const ActiveQuiz: React.FC<{
   // paced affordances and the gamified AnswerFeedbackBanner stay dark.
   const light = isStudentPaced;
   const previousAnswer = previousAnswers?.get(currentQuestion.id);
+  // Only typed answers can be copied; a choice is picked again with one tap.
+  const copyPreviousAnswer =
+    session.allowPreviousAnswerCopy === true &&
+    !recordingConfig &&
+    !answerOnPaper &&
+    !answerLocked &&
+    (isFreeResponseType(currentQuestion.type) || currentQuestion.type === 'FIB')
+      ? (answer: string) => {
+          if (isFreeResponseType(currentQuestion.type)) {
+            quoteEditorRef.current?.appendResponse(answer);
+            return;
+          }
+          setCacheForCurrent(answer);
+          setPreviousCopies((n) => n + 1);
+        }
+      : undefined;
   const supports = override?.supports ?? [];
   const supportsPanelOpen = supportsOpen && supports.length > 0;
   const sectionAnswers = myResponse?.answers ?? [];
@@ -4384,7 +4402,7 @@ export const ActiveQuiz: React.FC<{
   const mathSeedKey = `${currentQuestion.id}:${
     // eslint-disable-next-line react-hooks/refs -- seeded set keys the math box remount
     seededQuestionsRef.current.has(currentQuestion.id) ? 'seeded' : 'init'
-  }`;
+  }:${previousCopies}`;
   const accentKeys = answerAccents(currentQuestion.answerKeyboard);
   const dictation: EditorDictation | undefined = speechToText
     ? {
@@ -6056,6 +6074,7 @@ export const ActiveQuiz: React.FC<{
                 previous={previousAnswer}
                 showMarks={session.showPreviousVerdicts === true}
                 light={light}
+                onCopy={copyPreviousAnswer}
                 beside={handBesideNext ? null : raiseHandButton}
               />
             )}

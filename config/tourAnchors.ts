@@ -2484,6 +2484,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'own',
   },
+  'editor.back': {
+    label: 'Back arrow on an editor opened as a page from the Library page',
+    perWidgetType: true,
+    panel: true,
+    closes: 'own',
+  },
   'quiz-editor.add-question': {
     label: 'Add question button in the Quiz editor',
     perWidgetType: true,
@@ -18636,6 +18642,20 @@ export const TOUR_ANCHORS = {
   'library-page.assignment-back': {
     label: 'Back to Assigned button on an assignment page in the Library page',
   },
+  'library-page.video-activity-new': {
+    label: 'New activity button in Library page Video Activities',
+    creates: true,
+  },
+  'library-page.video-activity-import': {
+    label: 'Import button in Library page Video Activities',
+  },
+  'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
+  'library-page.mini-app-back': {
+    label: 'Back button on a Mini App opened from the Library page',
+  },
+  'library-page.mini-app-edit': {
+    label: 'Edit button on a Mini App opened from the Library page',
+  },
   'library-page.import-option': {
     label: 'Choice in the Library page Import menu, by choice',
     perField: true,
@@ -20886,6 +20906,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.previous-answer': {
     label: 'Show past attempts button on a question during a later attempt',
+  },
+  'student.quiz.previous-answer-copy': {
+    label: 'Copy to my answer button under a past attempt answer',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

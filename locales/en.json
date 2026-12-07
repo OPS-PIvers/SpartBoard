@@ -6694,8 +6694,11 @@
     "hint": "Students can show their response from the last attempt on each question.",
     "marksLabel": "Include correct or incorrect marks",
     "marksHint": "Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.",
+    "copyLabel": "Let students copy their previous responses",
+    "copyHint": "Students can copy their last response even when copy and paste is blocked.",
     "show": "Show past attempts",
     "hide": "Hide past attempts",
-    "heading": "Your last answer"
+    "heading": "Your last answer",
+    "copy": "Copy to my answer"
   }
 }

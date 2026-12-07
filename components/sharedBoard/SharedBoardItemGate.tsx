@@ -1,13 +1,8 @@
 // A library widget on a Synced or View-Only board that is open on a colleague's item (co-teaching plan D5).
 
 import React, { useState } from 'react';
-import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
-import { DashboardContext } from '@/context/DashboardContextValue';
 import { useDashboard } from '@/context/useDashboard';
-import {
-  useLocalWidgetDashboard,
-  type WidgetConfigRecord,
-} from '@/components/common/useLocalWidgetDashboard';
+import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
 import { useSharedBoardItem } from '@/hooks/useSharedBoardItem';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
@@ -16,6 +11,10 @@ import type {
   SharedBoardItemKind,
 } from '@/utils/sharedBoardItems';
 import type { WidgetData } from '@/types';
+import {
+  LocalWidgetConfigScope,
+  type WidgetConfigRecord,
+} from './LocalWidgetConfigScope';
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
 const NOTE = 'min(12px, 3.5cqmin)';
@@ -116,10 +115,9 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
   onBack,
   label,
   children,
-}) => {
-  const { value, localWidget } = useLocalWidgetDashboard(widget);
-  return (
-    <DashboardContext.Provider value={value}>
+}) => (
+  <LocalWidgetConfigScope widget={widget}>
+    {(localWidget) => (
       <div className="flex h-full min-h-0 flex-col">
         <button
           type="button"
@@ -137,9 +135,9 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
         </button>
         <div className="min-h-0 flex-1">{children(localWidget)}</div>
       </div>
-    </DashboardContext.Provider>
-  );
-};
+    )}
+  </LocalWidgetConfigScope>
+);
 
 /** Handed to the teacher widget while it shows the viewer's own library after Assign. */
 export interface SharedBoardLocal {
