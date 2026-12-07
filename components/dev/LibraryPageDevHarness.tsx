@@ -4,6 +4,10 @@ import type { Rubric } from '@/types';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import type { Toast } from '@/types';
 import { LibraryPage } from '@/components/libraryPage/LibraryPage';
+import {
+  useProjectsFixtures,
+  useWritingFixtures,
+} from './libraryPageWritingProjectsFixtures';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { DialogProvider } from '@/context/DialogContext';
@@ -163,7 +167,16 @@ const useFixtureRubrics = (initial: Rubric[]): UseRubricsResult => {
 const Page: React.FC = () => {
   const empty = new URLSearchParams(window.location.search).has('empty');
   const source = useFixtureRubrics(empty ? [] : RUBRICS);
-  return <LibraryPage onClose={() => undefined} rubricsSource={source} />;
+  const writingSources = useWritingFixtures(empty);
+  const projectsSources = useProjectsFixtures(empty);
+  return (
+    <LibraryPage
+      onClose={() => undefined}
+      rubricsSource={source}
+      writingSources={writingSources}
+      projectsSources={projectsSources}
+    />
+  );
 };
 
 export const LibraryPageDevHarness: React.FC = () => {

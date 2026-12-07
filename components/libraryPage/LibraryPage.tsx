@@ -1,20 +1,38 @@
 // The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, { useState } from 'react';
-import { ArrowLeft, ClipboardCheck, Library } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  FolderKanban,
+  Library,
+  NotebookPen,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricsSection } from './RubricsSection';
+import { WritingSection } from './WritingSection';
+import { ProjectsSection } from './ProjectsSection';
+import type { WritingLibrarySources } from '@/components/widgets/Writing/components/WritingManager';
+import type { ProjectsLibrarySources } from '@/components/widgets/Projects/components/ProjectsManager';
 
-type LibrarySection = 'rubrics';
+type LibrarySection = 'rubrics' | 'writing' | 'projects';
 
 const SECTIONS: { id: LibrarySection; label: string; icon: typeof Library }[] =
-  [{ id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck }];
+  [
+    { id: 'rubrics', label: 'Rubrics', icon: ClipboardCheck },
+    { id: 'writing', label: 'Writing', icon: NotebookPen },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
+  ];
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
   /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-}> = ({ onClose, rubricsSource }) => {
+  /** Fixture Writing library for the dev page. */
+  writingSources?: WritingLibrarySources;
+  /** Fixture Projects library for the dev page. */
+  projectsSources?: ProjectsLibrarySources;
+}> = ({ onClose, rubricsSource, writingSources, projectsSources }) => {
   const [section, setSection] = useState<LibrarySection>('rubrics');
   return (
     <div
@@ -70,6 +88,10 @@ export const LibraryPage: React.FC<{
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
+          {section === 'writing' && <WritingSection sources={writingSources} />}
+          {section === 'projects' && (
+            <ProjectsSection sources={projectsSources} />
+          )}
         </main>
       </div>
     </div>
