@@ -156,7 +156,6 @@
     "components/quiz/RubricScaleTable.tsx": 1,
     "components/schoology/ToolColumnPushDialog.tsx": 2,
     "components/settings/renderer/fields/EmojiPicker.tsx": 1,
-    "components/settings/renderer/fields/Textarea.tsx": 1,
     "components/share/ShareCollectionLinkCreatorModal.tsx": 2,
     "components/share/ShareLinkCreatorModal.tsx": 1,
     "components/share/ShareWithSubModal.tsx": 2,
