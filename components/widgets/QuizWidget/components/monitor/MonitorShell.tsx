@@ -2076,12 +2076,14 @@ const GameControls: React.FC<{
 }) => (
   <>
     {phase === 'waiting' ? (
-      <button
+      <Button
         type="button"
         onClick={onStart}
         disabled={busy}
         {...tour.start}
-        className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+        textCase="sentence"
+        size="sm"
+        className="whitespace-nowrap"
         style={footerButtonStyle}
       >
         {busy ? (
@@ -2090,16 +2092,18 @@ const GameControls: React.FC<{
           <Play style={footerIcon} aria-hidden />
         )}
         Start game
-      </button>
+      </Button>
     ) : (
       <>
         {phase !== 'over' && (
-          <button
+          <Button
             type="button"
             onClick={onTogglePause}
             disabled={busy}
             {...tour.pause}
-            className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+            textCase="sentence"
+            size="sm"
+            className="whitespace-nowrap"
             style={footerButtonStyle}
           >
             {phase === 'paused' ? (
@@ -2108,7 +2112,7 @@ const GameControls: React.FC<{
               <Pause style={footerIcon} aria-hidden />
             )}
             {phase === 'paused' ? 'Resume' : 'Pause'}
-          </button>
+          </Button>
         )}
         <button
           type="button"

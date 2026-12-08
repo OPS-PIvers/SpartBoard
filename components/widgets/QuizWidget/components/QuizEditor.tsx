@@ -6,6 +6,7 @@
  * through the controller object the modal hands them.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { SplitButton } from '@/components/common/SplitButton';
 import { AiActionButton } from '@/components/common/AiActionButton';
@@ -64,7 +65,7 @@ import {
   OrderingAnswerEditor,
   type MatchingAnswerEditorProps,
 } from './MatchingOrderingEditor';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import {
   ModifiedStimulusSection,
@@ -1228,16 +1229,12 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             <label className={labelClass} htmlFor="question-source-label">
               Printed number
             </label>
-            <input
+            <TextField
               id="question-source-label"
-              type="text"
               value={q.sourceLabel ?? ''}
-              onChange={(e) =>
-                updateQuestion(q.id, { sourceLabel: e.target.value })
-              }
+              onChange={(v) => updateQuestion(q.id, { sourceLabel: v })}
               placeholder="e.g. 2·3"
-              className={inputClass}
-              {...tourTypeAttr('quiz-editor.printed-number', 'quiz')}
+              anchor={tourTypeAttr('quiz-editor.printed-number', 'quiz')}
             />
           </div>
         )}
@@ -1337,17 +1334,13 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               <>
                 <div>
                   <label className={labelClass}>Placeholder (optional)</label>
-                  <input
-                    type="text"
+                  <TextField
                     value={q.placeholder ?? ''}
-                    onChange={(e) =>
-                      updateQuestion(q.id, {
-                        placeholder: e.target.value || undefined,
-                      })
+                    onChange={(v) =>
+                      updateQuestion(q.id, { placeholder: v || undefined })
                     }
                     placeholder="e.g. Cite at least two pieces of evidence."
-                    className={inputClass}
-                    {...tourTypeAttr('quiz-editor.placeholder', 'quiz')}
+                    anchor={tourTypeAttr('quiz-editor.placeholder', 'quiz')}
                   />
                 </div>
                 <WordLimitFields

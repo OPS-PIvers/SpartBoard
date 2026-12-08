@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { NumberField } from '@/components/common/TextField';
+import { TextField } from '@/components/common/TextField';
 import { GripVertical, Shuffle, Trash2 } from 'lucide-react';
 import type { QuizBankSlot } from '@/types';
 import {
@@ -197,12 +199,11 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
         <div>
           <label className={labelClass}>Bank</label>
           {/* no-tour-anchor: read-only display of the chosen bank's title */}
-          <input
-            type="text"
+          <TextField
             value={slot.bankTitle}
+            onChange={() => undefined}
             readOnly
             aria-label="Bank title"
-            className={`${inputClass} bg-slate-100 text-slate-600`}
           />
           {source?.kind === 'plc' && (
             <p className="mt-1 text-xs text-slate-600">
@@ -217,19 +218,13 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
             <label className={labelClass} htmlFor="bank-slot-count">
               Questions per attempt
             </label>
-            <input
+            <NumberField
               id="bank-slot-count"
-              {...tourTypeAttr('quiz-banks.slot-count', 'quiz')}
-              type="number"
+              anchor={tourTypeAttr('quiz-banks.slot-count', 'quiz')}
               min={1}
               max={eligible ?? undefined}
               value={count}
-              onChange={(e) =>
-                onUpdate(slot.id, {
-                  count: Math.max(0, parseInt(e.target.value, 10) || 0),
-                })
-              }
-              className={inputClass}
+              onChange={(n) => onUpdate(slot.id, { count: Math.max(0, n) })}
             />
             <p
               className={`mt-1 text-xs ${overdrawn || count < 1 ? 'text-brand-red-dark font-semibold' : 'text-slate-600'}`}
@@ -245,22 +240,14 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
             <label className={labelClass} htmlFor="bank-slot-points">
               Points each
             </label>
-            <input
+            <NumberField
               id="bank-slot-points"
-              {...tourTypeAttr('quiz-banks.slot-points', 'quiz')}
-              type="number"
+              anchor={tourTypeAttr('quiz-banks.slot-points', 'quiz')}
               min={1}
               max={100}
               value={slot.points ?? 1}
-              onChange={(e) =>
-                onUpdate(slot.id, {
-                  points: Math.min(
-                    100,
-                    Math.max(1, parseInt(e.target.value, 10) || 1)
-                  ),
-                })
-              }
-              className={inputClass}
+              normalize={(n) => Math.min(100, Math.max(1, n))}
+              onChange={(n) => onUpdate(slot.id, { points: n })}
             />
           </div>
         </div>

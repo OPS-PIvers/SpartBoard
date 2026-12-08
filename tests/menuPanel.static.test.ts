@@ -20,8 +20,8 @@ const filesWithMenuRole = (): string[] =>
     'git',
     [
       'grep',
-      '-lE',
-      String.raw`role=("|\{['"])menu\b`,
+      '-lP',
+      String.raw`(?<!\[)role=("|\{['"])menu\b`,
       '--',
       'components/*.tsx',
       ':!*.test.*',

@@ -1,5 +1,6 @@
 // Rubric library + criteria/levels builder in the rubric modal (M12 spec §6.1).
 
+import { TextField } from '@/components/common/TextField';
 import { copyText } from '@/utils/copyText';
 import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -63,8 +64,6 @@ export interface RubricBuilderPanelProps {
   /** Replaces the live library, for the dev page. */
   source?: UseRubricsResult;
 }
-const inputClass =
-  'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
 // Order-stable projection of the meaningful fields, used to detect unsaved
 // edits without false-positiving on key insertion order.
@@ -383,14 +382,13 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
           </SectionLabel>
         </div>
         <div className="flex gap-2">
-          <input
-            type="text"
+          <TextField
             value={importCode}
-            onChange={(e) => setImportCode(e.target.value)}
+            onChange={setImportCode}
             placeholder="Paste a share code or link"
             aria-label="Rubric share code or link"
-            {...tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
-            className={`${inputClass} flex-1`}
+            anchor={tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
+            className="flex-1"
           />
           <Button
             type="button"

@@ -153,9 +153,6 @@ const focusLayer = (container: HTMLElement | null) =>
     ?.querySelector<HTMLElement>('[data-tour="quiz-grading.markup-canvas"]')
     ?.focus({ preventScroll: true });
 
-const SMALL_BTN =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-blue-primary [@media(pointer:coarse)]:h-11';
-
 /** The selection's actions: comment and delete. */
 const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
   const { t } = useTranslation();
@@ -187,16 +184,19 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
         {tm(hasComment ? 'editComment' : 'addComment')}
       </Button>
       <span aria-hidden className="h-5 w-px bg-slate-200" />
-      <button
+      <Button
         type="button"
         onClick={editor.deleteSelected}
         aria-label={tm('delete')}
         title={tm('deleteKeys')}
         {...tourTypeAttr('quiz-grading.markup-selection-delete', 'quiz')}
-        className={`${SMALL_BTN} px-1.5 text-slate-500 hover:bg-brand-red-lighter/40 hover:text-brand-red-dark`}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 px-1.5! text-slate-500! hover:bg-brand-red-lighter/40! hover:text-brand-red-dark! [@media(pointer:coarse)]:h-11"
       >
         <Trash2 aria-hidden className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 };

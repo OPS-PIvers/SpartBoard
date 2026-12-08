@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mic, Square, Trash2 } from 'lucide-react';
@@ -27,11 +28,6 @@ const RECORDING_CONFIG = {
   prepExpiry: 'armed',
   takeLimit: null,
 } as const;
-
-const btn =
-  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-50';
-const secondaryBtn = `${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
-const primaryBtn = `${btn} border-brand-blue-primary bg-brand-blue-primary text-white hover:bg-brand-blue-dark`;
 
 /** Whether a take's text hash no longer matches the step; null while hashing. */
 function useIsStale(
@@ -113,61 +109,68 @@ const NarrationRecorder: React.FC<RecorderProps> = ({
       )}
       <div className="flex flex-wrap gap-1.5">
         {rec.phase === 'recording' ? (
-          <button
+          <Button
             type="button"
             {...tourAttr('studio.narration-stop')}
             onClick={rec.stop}
-            className={primaryBtn}
+            textCase="sentence"
+            size="sm"
           >
             <Square className="h-3.5 w-3.5" aria-hidden="true" />
             {t('glStudio.recStop', {
               time: formatClock(rec.recordSecondsLeft ?? 0),
             })}
-          </button>
+          </Button>
         ) : rec.phase === 'reviewing' ? (
           <>
-            <button
+            <Button
               type="button"
               {...tourAttr('studio.narration-save')}
               onClick={() => void save()}
               disabled={saving}
-              className={primaryBtn}
+              textCase="sentence"
+              size="sm"
             >
               {saving ? t('glStudio.recSaving') : t('glStudio.recSave')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               {...tourAttr('studio.narration-discard')}
               onClick={rec.discard}
               disabled={saving}
-              className={secondaryBtn}
+              variant="outline"
+              textCase="sentence"
+              size="sm"
             >
               {t('glStudio.recDiscard')}
-            </button>
+            </Button>
           </>
         ) : (
-          <button
+          <Button
             type="button"
             {...tourAttr('studio.narration-record')}
             onClick={() => void rec.start()}
             disabled={rec.phase === 'requesting-permission'}
-            className={primaryBtn}
+            textCase="sentence"
+            size="sm"
           >
             <Mic className="h-3.5 w-3.5" aria-hidden="true" />
             {rec.phase === 'requesting-permission'
               ? t('glStudio.recRequesting')
               : t('glStudio.recStart')}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.narration-cancel')}
           onClick={onCancel}
           disabled={saving}
-          className={secondaryBtn}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           {t('common.cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -294,29 +297,33 @@ export const StudioNarration: React.FC<StudioNarrationProps> = ({
                 ? t('glStudio.narrationRegenerate')
                 : t('glStudio.narrationGenerate')}
           </AiActionButton>
-          <button
+          <Button
             type="button"
             {...tourAttr('studio.narration-open-recorder')}
             onClick={() => setRecording(true)}
             disabled={generating}
-            className={secondaryBtn}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             <Mic className="h-3.5 w-3.5" aria-hidden="true" />
             {narration?.source === 'recorded'
               ? t('glStudio.narrationRerecord')
               : t('glStudio.narrationRecord')}
-          </button>
+          </Button>
           {narration && (
-            <button
+            <Button
               type="button"
               {...tourAttr('studio.narration-delete')}
               onClick={() => setStepNarration(step.id, undefined)}
               disabled={generating}
-              className={secondaryBtn}
+              variant="outline"
+              textCase="sentence"
+              size="sm"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               {t('glStudio.narrationRemove')}
-            </button>
+            </Button>
           )}
         </div>
       )}

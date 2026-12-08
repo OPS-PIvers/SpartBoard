@@ -748,19 +748,21 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                 <div className="flex items-start justify-between gap-3 mb-3">
                   {personHead(active)}
                   {newStaff && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         close(active);
                         setAdding(true);
                       }}
                       {...tourAttr('support-staff.change-staff')}
-                      className={`${btnRow} text-slate-600 hover:bg-slate-100`}
+                      variant="quiet"
+                      textCase="sentence"
+                      size="sm"
                     >
                       {t('supportStaff.changeStaff', {
                         defaultValue: 'Change',
                       })}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <SectionLabel as="h3">

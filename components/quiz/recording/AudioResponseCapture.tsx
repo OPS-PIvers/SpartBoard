@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -610,11 +611,15 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
         <div className="mt-5 flex flex-wrap gap-3">
           {phase === 'armed' && !takeBudgetReached && (
-            <button
+            <Button
               {...tourAttr('student.quiz.recording-start')}
               type="button"
               onClick={() => void recorder.start()}
-              className={`${primaryBtn} bg-brand-red-primary text-white outline-brand-red-primary hover:bg-brand-red-dark`}
+              variant="danger-solid"
+              textCase="sentence"
+              size="lg"
+              shape="xl"
+              className="outline-brand-red-primary"
             >
               {takesCommitted > 0 ? (
                 <RotateCcw aria-hidden className="h-4 w-4" />
@@ -624,7 +629,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
               {takesCommitted > 0
                 ? t('quizMediaResponse.capture.redo')
                 : t('quizMediaResponse.capture.record')}
-            </button>
+            </Button>
           )}
 
           {phase === 'recording' && (
@@ -647,12 +652,15 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
           {phase === 'reviewing' && (
             <>
-              <button
+              <Button
                 {...tourAttr('student.quiz.recording-submit')}
                 type="button"
                 onClick={() => void handleCommit()}
                 disabled={commitState === 'committing'}
-                className={`${primaryBtn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                textCase="sentence"
+                size="lg"
+                shape="xl"
+                className="outline-brand-blue-primary"
               >
                 {commitState === 'committing' ? (
                   <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -660,7 +668,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
                   <Check aria-hidden className="h-4 w-4" />
                 )}
                 {t('quizMediaResponse.capture.commit')}
-              </button>
+              </Button>
               {canRedoInReview && (
                 <button
                   {...tourAttr('student.quiz.recording-redo')}
