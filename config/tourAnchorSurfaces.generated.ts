@@ -4215,6 +4215,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'video-activity.results-push-schoology': ['library.video-activity.results'],
     'video-activity.results-assign-makeup': ['library.video-activity.results'],
     'video-activity.plc-auto-sheet': ['plc.assessments.video.new-assignment'],
+    'activity-wall-editor.layout-card': ['library.activity-wall.editor'],
     'activity-wall-editor.section': ['library.activity-wall.editor'],
     'review-start.cancel': ['quiz.review-start'],
     'projects.bulk-move': ['widgets.projects.face'],

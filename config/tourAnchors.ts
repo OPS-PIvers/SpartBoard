@@ -18226,6 +18226,11 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   // Activity Wall, Projects and Review shared-prop controls.
+  'activity-wall-editor.layout-card': {
+    label: 'Layout card in the Activity Wall editor layout picker',
+    perField: true,
+    panel: true,
+  },
   'activity-wall-editor.section': {
     label: 'Collapsible section header in the Activity Wall editor',
     perField: true,
