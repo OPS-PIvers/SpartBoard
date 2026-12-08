@@ -1,58 +1,14 @@
 {
-  "components/classes/SupportStaffModal.tsx": {
-    "quiet": 1
-  },
   "components/common/ChecklistSelect.tsx": {
     "outline": 1
   },
   "components/common/dictate/TidyUpPreview.tsx": {
     "primary": 1
   },
-  "components/common/library/assigned/BellReminderCard.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assigned/MakeUpDialog.tsx": {
-    "primary": 1
-  },
   "components/common/library/importer/AiRetryLink.tsx": {
     "ai": 1
   },
-  "components/common/library/importer/ImportWizard.tsx": {
-    "outline": 1
-  },
-  "components/playground/PlaygroundPhoneBar.tsx": {
-    "primary": 1,
-    "quiet": 2
-  },
-  "components/quiz/paper/markup/MarkupPopovers.tsx": {
-    "quiet": 1
-  },
   "components/quiz/QuizReviewScreen.tsx": {
-    "primary": 1
-  },
-  "components/quiz/recording/AudioResponseCapture.tsx": {
-    "solid": 1,
-    "primary": 1
-  },
-  "components/quiz/recording/WhiteboardPlaybackCard.tsx": {
-    "quiet": 1
-  },
-  "components/quiz/recording/WhiteboardResponseCapture.tsx": {
-    "solid": 1,
-    "outline": 1,
-    "primary": 2
-  },
-  "components/settings/StyleDefaultsFooter.tsx": {
-    "primary": 1,
-    "secondary": 1
-  },
-  "components/student/writing/peerReview/PeerNotes.tsx": {
-    "quiet": 3
-  },
-  "components/student/writing/peerReview/PeerReviewPanels.tsx": {
-    "quiet": 1
-  },
-  "components/supportStaff/notes/NotesTab.tsx": {
     "primary": 1
   },
   "components/widgets/GuidedLearning/components/GuidedLearningPlayer.tsx": {
@@ -60,19 +16,6 @@
   },
   "components/widgets/GuidedLearning/components/recorder/TourRecorder.tsx": {
     "quiet": 6
-  },
-  "components/widgets/GuidedLearning/components/studio/StudioNarration.tsx": {
-    "primary": 3,
-    "outline": 4
-  },
-  "components/widgets/QuizWidget/components/monitor/MonitorShell.tsx": {
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog.tsx": {
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/PromptAudioField.tsx": {
-    "quiet": 2
   },
   "components/widgets/RevealGrid/settingsFields.tsx": {
     "ai": 1
@@ -82,11 +25,5 @@
   },
   "components/widgets/VideoActivityWidget/components/Creator.tsx": {
     "ai": 1
-  },
-  "components/widgets/VideoActivityWidget/components/monitor/VideoActivityMonitor.tsx": {
-    "primary": 1
-  },
-  "components/widgets/Writing/components/peerReview/PeerPairingModal.tsx": {
-    "quiet": 4
   }
 }

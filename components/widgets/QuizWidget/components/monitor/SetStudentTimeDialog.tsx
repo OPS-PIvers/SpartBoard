@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
@@ -100,17 +101,18 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             type="button"
             onClick={() => {
               if (from != null && until != null) void run({ from, until });
             }}
             disabled={!!error || busy}
             {...tourAttr('quiz-student-time.save')}
-            className={`${button} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+            textCase="sentence"
+            shape="xl"
           >
             Save
-          </button>
+          </Button>
         </div>
       }
     >
