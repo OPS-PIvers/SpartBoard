@@ -100,6 +100,19 @@ describe('overviewMetrics', () => {
     ]);
   });
 
+  it('sums wau on merged days when both sides have it', () => {
+    const a = [
+      { date: '2026-09-14', dau: 1, wau: 4, mau: 10, estimated: false },
+    ];
+    const b = [
+      { date: '2026-09-14', dau: 2, wau: 6, mau: 20, estimated: false },
+    ];
+    expect(combineDays(a, b)[0].wau).toBe(10);
+    expect(
+      combineDays(a, [{ ...b[0], wau: undefined }])[0].wau
+    ).toBeUndefined();
+  });
+
   it('trims to the selected range', () => {
     const days = series(
       '2025-01-01',
