@@ -2,12 +2,10 @@
  * Timeline — YouTube IFrame player + custom scrubber for the Video Activity
  * editor.
  *
- * Renders the player at the top, then a horizontal track underneath that
- * shows:
- *   - Existing question markers at each `question.timestamp`
+ * Renders the caller's toolbar (it gets the playhead for "Add at"), the
+ * player, then a horizontal track underneath that shows:
+ *   - Question and note markers at each timestamp
  *   - The current playhead position
- *   - A "+" pill at the playhead the teacher clicks to add a question at
- *     that exact second
  *
  * The scrubber sits in its own DOM row below the iframe — it does NOT
  * overlay the player — so YouTube's own controls remain reachable and the
@@ -21,7 +19,6 @@
  * don't double-load the IFrame script when MusicWidget is also mounted.
  */
 
-import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useCallback,
@@ -30,14 +27,15 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Plus } from 'lucide-react';
+import { StickyNote } from 'lucide-react';
 import {
   loadYouTubeApi,
   YT_PLAYER_STATE,
   type YTPlayer,
 } from '@/utils/youtube';
-import type { VideoActivityQuestion } from '@/types';
+import type { VideoActivityNote, VideoActivityQuestion } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { formatHms } from '@/utils/videoTimestamp';
 
 /** Lets the editor seek the player and read the playhead from outside the Timeline. */
 export interface TimelineHandle {
@@ -51,16 +49,9 @@ export interface TimelineProps {
   videoId: string;
   /** Existing questions to render as markers on the track. */
   questions: VideoActivityQuestion[];
-  /**
-   * Called when the teacher clicks the "+" pill at the playhead. Receives
-   * the current playhead time in seconds, snapped to integer.
-   */
-  onAddAtTime: (seconds: number) => void;
-  /**
-   * Called when the teacher clicks an existing question marker.
-   * Receives the question id so the parent can scroll/expand the
-   * matching question editor below.
-   */
+  /** Note stops, shown as note markers on the track. */
+  notes?: VideoActivityNote[];
+  /** Called when the teacher clicks a question or note marker, with its id. */
   onSelectQuestion?: (questionId: string) => void;
   /**
    * Called when the teacher drags an existing question marker to a new
@@ -82,8 +73,8 @@ export interface TimelineProps {
   handleRef?: React.Ref<TimelineHandle>;
   /** Questions still missing a correct answer; their markers show in amber. */
   needsAnswerIds?: ReadonlySet<string>;
-  /** Extra buttons beside Add at the playhead; Add then stays usable before the player loads. */
-  actions?: React.ReactNode;
+  /** The row above the player; gets the playhead in whole seconds for "Add at". */
+  renderToolbar?: (playheadSeconds: number) => React.ReactNode;
 }
 
 /**
@@ -95,28 +86,17 @@ export interface TimelineProps {
  */
 const MAX_PLAYER_INIT_RETRIES = 5;
 
-/** Format seconds as M:SS or H:MM:SS for the playhead label. */
-function formatHms(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  const ss = String(s).padStart(2, '0');
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${ss}`;
-  return `${m}:${ss}`;
-}
-
 export const Timeline: React.FC<TimelineProps> = ({
   videoId,
   questions,
-  onAddAtTime,
+  notes,
   onSelectQuestion,
   onMarkerDrag,
   activeQuestionId,
   onDurationChange,
   handleRef,
   needsAnswerIds,
-  actions,
+  renderToolbar,
 }) => {
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -342,6 +322,11 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
+      {renderToolbar && (
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {renderToolbar(Math.floor(playhead))}
+        </div>
+      )}
       {/* Player shrinks first when the pane is short — YouTube letterboxes inside. */}
       <div
         ref={playerContainerRef}
@@ -360,7 +345,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       <div className="space-y-1.5 shrink-0">
         <SectionLabel
           as="div"
-          tone="brandSoft"
+          tone="brandRed"
           block={false}
           className="flex items-center justify-between"
         >
@@ -398,16 +383,29 @@ export const Timeline: React.FC<TimelineProps> = ({
             else if (e.key === 'Home') seek(0);
             else if (e.key === 'End') seek(duration);
           }}
-          className="relative h-8 rounded-lg bg-slate-200 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:ring-offset-2"
+          className="relative h-8 rounded-lg bg-slate-200 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-red-700 focus:ring-offset-2"
         >
           {/* Played-progress fill */}
           <div
-            className="absolute inset-y-0 left-0 bg-brand-blue-primary/30 rounded-lg pointer-events-none"
+            className="absolute inset-y-0 left-0 bg-red-700/25 rounded-lg pointer-events-none"
             style={{ width: `${playheadPct}%` }}
           />
 
-          {/* Question markers */}
-          {questions.map((q) => {
+          {/* Question and note markers */}
+          {[
+            ...questions.map((q) => ({
+              id: q.id,
+              timestamp: q.timestamp,
+              text: q.text,
+              isNote: false,
+            })),
+            ...(notes ?? []).map((n) => ({
+              id: n.id,
+              timestamp: n.timestamp,
+              text: n.text,
+              isNote: true,
+            })),
+          ].map((q) => {
             const previewSec =
               markerDragSec && markerDragSec.id === q.id
                 ? markerDragSec.seconds
@@ -417,7 +415,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             const isActive = q.id === activeQuestionId;
             const isDragging =
               markerDragSec !== null && markerDragSec.id === q.id;
-            const amber = needsAnswerIds?.has(q.id) ?? false;
+            const amber = !q.isNote && (needsAnswerIds?.has(q.id) ?? false);
             const dot = amber
               ? 'bg-amber-500 ring-amber-200'
               : 'bg-emerald-500 ring-emerald-200';
@@ -509,6 +507,42 @@ export const Timeline: React.FC<TimelineProps> = ({
               window.addEventListener('pointercancel', onUpEvt);
             };
 
+            const label = q.isNote
+              ? `Note at ${formatHms(previewSec)}: ${q.text || 'empty'}. Drag to move. Click to select.`
+              : `Question at ${formatHms(previewSec)}: ${q.text || 'untitled'}. Drag to move. Click to select.`;
+            const title = `${formatHms(previewSec)} ${q.text || (q.isNote ? 'Untitled note' : 'Untitled question')}`;
+            if (q.isNote) {
+              return (
+                <button
+                  {...tourFieldAttr(
+                    'video-activity.timeline-note-marker',
+                    'video-activity',
+                    q.id
+                  )}
+                  key={q.id}
+                  type="button"
+                  onPointerDown={handleMarkerPointerDown}
+                  onClick={(e) => {
+                    // Enter or Space; pointer clicks are handled on pointer-up.
+                    if (e.detail === 0) onSelectQuestion?.(q.id);
+                  }}
+                  aria-label={label}
+                  title={title}
+                  className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center rounded-md border bg-white text-amber-600 transition-[width,height,box-shadow] touch-none ${
+                    isDragging
+                      ? 'w-6 h-6 border-amber-500 ring-2 ring-amber-200 cursor-grabbing'
+                      : isActive
+                        ? 'w-6 h-6 border-amber-500 ring-2 ring-amber-200 cursor-grab'
+                        : 'w-5 h-5 border-amber-300 hover:w-6 hover:h-6 cursor-grab'
+                  }`}
+                  style={{
+                    left: `clamp(0.75rem, ${pct}%, calc(100% - 0.75rem))`,
+                  }}
+                >
+                  <StickyNote className="w-3.5 h-3.5" aria-hidden />
+                </button>
+              );
+            }
             return (
               <button
                 {...tourFieldAttr(
@@ -519,8 +553,12 @@ export const Timeline: React.FC<TimelineProps> = ({
                 key={q.id}
                 type="button"
                 onPointerDown={handleMarkerPointerDown}
-                aria-label={`Question at ${formatHms(previewSec)}: ${q.text || 'untitled'} — drag to move, click to select`}
-                title={`${formatHms(previewSec)} — ${q.text || 'Untitled question'}`}
+                onClick={(e) => {
+                  // Enter or Space; pointer clicks are handled on pointer-up.
+                  if (e.detail === 0) onSelectQuestion?.(q.id);
+                }}
+                aria-label={label}
+                title={title}
                 className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full transition-[width,height,box-shadow,background-color] touch-none ${dot} ${
                   isDragging
                     ? `w-4 h-4 ring-2 cursor-grabbing ${amber ? '' : 'bg-emerald-600 ring-emerald-300'}`
@@ -535,31 +573,14 @@ export const Timeline: React.FC<TimelineProps> = ({
 
           {/* Playhead indicator */}
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-brand-blue-primary pointer-events-none"
+            className="absolute top-0 bottom-0 w-0.5 bg-red-700 pointer-events-none"
             style={{ left: `${playheadPct}%` }}
           />
         </div>
 
-        {/* Add-at-playhead button */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="text-xxs text-slate-500">
-            Drag a marker to move its question.
-          </p>
-          <div className="flex items-center gap-2">
-            {actions}
-            <Button
-              {...tourAttr('video-activity.timeline-add')}
-              type="button"
-              disabled={!playerReady && !actions}
-              onClick={() => onAddAtTime(Math.floor(playhead))}
-              textCase="sentence"
-              size="sm"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add at {formatHms(playhead)}
-            </Button>
-          </div>
-        </div>
+        <p className="text-xxs text-slate-500">
+          Drag a marker to change its time.
+        </p>
       </div>
     </div>
   );

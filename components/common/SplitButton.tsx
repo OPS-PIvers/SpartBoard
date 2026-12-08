@@ -16,8 +16,10 @@ export interface SplitButtonItem {
   hint?: string;
 }
 
-const half =
+const brandHalf =
   'flex items-center bg-brand-blue-primary text-white transition-colors hover:bg-brand-blue-dark';
+const accentHalf =
+  'flex items-center text-white transition-[filter] hover:brightness-90';
 
 export const SplitButton: React.FC<{
   label: string;
@@ -30,6 +32,8 @@ export const SplitButton: React.FC<{
   menuAnchor?: TourAnchorAttrs;
   /** Shows the menu open, for the Playground. */
   defaultOpen?: boolean;
+  /** A library color (hex) in place of brand blue, as the Video Activity editor's red. */
+  accent?: string;
 }> = ({
   label,
   icon: Icon,
@@ -39,7 +43,10 @@ export const SplitButton: React.FC<{
   menuLabel = 'More options',
   menuAnchor,
   defaultOpen = false,
+  accent,
 }) => {
+  const half = accent ? accentHalf : brandHalf;
+  const tint = accent ? { backgroundColor: accent } : undefined;
   const [open, setOpen] = useState(defaultOpen);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
@@ -55,6 +62,7 @@ export const SplitButton: React.FC<{
         type="button"
         onClick={onClick}
         className={`${half} gap-1 rounded-lg px-2.5 py-1 text-xs font-bold`}
+        style={tint}
         {...anchor}
       >
         {main}
@@ -67,6 +75,7 @@ export const SplitButton: React.FC<{
         type="button"
         onClick={onClick}
         className={`${half} gap-1 rounded-l-lg py-1 pl-2.5 pr-2 text-xs font-bold`}
+        style={tint}
         {...anchor}
       >
         {main}
@@ -78,6 +87,7 @@ export const SplitButton: React.FC<{
         aria-haspopup="menu"
         aria-expanded={open}
         className={`${half} rounded-r-lg border-l border-white/25 px-1.5`}
+        style={tint}
         {...menuAnchor}
       >
         <ChevronDown className="h-3.5 w-3.5" aria-hidden />

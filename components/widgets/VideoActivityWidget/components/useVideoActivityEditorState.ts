@@ -55,6 +55,8 @@ export interface VideoActivityEditorController {
   setSelectedId: (id: string | null) => void;
   selectedQuestion: VideoActivityQuestion | null;
   selectedIndex: number;
+  /** The note open in the detail pane; it shares `selectedId` with questions. */
+  selectedNote: VideoActivityNote | null;
   // Timestamp inputs (raw text per question, decoupled from numeric timestamp)
   timestampInputs: Record<string, string>;
   setTimestampInput: (id: string, raw: string) => void;
@@ -65,6 +67,10 @@ export interface VideoActivityEditorController {
   addQuestionAtTime: (seconds: number) => void;
   deleteQuestion: (id: string) => void;
   duplicateQuestion: (id: string) => void;
+  // Per-note handlers
+  addNoteAtTime: (seconds: number) => void;
+  updateNote: (id: string, updates: Partial<VideoActivityNote>) => void;
+  deleteNote: (id: string) => void;
   applyTargets: (
     ids: readonly string[],
     targets: QuestionTargetTag[],
@@ -100,6 +106,9 @@ export interface VideoActivityEditorController {
  * Sort questions by timestamp, ascending. Returns the same reference if
  * already sorted so callers can short-circuit on identity.
  */
+const sortNotes = (notes: VideoActivityNote[]): VideoActivityNote[] =>
+  [...notes].sort((a, b) => a.timestamp - b.timestamp);
+
 function sortByTimestamp(
   questions: VideoActivityQuestion[]
 ): VideoActivityQuestion[] {
@@ -147,7 +156,7 @@ export function useVideoActivityEditorState({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(
-    originalQuestions[0]?.id ?? null
+    originalQuestions[0]?.id ?? originalNotes[0]?.id ?? null
   );
   const [timestampInputs, setTimestampInputs] = useState<
     Record<string, string>
@@ -183,7 +192,7 @@ export function useVideoActivityEditorState({
     setQuestions(originalQuestions);
     setError(null);
     setSaving(false);
-    setSelectedId(originalQuestions[0]?.id ?? null);
+    setSelectedId(originalQuestions[0]?.id ?? originalNotes[0]?.id ?? null);
     const init: Record<string, string> = {};
     originalQuestions.forEach((q) => {
       init[q.id] = secondsToMmSs(q.timestamp);
@@ -210,9 +219,14 @@ export function useVideoActivityEditorState({
     () => (selectedId ? questions.findIndex((q) => q.id === selectedId) : -1),
     [questions, selectedId]
   );
-  // There is no question list, so one question is always open while any exist.
-  if (!selectedQuestion && questions.length > 0) {
-    setSelectedId(questions[0].id);
+  const selectedNote = useMemo(
+    () => notes.find((n) => n.id === selectedId) ?? null,
+    [notes, selectedId]
+  );
+  // There is no question list, so one question or note is always open while any exist.
+  const firstStopId = questions[0]?.id ?? notes[0]?.id;
+  if (!selectedQuestion && !selectedNote && firstStopId) {
+    setSelectedId(firstStopId);
   }
 
   const updateQuestion = useCallback(
@@ -269,6 +283,42 @@ export function useVideoActivityEditorState({
   const deleteQuestion = useCallback(
     (id: string) => {
       setQuestions((prev) => prev.filter((q) => q.id !== id));
+      setTimestampInputs((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      if (selectedId === id) setSelectedId(null);
+    },
+    [selectedId]
+  );
+
+  const addNoteAtTime = useCallback((seconds: number) => {
+    const note: VideoActivityNote = {
+      id: crypto.randomUUID(),
+      timestamp: Math.max(0, Math.floor(seconds)),
+      text: '',
+    };
+    setNotes((prev) => sortNotes([...prev, note]));
+    setTimestampInputs((prev) => ({
+      ...prev,
+      [note.id]: secondsToMmSs(note.timestamp),
+    }));
+    setSelectedId(note.id);
+  }, []);
+
+  const updateNote = useCallback(
+    (id: string, updates: Partial<VideoActivityNote>) => {
+      setNotes((prev) =>
+        sortNotes(prev.map((n) => (n.id === id ? { ...n, ...updates } : n)))
+      );
+    },
+    []
+  );
+
+  const deleteNote = useCallback(
+    (id: string) => {
+      setNotes((prev) => prev.filter((n) => n.id !== id));
       setTimestampInputs((prev) => {
         const next = { ...prev };
         delete next[id];
@@ -450,6 +500,7 @@ export function useVideoActivityEditorState({
     setSelectedId,
     selectedQuestion,
     selectedIndex,
+    selectedNote,
     timestampInputs,
     setTimestampInput,
     updateQuestion,
@@ -458,6 +509,9 @@ export function useVideoActivityEditorState({
     addQuestionAtTime,
     deleteQuestion,
     duplicateQuestion,
+    addNoteAtTime,
+    updateNote,
+    deleteNote,
     applyTargets,
     showAiPrompt,
     setShowAiPrompt,
