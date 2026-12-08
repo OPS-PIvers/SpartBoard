@@ -163,8 +163,9 @@ const parseSplitRows = (v: PiecePropValue | undefined): SplitButtonItem[] =>
     };
   });
 
+// Repeated labels keep the first, so every tab has its own key.
 const tabList = (v: PiecePropValue | undefined) =>
-  lines(v).map((label) => ({ key: label, label }));
+  [...new Set(lines(v))].map((label) => ({ key: label, label }));
 
 const MetaSelectPiece: React.FC<{ p: Props; set: SetProp }> = ({ p, set }) => {
   const id = useId();
