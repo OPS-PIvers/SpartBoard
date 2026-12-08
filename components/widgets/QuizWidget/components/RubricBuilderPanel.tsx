@@ -8,8 +8,9 @@ import {
   Copy,
   CopyPlus,
   Download,
+  Link2,
   Plus,
-  Share2,
+  Users2,
 } from 'lucide-react';
 import type { Rubric } from '@/types';
 import { useDialog } from '@/context/useDialog';
@@ -34,6 +35,7 @@ import {
 } from '@/hooks/useRubricAiImport';
 import { RubricImportWizard } from '@/components/import/RubricImportWizard';
 import { librarySharePath } from '@/utils/shareRoutes';
+import { useRubricPlcShare } from '@/hooks/useRubricPlcShare';
 
 export interface RubricBuilderPanelProps {
   questionId: string;
@@ -128,6 +130,10 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const plcShare = useRubricPlcShare({
+    enabled: !source,
+    onStatus: (message, tone) => setDuplicateStatus({ message, tone }),
+  });
   const [importOpen, setImportOpen] = useState(false);
   const liveAi = useRubricAiImport();
   const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
@@ -212,7 +218,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const canShare = !!savedInLibrary && !draftDivergedFromLibrary;
   const shareBlockedReason = canShare
     ? null
-    : 'Save to library before sharing or duplicating.';
+    : 'Save to library before sharing or copying.';
 
   const handleShare = async () => {
     if (!savedInLibrary || draftDivergedFromLibrary) return;
@@ -295,7 +301,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     if (canShare) run();
     else setShareError(shareBlockedReason);
   };
-  const more: OverflowMenuItem[] = [
+  const share: OverflowMenuItem[] = [
     ...(guide
       ? []
       : [
@@ -309,16 +315,31 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
         ]),
     {
       id: 'share',
-      label: 'Share',
-      icon: Share2,
+      label: 'Get link',
+      icon: Link2,
       loading: sharing,
       disabled: sharing,
       onClick: shareOrExplain(() => void handleShare()),
       anchor: tourTypeAttr('quiz-rubric.share', 'quiz'),
     },
+    ...(plcShare.canShare || source
+      ? [
+          {
+            id: 'share-with-plc',
+            label: 'Share with PLC',
+            icon: Users2,
+            onClick: shareOrExplain(() => {
+              if (savedInLibrary) plcShare.share(savedInLibrary);
+            }),
+            anchor: tourTypeAttr('quiz-rubric.share-plc', 'quiz'),
+          },
+        ]
+      : []),
+  ];
+  const settings: OverflowMenuItem[] = [
     {
       id: 'duplicate',
-      label: 'Duplicate',
+      label: 'Make a copy',
       icon: CopyPlus,
       onClick: shareOrExplain(() => {
         if (!savedInLibrary) return;
@@ -396,6 +417,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   );
   return (
     <>
+      {plcShare.modal}
       {/* Outside the Escape-stopping wrapper so Escape still closes the wizard. */}
       <RubricImportWizard
         isOpen={importOpen}
@@ -422,7 +444,8 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                 if (draftEdited() && !(await confirmDiscard())) return;
                 setImportOpen(true);
               })(),
-            more,
+            share,
+            settings,
             toolbar: isStale ? (
               <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-amber-800">
                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />

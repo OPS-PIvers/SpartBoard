@@ -5514,13 +5514,24 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-rubric.builder-import': {
-    label: 'Import button in the Quiz rubric builder header',
+    label: 'Import button above the Quiz rubric builder table',
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.builder-more': {
+  'quiz-rubric.builder-share': {
     label:
-      'More menu (Export CSV, Share, Duplicate) on the Quiz rubric builder',
+      'Share menu (Export CSV, Get link, Share with PLC) on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-settings': {
+    label:
+      'Settings menu (Print, Make a copy, Highest first) on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-actions': {
+    label: 'Rubric actions menu on the Quiz rubric builder on phones',
     perWidgetType: true,
     panel: true,
   },
@@ -5530,13 +5541,19 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-rubric.share': {
-    label: 'Share rubric on the Quiz rubric builder',
+    label: 'Get link in the Quiz rubric builder Share menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-rubric.share-plc': {
+    label: 'Share with PLC in the Quiz rubric builder Share menu',
     perWidgetType: true,
     persists: true,
     panel: true,
   },
   'quiz-rubric.duplicate': {
-    label: 'Duplicate rubric on the Quiz rubric builder',
+    label: 'Make a copy in the Quiz rubric builder Settings menu',
     perWidgetType: true,
     creates: true,
     panel: true,

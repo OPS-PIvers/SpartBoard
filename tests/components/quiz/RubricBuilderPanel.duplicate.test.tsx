@@ -21,6 +21,9 @@ const LIBRARY_RUBRIC: Rubric = {
 
 const saveRubric = vi.fn();
 
+vi.mock('@/hooks/useRubricPlcShare', () => ({
+  useRubricPlcShare: () => ({ canShare: false, share: vi.fn(), modal: null }),
+}));
 vi.mock('@/hooks/useRubricAiImport', () => ({
   FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
   useRubricAiImport: () => ({
@@ -63,8 +66,8 @@ const open = () =>
   );
 
 const duplicate = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'More rubric actions' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Make a copy' }));
 };
 
 describe('RubricBuilderPanel — Duplicate', () => {
@@ -96,7 +99,7 @@ describe('RubricBuilderPanel — Duplicate', () => {
     duplicate();
     expect(saveRubric).not.toHaveBeenCalled();
     expect(
-      screen.getByText('Save to library before sharing or duplicating.')
+      screen.getByText('Save to library before sharing or copying.')
     ).toBeTruthy();
   });
 });

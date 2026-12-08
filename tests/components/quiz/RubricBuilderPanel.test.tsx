@@ -36,6 +36,9 @@ const importSharedRubric = vi.fn();
 const readSharedRubric = vi.fn<(id: string) => Promise<Rubric>>();
 const saveRubric = vi.fn();
 
+vi.mock('@/hooks/useRubricPlcShare', () => ({
+  useRubricPlcShare: () => ({ canShare: false, share: vi.fn(), modal: null }),
+}));
 vi.mock('@/hooks/useRubricAiImport', () => ({
   FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
   useRubricAiImport: () => ({
@@ -123,8 +126,8 @@ const importLink = (text: string) => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Import' }));
 };
 
-const moreAction = (label: string) => {
-  fireEvent.click(screen.getByRole('button', { name: 'More rubric actions' }));
+const menuAction = (menu: string, label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: menu }));
   fireEvent.click(screen.getByRole('menuitem', { name: label }));
 };
 
@@ -241,7 +244,7 @@ describe('RubricBuilderPanel — link sharing', () => {
     shareRubric.mockResolvedValue('share-abc');
     open(LIBRARY_RUBRIC);
 
-    moreAction('Share');
+    menuAction('Share', 'Get link');
 
     expect(shareRubric).toHaveBeenCalledWith(LIBRARY_RUBRIC.id);
     await waitFor(() =>
@@ -253,10 +256,10 @@ describe('RubricBuilderPanel — link sharing', () => {
 
   it('asks to save a draft that has not been saved to the library before sharing', () => {
     open();
-    moreAction('Share');
+    menuAction('Share', 'Get link');
     expect(shareRubric).not.toHaveBeenCalled();
     expect(
-      screen.getByText('Save to library before sharing or duplicating.')
+      screen.getByText('Save to library before sharing or copying.')
     ).toBeInTheDocument();
   });
 
@@ -264,7 +267,7 @@ describe('RubricBuilderPanel — link sharing', () => {
     shareRubric.mockRejectedValue(new Error('Not authenticated'));
     open(LIBRARY_RUBRIC);
 
-    moreAction('Share');
+    menuAction('Share', 'Get link');
 
     await waitFor(() =>
       expect(screen.getByText('Not authenticated')).toBeInTheDocument()
@@ -303,11 +306,11 @@ describe('RubricBuilderPanel — link sharing', () => {
     open(LIBRARY_RUBRIC);
     fireEvent.change(titleInput(), { target: { value: 'Edited title' } });
 
-    moreAction('Share');
+    menuAction('Share', 'Get link');
 
     expect(shareRubric).not.toHaveBeenCalled();
     expect(
-      screen.getByText('Save to library before sharing or duplicating.')
+      screen.getByText('Save to library before sharing or copying.')
     ).toBeInTheDocument();
   });
 
@@ -315,7 +318,7 @@ describe('RubricBuilderPanel — link sharing', () => {
     shareRubric.mockResolvedValue('share-abc');
     open(LIBRARY_RUBRIC);
 
-    moreAction('Share');
+    menuAction('Share', 'Get link');
     await waitFor(() =>
       expect(screen.getByLabelText('Rubric share link')).toBeInTheDocument()
     );
