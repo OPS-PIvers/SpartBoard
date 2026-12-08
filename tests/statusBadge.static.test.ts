@@ -97,5 +97,6 @@ describe('status chips use StatusBadge', () => {
       shrunk,
       'Chips were migrated. Lower the baseline: UPDATE_STATUS_BADGE_BASELINE=1 pnpm exec vitest --run tests/statusBadge.static.test.ts'
     ).toEqual([]);
-  });
+    // Parses every component file, which passes 5 s on a busy CI runner.
+  }, 30_000);
 });
