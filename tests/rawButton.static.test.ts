@@ -233,7 +233,8 @@ describe('raw button guard', () => {
       shrunk,
       'Lower tests/fixtures/rawButtonBaseline.json for these (run with RAW_BUTTON_WRITE_BASELINE=1). This list only shrinks.'
     ).toEqual([]);
-  });
+    // Parses every component file, which passes 5 s on a busy CI runner.
+  }, 30_000);
 
   it('catches each look', () => {
     const look = (cls: string) => LOOKS.find(([, t]) => t(cls))?.[0];
