@@ -11,6 +11,9 @@
   "components/quiz/QuizReviewScreen.tsx": {
     "primary": 1
   },
+  "components/subs/SubProfileToolbar.tsx": {
+    "outline": 1
+  },
   "components/widgets/GuidedLearning/components/GuidedLearningPlayer.tsx": {
     "primary": 1
   },
