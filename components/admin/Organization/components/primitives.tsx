@@ -298,18 +298,6 @@ export const Select: React.FC<
 // component (avoids silent drift as the common Toggle gains aria/dark-mode/
 // motion-reduce improvements).
 
-// Checkbox ----------------------------------------------------------
-
-export const Checkbox: React.FC<
-  React.InputHTMLAttributes<HTMLInputElement>
-> = ({ className = '', type: _type, ...rest }) => (
-  <input
-    {...rest}
-    type="checkbox"
-    className={`h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40 ${className}`}
-  />
-);
-
 // Avatar ------------------------------------------------------------
 
 const AVATAR_COLORS = [

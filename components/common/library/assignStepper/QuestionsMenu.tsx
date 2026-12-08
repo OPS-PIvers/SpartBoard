@@ -6,6 +6,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';
 import { randomQuestionPick } from './modificationGroups';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const CountInput: React.FC<{
   value: number;
@@ -163,8 +164,7 @@ const QuestionsDialog: React.FC<{
             key={question.id}
             className="flex cursor-pointer items-start gap-3 py-2.5 text-sm text-slate-800 hover:bg-slate-50"
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={draft.has(question.id)}
               onChange={() => {
                 const next = new Set(draft);
@@ -173,12 +173,12 @@ const QuestionsDialog: React.FC<{
                 // At least one question stays, so the students have something to answer.
                 if (next.size > 0) setDraft(next);
               }}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'assign-mods.question',
                 'assign',
                 `row-${number}`
               )}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
+              className="mt-0.5"
             />
             <span className="w-7 shrink-0 pt-px text-right text-xs tabular-nums text-slate-400">
               {number}

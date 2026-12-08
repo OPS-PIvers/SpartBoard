@@ -12,6 +12,7 @@ import { GL_MAX_VIDEO_BYTES } from '@/utils/guidedLearningMedia';
 import { INTERACTION_TYPES } from './editorShared/setOptions';
 import { TargetsField } from '@/components/quiz/targets/TargetsField';
 import { tourAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface Props {
   step: GuidedLearningStep;
@@ -148,12 +149,11 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         )}
 
         <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            {...tourAttr('gl-editor.step-hide-marker')}
+          <Checkbox
+            anchor={tourAttr('gl-editor.step-hide-marker')}
             checked={Boolean(step.hotspotAlwaysHidden ?? step.hideStepNumber)}
-            onChange={(e) => update({ hotspotAlwaysHidden: e.target.checked })}
-            className="accent-brand-blue-primary w-4 h-4 mt-0.5"
+            onChange={(checked) => update({ hotspotAlwaysHidden: checked })}
+            className="mt-0.5"
           />
           <span>Always hide hotspot marker</span>
         </label>

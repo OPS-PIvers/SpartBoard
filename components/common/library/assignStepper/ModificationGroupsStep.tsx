@@ -46,6 +46,7 @@ import {
   type TimeRule,
 } from './modificationGroups';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface ModificationGroupsStepProps {
   groups: ModificationGroup[];
@@ -291,8 +292,7 @@ const StudentsMenu: React.FC<{
                       key={row.key}
                       className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-50"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={pickedSet.has(row.key)}
                         onChange={() =>
                           onChange(
@@ -301,12 +301,11 @@ const StudentsMenu: React.FC<{
                               : [...picked, row.key]
                           )
                         }
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'assign-mods.student',
                           'assign',
                           `row-${rowNumber.get(row.key) ?? 0}`
                         )}
-                        className="h-4 w-4 rounded-sm accent-brand-blue-primary"
                       />
                       <span className="min-w-0 flex-1 truncate">
                         {row.name}

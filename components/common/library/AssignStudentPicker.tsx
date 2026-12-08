@@ -42,6 +42,7 @@ import {
 } from './assignStepper/useRosterStudentRows';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const MODAL_LABEL_ID = 'assign-student-picker-title';
 
@@ -531,12 +532,10 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
             />
             {activeRoster && targetableRows.length > 0 && (
               <label className="flex items-center gap-1.5 text-xxs font-bold text-slate-500 whitespace-nowrap cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={allTargetableSelected}
                   onChange={toggleSelectAll}
-                  {...tourAttr('assign-students-legacy.select-all')}
-                  className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary"
+                  anchor={tourAttr('assign-students-legacy.select-all')}
                 />
                 {t('assignStudentPicker.selectAll', {
                   defaultValue: 'Select all',
@@ -561,17 +560,15 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={checked}
                       disabled={disabled}
                       onChange={() => toggleStudent(row)}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'assign-students-legacy.student',
                         'assign',
                         `row-${rowIndex + 1}`
                       )}
-                      className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
                     />
                     <span className="text-sm text-slate-800">{row.name}</span>
                   </span>

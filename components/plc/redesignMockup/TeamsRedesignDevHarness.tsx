@@ -26,6 +26,7 @@ import { AdminTeamDefaultsMock } from './AdminTeamDefaultsMock';
 import { MeetingNoteMock } from './MeetingNoteMock';
 import { BLDG_TEAM, DEPT_TEAM, MENT_TEAM, PLC_TEAM } from './fixtures';
 import { SCREENS, type ScreenId } from './screens';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const PLC_PAGES: ShellPage[] = [
   { id: 'data', label: 'Data overview', icon: BarChart3 },
@@ -264,19 +265,14 @@ export const TeamsRedesignDevHarness: React.FC = () => {
           </select>
         </label>
         <label className="flex items-center gap-1.5">
-          <input // no-tour-anchor: dev-only redesign mockup, never on the board
-            type="checkbox"
+          <Checkbox
             checked={tagged}
-            onChange={(e) => setTagged(e.target.checked)}
+            onChange={(checked) => setTagged(checked)}
           />
           Questions tagged
         </label>
         <label className="flex items-center gap-1.5">
-          <input // no-tour-anchor: dev-only redesign mockup, never on the board
-            type="checkbox"
-            checked={live}
-            onChange={(e) => setLive(e.target.checked)}
-          />
+          <Checkbox checked={live} onChange={(checked) => setLive(checked)} />
           Meeting live
         </label>
       </div>

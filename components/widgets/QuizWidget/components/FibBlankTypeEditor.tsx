@@ -11,6 +11,7 @@ import {
   blankTypeUpdate,
 } from '@/utils/quizBlankTypes';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type Update = (updates: Partial<QuizQuestion>) => void;
 
@@ -239,14 +240,12 @@ export const FibWordBankEditor: React.FC<{
           Word bank
         </label>
         <label className="flex items-center gap-2 cursor-pointer select-none">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={q.wordBankReuse === true}
-            onChange={(e) =>
-              onChange({ wordBankReuse: e.target.checked ? true : undefined })
+            onChange={(checked) =>
+              onChange({ wordBankReuse: checked ? true : undefined })
             }
-            {...tourTypeAttr('quiz-editor.word-bank-reuse', 'quiz')}
-            className="w-4 h-4 accent-brand-blue-primary"
+            anchor={tourTypeAttr('quiz-editor.word-bank-reuse', 'quiz')}
           />
           <span className="font-bold text-xs text-slate-700">
             Words can be used more than once

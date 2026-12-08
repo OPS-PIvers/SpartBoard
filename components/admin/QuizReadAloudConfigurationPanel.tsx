@@ -26,6 +26,7 @@ import {
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
 import { DraftNumberField } from './DraftNumberField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface TranslationUsage {
   units: number;
@@ -265,20 +266,19 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                       <td className="px-4 py-2">
                         {translationCode ? (
                           <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                            <input
-                              {...tourFieldAttr(
+                            <Checkbox
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'quiz',
                                 `translation-${translationCode}`
                               )}
-                              type="checkbox"
                               checked={translationDraft.enabledLanguages.includes(
                                 translationCode
                               )}
-                              onChange={(e) =>
+                              onChange={(checked) =>
                                 toggleTranslationLanguage(
                                   translationCode,
-                                  e.target.checked
+                                  checked
                                 )
                               }
                             />
@@ -359,18 +359,17 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                     </td>
                     <td className="px-4 py-2">
                       <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                        <input
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `translation-${code}`
                           )}
-                          type="checkbox"
                           checked={translationDraft.enabledLanguages.includes(
                             code
                           )}
-                          onChange={(e) =>
-                            toggleTranslationLanguage(code, e.target.checked)
+                          onChange={(checked) =>
+                            toggleTranslationLanguage(code, checked)
                           }
                         />
                         Enabled

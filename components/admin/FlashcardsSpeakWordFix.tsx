@@ -9,6 +9,7 @@ import {
   MAX_ACCEPTED_PER_WORD,
   type SpeakWordAccepted,
 } from '@/utils/pronunciation/wordFixes';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface SpeakWordFixDraft {
   accepted: SpeakWordAccepted[];
@@ -208,12 +209,10 @@ export const FlashcardsSpeakWordFix: React.FC<{
       )}
 
       <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={skip}
-          onChange={(e) => setSkip(e.target.checked)}
-          className="h-4 w-4 accent-brand-blue-primary"
-          {...tourFieldAttr(
+          onChange={(checked) => setSkip(checked)}
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'flashcards',
             'speak-word-fix-skip'

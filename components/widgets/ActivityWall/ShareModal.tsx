@@ -23,6 +23,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { copyText } from '@/utils/copyText';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type ShareTab = 'student' | 'gallery';
 
@@ -379,16 +380,15 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
               The link stops working after this date.
             </p>
           </div>
-          <input
+          <Checkbox
             id="aw-share-enable-expiration"
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-brand-blue-primary cursor-pointer"
             checked={enableExpiration}
-            onChange={(e) => setEnableExpiration(e.target.checked)}
-            {...tourTypeAttr(
+            onChange={(checked) => setEnableExpiration(checked)}
+            anchor={tourTypeAttr(
               'activity-wall-link.expiration-toggle',
               'activity-wall'
             )}
+            className="mt-1"
           />
         </label>
         {enableExpiration && (

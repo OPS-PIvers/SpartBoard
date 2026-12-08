@@ -20,6 +20,7 @@ import type { UseQuizTranslations } from '@/hooks/useQuizTranslations';
 import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -261,23 +262,17 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                       </span>
                     </button>
                     <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xxs font-bold text-slate-600">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={reviewed && !blocker}
                         disabled={!!blocker}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-library.language-reviewed',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) =>
-                          api.setReviewed(
-                            selectedLocale,
-                            question.id,
-                            e.target.checked
-                          )
+                        onChange={(checked) =>
+                          api.setReviewed(selectedLocale, question.id, checked)
                         }
-                        className="h-4 w-4 accent-brand-blue-primary disabled:cursor-not-allowed"
                       />
                       {t('quizTranslation.editor.reviewed')}
                     </label>

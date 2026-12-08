@@ -24,6 +24,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface MaterialsConfigurationPanelProps {
   config: MaterialsGlobalConfig;
@@ -198,18 +199,17 @@ export const MaterialsConfigurationPanel: React.FC<
     <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={allowTeacherMaterials}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'materials',
               'allowTeacherMaterials'
             )}
-            onChange={(e) =>
-              onChange({ ...config, allowTeacherMaterials: e.target.checked })
+            onChange={(checked) =>
+              onChange({ ...config, allowTeacherMaterials: checked })
             }
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            className="mt-0.5"
           />
           <span>
             <span className="text-xs font-bold text-slate-700 block">

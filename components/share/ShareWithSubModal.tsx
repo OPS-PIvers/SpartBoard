@@ -45,6 +45,7 @@ import {
   SUB_SHARE_GRACE_MS,
   type SubShareDatesError,
 } from '@/utils/subShareDates';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /** What the teacher chose to hand over. */
 export type SubShareTarget =
@@ -665,14 +666,13 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
               )}
             </div>
             <label className="flex items-center gap-2 text-xs text-slate-700">
-              <input
-                type="checkbox"
-                {...tourAttr('sub-share.more-days')}
+              <Checkbox
+                anchor={tourAttr('sub-share.more-days')}
                 checked={multiDay}
-                onChange={(e) => {
-                  setMultiDay(e.target.checked);
+                onChange={(checked) => {
+                  setMultiDay(checked);
                   // Back to one day: the end follows that day again.
-                  if (!e.target.checked && lastDay !== firstDay) {
+                  if (!checked && lastDay !== firstDay) {
                     pickDays(firstDay, firstDay);
                   }
                 }}
@@ -724,14 +724,13 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                   key={roster.id}
                   className="flex items-center gap-2 text-xs text-slate-700"
                 >
-                  <input
-                    type="checkbox"
-                    {...tourAttr('sub-share.class')}
+                  <Checkbox
+                    anchor={tourAttr('sub-share.class')}
                     checked={!untickedClasses.includes(roster.id)}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setClassChoices((prev) => ({
                         ...prev,
-                        [roster.id]: e.target.checked,
+                        [roster.id]: checked,
                       }))
                     }
                   />
@@ -759,15 +758,12 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                   key={id}
                   className="flex items-center gap-2 text-xs text-slate-700"
                 >
-                  <input
-                    type="checkbox"
-                    {...tourAttr('sub-share.calendar')}
+                  <Checkbox
+                    anchor={tourAttr('sub-share.calendar')}
                     checked={calendarTicked.includes(id)}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setCalendarTicked((prev) =>
-                        e.target.checked
-                          ? [...prev, id]
-                          : prev.filter((x) => x !== id)
+                        checked ? [...prev, id] : prev.filter((x) => x !== id)
                       )
                     }
                   />

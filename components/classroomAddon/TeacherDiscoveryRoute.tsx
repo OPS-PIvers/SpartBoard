@@ -105,6 +105,7 @@ import {
   AddonSelect,
 } from './AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { Checkbox } from '@/components/common/Checkbox';
 
 // The teacher/discovery iframe creates attachments → needs the teacher scope.
 // (The SpartBoard sign-in above grants Drive separately, via AuthContext.)
@@ -1213,11 +1214,10 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
               {plcs.length > 0 && (
                 <div className="space-y-2">
                   <label className="flex items-center gap-2.5 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={plcShareEnabled}
-                      onChange={(e) => {
-                        const on = e.target.checked;
+                      onChange={(checked) => {
+                        const on = checked;
                         setPlcShareEnabled(on);
                         // Preselect the sole PLC so a one-PLC teacher doesn't
                         // have to also pick from a single-item list.
@@ -1226,7 +1226,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
                         }
                       }}
                       disabled={busy}
-                      className="h-4 w-4 rounded-sm accent-brand-blue-light"
                     />
                     Share results with a PLC
                   </label>

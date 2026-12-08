@@ -21,6 +21,7 @@ import {
 } from './familyLinkActions';
 import type { CourseGroupProps } from './types';
 import { copyText } from '@/utils/copyText';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type Confirm = 'on' | 'off' | null;
 
@@ -197,13 +198,12 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
                 htmlFor={unshareId}
                 className="flex items-start gap-2 text-slate-900"
               >
-                <input
+                <Checkbox
                   id={unshareId}
-                  type="checkbox"
                   checked={unshare}
-                  onChange={(e) => setUnshare(e.target.checked)}
-                  {...tourAttr('classes.family-link-deck-private')}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-blue-primary"
+                  onChange={(checked) => setUnshare(checked)}
+                  anchor={tourAttr('classes.family-link-deck-private')}
+                  className="mt-0.5"
                 />
                 <span>{t('course.family.confirmOff.unshare')}</span>
               </label>

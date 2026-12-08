@@ -35,6 +35,7 @@ import {
 } from '@/utils/pageProtections';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface OverrideEditorQuestionOption {
   id: string;
@@ -492,13 +493,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {schoolProfileOn && (
             <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={override.skipSchoolProfile === true}
-                {...tourAttr('override-row.any-browser')}
-                onChange={(e) =>
+                anchor={tourAttr('override-row.any-browser')}
+                onChange={(checked) =>
                   patch({
-                    skipSchoolProfile: e.target.checked ? true : undefined,
+                    skipSchoolProfile: checked ? true : undefined,
                   })
                 }
               />
@@ -508,12 +508,11 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {writingMode && (
             <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={override.spellingHelp === true}
-                {...tourAttr('override-row.spelling-help')}
-                onChange={(e) =>
-                  patch({ spellingHelp: e.target.checked ? true : undefined })
+                anchor={tourAttr('override-row.spelling-help')}
+                onChange={(checked) =>
+                  patch({ spellingHelp: checked ? true : undefined })
                 }
               />
               {t('studentOverride.spellingHelp', 'Spelling help')}
@@ -523,12 +522,11 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
           {quizMode && readAloudAvailable && (
             <div>
               <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={override.readAloud === true}
-                  {...tourAttr('override-row.read-aloud')}
-                  onChange={(e) =>
-                    patch({ readAloud: e.target.checked ? true : undefined })
+                  anchor={tourAttr('override-row.read-aloud')}
+                  onChange={(checked) =>
+                    patch({ readAloud: checked ? true : undefined })
                   }
                 />
                 {t('quizReadAloud.label', 'Read aloud')}
@@ -542,12 +540,11 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
           {speechToTextAvailable && (
             <div>
               <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={override.speechToText === true}
-                  {...tourAttr('override-row.speech-to-text')}
-                  onChange={(e) =>
-                    patch({ speechToText: e.target.checked ? true : undefined })
+                  anchor={tourAttr('override-row.speech-to-text')}
+                  onChange={(checked) =>
+                    patch({ speechToText: checked ? true : undefined })
                   }
                 />
                 {t('studentOverride.speechToText', 'Speech to text')}
@@ -636,15 +633,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                   className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
                 />
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={override.tabWarningThreshold === 'off'}
-                    {...tourAttr('override-row.tab-warning-off')}
-                    onChange={(e) =>
+                    anchor={tourAttr('override-row.tab-warning-off')}
+                    onChange={(checked) =>
                       patch({
-                        tabWarningThreshold: e.target.checked
-                          ? 'off'
-                          : undefined,
+                        tabWarningThreshold: checked ? 'off' : undefined,
                       })
                     }
                   />
@@ -698,13 +692,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                   className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
                 />
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={override.tabAwayLimit === 'off'}
-                    {...tourAttr('override-row.tab-away-off')}
-                    onChange={(e) =>
+                    anchor={tourAttr('override-row.tab-away-off')}
+                    onChange={(checked) =>
                       patch({
-                        tabAwayLimit: e.target.checked ? 'off' : undefined,
+                        tabAwayLimit: checked ? 'off' : undefined,
                       })
                     }
                   />
@@ -789,10 +782,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                     key={q.id}
                     className="flex items-center gap-2 text-xs text-slate-700"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={isQuestionIncluded(q.id)}
-                      {...tourAttr('override-row.question')}
+                      anchor={tourAttr('override-row.question')}
                       onChange={() => toggleQuestion(q.id)}
                     />
                     <span className="truncate">{q.label}</span>
@@ -827,11 +819,10 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                                 : 'text-slate-700'
                             }`}
                           >
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={hidden}
                               disabled={opt.isCorrect}
-                              {...tourAttr('override-row.hidden-option')}
+                              anchor={tourAttr('override-row.hidden-option')}
                               onChange={() => toggleHiddenOption(q, opt)}
                             />
                             <MathText text={opt.text} />

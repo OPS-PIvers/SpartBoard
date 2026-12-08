@@ -57,6 +57,7 @@ import {
   PromptAudioMicButton,
   type PromptAudioState,
 } from './PromptAudioField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
@@ -614,13 +615,12 @@ const ModifiedPartRow: React.FC<{
         htmlFor={id}
         className="flex w-fit cursor-pointer select-none items-center gap-2 py-1 text-xs font-semibold text-slate-600"
       >
-        <input
+        <Checkbox
+          size="sm"
           id={id}
-          type="checkbox"
           checked={on}
-          onChange={(e) => onChange(e.target.checked)}
-          className="h-3.5 w-3.5 accent-brand-blue-primary"
-          {...anchor}
+          onChange={(checked) => onChange(checked)}
+          anchor={anchor}
         />
         {label}
       </label>

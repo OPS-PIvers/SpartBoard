@@ -13,6 +13,7 @@ import {
 import { courseEditRequests } from '@/utils/course/courseEditRequests';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseGroupProps, CourseRoster } from './types';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface CourseEditButtonProps {
   rowKey: string;
@@ -180,18 +181,17 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
                 key={roster.id}
                 className="flex items-start gap-2 px-2 py-1.5"
               >
-                <input
+                <Checkbox
                   id={id}
-                  type="checkbox"
                   checked={selected.includes(roster.id)}
                   disabled={saving}
                   onChange={() => toggle(roster.id)}
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'classes.course-class',
                     'course-editor',
                     `row-${i + 1}`
                   )}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+                  className="mt-0.5"
                 />
                 <label htmlFor={id} className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug text-slate-800 wrap-anywhere">
