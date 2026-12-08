@@ -1,0 +1,1 @@
+| PT-424 | Import rubrics with AI (`rubric-ai-import`, #7498, release #7515) | On prod, turn on the rubric AI switch, then import a rubric from a PDF, a Word file and a picture. Check the rows and points, and that it counts toward the daily AI limit. | "Rubric AI import is Public: retire `rubric-ai-import` and add the What's New entry." |
