@@ -16,6 +16,7 @@ import type { QuizPublicQuestion } from '@/types';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { placementsFromValue } from '@/utils/quizBlankTypes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const BANK_ID = '__word-bank__';
 
@@ -387,11 +388,15 @@ const DragBlanks: React.FC<Props> = ({
         </div>
         <Bank light={light}>
           <div className="flex items-center justify-between mb-2">
-            <span
-              className={`text-xs uppercase tracking-wider font-bold ${light ? 'text-slate-500' : 'text-slate-300'}`}
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wider"
+              tone={light ? 'muted' : 'onDarkSlate'}
+              block={false}
             >
               {t('quizBlanks.wordBank', 'Word Bank')}
-            </span>
+            </SectionLabel>
             <button
               {...tourAttr('student.quiz.word-bank-reset')}
               type="button"

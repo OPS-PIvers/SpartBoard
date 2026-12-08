@@ -36,6 +36,7 @@ import {
 } from './assignedBulkContext';
 import { LibrarySelectToggle } from '../LibrarySelectToggle';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface AssignedListItem {
   id: string;
@@ -128,7 +129,7 @@ const FilterSelect: React.FC<
 
 const plural = (n: number) => `${n} assignment${n === 1 ? '' : 's'}`;
 
-const SectionLabel: React.FC<{ label: string; count: number }> = ({
+const LabelWithCount: React.FC<{ label: string; count: number }> = ({
   label,
   count,
 }) => (
@@ -143,6 +144,7 @@ const SectionLabel: React.FC<{ label: string; count: number }> = ({
   </>
 );
 
+// allow-uppercase-label: the Finished toggle is a button face
 const SECTION_CLASS =
   'flex items-center font-bold uppercase tracking-wider text-slate-500';
 const SECTION_STYLE: React.CSSProperties = {
@@ -585,10 +587,17 @@ export function AssignedList<T extends AssignedListItem>({
             );
           })}
         {toolbar}
-        <div className={SECTION_CLASS} style={SECTION_STYLE}>
-          <SectionLabel label="Active" count={active.length} />
+        <SectionLabel
+          as="div"
+          size="inherit"
+          tracking="wider"
+          block={false}
+          className="flex items-center"
+          style={SECTION_STYLE}
+        >
+          <LabelWithCount label="Active" count={active.length} />
           {selectToggle}
-        </div>
+        </SectionLabel>
         {active.length === 0 && filtering ? (
           <p
             className="text-center text-slate-500"
@@ -636,7 +645,7 @@ export function AssignedList<T extends AssignedListItem>({
                   height: 'min(14px, 4cqmin)',
                 }}
               />
-              <SectionLabel label="Finished" count={done.length} />
+              <LabelWithCount label="Finished" count={done.length} />
             </button>
             {doneOpen && (
               <div id={doneId}>

@@ -43,6 +43,7 @@ import { formatClock } from './formatClock';
 import { registerActiveTake } from './activeTake';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type CommitState = 'idle' | 'committing' | 'retrying' | 'archive-failed';
 
@@ -417,11 +418,14 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             <div
               className={`flex flex-col items-center gap-2 rounded-2xl py-8 ${panelCls}`}
             >
-              <p
-                className={`text-xs font-bold uppercase tracking-widest ${labelCls}`}
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone={light ? 'muted' : 'onDarkSlate'}
+                space="none"
               >
                 {t('quizMediaResponse.capture.prepLabel')}
-              </p>
+              </SectionLabel>
               <p
                 className={`font-mono text-4xl font-bold tabular-nums ${numeralCls}`}
                 aria-live="off"
@@ -500,13 +504,16 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
           {phase === 'reviewing' && recorder.takeUrl && (
             <div className={`rounded-2xl p-4 ${panelCls}`}>
-              <p
-                className={`text-xs font-bold uppercase tracking-widest ${labelCls}`}
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone={light ? 'muted' : 'onDarkSlate'}
+                space="none"
               >
                 {recoveredTake
                   ? t('quizMediaResponse.capture.recoveredLabel')
                   : t('quizMediaResponse.capture.reviewLabel')}
-              </p>
+              </SectionLabel>
               {/* Local object URL — reviewing touches no network and no Firestore. */}
               <TakeReviewPlayer
                 key={recorder.takeUrl}

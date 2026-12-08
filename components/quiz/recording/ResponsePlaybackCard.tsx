@@ -32,6 +32,7 @@ import { TakeReviewPlayer } from './TakeReviewPlayer';
 import { WhiteboardPlaybackCard } from './WhiteboardPlaybackCard';
 import { RubricStrandPills } from '@/components/widgets/QuizWidget/components/RubricStrandChips';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResponsePlaybackCardProps {
   sessionId: string;
@@ -310,11 +311,15 @@ const AudioPlaybackCard: React.FC<
 
   return (
     <div>
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      <SectionLabel
+        as="p"
+        size="micro"
+        tracking="wider"
+        tone={light ? 'muted' : 'onDarkSlate'}
+        space="none"
       >
         {t('quizMediaResponse.playback.label')}
-      </p>
+      </SectionLabel>
       {gradedTakeIndex !== undefined && (
         <p className={`mt-0.5 text-xs ${bodyCls}`}>
           {t('quizMediaResponse.playback.gradedTake', {
