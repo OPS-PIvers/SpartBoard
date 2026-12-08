@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
@@ -822,14 +823,15 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
         <ModificationsList {...listProps} variant="view" />
       </div>
       <div className="flex shrink-0 items-center justify-end border-t border-slate-200 bg-white px-6 py-3">
-        <button
+        <Button
           type="button"
           onClick={onBack}
           {...tourAttr('assign-mods.done')}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="xl"
         >
           {t('assignTargeting.collapse', 'Done')}
-        </button>
+        </Button>
       </div>
     </div>
   );

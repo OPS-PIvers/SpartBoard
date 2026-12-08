@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { Checkbox } from '@/components/common/Checkbox';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -334,14 +335,15 @@ const StudentMenu: React.FC<{
         >
           {allShownPicked ? 'Clear' : 'Select all'}
         </button>
-        <button
+        <Button
           type="button"
           onClick={onDone}
           {...tourAttr('assign-students.done')}
-          className="rounded-lg bg-brand-blue-primary px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark"
+          textCase="sentence"
+          size="sm"
         >
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );

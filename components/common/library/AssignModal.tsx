@@ -19,6 +19,7 @@
  * spinner themselves.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
 import { Loader2, Rocket } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -110,16 +111,18 @@ export function AssignModal<TOptions>({
 
   const footer = (
     <div className="flex items-center justify-end gap-2 px-6 py-3">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         disabled={submitting}
         {...(cancelTourAttrs ?? tourAttr('assign-modal.cancel'))}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => void handleAssign()}
         disabled={confirmButtonDisabled}
@@ -130,7 +133,8 @@ export function AssignModal<TOptions>({
             ? confirmDisabledReason
             : undefined)
         }
-        className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
+        shape="xl"
       >
         {submitting ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -138,7 +142,7 @@ export function AssignModal<TOptions>({
           <Rocket className="w-4 h-4" aria-hidden="true" />
         )}
         {confirmLabel}
-      </button>
+      </Button>
     </div>
   );
 
