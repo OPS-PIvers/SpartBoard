@@ -10,6 +10,7 @@ import {
 } from '@/utils/writingRecord';
 import { useWritingRecordChunks } from '@/hooks/useWritingRecord';
 import { WritingPlayer } from './WritingPlayback';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const WRITING_RECORD_STRINGS = {
   timeWriting: 'Time writing',
@@ -90,9 +91,9 @@ const SummaryRow: React.FC<{ summary: WritingRecordFacts['summary'] }> = ({
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="dt" size="xs" tracking="wider" block={false}>
             {label}
-          </dt>
+          </SectionLabel>
           <dd className="font-semibold text-slate-800">{value}</dd>
         </div>
       ))}

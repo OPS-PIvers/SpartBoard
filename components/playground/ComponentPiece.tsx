@@ -17,6 +17,7 @@ import { Toggle } from '@/components/common/Toggle';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Card } from '@/components/common/Card';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ModalHeader } from '@/components/common/ModalHeader';
@@ -278,6 +279,36 @@ const RENDERERS: Record<
     <SettingsLabel icon={lucideIconByName(p.icon) ?? undefined} as="span">
       {str(p.children)}
     </SettingsLabel>
+  ),
+  SectionLabel: (p) => (
+    <SectionLabel
+      as="span"
+      icon={lucideIconByName(p.icon) ?? undefined}
+      size={oneOf(p.size, ['xxs', 'xs', 'sm'] as const, 'xxs')}
+      weight={oneOf(p.weight, ['semibold', 'bold', 'black'] as const, 'bold')}
+      tracking={oneOf(
+        p.tracking,
+        ['wide', 'wider', 'widest'] as const,
+        'widest'
+      )}
+      tone={oneOf(
+        p.tone,
+        [
+          'muted',
+          'strong',
+          'faint',
+          'onDark',
+          'brand',
+          'success',
+          'warn',
+          'danger',
+        ] as const,
+        'muted'
+      )}
+      space="none"
+    >
+      {str(p.children)}
+    </SectionLabel>
   ),
   ScaledEmptyState: (p) => (
     <div className="w-full h-full" style={{ containerType: 'size' }}>
