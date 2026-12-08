@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { doc, setDoc } from 'firebase/firestore';
 import {
   Archive,
@@ -318,34 +319,33 @@ const WidgetRow: React.FC<{
   return (
     <div className="py-2">
       <div className="flex items-center gap-3">
-        <label className="flex min-w-0 flex-1 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={checked}
-            disabled={saving}
-            onChange={(e) =>
-              void save({
-                sources: {
-                  [kind]: {
-                    off: e.target.checked
-                      ? off.filter((t) => t !== target)
-                      : [...off, target],
-                  },
+        <Checkbox
+          fullWidth
+          className="min-w-0 flex-1"
+          labelClassName="flex items-center gap-3 text-sm font-semibold text-slate-800"
+          checked={checked}
+          disabled={saving}
+          onChange={(on) =>
+            void save({
+              sources: {
+                [kind]: {
+                  off: on ? off.filter((t) => t !== target) : [...off, target],
                 },
-              })
-            }
-            {...tourFieldAttr('admin.previews.import-widget', 'admin', key)}
-            className="h-4 w-4 accent-brand-blue-primary"
-          />
-          <span className="flex-1 text-sm font-semibold text-slate-800">
-            {label}
-          </span>
-          {only && checked && addsStraight(kind, target) && (
-            <span className="text-xxs text-slate-500">
-              Adds straight to the board
-            </span>
-          )}
-        </label>
+              },
+            })
+          }
+          anchor={tourFieldAttr('admin.previews.import-widget', 'admin', key)}
+          label={
+            <>
+              <span className="flex-1">{label}</span>
+              {only && checked && addsStraight(kind, target) && (
+                <span className="text-xxs font-normal text-slate-500">
+                  Adds straight to the board
+                </span>
+              )}
+            </>
+          }
+        />
         {flag && (
           <PreviewAccess
             featureId={flag}

@@ -784,6 +784,14 @@ const AssignStepperDevHarness = import.meta.env.DEV
     )
   : null;
 
+const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/CheckboxSwitchSitesDevHarness').then(
+        (module) => ({ default: module.CheckboxSwitchSitesDevHarness })
+      )
+    )
+  : null;
+
 const SpeakPlayerDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/SpeakPlayerDevHarness').then((module) => ({
@@ -2188,6 +2196,19 @@ const App: React.FC = () => {
           <QuizVersionImportDevHarness />
           <DialogContainer />
         </DialogProvider>
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: the checkbox and switch sites on shared components.
+  if (
+    import.meta.env.DEV &&
+    CheckboxSwitchSitesDevHarness &&
+    pathname === '/checkbox-switch-sites-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <CheckboxSwitchSitesDevHarness />
       </Suspense>
     );
   }

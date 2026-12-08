@@ -383,9 +383,24 @@ export const PIECE_MANIFEST = {
     props: [
       { name: 'checked', label: 'Checked', kind: 'boolean' },
       { name: 'label', label: 'Label', kind: 'text' },
+      { name: 'description', label: 'Description', kind: 'text' },
+      { name: 'indeterminate', label: 'Mixed', kind: 'boolean' },
+      {
+        name: 'size',
+        label: 'Size',
+        kind: 'choice',
+        options: ['sm', 'md'],
+      },
       { name: 'disabled', label: 'Disabled', kind: 'boolean' },
     ],
-    defaults: { checked: true, label: 'Show names', disabled: false },
+    defaults: {
+      checked: true,
+      label: 'Show names',
+      description: '',
+      indeterminate: false,
+      size: 'md',
+      disabled: false,
+    },
     size: { w: 140, h: 24 },
     hug: true,
   },
@@ -550,12 +565,18 @@ export const PIECE_MANIFEST = {
   },
   ToggleRow: {
     label: 'Toggle row',
-    file: 'components/common/library/AssignmentSettingsToggleGroup.tsx',
+    file: 'components/common/ToggleRow.tsx',
     props: [
       { name: 'label', label: 'Label', kind: 'text' },
       { name: 'hint', label: 'Hint', kind: 'text' },
       { name: 'checked', label: 'On', kind: 'boolean' },
       { name: 'compact', label: 'Compact', kind: 'boolean' },
+      {
+        name: 'layout',
+        label: 'Layout',
+        kind: 'choice',
+        options: ['row', 'inline'],
+      },
       { name: 'disabled', label: 'Disabled', kind: 'boolean' },
     ],
     defaults: {
@@ -563,6 +584,7 @@ export const PIECE_MANIFEST = {
       hint: '',
       checked: true,
       compact: false,
+      layout: 'row',
       disabled: false,
     },
     size: { w: 320, h: 44 },
