@@ -14,6 +14,7 @@ import { BankDokFilter } from './BankDokFilter';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface BankSlotRowProps {
   slot: QuizBankSlot;
@@ -166,10 +167,16 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
   return (
     <div className="flex flex-col h-full">
       <div className="px-5 py-4 border-b border-slate-200 bg-white sticky top-0 z-10">
-        <div className="text-xs uppercase tracking-wider text-slate-500 font-bold flex items-center gap-1.5">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wider"
+          block={false}
+          className="flex items-center gap-1.5"
+        >
           <Shuffle className="w-3.5 h-3.5 text-indigo-500" aria-hidden />
           Random from bank
-        </div>
+        </SectionLabel>
         <h4 className="text-base font-bold text-slate-900 truncate mt-0.5">
           {slot.bankTitle}
         </h4>

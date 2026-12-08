@@ -74,6 +74,7 @@ import {
   type ResultsPrintStudent,
   type StudentReportTarget,
 } from '@/utils/quizStudentReportPrint';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
@@ -963,9 +964,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const duplexToggle = shownToggles.find((t) => t.key === 'duplexPadding');
 
   const sectionHead = (text: string) => (
-    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+    <SectionLabel as="h3" size="xs" tracking="wider" space="none">
       {text}
-    </h3>
+    </SectionLabel>
   );
 
   const writtenControl =
@@ -1092,9 +1093,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
 
   const preview = (
     <div className="flex min-h-96 flex-1 flex-col md:min-h-0">
-      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel as="span" size="xs" tracking="wider" block={false}>
         Preview
-      </span>
+      </SectionLabel>
       {previewDoc ? (
         <iframe
           title="Print preview"

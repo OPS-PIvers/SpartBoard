@@ -6,6 +6,7 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { formatAudioDuration, questionAudioUrl } from '@/utils/questionAudio';
 import { usePromptAudio } from './usePromptAudio';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type PromptAudioState = ReturnType<typeof usePromptAudio>;
 
@@ -252,12 +253,15 @@ const PromptAudioPanel: React.FC<{
         </button>
       </div>
       <div className="flex flex-col gap-1.5 px-1 pt-2">
-        <span
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          block={false}
           aria-hidden
-          className="text-xs font-bold uppercase tracking-wider text-slate-500"
         >
           Replays
-        </span>
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           ariaLabel="Replays"

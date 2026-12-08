@@ -47,6 +47,7 @@ import {
 } from './QuizImportSuggestedTargets';
 import { WithKeyStandards } from './QuizImportKeyStandards';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   data: QuizData;
@@ -479,9 +480,9 @@ const ReviewTable: React.FC<
 
                     {choices.length > 0 && q.type === 'MA' && (
                       <fieldset className="space-y-1">
-                        <legend className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="legend" tracking="wider" space="none">
                           Correct answers
-                        </legend>
+                        </SectionLabel>
                         {choices.map((choice, choiceIndex) => {
                           const right = multiAnswerCorrectOptions(
                             q.correctAnswer
@@ -544,9 +545,9 @@ const ReviewTable: React.FC<
 
                     {choices.length > 0 && q.type !== 'MA' && (
                       <fieldset className="space-y-1">
-                        <legend className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="legend" tracking="wider" space="none">
                           Correct answer
-                        </legend>
+                        </SectionLabel>
                         {choices.map((choice, choiceIndex) => (
                           <label
                             key={`${q.id}-${choiceIndex}`}
@@ -611,9 +612,9 @@ const ReviewTable: React.FC<
 
                     {images.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="p" tracking="wider" space="none">
                           Pictures
-                        </p>
+                        </SectionLabel>
                         <div className="flex flex-wrap items-start gap-2">
                           {linked.map((imageId) => {
                             const alsoOn = sharedWith(imageId, q.id);

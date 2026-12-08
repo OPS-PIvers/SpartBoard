@@ -8,6 +8,7 @@ import {
 } from '@/config/quizReadAloud';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const OTHER = '__other__';
 
@@ -28,9 +29,9 @@ export const QuizLanguageField: React.FC<{
 
   return (
     <div className="space-y-2">
-      <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+      <SectionLabel as="p" tone="brandSoft" space="none">
         {t('quizReadAloud.sectionLabel', 'Read aloud')}
-      </p>
+      </SectionLabel>
       <label className="block">
         <span className={labelClass}>
           {t('quizReadAloud.languageLabel', 'Language')}
