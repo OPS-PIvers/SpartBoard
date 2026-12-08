@@ -35,7 +35,10 @@ import {
   type KeptPageLoader,
   type KeptPageRef,
 } from '@/utils/paperPageFetch';
-import { printedChoiceOrder } from '@/utils/paperImportPlan';
+import {
+  printedChoiceOrder,
+  readsThroughEditorOrder,
+} from '@/utils/paperImportPlan';
 import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
 import {
   paperPrivateKey,
@@ -386,7 +389,11 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
           choiceOrder: batch
             ? printedChoiceOrder(batch, quiz.questions)
             : undefined,
-          recordedChoices: batch?.choiceOrder,
+          // An older responses-only stack's recorded order never printed, so it can't match by position.
+          recordedChoices:
+            batch && !readsThroughEditorOrder(batch)
+              ? batch.choiceOrder
+              : undefined,
           rubricFor: (q) => rubricFor(r, q),
           drawOrder,
         }),

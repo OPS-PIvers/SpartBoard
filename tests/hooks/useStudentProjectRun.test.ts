@@ -170,4 +170,54 @@ describe('useStudentProjectRun groups listeners', () => {
       'student-1': { points: 15, note: 'Mine' },
     });
   });
+
+  const setup = (released: boolean) => {
+    const hook = renderHook(() => useStudentProjectRun(RUN_ID, 'student-1'));
+    const own = listenerFor((t) => t.constraints?.[0]?.field === 'memberUids');
+    act(() =>
+      own?.next({
+        docs: [groupDoc('g1', { name: 'Mine', memberUids: ['student-1'] })],
+      })
+    );
+    const at = (path: string) => listenerFor((t) => t.path?.join('/') === path);
+    const gradePath = `project_runs/${RUN_ID}/grades/g1`;
+    const emitGrade = (isReleased: boolean) =>
+      act(() =>
+        at(gradePath)?.next({
+          exists: () => true,
+          data: () => ({ points: 10, maxPoints: 20, released: isReleased }),
+        })
+      );
+    emitGrade(released);
+    return {
+      ...hook,
+      at,
+      emitGrade,
+      overridePath: `${gradePath}/overrides/student-1`,
+    };
+  };
+
+  it('stops showing the caller’s override once the grade is no longer released', () => {
+    const { result, at, emitGrade, overridePath } = setup(true);
+    act(() =>
+      at(overridePath)?.next({
+        exists: () => true,
+        data: () => ({ points: 15 }),
+      })
+    );
+    expect(result.current.grade?.overridesByUid).toBeDefined();
+    emitGrade(false);
+    expect(result.current.grade?.overridesByUid).toBeUndefined();
+  });
+
+  it('ignores an override doc whose points are not a number', () => {
+    const { result, at, overridePath } = setup(true);
+    act(() =>
+      at(overridePath)?.next({
+        exists: () => true,
+        data: () => ({ note: 'no score' }),
+      })
+    );
+    expect(result.current.grade?.overridesByUid).toBeUndefined();
+  });
 });

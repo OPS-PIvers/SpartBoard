@@ -72,3 +72,4 @@ When the script lists nothing outside **Deferred**, say so in the final message 
 | 2026-12-01 | claude/tour-anchors-2026-12-01 | 2 | 0 | Prod only; dev queue empty. Previews list in Profile & Settings and the Previews section of widget settings. |
 | 2026-12-03 | claude/tour-anchors-2026-12-03 | 2 | 0 | Prod only; dev queue empty. Share and Share with PLC items in a quiz card menu got stable per-type anchors. |
 | 2026-12-08 | claude/tour-anchors-2026-12-08-roster | 1 | 0 | Prod only; dev endpoint 404. Auto/Custom roster radios in settings got a per-option anchor. Older pr-open items are from merged PRs, left for Rebind. |
+| 2026-12-08 | claude/tour-anchors-2026-12-08 | 2 | 0 | Prod only; dev queue empty. Both Writing editor controls (Prompt box, Rubric option) already had anchors; the editor surface now also opens from New writing assignment. |

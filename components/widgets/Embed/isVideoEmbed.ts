@@ -9,7 +9,7 @@ const VIDEO_PLAYER_HOSTS = new Set([
 ]);
 
 const VIDEO_PLAYER_SRC =
-  /^[^>]+?src=["']?(?:https?:)?\/\/(?:www\.)?(?:youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
+  /^[^>]*?\ssrc=["']?(?:https?:)?\/\/(?:(?:www|m)\.)?(?:youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
 
 /** Linear scan: each iframe tag is read once, up to its closing bracket. */
 const hasVideoPlayerIframe = (html: string): boolean => {

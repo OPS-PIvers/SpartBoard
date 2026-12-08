@@ -8,7 +8,7 @@ import {
   orderClasses,
   splitRank,
   type SplitClass,
-} from './assignedSplit';
+} from './assignedSplitModel';
 
 const NOW = new Date(2026, 11, 3, 9, 30).getTime();
 const HOUR = 3_600_000;

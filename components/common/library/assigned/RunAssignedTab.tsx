@@ -100,7 +100,7 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: A[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: A[]) => void;
+  onBulkPublish?: (assignments: A[]) => void | Promise<boolean>;
   /** The `assignment-page` tab: the item | Class split instead of the list. */
   split?: { kindLabel: string; searchPlaceholder: string };
   /** M1: Close in the split tab asks next about students who didn't submit. */
@@ -201,6 +201,8 @@ interface RowModel<A> {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
+  /** Still active or paused, so bulk publish skips it. */
+  inProgress: boolean;
   /** False when the responses listener is skipped, so the counts would read zero. */
   counted: boolean;
   picked: PickedStudents | null;
@@ -277,6 +279,7 @@ export function RunAssignedTab<A extends RunAssignment>(
       bells,
       viewOnly: viewOnly(a),
       published: scoresShown(a.scoreVisibility),
+      inProgress: runStatus(a.status) !== 'inactive',
       counted: wants(a),
       picked,
       closes: closeText(

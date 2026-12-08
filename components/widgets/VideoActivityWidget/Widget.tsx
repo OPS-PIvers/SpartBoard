@@ -12,6 +12,7 @@ import {
 } from '@/components/common/library/assigned/AssignmentPageViews';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
   useState,
   useCallback,
@@ -291,9 +292,10 @@ const TeacherVideoActivityWidget: React.FC<{
   const publishTargets: VideoActivityAssignment[] = publishingAssignment
     ? [publishingAssignment]
     : (bulkPublishing ?? []);
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
   const closePublish = () => {
     setPublishingAssignment(null);
-    setBulkPublishing(null);
+    bulkPublish.settle(false);
   };
   // Ephemeral modal state for the "Assign to Google Classroom" flow (flag-gated).
   const [assigningToClassroom, setAssigningToClassroom] =
@@ -1328,7 +1330,7 @@ const TeacherVideoActivityWidget: React.FC<{
         onArchivePublishScores={(assignment) =>
           setPublishingAssignment(assignment)
         }
-        onArchivePublishMany={setBulkPublishing}
+        onArchivePublishMany={bulkPublish.request}
         onArchiveAssignToClassroom={
           canAssignToClassroom
             ? (assignment) => setAssigningToClassroom(assignment)
@@ -1437,7 +1439,7 @@ const TeacherVideoActivityWidget: React.FC<{
               addToast,
               logKey: 'VideoActivityWidget.bulkPublishScores',
             });
-            closePublish();
+            bulkPublish.settle(true);
           }}
         />
       )}

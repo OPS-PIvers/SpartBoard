@@ -927,6 +927,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'rubric-ai-import': {
+    label: 'Import rubrics with AI',
+    icon: Sparkles,
+    description:
+      'Teachers import a rubric in any layout from a PDF, Word file, picture or page with AI.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Attach rubric in the grader for a written question assigned without one.
   'rubric-attach-after-assign': {
     label: 'Attach a rubric after assigning',

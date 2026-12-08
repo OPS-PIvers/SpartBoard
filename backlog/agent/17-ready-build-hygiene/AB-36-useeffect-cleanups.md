@@ -1,1 +1,0 @@
-- **AB-36 useEffect cleanups** (M). Extract the ~175-line live scoreboard sync effect in `components/widgets/QuizWidget/Widget.tsx` into a `useLiveScoreboardSync` hook.
