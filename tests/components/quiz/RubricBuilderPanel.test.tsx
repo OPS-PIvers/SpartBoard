@@ -1,10 +1,16 @@
 /**
  * RubricBuilderPanel — guards against destructive loads silently discarding
- * a teacher's in-progress draft (library pick, CSV import, criterion delete).
+ * a teacher's in-progress draft (library pick, Import, criterion delete).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import type { Rubric } from '@/types';
 
 const LIBRARY_RUBRIC: Rubric = {
@@ -27,6 +33,7 @@ const LIBRARY_RUBRIC: Rubric = {
 const showConfirm = vi.fn();
 const shareRubric = vi.fn();
 const importSharedRubric = vi.fn();
+const readSharedRubric = vi.fn<(id: string) => Promise<Rubric>>();
 const saveRubric = vi.fn();
 
 vi.mock('@/hooks/useRubricAiImport', () => ({
@@ -46,6 +53,10 @@ vi.mock('@/hooks/useRubrics', () => ({
     shareRubric,
     importSharedRubric,
   }),
+}));
+
+vi.mock('@/hooks/readSharedRubric', () => ({
+  readSharedRubric: (id: string) => readSharedRubric(id),
 }));
 
 vi.mock('@/context/useDialog', () => ({
@@ -89,13 +100,32 @@ const pickFromLibrary = () => pickRubric(LIBRARY_RUBRIC.title);
 const CSV =
   'Criterion,Level 1 Label,Level 1 Points,Level 2 Label,Level 2 Points\nVoice,Below,1,Meets,4\n';
 
-// jsdom's File has no .text(); stub it so the panel's reader path works.
+const importDialog = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+  return screen.getByRole('dialog', { name: 'Import Rubric' });
+};
+
+// jsdom's File has no .text(); stub it so the wizard's reader path works.
 const importCsv = () => {
+  const dialog = importDialog();
   const file = new File([CSV], 'rubric.csv', { type: 'text/csv' });
   Object.defineProperty(file, 'text', { value: () => Promise.resolve(CSV) });
-  fireEvent.change(screen.getByLabelText('Import rubric CSV'), {
+  fireEvent.change(within(dialog).getByLabelText('Upload import file'), {
     target: { files: [file] },
   });
+};
+
+const importLink = (text: string) => {
+  const dialog = importDialog();
+  fireEvent.change(within(dialog).getByLabelText('Share link'), {
+    target: { value: text },
+  });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Import' }));
+};
+
+const moreAction = (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'More rubric actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: label }));
 };
 
 describe('RubricBuilderPanel — destructive-load guards', () => {
@@ -104,6 +134,8 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
     showConfirm.mockResolvedValue(true);
     shareRubric.mockReset();
     importSharedRubric.mockReset();
+    readSharedRubric.mockReset();
+    saveRubric.mockReset();
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
@@ -154,9 +186,8 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
     expect(screen.getByLabelText('Remove category 2')).toBeEnabled();
   });
 
-  it('keeps a teacher-typed title when importing criteria from CSV', async () => {
+  it('loads a CSV from Import into the editor', async () => {
     open();
-    fireEvent.change(titleInput(), { target: { value: 'My draft' } });
 
     importCsv();
 
@@ -165,15 +196,19 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
         screen.getByLabelText<HTMLInputElement>('Category 1 name').value
       ).toBe('Voice')
     );
-    expect(titleInput().value).toBe('My draft');
+    expect(titleInput().value).toBe('Imported Rubric');
+    expect(saveRubric).not.toHaveBeenCalled();
   });
 
-  it('falls back to the imported title when the draft has none', async () => {
+  it('asks before an import replaces edits', async () => {
+    showConfirm.mockResolvedValue(false);
     open();
+    fireEvent.change(titleInput(), { target: { value: 'My draft' } });
 
     importCsv();
 
-    await waitFor(() => expect(titleInput().value).toBe('Imported Rubric'));
+    await waitFor(() => expect(showConfirm).toHaveBeenCalled());
+    expect(titleInput().value).toBe('My draft');
   });
 });
 
@@ -183,6 +218,8 @@ describe('RubricBuilderPanel — link sharing', () => {
     showConfirm.mockResolvedValue(true);
     shareRubric.mockReset();
     importSharedRubric.mockReset();
+    readSharedRubric.mockReset();
+    saveRubric.mockReset();
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
@@ -192,7 +229,7 @@ describe('RubricBuilderPanel — link sharing', () => {
     shareRubric.mockResolvedValue('share-abc');
     open(LIBRARY_RUBRIC);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    moreAction('Share');
 
     expect(shareRubric).toHaveBeenCalledWith(LIBRARY_RUBRIC.id);
     await waitFor(() =>
@@ -202,64 +239,61 @@ describe('RubricBuilderPanel — link sharing', () => {
     );
   });
 
-  it('disables sharing a draft that has not been saved to the library', () => {
+  it('asks to save a draft that has not been saved to the library before sharing', () => {
     open();
-    expect(screen.getByRole('button', { name: 'Share' })).toBeDisabled();
+    moreAction('Share');
+    expect(shareRubric).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Save to library before sharing or duplicating.')
+    ).toBeInTheDocument();
   });
 
   it('shows an error when sharing fails', async () => {
     shareRubric.mockRejectedValue(new Error('Not authenticated'));
     open(LIBRARY_RUBRIC);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    moreAction('Share');
 
     await waitFor(() =>
       expect(screen.getByText('Not authenticated')).toBeInTheDocument()
     );
   });
 
-  it('imports a rubric from a pasted share code', async () => {
-    importSharedRubric.mockResolvedValue(undefined);
+  it('loads a rubric from a pasted share code without saving it', async () => {
+    readSharedRubric.mockResolvedValue({ ...LIBRARY_RUBRIC, id: 'copy-1' });
     open();
 
-    fireEvent.change(screen.getByLabelText('Rubric share code or link'), {
-      target: { value: 'share-xyz' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Import shared rubric' })
-    );
+    importLink('share-xyz');
 
     await waitFor(() =>
-      expect(importSharedRubric).toHaveBeenCalledWith('share-xyz')
+      expect(readSharedRubric).toHaveBeenCalledWith('share-xyz')
     );
+    await waitFor(() => expect(titleInput().value).toBe('Paragraph Rubric'));
+    expect(importSharedRubric).not.toHaveBeenCalled();
+    expect(saveRubric).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'https://spartboard.web.app/share/rubric/share-xyz',
+    'spartboard.web.app/share/rubric/share-xyz',
+  ])('extracts the share id from %s', async (link) => {
+    readSharedRubric.mockResolvedValue({ ...LIBRARY_RUBRIC, id: 'copy-1' });
+    open();
+
+    importLink(link);
+
     await waitFor(() =>
-      expect(
-        screen.getByText('Rubric imported into your library.')
-      ).toBeInTheDocument()
+      expect(readSharedRubric).toHaveBeenCalledWith('share-xyz')
     );
   });
 
-  it('extracts the share id from a pasted URL', async () => {
-    importSharedRubric.mockResolvedValue(undefined);
-    open();
-
-    fireEvent.change(screen.getByLabelText('Rubric share code or link'), {
-      target: { value: 'https://spartboard.web.app/share/rubric/share-xyz' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Import shared rubric' })
-    );
-
-    await waitFor(() =>
-      expect(importSharedRubric).toHaveBeenCalledWith('share-xyz')
-    );
-  });
-
-  it('disables sharing while the draft diverges from the saved library copy', () => {
+  it('keeps sharing blocked while the draft diverges from the saved library copy', () => {
     open(LIBRARY_RUBRIC);
     fireEvent.change(titleInput(), { target: { value: 'Edited title' } });
 
-    expect(screen.getByRole('button', { name: 'Share' })).toBeDisabled();
+    moreAction('Share');
+
+    expect(shareRubric).not.toHaveBeenCalled();
     expect(
       screen.getByText('Save to library before sharing or duplicating.')
     ).toBeInTheDocument();
@@ -269,7 +303,7 @@ describe('RubricBuilderPanel — link sharing', () => {
     shareRubric.mockResolvedValue('share-abc');
     open(LIBRARY_RUBRIC);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    moreAction('Share');
     await waitFor(() =>
       expect(screen.getByLabelText('Rubric share link')).toBeInTheDocument()
     );
@@ -281,39 +315,19 @@ describe('RubricBuilderPanel — link sharing', () => {
     );
   });
 
-  it('extracts the share id from a scheme-less pasted URL', async () => {
-    importSharedRubric.mockResolvedValue(undefined);
+  it('shows an error when the share link finds no rubric', async () => {
+    readSharedRubric.mockRejectedValue(new Error('Shared rubric not found'));
     open();
 
-    fireEvent.change(screen.getByLabelText('Rubric share code or link'), {
-      target: { value: 'spartboard.web.app/share/rubric/share-xyz' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Import shared rubric' })
-    );
+    importLink('bad-code');
 
     await waitFor(() =>
-      expect(importSharedRubric).toHaveBeenCalledWith('share-xyz')
-    );
-  });
-
-  it('shows an error when import fails', async () => {
-    importSharedRubric.mockRejectedValue(new Error('Shared rubric not found'));
-    open();
-
-    fireEvent.change(screen.getByLabelText('Rubric share code or link'), {
-      target: { value: 'bad-code' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Import shared rubric' })
-    );
-
-    await waitFor(() =>
-      expect(screen.getByText('Shared rubric not found')).toBeInTheDocument()
+      expect(
+        screen.getByText('Couldn’t import that rubric. Check the link.')
+      ).toBeInTheDocument()
     );
   });
 });
-
 describe('RubricBuilderPanel — attaching', () => {
   beforeEach(() => {
     saveRubric.mockReset();

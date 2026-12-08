@@ -9,6 +9,7 @@ import {
   Plus,
   Printer,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
@@ -87,6 +88,10 @@ interface RubricTableModalProps {
     picker?: OverflowMenuItem[];
     /** Bumped when the host loads another rubric into the draft. */
     loadKey?: number;
+    /** Shows Import in the header bar. */
+    onImport?: () => void;
+    /** Rubric actions in the header's More menu, e.g. Share and Duplicate. */
+    more?: OverflowMenuItem[];
   };
 }
 
@@ -592,7 +597,11 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             />
           )}
         </div>
-        {(levelEdits || canPrint || !guideEditing) && (
+        {(levelEdits ||
+          canPrint ||
+          !guideEditing ||
+          !!controlled?.onImport ||
+          !!controlled?.more?.length) && (
           <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-2">
             {levelEdits && (
               <div className="mr-2">
@@ -605,6 +614,19 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                   )}
                 />
               </div>
+            )}
+            {controlled?.onImport && (
+              <button
+                type="button"
+                onClick={controlled.onImport}
+                aria-label="Import"
+                title="Import"
+                {...tourTypeAttr('quiz-rubric.builder-import', 'quiz')}
+                className={headerButton}
+              >
+                <Upload className="h-4 w-4" aria-hidden />
+                <span className="hidden sm:inline">Import</span>
+              </button>
             )}
             {canPrint && (
               <button
@@ -646,6 +668,16 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                   {order === 'high-first' ? 'Highest first' : 'Lowest first'}
                 </span>
               </button>
+            )}
+            {!!controlled?.more?.length && (
+              <OverflowMenu
+                items={controlled.more}
+                ariaLabel="More rubric actions"
+                triggerTitle="More"
+                triggerClassName="relative touch-target-expand rounded-md p-1.5 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+                triggerAnchor={tourTypeAttr('quiz-rubric.builder-more', 'quiz')}
+                destructiveLast={false}
+              />
             )}
           </div>
         )}

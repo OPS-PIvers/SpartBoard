@@ -43,6 +43,7 @@ import type {
   ImportWizardProps,
 } from '../types';
 import { copyText } from '@/utils/copyText';
+import { UrlAddRow } from '@/components/common/fileAdd/FileAddSources';
 
 type Step = 'source' | 'preview' | 'confirm';
 
@@ -86,7 +87,10 @@ const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc';
 function inferKindFromFileName(
   fileName: string,
   supported: ImportSourceKind[]
-): Exclude<ImportSourceKind, 'sheet' | 'cards' | 'form' | 'discussion'> {
+): Exclude<
+  ImportSourceKind,
+  'sheet' | 'cards' | 'form' | 'discussion' | 'link'
+> {
   const lower = fileName.toLowerCase();
   if (
     matchesAccept(lower, DOCUMENT_EXTENSIONS) &&
@@ -241,12 +245,12 @@ export function ImportWizard<TData>({
   const runParse = async (
     payload: ImportSourcePayload,
     fromInitial = false
-  ): Promise<void> => {
+  ): Promise<boolean> => {
     const session = sessionRef.current;
     setLoadingLabel(
       payload.kind === 'conversion'
         ? 'Converting…'
-        : payload.kind === 'document'
+        : payload.kind === 'document' || payload.kind === 'link'
           ? 'Importing…'
           : 'Importing your file…'
     );
@@ -255,7 +259,12 @@ export function ImportWizard<TData>({
     try {
       const result = await adapter.parse(payload);
       // Stale session — wizard closed/reopened while this parse was in flight.
-      if (session !== sessionRef.current) return;
+      if (session !== sessionRef.current) return false;
+      if (adapter.handOff) {
+        adapter.handOff(result.data, result.warnings);
+        onClose();
+        return true;
+      }
       setParsed(result.data);
       setParsedFromInitial(fromInitial);
       setWarnings(result.warnings);
@@ -272,11 +281,13 @@ export function ImportWizard<TData>({
         }
       }
       setStep('preview');
+      return true;
     } catch (err) {
-      if (session !== sessionRef.current) return;
+      if (session !== sessionRef.current) return false;
       setParseError(
         err instanceof Error ? err.message : 'Failed to parse import source.'
       );
+      return false;
     } finally {
       if (session === sessionRef.current) setLoading(false);
     }
@@ -640,7 +651,7 @@ export function ImportWizard<TData>({
         >
           Import {adapter.widgetLabel}
         </h3>
-        <div className="mt-2">{stepIndicator}</div>
+        {!adapter.handOff && <div className="mt-2">{stepIndicator}</div>}
       </div>
       <button
         type="button"
@@ -797,6 +808,11 @@ export function ImportWizard<TData>({
             </div>
           )}
 
+          {adapter.sourceNote && (
+            <p className="text-xs font-medium text-slate-500">
+              {adapter.sourceNote}
+            </p>
+          )}
           {adapter.templateHelper && (
             <button
               type="button"
@@ -893,6 +909,24 @@ export function ImportWizard<TData>({
         </div>
       )}
 
+      {adapter.linkSource && (
+        <div className="space-y-2">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-500">
+            {adapter.linkSource.label}
+          </p>
+          <UrlAddRow
+            busy={loading}
+            placeholder={adapter.linkSource.placeholder}
+            ariaLabel={adapter.linkSource.label}
+            addLabel="Import"
+            anchors={{
+              input: tourAttr('import-wizard.link'),
+              add: tourAttr('import-wizard.link-submit'),
+            }}
+            onAdd={(text) => runParse({ kind: 'link', text: text.trim() })}
+          />
+        </div>
+      )}
       {supportsJsonPaste && (
         <div className="space-y-2">
           <label

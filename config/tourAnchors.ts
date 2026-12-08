@@ -5513,23 +5513,14 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.builder-import-code': {
-    label: 'Share code or link input on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
   'quiz-rubric.builder-import': {
-    label: 'Import shared rubric on the Quiz rubric builder',
+    label: 'Import button in the Quiz rubric builder header',
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.csv-import': {
-    label: 'Import CSV on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.ai-import': {
-    label: 'Import with AI on the Quiz rubric builder',
+  'quiz-rubric.builder-more': {
+    label:
+      'More menu (Export CSV, Share, Duplicate) on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },
@@ -5576,21 +5567,6 @@ export const TOUR_ANCHORS = {
     label: 'Detach rubric on the Quiz rubric builder',
     perWidgetType: true,
     destructive: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-help-close': {
-    label: 'Close button on the CSV import help in the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-template': {
-    label: 'Download template CSV on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-drop': {
-    label: 'CSV drop zone on the Quiz rubric builder',
-    perWidgetType: true,
     panel: true,
   },
   'quiz-monitor.back': {
@@ -20439,6 +20415,14 @@ export const TOUR_ANCHORS = {
   },
   'import-wizard.sheet-url-submit': {
     label: 'Import from Google Sheet URL button in the Import wizard',
+    panel: true,
+  },
+  'import-wizard.link': {
+    label: 'Share link box in the Import wizard',
+    panel: true,
+  },
+  'import-wizard.link-submit': {
+    label: 'Import button beside the share link box in the Import wizard',
     panel: true,
   },
   'import-wizard.paste-json': {
