@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import type { CustomWidgetConfig, CustomWidgetSettingDef } from '@/types';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
@@ -148,10 +149,11 @@ const CustomWidgetSettingsForm: React.FC<SettingsFormProps> = ({
               </div>
             );
           })}
-          <button
+          <Button
             type="button"
             onClick={() => ctx.updateConfig({ adminSettings: localValues })}
-            className="self-start rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-light"
+            textCase="sentence"
+            className="self-start"
             {...tourAttr(
               'widget-settings.custom-widget.save-settings',
               ctx.widget.id,
@@ -159,7 +161,7 @@ const CustomWidgetSettingsForm: React.FC<SettingsFormProps> = ({
             )}
           >
             {label('saveSettings')}
-          </button>
+          </Button>
         </div>
       ) : (
         <p className="text-sm text-slate-600">{label('noSettings')}</p>

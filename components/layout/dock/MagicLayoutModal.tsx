@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { isImeComposing } from '@/utils/imeComposing';
 import React, { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -145,12 +146,15 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             onClick={handleGenerate}
             {...tourAttr('dock.magic-layout-apply')}
             disabled={isGenerating || !description.trim() || outward.locked}
             title={outward.lockedTitle}
-            className="flex-2 py-3 text-xs font-black uppercase tracking-widest text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+            size="lg"
+            shape="xl"
+            className="flex-2"
           >
             {isGenerating ? (
               <>
@@ -160,7 +164,7 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
             ) : (
               <span>Draft with AI</span>
             )}
-          </button>
+          </Button>
         </div>
       </GlassCard>
     </Modal>

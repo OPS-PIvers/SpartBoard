@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { SUPPORT_RUN_MAX_MINUTES } from '@/utils/supportStaff/contract';
@@ -41,15 +42,17 @@ export const AddTimeForm: React.FC<{
           className="w-20 rounded-md border border-brand-gray-lighter bg-white px-2 py-1 tabular-nums"
         />
       </label>
-      <button
+      <Button
         type="submit"
         disabled={!ok || busy}
         {...tourAttr('caseload.run-add-time')}
-        className="min-h-[32px] rounded-md bg-brand-blue-primary px-3 font-sans font-semibold text-white disabled:opacity-50"
+        textCase="sentence"
+        size="sm"
+        className="min-h-[32px]"
         style={body}
       >
         Add time
-      </button>
+      </Button>
       <button
         type="button"
         onClick={onCancel}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useTranslation } from 'react-i18next';
@@ -95,10 +96,14 @@ export const ScheduleWarningBanner: React.FC = () => {
       aria-live="polite"
     >
       {/* no-tour-anchor: a transient alert that appears on its own, never something a tour points at */}
-      <button
+      <Button
         type="button"
         onClick={() => setShown(null)}
-        className="flex w-full flex-col items-center gap-3 rounded-3xl border-4 border-white/40 bg-brand-blue-primary px-8 py-8 text-center text-white shadow-2xl"
+        textCase="sentence"
+        size="sm"
+        shape="xl"
+        fullWidth
+        className="flex-col"
       >
         <BellRing
           className="shrink-0"
@@ -123,7 +128,7 @@ export const ScheduleWarningBanner: React.FC = () => {
             defaultValue: 'Ends in {{minutes}} min',
           })}
         </span>
-      </button>
+      </Button>
       {soundBlocked && (
         // no-tour-anchor: shows only when the browser blocked sound, never part of a tour
         <button

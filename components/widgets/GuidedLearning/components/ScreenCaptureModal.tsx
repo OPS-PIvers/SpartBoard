@@ -15,6 +15,7 @@
  * state's normal slide pipeline (compression, progress, kinds tracking).
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -298,27 +299,29 @@ export const ScreenCaptureModal: React.FC<Props> = ({
               {mode === 'video-file' ? (
                 <>
                   <Film className="w-10 h-10" />
-                  <button
+                  <Button
                     {...tourAttr('gl-capture.upload')}
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg text-sm transition-colors"
+                    type="button"
+                    textCase="sentence"
                   >
                     <Upload className="w-4 h-4" />
                     Open video file
-                  </button>
+                  </Button>
                   <p className="text-xs">MP4 or WebM</p>
                 </>
               ) : (
                 <>
                   <MonitorUp className="w-10 h-10" />
-                  <button
+                  <Button
                     {...tourAttr('gl-capture.screen-start')}
                     onClick={() => void startShare()}
-                    className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg text-sm transition-colors"
+                    type="button"
+                    textCase="sentence"
                   >
                     <MonitorUp className="w-4 h-4" />
                     Share your screen
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -341,11 +344,12 @@ export const ScreenCaptureModal: React.FC<Props> = ({
           />
 
           {mode === 'snap' && sharing && (
-            <button
+            <Button
               {...tourAttr('gl-capture.snap')}
               onClick={() => void handleSnap()}
               disabled={busy}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-lg text-sm transition-colors"
+              type="button"
+              textCase="sentence"
             >
               {busy ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -353,40 +357,44 @@ export const ScreenCaptureModal: React.FC<Props> = ({
                 <Camera className="w-4 h-4" />
               )}
               Snap frame
-            </button>
+            </Button>
           )}
 
           {mode === 'record' && sharing && !recording && (
-            <button
+            <Button
               {...tourAttr('gl-capture.record-start')}
               onClick={startRecording}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-red-primary hover:bg-brand-red-dark text-white font-bold rounded-lg text-sm transition-colors"
+              type="button"
+              variant="danger-solid"
+              textCase="sentence"
             >
               <Circle className="w-4 h-4 fill-current" />
               Start recording
-            </button>
+            </Button>
           )}
           {mode === 'record' && recording && (
-            <button
+            <Button
               {...tourAttr('gl-capture.record-stop')}
               onClick={stopRecording}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg text-sm transition-colors"
+              type="button"
+              textCase="sentence"
             >
               <Square className="w-4 h-4 fill-current" />
               Stop &amp; add slide
-            </button>
+            </Button>
           )}
 
           {mode === 'video-file' && videoFile && (
             <>
-              <button
+              <Button
                 {...tourAttr('gl-capture.add-frame')}
                 onClick={() => {
                   videoRef.current?.pause();
                   void handleSnap();
                 }}
                 disabled={busy}
-                className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-lg text-sm transition-colors"
+                type="button"
+                textCase="sentence"
               >
                 {busy ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -394,16 +402,18 @@ export const ScreenCaptureModal: React.FC<Props> = ({
                   <Camera className="w-4 h-4" />
                 )}
                 Add frame
-              </button>
-              <button
+              </Button>
+              <Button
                 {...tourAttr('gl-capture.add-video')}
                 onClick={() => void handleAddWholeVideo()}
                 disabled={busy}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 text-slate-700 font-bold rounded-lg text-sm transition-colors"
+                type="button"
+                variant="outline"
+                textCase="sentence"
               >
                 <Film className="w-4 h-4" />
                 Add whole video
-              </button>
+              </Button>
               <button
                 {...tourAttr('gl-capture.upload-video')}
                 onClick={() => fileInputRef.current?.click()}
@@ -433,13 +443,15 @@ export const ScreenCaptureModal: React.FC<Props> = ({
                 {addedCount} {addedCount === 1 ? 'slide' : 'slides'} added
               </span>
             )}
-            <button
+            <Button
               {...tourTypeAttr('editor.close', 'guided-learning')}
               onClick={onClose}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition-colors"
+              type="button"
+              variant="secondary"
+              textCase="sentence"
             >
               Done
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 // One row per quiz shared with this PLC: status badge, row actions, folders and search.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -1037,7 +1038,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
   const isFolderEmpty = folderView?.emptyFolder ?? false;
 
   const shareButton = canEdit ? (
-    <button
+    <Button
       {...tourAttr('plc-assessments.share')}
       type="button"
       onClick={quizActions.openSharePicker}
@@ -1052,13 +1053,14 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
                 'Pick an assessment from your personal library to share with this PLC.',
             })
       }
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      textCase="sentence"
+      size="sm"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.assessmentList.shareQuiz', {
         defaultValue: 'Share an assessment',
       })}
-    </button>
+    </Button>
   ) : null;
 
   // Home has no quick-create, so the library assign flow lives here.
@@ -1304,7 +1306,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((name) => (
-              <button
+              <Button
                 {...tourFieldAttr(
                   'plc-assessments.suggested-folder',
                   'plc',
@@ -1313,10 +1315,13 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
                 key={name}
                 type="button"
                 onClick={() => void handleCreateSuggestedFolder(name)}
-                className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:border-brand-blue-light hover:text-brand-blue-primary transition-colors"
+                variant="outline"
+                textCase="sentence"
+                size="xs"
+                shape="pill"
               >
                 {name}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

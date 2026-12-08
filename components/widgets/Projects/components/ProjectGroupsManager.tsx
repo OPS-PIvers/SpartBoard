@@ -1,5 +1,6 @@
 /** View and edit one class's groups on a project: rename, add, delete, and move students between them. */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -579,14 +580,16 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
                       >
                         Keep
                       </button>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => deleteGroup(group.id)}
                         {...tourAttr('projects.group-delete-confirm')}
-                        className="rounded-md bg-brand-red-primary px-2 py-1 font-bold text-white"
+                        variant="danger-solid"
+                        textCase="sentence"
+                        size="xs"
                       >
                         Delete group
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -676,7 +679,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
             : 'No changes'}
         </span>
         {isDirty && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               setDraft(original);
@@ -685,29 +688,34 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
             }}
             disabled={busy}
             {...tourAttr('projects.groups-undo')}
-            className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Undo changes
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={onClose}
           {...tourAttr('projects.groups-close')}
           disabled={busy}
-          className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           {isDirty ? 'Cancel' : 'Close'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => void handleSave()}
           {...tourAttr('projects.groups-save')}
           disabled={busy || !isDirty || oversized.length > 0}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          textCase="sentence"
+          shape="xl"
         >
           {busy ? 'Saving…' : 'Save changes'}
-        </button>
+        </Button>
       </div>
     </>
   );

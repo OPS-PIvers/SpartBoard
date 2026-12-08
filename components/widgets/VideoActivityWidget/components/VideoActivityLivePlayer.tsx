@@ -3,6 +3,7 @@
  * teacher-paced (live) session (docs/plans/shipped/VA_TEACHER_PACED.md §5.2).
  */
 
+import { Button } from '@/components/common/Button';
 import { plainPromptText } from '@/utils/promptMath';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { PromptText } from '@/components/common/PromptText';
@@ -428,11 +429,13 @@ export const VideoActivityLivePlayer: React.FC<
           >
             joined
           </div>
-          <button
+          <Button
             {...tourAttr('video-activity.live-start')}
             type="button"
             onClick={handleStart}
-            className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
             style={{
               gap: 'min(8px, 2cqmin)',
               fontSize:
@@ -448,7 +451,7 @@ export const VideoActivityLivePlayer: React.FC<
               }}
             />
             Start
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -607,13 +610,15 @@ export const VideoActivityLivePlayer: React.FC<
             className="flex items-center shrink-0"
             style={{ gap: 'min(10px, 2cqmin)' }}
           >
-            <button
+            <Button
               {...tourAttr('video-activity.live-play-toggle')}
               type="button"
               onClick={() => setPlaying((p) => !p)}
               disabled={openQuestion !== null}
               aria-label={playing ? 'Pause video' : 'Play video'}
-              className="inline-flex items-center justify-center rounded-full bg-brand-blue-primary hover:bg-brand-blue-dark text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              textCase="sentence"
+              size="sm"
+              shape="pill"
               style={{
                 width: 'min(36px, 9cqmin)',
                 height: 'min(36px, 9cqmin)',
@@ -636,7 +641,7 @@ export const VideoActivityLivePlayer: React.FC<
                   }}
                 />
               )}
-            </button>
+            </Button>
             <span
               className="font-bold text-slate-600 shrink-0"
               style={{

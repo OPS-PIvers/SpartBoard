@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -285,16 +286,20 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
 
             {/* Top CTAs */}
             <div className="grid gap-2 grid-cols-2">
-              <button
+              <Button
                 onClick={() => setIsCreating(true)}
                 {...tourAttr('plcs.new-plc')}
-                className="flex flex-col items-center justify-center gap-1.5 p-3 bg-brand-blue-primary text-white rounded-xl shadow-xs hover:bg-brand-blue-dark transition-all"
+                type="button"
+                textCase="sentence"
+                size="sm"
+                shape="xl"
+                className="flex-col"
               >
                 <Plus className="w-4 h-4" />
                 <span className="text-xxs font-bold uppercase tracking-wider">
                   {t('sidebar.groups.new', { defaultValue: 'New team' })}
                 </span>
-              </button>
+              </Button>
               <button
                 onClick={() => setShowInvites(true)}
                 {...tourAttr('plcs.invites')}
@@ -341,15 +346,18 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
                         })}
                   </p>
                 </div>
-                <button
+                <Button
                   {...tourAttr('plcs.empty-create')}
                   onClick={() => setIsCreating(true)}
-                  className="mt-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors"
+                  type="button"
+                  size="sm"
+                  shape="xl"
+                  className="mt-2"
                 >
                   {t('sidebar.groups.createNew', {
                     defaultValue: 'Create a team',
                   })}
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">

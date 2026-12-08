@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -11,14 +12,15 @@ export const CaseloadMessage: React.FC<{
     <p className="text-base font-semibold text-slate-800">{title}</p>
     {body && <p className="mt-1 text-sm text-slate-500">{body}</p>}
     {action && (
-      <button
+      <Button
         type="button"
         onClick={action.onClick}
         {...action.anchor}
-        className="mt-4 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+        textCase="sentence"
+        className="mt-4"
       >
         {action.label}
-      </button>
+      </Button>
     )}
   </div>
 );

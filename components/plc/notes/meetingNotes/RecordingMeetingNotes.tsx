@@ -1,4 +1,5 @@
 // The notes row under one recording: status, Generate or Retry, Review, and the Transcript (MR-D14, MR-D16, MR-D17, MR-D19).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -125,16 +126,17 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
       </span>
     );
     action = (
-      <button
+      <Button
         {...tourAttr('plc-notes.review-open')}
         type="button"
         onClick={() => setReviewing(true)}
-        className="px-2.5 py-1 rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold transition-colors"
+        textCase="sentence"
+        size="xs"
       >
         {t('plcDashboard.notes.meetingNotes.review', {
           defaultValue: 'Review',
         })}
-      </button>
+      </Button>
     );
   } else if (state === 'failed') {
     status = (

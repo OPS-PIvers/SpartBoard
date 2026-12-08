@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Save, Mail, X, UserMinus, Users2, Crown } from 'lucide-react';
@@ -347,17 +348,18 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
                 disabled={busy}
                 {...tourAttr('plc-edit.invite-email')}
               />
-              <button
+              <Button
                 type="submit"
                 disabled={busy || !inviteEmail.trim()}
                 {...tourAttr('plc-edit.send-invite')}
-                className="bg-brand-blue-primary text-white px-3.5 py-2 rounded-xl flex gap-1.5 items-center text-xs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                size="sm"
+                shape="xl"
               >
                 <Mail className="w-3.5 h-3.5" />
                 {t('sidebar.plcs.sendInvite', {
                   defaultValue: 'Invite',
                 })}
-              </button>
+              </Button>
             </form>
             <p className="text-xxs text-slate-400 mt-1.5 leading-relaxed">
               {t('sidebar.groups.inviteHelp', {
@@ -420,11 +422,12 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
             </button>
-            <button
+            <Button
               onClick={() => void handleSave()}
               disabled={busy || !name.trim()}
               {...tourAttr('plc-edit.save')}
-              className="bg-brand-blue-primary text-white px-5 py-2 rounded-xl flex gap-1.5 items-center text-sm font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              type="button"
+              shape="xl"
             >
               <Save className="w-4 h-4" />
               {isCreate
@@ -432,7 +435,7 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
                     defaultValue: 'Create team',
                   })
                 : t('common.save', { defaultValue: 'Save' })}
-            </button>
+            </Button>
           </div>
         )}
       </div>

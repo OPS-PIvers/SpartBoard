@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useState,
   useEffect,
@@ -1617,19 +1618,23 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                 <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
                   Link
                 </div>
-                <button
+                <Button
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setShowOverflowMenu(false);
                     void handleLink();
                   }}
-                  className="flex items-center gap-1.5 w-full px-2 py-1.5 rounded-sm hover:bg-slate-100 text-xs text-slate-700"
+                  type="button"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="sm"
+                  fullWidth
                   title="Insert Link"
                   {...tourFieldAttr('text-toolbar.more-item', 'text', 'link')}
                 >
                   <LinkIcon className="w-3.5 h-3.5" />
                   Insert Link
-                </button>
+                </Button>
               </div>
             )}
           </div>

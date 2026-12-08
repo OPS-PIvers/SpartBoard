@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -599,10 +600,14 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                 classLinkEnabled ? 'grid-cols-2' : 'grid-cols-1'
               }`}
             >
-              <button
+              <Button
                 onClick={() => setEditingRosterId('new')}
                 {...tourAttr('classes.new-class')}
-                className="flex flex-col items-center justify-center gap-1.5 p-3 bg-brand-blue-primary text-white rounded-xl shadow-xs hover:bg-brand-blue-dark transition-all"
+                type="button"
+                textCase="sentence"
+                size="sm"
+                shape="xl"
+                className="flex-col"
               >
                 <Plus className="w-4 h-4" />
                 <span className="text-xxs font-bold uppercase tracking-wider">
@@ -610,7 +615,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     defaultValue: 'New Class',
                   })}
                 </span>
-              </button>
+              </Button>
               {classLinkEnabled && (
                 <button
                   onClick={() => setClassLinkMode({ kind: 'new' })}
@@ -670,15 +675,18 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     })}
                   </p>
                 </div>
-                <button
+                <Button
                   {...tourAttr('classes.new-class-empty')}
                   onClick={() => setEditingRosterId('new')}
-                  className="mt-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors"
+                  type="button"
+                  size="sm"
+                  shape="xl"
+                  className="mt-2"
                 >
                   {t('sidebar.classes.createNewClass', {
                     defaultValue: 'Create New Class',
                   })}
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">
@@ -833,25 +841,30 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   onClick={closeLinkModal}
                   disabled={isSaving || isUnlinking}
                   {...tourAttr('classes.classroom-cancel')}
-                  className="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
+                  type="button"
+                  variant="quiet"
+                  textCase="sentence"
+                  shape="xl"
                 >
                   {t('common.cancel', { defaultValue: 'Cancel' })}
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={() => void handleConfirmLink()}
                   disabled={!selectedCourseId || isSaving || isUnlinking}
                   {...tourAttr('classes.classroom-confirm')}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  type="button"
+                  textCase="sentence"
+                  shape="xl"
                 >
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   {t('sidebar.classes.linkGoogleClassroom.confirm', {
                     defaultValue: 'Link Class',
                   })}
-                </button>
+                </Button>
               </div>
             </div>
           }
@@ -892,13 +905,16 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     </p>
                   )}
                 </div>
-                <button
+                <Button
                   onClick={() => void loadCourses()}
                   {...tourAttr('classes.classroom-retry')}
-                  className="mt-1 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors"
+                  type="button"
+                  size="sm"
+                  shape="xl"
+                  className="mt-1"
                 >
                   {t('common.retry', { defaultValue: 'Try Again' })}
-                </button>
+                </Button>
               </div>
             )}
 

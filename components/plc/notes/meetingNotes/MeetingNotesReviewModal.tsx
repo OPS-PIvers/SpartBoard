@@ -1,4 +1,5 @@
 // Review a drafted set of meeting notes: confirm owners, then Insert, Replace, Regenerate or Dismiss (MR-D19, MR-D23).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common/Modal';
@@ -70,17 +71,18 @@ export const MeetingNotesReviewModal: React.FC<
 
   const footer = (
     <div className="flex w-full items-center gap-2">
-      <button
+      <Button
         {...tourAttr('plc-notes.review-insert')}
         type="button"
         disabled={busy !== null}
         onClick={() => void run('insert', () => onApply('insert', owners))}
-        className="px-3 py-1.5 rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xs font-bold disabled:opacity-50 transition-colors"
+        textCase="sentence"
+        size="sm"
       >
         {t('plcDashboard.notes.meetingNotes.insert', {
           defaultValue: 'Insert',
         })}
-      </button>
+      </Button>
       <button
         {...tourAttr('plc-notes.review-replace')}
         type="button"

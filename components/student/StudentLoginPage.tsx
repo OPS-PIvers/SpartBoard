@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable, FunctionsError } from 'firebase/functions';
@@ -541,13 +542,15 @@ const ErrorView: React.FC<ErrorViewProps> = ({ error, onRetry }) => {
         <p className="text-sm text-slate-500 leading-relaxed">{copy.body}</p>
       </div>
       {canRetry && (
-        <button
+        <Button
           type="button"
           onClick={onRetry}
-          className="mt-2 px-5 py-2.5 bg-brand-blue-primary text-white rounded-xl font-semibold text-sm hover:bg-brand-blue-dark transition-colors shadow-md shadow-brand-blue-primary/20"
+          textCase="sentence"
+          shape="xl"
+          className="mt-2"
         >
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { auth, db } from '@/config/firebase';
@@ -82,14 +83,17 @@ const TextAnswerForm: React.FC<{
           className={`${fieldClass} resize-none`}
         />
       )}
-      <button // no-tour-anchor: student phone page, tours run on the board
+      <Button // no-tour-anchor: student phone page, tours run on the board
         type="button"
         onClick={send}
         disabled={disabled || !answer || answer === initial}
-        className="w-full rounded-xl bg-brand-blue-primary py-3 font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
       >
         Send
-      </button>
+      </Button>
     </form>
   );
 };

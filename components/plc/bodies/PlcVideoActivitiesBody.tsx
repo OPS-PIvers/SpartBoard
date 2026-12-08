@@ -33,6 +33,7 @@
  *     snapshot.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -750,7 +751,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   }
 
   const shareCta = !canEdit ? null : (
-    <button
+    <Button
       {...tourAttr('plc-video.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
@@ -769,13 +770,14 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   'Pick a video activity from your personal library to share with this team.',
               })
       }
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      textCase="sentence"
+      size="sm"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.videoActivities.shareCta.label', {
         defaultValue: 'Share video activity',
       })}
-    </button>
+    </Button>
   );
 
   const sharePickerModal = sharePickerOpen ? (

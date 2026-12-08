@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
@@ -442,7 +443,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
           })}
           className="flex-1 min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
         />
-        <button
+        <Button
           {...tourAttr('plc-notes.add-action')}
           type="button"
           onClick={addItem}
@@ -453,14 +454,15 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                 })
               : undefined
           }
-          className="shrink-0 inline-flex items-center gap-1 px-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-md transition-colors"
+          size="xs"
+          className="shrink-0"
         >
           <Plus className={panel ? 'w-4 h-4' : 'w-3 h-3'} />
           {!panel &&
             t('plcDashboard.notes.actionItems.add', {
               defaultValue: 'Add action item',
             })}
-        </button>
+        </Button>
       </div>
     ) : (
       <p className="shrink-0 text-xxs text-slate-400 mt-2">

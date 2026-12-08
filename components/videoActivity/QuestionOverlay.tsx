@@ -12,6 +12,7 @@
  * view uses, so student feedback and the gradebook stay in lock-step.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { PromptText } from '@/components/common/PromptText';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -514,15 +515,19 @@ export const QuestionOverlay: React.FC<QuestionOverlayProps> = ({
               Couldn&apos;t send your answer. Try again.
             </p>
           )}
-          <button
+          <Button
             {...tourAttr('student.video-activity.submit-answer')}
             onClick={handleSubmit}
             disabled={!canSubmit}
             aria-busy={checking}
-            className="w-full bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl py-3 text-sm transition-all active:scale-95 shadow-xs"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             {checking ? 'Checking…' : 'Submit Answer'}
-          </button>
+          </Button>
         </div>
       )}
 

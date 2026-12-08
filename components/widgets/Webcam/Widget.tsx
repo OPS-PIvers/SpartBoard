@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import React, {
   useRef,
@@ -1203,14 +1204,18 @@ export const WebcamWidget: React.FC<{
                   gap: 'min(12px, 3cqmin)',
                 }}
               >
-                <button
+                <Button
                   {...tourAttr(
                     'webcam.send-to-notes',
                     _widget.id,
                     _widget.type
                   )}
                   onClick={handleSendToNotes}
-                  className="flex items-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all shadow-lg active:scale-95"
+                  type="button"
+                  variant="success"
+                  textCase="sentence"
+                  size="sm"
+                  shape="xl"
                   style={{
                     fontSize:
                       'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -1220,7 +1225,7 @@ export const WebcamWidget: React.FC<{
                 >
                   <FileText style={{ width: 'min(14px, 3.5cqmin)' }} />
                   Send to Notes
-                </button>
+                </Button>
                 <button
                   {...tourAttr('webcam.copy-text', _widget.id, _widget.type)}
                   onClick={handleCopy}

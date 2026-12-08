@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   forwardRef,
   useCallback,
@@ -660,14 +661,16 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 </button>
               )}
               {isEditMode && onExitEditMode && (
-                <button
+                <Button
                   onClick={onExitEditMode}
                   {...tourAttr('library.done-editing')}
-                  className="px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-primary/90 text-white text-xxs font-black uppercase tracking-widest rounded-full transition-all flex items-center gap-1.5 shadow-xs"
+                  type="button"
+                  size="sm"
+                  shape="pill"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Done
-                </button>
+                </Button>
               )}
             </div>
             <IconButton
@@ -1016,14 +1019,20 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 : emptyStateMessage}
             </p>
 
-            <button
+            <Button
               onClick={handleResetDock}
               {...tourAttr('library.reset-dock')}
-              className={`w-full sm:w-auto shrink-0 py-2 px-4 bg-white/50 border border-slate-200 text-slate-500 rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-white hover:text-brand-red-primary hover:border-brand-red-light transition-all shadow-xs`}
+              type="button"
+              variant="outline"
+              textCase="sentence"
+              size="sm"
+              shape="xl"
+              fullWidth
+              className="sm:w-auto shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset Dock to Defaults
-            </button>
+            </Button>
           </div>
         </GlassCard>
       </div>,

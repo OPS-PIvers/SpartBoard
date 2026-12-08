@@ -6,6 +6,7 @@
  * Renders nothing when nothing is shared, so it stays out of the way.
  */
 
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -116,23 +117,27 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
                     })}
               </span>
               <div className="ml-auto flex items-center gap-1">
-                <button
+                <Button
                   type="button"
                   onClick={() => onCopyLink(share)}
                   {...tourAttr('boards.sub-share-copy-link')}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Link2 className="w-3.5 h-3.5" aria-hidden />
                   {t('subShare.panel.copyLink', { defaultValue: 'Copy link' })}
-                </button>
+                </Button>
                 {/* Pre-v2 shares have no source, so there is nothing to re-push from. */}
                 {share.sourceId && (
-                  <button
+                  <Button
                     type="button"
                     disabled={busy}
                     onClick={() => onUpdateNow(share)}
                     {...tourAttr('boards.sub-share-update')}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                    variant="quiet"
+                    textCase="sentence"
+                    size="xs"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden />
                     {busy
@@ -142,18 +147,20 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
                       : t('subShare.panel.updateNow', {
                           defaultValue: 'Push my changes',
                         })}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => onExtend(share)}
                   {...tourAttr('boards.sub-share-extend')}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Clock className="w-3.5 h-3.5" aria-hidden />
                   {t('subShare.panel.extend', { defaultValue: 'Add a week' })}
-                </button>
+                </Button>
                 <button
                   type="button"
                   disabled={busy}

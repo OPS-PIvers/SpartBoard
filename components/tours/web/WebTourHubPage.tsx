@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   lazy,
   Suspense,
@@ -247,11 +248,12 @@ const OpenedTour: React.FC<{
           </p>
         )}
         {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
-        <button
+        <Button
           type="button"
           onClick={onStartAgain}
           disabled={state === 'opening'}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+          textCase="sentence"
+          className="mt-4"
         >
           {state === 'opening' ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -259,7 +261,7 @@ const OpenedTour: React.FC<{
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           )}
           {t('webTourHub.startAgain')}
-        </button>
+        </Button>
       </div>
     </main>
   );
@@ -765,11 +767,11 @@ const NeedsUpdate: React.FC<{
         </p>
       )}
       {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
-      <button
+      <Button
         type="button"
         disabled={busy}
         onClick={() => void update()}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
       >
         {busy ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -777,7 +779,7 @@ const NeedsUpdate: React.FC<{
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
         )}
         {t('webTourHub.updateNow')}
-      </button>
+      </Button>
     </div>
   );
 };

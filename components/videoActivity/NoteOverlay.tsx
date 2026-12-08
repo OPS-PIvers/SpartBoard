@@ -1,4 +1,5 @@
 // A note stop over the paused video: text only, then Continue (docs/plans/IMPORT.md D32).
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { StickyNote } from 'lucide-react';
@@ -22,14 +23,17 @@ export const NoteOverlay: React.FC<{
       {note.text}
     </p>
     <StopPicture fileId={note.imageDriveFileId} className="max-h-72" />
-    <button
+    <Button
       {...tourAttr('student.video-activity.note-continue')}
       type="button"
       autoFocus
       onClick={onContinue}
-      className="self-end px-6 py-2.5 bg-brand-blue-primary text-white font-bold rounded-xl active:scale-95 transition-transform focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+      textCase="sentence"
+      size="sm"
+      shape="xl"
+      className="self-end"
     >
       Continue
-    </button>
+    </Button>
   </div>
 );

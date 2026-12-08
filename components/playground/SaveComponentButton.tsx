@@ -1,4 +1,5 @@
 // Format row button: names the selected layers and keeps them in My components.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { PackagePlus } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -51,14 +52,15 @@ const NameForm: React.FC<{
             : 'Couldn’t save this component. Try again.'}
         </p>
       )}
-      <button
+      <Button
         {...tourAttr('playground.save-component-confirm')}
         type="submit"
         disabled={busy || !name.trim()}
-        className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light disabled:opacity-50"
+        textCase="sentence"
+        className="h-9"
       >
         {busy ? 'Saving' : 'Save'}
-      </button>
+      </Button>
     </form>
   );
 };

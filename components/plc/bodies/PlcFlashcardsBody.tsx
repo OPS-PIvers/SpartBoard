@@ -1,5 +1,6 @@
 // Flashcards tab of the PLC Assessments section: shared sets plus shared class results.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -431,17 +432,17 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
         }),
         sets.length,
         canEdit ? (
-          <button
+          <Button
             {...tourAttr('plc-flashcards.share')}
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors"
+            size="sm"
           >
             <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
             {t('plcDashboard.flashcards.shareCta', {
               defaultValue: 'Share a set',
             })}
-          </button>
+          </Button>
         ) : undefined
       )}
 

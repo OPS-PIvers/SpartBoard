@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { GlassCard } from '@/components/common/GlassCard';
 import { Modal } from '@/components/common/Modal';
@@ -73,13 +74,16 @@ export const RenameFolderModal: React.FC<RenameFolderModalProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             onClick={commit}
             {...tourAttr('dock.rename-folder-save')}
-            className="flex-1 py-3 text-xs font-black uppercase tracking-widest text-white bg-brand-blue-primary rounded-xl hover:bg-brand-blue-dark shadow-lg shadow-brand-blue-primary/20 transition-all"
+            type="button"
+            size="lg"
+            shape="xl"
+            className="flex-1"
           >
             Save
-          </button>
+          </Button>
         </div>
       </GlassCard>
     </Modal>

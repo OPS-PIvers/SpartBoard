@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -125,7 +126,7 @@ const MaterialsPicker: React.FC<PickerProps> = ({
     });
   return (
     <div className="relative">
-      <button
+      <Button
         type="button"
         {...tourAttr('connections.editor.step-choice')}
         aria-label={label}
@@ -133,11 +134,13 @@ const MaterialsPicker: React.FC<PickerProps> = ({
         onClick={(e) =>
           setOpenAt(open ? null : e.currentTarget.getBoundingClientRect())
         }
-        className="flex h-9 max-w-56 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-sm text-slate-700 hover:border-slate-300"
+        variant="outline"
+        textCase="sentence"
+        className="h-9 max-w-56"
       >
         <span className="truncate">{summary}</span>
         <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </button>
+      </Button>
       {openAt &&
         createPortal(
           <>

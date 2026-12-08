@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, getDocs } from 'firebase/firestore';
@@ -504,7 +505,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       {cls.classCode ? ` · ${cls.classCode}` : ''}
                     </div>
                   </div>
-                  <button
+                  <Button
                     onClick={() =>
                       mode.kind === 'new'
                         ? void handleImportNew(cls)
@@ -516,7 +517,10 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       'classlink-import',
                       `row-${i + 1}`
                     )}
-                    className="shrink-0 bg-brand-blue-primary text-white px-3 py-2 rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                    type="button"
+                    size="sm"
+                    shape="xl"
+                    className="shrink-0"
                   >
                     {isPending ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -532,7 +536,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       : t('sidebar.classes.classLinkMerge', {
                           defaultValue: 'Merge',
                         })}
-                  </button>
+                  </Button>
                 </li>
               );
             })}

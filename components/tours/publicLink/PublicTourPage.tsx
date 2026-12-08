@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Play } from 'lucide-react';
@@ -61,14 +62,15 @@ const TryAgain: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
           {t('tourPublicLink.retryBody')}
         </p>
         {/* no-tour-anchor: the public tour page runs outside the board, where live tours can't run */}
-        <button
+        <Button
           type="button"
           data-testid="public-tour-try-again"
           onClick={onRetry}
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-blue-primary sm:min-h-9 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          className="mt-4 min-h-11 sm:min-h-9"
         >
           {t('tourPublicLink.tryAgain')}
-        </button>
+        </Button>
       </div>
     </main>
   );

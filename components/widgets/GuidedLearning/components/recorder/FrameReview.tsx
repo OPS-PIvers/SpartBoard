@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -613,32 +614,34 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
           </div>
           <div className="flex items-center gap-2">
             {changed && current.auto.length > 0 && (
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setBoxes(() => current.auto);
                   setSelected(null);
                 }}
                 disabled={locked}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                variant="quiet"
+                textCase="sentence"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 {t('glRecorder.reviewRestoreBlur')}
-              </button>
+              </Button>
             )}
             {current && current.boxes.length > 0 && (
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setBoxes(() => []);
                   setSelected(null);
                 }}
                 disabled={locked}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                variant="quiet"
+                textCase="sentence"
               >
                 <Eye className="h-4 w-4" aria-hidden="true" />
                 {t('glRecorder.reviewRemoveAllBlur')}
-              </button>
+              </Button>
             )}
             <button
               type="button"
@@ -793,23 +796,24 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
               })}
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={onDiscard}
               disabled={locked}
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('glRecorder.reviewDiscard')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => void upload()}
               disabled={locked || total === 0}
-              className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
               {uploadLabel ?? t('glRecorder.reviewUpload')}
-            </button>
+            </Button>
           </div>
         </footer>
       </div>

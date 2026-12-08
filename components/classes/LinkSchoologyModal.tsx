@@ -13,6 +13,7 @@
  * `ltiContextId` onto the roster for link-state display. Shared by SidebarClasses
  * and the dashboard nudge.
  */
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Loader2, Check, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -272,16 +273,16 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
           Done
         </button>
         {linkableNow.length > 1 && (
-          <button
+          <Button
             type="button"
             // Disable while any row is mid-link so a second click can't kick off
             // a concurrent handleLinkAll (duplicate link calls / racing toasts).
             disabled={Object.values(rowState).some((s) => s === 'linking')}
             onClick={() => void handleLinkAll()}
-            className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
           >
             Link all ({linkableNow.length})
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -386,7 +387,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                       </option>
                     ))}
                   </select>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => void handleLink(section)}
                     disabled={
@@ -399,13 +400,14 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                       'schoology-link',
                       `row-${i + 1}`
                     )}
-                    className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                    textCase="sentence"
+                    className="shrink-0"
                   >
                     {state === 'linking' && (
                       <Loader2 size={14} className="animate-spin" />
                     )}
                     {state === 'linked' ? 'Linked' : 'Link'}
-                  </button>
+                  </Button>
                 </div>
                 {hint?.ambiguous && state !== 'linked' && (
                   <p className="flex items-start gap-1.5 text-xs text-amber-600">

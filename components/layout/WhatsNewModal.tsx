@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -187,14 +188,16 @@ const Entry: React.FC<{
           {formatEntryDate(entry.date, i18n.language)}
         </p>
         {hasTour && entry.tourSetId && onShowTour && (
-          <button // no-tour-anchor: tour launcher inside the release notes, which a tour does not walk
+          <Button // no-tour-anchor: tour launcher inside the release notes, which a tour does not walk
             type="button"
             onClick={() => entry.tourSetId && onShowTour(entry.tourSetId)}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+            textCase="sentence"
+            size="sm"
+            className="mt-2"
           >
             <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
             {t('tours.showMe')}
-          </button>
+          </Button>
         )}
       </header>
 
@@ -317,26 +320,27 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
 
   const footer = (
     <div className="flex justify-end gap-2">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         {...tourAttr('whats-new.dismiss')}
-        className="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+        variant="quiet"
+        textCase="sentence"
       >
         {showUpdateButton
           ? t('whatsNew.later', { defaultValue: 'Later' })
           : t('whatsNew.close', { defaultValue: 'Close' })}
-      </button>
+      </Button>
       {showUpdateButton && onUpdate && (
-        <button
+        <Button
           type="button"
           onClick={onUpdate}
           {...tourAttr('whats-new.update-now')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark transition-colors"
+          textCase="sentence"
         >
           <RefreshCw className="w-4 h-4" />
           {t('whatsNew.updateNow', { defaultValue: 'Update Now' })}
-        </button>
+        </Button>
       )}
     </div>
   );

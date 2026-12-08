@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Clock, Folder, LayoutGrid } from 'lucide-react';
@@ -75,7 +76,7 @@ export const SubDirectoryCard: FC<SubDirectoryCardProps> = ({
         </div>
         <div className="mt-3 flex flex-col gap-1.5">
           {entry.boards.map((board, i) => (
-            <button
+            <Button
               key={board.id}
               type="button"
               onClick={() => onPickCollectionBoard(entry.shareId, board.id)}
@@ -87,7 +88,10 @@ export const SubDirectoryCard: FC<SubDirectoryCardProps> = ({
               title={t('subCollections.openBoard', {
                 defaultValue: 'Open this board',
               })}
-              className="group flex items-center gap-2 rounded-md bg-white hover:bg-brand-blue-primary/5 border border-slate-200 hover:border-brand-blue-primary/40 px-3 py-1.5 text-left text-xs font-medium text-slate-800 transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+              variant="outline"
+              textCase="sentence"
+              size="sm"
+              className="group"
             >
               <span className="flex-1 truncate">
                 {board.name ??
@@ -97,7 +101,7 @@ export const SubDirectoryCard: FC<SubDirectoryCardProps> = ({
                   })}
               </span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-brand-blue-primary" />
-            </button>
+            </Button>
           ))}
         </div>
         <div className="mt-4 flex items-center justify-between text-[11px]">

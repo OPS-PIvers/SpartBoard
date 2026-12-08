@@ -1,4 +1,5 @@
 // Writing grades in Quiz's own grader (each draft is a step), with Return and Return for revision in its footer (D11-D14).
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import type {
   WritingAssignmentSession,
@@ -231,15 +232,16 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
         >
           Return for revision
         </button>
-        <button
+        <Button
           type="button"
           onClick={() => void doReturn(false)}
           disabled={!canReturn || busy !== null}
           {...tourTypeAttr('writing-grading.return', 'writing')}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
+          size="sm"
         >
           Return
-        </button>
+        </Button>
         {shown && (
           <span
             role={shown.tone === 'error' ? 'alert' : 'status'}

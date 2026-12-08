@@ -5,6 +5,7 @@
  * editors (Quiz, Video Activity, Guided Learning).
  */
 
+import { Button } from '@/components/common/Button';
 import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Code2, Eye, FileText, Play, Undo2 } from 'lucide-react';
@@ -356,30 +357,36 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       footerExtras={
         <>
           {beforeAi !== null && (
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setHtml(beforeAi);
                 setBeforeAi(null);
               }}
-              className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2"
+              variant="outline"
+              size="sm"
+              shape="xl"
+              className="h-[36px]"
               {...tourTypeAttr('mini-app.undo-ai', 'miniApp')}
             >
               <Undo2 className="w-4 h-4" />
               Undo AI change
-            </button>
+            </Button>
           )}
           {editorOn && (
-            <button
+            <Button
               type="button"
               onClick={() => setTrying(true)}
               {...tourTypeAttr('mini-app.try-as-student', 'miniApp')}
               disabled={!html.trim()}
-              className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-brand-blue-primary rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2 disabled:opacity-50"
+              variant="outline"
+              size="sm"
+              shape="xl"
+              className="h-[36px]"
             >
               <Play className="w-4 h-4" />
               Try as student
-            </button>
+            </Button>
           )}
           {aiOn ? (
             <AiActionButton

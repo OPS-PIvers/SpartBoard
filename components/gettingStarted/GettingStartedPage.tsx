@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -35,7 +36,7 @@ const CopyPageLinkButton: React.FC = () => {
   const { t } = useTranslation();
   const { state, copy } = useCopyShortLink('GettingStartedPage');
   return (
-    <button
+    <Button
       {...tourAttr('getting-started.copy-page-link')}
       type="button"
       onClick={() =>
@@ -45,7 +46,9 @@ const CopyPageLinkButton: React.FC = () => {
           label: 'Getting Started',
         })
       }
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+      variant="quiet"
+      textCase="sentence"
+      className="min-h-11"
     >
       {state === 'working' ? (
         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -57,7 +60,7 @@ const CopyPageLinkButton: React.FC = () => {
       {state === 'done'
         ? t('helpCenter.guides.linkCopied')
         : t('gettingStarted.copyPageLink', { defaultValue: 'Copy page link' })}
-    </button>
+    </Button>
   );
 };
 
@@ -190,15 +193,17 @@ export const GettingStartedPage: React.FC = () => {
       aria-labelledby="getting-started-title"
     >
       <div className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16 md:px-6 md:pt-6">
-        <button
+        <Button
           {...tourAttr('getting-started.close')}
           type="button"
           onClick={close}
-          className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          variant="quiet"
+          textCase="sentence"
+          className="-ml-2 min-h-11"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           {t('gettingStarted.back', { defaultValue: 'Back to board' })}
-        </button>
+        </Button>
 
         <header className="mt-4 flex items-center gap-4">
           {showSparty && (
@@ -227,16 +232,17 @@ export const GettingStartedPage: React.FC = () => {
             )}
           </div>
           {canRun && nextEssential && (
-            <button
+            <Button
               {...tourAttr('getting-started.resume')}
               type="button"
               onClick={() => startTour(nextEssential)}
-              className="ml-auto min-h-11 shrink-0 rounded-lg bg-brand-blue-primary px-5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark"
+              textCase="sentence"
+              className="ml-auto min-h-11 shrink-0"
             >
               {essentialsDone > 0
                 ? t('gettingStarted.resume', { defaultValue: 'Resume' })
                 : t('gettingStarted.start', { defaultValue: 'Start' })}
-            </button>
+            </Button>
           )}
         </header>
 
@@ -302,17 +308,19 @@ export const GettingStartedPage: React.FC = () => {
         {isAdmin === true && (
           <footer className="mt-8 flex flex-wrap items-center gap-2">
             <CopyPageLinkButton />
-            <button
+            <Button
               {...tourAttr('getting-started.restart')}
               type="button"
               onClick={() => void restart()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              variant="quiet"
+              textCase="sentence"
+              className="min-h-11"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               {t('gettingStarted.restart', {
                 defaultValue: 'Restart Getting Started',
               })}
-            </button>
+            </Button>
           </footer>
         )}
       </div>

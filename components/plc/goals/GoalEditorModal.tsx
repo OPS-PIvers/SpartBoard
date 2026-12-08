@@ -1,5 +1,6 @@
 // Create or edit one group goal from SMART frame pieces; save builds the sentence.
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, X } from 'lucide-react';
@@ -207,25 +208,26 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
         </button>
       )}
       <div className="flex-1" />
-      <button
+      <Button
         {...tourAttr('plc-goals.cancel')}
         type="button"
         onClick={onClose}
-        className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+        variant="quiet"
+        textCase="sentence"
       >
         {t('common.cancel', { defaultValue: 'Cancel' })}
-      </button>
-      <button
+      </Button>
+      <Button
         {...tourAttr('plc-goals.save')}
         type="button"
         onClick={() => void save()}
         disabled={
           busy || !title.trim() || tooLong || (!plain && !progressValid)
         }
-        className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
       >
         {t('common.save', { defaultValue: 'Save' })}
-      </button>
+      </Button>
     </div>
   );
 

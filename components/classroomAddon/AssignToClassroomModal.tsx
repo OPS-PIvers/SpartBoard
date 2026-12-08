@@ -8,6 +8,7 @@
  *
  * Rendered ONLY behind the CLASSROOM_ASSIGN_ENABLED flag (see config/constants).
  */
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, GraduationCap, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -335,12 +336,12 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
       >
         Cancel
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => void handleAssign()}
         disabled={selectedCourseIds.length === 0 || busy || outward.active}
         title={outward.active ? 'Not available in View as' : undefined}
-        className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
       >
         {phase === 'assigning' && (
           <Loader2 size={16} className="animate-spin" />
@@ -350,7 +351,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
           : selectedCourseIds.length > 1
             ? `Assign to ${selectedCourseIds.length} courses`
             : 'Assign'}
-      </button>
+      </Button>
     </div>
   );
 
