@@ -85770,6 +85770,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85789,6 +85792,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -85810,6 +85816,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85829,6 +85838,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -85850,6 +85862,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85869,6 +85884,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -85957,6 +85975,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85977,6 +85998,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",

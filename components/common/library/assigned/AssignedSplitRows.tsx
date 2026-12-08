@@ -15,7 +15,11 @@ import { libraryMenuProps } from '../libraryMenuProps';
 import { EDIT_CLASSES_LABEL } from '../AssignmentClassesModal';
 import { AssignedClassRow } from './AssignedClassRow';
 import { classBadge, type ClassActionKind } from './assignedWording';
-import { classMain, classMenuKinds, classRowDetail } from './assignedSplit';
+import {
+  classMain,
+  classMenuKinds,
+  classRowDetail,
+} from './assignedSplitModel';
 
 type Main = { label: string; onClick: () => void };
 
