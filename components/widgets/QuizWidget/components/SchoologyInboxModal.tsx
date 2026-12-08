@@ -1,5 +1,6 @@
 // "From Schoology" review: what the extension sent waits here until the teacher saves it to Drive (SCHOOLOGY_QUIZ_IMPORT Q8–Q10).
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -570,15 +571,17 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
 
   const footer = (
     <div className="flex items-center justify-between gap-3 px-6 py-3 bg-white">
-      <button
+      <Button
         type="button"
         {...tourTypeAttr('quiz-import.schoology-cancel', 'quiz')}
         onClick={close}
         disabled={busy}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         {save.kind === 'finished' ? 'Done' : 'Close'}
-      </button>
+      </Button>
       {save.kind === 'idle' && rows.length > 0 && (
         <button
           type="button"

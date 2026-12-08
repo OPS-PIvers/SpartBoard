@@ -7,6 +7,7 @@
  * misread can only mislabel a question, and every row is editable first.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { plainMathText } from '@/utils/promptMath';
 import { CloudDownload, FileUp, Loader2, ScanText, X } from 'lucide-react';
@@ -512,54 +513,57 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
   const footer =
     step === 'review' && keyFill ? (
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-text-back', 'quiz')}
           onClick={() => setStep('setup')}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-text-save-key', 'quiz')}
           onClick={() => void saveKeyFill(keyFill)}
           disabled={keyFill.filled.length === 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
         >
           {keyFillLabel(keyFill.filled.length)}
-        </button>
+        </Button>
       </div>
     ) : step === 'review' ? (
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-text-back-review', 'quiz')}
           onClick={() => setStep('setup')}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-text-apply-submit', 'quiz')}
           onClick={() => void handleSave()}
           disabled={applyCount === 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
         >
           Apply to {applyCount} question{applyCount === 1 ? '' : 's'}
-        </button>
+        </Button>
       </div>
     ) : step === 'setup' && readDocument ? (
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-text-cancel', 'quiz')}
           onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           Cancel
-        </button>
+        </Button>
         <div ref={setSubmitSlot} className="flex-1" />
       </div>
     ) : undefined;

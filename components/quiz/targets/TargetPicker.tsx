@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
@@ -343,34 +344,36 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourAttr('target-picker.cancel')}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg text-slate-700 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
+          </Button>
           {allowReplace && (
-            <button
+            <Button
               type="button"
               onClick={() => onApply(selectedList, 'replace')}
               {...tourAttr('target-picker.replace')}
-              className="px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Replace tags
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             onClick={() =>
               onApply(selectedList, allowReplace ? 'add' : 'replace')
             }
             {...tourAttr('target-picker.apply')}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-brand-blue-primary text-white hover:bg-brand-blue-dark"
+            textCase="sentence"
           >
             {allowReplace ? 'Add tags' : 'Apply'}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
@@ -515,15 +516,16 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
               )}
             </div>
             <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-              <button
+              <Button
                 type="button"
                 {...tourTypeAttr('quiz-banks.picker-cancel', 'quiz')}
                 onClick={onClose}
-                className="px-3 py-1.5 text-sm font-semibold rounded-lg text-slate-700 hover:bg-slate-100"
+                variant="quiet"
+                textCase="sentence"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 {...tourTypeAttr('quiz-banks.picker-submit', 'quiz')}
                 onClick={submit}
@@ -531,14 +533,14 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                   !content ||
                   (mode === 'pick' ? picked.size === 0 : !randomValid)
                 }
-                className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-brand-blue-primary text-white hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+                textCase="sentence"
               >
                 {mode === 'random'
                   ? 'Add random draw'
                   : picked.size > 0
                     ? `Add ${picked.size} ${picked.size === 1 ? 'question' : 'questions'}`
                     : 'Add questions'}
-              </button>
+              </Button>
             </div>
           </>
         )}

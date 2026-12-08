@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Eye, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -211,27 +212,28 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         </p>
 
         <div className="flex justify-end gap-2 pt-1">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             disabled={submitting}
             {...(anchors?.cancel ??
               tourTypeAttr('quiz-results.show-results-cancel', 'quiz'))}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleConfirm()}
             disabled={submitting}
             {...(anchors?.confirm ??
               tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-light disabled:opacity-60"
+            textCase="sentence"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             Show results
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

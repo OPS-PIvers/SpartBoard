@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -779,7 +780,7 @@ const GameQuestion: React.FC<{
           <div className="grid gap-3 sm:grid-cols-2">
             {choices.map((choice, i) => (
               <div key={choice} className="relative flex">
-                <button
+                <Button
                   {...tourFieldAttr(
                     'student.quiz.game-choice',
                     'quiz-student',
@@ -788,7 +789,11 @@ const GameQuestion: React.FC<{
                   type="button"
                   disabled={submitting}
                   onClick={() => onSubmit(choice)}
-                  className="min-h-14 flex-1 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-bold text-slate-800 transition-colors hover:border-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-60"
+                  variant="outline"
+                  textCase="sentence"
+                  size="lg"
+                  shape="xl"
+                  className="min-h-14 flex-1"
                 >
                   <AnswerLabel
                     label={choiceName(i) ?? <MathText text={choice} />}
@@ -796,7 +801,7 @@ const GameQuestion: React.FC<{
                     layout="tile"
                     pictureOnly={!!choiceName(i)}
                   />
-                </button>
+                </Button>
                 {choiceImages?.[i] && (
                   <AnswerImageZoomButton
                     src={choiceImages[i]}
@@ -939,19 +944,22 @@ const GameQuestion: React.FC<{
       )}
 
       {question.type !== 'MC' && (
-        <button
+        <Button
           {...tourAttr('student.quiz.game-submit')}
           type="button"
           onClick={() => onSubmit(answer || draft)}
           disabled={!ready || submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-4 text-lg font-black text-white shadow-lg transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
           {submitting ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
             t('quizGame.submit', 'Submit')
           )}
-        </button>
+        </Button>
       )}
       {question.type === 'MC' && submitting && (
         <Loader2
@@ -1040,16 +1048,20 @@ const GameFeedback: React.FC<{
           </span>
         </p>
       )}
-      <button
+      <Button
         {...tourAttr('student.quiz.game-next')}
         ref={nextRef}
         type="button"
         onClick={onNext}
-        className="mt-2 flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-4 text-lg font-black text-white shadow-lg transition-colors hover:bg-brand-blue-dark"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
+        className="mt-2 max-w-xs"
       >
         {t('quizGame.next', 'Next')}
         <ArrowRight className="h-5 w-5" aria-hidden />
-      </button>
+      </Button>
     </div>
   );
 };
@@ -1130,16 +1142,19 @@ const SectionDivider: React.FC<{
           </div>
         </>
       )}
-      <button
+      <Button
         {...tourAttr('student.quiz.game-continue')}
         type="button"
         disabled={!ready}
         onClick={() => onContinue(needsPick ? picked : undefined)}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-4 text-lg font-black text-white shadow-lg transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
       >
         {t('quizGame.start', 'Start')}
         <ArrowRight className="h-5 w-5" aria-hidden />
-      </button>
+      </Button>
     </div>
   );
 };

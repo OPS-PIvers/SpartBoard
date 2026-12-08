@@ -9,6 +9,7 @@
  * primary recording slot, so nothing already in `grading` changes meaning.
  */
 
+import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -2091,14 +2092,17 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           {!noQuestions && activeClass !== 'all' && classFilterSelect && (
             <div className="mx-auto mt-4 max-w-xs">{classFilterSelect}</div>
           )}
-          <button
+          <Button
             type="button"
             onClick={handleClose}
             {...tourTypeAttr('quiz-grading.empty-close', 'quiz')}
-            className="mt-6 rounded-xl px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
+            className="mt-6"
           >
             {tg('close')}
-          </button>
+          </Button>
         </div>
       </Modal>
     );
@@ -2428,14 +2432,16 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => advance(1)}
         {...tourTypeAttr('quiz-grading.advance-next', 'quiz')}
         aria-label={tg('next')}
         title={`${tg('next')} (→)`}
         data-advance-armed={advanceArmed || undefined}
-        className="relative inline-flex shrink-0 items-center gap-1 overflow-hidden rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark"
+        textCase="sentence"
+        size="sm"
+        className="relative shrink-0 overflow-hidden"
       >
         <span
           aria-hidden
@@ -2446,7 +2452,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         />
         <span className="relative">{tg('next')}</span>
         <ChevronRight aria-hidden className="relative h-4 w-4" />
-      </button>
+      </Button>
       {advanceArmed && (
         <span role="status" className="sr-only">
           {tg('advancing')}
@@ -3318,39 +3324,45 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                       max: maxPoints,
                     })}
                   </span>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => {
                       editSourceRef.current = 'points';
                       setPointsInput(String(maxPoints));
                     }}
                     {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
-                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     {tg('fullCredit')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => {
                       editSourceRef.current = 'points';
                       setPointsInput('0');
                     }}
                     {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
-                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     {tg('noCredit')}
-                  </button>
+                  </Button>
                   {savedGrade?.override && onClearGrade && (
-                    <button
+                    <Button
                       type="button"
                       onClick={handleUndoExcuse}
                       {...tourTypeAttr('quiz-grading.reset-to-auto', 'quiz')}
                       disabled={clearing}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      variant="outline"
+                      textCase="sentence"
+                      size="sm"
                     >
                       <Undo2 aria-hidden className="h-3.5 w-3.5" />
                       {tg('resetToAuto')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
@@ -3387,15 +3399,17 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 showPoints &&
                 canAttachRubric &&
                 slot?.slot !== 'addendum' && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setAttachingRubric(true)}
                     {...tourTypeAttr('quiz-grading.attach-rubric', 'quiz')}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    variant="outline"
+                    textCase="sentence"
+                    className="mt-4"
                   >
                     <Plus aria-hidden className="h-4 w-4" />
                     {tg('attachRubric')}
-                  </button>
+                  </Button>
                 )}
               {target &&
                 showPoints &&
@@ -3451,16 +3465,19 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           )}
 
           {allowExcuse && target && !isMedia && !savedGrade?.excused && (
-            <button
+            <Button
               type="button"
               onClick={handleExcuse}
               {...tourTypeAttr('quiz-grading.excuse', 'quiz')}
               title={tg('unavailable.excuseHelp')}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+              variant="outline"
+              textCase="sentence"
+              size="sm"
+              className="self-start"
             >
               <Ban aria-hidden className="h-3.5 w-3.5" />
               {tg('unavailable.excuse')}
-            </button>
+            </Button>
           )}
 
           {savedGrade?.excused && (
@@ -3470,16 +3487,19 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 {tg('excusedNote')}
               </p>
               {onClearGrade && (
-                <button
+                <Button
                   type="button"
                   onClick={handleUndoExcuse}
                   {...tourTypeAttr('quiz-grading.undo-excuse', 'quiz')}
                   disabled={clearing}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  variant="outline"
+                  textCase="sentence"
+                  size="sm"
+                  className="mt-2"
                 >
                   <Undo2 aria-hidden className="h-3.5 w-3.5" />
                   {tg('undoExcuse')}
-                </button>
+                </Button>
               )}
             </div>
           )}

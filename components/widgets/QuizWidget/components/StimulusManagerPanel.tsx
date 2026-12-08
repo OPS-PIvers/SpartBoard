@@ -8,6 +8,7 @@
  * students can load them — the teacher is prompted to confirm on every
  * attach (never auto-shared silently).
  */
+import { Button } from '@/components/common/Button';
 import {
   tourFieldAttr,
   tourTypeAttr,
@@ -480,39 +481,45 @@ export const StimulusManagerPanel: React.FC<{
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => intake.addPassage()}
               {...ADD_PASSAGE[tourWidgetType]}
               disabled={intake.busy}
-              className="shrink-0 flex items-center gap-2 px-3 py-2 bg-white border-2 border-slate-300 hover:border-brand-blue-primary/50 disabled:opacity-40 rounded-lg text-sm font-bold text-slate-700"
+              variant="outline"
+              textCase="sentence"
+              className="shrink-0"
             >
               <FileText className="w-4 h-4" />
               Add text
-            </button>
+            </Button>
             {wordBankAvailable && (
-              <button
+              <Button
                 type="button"
                 onClick={() => intake.addWordBank()}
                 {...tourTypeAttr('quiz-stimuli.add-word-bank', 'quiz')}
                 disabled={intake.busy}
-                className="shrink-0 flex items-center gap-2 px-3 py-2 bg-white border-2 border-slate-300 hover:border-brand-blue-primary/50 disabled:opacity-40 rounded-lg text-sm font-bold text-slate-700"
+                variant="outline"
+                textCase="sentence"
+                className="shrink-0"
               >
                 <ListPlus className="w-4 h-4" />
                 Add a word bank
-              </button>
+              </Button>
             )}
             {calculatorAvailable && (
-              <button
+              <Button
                 type="button"
                 onClick={() => intake.addCalculator()}
                 {...tourTypeAttr('quiz-stimuli.add-calculator', 'quiz')}
                 disabled={intake.busy}
-                className="shrink-0 flex items-center gap-2 px-3 py-2 bg-white border-2 border-slate-300 hover:border-brand-blue-primary/50 disabled:opacity-40 rounded-lg text-sm font-bold text-slate-700"
+                variant="outline"
+                textCase="sentence"
+                className="shrink-0"
               >
                 <Calculator className="w-4 h-4" />
                 Add a calculator
-              </button>
+              </Button>
             )}
             <div className="flex-1 min-w-[18rem]">
               <UrlAddRow
@@ -658,12 +665,13 @@ const ReadAloudTextRow: React.FC<{
             className={`${inputClass} resize-y text-sm`}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => void extract()}
               {...tourTypeAttr('quiz-stimuli.read-aloud-extract', 'quiz')}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+              textCase="sentence"
+              size="sm"
             >
               {busy && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -671,7 +679,7 @@ const ReadAloudTextRow: React.FC<{
               {busy
                 ? t('quizReadAloud.extracting', 'Extracting…')
                 : t('quizReadAloud.extract', 'Extract text')}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={clear}

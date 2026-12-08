@@ -4,6 +4,7 @@
  * Native `<audio>` is the engine; the chrome is ours so both surfaces read as
  * one control instead of two different browser default players.
  */
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause, Play } from 'lucide-react';
@@ -96,7 +97,7 @@ export const TakeReviewPlayer: React.FC<{
         }}
         onTimeUpdate={(e) => setElapsedMs(e.currentTarget.currentTime * 1000)}
       />
-      <button
+      <Button
         // no-tour-anchor: also the teacher's narration player in the Guided Learning studio
         type="button"
         onClick={toggle}
@@ -105,14 +106,16 @@ export const TakeReviewPlayer: React.FC<{
             ? t('quizMediaResponse.capture.pausePlayback')
             : t('quizMediaResponse.capture.playPlayback')
         }
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue-primary text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+        size="icon"
+        shape="pill"
+        className="h-10 w-10 shrink-0"
       >
         {playing ? (
           <Pause aria-hidden className="h-4 w-4" />
         ) : (
           <Play aria-hidden className="h-4 w-4" />
         )}
-      </button>
+      </Button>
       <div
         role="progressbar"
         aria-label={t('quizMediaResponse.capture.playbackPosition')}

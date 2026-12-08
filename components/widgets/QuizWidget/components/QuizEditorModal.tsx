@@ -9,6 +9,7 @@
  * through `onSave` untouched.
  */
 
+import { Button } from '@/components/common/Button';
 import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Target } from 'lucide-react';
@@ -582,15 +583,17 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
           />
         )}
         {onBankTargetsChange && (
-          <button
+          <Button
             type="button"
             onClick={() => setTargetPickerOpen(true)}
             {...tourTypeAttr('quiz-editor.bank-targets-add', 'quiz')}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+            variant="outline"
+            textCase="sentence"
+            size="xs"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
             Add
-          </button>
+          </Button>
         )}
       </div>
       <p className="text-xxs text-slate-500">Applies to every question.</p>

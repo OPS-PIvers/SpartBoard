@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
@@ -116,17 +117,18 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             type="button"
             onClick={() => void confirm()}
             disabled={count === 0 || busy}
             {...tourAttr('quiz-reopen-students.confirm')}
-            className="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-blue-primary text-white hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed"
+            textCase="sentence"
+            shape="xl"
           >
             {count === 0
               ? 'Reopen'
               : `Reopen for ${count} student${count === 1 ? '' : 's'}`}
-          </button>
+          </Button>
         </div>
       }
     >

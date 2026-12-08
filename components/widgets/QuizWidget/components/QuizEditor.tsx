@@ -6,6 +6,7 @@
  * through the controller object the modal hands them.
  */
 
+import { Button } from '@/components/common/Button';
 import { SplitButton } from '@/components/common/SplitButton';
 import { AiActionButton } from '@/components/common/AiActionButton';
 import { AUDIO_QUESTION_LABEL } from '@/utils/quizPromptText';
@@ -358,35 +359,41 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                 <span className="text-xs font-semibold text-slate-600">
                   {checkedIds.size} selected
                 </span>
-                <button
+                <Button
                   type="button"
                   onClick={() => setBulkPickerOpen(true)}
                   {...tourTypeAttr('quiz-editor.bulk-tag', 'quiz')}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                  variant="outline"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Tag className="w-3.5 h-3.5" />
                   Tag
-                </button>
+                </Button>
                 {bankApi && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setSaveToBankOpen(true)}
                     {...tourTypeAttr('quiz-editor.bulk-save-bank', 'quiz')}
-                    className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                    variant="outline"
+                    textCase="sentence"
+                    size="xs"
                   >
                     <Library className="w-3.5 h-3.5" />
                     Save to bank…
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={deleteChecked}
                   {...tourTypeAttr('quiz-editor.bulk-delete', 'quiz')}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-red-50 border border-slate-300 text-red-600 rounded-lg text-xs font-bold transition-colors"
+                  variant="outline"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => setAllChecked(false)}

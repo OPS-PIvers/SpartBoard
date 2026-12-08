@@ -1,5 +1,6 @@
 // Print response sheets again for a Paper assignment: the same seats, so a lost sheet still imports as its student.
 
+import { Button } from '@/components/common/Button';
 import { promptLabel } from '@/utils/quizPromptText';
 import { plainPromptText } from '@/utils/promptMath';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
@@ -546,26 +547,27 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
       maxWidth="max-w-md"
       footer={
         <div className="flex justify-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourTypeAttr('quiz-reprint.cancel', 'quiz')}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={handlePrint}
             disabled={!canPrint}
             {...tourTypeAttr('quiz-reprint.print', 'quiz')}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+            textCase="sentence"
           >
             <Printer className="h-4 w-4" />
             {pickedStacks.length > 1
               ? `Print 1 of ${pickedStacks.length}`
               : 'Print'}
-          </button>
+          </Button>
         </div>
       }
     >

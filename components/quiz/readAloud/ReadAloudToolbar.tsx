@@ -1,5 +1,6 @@
 // D3 read-aloud controls: Read question, speed pill (D6), volume, Auto-read (D14).
 // The sticky chrome around them lives in StudentAccommodationBar (plan §4.6).
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Square, Volume2 } from 'lucide-react';
@@ -55,7 +56,7 @@ export const ReadAloudControls: React.FC<{
           ? t('quizReadAloud.stop', 'Stop')
           : t('quizReadAloud.readQuestion', 'Read question')}
       </button>
-      <button
+      <Button
         {...tourAttr('student.quiz.read-aloud-speed')}
         type="button"
         onClick={controller.cycleRate}
@@ -63,10 +64,13 @@ export const ReadAloudControls: React.FC<{
           defaultValue: 'Speed {{rate}}',
           rate: rateLabel,
         })}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-slate-200 bg-white px-3 font-mono text-sm font-bold text-slate-600 transition-colors hover:border-slate-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60"
+        variant="outline"
+        textCase="sentence"
+        shape="pill"
+        className="min-h-11 min-w-11"
       >
         {rateLabel}
-      </button>
+      </Button>
       <ReadAloudVolume />
       <ToggleRow
         layout="inline"
