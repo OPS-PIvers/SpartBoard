@@ -388,12 +388,12 @@ service cloud.firestore {
     // join may carry no answers.
     function periodJoinOk(s, d) {
       let pa = s.get('periodAccess', null);
-      return notAbsent(s, d.get('studentUid', authUid())) && (pa == null ||
+      return pa == null ||
              (d.get('classId', null) is string && d.classId in pa &&
               d.get('answers', []).size() == 0 &&
               (isStudentRoleUser()
                 ? d.classId in request.auth.token.classIds
-                : s.get('accessMode', '') != 'assessment')));
+                : s.get('accessMode', '') != 'assessment'));
     }
     // A studentRole response names no class or one from its own claim (older clients omit it on multi-class sessions).
     // One Firestore document id: no slash, not . or .., not __reserved__, at most 256 characters.
@@ -431,7 +431,7 @@ service cloud.firestore {
     // Kinds with no response at join keep the student's period on their seat.
     function seatPeriodOk(s, uid) {
       return signedIn() && authUid() == uid &&
-             newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming());
+             newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming()) && notAbsent(s, uid);
     }
     function seatOpen(coll, sid, s, u) {
       return s.get('periodAccess', null) == null || studentLetInU(s, u) ||
@@ -3549,7 +3549,7 @@ service cloud.firestore {
           runOpen(sessionData()) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(sessionData()) &&
-          periodJoinOk(sessionData(), incoming()) && claimClassOk(incoming()) &&
+          periodJoinOk(sessionData(), incoming()) && notAbsent(sessionData(), u) && claimClassOk(incoming()) &&
           staffJoinOk(sessionData(), incoming()) &&
           joinKeyOk(sessionData(), responseKey, u) &&
           startOk(sessionData(), incoming().studentUid) &&
@@ -4462,7 +4462,7 @@ service cloud.firestore {
           runOpen(vaS()) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(vaS()) &&
-          periodJoinOk(vaS(), incoming()) && claimClassOk(incoming()) &&
+          periodJoinOk(vaS(), incoming()) && notAbsent(vaS(), u) && claimClassOk(incoming()) &&
           staffJoinOk(vaS(), incoming()) &&
           joinKeyOk(vaS(), responseDocId, u) &&
           ((responseDocId == u && (incoming().get('pin', '') == '' || isPinLoginToken())) ||
