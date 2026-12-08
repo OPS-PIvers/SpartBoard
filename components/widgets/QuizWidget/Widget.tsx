@@ -2784,7 +2784,6 @@ const TeacherQuizWidget: React.FC<{
   }
 
   // ─── Views ─────────────────────────────────────────────────────────────────
-
   const view = normalizeQuizView(config.view);
   // A handed-over Source waits until no editor, import or live view is open.
   const importHandoff =
