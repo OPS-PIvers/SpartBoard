@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
@@ -428,11 +429,10 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
       <div
         className={`shrink-0 flex items-center gap-2 ${panel ? 'mb-2' : 'mt-2'}`}
       >
-        <input
-          {...tourAttr('plc-notes.action-text')}
-          type="text"
+        <TextField
+          anchor={tourAttr('plc-notes.action-text')}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={setDraft}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -442,7 +442,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
           placeholder={t('plcDashboard.notes.actionItems.addPlaceholder', {
             defaultValue: 'What needs to happen?',
           })}
-          className="flex-1 min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="flex-1 min-w-0"
         />
         <Button
           {...tourAttr('plc-notes.add-action')}

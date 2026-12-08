@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Save, Mail, X, UserMinus, Users2, Crown } from 'lucide-react';
@@ -210,16 +211,17 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
           <SectionLabel tone="faint">
             {t('sidebar.groups.nameLabel', { defaultValue: 'Team name' })}
           </SectionLabel>
-          <input
-            className="w-full px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold disabled:bg-slate-50 disabled:text-slate-500"
+          <TextField
             placeholder={t('sidebar.plcs.namePlaceholder', {
               defaultValue: 'e.g. 4th Grade Math PLC',
             })}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={setName}
             disabled={!isCreate && !isLead}
             autoFocus={isCreate}
-            {...tourAttr('plc-edit.name')}
+            anchor={tourAttr('plc-edit.name')}
+            size="lg"
+            className="font-bold"
           />
         </div>
 

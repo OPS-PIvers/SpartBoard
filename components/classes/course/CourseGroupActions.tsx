@@ -1,4 +1,5 @@
 // Link, unlink and rename: the Edit Course button on a linked Course and the inline editor it opens (D4, D5).
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -158,14 +159,12 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
         <SectionLabel space="none" htmlFor={nameId}>
           {t('course.linking.nameLabel', { defaultValue: 'Course name' })}
         </SectionLabel>
-        <input
+        <TextField
           id={nameId}
-          type="text"
           value={name}
           maxLength={COURSE_MAX_NAME_LENGTH}
-          onChange={(e) => setName(e.target.value)}
-          {...tourAttr('classes.course-name')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-none focus:ring-1 focus:ring-brand-blue-primary"
+          onChange={setName}
+          anchor={tourAttr('classes.course-name')}
         />
       </div>
       <fieldset className="space-y-1">
