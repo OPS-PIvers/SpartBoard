@@ -2733,6 +2733,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.fit': ['board.playground-page'],
     'playground.format-more': ['board.playground-page'],
     'playground.piece-settings': ['board.playground-page'],
+    'playground.piece-edit-pieces': ['board.playground-page'],
     'playground.piece-style': ['board.playground-page'],
     'playground.piece-layout-menu': ['board.playground-page'],
     'playground.piece-link-menu': ['board.playground-page'],
