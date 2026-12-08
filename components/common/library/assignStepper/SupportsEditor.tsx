@@ -1,4 +1,5 @@
 // A modification group's supports: text, links and files the student opens during the quiz.
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useId, useRef, useState } from 'react';
 import {
@@ -297,10 +298,9 @@ export const SupportsEditor: React.FC<{
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
             </Button>
             {open && (
-              <div
+              <MenuPanel
                 id={menuId}
-                role="menu"
-                className="absolute right-0 top-full z-10 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+                className="absolute right-0 top-full z-10 mt-1 w-40"
               >
                 {(
                   [
@@ -311,24 +311,20 @@ export const SupportsEditor: React.FC<{
                 ).map(([kind, label, onPick]) => {
                   const Icon = kind === 'drive' ? Paperclip : KIND_ICON[kind];
                   return (
-                    <button
+                    <MenuRow
                       key={kind}
-                      type="button"
-                      role="menuitem"
+                      icon={Icon}
+                      label={label}
                       onClick={onPick}
                       {...tourFieldAttr(
                         'assign-mods.supports-kind',
                         'assign',
                         kind
                       )}
-                      className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-slate-800 hover:bg-slate-50"
-                    >
-                      <Icon className="h-4 w-4 text-slate-500" aria-hidden />
-                      {label}
-                    </button>
+                    />
                   );
                 })}
-              </div>
+              </MenuPanel>
             )}
           </div>
         )}

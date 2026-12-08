@@ -40,6 +40,8 @@ export interface MenuRowProps extends Omit<
   icon?: MenuIcon;
   /** Spinner in place of the icon. */
   loading?: boolean;
+  /** Colours the icon, e.g. a status. */
+  iconClassName?: string;
   destructive?: boolean;
   /** Taller rows for a touch-first menu such as Help. */
   roomy?: boolean;
@@ -56,15 +58,35 @@ export interface MenuRowProps extends Omit<
 export const MenuRowContent: React.FC<
   Pick<
     MenuRowProps,
-    'icon' | 'loading' | 'label' | 'hint' | 'description' | 'checked' | 'hasSub'
-  >
-> = ({ icon: Icon, loading, label, hint, description, checked, hasSub }) => (
+    | 'icon'
+    | 'iconClassName'
+    | 'loading'
+    | 'label'
+    | 'hint'
+    | 'description'
+    | 'checked'
+    | 'hasSub'
+  > & { checkHidden?: boolean }
+> = ({
+  icon: Icon,
+  iconClassName,
+  loading,
+  label,
+  hint,
+  description,
+  checked,
+  hasSub,
+  checkHidden,
+}) => (
   <>
     {loading ? (
       <Loader2 size={14} className="shrink-0 animate-spin" />
     ) : (
       Icon && (
-        <Icon size={14} className={`shrink-0 ${description ? 'mt-px' : ''}`} />
+        <Icon
+          size={14}
+          className={`shrink-0 ${description ? 'mt-px' : ''} ${iconClassName ?? ''}`}
+        />
       )
     )}
     <span className="min-w-0 flex-1">
@@ -82,7 +104,9 @@ export const MenuRowContent: React.FC<
       <Check
         size={14}
         className="shrink-0 text-brand-blue-primary"
-        aria-label="Selected"
+        {...(checkHidden
+          ? { 'aria-hidden': true }
+          : { 'aria-label': 'Selected' })}
       />
     )}
     {hasSub && (
@@ -101,6 +125,7 @@ export const MenuRow = React.forwardRef<HTMLButtonElement, MenuRowProps>(
     {
       label,
       icon,
+      iconClassName,
       loading,
       destructive,
       roomy,
@@ -123,12 +148,16 @@ export const MenuRow = React.forwardRef<HTMLButtonElement, MenuRowProps>(
     >
       <MenuRowContent
         icon={icon}
+        iconClassName={iconClassName}
         loading={loading}
         label={label}
         hint={hint}
         description={description}
         checked={checked}
         hasSub={hasSub}
+        checkHidden={
+          rest.role === 'menuitemradio' || rest.role === 'menuitemcheckbox'
+        }
       />
     </button>
   )
