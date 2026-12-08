@@ -7,6 +7,8 @@
  * paste survives as the list's bulk-add affordance.
  */
 
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
   GripVertical,
@@ -33,6 +35,7 @@ import { MAX_STEPS, parseStepLines } from '../projectSteps';
 import { tourAttr } from '@/config/tourAnchors';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** ms epoch <-> datetime-local input value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
@@ -45,9 +48,6 @@ const localInputValueToMs = (value: string): number | undefined => {
   const parsed = new Date(value).getTime();
   return Number.isFinite(parsed) ? parsed : undefined;
 };
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -215,25 +215,36 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-slate-200 bg-white px-4 py-3">
         <div>
-          <label className={labelClass} htmlFor="project-editor-description">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-editor-description"
+          >
             Description
-          </label>
-          <textarea
+          </SectionLabel>
+          <TextAreaField
             id="project-editor-description"
-            {...tourAttr('projects-editor.description')}
+            anchor={tourAttr('projects-editor.description')}
             rows={2}
             value={draft.description ?? ''}
-            onChange={(e) => patch({ description: e.target.value })}
+            onChange={(v) => patch({ description: v })}
             placeholder="What the groups are building, in a sentence."
-            className={inputClass}
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelClass} htmlFor="project-editor-due">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-editor-due"
+            >
               Due
-            </label>
+            </SectionLabel>
             <input
               id="project-editor-due"
               {...tourAttr('projects-editor.due')}
@@ -246,10 +257,16 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             />
           </div>
           <div>
-            <label className={labelClass} htmlFor="project-editor-rubric">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-editor-rubric"
+            >
               <ScrollText className="mr-1 inline h-3 w-3" aria-hidden />
               Rubric
-            </label>
+            </SectionLabel>
             <div className="flex gap-2">
               <select
                 id="project-editor-rubric"
@@ -269,35 +286,46 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                   </option>
                 ))}
               </select>
-              <button
+              <Button
                 type="button"
                 onClick={() => setRubricBuilderOpen(true)}
                 {...tourAttr('projects-editor.rubric-edit')}
-                className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+                variant="outline"
+                textCase="sentence"
+                size="sm"
+                className="shrink-0"
               >
                 {draft.rubric ? 'Edit' : 'New'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          block={false}
+          className="inline-flex items-center gap-1.5"
+        >
           <ListChecks className="h-3.5 w-3.5" aria-hidden />
           Steps ({draft.steps.length})
-        </span>
+        </SectionLabel>
         <div className="flex items-center gap-1.5">
-          <button
+          <Button
             type="button"
             onClick={() => setBulkOpen((open) => !open)}
             aria-expanded={bulkOpen}
             {...tourAttr('projects-editor.paste-steps')}
-            className="rounded-lg px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
           >
             Paste steps
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={addStep}
             {...tourAttr('projects-editor.add-step')}
@@ -307,19 +335,26 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                 ? `A project holds up to ${MAX_STEPS} steps.`
                 : undefined
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-brand-blue-primary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-40"
+            textCase="sentence"
+            size="xs"
           >
             <Plus className="h-3 w-3" aria-hidden />
             Add step
-          </button>
+          </Button>
         </div>
       </div>
 
       {bulkOpen && (
         <div className="space-y-2 border-y border-slate-200 bg-slate-50 px-4 py-3">
-          <label className={labelClass} htmlFor="project-editor-bulk">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-editor-bulk"
+          >
             One step per line
-          </label>
+          </SectionLabel>
           <textarea
             id="project-editor-bulk"
             {...tourAttr('projects-editor.bulk-text')}
@@ -336,26 +371,29 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             keeps that step&apos;s settings and its groups&apos; progress.
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={applyBulk}
               {...tourAttr('projects-editor.bulk-apply')}
               disabled={bulkText.trim().length === 0}
-              className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+              textCase="sentence"
+              size="sm"
             >
               Use these steps
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => {
                 setBulkOpen(false);
                 setBulkText('');
               }}
               {...tourAttr('projects-editor.bulk-cancel')}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
+              size="sm"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -452,43 +490,54 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   ) : (
     <div className="space-y-4 px-5 py-4">
       <div>
-        <label className={labelClass} htmlFor="project-step-title">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-title"
+        >
           Step title
-        </label>
-        <input
+        </SectionLabel>
+        <TextField
           id="project-step-title"
-          {...tourAttr('projects-editor.step-title')}
-          type="text"
+          anchor={tourAttr('projects-editor.step-title')}
           value={selectedStep.title}
-          onChange={(e) =>
-            patchStep(selectedStep.id, { title: e.target.value })
-          }
+          onChange={(v) => patchStep(selectedStep.id, { title: v })}
           placeholder="Research the topic"
-          className={inputClass}
         />
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="project-step-description">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-description"
+        >
           What this step means
-        </label>
-        <textarea
+        </SectionLabel>
+        <TextAreaField
           id="project-step-description"
-          {...tourAttr('projects-editor.step-description')}
+          anchor={tourAttr('projects-editor.step-description')}
           rows={4}
           value={selectedStep.description ?? ''}
-          onChange={(e) =>
-            patchStep(selectedStep.id, { description: e.target.value })
-          }
+          onChange={(v) => patchStep(selectedStep.id, { description: v })}
           placeholder="Optional — the groups read this on their project page."
-          className={inputClass}
         />
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="project-step-due">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-due"
+        >
           Step due date
-        </label>
+        </SectionLabel>
         <input
           id="project-step-due"
           {...tourAttr('projects-editor.step-due')}

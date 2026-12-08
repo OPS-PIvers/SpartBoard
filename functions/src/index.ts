@@ -290,6 +290,7 @@ export {
 } from './permissionMirrors';
 export { setPreviewOptInV1 } from './previewOptIn';
 export { recordPreviewUseV1, getPreviewUsageV1 } from './previewUsage';
+export { recordTourPromptsV1 } from './tourPromptCounts';
 export { organizationMemberCounters } from './organizationMemberCounters';
 export { organizationBuildingCounters } from './organizationBuildingCounters';
 export { resetOrganizationUserPassword } from './organizationResetPassword';

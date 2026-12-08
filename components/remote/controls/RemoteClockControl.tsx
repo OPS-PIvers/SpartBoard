@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { WidgetData, ClockConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteClockControlProps {
   widget: WidgetData;
@@ -84,9 +85,9 @@ export const RemoteClockControl: React.FC<RemoteClockControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Clock
-      </div>
+      </SectionLabel>
 
       {/* Live clock preview */}
       {showTime && (

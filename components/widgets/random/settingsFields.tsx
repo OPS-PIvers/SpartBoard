@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Lock } from 'lucide-react';
+import { Checkbox } from '@/components/common/Checkbox';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
@@ -155,11 +157,12 @@ export const RandomRosterActionsField: React.FC<{
       aria-describedby={ctx.describedBy}
       className="grid grid-cols-2 gap-2"
     >
-      <button
+      <Button
         type="button"
         disabled={!activeRoster}
         onClick={importRoster}
-        className="rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+        textCase="sentence"
+        size="sm"
         {...tourAttr(
           'widget-settings.random.import-class',
           ctx.widget.id,
@@ -167,7 +170,7 @@ export const RandomRosterActionsField: React.FC<{
         )}
       >
         {ctx.t('widgetSettings.random.importClass')}
-      </button>
+      </Button>
       <button
         type="button"
         onClick={() => void clearNames()}
@@ -462,28 +465,30 @@ export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
       {groups.map((g, groupIndex) => {
         const size = countRosterGroupMembers(activeRoster, g.id) ?? 0;
         return (
-          <label
+          <Checkbox
             key={g.id}
-            className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              checked={locked.includes(g.id)}
-              onChange={() => toggle(g.id)}
-              {...tourFieldAttr(
+            fullWidth
+            labelClassName="flex items-center gap-2 font-normal text-slate-700"
+            checked={locked.includes(g.id)}
+            onChange={() => toggle(g.id)}
+            anchor={{
+              ...tourFieldAttr(
                 'widget-settings.random.locked-group',
                 ctx.widget.type,
                 `row-${groupIndex + 1}`
-              )}
-              data-tour-widget={ctx.widget.id}
-              className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-            />
-            <Lock size={14} className="text-slate-400 shrink-0" />
-            <span className="truncate">{g.name}</span>
-            <span className="ml-auto text-xs tabular-nums text-slate-400">
-              {size}
-            </span>
-          </label>
+              ),
+              'data-tour-widget': ctx.widget.id,
+            }}
+            label={
+              <>
+                <Lock size={14} className="text-slate-400 shrink-0" />
+                <span className="truncate">{g.name}</span>
+                <span className="ml-auto text-xs tabular-nums text-slate-400">
+                  {size}
+                </span>
+              </>
+            }
+          />
         );
       })}
     </div>
@@ -572,7 +577,7 @@ export const RandomSaveAsClassGroupsField: React.FC<{
   }
 
   return (
-    <button
+    <Button
       id={ctx.id}
       type="button"
       {...tourAttr(
@@ -581,10 +586,12 @@ export const RandomSaveAsClassGroupsField: React.FC<{
         ctx.widget.type
       )}
       onClick={() => void save()}
-      className="w-full px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+      variant="outline"
+      textCase="sentence"
+      fullWidth
     >
       {ctx.t('widgetSettings.random.saveAsGroupsAction')}
-    </button>
+    </Button>
   );
 };
 

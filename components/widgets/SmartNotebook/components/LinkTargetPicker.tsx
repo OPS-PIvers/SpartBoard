@@ -3,6 +3,7 @@ import { ArrowRight, Link2, Unlink2, X } from 'lucide-react';
 import { NotebookSection } from '@/types';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface LinkTargetPickerProps {
   /** Pages available as link targets, in order. */
@@ -102,15 +103,19 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
                 height: 'min(16px, 4cqmin)',
               }}
             />
-            <span
-              className="font-black text-slate-700 uppercase tracking-widest"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone="strong"
+              block={false}
               style={{
                 fontSize:
                   'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Link to page
-            </span>
+            </SectionLabel>
           </div>
           <div
             className="flex items-center"

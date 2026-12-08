@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { AlertTriangle, Printer, X } from 'lucide-react';
@@ -74,6 +76,7 @@ import {
   type ResultsPrintStudent,
   type StudentReportTarget,
 } from '@/utils/quizStudentReportPrint';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
@@ -963,9 +966,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const duplexToggle = shownToggles.find((t) => t.key === 'duplexPadding');
 
   const sectionHead = (text: string) => (
-    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+    <SectionLabel as="h3" size="xs" tracking="wider" space="none">
       {text}
-    </h3>
+    </SectionLabel>
   );
 
   const writtenControl =
@@ -1092,9 +1095,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
 
   const preview = (
     <div className="flex min-h-96 flex-1 flex-col md:min-h-0">
-      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel as="span" size="xs" tracking="wider" block={false}>
         Preview
-      </span>
+      </SectionLabel>
       {previewDoc ? (
         <iframe
           title="Print preview"
@@ -1118,34 +1121,23 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       className={`grid gap-5 px-5 pt-4 md:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] ${columnHeight}`}
     >
       <div className="flex min-h-0 flex-col">
-        <div
-          role="tablist"
-          aria-label="Print results"
-          className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200"
-        >
-          {(
+        <SegmentedControl
+          fullWidth
+          className="shrink-0"
+          ariaLabel="Print results"
+          value={tab}
+          onChange={setTab}
+          options={(
             [
               ['settings', 'Settings'],
               ['students', `Students (${chosen.length})`],
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              {...tourFieldAttr('quiz-print.results-tab', 'quiz', id)}
-              className={`flex-1 px-3 py-1.5 text-sm font-semibold transition-colors ${
-                tab === id
-                  ? 'bg-brand-blue-primary text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          ).map(([id, label]) => ({
+            value: id,
+            label,
+            anchor: tourFieldAttr('quiz-print.results-tab', 'quiz', id),
+          }))}
+        />
         {tab === 'settings' ? (
           <div className={`mt-4 flex-1 ${scrollCol}`}>{settings}</div>
         ) : (
@@ -1199,20 +1191,21 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                 : `${plural(chosen.length)}, each starting on a new page`}
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourTypeAttr('quiz-print.results-cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handlePrint}
               {...tourTypeAttr('quiz-print.results-print', 'quiz')}
               disabled={chosen.length === 0 || !ready}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+              textCase="sentence"
             >
               <Printer className="h-4 w-4" />
               {!batchesReady
@@ -1222,7 +1215,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                   : pagesLoading > 0
                     ? 'Loading scanned pages…'
                     : 'Print'}
-            </button>
+            </Button>
           </div>
         </div>
       }

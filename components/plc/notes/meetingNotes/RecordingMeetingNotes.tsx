@@ -1,4 +1,5 @@
 // The notes row under one recording: status, Generate or Retry, Review, and the Transcript (MR-D14, MR-D16, MR-D17, MR-D19).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -30,9 +31,6 @@ interface RecordingMeetingNotesProps {
     owners: Record<string, string | null>
   ) => Promise<void>;
 }
-
-const outline =
-  'px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xxs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors';
 
 export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
   plcId,
@@ -125,16 +123,17 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
       </span>
     );
     action = (
-      <button
+      <Button
         {...tourAttr('plc-notes.review-open')}
         type="button"
         onClick={() => setReviewing(true)}
-        className="px-2.5 py-1 rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold transition-colors"
+        textCase="sentence"
+        size="xs"
       >
         {t('plcDashboard.notes.meetingNotes.review', {
           defaultValue: 'Review',
         })}
-      </button>
+      </Button>
     );
   } else if (state === 'failed') {
     status = (
@@ -146,32 +145,36 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
     );
     if (canRequest) {
       action = (
-        <button
+        <Button
           {...tourAttr('plc-notes.request-notes')}
           type="button"
           disabled={requesting}
           onClick={() => void request()}
-          className={outline}
+          variant="outline"
+          textCase="sentence"
+          size="xs"
         >
           {t('plcDashboard.notes.meetingNotes.retry', {
             defaultValue: 'Retry',
           })}
-        </button>
+        </Button>
       );
     }
   } else if (state === 'generate' && canRequest) {
     action = (
-      <button
+      <Button
         {...tourAttr('plc-notes.request-notes')}
         type="button"
         disabled={requesting}
         onClick={() => void request()}
-        className={outline}
+        variant="outline"
+        textCase="sentence"
+        size="xs"
       >
         {t('plcDashboard.notes.meetingNotes.generate', {
           defaultValue: 'Generate notes',
         })}
-      </button>
+      </Button>
     );
   }
 

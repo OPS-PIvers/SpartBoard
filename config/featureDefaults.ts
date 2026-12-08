@@ -72,6 +72,7 @@ import {
   UserCheck,
   History,
   ListTodo,
+  UserX,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1992,6 +1993,40 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Hold + or - on a Scoreboard team to enter any number of points.',
     previewWidgets: ['scoreboard'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'checklist-face-edit': {
+    label: 'To-Dos add and edit on the widget',
+    icon: ListPlus,
+    description: 'Add and edit To-Dos tasks right on the widget.',
+    previewWidgets: ['checklist'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'assign-manual-close': {
+    label: 'Close assignments when ended',
+    icon: CalendarClock,
+    description:
+      'Scheduled assigning can close when the teacher ends the assignment. There is no set close time.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'absent-blocks-assignment': {
+    label: "Absent students can't open assignments",
+    icon: UserX,
+    description:
+      "A student marked Absent in a monitor can't open that assignment. Clearing Absent or Let in opens it again.",
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

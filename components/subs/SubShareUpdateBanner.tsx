@@ -4,6 +4,7 @@
  * mid-lesson must not wipe a running timer or a half-taken lunch count.
  */
 
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
@@ -31,15 +32,18 @@ export const SubShareUpdateBanner: React.FC<SubShareUpdateBannerProps> = ({
           teacher: teacherName,
         })}
       </span>
-      <button
+      <Button
         type="button"
         onClick={onReload}
         {...tourAttr('subs.update-reload')}
-        className="flex shrink-0 items-center gap-1.5 rounded-full bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-1 text-xs font-bold text-white transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+        textCase="sentence"
+        size="xs"
+        shape="pill"
+        className="shrink-0"
       >
         <RefreshCw className="w-3.5 h-3.5" aria-hidden />
         {t('subShare.update.reload', { defaultValue: 'Reload' })}
-      </button>
+      </Button>
     </div>
   );
 };

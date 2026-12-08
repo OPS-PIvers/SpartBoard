@@ -19,6 +19,7 @@ import {
   parseFamilyPath,
   readFamilyPage,
 } from './familyPageModel';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Load =
   | { kind: 'loading' }
@@ -84,12 +85,17 @@ export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
         )}
         {agenda && (
           <section className="mt-6" aria-labelledby="family-agenda-heading">
-            <h2
+            <SectionLabel
+              as="h2"
+              size="sm"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="none"
               id="family-agenda-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-slate-600"
             >
               {t('course.family.page.agenda')}
-            </h2>
+            </SectionLabel>
             <div
               className="mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white [container-type:inline-size]"
               style={{ maxWidth: previewBoxMaxWidth(agendaAspect(agenda)) }}
@@ -116,12 +122,17 @@ export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
         )}
         {pinnedLinks.length > 0 && (
           <section className="mt-6" aria-labelledby="family-links-heading">
-            <h2
+            <SectionLabel
+              as="h2"
+              size="sm"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="none"
               id="family-links-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-slate-600"
             >
               {t('course.family.page.links')}
-            </h2>
+            </SectionLabel>
             <ul className="mt-2 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
               {pinnedLinks.map((link, i) => (
                 <li key={`${i}-${link.url}`}>

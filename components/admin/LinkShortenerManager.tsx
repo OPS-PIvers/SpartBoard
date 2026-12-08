@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -25,6 +26,8 @@ import {
 import { ShortLink } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { TextField } from '@/components/common/TextField';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -162,29 +165,27 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-          Destination URL
-        </label>
-        <input
-          {...tourAttr('admin.links.destination')}
-          type="url"
-          value={destination}
-          onChange={(event) => setDestination(event.target.value)}
-          placeholder="https://docs.google.com/document/d/…"
-          required
-          className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-        />
-      </div>
+      <TextField
+        label="Destination URL"
+        anchor={tourAttr('admin.links.destination')}
+        type="url"
+        value={destination}
+        onChange={setDestination}
+        placeholder="https://docs.google.com/document/d/…"
+        required
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Custom slug{' '}
-            <span className="font-normal normal-case text-slate-400">
-              (optional)
-            </span>
-          </label>
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
+            Custom slug
+          </SectionLabel>
           <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-brand-blue-primary overflow-hidden">
             <span className="px-2 py-2 bg-slate-100 text-slate-500 text-sm font-mono whitespace-nowrap">
               /r/
@@ -200,22 +201,13 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Label{' '}
-            <span className="font-normal normal-case text-slate-400">
-              (optional)
-            </span>
-          </label>
-          <input
-            {...tourAttr('admin.links.label')}
-            type="text"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-            placeholder="Lesson 1 video"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-          />
-        </div>
+        <TextField
+          label="Label"
+          anchor={tourAttr('admin.links.label')}
+          value={label}
+          onChange={setLabel}
+          placeholder="Lesson 1 video"
+        />
       </div>
 
       {error && (
@@ -224,11 +216,12 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
       )}
 
-      <button
+      <Button
         {...tourAttr('admin.links.create')}
         type="submit"
         disabled={submitting}
-        className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+        textCase="sentence"
+        className="self-start"
       >
         {submitting ? (
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -236,7 +229,7 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
           <Plus className="w-4 h-4" />
         )}
         Create short link
-      </button>
+      </Button>
 
       {created && (
         <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-3 flex items-center gap-2">
@@ -329,30 +322,39 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Destination URL
-          </label>
-          <input
-            {...tourAttr('admin.links.edit-destination')}
+          </SectionLabel>
+          <TextField
+            anchor={tourAttr('admin.links.edit-destination')}
             type="url"
             value={destination}
-            onChange={(event) => setDestination(event.target.value)}
+            onChange={setDestination}
             required
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Label
-          </label>
-          <input
-            {...tourAttr('admin.links.edit-label')}
-            type="text"
+          </SectionLabel>
+          <TextField
+            anchor={tourAttr('admin.links.edit-label')}
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={setLabel}
             placeholder="Optional"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
 
@@ -368,19 +370,20 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button
+          <Button
             {...tourAttr('admin.links.edit-cancel')}
             type="button"
             onClick={onClose}
-            className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             {...tourAttr('admin.links.edit-save')}
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -388,7 +391,7 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
               <Save className="w-4 h-4" />
             )}
             Save
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

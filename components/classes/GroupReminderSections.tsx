@@ -1,4 +1,5 @@
 // Symbol and Schedule sections of a class group page (Group reminders flag).
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, Plus, X } from 'lucide-react';
@@ -311,16 +312,15 @@ const ReminderCardSettings: React.FC<{
         />
       </SettingRow>
       {reminder.showMessage && (
-        <input
+        <TextField
           aria-label={labels.message}
-          {...tourAttr('group-wizard.message')}
+          anchor={tourAttr('group-wizard.message')}
           value={reminder.message}
           maxLength={80}
-          onChange={(e) => onChange({ message: e.target.value })}
+          onChange={(v) => onChange({ message: v })}
           placeholder={t('groupReminders.defaultMessage', {
             defaultValue: 'Time to go',
           })}
-          className="px-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
         />
       )}
       {emailAlertsEnabled && (
@@ -334,15 +334,15 @@ const ReminderCardSettings: React.FC<{
             />
           </SettingRow>
           {reminder.emailAlert && (
-            <textarea
+            <TextAreaField
               aria-label={labels.emailMessage}
-              {...tourAttr('group-wizard.email-message')}
+              anchor={tourAttr('group-wizard.email-message')}
               placeholder={labels.emailMessage}
               value={reminder.emailMessage}
               maxLength={EMAIL_MESSAGE_MAX}
               rows={3}
-              onChange={(e) => onChange({ emailMessage: e.target.value })}
-              className="px-3 py-2 text-sm rounded-lg border border-slate-200 resize-none focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
+              onChange={(v) => onChange({ emailMessage: v })}
+              resize="none"
             />
           )}
         </>

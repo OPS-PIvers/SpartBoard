@@ -36,6 +36,7 @@ import type {
   WidgetData,
 } from '@/types';
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const LEVEL_ICONS: Record<string, LucideIcon> = {
   Ban,
@@ -372,15 +373,20 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 ) : null}
                 {activeLevel.iCan?.length ? (
                   <div>
-                    <div
-                      className="font-black uppercase tracking-wide"
+                    <SectionLabel
+                      as="div"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="inherit"
+                      space="none"
                       style={{
                         fontSize:
                           'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       What does this look like?
-                    </div>
+                    </SectionLabel>
                     <ul
                       className="list-disc leading-snug"
                       style={{
@@ -405,15 +411,20 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 ) : null}
                 {activeLevel.expectation ? (
                   <div>
-                    <div
-                      className="font-black uppercase tracking-wide"
+                    <SectionLabel
+                      as="div"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="inherit"
+                      space="none"
                       style={{
                         fontSize:
                           'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Expectation
-                    </div>
+                    </SectionLabel>
                     <div className="leading-snug">
                       <Paragraphs
                         text={activeLevel.expectation}
@@ -551,15 +562,21 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         paddingBottom: 'min(16px, 3.5cqmin)',
       }}
     >
-      <div
-        className="text-center font-black uppercase tracking-wide text-slate-600"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        weight="black"
+        tracking="wide"
+        tone="secondary"
+        space="none"
+        className="text-center"
         style={{
           fontSize: 'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
           marginBottom: 'min(10px, 2.2cqmin)',
         }}
       >
         {AI_TERMS_PILLARS.join(' · ')}
-      </div>
+      </SectionLabel>
       <div
         className="grid"
         style={{
@@ -701,15 +718,20 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
               padding: 'min(16px, 3.5cqmin)',
             }}
           >
-            <div
-              className="font-black uppercase tracking-wide"
+            <SectionLabel
+              as="div"
+              size="inherit"
+              weight="black"
+              tracking="wide"
+              tone="inherit"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {featured.phase.title} ({featured.phase.subtitle})
-            </div>
+            </SectionLabel>
             <p
               className="font-bold leading-snug"
               style={{

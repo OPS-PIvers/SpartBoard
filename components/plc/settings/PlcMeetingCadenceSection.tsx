@@ -1,5 +1,6 @@
 // PLC Settings: the recurring meeting schedule (leads and co-leads edit, everyone else reads).
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Plc, PlcMeetingCadence, PlcMeetingFrequency } from '@/types';
@@ -225,28 +226,31 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           {...tourAttr('plc-settings.cadence-save')}
           type="submit"
           disabled={busy || !valid}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+          textCase="sentence"
+          size="sm"
         >
           {t('plcDashboard.meetingCadence.save', {
             defaultValue: 'Save schedule',
           })}
-        </button>
+        </Button>
         {cadence && (
-          <button
+          <Button
             {...tourAttr('plc-settings.cadence-clear')}
             type="button"
             disabled={busy}
             onClick={() => void save(null)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             {t('plcDashboard.meetingCadence.remove', {
               defaultValue: 'Remove schedule',
             })}
-          </button>
+          </Button>
         )}
       </div>
     </form>

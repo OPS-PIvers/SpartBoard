@@ -4,6 +4,7 @@ import type { Collection, Dashboard } from '@/types';
 import { BoardCard } from './BoardCard';
 import { CollectionCard, NewCollectionCard } from './CollectionCard';
 import { boardsInView, siblingCollections } from './dropIndicator';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface BoardGridProps {
   selectedCollectionId: string | null;
@@ -130,11 +131,11 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
         <>
           {(subCollections.length > 0 || creatingCollection) && (
             <div className="mb-6">
-              <h3 className="text-xxs font-bold text-slate-500 uppercase tracking-widest mb-3">
+              <SectionLabel as="h3" space="lg">
                 {t('boardsModal.subCollections', {
                   defaultValue: 'Folders',
                 })}
-              </h3>
+              </SectionLabel>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
                 {creatingCollection && (
                   <NewCollectionCard
@@ -178,9 +179,9 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
 
           {boardsHere.length > 0 && (
             <div>
-              <h3 className="text-xxs font-bold text-slate-500 uppercase tracking-widest mb-3">
+              <SectionLabel as="h3" space="lg">
                 {t('boardsModal.boards', { defaultValue: 'Boards' })}
-              </h3>
+              </SectionLabel>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
                 {boardsHere.map((b) => {
                   const parent = b.collectionId

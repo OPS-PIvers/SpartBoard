@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import {
   RESULTS_PROTECTION_DEFAULTS,
   RESULTS_TAB_WARNING_THRESHOLD_MAX,
@@ -6,6 +7,7 @@ import {
   type ResultsProtection,
 } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const clampThreshold = (raw: string): number | null => {
   const parsed = Number.parseInt(raw, 10);
@@ -47,51 +49,40 @@ export const ResultsProtectionFieldset: React.FC<
 
   return (
     <fieldset className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 space-y-2">
-      <legend className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+      <SectionLabel
+        as="legend"
+        size="xs"
+        tracking="wide"
+        space="none"
+        className="px-1"
+      >
         Protection
-      </legend>
-      <label className="flex items-start gap-3 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={value.watermarkEnabled}
-          onChange={(e) =>
-            onChange({ ...value, watermarkEnabled: e.target.checked })
-          }
-          disabled={disabled}
-          {...tourAttr('assign-results-protection.watermark')}
-          className="mt-0.5 h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-        />
-        <span className="flex-1">
-          <span className="block text-sm font-semibold text-slate-900">
-            Watermark
-          </span>
-          <span className="block text-xs text-slate-600 leading-relaxed">
-            Adds the student&apos;s name and publish time to each page.
-          </span>
-        </span>
-      </label>
-      <label className="flex items-start gap-3 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={value.tabWarningEnabled}
-          onChange={(e) => {
-            onChange({ ...value, tabWarningEnabled: e.target.checked });
-            if (e.target.checked)
-              setThresholdText(String(value.tabWarningThreshold));
-          }}
-          disabled={disabled}
-          {...tourAttr('assign-results-protection.tab-warning')}
-          className="mt-0.5 h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-        />
-        <span className="flex-1">
-          <span className="block text-sm font-semibold text-slate-900">
-            Tab-switch warning
-          </span>
-          <span className="block text-xs text-slate-600 leading-relaxed">
-            Locks the results after the set number of warnings.
-          </span>
-        </span>
-      </label>
+      </SectionLabel>
+      <Checkbox
+        align="start"
+        fullWidth
+        labelClassName="block font-semibold text-slate-900"
+        checked={value.watermarkEnabled}
+        onChange={(on) => onChange({ ...value, watermarkEnabled: on })}
+        disabled={disabled}
+        anchor={tourAttr('assign-results-protection.watermark')}
+        label="Watermark"
+        description="Adds the student's name and publish time to each page."
+      />
+      <Checkbox
+        align="start"
+        fullWidth
+        labelClassName="block font-semibold text-slate-900"
+        checked={value.tabWarningEnabled}
+        onChange={(on) => {
+          onChange({ ...value, tabWarningEnabled: on });
+          if (on) setThresholdText(String(value.tabWarningThreshold));
+        }}
+        disabled={disabled}
+        anchor={tourAttr('assign-results-protection.tab-warning')}
+        label="Tab-switch warning"
+        description="Locks the results after the set number of warnings."
+      />
       {value.tabWarningEnabled && (
         <label className="flex items-center gap-3 pl-7">
           <span className="text-xs text-slate-700">

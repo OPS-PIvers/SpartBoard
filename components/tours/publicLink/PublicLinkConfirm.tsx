@@ -27,6 +27,7 @@ import {
   type PublicTourKind,
 } from './publicLinkModel';
 import { publicLinkDevSeed, readConfirmedPicture } from './publicLinkStore';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /** A step picture as the admin saw it: its address in the page, and the Storage object and generation it came from. */
 interface SeenPicture {
@@ -259,15 +260,14 @@ export const PublicLinkConfirm: React.FC<{
                 reviewed ? 'text-slate-800' : 'text-slate-500'
               }`}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={acknowledged}
                 disabled={!reviewed}
-                onChange={(e) => setAcknowledged(e.target.checked)}
-                aria-describedby={reasonId}
-                data-testid="public-link-ack"
-                className={`mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-brand-blue-primary disabled:cursor-not-allowed ${focusRing}`}
-                {...tourAttr('tour-public-link.acknowledge')}
+                onChange={setAcknowledged}
+                ariaDescribedBy={reasonId}
+                testId="public-link-ack"
+                className={`mt-0.5 ${focusRing}`}
+                anchor={tourAttr('tour-public-link.acknowledge')}
               />
               <span>{t('tourPublicLink.confirmAck')}</span>
             </label>

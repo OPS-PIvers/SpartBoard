@@ -23,6 +23,7 @@ import {
   isEmptyTextStimulus,
   stimulusPickerTitle,
 } from '@/utils/quizStimuli';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ADD = PICKER_ADD;
 
@@ -169,9 +170,15 @@ export const StimulusPickerModal: React.FC<{
       >
         <div className="flex max-h-[50%] shrink-0 flex-col border-b border-slate-200 bg-slate-100 sm:max-h-none sm:w-80 sm:border-b-0 sm:border-r">
           <div className="flex items-baseline justify-between gap-2 px-4 pb-2 pt-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              block={false}
+            >
               In this quiz
-            </span>
+            </SectionLabel>
             <span className="text-xs text-slate-500 tabular-nums">
               {attachedCount} attached
             </span>

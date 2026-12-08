@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { httpsCallable } from 'firebase/functions';
 import { Toggle } from '@/components/common/Toggle';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
@@ -256,21 +257,18 @@ export const WeatherAutoSyncField: React.FC<{
                   {ctx.t('widgets.weather.serviceNotConfiguredAdmin')}
                 </p>
               )}
-              <input
-                type="text"
+              <TextField
                 value={city}
                 disabled={!hasApiKey}
-                onChange={(event) =>
-                  ctx.updateConfig({ city: event.target.value })
-                }
+                onChange={(v) => ctx.updateConfig({ city: v })}
                 placeholder={ctx.t('widgets.weather.cityPlaceholder')}
                 aria-label={ctx.t('widgets.weather.cityZip')}
-                {...tourAttr(
+                anchor={tourAttr(
                   'widget-settings.weather.city',
                   ctx.widget.id,
                   ctx.widget.type
                 )}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-xs disabled:opacity-50"
+                size="sm"
               />
               <div className="grid grid-cols-2 gap-2">
                 <button

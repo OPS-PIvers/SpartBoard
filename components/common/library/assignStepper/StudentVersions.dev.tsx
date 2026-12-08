@@ -11,6 +11,7 @@ import type {
 import { ModificationsView } from './ModificationsView';
 import { StudentVersionEditor } from '../StudentVersionEditor';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';
+import { Checkbox } from '@/components/common/Checkbox';
 
 // Worst-case fixtures, built from parts so they read as data rather than copy.
 const LONG_PROMPT = Array.from(
@@ -140,27 +141,18 @@ const Preview: React.FC = () => {
     <div className="flex flex-wrap items-start gap-8">
       <div className="flex w-full flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={worst}
-            onChange={(e) => setWorst(e.target.checked)}
-          />
+          <Checkbox checked={worst} onChange={(checked) => setWorst(checked)} />
           Worst case data
         </label>
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={asStaff}
-            onChange={(e) => setAsStaff(e.target.checked)}
+            onChange={(checked) => setAsStaff(checked)}
           />
           As support staff
         </label>
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={paper}
-            onChange={(e) => setPaper(e.target.checked)}
-          />
+          <Checkbox checked={paper} onChange={(checked) => setPaper(checked)} />
           On paper
         </label>
         <button

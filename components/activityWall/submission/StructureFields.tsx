@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import type { ActivityWallSection, ActivityWallSession } from '@/types';
 import {
   EMPTY_DATE_FIELDS,
@@ -10,6 +11,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const selectClass =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 const labelClass = 'block text-sm font-semibold text-slate-700 mb-1';
@@ -61,23 +63,22 @@ const DateRows: React.FC<{
           <label className={labelClass} htmlFor={`${idPrefix}-year`}>
             Year
           </label>
-          <input
+          <TextField
             id={`${idPrefix}-year`}
-            {...tour(
+            anchor={tour(
               tourFieldAttr(
                 'student.activity-wall.date-year',
                 'student-wall',
                 dateKey
               )
             )}
-            className={selectClass}
             value={date.year}
             inputMode="numeric"
             autoComplete="off"
             maxLength={7}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : undefined}
-            onChange={(event) => setDate({ year: event.target.value })}
+            onChange={(v) => setDate({ year: v })}
           />
         </div>
         <div>
@@ -356,29 +357,32 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
                 onChange({ endDate: { ...endDate, ...patch } })
               }
             />
-            <button
-              type="button"
-              {...tour(tourAttr('student.activity-wall.remove-end-date'))}
-              className="mt-1 text-sm font-semibold text-slate-600 underline-offset-2 hover:underline"
+            <TextLinkButton
               onClick={() => onChange({ endDate: null })}
+              anchor={tour(tourAttr('student.activity-wall.remove-end-date'))}
+              tone="quiet"
+              size="sm"
+              underline
+              className="mt-1"
             >
               Remove end date
-            </button>
+            </TextLinkButton>
           </fieldset>
         ) : (
           date.precision === 'exact' && (
-            <button
-              type="button"
-              {...tour(tourAttr('student.activity-wall.add-end-date'))}
-              className="text-sm font-semibold text-brand-blue-primary underline-offset-2 hover:underline"
+            <TextLinkButton
               onClick={() =>
                 onChange({
                   endDate: { ...EMPTY_DATE_FIELDS, era: date.era },
                 })
               }
+              anchor={tour(tourAttr('student.activity-wall.add-end-date'))}
+              tone="brand"
+              size="sm"
+              underline
             >
               Add end date
-            </button>
+            </TextLinkButton>
           )
         )}
       </div>
@@ -391,14 +395,13 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
         <label className={labelClass} htmlFor="aw-label">
           When (label)
         </label>
-        <input
+        <TextField
           id="aw-label"
-          {...tour(tourAttr('student.activity-wall.when-label'))}
-          className={selectClass}
+          anchor={tour(tourAttr('student.activity-wall.when-label'))}
           value={value.label}
           maxLength={60}
           placeholder="e.g. Early 1800s"
-          onChange={(event) => onChange({ label: event.target.value })}
+          onChange={(v) => onChange({ label: v })}
         />
       </div>
     );

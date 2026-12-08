@@ -7,6 +7,8 @@
  * Mirrored rather than extracted (A6) — the quiz grading path is untouched.
  */
 
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -35,6 +37,7 @@ import { clampPoints } from '@/utils/gradeDraft';
 import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** The editable half of a grade; everything else is derived on save. */
 interface GradeDraft {
@@ -238,13 +241,10 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
   const footerNav = (
     <div className="flex items-center gap-2">
       {allGraded && (
-        <span
-          role="status"
-          className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-emerald-700"
-        >
+        <StatusBadge tone="success" role="status">
           <CheckCircle2 aria-hidden className="h-3 w-3" />
           All graded
-        </span>
+        </StatusBadge>
       )}
       <button
         type="button"
@@ -276,16 +276,18 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
         <Send aria-hidden className="h-3.5 w-3.5" />
         Save
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => void move(1)}
         {...tourAttr('projects.grade-save-next')}
         disabled={index >= ordered.length - 1 || busy}
-        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-40"
+        textCase="sentence"
+        size="sm"
+        className="shrink-0"
       >
         {busy ? 'Saving…' : 'Save and next'}
         <ChevronRight aria-hidden className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 
@@ -398,18 +400,18 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                 >
                   Comment to the group
                 </label>
-                <textarea
+                <TextAreaField
                   id="project-grade-comment"
-                  {...tourAttr('projects.grade-feedback')}
+                  anchor={tourAttr('projects.grade-feedback')}
                   rows={3}
                   value={draft.comment}
-                  onChange={(event) =>
+                  onChange={(v) =>
                     setDraft((current) => ({
                       ...current,
-                      comment: event.target.value,
+                      comment: v,
                     }))
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                  className="mt-1"
                 />
               </div>
 
@@ -452,17 +454,14 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                         >
                           {`Note for ${name || 'this student'}`}
                         </label>
-                        <input
+                        <TextField
                           id={`override-note-${uid}`}
-                          {...tourAttr('projects.grade-override-note')}
-                          type="text"
+                          anchor={tourAttr('projects.grade-override-note')}
                           value={override?.note ?? ''}
                           disabled={!override}
-                          onChange={(event) =>
-                            setOverride(uid, { note: event.target.value })
-                          }
+                          onChange={(v) => setOverride(uid, { note: v })}
                           placeholder="Why"
-                          className="w-28 shrink-0 rounded-lg border border-slate-200 px-2 py-1.5 text-sm disabled:bg-slate-50"
+                          className="w-28 shrink-0"
                         />
                       </div>
                     );

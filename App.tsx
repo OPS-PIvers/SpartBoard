@@ -702,6 +702,14 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const SectionLabelDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SectionLabelDevHarness').then((module) => ({
+        default: module.SectionLabelDevHarness,
+      }))
+    )
+  : null;
+
 const PlaygroundEditorDevHarness =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? lazy(() =>
@@ -781,6 +789,14 @@ const AssignStepperDevHarness = import.meta.env.DEV
       import('./components/dev/AssignStepperDevHarness').then((module) => ({
         default: module.AssignStepperDevHarness,
       }))
+    )
+  : null;
+
+const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/CheckboxSwitchSitesDevHarness').then(
+        (module) => ({ default: module.CheckboxSwitchSitesDevHarness })
+      )
     )
   : null;
 
@@ -2120,6 +2136,19 @@ const App: React.FC = () => {
     );
   }
 
+  if (
+    import.meta.env.DEV &&
+    SectionLabelDevHarness &&
+    isAuthBypass &&
+    pathname === '/section-labels-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <SectionLabelDevHarness />
+      </Suspense>
+    );
+  }
+
   // The Playground editor on an in-memory Sketch, for screenshots and the Copy image test; auth-bypass only.
   if (
     PlaygroundEditorDevHarness &&
@@ -2188,6 +2217,19 @@ const App: React.FC = () => {
           <QuizVersionImportDevHarness />
           <DialogContainer />
         </DialogProvider>
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: the checkbox and switch sites on shared components.
+  if (
+    import.meta.env.DEV &&
+    CheckboxSwitchSitesDevHarness &&
+    pathname === '/checkbox-switch-sites-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <CheckboxSwitchSitesDevHarness />
       </Suspense>
     );
   }

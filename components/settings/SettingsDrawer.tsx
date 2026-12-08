@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
-import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { WidgetBuildingToggle } from '@/components/common/WidgetBuildingToggle';
 import { Z_INDEX } from '@/config/zIndex';
 import { useHelpItemsForWidget } from '@/hooks/useHelpResources';
@@ -645,33 +645,21 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       )}
 
       {!isFiltering && (
-        <div
-          role="tablist"
-          onKeyDown={(e) =>
-            handleRadioGroupKeyDown(e, SETTINGS_TABS, setActiveTab)
-          }
-          className="flex bg-slate-100 p-1 mx-4 mt-3 rounded-xl shrink-0"
-        >
-          {SETTINGS_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              tabIndex={activeTab === tab ? 0 : -1}
-              aria-selected={activeTab === tab}
-              onClick={() => setActiveTab(tab)}
-              {...(tab === 'settings'
-                ? tourAttr('settings.tab-settings', widget.id, widget.type)
-                : tourAttr('settings.tab-style', widget.id, widget.type))}
-              className={`flex-1 py-1.5 text-xxs font-black uppercase tracking-widest rounded-lg transition-[color,background-color,box-shadow] ${
-                activeTab === tab
-                  ? 'bg-white shadow-xs text-slate-800'
-                  : 'text-slate-700 hover:text-slate-900'
-              }`}
-            >
-              {t(`widgetSettings.common.tabs.${tab}`)}
-            </button>
-          ))}
+        <div className="mx-4 mt-3 shrink-0">
+          <SegmentedControl
+            fullWidth
+            size="xxs"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={SETTINGS_TABS.map((tab) => ({
+              value: tab,
+              label: t(`widgetSettings.common.tabs.${tab}`),
+              anchor:
+                tab === 'settings'
+                  ? tourAttr('settings.tab-settings', widget.id, widget.type)
+                  : tourAttr('settings.tab-style', widget.id, widget.type),
+            }))}
+          />
         </div>
       )}
 

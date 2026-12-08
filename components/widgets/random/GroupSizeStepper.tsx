@@ -2,6 +2,7 @@ import React from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GroupSizeStepperProps {
   value: number;
@@ -99,15 +100,20 @@ export const GroupSizeStepper: React.FC<GroupSizeStepperProps> = ({
               {label}
             </button>
           ) : (
-            <span
-              className="uppercase tracking-wider text-slate-400 font-bold leading-none"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              tracking="wider"
+              tone="faint"
+              block={false}
+              className="leading-none"
               style={{
                 fontSize:
                   'calc(clamp(9px, 1.8cqmin, 12px) * var(--widget-text-scale, 1))',
               }}
             >
               {label}
-            </span>
+            </SectionLabel>
           ))}
         <span
           className="font-bold font-mono text-slate-700 tabular-nums leading-tight"

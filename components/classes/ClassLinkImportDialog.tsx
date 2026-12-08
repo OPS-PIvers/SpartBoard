@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, getDocs } from 'firebase/firestore';
@@ -22,6 +23,7 @@ import { useTeacherBellPeriodOptions } from '@/hooks/useTeacherBellPeriods';
 import { matchBellPeriod } from '@/utils/bellSchedule';
 import { backfillRosters, readClassPeriods } from './classLinkPeriods';
 import { buildCleanClassNames } from './classLinkClassName';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TEST_PREFIX = 'test:';
 
@@ -426,11 +428,11 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
       {loading && (
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-slate-400">
           <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
-          <p className="text-xxs font-bold uppercase tracking-widest">
+          <SectionLabel as="p" tone="inherit" space="none">
             {t('sidebar.classes.classLinkConnecting', {
               defaultValue: 'Connecting to ClassLink…',
             })}
-          </p>
+          </SectionLabel>
         </div>
       )}
 
@@ -495,16 +497,22 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                         {cls.title}
                       </div>
                     )}
-                    <div className="mt-0.5 text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+                    <SectionLabel
+                      as="div"
+                      weight="semibold"
+                      tone="faint"
+                      space="none"
+                      className="mt-0.5"
+                    >
                       {t('sidebar.classes.studentCount', {
                         count,
                         defaultValue: '{{count}} Student',
                         defaultValue_other: '{{count}} Students',
                       })}
                       {cls.classCode ? ` · ${cls.classCode}` : ''}
-                    </div>
+                    </SectionLabel>
                   </div>
-                  <button
+                  <Button
                     onClick={() =>
                       mode.kind === 'new'
                         ? void handleImportNew(cls)
@@ -516,7 +524,10 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       'classlink-import',
                       `row-${i + 1}`
                     )}
-                    className="shrink-0 bg-brand-blue-primary text-white px-3 py-2 rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                    type="button"
+                    size="sm"
+                    shape="xl"
+                    className="shrink-0"
                   >
                     {isPending ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -532,7 +543,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       : t('sidebar.classes.classLinkMerge', {
                           defaultValue: 'Merge',
                         })}
-                  </button>
+                  </Button>
                 </li>
               );
             })}

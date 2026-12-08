@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
+import { ScoreTapTarget } from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -111,6 +112,7 @@ const COLOR_STYLES: Record<
 };
 
 const DEFAULT_POINTS: readonly number[] = [1];
+const DEFAULT_QUICK: readonly number[] = [5, 10];
 
 const getStyles = (colorClass: ScoreboardColor) => COLOR_STYLES[colorClass];
 
@@ -121,6 +123,7 @@ export const ScoreboardItem = React.memo(
     widgetId,
     onUpdateScore,
     pointValues = DEFAULT_POINTS,
+    quickAmounts = DEFAULT_QUICK,
     leader = null,
     showLeader = false,
     onOpenKeypad,
@@ -130,6 +133,8 @@ export const ScoreboardItem = React.memo(
     widgetId?: string;
     onUpdateScore: (id: string, delta: number) => void;
     pointValues?: readonly number[];
+    /** Amounts in the tap-the-score menu. */
+    quickAmounts?: readonly number[];
     leader?: LeaderMark;
     /** Reserves the leader line on every card so scores stay level. */
     showLeader?: boolean;
@@ -169,6 +174,21 @@ export const ScoreboardItem = React.memo(
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
+    const scoreNode = onOpenKeypad ? (
+      <ScoreTapTarget
+        amounts={quickAmounts}
+        score={shownScore}
+        teamId={team.id}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={onOpenKeypad}
+        fieldKey={fieldKey}
+        widgetId={widgetId}
+        bgClass={colorClass}
+        textClass={buttonIconColor}
+      />
+    ) : (
+      shownScore
+    );
     const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh) / ${(
       0.62 * digitCount
     ).toFixed(2)}), 50cqh), 220px)`;
@@ -240,7 +260,7 @@ export const ScoreboardItem = React.memo(
                 className="font-black text-white tabular-nums drop-shadow-xs text-center min-w-0 leading-none"
                 style={{ fontSize: multiFontSize }}
               >
-                {shownScore}
+                {scoreNode}
               </div>
               <div
                 className="flex flex-wrap items-center justify-center w-full"
@@ -327,7 +347,7 @@ export const ScoreboardItem = React.memo(
                   } as React.CSSProperties
                 }
               >
-                {shownScore}
+                {scoreNode}
               </div>
               <ScoreHoldButton
                 onTap={() => onUpdateScore(team.id, 1)}
@@ -374,7 +394,9 @@ export const ScoreboardItem = React.memo(
       prevProps.leader === nextProps.leader &&
       prevProps.showLeader === nextProps.showLeader &&
       (prevProps.pointValues ?? DEFAULT_POINTS).join() ===
-        (nextProps.pointValues ?? DEFAULT_POINTS).join()
+        (nextProps.pointValues ?? DEFAULT_POINTS).join() &&
+      (prevProps.quickAmounts ?? DEFAULT_QUICK).join() ===
+        (nextProps.quickAmounts ?? DEFAULT_QUICK).join()
     );
   }
 );

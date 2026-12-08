@@ -25,6 +25,7 @@ import { useSubShareCalendar } from './useSubShareCalendar';
 import { CalendarAgenda } from './CalendarAgenda';
 import { dedupeEvents, toSeconds } from './agendaUtils';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -435,15 +436,20 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                       className="flex items-center min-w-0 overflow-hidden"
                       style={{ gap: 'min(6px, 1.5cqmin)' }}
                     >
-                      <span
-                        className="font-black uppercase tracking-widest shrink-0"
+                      <SectionLabel
+                        as="span"
+                        size="inherit"
+                        weight="black"
+                        tone="inherit"
+                        block={false}
+                        className="shrink-0"
                         style={{
                           fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                           color: isToday ? 'rgb(99, 102, 241)' : fontColor,
                         }}
                       >
                         {isToday ? 'Today' : event.date}
-                      </span>
+                      </SectionLabel>
                       {event.time && (
                         <span
                           className="font-medium text-slate-400 min-w-0 truncate"

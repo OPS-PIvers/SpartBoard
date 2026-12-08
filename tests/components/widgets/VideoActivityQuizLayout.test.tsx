@@ -56,9 +56,9 @@ vi.mock('@/components/widgets/VideoActivityWidget/components/Timeline', () => ({
   Timeline: ({
     handleRef,
     questions,
+    notes,
     onSelectQuestion,
-    onAddAtTime,
-    actions,
+    renderToolbar,
   }: TimelineProps) => {
     useImperativeHandle(handleRef, () => ({
       seekTo,
@@ -73,8 +73,14 @@ vi.mock('@/components/widgets/VideoActivityWidget/components/Timeline', () => ({
             onClick={() => onSelectQuestion?.(q.id)}
           />
         ))}
-        {actions}
-        <button onClick={() => onAddAtTime(42)}>Add at 0:42</button>
+        {notes?.map((n) => (
+          <button
+            key={n.id}
+            aria-label={`Note marker ${n.text}`}
+            onClick={() => onSelectQuestion?.(n.id)}
+          />
+        ))}
+        {renderToolbar?.(42)}
       </div>
     );
   },
@@ -308,5 +314,88 @@ describe('Video Activity editor on the Quiz layout', () => {
     fireEvent.click(screen.getByText('Tag all 2 questions'));
     const qs = await saved(onSave);
     expect(qs.map((q) => q.targets?.[0]?.id)).toEqual(['t1', 't1']);
+  });
+
+  it('Add menu Note opens a new note in the detail pane and saves it', async () => {
+    const onSave = renderEditor([mc()]);
+    fireEvent.click(screen.getByRole('button', { name: 'More ways to add' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Note' }));
+    expect(screen.getByText(/Note 1 of 1/)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Time in video').value).toBe(
+      '00:42'
+    );
+    fireEvent.change(screen.getByLabelText('Note'), {
+      target: { value: 'Watch the spindle form.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Activity' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const data = onSave.mock.calls[0][0] as VideoActivityData;
+    expect(data.notes).toEqual([
+      expect.objectContaining({
+        timestamp: 42,
+        text: 'Watch the spindle form.',
+      }),
+    ]);
+  });
+
+  it('a note marker opens the note, and Delete note removes it', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <VideoActivityEditorModal
+        isOpen
+        activity={{
+          ...activity([mc()]),
+          notes: [{ id: 'n1', timestamp: 30, text: 'Pause and sketch.' }],
+        }}
+        onClose={vi.fn()}
+        onSave={onSave}
+        autosave={false}
+      />
+    );
+    fireEvent.click(screen.getByLabelText('Note marker Pause and sketch.'));
+    expect(seekTo).toHaveBeenCalledWith(30);
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Note').value).toBe(
+      'Pause and sketch.'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    expect(screen.getByText(/Question 1 of 1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Activity' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect((onSave.mock.calls[0][0] as VideoActivityData).notes ?? []).toEqual(
+      []
+    );
+  });
+
+  it('Next steps from a question to the note after it', () => {
+    render(
+      <VideoActivityEditorModal
+        isOpen
+        activity={{
+          ...activity([mc()]),
+          notes: [{ id: 'n1', timestamp: 30, text: 'Pause and sketch.' }],
+        }}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+        autosave={false}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Next note' }));
+    expect(screen.getByText(/Note 1 of 1/)).toBeTruthy();
+  });
+
+  it('opens the first note when the activity has only notes', () => {
+    render(
+      <VideoActivityEditorModal
+        isOpen
+        activity={{
+          ...activity([]),
+          notes: [{ id: 'n1', timestamp: 30, text: 'Pause and sketch.' }],
+        }}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+        autosave={false}
+      />
+    );
+    expect(screen.getByText(/Note 1 of 1/)).toBeTruthy();
   });
 });

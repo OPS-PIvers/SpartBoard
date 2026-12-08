@@ -718,6 +718,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "schedule#textSizePreset",
       "scoreboard#layout",
       "scoreboard#pointValues",
+      "scoreboard#quickAmounts",
       "scoreboard#teams",
       "seating-chart#furniture",
       "seating-chart#names",
@@ -807,6 +808,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "requires": "settings-open",
     "keys": [
+      "checklist#wrapRows",
       "clock#format24",
       "clock#glow",
       "clock#showDate",
@@ -5064,6 +5066,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "checklist.open-settings",
     "label": "Add tasks button on an empty Checklist",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checklist.add-task",
+    "label": "Add task button on the Checklist face",
     "scope": "widget",
     "routes": [
       {
@@ -13329,6 +13347,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Mode tabs - Pick questions or Random draw in Quiz banks, by item",
     "scope": "field",
     "panel": true,
+    "keys": [
+      "quiz#pick",
+      "quiz#random"
+    ],
     "routes": [
       {
         "surface": "quiz.editor.bank-picker",
@@ -22120,24 +22142,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-rubric.builder-import-code",
-    "label": "Share code or link input on the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "quiz-rubric.builder-import",
-    "label": "Import shared rubric on the Quiz rubric builder",
+    "label": "Import button above the Quiz rubric builder table",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22145,15 +22151,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
     ]
   },
   {
-    "id": "quiz-rubric.csv-import",
-    "label": "Import CSV on the Quiz rubric builder",
+    "id": "quiz-rubric.builder-share",
+    "label": "Share menu (Export CSV, Get link, Share with PLC) on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22161,15 +22167,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
     ]
   },
   {
-    "id": "quiz-rubric.ai-import",
-    "label": "Import with AI on the Quiz rubric builder",
+    "id": "quiz-rubric.builder-settings",
+    "label": "Settings menu (Print, Make a copy, Highest first) on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22177,7 +22183,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-rubric.builder-actions",
+    "label": "Rubric actions menu on the Quiz rubric builder on phones",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
@@ -22201,7 +22223,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.share",
-    "label": "Share rubric on the Quiz rubric builder",
+    "label": "Get link in the Quiz rubric builder Share menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-builder",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-rubric.share-plc",
+    "label": "Share with PLC in the Quiz rubric builder Share menu",
     "scope": "widget type",
     "panel": true,
     "persists": true,
@@ -22218,7 +22257,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.duplicate",
-    "label": "Duplicate rubric on the Quiz rubric builder",
+    "label": "Make a copy in the Quiz rubric builder Settings menu",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22304,54 +22343,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "destructive": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-rubric.csv-help-close",
-    "label": "Close button on the CSV import help in the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-rubric.csv-template",
-    "label": "Download template CSV on the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-rubric.csv-drop",
-    "label": "CSV drop zone on the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
     "keys": [
       "quiz"
     ],
@@ -24751,6 +24742,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "scoreboard.remove-point",
     "label": "Remove a point for a team in Scoreboard",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.face",
+        "kind": "widget",
+        "widget_type": "scoreboard",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scoreboard.more-amounts",
+    "label": "Team score in Scoreboard, opens more amounts",
     "scope": "field",
     "routes": [
       {
@@ -27277,6 +27284,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "roster-groups.student",
+    "label": "Student checkbox on a group page",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "roster-groups-student",
+    "routes": [
+      {
+        "surface": "board.roster-groups",
+        "kind": "panel",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes",
+          "roster-editor.tab:roster-editor#groups",
+          "roster-groups.edit:roster-groups"
+        ],
+        "reveal": "roster-groups.edit:roster-groups",
+        "opened_by": [
+          "roster-groups.new"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "roster-groups.select-all",
     "label": "Select all students button on a group page",
     "scope": "board",
@@ -27409,6 +27444,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit button on a student row on the Accommodations tab",
     "scope": "field",
     "panel": true,
+    "row_wildcard": true,
+    "row_list": "roster-accommodations-edit",
     "routes": [
       {
         "surface": "board.roster-editor",
@@ -46953,6 +46990,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.analytics.tour-range",
+    "label": "Time range buttons for tour prompts in Analytics",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#tours"
+        ],
+        "reveal": "admin.analytics.tab:admin#tours",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.analytics.tab",
     "label": "Analytics tabs",
     "scope": "field",
@@ -50874,6 +50932,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.piece-settings",
     "label": "Settings button for the selected piece on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-edit-pieces",
+    "label": "Edit pieces button for a selected component on the Playground page",
     "scope": "board",
     "routes": [
       {
@@ -60058,25 +60132,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "video-activity.editor-notes-toggle",
-    "label": "Notes list toggle in the video activity editor",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "library.video-activity.editor",
-        "kind": "editor",
-        "path": [
-          "library-shell.new:video-activity"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "video-activity.editor-add-note",
-    "label": "Add note button in the video activity editor",
+    "label": "Note item in the video activity editor Add menu",
     "scope": "board",
     "persists": true,
     "sandboxed": true,
@@ -60941,8 +60998,120 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "video-activity.timeline-add",
-    "label": "Add question at playhead button under the editor timeline",
+    "id": "video-activity.timeline-note-marker",
+    "label": "Note marker on the editor video timeline",
+    "scope": "field",
+    "persists": true,
+    "sandboxed": true,
+    "routes": [
+      {
+        "surface": "library.video-activity.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:video-activity"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.editor-add-menu",
+    "label": "More ways to add menu beside Add in the video activity editor",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:video-activity"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.editor-add-menu-question",
+    "label": "Question item in the video activity editor Add menu",
+    "scope": "board",
+    "persists": true,
+    "sandboxed": true,
+    "routes": [
+      {
+        "surface": "library.video-activity.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:video-activity"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.editor-note-text",
+    "label": "Note text box in the video activity editor",
+    "scope": "board",
+    "persists": true,
+    "sandboxed": true,
+    "routes": [
+      {
+        "surface": "library.video-activity.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:video-activity"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.editor-note-timestamp",
+    "label": "Note time box in the video activity editor",
+    "scope": "board",
+    "persists": true,
+    "sandboxed": true,
+    "routes": [
+      {
+        "surface": "library.video-activity.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:video-activity"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.editor-note-use-current-time",
+    "label": "Use current time button for a video activity note",
+    "scope": "board",
+    "persists": true,
+    "sandboxed": true,
+    "routes": [
+      {
+        "surface": "library.video-activity.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:video-activity"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "video-activity.editor-note-delete",
+    "label": "Delete note button in the video activity editor",
     "scope": "board",
     "persists": true,
     "sandboxed": true,
@@ -87495,6 +87664,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "import-wizard.sheet-url-submit",
     "label": "Import from Google Sheet URL button in the Import wizard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.import-wizard",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "import-wizard.link",
+    "label": "Share link box in the Import wizard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.import-wizard",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "import-wizard.link-submit",
+    "label": "Import button beside the share link box in the Import wizard",
     "scope": "board",
     "panel": true,
     "routes": [

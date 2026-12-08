@@ -1296,6 +1296,10 @@
       "membersTitle": "Members from the class group",
       "sortByScore": "Sort by score",
       "pointButtons": "Point buttons",
+      "quickAmounts": "Quick amounts",
+      "quickAmountsHelp": "Tap a team's score to use these.",
+      "addQuickAmount": "Add amount",
+      "quickAmount": "Amount",
       "pointPreset": {
         "1": "+1",
         "1-2-3": "+1, +2, +3",
@@ -2337,7 +2341,8 @@
       "rosterGroupsOff": "Class groups are switched off for your school right now.",
       "rowStyle": "Task style",
       "rowCards": "Cards",
-      "rowLines": "Lines"
+      "rowLines": "Lines",
+      "wrapRows": "Wrap long tasks"
     },
     "weather": {
       "weatherMode": "Weather mode",
@@ -2922,7 +2927,10 @@
       "addSign": "Add",
       "removeSign": "Remove",
       "clearAmount": "Clear",
-      "deleteDigit": "Delete last digit"
+      "deleteDigit": "Delete last digit",
+      "moreAmounts": "More amounts",
+      "scoreMoreAmounts": "{{score}} points. More amounts",
+      "customAmount": "Custom"
     },
     "sound": {
       "tooLoud": "Too loud",
@@ -3015,10 +3023,10 @@
       "setDefault": "Set as default in this folder",
       "pin": "Pin",
       "unpin": "Unpin",
-      "move": "Move to…",
+      "move": "Move to",
       "color": "Set color",
-      "share": "Share…",
-      "saveAsTemplate": "Save as Template…",
+      "share": "Share",
+      "saveAsTemplate": "Save as Template",
       "delete": "Delete"
     }
   },
@@ -5562,7 +5570,9 @@
     "attemptsLeft_other": "You have {{count}} attempts left.",
     "attemptsUnlimited": "You have unlimited attempts.",
     "newAttempt": "New attempt",
-    "tryAgainFailed": "Couldn't start a new attempt. Try again."
+    "tryAgainFailed": "Couldn't start a new attempt. Try again.",
+    "absentTitle": "You're marked absent today",
+    "absentBody": "Your teacher can let you in. This page opens on its own."
   },
   "shareWithSub": {
     "title": "Share with a sub",
@@ -5604,8 +5614,8 @@
   },
   "subShare": {
     "menu": {
-      "share": "Share with a sub…",
-      "update": "Update sub share…",
+      "share": "Share with a sub",
+      "update": "Update sub share",
       "sharedUntil": "Shared with a sub until {{date}}"
     },
     "panel": {

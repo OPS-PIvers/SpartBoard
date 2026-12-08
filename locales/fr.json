@@ -1701,10 +1701,10 @@
       "setDefault": "Définir par défaut dans ce dossier",
       "pin": "Épingler",
       "unpin": "Désépingler",
-      "move": "Déplacer vers…",
+      "move": "Déplacer vers",
       "color": "Définir la couleur",
-      "share": "Partager…",
-      "saveAsTemplate": "Enregistrer comme Modèle…",
+      "share": "Partager",
+      "saveAsTemplate": "Enregistrer comme Modèle",
       "delete": "Supprimer"
     }
   },
@@ -4227,7 +4227,9 @@
     "attemptsLeft_other": "Il te reste {{count}} tentatives.",
     "attemptsUnlimited": "Tu as un nombre illimité de tentatives.",
     "newAttempt": "Nouvelle tentative",
-    "tryAgainFailed": "Impossible de commencer une nouvelle tentative. Réessaie."
+    "tryAgainFailed": "Impossible de commencer une nouvelle tentative. Réessaie.",
+    "absentTitle": "Tu es noté absent aujourd'hui",
+    "absentBody": "Ton enseignant peut te laisser entrer. Cette page s'ouvre toute seule."
   },
   "widgetSettings": {
     "random": {

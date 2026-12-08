@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SupportAccommodationKey } from '@/utils/supportStaff/contract';
 import type { ChangesByKey } from '@/utils/supportStaff/sharedAccommodations';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const LABELS: Record<SupportAccommodationKey, string> = {
   answerChoices: 'Answer choices',
@@ -40,11 +41,11 @@ export const AccommodationChanges: React.FC<{ changes: ChangesByKey }> = ({
   });
   return (
     <section className="pt-3">
-      <div className="pb-0.5 pt-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
+      <SectionLabel as="div" tone="faint" space="none" className="pb-0.5 pt-1">
         {t('supportStaff.accommodations.changesHeading', {
           defaultValue: 'Last changed by',
         })}
-      </div>
+      </SectionLabel>
       <ul className="divide-y divide-slate-200">
         {rows.map(({ key, change }) => (
           <li key={key} className="flex flex-col gap-0.5 py-2 text-sm">

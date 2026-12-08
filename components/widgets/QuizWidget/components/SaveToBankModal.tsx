@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
@@ -113,15 +115,13 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
               <label className={labelClass} htmlFor="save-to-bank-title">
                 New bank title
               </label>
-              <input
+              <TextField
                 id="save-to-bank-title"
-                {...tourTypeAttr('quiz-banks.save-title', 'quiz')}
+                anchor={tourTypeAttr('quiz-banks.save-title', 'quiz')}
                 autoFocus
-                type="text"
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={setNewTitle}
                 placeholder="e.g. Unit 4: Cells"
-                className={inputClass}
               />
             </div>
           )}
@@ -133,23 +133,24 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-          <button
+          <Button
             type="button"
             {...tourTypeAttr('quiz-banks.save-cancel', 'quiz')}
             onClick={onClose}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg text-slate-700 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             {...tourTypeAttr('quiz-banks.save-submit', 'quiz')}
             onClick={() => void submit()}
             disabled={!canSave}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-brand-blue-primary text-white hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
           >
             {saving ? 'Saving…' : 'Save to bank'}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

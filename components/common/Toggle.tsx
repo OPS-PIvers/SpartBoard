@@ -7,7 +7,8 @@ export interface ToggleProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   className?: string;
-  size?: 'xs' | 'sm' | 'md';
+  /** `scaled` sizes from the widget's container (cqmin) and hides the ON/OFF text. */
+  size?: 'xs' | 'sm' | 'md' | 'scaled';
   /**
    * Accessible label for the toggle (required for screen readers).
    * Rendered as aria-label on the switch element.
@@ -33,6 +34,7 @@ export interface ToggleProps {
   anchor?: TourAnchorAttrs;
   id?: string;
   describedBy?: string;
+  testId?: string;
 }
 
 export const Toggle: React.FC<ToggleProps> = ({
@@ -48,8 +50,16 @@ export const Toggle: React.FC<ToggleProps> = ({
   anchor,
   id,
   describedBy,
+  testId,
 }) => {
   const sizes = {
+    scaled: {
+      button: '',
+      knob: '',
+      translate: '',
+      padding: '',
+      labels: '',
+    },
     xs: {
       button: 'w-8 h-4',
       knob: 'w-3 h-3',
@@ -74,6 +84,8 @@ export const Toggle: React.FC<ToggleProps> = ({
   };
 
   const currentSize = sizes[size];
+  const scaled = size === 'scaled';
+  const edge = 'min(2px, 0.7cqmin)';
   const inactiveColor =
     variant === 'transparent' ? 'bg-white/30' : 'bg-slate-300';
 
@@ -89,6 +101,7 @@ export const Toggle: React.FC<ToggleProps> = ({
       })}
       {...anchor}
       id={id}
+      data-testid={testId}
       type="button"
       role="switch"
       aria-checked={checked}
@@ -96,6 +109,11 @@ export const Toggle: React.FC<ToggleProps> = ({
       aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => !disabled && onChange(!checked)}
+      style={
+        scaled
+          ? { width: 'min(36px, 12cqmin)', height: 'min(20px, 7cqmin)' }
+          : undefined
+      }
       className={`
         ${currentSize.button}
         rounded-full relative transition-colors duration-200 ease-in-out
@@ -107,7 +125,7 @@ export const Toggle: React.FC<ToggleProps> = ({
       `}
     >
       {/* State Labels */}
-      {showLabels && (
+      {showLabels && !scaled && (
         <span
           className={`absolute inset-0 flex items-center justify-between ${currentSize.labels} pointer-events-none select-none`}
         >
@@ -135,6 +153,19 @@ export const Toggle: React.FC<ToggleProps> = ({
           ${currentSize.knob}
           ${checked ? currentSize.translate : 'translate-x-0'}
         `}
+        style={
+          scaled
+            ? {
+                top: edge,
+                left: edge,
+                width: 'min(16px, 5.6cqmin)',
+                height: 'min(16px, 5.6cqmin)',
+                transform: checked
+                  ? 'translateX(min(16px, 5cqmin))'
+                  : undefined,
+              }
+            : undefined
+        }
       />
     </button>
   );

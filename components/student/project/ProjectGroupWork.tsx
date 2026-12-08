@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useRef, useState } from 'react';
 import { FileUp, Link2, Loader2, Paperclip, Trash2 } from 'lucide-react';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
@@ -188,26 +190,23 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
             <label className="sr-only" htmlFor="project-link-url">
               Web address
             </label>
-            <input
+            <TextField
               id="project-link-url"
-              type="text"
               inputMode="url"
               value={urlDraft}
-              onChange={(event) => setUrlDraft(event.target.value)}
+              onChange={setUrlDraft}
               placeholder="Paste a link"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             />
             <div className="flex gap-2">
               <label className="sr-only" htmlFor="project-link-label">
                 What this link is
               </label>
-              <input
+              <TextField
                 id="project-link-label"
-                type="text"
                 value={labelDraft}
-                onChange={(event) => setLabelDraft(event.target.value)}
+                onChange={setLabelDraft}
                 placeholder="What it is (optional)"
-                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                className="min-w-0 flex-1"
               />
               {steps.length > 0 && (
                 <StepPicker
@@ -218,13 +217,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                 />
               )}
             </div>
-            <button
+            <Button
               type="submit"
               disabled={addingLink || urlDraft.trim().length === 0}
-              className="w-full rounded-xl bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
+              shape="xl"
+              fullWidth
             >
               {addingLink ? 'Adding…' : 'Add link'}
-            </button>
+            </Button>
           </form>
         )}
       </section>

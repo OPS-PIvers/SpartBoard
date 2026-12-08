@@ -1,4 +1,5 @@
 // Equations in the question prompt: the insert/edit panel and the drawn preview under the prompt box.
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { PromptText } from '@/components/common/PromptText';
 import { tourTypeAttr } from '@/config/tourAnchors';
@@ -33,22 +34,25 @@ export const PromptEquationPanel: React.FC<{
       />
     </React.Suspense>
     <div className="flex justify-center gap-2">
-      <button
+      <Button
         type="button"
         onClick={onCancel}
-        className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100"
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
         {...tourTypeAttr('quiz-editor.prompt-equation-cancel', 'quiz')}
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={onSave}
-        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-blue-primary text-white hover:bg-brand-blue-dark"
+        textCase="sentence"
+        size="sm"
         {...tourTypeAttr('quiz-editor.prompt-equation-save', 'quiz')}
       >
         {draft.editing ? 'Update' : 'Insert'}
-      </button>
+      </Button>
     </div>
   </div>
 );

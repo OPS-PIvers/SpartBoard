@@ -6,6 +6,7 @@
  * the paper exists. See docs/plans/shipped/QUIZ_PAPER_ANSWER_SHEETS.md §6.
  */
 
+import { Button } from '@/components/common/Button';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
   choicePictureFields,
@@ -179,6 +180,7 @@ import {
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
 import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const printBoxTour = (key: string): BoxTourAttrs => {
   const attrs = {
@@ -1698,15 +1700,16 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               disabled={stimulusBusy}
               onClick={closePdfPick}
               {...tourTypeAttr('quiz-print.pdf-page-cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         }
       >
@@ -1735,17 +1738,17 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
               }}
               className="w-24 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
             />
-            <button
+            <Button
               type="button"
               disabled={stimulusBusy || pdfPageNumber === null}
               {...tourTypeAttr('quiz-print.pdf-page-add', 'quiz')}
               onClick={() => {
                 if (pdfPageNumber !== null) void addPdfPage(pdfPageNumber);
               }}
-              className="rounded-lg bg-brand-blue-primary px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               Add page
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -1761,25 +1764,26 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               disabled={sharingBusy}
               onClick={() => void answerSharing(false)}
               {...tourTypeAttr('quiz-print.share-print-only', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50"
+              variant="quiet"
+              textCase="sentence"
             >
               Print without sharing
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={sharingBusy}
               onClick={() => void answerSharing(true)}
               {...tourTypeAttr('quiz-print.share-and-print', 'quiz')}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Share2 className="h-4 w-4" />
               {sharingBusy ? 'Sharing…' : 'Share and print'}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -1871,9 +1875,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       )}
 
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" size="xs" tracking="wider" block={false}>
           Print
-        </span>
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           ariaLabel="Print"
@@ -1895,9 +1899,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         className={`grid gap-3 ${showChoiceCount ? 'grid-cols-2' : 'grid-cols-1'}`}
       >
         <label className="block">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="span" size="xs" tracking="wider" block={false}>
             Questions
-          </span>
+          </SectionLabel>
           <p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
             {questionCount + writtenCount} from this quiz
           </p>
@@ -1905,9 +1909,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
         {showChoiceCount && (
           <label className="block">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
               Choices per question
-            </span>
+            </SectionLabel>
             <p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
               {choiceCount} (A–{'ABCDE'[choiceCount - 1]})
             </p>
@@ -1917,9 +1921,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
       {writtenOn && writtenRows.length > 0 && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Written answers
-          </p>
+          </SectionLabel>
           <ul className="mt-1 divide-y divide-slate-100">
             {writtenRows.map((row) => (
               <WrittenBoxRow
@@ -2003,9 +2007,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
       {group && !group.blank && !pickable && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Who gets a sheet
-          </p>
+          </SectionLabel>
           <p className="mt-1 text-sm text-slate-700">
             {groupStudentNames.join('; ')}
           </p>
@@ -2068,9 +2072,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     <>
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Preview
-          </p>
+          </SectionLabel>
           <select
             aria-label="Preview size"
             value={String(previewZoom)}
@@ -2231,24 +2235,25 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     }`}
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourTypeAttr('quiz-print.cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handlePrintClick}
               {...tourTypeAttr('quiz-print.print', 'quiz')}
               disabled={!canPrint}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+              textCase="sentence"
             >
               <Printer className="h-4 w-4" />
               {printing ? 'Preparing…' : 'Print'}
-            </button>
+            </Button>
           </div>
         </div>
       }

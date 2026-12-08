@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
@@ -89,12 +90,11 @@ export function SettingChip<T extends string>({
         // containers and inaccessible.
         createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={popoverRef}
-              role="menu"
               data-widget-portal=""
               data-click-outside-ignore="true"
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+              className="overflow-hidden"
               style={{
                 position: 'fixed',
                 top: pos.top,
@@ -117,31 +117,20 @@ export function SettingChip<T extends string>({
               {options.map((opt) => {
                 const isCurrent = opt.value === value;
                 return (
-                  <button
+                  <MenuRow
                     {...optionAnchor?.(opt.value)}
                     key={opt.value}
-                    role="menuitem"
-                    type="button"
+                    label={opt.label}
+                    description={opt.desc}
+                    checked={isCurrent}
                     onClick={() => {
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors ${
-                      isCurrent
-                        ? 'bg-brand-blue-lighter/40 text-brand-blue-dark'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span className="font-bold text-xs">{opt.label}</span>
-                    {opt.desc && (
-                      <span className="text-xxs text-slate-500 leading-snug">
-                        {opt.desc}
-                      </span>
-                    )}
-                  </button>
+                  />
                 );
               })}
-            </div>
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )}

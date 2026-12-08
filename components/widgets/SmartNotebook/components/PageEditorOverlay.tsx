@@ -52,6 +52,7 @@ import { ReorderPageControl } from './ReorderPageControl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PageEditorOverlayProps {
   title: string;
@@ -256,15 +257,20 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               style={{ gap: 'min(8px, 2cqmin)' }}
             >
               <Pencil className="text-indigo-600 shrink-0" style={iconStyle} />
-              <h3
-                className="font-black text-slate-700 uppercase tracking-widest truncate"
+              <SectionLabel
+                as="h3"
+                size="inherit"
+                weight="black"
+                tone="strong"
+                space="none"
+                className="truncate"
                 style={{
                   fontSize:
                     'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {title}
-              </h3>
+              </SectionLabel>
             </div>
             <p
               className="font-bold text-slate-400 uppercase tracking-tighter"
@@ -627,15 +633,19 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
                 aria-expanded={jumpMenuOpen}
                 title="Jump to page"
               >
-                <span
-                  className="font-black text-slate-700 tracking-widest uppercase"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tone="strong"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {currentPage + 1} / {totalPages}
-                </span>
+                </SectionLabel>
                 <ChevronUp
                   className={`text-slate-400 transition-transform ${jumpMenuOpen ? '' : 'rotate-180'}`}
                   style={{
@@ -1299,15 +1309,19 @@ const BackgroundPicker: React.FC<{
                 height: 'min(16px, 4cqmin)',
               }}
             />
-            <span
-              className="font-black text-slate-700 uppercase tracking-widest"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone="strong"
+              block={false}
               style={{
                 fontSize:
                   'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Page background
-            </span>
+            </SectionLabel>
           </div>
           <button
             onClick={onClose}
@@ -1347,8 +1361,12 @@ const BackgroundPicker: React.FC<{
         >
           {(mode === 'color' || mode === 'pattern') && (
             <div>
-              <div
-                className="font-black uppercase tracking-widest text-slate-400"
+              <SectionLabel
+                as="div"
+                size="inherit"
+                weight="black"
+                tone="faint"
+                space="none"
                 style={{
                   fontSize:
                     'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -1356,7 +1374,7 @@ const BackgroundPicker: React.FC<{
                 }}
               >
                 Base color
-              </div>
+              </SectionLabel>
               <div
                 className="flex flex-wrap items-center"
                 style={{ gap: 'min(8px, 2cqmin)' }}
@@ -1404,8 +1422,12 @@ const BackgroundPicker: React.FC<{
           )}
           {mode === 'pattern' && (
             <div style={{ marginTop: 'min(16px, 3.5cqmin)' }}>
-              <div
-                className="font-black uppercase tracking-widest text-slate-400"
+              <SectionLabel
+                as="div"
+                size="inherit"
+                weight="black"
+                tone="faint"
+                space="none"
                 style={{
                   fontSize:
                     'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -1413,7 +1435,7 @@ const BackgroundPicker: React.FC<{
                 }}
               >
                 Pattern
-              </div>
+              </SectionLabel>
               <div
                 className="grid grid-cols-3"
                 style={{ gap: 'min(8px, 2cqmin)' }}

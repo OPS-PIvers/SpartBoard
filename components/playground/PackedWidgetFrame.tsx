@@ -74,7 +74,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
 
   return (
     <div
-      className="absolute inset-0"
+      className="absolute inset-0 rounded-[inherit]"
       data-testid="playground-packed-widget"
       onPointerEnter={() => setMounted(true)}
       // A hidden widget page per Frame the pointer passed would keep running.
@@ -95,7 +95,7 @@ export const PackedWidgetFrame: React.FC<Props> = (props) => {
     >
       {mounted && (
         <div
-          className="absolute left-0 top-0"
+          className="absolute inset-0 overflow-hidden rounded-[inherit]"
           style={{
             opacity: live ? 1 : 0,
             pointerEvents: live ? 'auto' : 'none',

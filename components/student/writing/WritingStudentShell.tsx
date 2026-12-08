@@ -1,4 +1,5 @@
 // The student Writing page: prompt, sources beside the editor, save state, and Turn in or Take back (D12, D23, D24).
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import {
   AlertTriangle,
@@ -152,11 +153,6 @@ const wordLimitLabel = (min?: number, max?: number): string | null => {
   return null;
 };
 
-const PRIMARY_BTN =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-blue-primary px-6 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
-const SECONDARY_BTN =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light disabled:cursor-not-allowed disabled:opacity-50';
-
 const noticeText = (
   n: WritingNotice,
   session: Pick<WritingAssignmentSession, 'minWords' | 'maxWords'>
@@ -236,14 +232,28 @@ const UnsentPanel: React.FC<{
           />
           <div className="flex flex-wrap gap-2">
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button type="button" onClick={copy} className={SECONDARY_BTN}>
+            <Button
+              type="button"
+              onClick={copy}
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
+            >
               <Copy className="h-4 w-4" aria-hidden="true" />
               {copied ? S.copied : S.copyText}
-            </button>
+            </Button>
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button type="button" onClick={onDismiss} className={SECONDARY_BTN}>
+            <Button
+              type="button"
+              onClick={onDismiss}
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
+            >
               {S.dismiss}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -430,14 +440,16 @@ export const WritingStudentShell: React.FC<{
               </p>
             ) : null}
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button
+            <Button
               type="button"
               onClick={piece?.onStart}
               disabled={!piece}
-              className={PRIMARY_BTN}
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
             >
               {S.start}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -451,13 +463,16 @@ export const WritingStudentShell: React.FC<{
           <div className="flex flex-col items-center gap-3 py-4 text-center text-sm text-slate-700">
             <p>{S.openFailed}</p>
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button
+            <Button
               type="button"
               onClick={piece.onStart}
-              className={SECONDARY_BTN}
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
             >
               {S.tryAgain}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -483,13 +498,15 @@ export const WritingStudentShell: React.FC<{
               </div>
             </div>
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button
+            <Button
               type="button"
               onClick={piece.onContinueHere}
-              className={PRIMARY_BTN}
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
             >
               {S.continueHere}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -549,16 +566,18 @@ export const WritingStudentShell: React.FC<{
                 {view.showTurnIn && piece && (
                   <div className="flex flex-col items-end gap-1">
                     {/* no-tour-anchor: student page; live tours run in the teacher app */}
-                    <button
+                    <Button
                       type="button"
                       onClick={piece.onTurnIn}
                       disabled={
                         view.turnInBlockedBy !== null || piece.busy !== null
                       }
-                      className={PRIMARY_BTN}
+                      textCase="sentence"
+                      shape="xl"
+                      className="min-h-[44px]"
                     >
                       {piece.busy === 'turn-in' ? S.turningIn : S.turnIn}
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {view.mode === 'turned-in' && (
@@ -568,14 +587,17 @@ export const WritingStudentShell: React.FC<{
                     </span>
                     {view.showTakeBack && piece && (
                       // no-tour-anchor: student page; live tours run in the teacher app
-                      <button
+                      <Button
                         type="button"
                         onClick={piece.onTakeBack}
                         disabled={piece.busy !== null}
-                        className={SECONDARY_BTN}
+                        variant="outline"
+                        textCase="sentence"
+                        shape="xl"
+                        className="min-h-[44px]"
                       >
                         {piece.busy === 'take-back' ? S.takingBack : S.takeBack}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}

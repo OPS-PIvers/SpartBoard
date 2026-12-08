@@ -20,6 +20,7 @@ import {
   startingPageId,
 } from '@/utils/whiteboard/startingPage';
 import { FreeResponseGrader } from '@/components/widgets/QuizWidget/components/FreeResponseGrader';
+import { PlcNormingFlagControl } from '@/components/plc/norming/PlcNormingFlagControl';
 import type {
   DrawableObject,
   GlobalFeature,
@@ -618,6 +619,14 @@ export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
         classOptions={classOptions}
         onClassFilterChange={setClassFilter}
         onClearGrade={() => Promise.resolve()}
+        renderNormingFlag={(answer) => (
+          <PlcNormingFlagControl
+            key={`${answer.responseKey}::${answer.questionId}::${answer.slot}`}
+            sessionId="dev-session"
+            {...answer}
+            level={null}
+          />
+        )}
         {...(state === 'typed-no-rubric'
           ? {
               onAttachRubric: (questionId: string, rubric: Rubric) => {

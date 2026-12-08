@@ -85,6 +85,8 @@ import { SavedPollsPanel } from './components/SavedPollsPanel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 export const PollSettings: React.FC<{
   widget: WidgetData;
   section?: 'all' | 'content' | 'behavior';
@@ -1101,13 +1103,13 @@ export const PollSettings: React.FC<{
                 >
                   {shownJoinCode}
                 </span>
-                <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel as="span" tracking="wider" block={false}>
                   {t(
                     isLive
                       ? 'widgetSettings.poll.votingOpen'
                       : 'widgetSettings.poll.notStarted'
                   )}
-                </span>
+                </SectionLabel>
               </div>
               <code className="text-xxs text-slate-500 break-all">
                 {joinUrl}
@@ -1188,17 +1190,18 @@ export const PollSettings: React.FC<{
                   {t('widgetSettings.poll.startFresh')}
                 </Button>
               </div>
-              <button
+              <TextLinkButton
                 onClick={() => setShowResumePopover(false)}
-                className="text-xxs text-slate-400 hover:text-slate-600 font-semibold"
-                {...tourAttr(
+                anchor={tourAttr(
                   'widget-settings.poll.resume-cancel',
                   widget.id,
                   widget.type
                 )}
+                tone="muted"
+                size="xxs"
               >
                 {t('widgetSettings.poll.cancel')}
-              </button>
+              </TextLinkButton>
             </div>
           ) : (
             <Button

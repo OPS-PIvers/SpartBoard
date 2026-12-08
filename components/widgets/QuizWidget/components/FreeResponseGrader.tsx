@@ -9,6 +9,9 @@
  * primary recording slot, so nothing already in `grading` changes meaning.
  */
 
+import { TextAreaField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -77,6 +80,11 @@ import {
 } from '@/utils/quizCountedChoices';
 import { CountedChoicesPicker } from './results/CountedChoicesPicker';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
+import {
+  WidgetAccentContext,
+  useWidgetAccent,
+} from '@/components/common/widgetAccentContext';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { sanitizeQuizResponse } from '@/utils/security';
@@ -167,9 +175,8 @@ import {
   markupItemsEqual,
 } from '@/components/quiz/paper/markup/markupGeometry';
 import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedMarkupComments';
-
-// brand-blue-primary, as a value for the shell's inline header style.
-const BRAND_BLUE_HEADER = 'var(--spart-primary, #2d3f89)';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
   sensitivity: 'base',
@@ -305,7 +312,7 @@ export interface FreeResponseGraderProps {
   labels?: GraderLabels;
   scoreless?: boolean;
   allowExcuse?: boolean;
-  /** Header color; defaults to brand blue. */
+  /** Header and selection color; defaults to the opening widget's color, else Quiz's. */
   headerAccent?: string;
   /** Lists auto-scored answers too, so the teacher can change their score (D6). */
   overrideAutoScores?: boolean;
@@ -746,7 +753,21 @@ function initialIndexes(
   };
 }
 
-export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
+// Every dialog the grader opens takes one color: the caller's, the opening widget's, else Quiz's.
+export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = (
+  props
+) => {
+  const widgetAccent = useWidgetAccent();
+  const accent =
+    props.headerAccent ?? widgetAccent ?? LIBRARY_HEADER_ACCENTS.quiz;
+  return (
+    <WidgetAccentContext value={accent}>
+      <FreeResponseGraderBody {...props} headerAccent={accent} />
+    </WidgetAccentContext>
+  );
+};
+
+const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   quiz,
   responses: liveResponses,
   attemptsByResponseKey,
@@ -783,7 +804,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   labels,
   scoreless = false,
   allowExcuse = false,
-  headerAccent = BRAND_BLUE_HEADER,
+  headerAccent,
   overrideAutoScores: overrideAuto = false,
   fibGrading = null,
   renderFooterActions,
@@ -2090,14 +2111,17 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           {!noQuestions && activeClass !== 'all' && classFilterSelect && (
             <div className="mx-auto mt-4 max-w-xs">{classFilterSelect}</div>
           )}
-          <button
+          <Button
             type="button"
             onClick={handleClose}
             {...tourTypeAttr('quiz-grading.empty-close', 'quiz')}
-            className="mt-6 rounded-xl px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
+            className="mt-6"
           >
             {tg('close')}
-          </button>
+          </Button>
         </div>
       </Modal>
     );
@@ -2151,10 +2175,10 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     }
   };
   const paperBadge = (
-    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-slate-200 px-1 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-700">
+    <StatusBadge tone="neutral" shape="tag" className="shrink-0">
       <FileScan aria-hidden className="h-3 w-3" />
       {tg('paper.badge')}
-    </span>
+    </StatusBadge>
   );
   const unplayable =
     isMedia && !isUnavailable ? takeUnplayableReason(activeTake) : null;
@@ -2224,10 +2248,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const responseRowShown =
     target?.kind === 'text' && (!!studentAnswer || !isPaperAnswer);
   const gradedChip = headerScored && (
-    <span className="ml-auto inline-flex shrink-0 items-center gap-1 self-center rounded-sm bg-emerald-100 px-1.5 py-0.5 text-xxs uppercase tracking-wider text-emerald-700">
+    <StatusBadge
+      tone="success"
+      shape="tag"
+      className="ml-auto shrink-0 self-center"
+    >
       <CheckCircle2 aria-hidden className="h-3 w-3" />
       {t(headerVocabulary.key)}
-    </span>
+    </StatusBadge>
   );
   const showStateChip =
     !headerScored && !headerVocabulary.key.endsWith('.awaiting-grade');
@@ -2290,13 +2318,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         )}
         {isPaperAnswer && paperBadge}
         {showTabChip && (
-          <span
-            className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs uppercase tracking-wider text-amber-700"
+          <StatusBadge
+            tone="warn"
+            shape="tag"
             title={tg('tabSwitchesTitle', { count: tabSwitches })}
           >
             <ShieldAlert aria-hidden className="h-3 w-3" />
             {tg('tabSwitches', { count: tabSwitches })}
-          </span>
+          </StatusBadge>
         )}
         {statusRowChip}
       </div>
@@ -2379,40 +2408,25 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   );
 
   const autoAdvanceSwitch = (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={autoAdvanceOn}
-      onClick={toggleAutoAdvance}
-      {...tourTypeAttr('quiz-grading.auto-advance', 'quiz')}
-      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
-    >
-      <span
-        aria-hidden
-        className={`relative inline-block h-4 w-7 rounded-full transition-colors ${
-          autoAdvanceOn ? 'bg-brand-blue-primary' : 'bg-slate-300'
-        }`}
-      >
-        <span
-          className={`absolute left-0 top-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform ${
-            autoAdvanceOn ? 'translate-x-3.5' : 'translate-x-0.5'
-          }`}
-        />
-      </span>
-      {tg('autoAdvance')}
-    </button>
+    <ToggleRow
+      layout="inline"
+      size="xs"
+      showLabels={false}
+      anchor={tourTypeAttr('quiz-grading.auto-advance', 'quiz')}
+      labelClassName="text-xs font-bold text-slate-700"
+      label={tg('autoAdvance')}
+      checked={autoAdvanceOn}
+      onChange={toggleAutoAdvance}
+    />
   );
 
   const footerNav = (
     <div className="flex items-center gap-2">
       {showAllGraded && (
-        <span
-          role="status"
-          className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-emerald-700"
-        >
+        <StatusBadge tone="success" role="status">
           <CheckCircle2 aria-hidden className="h-3 w-3" />
           {tg('allGraded')}
-        </span>
+        </StatusBadge>
       )}
       {autoAdvanceSwitch}
       <button
@@ -2425,14 +2439,16 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => advance(1)}
         {...tourTypeAttr('quiz-grading.advance-next', 'quiz')}
         aria-label={tg('next')}
         title={`${tg('next')} (→)`}
         data-advance-armed={advanceArmed || undefined}
-        className="relative inline-flex shrink-0 items-center gap-1 overflow-hidden rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark"
+        textCase="sentence"
+        size="sm"
+        className="relative shrink-0 overflow-hidden"
       >
         <span
           aria-hidden
@@ -2443,7 +2459,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         />
         <span className="relative">{tg('next')}</span>
         <ChevronRight aria-hidden className="relative h-4 w-4" />
-      </button>
+      </Button>
       {advanceArmed && (
         <span role="status" className="sr-only">
           {tg('advancing')}
@@ -2498,6 +2514,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     graded: gradedCount,
     total: railRows.length,
   });
+
+  const normingFlag =
+    renderNormingFlag &&
+    target &&
+    response &&
+    question &&
+    (isMedia ? !isUnavailable : !!studentAnswer)
+      ? renderNormingFlag({
+          responseKey: responseKeyOf(response),
+          questionId: question.id,
+          slot: targetSlot(target),
+          isAudio: isMedia,
+        })
+      : null;
 
   return (
     <EditorModalShell
@@ -2593,14 +2623,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 >
                   <PanelLeftClose aria-hidden className="h-4 w-4" />
                 </button>
-                <p className="min-w-0 flex-1 truncate text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel
+                  as="p"
+                  size="micro"
+                  tracking="wider"
+                  space="none"
+                  className="min-w-0 flex-1 truncate"
+                >
                   <span title={gradedCountLabel}>
                     {tg('gradedCount', {
                       graded: gradedCount,
                       total: railRows.length,
                     })}
                   </span>
-                </p>
+                </SectionLabel>
               </div>
             </div>
             <ul>
@@ -2630,15 +2666,17 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                         {nameFor(entry.response)}
                       </span>
                       {unsavedRows.has(entry.responseKey ?? '') && (
-                        <span
-                          className="inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-100 px-1 py-0.5 text-xxs font-bold text-amber-700"
+                        <StatusBadge
+                          tone="warn"
+                          shape="tag"
+                          className="shrink-0"
                           title={tg('unsavedMarks.rail')}
                         >
                           <Highlighter aria-hidden className="h-3 w-3" />
                           <span className="sr-only">
                             {tg('unsavedMarks.rail')}
                           </span>
-                        </span>
+                        </StatusBadge>
                       )}
                       {paper && paperBadge}
                       {vocabulary.key.endsWith('.scored') ? (
@@ -2669,8 +2707,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                           completed={entry.response.status === 'completed'}
                           sessionEnded={false}
                         >
-                          <span
-                            className="inline-flex items-center gap-0.5 rounded-sm bg-amber-100 px-1 py-0.5 text-xxs font-bold text-amber-700"
+                          <StatusBadge
+                            tone="warn"
+                            shape="tag"
                             title={tg('tabSwitchesTitle', {
                               count: entryTabSwitches,
                             })}
@@ -2680,7 +2719,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                             <span className="sr-only">
                               {tg('tabSwitches', { count: entryTabSwitches })}
                             </span>
-                          </span>
+                          </StatusBadge>
                         </TabExitsPopover>
                       </span>
                     )}
@@ -2746,7 +2785,13 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         {/* Center — the response itself. */}
         <section className="overflow-y-auto bg-white">
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-sm">
-            <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel
+              as="div"
+              size="micro"
+              tracking="wider"
+              block={false}
+              className="flex items-center gap-1.5 mb-1"
+            >
               {labels?.questionLabel ?? tg('questionLabel')}
               {!question.recording &&
               !isFreeResponseType(question.type) ? null : (
@@ -2810,7 +2855,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   <ChevronRight aria-hidden className="h-4 w-4" />
                 </button>
               </span>
-            </div>
+            </SectionLabel>
             {question.promptAudio && (
               <QuestionAudioButton audio={question.promptAudio} size="small" />
             )}
@@ -2940,9 +2985,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   )}
                 {(studentAnswer || !isPaperAnswer) && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <SectionLabel
+                      as="h4"
+                      size="micro"
+                      tracking="wider"
+                      space="none"
+                    >
                       {tg('responseLabel')}
-                    </h4>
+                    </SectionLabel>
                     {!autoTarget && (
                       <span
                         className={`font-mono text-xs ${outsideWordRange ? 'text-amber-700' : 'text-slate-500'}`}
@@ -2951,20 +3001,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                       </span>
                     )}
                     {textEntry?.timedOutUnderMinimum && (
-                      <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs uppercase tracking-wider text-amber-700">
+                      <StatusBadge tone="warn" shape="tag">
                         <Clock aria-hidden className="h-3 w-3" />
                         {tg('timedOutUnderMinimum')}
-                      </span>
+                      </StatusBadge>
                     )}
                     {onLive &&
                       !!textEntry &&
                       (response?.dictated ?? []).includes(
                         textEntry.questionId
                       ) && (
-                        <span className="inline-flex items-center gap-1 rounded-sm bg-slate-200 px-1.5 py-0.5 text-xxs uppercase tracking-wider text-slate-700">
+                        <StatusBadge tone="neutral" shape="tag">
                           <Mic aria-hidden className="h-3 w-3" />
                           {tg('dictated', { defaultValue: 'Dictated' })}
-                        </span>
+                        </StatusBadge>
                       )}
                     {gradedChip}
                   </div>
@@ -2997,7 +3047,10 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   </div>
                 )}
                 {(studentAnswer || hasReplay) && (
-                  <div className="-mt-2 flex flex-wrap items-center justify-end gap-1">
+                  <div className="-mt-2 flex flex-wrap items-start justify-end gap-1">
+                    {!isMedia && normingFlag && (
+                      <div className="mr-auto">{normingFlag}</div>
+                    )}
                     {studentAnswer &&
                       !showPlayback &&
                       hasPassageQuotes(snapshotForList) && (
@@ -3157,10 +3210,10 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
               !isUnavailable &&
               (activeTake?.micState === 'denied' ||
                 activeTake?.micState === 'unavailable') && (
-                <span className="inline-flex w-fit items-center gap-1 rounded-sm bg-slate-200 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-700">
+                <StatusBadge tone="neutral" shape="tag" className="w-fit">
                   <MicOff aria-hidden className="h-3 w-3" />
                   {tg(`takes.mic.${activeTake.micState}`)}
-                </span>
+                </StatusBadge>
               )}
 
             {isMedia &&
@@ -3206,17 +3259,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
               />
             )}
 
-            {renderNormingFlag &&
-              target &&
-              response &&
-              question &&
-              (isMedia ? !isUnavailable : !!studentAnswer) &&
-              renderNormingFlag({
-                responseKey: responseKeyOf(response),
-                questionId: question.id,
-                slot: targetSlot(target),
-                isAudio: isMedia,
-              })}
+            {isMedia && normingFlag}
 
             {renderAnswerNotes &&
               response &&
@@ -3312,39 +3355,45 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                       max: maxPoints,
                     })}
                   </span>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => {
                       editSourceRef.current = 'points';
                       setPointsInput(String(maxPoints));
                     }}
                     {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
-                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     {tg('fullCredit')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => {
                       editSourceRef.current = 'points';
                       setPointsInput('0');
                     }}
                     {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
-                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     {tg('noCredit')}
-                  </button>
+                  </Button>
                   {savedGrade?.override && onClearGrade && (
-                    <button
+                    <Button
                       type="button"
                       onClick={handleUndoExcuse}
                       {...tourTypeAttr('quiz-grading.reset-to-auto', 'quiz')}
                       disabled={clearing}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      variant="outline"
+                      textCase="sentence"
+                      size="sm"
                     >
                       <Undo2 aria-hidden className="h-3.5 w-3.5" />
                       {tg('resetToAuto')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
@@ -3381,15 +3430,17 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 showPoints &&
                 canAttachRubric &&
                 slot?.slot !== 'addendum' && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setAttachingRubric(true)}
                     {...tourTypeAttr('quiz-grading.attach-rubric', 'quiz')}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    variant="outline"
+                    textCase="sentence"
+                    className="mt-4"
                   >
                     <Plus aria-hidden className="h-4 w-4" />
                     {tg('attachRubric')}
-                  </button>
+                  </Button>
                 )}
               {target &&
                 showPoints &&
@@ -3403,35 +3454,37 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
 
           {target && (
             <div>
-              <label
+              <SectionLabel
+                size="sm"
+                tracking="wider"
+                space="md"
                 htmlFor="grade-comment"
-                className="mb-2 block text-sm font-bold uppercase tracking-wider text-slate-500"
               >
                 {isUnavailable && adjudication === 'substitute'
                   ? tg('substituteNote')
                   : tg('comment')}
-              </label>
-              <textarea
+              </SectionLabel>
+              <TextAreaField
                 id="grade-comment"
                 value={comment}
-                onChange={(e) => {
+                onChange={(v) => {
                   editSourceRef.current = 'comment';
-                  setComment(e.target.value);
+                  setComment(v);
                 }}
                 rows={5}
                 aria-required={adjudication === 'substitute'}
-                {...tourTypeAttr('quiz-grading.comment', 'quiz')}
+                anchor={tourTypeAttr('quiz-grading.comment', 'quiz')}
                 placeholder={tg('commentPlaceholder')}
-                className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                resize="none"
               />
             </div>
           )}
 
           {target && !isMedia && !autoTarget && (
             <div className="border-t border-slate-200 pt-3">
-              <h4 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="h4" size="sm" tracking="wider" space="md">
                 {tg('highlights', { count: draftAnnotations.length })}
-              </h4>
+              </SectionLabel>
               <AnnotationsList
                 annotations={draftAnnotations}
                 snapshot={snapshotForList}
@@ -3445,16 +3498,19 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           )}
 
           {allowExcuse && target && !isMedia && !savedGrade?.excused && (
-            <button
+            <Button
               type="button"
               onClick={handleExcuse}
               {...tourTypeAttr('quiz-grading.excuse', 'quiz')}
               title={tg('unavailable.excuseHelp')}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+              variant="outline"
+              textCase="sentence"
+              size="sm"
+              className="self-start"
             >
               <Ban aria-hidden className="h-3.5 w-3.5" />
               {tg('unavailable.excuse')}
-            </button>
+            </Button>
           )}
 
           {savedGrade?.excused && (
@@ -3464,16 +3520,19 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 {tg('excusedNote')}
               </p>
               {onClearGrade && (
-                <button
+                <Button
                   type="button"
                   onClick={handleUndoExcuse}
                   {...tourTypeAttr('quiz-grading.undo-excuse', 'quiz')}
                   disabled={clearing}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  variant="outline"
+                  textCase="sentence"
+                  size="sm"
+                  className="mt-2"
                 >
                   <Undo2 aria-hidden className="h-3.5 w-3.5" />
                   {tg('undoExcuse')}
-                </button>
+                </Button>
               )}
             </div>
           )}

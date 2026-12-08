@@ -62,6 +62,7 @@ import { AppSettingsView } from './views/AppSettingsView';
 import { Btn, Confirm, LocalModal, OrgLogoTile } from './components/primitives';
 import { copyText } from '@/utils/copyText';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type SectionId =
   | 'orgs'
@@ -809,9 +810,15 @@ export const OrganizationPanel: React.FC = () => {
           </nav>
 
           <div className="mt-auto pt-4 border-t border-slate-200">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="div"
+              size="mini"
+              weight="semibold"
+              tracking="wide"
+              space="none"
+            >
               Acting as
-            </div>
+            </SectionLabel>
             <div className="mt-1.5 flex items-center gap-2">
               <span
                 className={`h-2 w-2 rounded-full ${

@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { bucketScores } from '@/utils/scoreColor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const LABEL_STYLE = {
   fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -18,12 +19,18 @@ export const ResultsSummaryCard: React.FC<{
     className="bg-brand-blue-lighter rounded-lg"
     style={{ padding: 'min(12px, 3cqmin)' }}
   >
-    <p
-      className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="semibold"
+      tracking="wider"
+      tone="brand"
+      space="none"
+      className="font-sans"
       style={LABEL_STYLE}
     >
       {label}
-    </p>
+    </SectionLabel>
     <p
       className="font-sans font-bold text-brand-blue-dark tabular-nums"
       style={{
@@ -50,12 +57,18 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   scores,
 }) => (
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-    <p
-      className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="semibold"
+      tracking="wider"
+      tone="brand"
+      space="none"
+      className="font-sans"
       style={LABEL_STYLE}
     >
       Score distribution
-    </p>
+    </SectionLabel>
     {bucketScores(scores).map(({ band: b, count }) => {
       const pct =
         scores.length > 0 ? Math.round((count / scores.length) * 100) : 0;

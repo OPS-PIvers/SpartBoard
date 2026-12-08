@@ -1,4 +1,5 @@
 // Sign-in and loading screens for Staff-audience assignment links (district Google accounts only).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Loader2, ShieldAlert, UsersRound } from 'lucide-react';
 import { auth } from '@/config/firebase';
@@ -62,17 +63,19 @@ export const StaffSignInScreen: React.FC = () => {
         This activity is for district staff. Sign in with your @
         {STAFF_EMAIL_DOMAIN} account.
       </p>
-      <button
+      <Button
         type="button"
         onClick={() => void signIn()}
         disabled={busy}
-        className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 px-5 py-2.5 text-sm font-bold transition-colors shadow-xs disabled:opacity-60"
+        variant="outline"
+        textCase="sentence"
+        className="mt-8"
       >
         {busy && (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
         )}
         Sign in with Google
-      </button>
+      </Button>
       {error && (
         <p
           role="alert"

@@ -1702,10 +1702,10 @@
       "setDefault": "Establecer como predeterminado en esta carpeta",
       "pin": "Anclar",
       "unpin": "Desanclar",
-      "move": "Mover a…",
+      "move": "Mover a",
       "color": "Establecer color",
-      "share": "Compartir…",
-      "saveAsTemplate": "Guardar como Plantilla…",
+      "share": "Compartir",
+      "saveAsTemplate": "Guardar como Plantilla",
       "delete": "Eliminar"
     }
   },
@@ -4228,7 +4228,9 @@
     "attemptsLeft_other": "Te quedan {{count}} intentos.",
     "attemptsUnlimited": "Tienes intentos ilimitados.",
     "newAttempt": "Nuevo intento",
-    "tryAgainFailed": "No se pudo comenzar un nuevo intento. Inténtalo de nuevo."
+    "tryAgainFailed": "No se pudo comenzar un nuevo intento. Inténtalo de nuevo.",
+    "absentTitle": "Hoy estás marcado como ausente",
+    "absentBody": "Tu maestro puede dejarte entrar. Esta página se abre sola."
   },
   "widgetSettings": {
     "random": {

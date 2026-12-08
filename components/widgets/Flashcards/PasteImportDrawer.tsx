@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { ClipboardPaste, X } from 'lucide-react';
 import type { FlashcardCard } from '@/types';
 import {
@@ -137,20 +138,20 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
             >
               Custom separator
             </span>
-            <input
+            <TextField
               value={customSeparator}
-              {...tourTypeAttr(
+              anchor={tourTypeAttr(
                 'flashcards.paste-custom-separator',
                 'flashcards'
               )}
-              onChange={(event) => setCustomSeparator(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 outline-hidden focus:ring-2 focus:ring-rose-500/30"
+              onChange={setCustomSeparator}
               style={{
                 padding: 'min(8px, 2cqmin)',
                 fontSize:
                   'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
               placeholder="e.g. ::"
+              className="mt-1"
             />
           </label>
         )}
@@ -167,17 +168,18 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
           >
             Terms and definitions
           </span>
-          <textarea
+          <TextAreaField
             value={source}
-            {...tourTypeAttr('flashcards.paste-source', 'flashcards')}
-            onChange={(event) => setSource(event.target.value)}
-            className="mt-1 flex-1 resize-none rounded-xl border border-slate-200 outline-hidden focus:ring-2 focus:ring-rose-500/30"
+            anchor={tourTypeAttr('flashcards.paste-source', 'flashcards')}
+            onChange={setSource}
             style={{
               minHeight: 'min(120px, 30cqh)',
               padding: 'min(10px, 2.5cqmin)',
               fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
             placeholder={'hola\thello\nadiós\tgoodbye'}
+            resize="none"
+            className="mt-1 flex-1"
           />
         </label>
 

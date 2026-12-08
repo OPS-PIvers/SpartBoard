@@ -64,6 +64,22 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 - The exception is a short list the step is about, like a teacher's classes in the Assign dialog: an inline checklist that scrolls after about six rows, so no menu covers the buttons below it.
 - Never lay out options as a wrapping row of pills or chips, for picking or for showing active filters: it reads as clutter and misaligns the form. Pills are only for read-only status badges.
 
+## Checkboxes and switches
+
+- A checkbox is `Checkbox` and an on/off switch is `Toggle` or `ToggleRow` (all in `components/common`). `tests/checkboxSwitchGuard.static.test.ts` fails on a new native `type="checkbox"` or `role="switch"`; its baseline only shrinks. A custom-drawn box (`sr-only` peer) is the one allowed exception.
+
+## Tab strips
+
+- Page, editor and side-nav tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
+
+## Menus
+
+- An open menu is `OverflowMenu` (kebab, trigger, `anchorPoint` for right-click, controlled `open`, `placement`, `look`, `footer`), or `MenuPanel` with `MenuRow` rows where the caller positions it (all in `components/common`). Rows take `icon`, `iconClassName`, `description`, `hint`, `checked`, `hasSub`, `destructive` and `roomy`; pass your own `tourAttr` anchor. `tests/menuPanel.static.test.ts` fails on a new hand-rolled `role="menu"` or `role="menuitem"`; its baseline only shrinks.
+
+## Buttons
+
+- A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton`, and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
+
 ## Design Context
 
 ### Users

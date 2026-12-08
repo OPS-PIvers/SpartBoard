@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FileText, Upload, ArrowLeft, Loader2 } from 'lucide-react';
 import {
@@ -39,6 +40,7 @@ import { useDialog } from '@/context/useDialog';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { estimateFirestoreBytes } from '@/utils/firestoreDocSize';
 import { PdfPageViewer } from './PdfPageViewer';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
 export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
@@ -300,15 +302,20 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   height: 'min(14px, 3.5cqmin)',
                 }}
               />
-              <span
-                className="font-black uppercase tracking-wider"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Library
-              </span>
+              </SectionLabel>
             </button>
             <div
               className="bg-slate-300"
@@ -411,8 +418,12 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             >
               PDF Library
             </h2>
-            <p
-              className="text-slate-400 font-bold uppercase tracking-wider"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              tracking="wider"
+              tone="faint"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -420,13 +431,16 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               }}
             >
               {library.length} document{library.length !== 1 ? 's' : ''}
-            </p>
+            </SectionLabel>
           </div>
 
-          <button
+          <Button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl font-black uppercase tracking-wider shadow-sm transition-all active:scale-95 flex items-center"
+            type="button"
+            variant="danger-solid"
+            size="sm"
+            shape="xl"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
               gap: 'min(6px, 1.5cqmin)',
@@ -453,7 +467,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               />
             )}
             {uploading ? 'Uploading…' : 'Upload'}
-          </button>
+          </Button>
 
           {/* no-tour-anchor: hidden file input opened by the Upload button */}
           <input

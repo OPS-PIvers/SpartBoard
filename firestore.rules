@@ -377,6 +377,10 @@ service cloud.firestore {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
     }
+    // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
+    function notAbsent(s, u) {
+      return s.get('absentUntil', {}).get(u, 0) <= request.time.toMillis() || studentLetInU(s, u);
+    }
     // A join on a per-period session names a period the session targets, backed
     // by the caller's class claim when signed in; assessment mode refuses the
     // anonymous PIN key, whose self-picked period no rule can check. Joining a
@@ -427,7 +431,7 @@ service cloud.firestore {
     // Kinds with no response at join keep the student's period on their seat.
     function seatPeriodOk(s, uid) {
       return signedIn() && authUid() == uid &&
-             newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming());
+             newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming()) && notAbsent(s, uid);
     }
     function seatOpen(coll, sid, s, u) {
       return s.get('periodAccess', null) == null || studentLetInU(s, u) ||
@@ -3545,7 +3549,7 @@ service cloud.firestore {
           runOpen(sessionData()) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(sessionData()) &&
-          periodJoinOk(sessionData(), incoming()) && claimClassOk(incoming()) &&
+          periodJoinOk(sessionData(), incoming()) && notAbsent(sessionData(), u) && claimClassOk(incoming()) &&
           staffJoinOk(sessionData(), incoming()) &&
           joinKeyOk(sessionData(), responseKey, u) &&
           startOk(sessionData(), incoming().studentUid) &&
@@ -4458,7 +4462,7 @@ service cloud.firestore {
           runOpen(vaS()) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(vaS()) &&
-          periodJoinOk(vaS(), incoming()) && claimClassOk(incoming()) &&
+          periodJoinOk(vaS(), incoming()) && notAbsent(vaS(), u) && claimClassOk(incoming()) &&
           staffJoinOk(vaS(), incoming()) &&
           joinKeyOk(vaS(), responseDocId, u) &&
           ((responseDocId == u && (incoming().get('pin', '') == '' || isPinLoginToken())) ||
@@ -4745,6 +4749,7 @@ service cloud.firestore {
 
     // Per-day, per-integration, per-model AI call counts written by functions/src/aiRouter.ts; admins read them on the AI tab.
     // ai_call_log: rules are in the shared match /{coll}/{collDocId} under its parent path.
+    // tour_prompt_days: rules are in the shared match /{coll}/{collDocId} under its parent path (written only by recordTourPromptsV1).
 
     // Guided Learning Sessions — Teacher creates, authenticated (incl. anonymous) students read and submit
     match /guided_learning_sessions/{sessionId} {
@@ -6218,7 +6223,7 @@ service cloud.firestore {
         return noDoc() || u in existing().get('participants', {}) || isDistrictStaff() ||
                (existing().get('plcId', '') != '' && plcMemberU(existing().plcId, u)) || isAdmin();
       }
-      allow read: if coll in ['ai_call_log', 'import_reader_failures'] && (isAdmin());
+      allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
       allow read: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (isDistrictStaff() || isAdmin()));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());

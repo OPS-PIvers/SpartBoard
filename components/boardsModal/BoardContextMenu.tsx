@@ -1,7 +1,7 @@
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCardMenu } from './useCardMenu';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
 import {
   ExternalLink,
   Pencil,
@@ -57,8 +57,6 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation();
-  const { menuRef, style, onKeyDown } = useCardMenu(position, onClose);
-
   type Item = {
     label: string;
     icon: typeof ExternalLink;
@@ -105,7 +103,7 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
       anchor: tourAttr('boards-modal.board-menu-pin'),
     },
     {
-      label: t('boardsModal.menu.move', { defaultValue: 'Move to…' }),
+      label: t('boardsModal.menu.move', { defaultValue: 'Move to' }),
       icon: FolderInput,
       action: onMove,
       anchor: tourAttr('boards-modal.board-menu-move'),
@@ -114,15 +112,15 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
 
   if (canShare) {
     items.push({
-      label: t('boardsModal.menu.share', { defaultValue: 'Share…' }),
+      label: t('boardsModal.menu.share', { defaultValue: 'Share' }),
       icon: Share2,
       action: onShare,
     });
     if (onShareWithSub) {
       items.push({
         label: subShareEndsAt
-          ? t('subShare.menu.update', { defaultValue: 'Update sub share…' })
-          : t('subShare.menu.share', { defaultValue: 'Share with a sub…' }),
+          ? t('subShare.menu.update', { defaultValue: 'Update sub share' })
+          : t('subShare.menu.share', { defaultValue: 'Share with a sub' }),
         icon: UserCheck,
         action: onShareWithSub,
       });
@@ -132,7 +130,7 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
   if (isAdmin) {
     items.push({
       label: t('boardsModal.menu.saveAsTemplate', {
-        defaultValue: 'Save as Template…',
+        defaultValue: 'Save as Template',
       }),
       icon: LayoutTemplate,
       action: onSaveAsTemplate,
@@ -148,49 +146,38 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
   });
 
   return (
-    <div
-      ref={menuRef}
-      className="fixed z-popover bg-white rounded-xl shadow-xl border border-slate-200 py-1 min-w-[200px] animate-in fade-in zoom-in-95 duration-100"
-      style={style}
-      role="menu"
-      onKeyDown={onKeyDown}
-    >
-      {items.map((item, i) => {
-        const Icon = item.icon;
-        return (
-          <button
-            key={i}
-            onClick={() => {
-              item.action();
-              onClose();
-            }}
-            className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors focus-visible:outline-hidden ${
-              item.danger
-                ? 'text-brand-red-primary hover:bg-brand-red-primary/10 focus-visible:bg-brand-red-primary/10'
-                : 'text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100'
-            }`}
-            role="menuitem"
-            {...(item.anchor ??
-              (item.danger ? tourAttr('boards-modal.board-delete') : {}))}
-          >
-            <Icon className="w-4 h-4" />
-            {item.label}
-          </button>
-        );
-      })}
-      {subShareEndsAt !== undefined && subShareEndsAt !== null && (
-        <p className="border-t border-slate-100 mt-1 px-3 pt-2 pb-1 text-[11px] text-slate-500">
-          {t('subShare.menu.sharedUntil', {
-            date: new Date(subShareEndsAt).toLocaleString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit',
-            }),
-            defaultValue: 'Shared with a sub until {{date}}',
-          })}
-        </p>
-      )}
-    </div>
+    <OverflowMenu
+      open
+      anchorPoint={position}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      ariaLabel={board.name}
+      destructiveLast={false}
+      items={items.map((item) => ({
+        label: item.label,
+        icon: item.icon,
+        destructive: item.danger,
+        onClick: item.action,
+        anchor:
+          item.anchor ??
+          (item.danger ? tourAttr('boards-modal.board-delete') : undefined),
+      }))}
+      footer={
+        subShareEndsAt !== undefined && subShareEndsAt !== null ? (
+          <p className="mt-1 border-t border-slate-100 px-3 pb-1 pt-2 text-[11px] text-slate-500">
+            {t('subShare.menu.sharedUntil', {
+              date: new Date(subShareEndsAt).toLocaleString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              }),
+              defaultValue: 'Shared with a sub until {{date}}',
+            })}
+          </p>
+        ) : null
+      }
+    />
   );
 };

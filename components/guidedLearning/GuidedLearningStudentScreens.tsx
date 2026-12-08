@@ -1,4 +1,5 @@
 import { tourAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -20,6 +21,7 @@ import {
 } from './GuidedLearningScreenShell';
 import { StudentPeriodPicker } from '@/components/student/StudentPeriodScreens';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 // The student app's light full-page screens: loading, error, start and end.
 
 export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
@@ -149,13 +151,14 @@ export const StartScreen: React.FC<{
             <span className="text-sm font-semibold text-slate-900">
               {selectedPeriod}
             </span>
-            <button
-              {...tourAttr('student.guided-learning.change-class')}
+            <TextLinkButton
               onClick={() => onPeriodChange(null)}
-              className="text-xs font-medium text-brand-blue-primary hover:underline"
+              anchor={tourAttr('student.guided-learning.change-class')}
+              tone="brand"
+              underline
             >
               {t('glStudent.start.change')}
-            </button>
+            </TextLinkButton>
           </div>
         </div>
       )}
@@ -178,15 +181,15 @@ export const StartScreen: React.FC<{
               {t('glStudent.start.optional')}
             </span>
           </label>
-          <input
-            {...tourAttr('student.guided-learning.pin')}
+          <TextField
+            anchor={tourAttr('student.guided-learning.pin')}
             id="gl-student-pin"
-            type="text"
             value={pin}
-            onChange={(e) => onPinChange(e.target.value)}
+            onChange={onPinChange}
             placeholder={t('glStudent.start.pinPlaceholder')}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-center text-sm tracking-widest text-slate-900 placeholder-slate-400 focus:border-brand-blue-light focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20"
             maxLength={10}
+            align="center"
+            className="tracking-widest placeholder-slate-400"
           />
         </div>
       )}

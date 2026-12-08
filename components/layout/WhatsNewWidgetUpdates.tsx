@@ -7,6 +7,7 @@ import { useToolLabel } from '@/hooks/useToolLabel';
 import { useHasLiveTour } from '@/components/tours/useTourOffers';
 import { TOOLS } from '@/config/tools';
 import type { WidgetType } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TOOL_BY_TYPE = new Map(TOOLS.map((tool) => [tool.type, tool]));
 
@@ -89,9 +90,9 @@ export const WhatsNewWidgetUpdates: React.FC<{
   if (groups.length === 0) return null;
   return (
     <section className="pb-5 mb-5 border-b border-slate-100">
-      <h3 className="text-xxs font-bold uppercase tracking-wide text-slate-500">
+      <SectionLabel as="h3" tracking="wide" space="none">
         {t('widgetWhatsNew.listTitle')}
-      </h3>
+      </SectionLabel>
       <ul className="divide-y divide-slate-100">
         {groups.map((group) => (
           <WidgetRow

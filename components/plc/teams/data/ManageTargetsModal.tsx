@@ -23,6 +23,7 @@ import {
   TextLink,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const COMPACT_QUESTIONS = 7;
 
@@ -249,9 +250,9 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-5">
-        <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="xs" block={false}>
           {t('plcDataOverview.cutoffs', { defaultValue: 'Cutoffs' })}
-        </span>
+        </SectionLabel>
         {(
           [
             [

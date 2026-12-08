@@ -39,6 +39,7 @@ import {
   PctInput,
 } from './settingsFields';
 import { ScaleLevelsEditor } from './ScaleLevelsEditor';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export { FIELD };
 
@@ -355,24 +356,23 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                       )}
                     </td>
                     <td className="px-2 py-2.5 text-center">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={f.removeWhenScored ?? false}
                         disabled={ro}
-                        aria-label={`Remove ${f.name} when scored`}
-                        {...tourFieldAttr(
+                        ariaLabel={`Remove ${f.name} when scored`}
+                        anchor={tourFieldAttr(
                           'gradebook.settings.flag-remove-when-scored',
                           'gradebook-settings',
                           f.id
                         )}
-                        className="h-4 w-4 cursor-pointer accent-brand-blue-primary disabled:cursor-default"
-                        onChange={(e) =>
+                        onChange={(checked) =>
                           setFlag(
                             i,
-                            { removeWhenScored: e.target.checked },
+                            { removeWhenScored: checked },
                             'Remove when scored'
                           )
                         }
+                        className="disabled:cursor-default"
                       />
                     </td>
                     <td className="px-2 py-2.5">

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
@@ -1241,7 +1242,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                   titleClassName="text-slate-700"
                   subtitleClassName="text-slate-500"
                   action={
-                    <button
+                    <Button
                       type="button"
                       {...tourAttr('gl-results.error-back')}
                       onClick={() => {
@@ -1254,7 +1255,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                           },
                         });
                       }}
-                      className="inline-flex items-center rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors"
+                      textCase="sentence"
+                      size="sm"
                       style={{
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
@@ -1263,7 +1265,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                       }}
                     >
                       {t('glResults.backToLibrary')}
-                    </button>
+                    </Button>
                   }
                 />
               )}
@@ -1312,11 +1314,12 @@ const TeacherGuidedLearningWidget: React.FC<{
                       No responses are collected. Open counts are in the Shared
                       archive.
                     </p>
-                    <button
+                    <Button
                       type="button"
                       {...tourAttr('gl-results.error-back')}
                       onClick={closeResults}
-                      className="inline-flex items-center rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors"
+                      textCase="sentence"
+                      size="sm"
                       style={{
                         marginTop: 'min(8px, 2cqmin)',
                         gap: 'min(6px, 1.5cqmin)',
@@ -1327,7 +1330,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                       }}
                     >
                       Back to library
-                    </button>
+                    </Button>
                   </div>
                 ) : null;
                 return (

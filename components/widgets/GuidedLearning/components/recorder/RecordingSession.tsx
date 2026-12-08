@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { Modal } from '@/components/common/Modal';
 import React, { useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -366,12 +368,12 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
         </h2>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-700">
           {t('glRecorder.startWhat')}
-          <input
+          <TextField
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={setTitle}
             maxLength={120}
             placeholder={t('glRecorder.startWhatPlaceholder')}
-            className="rounded-lg border border-slate-300 px-3 py-2 font-normal text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+            className="font-normal"
           />
         </label>
         <ul className="flex flex-col gap-2.5 text-sm text-slate-700">
@@ -397,20 +399,18 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={cancel}
-            className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             {t('glRecorder.cancel')}
-          </button>
-          <button
-            type="submit"
-            className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
-          >
+          </Button>
+          <Button type="submit" textCase="sentence">
             <Circle className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             {t('glRecorder.startContinue')}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

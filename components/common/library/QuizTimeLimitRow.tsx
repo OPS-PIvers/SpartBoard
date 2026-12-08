@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ToggleRow } from './AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import {
   DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
   QUIZ_TIME_LIMIT_MAX_MINUTES,

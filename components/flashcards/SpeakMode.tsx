@@ -77,6 +77,7 @@ import {
   stressSyllables,
 } from './speak/speakJudge';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // A phrase of up to four words fits well inside 8 seconds; the hook stops the take at the limit.
 const SPEAK_RECORDING: RecordingConfig = {
@@ -464,18 +465,19 @@ const SpeakBlocked: React.FC<{
           className={cx('mx-auto', dark ? 'text-white/70' : 'text-slate-500')}
           style={{ width: 'min(28px, 6cqmin)', height: 'min(28px, 6cqmin)' }}
         />
-        <p
-          className={cx(
-            'font-black uppercase tracking-widest',
-            dark ? 'text-white/70' : 'text-slate-600'
-          )}
+        <SectionLabel
+          as="p"
+          size="inherit"
+          weight="black"
+          tone={dark ? 'onDarkMid' : 'secondary'}
+          space="none"
           style={{
             marginTop: 'min(8px, 2cqmin)',
             fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.speak.unavailable.title')}
-        </p>
+        </SectionLabel>
         <PanelTitle>{t(copy.title)}</PanelTitle>
         {copy.body && <PanelBody dark={dark}>{t(copy.body)}</PanelBody>}
         {reason === 'mic-blocked' && isChromeOs() && (
@@ -1179,11 +1181,12 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
           )}
           style={{ padding: 'min(22px, 5cqmin)' }}
         >
-          <div
-            className={cx(
-              'font-black uppercase tracking-widest',
-              dark ? 'text-cyan-200' : 'text-rose-700'
-            )}
+          <SectionLabel
+            as="div"
+            size="inherit"
+            weight="black"
+            tone={dark ? 'onDarkCyan' : 'rose'}
+            space="none"
             style={{
               fontSize:
                 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
@@ -1195,7 +1198,7 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
                 : 'flashcards.speak.player.prompt'
             )}{' '}
             · {index + 1}/{cards.length}
-          </div>
+          </SectionLabel>
           <h2
             lang={language}
             className="mx-auto max-w-[26ch] font-black leading-tight wrap-anywhere text-balance"

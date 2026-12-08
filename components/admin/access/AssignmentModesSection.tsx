@@ -13,6 +13,7 @@ import {
 import type { AssignmentMode, AssignmentWidgetKey } from '@/types';
 import { parseAssignmentModesConfig } from '@/utils/assignmentModesConfig';
 import type { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ASSIGNMENT_WIDGETS: {
   key: AssignmentWidgetKey;
@@ -56,9 +57,9 @@ export const AssignmentModesSection: React.FC<{
     <section className="space-y-2" data-testid="assignment-modes-section">
       <div className="flex items-end justify-between gap-3 pt-2">
         <div className="min-w-0">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" size="xs" space="none">
             Assignment modes
-          </h3>
+          </SectionLabel>
           <p className="text-xxs text-slate-500">
             Applies to new assignments only.
           </p>

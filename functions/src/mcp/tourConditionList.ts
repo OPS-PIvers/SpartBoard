@@ -36,13 +36,16 @@ export const TOUR_CONDITION_DONE_FACTS: readonly string[] = [
 ];
 
 export const TOUR_CONDITION_FEATURES: readonly string[] = [
+  'absent-blocks-assignment',
   'activity-wall-assign',
   'ai-file-context',
   'anonymous-join',
+  'assign-manual-close',
   'assigned-tab',
   'assignment-modes',
   'assignment-page',
   'assignments-hub',
+  'checklist-face-edit',
   'choose-all-extra-picks',
   'class-editor-page',
   'class-student-page',

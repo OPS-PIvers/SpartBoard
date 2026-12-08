@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Mic, MicOff, RotateCcw } from 'lucide-react';
@@ -208,12 +209,16 @@ export const MicrophoneGate: React.FC<{
               </p>
             </div>
           </div>
-          <button
+          <Button
             {...tourAttr('student.quiz.microphone-allow')}
             type="button"
             onClick={() => void ask()}
             disabled={step === 'asking'}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-60"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
+            className="mt-6"
           >
             {step === 'asking' ? (
               <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -225,7 +230,7 @@ export const MicrophoneGate: React.FC<{
             {failed
               ? t('quizMediaResponse.micGate.retry', 'Try again')
               : t('quizMediaResponse.micGate.allow', 'Allow microphone')}
-          </button>
+          </Button>
         </section>
       </div>
     </div>

@@ -42,6 +42,8 @@ import {
   usePlcSharedBoards,
 } from '@/hooks/usePlcSharedBoards';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
@@ -67,28 +69,25 @@ const ModePill: React.FC<{ mode: PlcSharedBoardEntry['intendedMode'] }> = ({
   const { t } = useTranslation();
   if (mode === 'synced') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-        <Cloud className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="success" icon={Cloud}>
         {t('plcDashboard.sharedBoards.modeSynced', { defaultValue: 'Synced' })}
-      </span>
+      </StatusBadge>
     );
   }
   if (mode === 'view-only') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-        <Eye className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="neutral" icon={Eye}>
         {t('plcDashboard.sharedBoards.modeViewOnly', {
           defaultValue: 'View only',
         })}
-      </span>
+      </StatusBadge>
     );
   }
   if (mode === 'copy') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-lighter px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-blue-primary">
-        <Copy className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="info" icon={Copy}>
         {t('plcDashboard.sharedBoards.modeCopy', { defaultValue: 'Copy' })}
-      </span>
+      </StatusBadge>
     );
   }
   return null;
@@ -136,11 +135,11 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.sharedBoards.heading', {
             defaultValue: 'Shared Dashboards',
           })}
-        </h3>
+        </SectionLabel>
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.sharedBoards.count', {
             count: boards.length,

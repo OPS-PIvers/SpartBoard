@@ -3,6 +3,7 @@
  * Teachers navigate through questions and see correct/incorrect highlighting.
  */
 
+import { Button } from '@/components/common/Button';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
@@ -43,6 +44,7 @@ import {
 } from '@/utils/quizAnswerImages';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Unbiased Fisher-Yates in-place shuffle (returns new array) */
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -130,10 +132,13 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
         subtitle="This quiz has no questions to preview."
         action={
           onBack ? (
-            <button
+            <Button
               onClick={onBack}
               {...tourTypeAttr('quiz-library.preview-go-back', 'quiz')}
-              className="bg-brand-blue-primary text-white font-bold rounded-xl"
+              type="button"
+              textCase="sentence"
+              size="sm"
+              shape="xl"
               style={{
                 padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
                 fontSize:
@@ -142,7 +147,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               }}
             >
               Go Back
-            </button>
+            </Button>
           ) : undefined
         }
       />
@@ -445,13 +450,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
           ))}
         </div>
 
-        <button
+        <Button
           onClick={() =>
             setCurrentIndex((i) => Math.min(quiz.questions.length - 1, i + 1))
           }
           disabled={currentIndex === quiz.questions.length - 1}
           {...tourTypeAttr('quiz-library.preview-next', 'quiz')}
-          className="flex items-center bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-30 text-white font-bold rounded-xl shadow-md transition-all active:scale-90"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
@@ -465,7 +473,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               height: 'min(16px, 4.5cqmin)',
             }}
           />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -599,14 +607,18 @@ const MultiAnswerArea: React.FC<{
   const result = showAnswer ? gradeAnswer(question, selectedAnswer) : null;
   return (
     <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
-      <p
-        className="text-brand-blue-primary font-black uppercase tracking-widest"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Choose all that apply
-      </p>
+      </SectionLabel>
       {options.map((opt, optIndex) => {
         const isSelected = selected.has(opt);
         const isCorrect = correct.has(opt);

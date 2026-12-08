@@ -1,4 +1,5 @@
 // View as pending board changes: grouped by board and widget, approve or discard each (docs/plans/shipped/ADMIN_VIEW_AS.md D11).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Check, Loader2, Undo2, X } from 'lucide-react';
 import { TOOLS } from '@/config/tools';
@@ -10,6 +11,7 @@ import {
   type PendingChange,
 } from '@/utils/viewAsBoards';
 import { approveViewAsChange } from '@/utils/viewAsApprove';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const widgetName = (change: PendingChange): string =>
   change.widget.customTitle ??
@@ -115,12 +117,14 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
         <h2 className="text-sm font-bold flex-1">
           Pending changes ({changes.length})
         </h2>
-        <button /* no-tour-anchor: admin View as tab, never on a teacher board */
+        <Button /* no-tour-anchor: admin View as tab, never on a teacher board */
           type="button"
           disabled={readOnly || busy !== null || approvable.length === 0}
           onClick={() => void approveAll()}
           title={readOnly ? 'Unlock edits to do this' : undefined}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          variant="success"
+          textCase="sentence"
+          size="xs"
         >
           {busy === 'all' ? (
             <Loader2 size={12} className="animate-spin" />
@@ -128,7 +132,7 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
             <Check size={12} />
           )}
           Approve all
-        </button>
+        </Button>
         <button /* no-tour-anchor: admin View as tab, never on a teacher board */
           type="button"
           onClick={onClose}
@@ -144,9 +148,9 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
         )}
         {groupChanges(changes).map((board) => (
           <section key={board.boardId} className="flex flex-col gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <SectionLabel as="h3" size="xs" tracking="wide" space="none">
               {board.boardName}
-            </h3>
+            </SectionLabel>
             {board.widgets.map((widget) => (
               <div
                 key={widget.widgetId}
@@ -196,16 +200,18 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
                         </p>
                       )}
                       <div className="flex justify-end gap-1.5">
-                        <button /* no-tour-anchor: admin View as tab, never on a teacher board */
+                        <Button /* no-tour-anchor: admin View as tab, never on a teacher board */
                           type="button"
                           disabled={busy !== null}
                           onClick={() => discardViewAsChange(change)}
-                          className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                          variant="quiet"
+                          textCase="sentence"
+                          size="xs"
                         >
                           <Undo2 size={12} />
                           Discard
-                        </button>
-                        <button /* no-tour-anchor: admin View as tab, never on a teacher board */
+                        </Button>
+                        <Button /* no-tour-anchor: admin View as tab, never on a teacher board */
                           type="button"
                           disabled={readOnly || stale || busy !== null}
                           title={
@@ -214,7 +220,9 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
                           onClick={() =>
                             void run(change.key, () => approveOne(change))
                           }
-                          className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          variant="success"
+                          textCase="sentence"
+                          size="xs"
                         >
                           {busy === change.key ? (
                             <Loader2 size={12} className="animate-spin" />
@@ -222,7 +230,7 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
                             <Check size={12} />
                           )}
                           Approve
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );

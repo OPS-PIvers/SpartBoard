@@ -7,6 +7,7 @@
  * arbitrary student.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -51,6 +52,8 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MAX_SPARES = 20;
 
@@ -556,17 +559,15 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             className="rounded-xl border border-slate-200 bg-white"
           >
             <div className="flex items-center gap-3 px-3 py-2.5">
-              <input
-                {...tourFieldAttr(
+              <Checkbox
+                anchor={tourFieldAttr(
                   'plc-print.roster-checkbox',
                   'plc',
                   `row-${rowIndex + 1}`
                 )}
-                type="checkbox"
                 checked={selected}
                 onChange={() => toggleRoster(roster)}
-                aria-label={roster.name}
-                className="h-4 w-4 shrink-0 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                ariaLabel={roster.name}
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-slate-800">
@@ -617,16 +618,14 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 {roster.students.map((student, studentIndex) => (
                   <li key={student.id}>
                     <label className="flex items-center gap-2 py-1 text-sm text-slate-700">
-                      <input
-                        {...tourFieldAttr(
+                      <Checkbox
+                        anchor={tourFieldAttr(
                           'plc-print.student-checkbox',
                           'plc',
                           `row-${rowIndex + 1}-item-${studentIndex + 1}`
                         )}
-                        type="checkbox"
                         checked={!excludedStudentIds.has(student.id)}
                         onChange={() => toggleStudent(student.id)}
-                        className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
                       />
                       {lastFirst(student)}
                     </label>
@@ -665,11 +664,11 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         <>
           {banners}
           <div>
-            <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="p" tracking="wider" space="none">
               {t('plcDashboard.teammatePrint.quizHeading', {
                 defaultValue: 'Sheets for',
               })}
-            </p>
+            </SectionLabel>
             <p className="mt-0.5 text-sm font-bold text-slate-800">
               {context.quiz.title || quizTitle}
             </p>
@@ -689,20 +688,20 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             </p>
           ) : (
             <div>
-              <p className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="p" tracking="wider" space="md">
                 {t('plcDashboard.teammatePrint.classesHeading', {
                   defaultValue: 'Classes',
                 })}
-              </p>
+              </SectionLabel>
               {rosterList}
             </div>
           )}
           <div className="flex flex-col gap-1">
-            <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" tracking="wider" block={false}>
               {t('plcDashboard.teammatePrint.printHeading', {
                 defaultValue: 'Print',
               })}
-            </span>
+            </SectionLabel>
             <SegmentedControl
               role="radiogroup"
               ariaLabel={t('plcDashboard.teammatePrint.printHeading', {
@@ -853,27 +852,29 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
       {withdrawn ? (
         <span />
       ) : (
-        <button
+        <Button
           {...tourAttr('plc-print.withdraw')}
           type="button"
           onClick={() => void handleWithdraw()}
           disabled={printing}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40"
+          variant="quiet"
+          textCase="sentence"
         >
           {t('plcDashboard.teammatePrint.withdraw', {
             defaultValue: 'Remove this stack',
           })}
-        </button>
+        </Button>
       )}
       <div className="flex items-center gap-2">
-        <button
+        <Button
           {...tourAttr('plc-print.close')}
           type="button"
           onClick={onClose}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           {t('plcDashboard.teammatePrint.done', { defaultValue: 'Done' })}
-        </button>
+        </Button>
       </div>
     </div>
   ) : null;
@@ -881,16 +882,17 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const footer =
     targetUid === null ? null : (
       <div className="flex items-center justify-between gap-3">
-        <button
+        <Button
           {...tourAttr('plc-print.back')}
           type="button"
           onClick={backToPicker}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           {t('plcDashboard.teammatePrint.back', {
             defaultValue: 'Pick a different teacher',
           })}
-        </button>
+        </Button>
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500">
             {t('plcDashboard.teammatePrint.sheetCount', {
@@ -898,12 +900,13 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
               count: totalSheetCount,
             })}
           </span>
-          <button
+          <Button
             {...tourAttr('plc-print.print')}
             type="button"
             onClick={() => void handlePrint()}
             disabled={!canPrint}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            textCase="sentence"
+            size="sm"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             {printing
@@ -913,7 +916,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
               : t('plcDashboard.teammatePrint.print', {
                   defaultValue: 'Print',
                 })}
-          </button>
+          </Button>
         </div>
       </div>
     );

@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { tourAttr } from '@/config/tourAnchors';
 import type { WallConversionLayout } from '@/utils/import/aiConversion';
 import { LAYOUT_OPTIONS } from '../editor/layoutOptions';
@@ -34,15 +35,12 @@ export const ActivityWallImportReview: React.FC<
         >
           Prompt
         </label>
-        <textarea
+        <TextAreaField
           id={promptId}
-          {...tourAttr('import-review.wall-prompt')}
+          anchor={tourAttr('import-review.wall-prompt')}
           rows={3}
-          className={inputClass}
           value={data.prompt}
-          onChange={(event) =>
-            onChange({ ...data, prompt: event.target.value })
-          }
+          onChange={(v) => onChange({ ...data, prompt: v })}
         />
       </div>
       <div>

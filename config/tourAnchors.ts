@@ -1212,6 +1212,10 @@ export const TOUR_ANCHORS = {
     label: 'Add tasks button on an empty Checklist',
     perWidget: true,
   },
+  'checklist.add-task': {
+    label: 'Add task button on the Checklist face',
+    perWidget: true,
+  },
   'checklist.class-chip': {
     label: 'Class picker chip in the Checklist roster list',
     perWidget: true,
@@ -5509,23 +5513,25 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.builder-import-code': {
-    label: 'Share code or link input on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
   'quiz-rubric.builder-import': {
-    label: 'Import shared rubric on the Quiz rubric builder',
+    label: 'Import button above the Quiz rubric builder table',
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.csv-import': {
-    label: 'Import CSV on the Quiz rubric builder',
+  'quiz-rubric.builder-share': {
+    label:
+      'Share menu (Export CSV, Get link, Share with PLC) on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.ai-import': {
-    label: 'Import with AI on the Quiz rubric builder',
+  'quiz-rubric.builder-settings': {
+    label:
+      'Settings menu (Print, Make a copy, Highest first) on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-actions': {
+    label: 'Rubric actions menu on the Quiz rubric builder on phones',
     perWidgetType: true,
     panel: true,
   },
@@ -5535,13 +5541,19 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-rubric.share': {
-    label: 'Share rubric on the Quiz rubric builder',
+    label: 'Get link in the Quiz rubric builder Share menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-rubric.share-plc': {
+    label: 'Share with PLC in the Quiz rubric builder Share menu',
     perWidgetType: true,
     persists: true,
     panel: true,
   },
   'quiz-rubric.duplicate': {
-    label: 'Duplicate rubric on the Quiz rubric builder',
+    label: 'Make a copy in the Quiz rubric builder Settings menu',
     perWidgetType: true,
     creates: true,
     panel: true,
@@ -5572,21 +5584,6 @@ export const TOUR_ANCHORS = {
     label: 'Detach rubric on the Quiz rubric builder',
     perWidgetType: true,
     destructive: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-help-close': {
-    label: 'Close button on the CSV import help in the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-template': {
-    label: 'Download template CSV on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-drop': {
-    label: 'CSV drop zone on the Quiz rubric builder',
-    perWidgetType: true,
     panel: true,
   },
   'quiz-monitor.back': {
@@ -6116,6 +6113,10 @@ export const TOUR_ANCHORS = {
   },
   'scoreboard.remove-point': {
     label: 'Remove a point for a team in Scoreboard',
+    perField: true,
+  },
+  'scoreboard.more-amounts': {
+    label: 'Team score in Scoreboard, opens more amounts',
     perField: true,
   },
   'scoreboard.add-point-amount': {
@@ -6763,6 +6764,13 @@ export const TOUR_ANCHORS = {
     label: 'Search students box on a group page',
     panel: true,
   },
+  'roster-groups.student': {
+    label: 'Student checkbox on a group page',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'roster-groups-student',
+  },
   'roster-groups.select-all': {
     label: 'Select all students button on a group page',
     panel: true,
@@ -6787,6 +6795,8 @@ export const TOUR_ANCHORS = {
     label: 'Edit button on a student row on the Accommodations tab',
     perField: true,
     panel: true,
+    rows: true,
+    rowList: 'roster-accommodations-edit',
   },
   'roster-accommodations.back': {
     label: 'All students button at the top of a student accommodations page',
@@ -11168,6 +11178,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'admin.analytics.tour-range': {
+    label: 'Time range buttons for tour prompts in Analytics',
+    perField: true,
+    panel: true,
+  },
   'admin.analytics.tab': {
     label: 'Analytics tabs',
     perField: true,
@@ -12110,6 +12125,9 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-settings': {
     label: 'Settings button for the selected piece on the Playground page',
+  },
+  'playground.piece-edit-pieces': {
+    label: 'Edit pieces button for a selected component on the Playground page',
   },
   'playground.piece-style': {
     label: 'Style button for the selected piece on the Playground page',
@@ -14233,11 +14251,8 @@ export const TOUR_ANCHORS = {
     persists: true,
     sandboxed: true,
   },
-  'video-activity.editor-notes-toggle': {
-    label: 'Notes list toggle in the video activity editor',
-  },
   'video-activity.editor-add-note': {
-    label: 'Add note button in the video activity editor',
+    label: 'Note item in the video activity editor Add menu',
     persists: true,
     sandboxed: true,
   },
@@ -14435,8 +14450,37 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'video-activity-timeline-marker',
   },
-  'video-activity.timeline-add': {
-    label: 'Add question at playhead button under the editor timeline',
+  'video-activity.timeline-note-marker': {
+    label: 'Note marker on the editor video timeline',
+    perField: true,
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-add-menu': {
+    label: 'More ways to add menu beside Add in the video activity editor',
+  },
+  'video-activity.editor-add-menu-question': {
+    label: 'Question item in the video activity editor Add menu',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-text': {
+    label: 'Note text box in the video activity editor',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-timestamp': {
+    label: 'Note time box in the video activity editor',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-use-current-time': {
+    label: 'Use current time button for a video activity note',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-delete': {
+    label: 'Delete note button in the video activity editor',
     persists: true,
     sandboxed: true,
   },
@@ -20423,6 +20467,14 @@ export const TOUR_ANCHORS = {
   },
   'import-wizard.sheet-url-submit': {
     label: 'Import from Google Sheet URL button in the Import wizard',
+    panel: true,
+  },
+  'import-wizard.link': {
+    label: 'Share link box in the Import wizard',
+    panel: true,
+  },
+  'import-wizard.link-submit': {
+    label: 'Import button beside the share link box in the Import wizard',
     panel: true,
   },
   'import-wizard.paste-json': {

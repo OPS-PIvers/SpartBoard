@@ -5,6 +5,7 @@
  * All block components use container query units (cqmin) for sizing.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import {
@@ -666,16 +667,19 @@ function TextInputBlock({
         }}
       />
       {/* no-tour-anchor: block in a teacher-built custom widget, content varies per widget */}
-      <button
+      <Button
         onClick={handleSubmit}
-        className="bg-brand-blue-primary hover:bg-brand-blue-light text-white rounded-sm transition-colors self-end"
+        type="button"
+        textCase="sentence"
+        size="sm"
+        className="self-end"
         style={{
           fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
         }}
       >
         {config.submitLabel ?? 'Submit'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -956,7 +960,7 @@ function HotspotBlock({
       )}
       {config.spots.map((spot, i) => (
         // no-tour-anchor: block in a teacher-built custom widget, content varies per widget
-        <button
+        <Button
           key={i}
           onClick={() =>
             dispatch({
@@ -965,7 +969,11 @@ function HotspotBlock({
               event: `on-spot-clicked-${i + 1}`,
             })
           }
-          className="absolute rounded-full bg-brand-blue-primary hover:bg-brand-blue-light text-white font-bold transition-colors flex items-center justify-center"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="pill"
+          className="absolute"
           style={{
             left: `${spot.x}%`,
             top: `${spot.y}%`,
@@ -977,7 +985,7 @@ function HotspotBlock({
           title={spot.label}
         >
           {i + 1}
-        </button>
+        </Button>
       ))}
     </div>
   );
