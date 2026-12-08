@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -168,7 +169,7 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
           placeholder={atMax ? 'Box limit reached' : 'New box name...'}
           className="flex-1 px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white disabled:opacity-50"
         />
-        <button
+        <Button
           type="button"
           {...tourFieldAttr(
             'admin.widget-config.field',
@@ -177,10 +178,11 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
           )}
           onClick={add}
           disabled={!newLabel.trim() || atMax}
-          className="flex items-center gap-1 px-3 py-1.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          textCase="sentence"
+          size="sm"
         >
           <Plus className="w-3 h-3" /> Add
-        </button>
+        </Button>
       </div>
     </div>
   );

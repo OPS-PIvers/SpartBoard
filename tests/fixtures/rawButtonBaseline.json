@@ -6,190 +6,14 @@
   "components/activityWall/submission/ComposerSheet.tsx": {
     "solid": 1
   },
-  "components/admin/access/AdminSearchField.tsx": {
-    "outline": 1
-  },
-  "components/admin/access/DistrictSwitch.tsx": {
-    "outline": 1
-  },
-  "components/admin/access/FocusHoursRow.tsx": {
-    "primary": 1
-  },
-  "components/admin/Announcements/EmbedConfigEditor.tsx": {
-    "solid": 1
-  },
-  "components/admin/Announcements/Widget.tsx": {
-    "primary": 3,
-    "solid": 1,
-    "quiet": 2
-  },
-  "components/admin/ArtsLettersAgendaConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/BackgroundManager/GridPresetCard.tsx": {
-    "solid": 1
-  },
-  "components/admin/BackgroundManager/index.tsx": {
-    "outline": 1,
-    "primary": 1
-  },
-  "components/admin/BackgroundManager/ListPresetRow.tsx": {
-    "secondary": 1
-  },
-  "components/admin/BackgroundManager/StockPhotoPicker.tsx": {
-    "secondary": 1
-  },
-  "components/admin/BetaUsersPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/CalendarConfigurationModal.tsx": {
-    "primary": 2,
-    "outline": 2
-  },
-  "components/admin/CatalystConfigurationModal.tsx": {
-    "quiet": 2
-  },
-  "components/admin/ChecklistConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/DashboardTemplatesManager.tsx": {
-    "primary": 2,
-    "secondary": 1
-  },
   "components/admin/DistrictLibrary/DistrictLibraryFolderView.tsx": {
-    "quiet": 3,
-    "primary": 1
-  },
-  "components/admin/DistrictLibrary/DistrictLibraryPanel.tsx": {
-    "primary": 2,
-    "quiet": 1
-  },
-  "components/admin/DistrictLibrary/DistrictLibraryTargetingEditor.tsx": {
-    "primary": 1,
-    "quiet": 1
-  },
-  "components/admin/EmbedConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/First5ConfigurationPanel.tsx": {
-    "secondary": 1
-  },
-  "components/admin/FlashcardsSpeakConfigurationPanel.tsx": {
-    "primary": 1
+    "quiet": 2
   },
   "components/admin/FlashcardsSpeakWordFix.tsx": {
-    "outline": 3,
-    "primary": 1
+    "outline": 3
   },
   "components/admin/FlashcardsSpeakWordsToCheck.tsx": {
     "outline": 4
-  },
-  "components/admin/GenericConfigurationModal.tsx": {
-    "primary": 1
-  },
-  "components/admin/GettingStarted/GettingStartedPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/HelpCenter/TourHealthPanel.tsx": {
-    "outline": 1
-  },
-  "components/admin/HelpCenter/UnmappedAnchorsSection.tsx": {
-    "primary": 1
-  },
-  "components/admin/ImportBlockList/ImportBlockListPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/InstructionalRoutinesManager.tsx": {
-    "primary": 1
-  },
-  "components/admin/LinkShortenerManager.tsx": {
-    "primary": 2,
-    "quiet": 1
-  },
-  "components/admin/MathToolsConfigurationPanel.tsx": {
-    "secondary": 2
-  },
-  "components/admin/MiniAppLibraryModal.tsx": {
-    "quiet": 1
-  },
-  "components/admin/NumberLineConfigurationPanel.tsx": {
-    "solid": 1
-  },
-  "components/admin/PdfLibraryModal.tsx": {
-    "solid": 3,
-    "secondary": 1,
-    "quiet": 1
-  },
-  "components/admin/Playground/PlaygroundTab.tsx": {
-    "primary": 1
-  },
-  "components/admin/PlcResourcesManager/BuildingGroupsManager.tsx": {
-    "primary": 2
-  },
-  "components/admin/PlcResourcesManager/PlcAdminMembersEditor.tsx": {
-    "primary": 1
-  },
-  "components/admin/PlcResourcesManager/PlcRecoveryPanel.tsx": {
-    "primary": 1,
-    "quiet": 1
-  },
-  "components/admin/PlcResourcesManager/PlcResourcesManager.tsx": {
-    "primary": 2,
-    "quiet": 1
-  },
-  "components/admin/PollConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/PresetSubEmailsManager.tsx": {
-    "secondary": 1,
-    "primary": 1
-  },
-  "components/admin/QuizConfigurationModal.tsx": {
-    "primary": 1
-  },
-  "components/admin/QuizReadAloudConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/RoutineGuideConfigurationPanel.tsx": {
-    "solid": 1,
-    "quiet": 1
-  },
-  "components/admin/SaveAsTemplateModal.tsx": {
-    "primary": 2
-  },
-  "components/admin/SchoologyCategoriesPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/ScoreboardConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/ShortenUrlButton.tsx": {
-    "outline": 1
-  },
-  "components/admin/StandardsPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/StarterPackConfigModal.tsx": {
-    "secondary": 1,
-    "primary": 1
-  },
-  "components/admin/StarterPackConfigurationModal.tsx": {
-    "quiet": 1,
-    "outline": 1,
-    "solid": 1
-  },
-  "components/admin/SubjectsPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/SupportStaff/SupportStaffAdminPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/TalkingToolConfigurationPanel.tsx": {
-    "primary": 1
-  },
-  "components/admin/ViewAsLog/ViewAsLogPanel.tsx": {
-    "outline": 3,
-    "primary": 1
   },
   "components/assignmentsHub/AssignmentDetailPane.tsx": {
     "primary": 2
@@ -309,18 +133,6 @@
   "components/gettingStarted/GettingStartedPage.tsx": {
     "quiet": 3,
     "primary": 1
-  },
-  "components/gradebook/analysis/GradebookAnalyzeView.tsx": {
-    "outline": 1
-  },
-  "components/gradebook/GradebookSubBar.tsx": {
-    "quiet": 1
-  },
-  "components/gradebook/student/GradebookStudentView.tsx": {
-    "outline": 1
-  },
-  "components/gradebook/student/StudentCards.tsx": {
-    "quiet": 2
   },
   "components/guidedLearning/GuidedLearningStudentApp.tsx": {
     "solid": 2

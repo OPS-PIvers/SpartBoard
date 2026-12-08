@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -224,11 +225,12 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
       )}
 
-      <button
+      <Button
         {...tourAttr('admin.links.create')}
         type="submit"
         disabled={submitting}
-        className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+        textCase="sentence"
+        className="self-start"
       >
         {submitting ? (
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -236,7 +238,7 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
           <Plus className="w-4 h-4" />
         )}
         Create short link
-      </button>
+      </Button>
 
       {created && (
         <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-3 flex items-center gap-2">
@@ -368,19 +370,20 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button
+          <Button
             {...tourAttr('admin.links.edit-cancel')}
             type="button"
             onClick={onClose}
-            className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             {...tourAttr('admin.links.edit-save')}
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -388,7 +391,7 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
               <Save className="w-4 h-4" />
             )}
             Save
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

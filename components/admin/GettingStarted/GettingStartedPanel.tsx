@@ -1,4 +1,5 @@
 // Admin card for `admin_settings/getting_started`: which tours, in what order and tier (D17).
+import { Button } from '@/components/common/Button';
 import { helpAudienceOf } from '@/types/helpCenter';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
@@ -270,15 +271,15 @@ export const GettingStartedPanel: React.FC = () => {
                 </option>
               ))}
             </select>
-            <button
+            <Button
               {...tourAttr('admin.getting-started.add')}
               type="submit"
               disabled={saving || !picked || full}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
 
           {error && (

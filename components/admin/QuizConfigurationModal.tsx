@@ -1,4 +1,5 @@
 // Admin config for the Quiz widget: the raise-hand gate plus the languages panel.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -234,11 +235,13 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
           {t('quizAdmin.cancel', 'Cancel')}
         </button>
         {showFooterSave && (
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.save', 'quiz')}
             onClick={() => void handleSave()}
             disabled={saving}
-            className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50"
+            type="button"
+            textCase="sentence"
+            shape="xl"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -246,7 +249,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
               <Save className="w-4 h-4" />
             )}
             {t('quizAdmin.save', 'Save Configuration')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

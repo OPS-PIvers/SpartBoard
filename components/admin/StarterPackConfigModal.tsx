@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { useState, useEffect } from 'react';
 import {
   collection,
@@ -235,27 +236,32 @@ export const AdminStarterPackConfig = () => {
 
         <div className="flex justify-end gap-2 pt-2">
           {editingId && (
-            <button
+            <Button
               {...tourTypeAttr('admin.widget-config.close', 'starter-pack')}
               onClick={() => {
                 setEditingId(null);
                 setFormData(INITIAL_FORM_DATA);
               }}
-              className="px-4 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium"
+              type="button"
+              variant="secondary"
+              textCase="sentence"
+              size="sm"
             >
               Cancel
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.save', 'starter-pack')}
             onClick={() => {
               void handleSave();
             }}
             disabled={!formData.name}
-            className="px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-medium hover:bg-brand-blue-dark disabled:opacity-50"
+            type="button"
+            textCase="sentence"
+            size="sm"
           >
             {editingId ? 'Save Changes' : 'Create Pack'}
-          </button>
+          </Button>
         </div>
       </div>
 

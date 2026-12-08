@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -286,14 +287,16 @@ export const ChecklistConfigurationPanel: React.FC<
               placeholder="New default item..."
               className="flex-1 px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
             />
-            <button
+            <Button
               {...tourTypeAttr('admin.widget-config.add', 'checklist')}
               onClick={handleAddItem}
               disabled={!newItemText.trim()}
-              className="flex items-center gap-1 px-3 py-1.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              type="button"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-3 h-3" /> Add
-            </button>
+            </Button>
           </div>
         </div>
       </Card>

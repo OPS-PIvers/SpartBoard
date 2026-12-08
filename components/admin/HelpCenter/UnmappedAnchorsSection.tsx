@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
@@ -215,12 +216,14 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
                     </button>
                   )}
                   {canRebind(item) && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => void rebind(item)}
                       {...tourAttr('admin.help-center.unmapped-rebind')}
                       disabled={busy !== null}
-                      className="ml-auto flex items-center gap-1 rounded-md bg-brand-blue-primary px-2 py-1 font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+                      textCase="sentence"
+                      size="xs"
+                      className="ml-auto"
                     >
                       <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                       {busy === item.fingerprint
@@ -228,7 +231,7 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
                         : t('tourHealth.unmapped.rebind', {
                             count: item.occurrences.length,
                           })}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {meta.length > 0 && (

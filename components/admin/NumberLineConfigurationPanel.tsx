@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { Plus, X, ArrowRightCircle } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -522,7 +523,7 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
-            <button
+            <Button
               type="button"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -537,10 +538,12 @@ export const NumberLineConfigurationPanel: React.FC<
               }
               aria-label="Add default jump"
               title="Add default jump"
-              className="bg-emerald-600 text-white p-2 rounded-lg hover:bg-emerald-700 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              variant="success"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-2 max-h-40 overflow-y-auto">

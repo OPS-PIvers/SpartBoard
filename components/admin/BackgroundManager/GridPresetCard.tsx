@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -88,18 +89,22 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
               fill={preset.featured ? 'currentColor' : 'none'}
             />
           </button>
-          <button
+          <Button
             {...tourFieldAttr(
               'admin.backgrounds.delete-preset',
               'admin',
               preset.id
             )}
             onClick={() => void deletePreset(preset)}
-            className="p-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 shadow-md transition-all scale-90 hover:scale-100"
+            type="button"
+            variant="danger-solid"
+            textCase="sentence"
+            size="sm"
+            className="scale-90"
             title="Delete background"
           >
             <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
         <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1.5 bg-black/40 backdrop-blur-xs rounded-lg px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <span className="text-xxs font-black uppercase text-white">
