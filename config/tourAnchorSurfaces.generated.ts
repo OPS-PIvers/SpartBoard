@@ -1445,6 +1445,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'roster-groups.name': ['board.roster-groups'],
     'roster-groups.delete': ['board.roster-groups'],
     'roster-groups.search': ['board.roster-groups'],
+    'roster-groups.student': ['board.roster-groups'],
     'roster-groups.select-all': ['board.roster-groups'],
     'roster-groups.clear': ['board.roster-groups'],
     'roster-groups.show-in-widgets': ['board.roster-groups'],

@@ -6763,6 +6763,13 @@ export const TOUR_ANCHORS = {
     label: 'Search students box on a group page',
     panel: true,
   },
+  'roster-groups.student': {
+    label: 'Student checkbox on a group page',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'roster-groups-student',
+  },
   'roster-groups.select-all': {
     label: 'Select all students button on a group page',
     panel: true,
@@ -6787,6 +6794,8 @@ export const TOUR_ANCHORS = {
     label: 'Edit button on a student row on the Accommodations tab',
     perField: true,
     panel: true,
+    rows: true,
+    rowList: 'roster-accommodations-edit',
   },
   'roster-accommodations.back': {
     label: 'All students button at the top of a student accommodations page',
