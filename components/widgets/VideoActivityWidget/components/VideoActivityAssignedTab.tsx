@@ -109,7 +109,9 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: VideoActivityAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: VideoActivityAssignment[]) => void;
+  onBulkPublish?: (
+    assignments: VideoActivityAssignment[]
+  ) => void | Promise<boolean>;
   /** The `assignment-page` tab: Activity | Class instead of the list. */
   split?: boolean;
 }
@@ -280,6 +282,8 @@ interface RowModel {
   owesTurnIn: boolean;
   viewOnly: boolean;
   published: boolean;
+  /** Still active or paused, so bulk publish skips it. */
+  inProgress: boolean;
   picked: PickedStudents | null;
   /** The footer's close phrase; null when classes close at different times. */
   closes: string | null;
@@ -385,6 +389,7 @@ export const VideoActivityAssignedTab: React.FC<
           owesTurnIn,
           viewOnly: a.mode === 'view-only',
           published: scoresShown(a.scoreVisibility),
+          inProgress: a.status !== 'inactive',
           picked,
           closes: closeText(
             a,

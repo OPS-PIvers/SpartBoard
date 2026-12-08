@@ -281,7 +281,9 @@ export interface GuidedLearningManagerProps {
     assignments: GuidedLearningAssignment[]
   ) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onAssignmentPublishMany?: (assignments: GuidedLearningAssignment[]) => void;
+  onAssignmentPublishMany?: (
+    assignments: GuidedLearningAssignment[]
+  ) => void | Promise<boolean>;
   /**
    * Open the publish-scores picker modal for an archived assignment. Set
    * ⇒ the archive kebab gains a "Publish scores" / "Update published

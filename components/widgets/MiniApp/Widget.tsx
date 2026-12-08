@@ -1,4 +1,5 @@
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import React, {
@@ -186,6 +187,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const [bulkPublishing, setBulkPublishing] = useState<
     MiniAppAssignment[] | null
   >(null);
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
 
   const assign = useMiniAppAssignFlow({
     archive,
@@ -1101,7 +1103,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               }
               onArchivePublishMany={
                 canAccessFeature('mini-app-results')
-                  ? setBulkPublishing
+                  ? bulkPublish.request
                   : undefined
               }
               onArchiveMonitor={
@@ -1185,7 +1187,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               <PublishScoresModal
                 assignmentTitle={assignmentCount(bulkPublishing.length)}
                 currentVisibility={sharedVisibility(bulkPublishing)}
-                onClose={() => setBulkPublishing(null)}
+                onClose={() => bulkPublish.settle(false)}
                 onConfirm={async (visibility) => {
                   await runBulkPublish({
                     targets: bulkPublishing,
@@ -1197,7 +1199,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     addToast,
                     logKey: 'MiniAppWidget.bulkPublishScores',
                   });
-                  setBulkPublishing(null);
+                  bulkPublish.settle(true);
                 }}
               />
             )}

@@ -1,6 +1,7 @@
 // Line limits for tests/quizFileSize.test.ts (QUIZ_WIDGET_STRUCTURE.md D18): lower one when a move shrinks its file; raise one only with a reason on the line above.
 export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
-  'components/widgets/QuizWidget/Widget.tsx': 5438,
+  // AB-461: +2 for the bulk publish confirm hook (import and call).
+  'components/widgets/QuizWidget/Widget.tsx': 5440,
 
   'components/widgets/QuizWidget/components/QuizManager.tsx': 4195,
 
