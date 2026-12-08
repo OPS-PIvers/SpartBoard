@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { X, Plus, Edit, Trash2, Sparkles } from 'lucide-react';
@@ -9,6 +10,7 @@ import { getRoutineColorClasses } from '@/components/widgets/InstructionalRoutin
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface InstructionalRoutinesManagerProps {
   onClose: () => void;
@@ -52,9 +54,9 @@ export const InstructionalRoutinesManager: React.FC<
       className="h-[80vh] overflow-hidden rounded-2xl bg-white shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
       <div className="flex items-center justify-between p-4 border-b">
-        <h3 className="font-black text-sm uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" size="sm" weight="black" space="none">
           Instructional Routines Library
-        </h3>
+        </SectionLabel>
         <button
           {...tourAttr('admin.routines.close')}
           onClick={onClose}
@@ -67,7 +69,7 @@ export const InstructionalRoutinesManager: React.FC<
       </div>
       <div className="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar">
         <div className="flex justify-end mb-6">
-          <button
+          <Button
             {...tourAttr('admin.routines.new-routine')}
             onClick={() =>
               setEditingRoutine({
@@ -87,10 +89,13 @@ export const InstructionalRoutinesManager: React.FC<
                 ],
               })
             }
-            className="px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-brand-blue-dark transition-all flex items-center gap-2 shadow-xs whitespace-nowrap"
+            type="button"
+            size="sm"
+            shape="xl"
+            className="whitespace-nowrap"
           >
             <Plus className="w-4 h-4" /> New Routine
-          </button>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 gap-3">
@@ -115,9 +120,15 @@ export const InstructionalRoutinesManager: React.FC<
                     <span className="text-sm font-black text-slate-800 leading-tight">
                       {routine.name}
                     </span>
-                    <span className="text-xxs text-slate-400 font-black uppercase tracking-wider">
+                    <SectionLabel
+                      as="span"
+                      weight="black"
+                      tracking="wider"
+                      tone="faint"
+                      block={false}
+                    >
                       {routine.grades}
-                    </span>
+                    </SectionLabel>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 sm:gap-2">
@@ -155,9 +166,15 @@ export const InstructionalRoutinesManager: React.FC<
           {routines.length === 0 && (
             <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
               <Sparkles className="w-12 h-12 mb-4 opacity-50" />
-              <p className="font-black uppercase tracking-widest text-xs">
+              <SectionLabel
+                as="p"
+                size="xs"
+                weight="black"
+                tone="inherit"
+                space="none"
+              >
                 No routines in library
-              </p>
+              </SectionLabel>
               <p className="text-xs mt-1">
                 Create your first routine template to get started.
               </p>

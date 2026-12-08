@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { useState, useEffect } from 'react';
 import {
   collection,
@@ -144,57 +146,48 @@ export const AdminStarterPackConfig = () => {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="text-sm font-medium text-slate-700">Name</label>
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
                 'name'
               )}
               value={formData.name ?? ''}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-hidden focus:border-brand-blue-primary"
+              onChange={(v) => setFormData({ ...formData, name: v })}
               placeholder="e.g. Reading Time"
+              className="mt-1"
             />
           </div>
           <div>
             <label className="text-sm font-medium text-slate-700">
               Icon (Lucide name)
             </label>
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
                 'icon'
               )}
               value={formData.icon ?? ''}
-              onChange={(e) =>
-                setFormData({ ...formData, icon: e.target.value })
-              }
-              className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-hidden focus:border-brand-blue-primary"
+              onChange={(v) => setFormData({ ...formData, icon: v })}
               placeholder="e.g. BookOpen"
+              className="mt-1"
             />
           </div>
           <div className="col-span-2">
             <label className="text-sm font-medium text-slate-700">
               Description
             </label>
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
                 'description'
               )}
               value={formData.description ?? ''}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-hidden focus:border-brand-blue-primary"
+              onChange={(v) => setFormData({ ...formData, description: v })}
               placeholder="Description"
+              className="mt-1"
             />
           </div>
           <div className="col-span-2">
@@ -235,27 +228,32 @@ export const AdminStarterPackConfig = () => {
 
         <div className="flex justify-end gap-2 pt-2">
           {editingId && (
-            <button
+            <Button
               {...tourTypeAttr('admin.widget-config.close', 'starter-pack')}
               onClick={() => {
                 setEditingId(null);
                 setFormData(INITIAL_FORM_DATA);
               }}
-              className="px-4 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium"
+              type="button"
+              variant="secondary"
+              textCase="sentence"
+              size="sm"
             >
               Cancel
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.save', 'starter-pack')}
             onClick={() => {
               void handleSave();
             }}
             disabled={!formData.name}
-            className="px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-medium hover:bg-brand-blue-dark disabled:opacity-50"
+            type="button"
+            textCase="sentence"
+            size="sm"
           >
             {editingId ? 'Save Changes' : 'Create Pack'}
-          </button>
+          </Button>
         </div>
       </div>
 

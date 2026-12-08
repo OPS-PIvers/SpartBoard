@@ -130,6 +130,7 @@ import {
   AddonError,
   AddonSelect,
 } from './AddonShell';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 // Visibility levels the teacher can publish (excludes 'none' = unpublished).
 const PUBLISH_OPTIONS: {
@@ -817,10 +818,14 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {paper && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                          <StatusBadge
+                            tone="neutral"
+                            size="xs"
+                            uppercase={false}
+                          >
                             <FileScan aria-hidden className="h-3 w-3" />
                             Paper
-                          </span>
+                          </StatusBadge>
                         )}
                         <span className="font-semibold text-slate-900">
                           {quizData &&
@@ -836,9 +841,9 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                             : '—'}
                         </span>
                         {awaitingGrade && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                          <StatusBadge tone="warn" size="xs" uppercase={false}>
                             Provisional
-                          </span>
+                          </StatusBadge>
                         )}
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-medium ${

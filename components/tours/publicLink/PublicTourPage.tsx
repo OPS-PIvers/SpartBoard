@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Play } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
   publicPictures,
   type PublicTourView,
 } from './publicTourApi';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Load =
   | { kind: 'loading' }
@@ -29,9 +31,16 @@ const NotFound: React.FC = () => {
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-16 pb-16"
     >
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          space="none"
+        >
           {t('tourPublicLink.pageEyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">
           {t('tourPublicLink.notFoundTitle')}
         </h1>
@@ -51,9 +60,16 @@ const TryAgain: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-16 pb-16"
     >
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          space="none"
+        >
           {t('tourPublicLink.pageEyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">
           {t('tourPublicLink.retryTitle')}
         </h1>
@@ -61,14 +77,15 @@ const TryAgain: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
           {t('tourPublicLink.retryBody')}
         </p>
         {/* no-tour-anchor: the public tour page runs outside the board, where live tours can't run */}
-        <button
+        <Button
           type="button"
           data-testid="public-tour-try-again"
           onClick={onRetry}
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-blue-primary sm:min-h-9 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          className="mt-4 min-h-11 sm:min-h-9"
         >
           {t('tourPublicLink.tryAgain')}
-        </button>
+        </Button>
       </div>
     </main>
   );
@@ -156,9 +173,16 @@ export const PublicTourPage: React.FC = () => {
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-10 pb-16"
     >
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          space="none"
+        >
           {t('tourPublicLink.pageEyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900 wrap-break-word">
           {title}
         </h1>

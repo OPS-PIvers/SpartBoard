@@ -1,4 +1,5 @@
 // The list beside peer-marked text: each comment or suggested edit with who made it.
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Check, MessageSquare, PencilLine, X } from 'lucide-react';
 import type { WritingPeerMark } from '@/types';
@@ -87,36 +88,42 @@ export const PeerNotes: React.FC<{
                     </button>
                   )}
                   {/* no-tour-anchor: student page; live tours run in the teacher app */}
-                  <button
+                  <Button
                     type="button"
                     onClick={() => onReject?.(m.id)}
-                    className={`${btn} text-slate-700 hover:bg-slate-100`}
+                    variant="quiet"
+                    textCase="sentence"
+                    className="min-h-[36px]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                     {S.reject}
-                  </button>
+                  </Button>
                 </>
               )}
               {role === 'writer' && m.kind === 'comment' && (
                 // no-tour-anchor: student page; live tours run in the teacher app
-                <button
+                <Button
                   type="button"
                   onClick={() => onDone?.(m.id)}
-                  className={`${btn} text-slate-700 hover:bg-slate-100`}
+                  variant="quiet"
+                  textCase="sentence"
+                  className="min-h-[36px]"
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
                   {S.done}
-                </button>
+                </Button>
               )}
               {role === 'partner' && (
                 // no-tour-anchor: student page; live tours run in the teacher app
-                <button
+                <Button
                   type="button"
                   onClick={() => onDelete?.(m.id)}
-                  className={`${btn} text-slate-700 hover:bg-slate-100`}
+                  variant="quiet"
+                  textCase="sentence"
+                  className="min-h-[36px]"
                 >
                   {S.delete}
-                </button>
+                </Button>
               )}
             </div>
           </li>

@@ -1,5 +1,6 @@
 /** Standards a test bank key lists, offered in the import review (QUIZ_EXAMVIEW_IMPORT.md E10). */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { BookMarked, Check, Plus } from 'lucide-react';
 import type { QuestionTargetTag, QuizQuestion } from '@/types';
@@ -50,16 +51,17 @@ const useKeyStandardSlots = (
             : `${rows.length} ${rows.length === 1 ? 'question lists' : 'questions list'} a standard`}
         </p>
         {pending.length > 0 && (
-          <button
+          <Button
             type="button"
             {...tourTypeAttr('quiz-import.key-standards-add-all', 'quiz')}
             onClick={() =>
               applyMany(new Map(pending.map((q) => [q.id, pendingTags(q)])))
             }
-            className="rounded-lg bg-brand-blue-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-blue-dark"
+            textCase="sentence"
+            size="xs"
           >
             {`Add ${count} ${count === 1 ? 'standard' : 'standards'}`}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -94,7 +96,7 @@ const useKeyStandardSlots = (
                 <span className="font-bold">Standard:</span>
                 <span className="min-w-0 truncate">{b.code}</span>
               </span>
-              <button
+              <Button
                 type="button"
                 {...tourFieldAttr(
                   'quiz-import.key-standard-add',
@@ -103,11 +105,13 @@ const useKeyStandardSlots = (
                 )}
                 onClick={() => apply(tag)}
                 aria-label={`Add standard ${b.code} to question ${number}`}
-                className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-bold text-brand-blue-primary hover:bg-slate-50"
+                variant="outline"
+                textCase="sentence"
+                size="xs"
               >
                 <Plus className="h-3 w-3" aria-hidden />
                 Add
-              </button>
+              </Button>
             </div>
           );
         })}

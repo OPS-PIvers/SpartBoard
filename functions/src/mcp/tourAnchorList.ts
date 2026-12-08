@@ -718,6 +718,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "schedule#textSizePreset",
       "scoreboard#layout",
       "scoreboard#pointValues",
+      "scoreboard#quickAmounts",
       "scoreboard#teams",
       "seating-chart#furniture",
       "seating-chart#names",
@@ -807,6 +808,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "requires": "settings-open",
     "keys": [
+      "checklist#wrapRows",
       "clock#format24",
       "clock#glow",
       "clock#showDate",
@@ -5064,6 +5066,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "checklist.open-settings",
     "label": "Add tasks button on an empty Checklist",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checklist.add-task",
+    "label": "Add task button on the Checklist face",
     "scope": "widget",
     "routes": [
       {
@@ -13329,6 +13347,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Mode tabs - Pick questions or Random draw in Quiz banks, by item",
     "scope": "field",
     "panel": true,
+    "keys": [
+      "quiz#pick",
+      "quiz#random"
+    ],
     "routes": [
       {
         "surface": "quiz.editor.bank-picker",
@@ -24765,6 +24787,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "scoreboard.more-amounts",
+    "label": "Team score in Scoreboard, opens more amounts",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.face",
+        "kind": "widget",
+        "widget_type": "scoreboard",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "scoreboard.add-point-amount",
     "label": "Second or third point button for a team in Scoreboard",
     "scope": "field",
@@ -27277,6 +27315,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "roster-groups.student",
+    "label": "Student checkbox on a group page",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "roster-groups-student",
+    "routes": [
+      {
+        "surface": "board.roster-groups",
+        "kind": "panel",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes",
+          "roster-editor.tab:roster-editor#groups",
+          "roster-groups.edit:roster-groups"
+        ],
+        "reveal": "roster-groups.edit:roster-groups",
+        "opened_by": [
+          "roster-groups.new"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "roster-groups.select-all",
     "label": "Select all students button on a group page",
     "scope": "board",
@@ -27409,6 +27475,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit button on a student row on the Accommodations tab",
     "scope": "field",
     "panel": true,
+    "row_wildcard": true,
+    "row_list": "roster-accommodations-edit",
     "routes": [
       {
         "surface": "board.roster-editor",
@@ -46953,6 +47021,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.analytics.tour-range",
+    "label": "Time range buttons for tour prompts in Analytics",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#tours"
+        ],
+        "reveal": "admin.analytics.tab:admin#tours",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.analytics.tab",
     "label": "Analytics tabs",
     "scope": "field",
@@ -50874,6 +50963,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.piece-settings",
     "label": "Settings button for the selected piece on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-edit-pieces",
+    "label": "Edit pieces button for a selected component on the Playground page",
     "scope": "board",
     "routes": [
       {

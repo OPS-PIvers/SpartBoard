@@ -15,6 +15,7 @@ import { useDraggablePosition } from './useDraggablePosition';
 import { chromeSurface, focusRing } from '@/components/common/lightChrome';
 import { iconBtn, primaryBtn, secondaryBtn } from './tourButtons';
 import { TourWaitingChip, type TourWaiting } from './TourWaitingChip';
+import { ToggleRow } from '@/components/common/ToggleRow';
 
 // Up to this many steps get a dot each; longer tours share the width.
 const FIXED_DOTS = 24;
@@ -225,37 +226,30 @@ export const TourBar: React.FC<TourBarProps> = ({
         )}
       </button>
       {autopilot && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={autopilot.on}
-          onClick={() => autopilot.onChange(!autopilot.on)}
-          title={t('tours.autopilot')}
-          className={`ml-2 flex items-center gap-2 ${skipped ? 'max-[440px]:ml-0 max-[440px]:gap-1 max-[440px]:px-1' : ''} rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 ${focusRing}`}
-        >
-          {/* With step dots the bar runs out of room on a phone: Autopilot's play icon stands in for its word, which screen readers still hear. */}
-          {skipped && (
-            <Play
-              className="hidden h-4 w-4 text-slate-600 max-[440px]:block"
-              aria-hidden="true"
-            />
-          )}
-          <span className={skipped ? 'max-[440px]:sr-only' : undefined}>
-            {t('tours.autopilot')}
-          </span>
-          <span
-            aria-hidden="true"
-            className={`relative h-4 w-7 rounded-full transition-colors motion-reduce:transition-none ${
-              autopilot.on ? 'bg-brand-blue-primary' : 'bg-slate-300'
-            }`}
-          >
-            <span
-              className={`absolute left-0 top-0.5 h-3 w-3 rounded-full bg-white shadow-xs transition-transform motion-reduce:transition-none ${
-                autopilot.on ? 'translate-x-3.5' : 'translate-x-0.5'
-              }`}
-            />
-          </span>
-        </button>
+        <ToggleRow
+          layout="inline"
+          size="xs"
+          showLabels={false}
+          ariaLabel={t('tours.autopilot')}
+          label={
+            <>
+              {/* With step dots the bar runs out of room on a phone: Autopilot's play icon stands in for its word, which screen readers still hear. */}
+              {skipped && (
+                <Play
+                  className="hidden h-4 w-4 text-slate-600 max-[440px]:block"
+                  aria-hidden="true"
+                />
+              )}
+              <span className={skipped ? 'max-[440px]:sr-only' : undefined}>
+                {t('tours.autopilot')}
+              </span>
+            </>
+          }
+          labelClassName="flex items-center gap-2 text-sm font-semibold text-slate-700"
+          className={`ml-2 py-1.5 ${skipped ? 'max-[440px]:ml-0 max-[440px]:gap-1 max-[440px]:px-1' : ''}`}
+          checked={autopilot.on}
+          onChange={autopilot.onChange}
+        />
       )}
       {readAloud && (
         <button

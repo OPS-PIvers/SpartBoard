@@ -1,4 +1,5 @@
 import { isImeComposing } from '@/utils/imeComposing';
+import { TextField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, QrCode, X, ArrowLeft, Check } from 'lucide-react';
 import { GlassCard } from '@/components/common/GlassCard';
@@ -19,6 +20,7 @@ import {
   LinkShapePicker,
   type LinkShape,
 } from '@/components/widgets/UrlWidget/LinkShapePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type UrlPickerSelection =
   | { type: 'qr' }
@@ -123,11 +125,17 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
               </button>
             )}
             <div>
-              <h3 className="text-sm font-black uppercase tracking-widest text-slate-800">
+              <SectionLabel
+                as="h3"
+                size="sm"
+                weight="black"
+                tone="ink"
+                space="none"
+              >
                 {stage === 'choose'
                   ? 'How should this link be displayed?'
                   : 'Customize your link'}
-              </h3>
+              </SectionLabel>
               <p className="text-xs text-slate-500 mt-0.5 font-bold">
                 {stage === 'choose'
                   ? 'Pick a widget type for this link'
@@ -147,9 +155,9 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
 
         {/* URL preview — React renders {preview} as a text node, so no XSS risk */}
         <div className="mx-6 mb-5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
-          <p className="text-xs text-slate-500 font-black uppercase tracking-widest mb-1.5">
+          <SectionLabel as="p" size="xs" weight="black">
             Pasted link
-          </p>
+          </SectionLabel>
           <p className="text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-wrap wrap-break-word">
             {preview}
           </p>
@@ -184,9 +192,15 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
                 <QrCode className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-brand-blue-dark">
+                <SectionLabel
+                  as="p"
+                  size="xs"
+                  weight="black"
+                  tone="brandDark"
+                  space="none"
+                >
                   QR Code
-                </p>
+                </SectionLabel>
                 <p className="text-xxs text-brand-blue-primary font-bold mt-0.5 leading-tight">
                   Scannable by student devices
                 </p>
@@ -243,36 +257,35 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
 
             {/* Title input */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Title (Optional)
-              </label>
-              <input
-                type="text"
+              </SectionLabel>
+              <TextField
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={setTitle}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !isImeComposing(e)) handleConfirm();
                 }}
                 autoFocus
-                {...tourAttr('dock.url-picker-title')}
+                anchor={tourAttr('dock.url-picker-title')}
                 placeholder="e.g. Class Website"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
+                className="font-semibold"
               />
             </div>
 
             {/* Shape picker */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Shape
-              </label>
+              </SectionLabel>
               <LinkShapePicker shape={shape} onChange={setShape} />
             </div>
 
             {/* Icon picker */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Icon
-              </label>
+              </SectionLabel>
               <div className="grid grid-cols-10 gap-1.5 max-h-32 overflow-y-auto p-1">
                 {URL_ICONS.map(({ id, label, icon: Icon }) => (
                   <button
@@ -297,9 +310,9 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
 
             {/* Background — color or image */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Background
-              </label>
+              </SectionLabel>
               <LinkBackgroundInput
                 color={color}
                 imageUrl={imageUrl}

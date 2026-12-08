@@ -13,6 +13,7 @@ import type { RubricLevelOrder } from '@/types';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { Z_INDEX } from '@/config/zIndex';
 
 const GAP = 4;
@@ -57,38 +58,6 @@ interface RubricGradingSettingsProps {
   openNext: boolean;
   onOpenNextChange: (on: boolean) => void;
 }
-
-const SwitchRow: React.FC<{
-  label: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-  anchor: ReturnType<typeof tourTypeAttr>;
-  disabled?: boolean;
-}> = ({ label, checked, onChange, anchor, disabled = false }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    disabled={disabled}
-    onClick={() => onChange(!checked)}
-    {...anchor}
-    className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-blue-primary"
-  >
-    {label}
-    <span
-      aria-hidden
-      className={`relative inline-block h-5 w-9 shrink-0 rounded-full transition-colors ${
-        checked ? 'bg-brand-blue-primary' : 'bg-slate-300'
-      }`}
-    >
-      <span
-        className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-          checked ? 'translate-x-4.5' : 'translate-x-0.5'
-        }`}
-      />
-    </span>
-  </button>
-);
 
 export const RubricGradingSettings: React.FC<RubricGradingSettingsProps> = ({
   order,
@@ -207,7 +176,11 @@ export const RubricGradingSettings: React.FC<RubricGradingSettingsProps> = ({
               }}
               className="w-80 max-w-[calc(100vw-1rem)] divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
             >
-              <SwitchRow
+              <ToggleRow
+                layout="row"
+                size="sm"
+                className="min-h-11 px-3 py-2.5 hover:bg-slate-50"
+                labelClassName="text-sm font-semibold text-slate-800"
                 label="Auto-advance to next category"
                 checked={autoAdvance}
                 onChange={onAutoAdvanceChange}
@@ -216,7 +189,11 @@ export const RubricGradingSettings: React.FC<RubricGradingSettingsProps> = ({
                   'quiz'
                 )}
               />
-              <SwitchRow
+              <ToggleRow
+                layout="row"
+                size="sm"
+                className="min-h-11 px-3 py-2.5 hover:bg-slate-50"
+                labelClassName="text-sm font-semibold text-slate-800"
                 label="Auto-open next category"
                 disabled={!autoAdvance}
                 checked={autoAdvance && openNext}

@@ -11,6 +11,7 @@ import {
 
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const CatalystVisualWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -64,8 +65,14 @@ export const CatalystVisualWidget: React.FC<{ widget: WidgetData }> = ({
           <div className="min-h-0 flex justify-center">
             {getIcon(config.icon ?? '')}
           </div>
-          <h2
-            className="shrink-0 max-h-full overflow-y-auto font-black text-center uppercase tracking-wider leading-tight w-full wrap-anywhere"
+          <SectionLabel
+            as="h2"
+            size="inherit"
+            weight="black"
+            tracking="wider"
+            tone="inherit"
+            space="none"
+            className="shrink-0 max-h-full overflow-y-auto text-center leading-tight w-full wrap-anywhere"
             style={{
               fontSize:
                 title.length > 28
@@ -74,7 +81,7 @@ export const CatalystVisualWidget: React.FC<{ widget: WidgetData }> = ({
             }}
           >
             {title}
-          </h2>
+          </SectionLabel>
         </div>
       }
     />

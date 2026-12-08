@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useId, useState } from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
@@ -115,19 +117,21 @@ export const ChecklistImportActionsField: React.FC<{
       >
         {ctx.t('widgetSettings.checklist.pasteTasks')}
       </label>
-      <textarea
+      <TextAreaField
         id={pasteId}
         value={pasted}
-        onChange={(e) => setPasted(e.target.value)}
+        onChange={setPasted}
         placeholder={ctx.t('widgetSettings.checklist.pasteTasksPlaceholder')}
         rows={4}
-        className="w-full text-xs border border-slate-200 bg-white rounded-lg px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+        size="sm"
       />
-      <button
+      <Button
         type="button"
         onClick={addPastedTasks}
         disabled={pastedLines.length === 0}
-        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="outline"
+        textCase="sentence"
+        size="sm"
         {...tourAttr(
           'widget-settings.checklist.paste',
           ctx.widget.id,
@@ -137,7 +141,7 @@ export const ChecklistImportActionsField: React.FC<{
         {ctx.t('widgetSettings.checklist.addPastedTasks', {
           count: pastedLines.length,
         })}
-      </button>
+      </Button>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

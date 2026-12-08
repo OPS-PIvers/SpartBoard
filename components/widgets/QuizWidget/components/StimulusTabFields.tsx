@@ -1,4 +1,5 @@
 // Tab name and picture placement for one stimulus (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M12–M13).
+import { TextField } from '@/components/common/TextField';
 import React, { useContext } from 'react';
 import type { QuizStimulus, QuizStimulusPlacement } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -19,22 +20,22 @@ export const StimulusTabFields: React.FC<{
         <label htmlFor={`tab-label-${s.id}`} className={labelClass}>
           Tab name
         </label>
-        <input
+        <TextField
           id={`tab-label-${s.id}`}
-          type="text"
           value={s.tabLabel ?? ''}
           maxLength={40}
-          onChange={(e) =>
-            onChange({ tabLabel: e.target.value ? e.target.value : undefined })
-          }
+          onChange={(v) => onChange({ tabLabel: v ? v : undefined })}
           placeholder="Numbered when empty"
           title={
             tourType === 'quiz'
               ? 'Students see this name on the tab when a question has two or more stimuli.'
               : 'Students see this name on the tab when there are two or more stimuli.'
           }
-          {...tourFieldAttr('quiz-stimuli.tab-label', tourType, String(index))}
-          className={inputClass}
+          anchor={tourFieldAttr(
+            'quiz-stimuli.tab-label',
+            tourType,
+            String(index)
+          )}
         />
       </div>
       {s.type === 'image' && (

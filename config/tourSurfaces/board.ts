@@ -788,6 +788,7 @@ export const SURFACES: TourSurfaceMap = {
       'roster-groups.name': GROUP_PAGE,
       'roster-groups.delete': GROUP_PAGE,
       'roster-groups.search': GROUP_PAGE,
+      'roster-groups.student': GROUP_PAGE,
       'roster-groups.select-all': GROUP_PAGE,
       'roster-groups.clear': GROUP_PAGE,
       'roster-groups.done': GROUP_PAGE,

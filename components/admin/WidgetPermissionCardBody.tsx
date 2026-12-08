@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { FeaturePermission, GradeLevel, ToolMetadata } from '@/types';
 import { ALL_GRADE_LEVELS } from '@/config/widgetGradeLevels';
@@ -16,6 +17,7 @@ import {
   AccessLevelPicker,
   Chip,
 } from '@/components/admin/access/AccessFeatureRow';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TIER_CHIP: Record<string, string> = {
   free: 'Free tier',
@@ -183,28 +185,26 @@ export const WidgetPermissionCardBody: React.FC<
           className="border-t border-slate-100 bg-slate-50 p-4 space-y-4"
         >
           <label className="block max-w-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+            <SectionLabel as="span" size="xs" space="md">
               Display name
-            </span>
-            <input
-              type="text"
+            </SectionLabel>
+            <TextField
               value={permission.displayName ?? ''}
-              onChange={(e) =>
-                updatePermission({ displayName: e.target.value || undefined })
+              onChange={(v) =>
+                updatePermission({ displayName: v || undefined })
               }
               placeholder={tool.label}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widgets.display-name',
                 'admin',
                 tool.type
               )}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             />
           </label>
           <div>
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+            <SectionLabel as="span" size="xs" space="md">
               Grade levels
-            </span>
+            </SectionLabel>
             <div className="flex flex-wrap gap-1">
               {ALL_GRADE_LEVELS.map((level) => {
                 const isSelected = currentLevels.includes(level);
@@ -270,9 +270,9 @@ export const WidgetPermissionCardBody: React.FC<
           />
           {subFeatures && (
             <div>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block mb-2">
+              <SectionLabel as="span" size="xs" space="md">
                 Switches
-              </span>
+              </SectionLabel>
               <div className="divide-y divide-slate-200 border-y border-slate-200">
                 {subFeatures}
               </div>

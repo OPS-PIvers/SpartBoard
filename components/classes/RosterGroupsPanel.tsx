@@ -1,4 +1,6 @@
 // Groups tab of Edit Class: a group list, then one page per group with its students and accommodations.
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -32,6 +34,7 @@ import {
   groupTint,
 } from '@/utils/groupReminders';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /** Group reminders flag: symbol and schedule on each group, per-step gates. */
 export interface GroupRemindersOptions {
@@ -199,14 +202,16 @@ export const RosterGroupsPanel: React.FC<RosterGroupsPanelProps> = (props) => {
               })}
             </p>
             <p className="text-sm text-slate-500 max-w-sm">{intro}</p>
-            <button
+            <Button
               onClick={addGroup}
               {...tourAttr('roster-groups.new')}
-              className="mt-1 flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+              type="button"
+              textCase="sentence"
+              className="mt-1"
             >
               <Plus size={16} aria-hidden="true" />
               {t('sidebar.classes.addGroup', { defaultValue: 'New Group' })}
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -516,15 +521,15 @@ const GroupPage: React.FC<
           first
         >
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <TextField
               value={group.name}
               autoFocus={autoFocusName}
               aria-label={t('sidebar.classes.groupNameLabel', {
                 defaultValue: 'Group name',
               })}
-              onChange={(e) => onPatch({ name: e.target.value })}
-              {...tourAttr('roster-groups.name')}
-              className="flex-1 min-w-48 px-3 py-2 text-sm font-bold rounded-lg border border-slate-300 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
+              onChange={(v) => onPatch({ name: v })}
+              anchor={tourAttr('roster-groups.name')}
+              className="flex-1 min-w-48 font-bold"
             />
             <button
               onClick={onDelete}
@@ -628,13 +633,15 @@ const GroupPage: React.FC<
         )}
       </div>
       <div className="flex justify-center px-3 py-3 border-t border-slate-200">
-        <button
+        <Button
           onClick={onClose}
           {...tourAttr('roster-groups.done')}
-          className="min-w-32 px-5 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+          type="button"
+          textCase="sentence"
+          className="min-w-32"
         >
           {t('common.done', { defaultValue: 'Done' })}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -705,17 +712,19 @@ const MemberChecklist: React.FC<{
         </p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-3 gap-y-px">
-          {shown.map((s) => (
+          {shown.map((s, index) => (
             <li key={s.id} className="border-b border-slate-200">
               <label
                 className={`flex items-center gap-2.5 min-h-10 px-2 text-sm cursor-pointer hover:bg-slate-50 ${chosen.has(s.id) ? 'bg-brand-blue-lighter/60 font-semibold text-brand-blue-dark' : 'text-slate-700'}`}
               >
-                {/* no-tour-anchor: one checkbox per student, generated */}
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={chosen.has(s.id)}
                   onChange={() => toggle(s.id)}
-                  className="h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
+                  anchor={tourFieldAttr(
+                    'roster-groups.student',
+                    'roster-groups',
+                    `row-${index + 1}`
+                  )}
                 />
                 <span className="min-w-0 break-words">{lastFirst(s)}</span>
               </label>

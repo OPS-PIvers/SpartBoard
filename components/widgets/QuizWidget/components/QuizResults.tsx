@@ -4,6 +4,7 @@
  * Allows exporting to Google Sheets.
  */
 
+import { Button } from '@/components/common/Button';
 import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
@@ -296,6 +297,8 @@ import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Export-error banner state. Generic errors render as a plain message; a
@@ -463,6 +466,8 @@ interface QuizResultsProps {
   studentResultsActions?: StudentResultsActions;
   /** Review results: points and ranking, with no grading, publishing or grade push (D27). */
   variant?: QuizWidgetKind;
+  /** A paper session names no classes; its stack's classes decide the Schoology push. */
+  paperRosterIds?: readonly string[];
 }
 
 /** Adds a typed answer to this assignment's fill-in-the-blank key. */
@@ -543,6 +548,7 @@ export const QuizResults: React.FC<QuizResultsProps> = (props) => {
 
 const QuizResultsContent: React.FC<QuizResultsProps> = ({
   paperCopyBatchIds,
+  paperRosterIds,
   quiz,
   responses: rawResponses,
   config,
@@ -2552,7 +2558,12 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     () => schoologyLinkedTargets(rosters),
     [rosters]
   );
-  const lmsLink = readLmsLink(session ?? null, schoologyTargets);
+  const lmsLink = readLmsLink(
+    session && !session.rosterIds?.length && paperRosterIds?.length
+      ? { ...session, rosterIds: [...paperRosterIds] }
+      : (session ?? null),
+    schoologyTargets
+  );
   // SpartBoard makes the Schoology column itself (SCHOOLOGY_TOOL_COLUMNS.md D9).
   const toolColumnMode =
     !isReview && lmsLink?.lms === 'schoology' && lmsLink.mode === 'tool-column';
@@ -2748,15 +2759,17 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             <div className="font-bold text-center">{exportError.message}</div>
             {exportError.kind === 'schemaMismatch' && (
               <div className="mt-2 flex items-center justify-center gap-3">
-                <button
+                <Button
                   type="button"
                   onClick={() => void handleSchemaMismatchRecovery()}
                   {...tourTypeAttr('quiz-results.sheet-recovery', 'quiz')}
                   disabled={exporting || namesLoading}
-                  className="bg-brand-red-primary hover:bg-brand-red-dark disabled:bg-brand-gray-lighter text-white font-bold rounded-lg px-3 py-1.5 transition active:scale-95"
+                  variant="danger-solid"
+                  textCase="sentence"
+                  size="sm"
                 >
                   Export to my own sheet instead
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -3062,11 +3075,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           {/* Admin-managed `google-classroom` gate hides the draft grade-push
               entry point for users below the doc's minTier. */}
           {showClassroomPush && (
-            <button
+            <Button
               onClick={() => void handlePushGrades()}
               {...tourTypeAttr('quiz-results.push-grades', 'quiz')}
               disabled={pushingGrades}
-              className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+              type="button"
+              textCase="sentence"
+              size="sm"
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -3091,11 +3106,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 />
               )}
               Push Grades
-            </button>
+            </Button>
           )}
           {toolColumnPush.dialog}
           {showSchoologyPush && (
-            <button
+            <Button
               onClick={() =>
                 void (ltiAttachment
                   ? handlePushSchoologyGrades()
@@ -3107,7 +3122,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   ? pushingSchoologyGrades || schoologyGrades.length === 0
                   : toolColumnPush.busy
               }
-              className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+              type="button"
+              textCase="sentence"
+              size="sm"
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -3132,7 +3149,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 />
               )}
               Push to Schoology
-            </button>
+            </Button>
           )}
           <div
             className="ml-auto flex items-center shrink-0"
@@ -3228,8 +3245,14 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   width: 'max(220px, 50cqw)',
                 }}
               >
-                <p
-                  className="font-black text-brand-blue-dark text-center uppercase tracking-wider"
+                <SectionLabel
+                  as="p"
+                  size="inherit"
+                  weight="black"
+                  tracking="wider"
+                  tone="brandDark"
+                  space="none"
+                  className="text-center"
                   style={{
                     fontSize:
                       'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -3237,15 +3260,19 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   }}
                 >
                   How should students appear?
-                </p>
+                </SectionLabel>
                 <div
                   className="flex flex-col"
                   style={{ gap: 'min(8px, 2cqmin)' }}
                 >
-                  <button
+                  <Button
                     onClick={() => handleSendToScoreboard('name')}
                     {...tourTypeAttr('quiz-results.scoreboard-names', 'quiz')}
-                    className="flex items-center w-full bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95"
+                    type="button"
+                    textCase="sentence"
+                    size="sm"
+                    shape="xl"
+                    fullWidth
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
@@ -3260,7 +3287,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                       }}
                     />
                     Student Names
-                  </button>
+                  </Button>
                   <button
                     onClick={() => handleSendToScoreboard('pin')}
                     {...tourTypeAttr('quiz-results.scoreboard-pins', 'quiz')}
@@ -3323,6 +3350,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         <FreeResponseGrader
           quiz={quiz}
           responses={responses}
+          headerAccent={LIBRARY_HEADER_ACCENTS[session.widgetKind ?? 'quiz']}
           attemptsByResponseKey={graderAttempts}
           countedChoices={
             saveCountedChoicesFor && session?.sections
@@ -3420,14 +3448,20 @@ const ReviewRanking: React.FC<{
   resolveName: (response: QuizResponse) => string;
 }> = ({ rows, resolveName }) => (
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-    <p
-      className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="semibold"
+      tracking="wider"
+      tone="brand"
+      space="none"
+      className="font-sans"
       style={{
         fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       Final ranking
-    </p>
+    </SectionLabel>
     <ol className="flex flex-col" aria-label="Final ranking">
       {rows.map((row) => (
         <li
@@ -3895,15 +3929,20 @@ const QuestionDrilldownPanel: React.FC<{
 
         {explanation && (
           <div className="font-sans text-brand-gray-dark" style={SMALL_TEXT}>
-            <p
-              className="font-semibold uppercase tracking-wider text-brand-gray-primary"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              weight="semibold"
+              tracking="wider"
+              tone="gray"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {t('quizExplanations.heading', 'Explanation')}
-            </p>
+            </SectionLabel>
             {explanation.explanation && (
               <p className="whitespace-pre-wrap">{explanation.explanation}</p>
             )}
@@ -3919,15 +3958,21 @@ const QuestionDrilldownPanel: React.FC<{
           isOrdering &&
           (drilldown.orderingItems?.length ?? 0) > 0 && (
             <div>
-              <p
-                className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
+              <SectionLabel
+                as="p"
+                size="inherit"
+                weight="semibold"
+                tracking="wider"
+                tone="gray"
+                space="none"
+                className="font-sans"
                 style={{
                   fontSize:
                     'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Items in the correct order
-              </p>
+              </SectionLabel>
               <ol
                 className="flex flex-col"
                 style={{
@@ -3951,8 +3996,14 @@ const QuestionDrilldownPanel: React.FC<{
           distribution.kind !== 'none' &&
           distribution.rows.length > 0 && (
             <div>
-              <p
-                className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
+              <SectionLabel
+                as="p"
+                size="inherit"
+                weight="semibold"
+                tracking="wider"
+                tone="gray"
+                space="none"
+                className="font-sans"
                 style={{
                   fontSize:
                     'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -3963,7 +4014,7 @@ const QuestionDrilldownPanel: React.FC<{
                   : distribution.kind === 'orders'
                     ? 'Most common wrong orders'
                     : 'Answers'}
-              </p>
+              </SectionLabel>
               <ul
                 className="flex flex-col"
                 style={{
@@ -4231,8 +4282,14 @@ const QuestionsScreen: React.FC<{
                 className="flex items-center justify-between"
                 style={{ gap: 'min(8px, 2cqmin)' }}
               >
-                <span
-                  className="flex items-center font-sans font-semibold text-brand-blue-primary uppercase tracking-wider shrink-0"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="semibold"
+                  tracking="wider"
+                  tone="brand"
+                  block={false}
+                  className="flex items-center font-sans shrink-0"
                   style={{
                     fontSize:
                       'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -4245,7 +4302,7 @@ const QuestionsScreen: React.FC<{
                     style={SMALL_ICON}
                   />
                   Q{i + 1}
-                </span>
+                </SectionLabel>
                 {(q.stimulusIds?.length ?? 0) > 0 && (
                   <Paperclip
                     className="text-brand-gray-primary shrink-0"
@@ -4808,12 +4865,13 @@ const StudentDrilldownPanel: React.FC<{
             className="flex items-center font-sans text-brand-gray-dark cursor-pointer"
             style={{ ...SMALL_TEXT, gap: 'min(4px, 1cqmin)' }}
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={includeAnswers}
-              onChange={(e) => setIncludeAnswers(e.target.checked)}
-              {...tourTypeAttr('quiz-results.student-print-answers', 'quiz')}
-              className="accent-brand-blue-primary"
+              onChange={(checked) => setIncludeAnswers(checked)}
+              anchor={tourTypeAttr(
+                'quiz-results.student-print-answers',
+                'quiz'
+              )}
               style={SMALL_ICON}
             />
             Include correct answers
@@ -5031,16 +5089,17 @@ const StudentsScreen: React.FC<{
                   'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allSelected}
                 onChange={() =>
                   allSelected
                     ? selection.clearSelection()
                     : selection.addToSelection(allKeys)
                 }
-                {...tourTypeAttr('quiz-results.students-select-all', 'quiz')}
-                className="accent-brand-blue-primary"
+                anchor={tourTypeAttr(
+                  'quiz-results.students-select-all',
+                  'quiz'
+                )}
                 style={checkboxStyle}
               />
               Select all
@@ -5309,18 +5368,16 @@ const StudentsScreen: React.FC<{
                   style={{ gap: 'min(6px, 1.5cqmin)' }}
                 >
                   {selection && resultsActions && (
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${displayName}`}
+                    <Checkbox
+                      ariaLabel={`Select ${displayName}`}
                       checked={selection.selectedResponseKeys.has(rowKey)}
                       onChange={() => selection.toggle(rowKey)}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'quiz-results.student-select',
                         'quiz',
                         String(studentIndex)
                       )}
                       onClick={stop}
-                      className="shrink-0 accent-brand-blue-primary"
                       style={checkboxStyle}
                     />
                   )}

@@ -15,6 +15,7 @@ import {
 } from '@/utils/supportStaff/accommodationSummary';
 import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface AccommodationsDialogProps {
   studentSourcedId: string;
   studentName: string;
@@ -157,14 +158,15 @@ export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
         <p className="text-sm font-semibold text-slate-600">
           Could not load accommodations.
         </p>
-        <button
-          type="button"
-          {...tourAttr('caseload.accommodations-retry')}
+        <TextLinkButton
           onClick={draft.reload}
-          className="text-sm font-bold text-brand-blue-primary hover:underline"
+          anchor={tourAttr('caseload.accommodations-retry')}
+          tone="brand"
+          size="sm"
+          underline
         >
           Try again
-        </button>
+        </TextLinkButton>
       </div>
     );
   else if (!draft.sets)

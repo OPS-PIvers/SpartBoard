@@ -19,12 +19,15 @@
  * spinner themselves.
  */
 
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
 import { Loader2, Rocket } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import type { AssignModalProps, AssignModeOption } from './types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MODAL_LABEL_ID = 'assign-modal-title';
 
@@ -85,9 +88,9 @@ export function AssignModal<TOptions>({
   const customHeader = (
     <div className="flex items-center justify-between gap-4 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
       <div className="min-w-0">
-        <p className="text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel as="p" tone="onDarkStrong" space="none">
           {eyebrow}
-        </p>
+        </SectionLabel>
         <h3
           id={MODAL_LABEL_ID}
           className="font-black text-lg text-white truncate"
@@ -110,16 +113,18 @@ export function AssignModal<TOptions>({
 
   const footer = (
     <div className="flex items-center justify-end gap-2 px-6 py-3">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         disabled={submitting}
         {...(cancelTourAttrs ?? tourAttr('assign-modal.cancel'))}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => void handleAssign()}
         disabled={confirmButtonDisabled}
@@ -130,7 +135,8 @@ export function AssignModal<TOptions>({
             ? confirmDisabledReason
             : undefined)
         }
-        className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
+        shape="xl"
       >
         {submitting ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -138,7 +144,7 @@ export function AssignModal<TOptions>({
           <Rocket className="w-4 h-4" aria-hidden="true" />
         )}
         {confirmLabel}
-      </button>
+      </Button>
     </div>
   );
 
@@ -161,29 +167,28 @@ export function AssignModal<TOptions>({
     >
       {hasName && (
         <div>
-          <label
+          <SectionLabel
+            tone="faint"
+            space="xs"
             htmlFor="assign-modal-assignment-name"
-            className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1"
           >
             Assignment Name
-          </label>
-          <input
+          </SectionLabel>
+          <TextField
             id="assign-modal-assignment-name"
-            type="text"
             value={assignmentName ?? ''}
-            onChange={(e) => onAssignmentNameChange?.(e.target.value)}
-            {...tourAttr('assign-modal.name')}
+            onChange={(v) => onAssignmentNameChange?.(v)}
+            anchor={tourAttr('assign-modal.name')}
             placeholder="e.g. Period 2"
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
       )}
 
       {hasModes && (
         <div className="space-y-3">
-          <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+          <SectionLabel as="p" tone="brandSoft" space="none">
             Session Mode
-          </p>
+          </SectionLabel>
           <div className="grid gap-2">
             {modes.map((mode) => (
               <ModeCard

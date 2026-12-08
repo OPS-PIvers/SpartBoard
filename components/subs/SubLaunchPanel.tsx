@@ -13,6 +13,7 @@
  * of a classroom.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import { useSubLaunch } from '@/hooks/useSubLaunch';
@@ -98,19 +99,20 @@ const RunControls: React.FC<{
           className="flex items-center justify-center"
           style={{ gap: 'min(8px, 2cqmin)' }}
         >
-          <button
+          <Button
             type="button"
             onClick={() => act('end')}
             {...tourAttr('sub-launch.end-confirm')}
             disabled={busy}
-            className="rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
+            size="sm"
             style={{
               padding: PAD,
               fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
             }}
           >
             End it now
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => setConfirming(false)}
@@ -127,19 +129,20 @@ const RunControls: React.FC<{
           style={{ gap: 'min(8px, 2cqmin)' }}
         >
           {kind === 'quiz' && (
-            <button
+            <Button
               type="button"
               onClick={() => act(state === 'paused' ? 'resume' : 'pause')}
               {...tourAttr('sub-launch.pause')}
               disabled={busy}
-              className="rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+              textCase="sentence"
+              size="sm"
               style={{
                 padding: PAD,
                 fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
               }}
             >
               {state === 'paused' ? `Start ${label} again` : 'Pause'}
-            </button>
+            </Button>
           )}
           <button
             type="button"
@@ -284,7 +287,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   if (!picking) {
     return (
       <div style={{ padding: PAD }}>
-        <button
+        <Button
           type="button"
           onClick={() =>
             rosters.length === 1
@@ -292,7 +295,10 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
               : setPicking(true)
           }
           {...tourAttr('sub-launch.start')}
-          className="flex w-full items-center justify-center rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-500"
+          variant="success"
+          textCase="sentence"
+          size="sm"
+          fullWidth
           style={{
             gap: 'min(8px, 2cqmin)',
             padding: PAD,
@@ -303,7 +309,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           {rosters.length === 1
             ? `Start ${label} with ${rosters[0].name}`
             : `Start ${label}`}
-        </button>
+        </Button>
       </div>
     );
   }

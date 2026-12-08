@@ -9,7 +9,9 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
 
   'hooks/useQuizAssignments.ts': 3467,
 
-  'components/quiz/QuizStudentApp.tsx': 8379,
+  // Shared components: +41 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
+  'components/quiz/QuizStudentApp.tsx': 8420,
 
-  'components/widgets/QuizWidget/components/QuizResults.tsx': 5816,
+  // Shared components: +46 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
+  'components/widgets/QuizWidget/components/QuizResults.tsx': 5862,
 };

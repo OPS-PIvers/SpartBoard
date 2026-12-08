@@ -26,6 +26,7 @@ import {
   GROUP_OPTIONS,
   INTERACTION_OPTIONS,
 } from '@/config/expectationsData';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Shrinks a value so the whole word fits beside the icon on one line.
 const valueFontSize = (label: string): string =>
@@ -327,15 +328,20 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                     className={workMode === g.id ? g.color : 'text-slate-600'}
                   />
                 </div>
-                <span
-                  className="font-black uppercase tracking-wide"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wide"
+                  tone="inherit"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {g.label}
-                </span>
+                </SectionLabel>
                 {workMode === g.id && (
                   <CheckCircle2
                     className="ml-auto"
@@ -414,15 +420,20 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                     }
                   />
                 </div>
-                <span
-                  className="font-black uppercase tracking-wide"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wide"
+                  tone="inherit"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {i.label}
-                </span>
+                </SectionLabel>
                 {interactionMode === i.id && (
                   <CheckCircle2
                     className="ml-auto"
@@ -462,15 +473,19 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
       <WidgetLayout
         padding="p-0"
         content={
-          <div
-            className="h-full w-full flex items-center justify-center text-slate-400 font-bold uppercase tracking-widest text-center"
+          <SectionLabel
+            as="div"
+            size="inherit"
+            tone="faint"
+            block={false}
+            className="h-full w-full flex items-center justify-center text-center"
             style={{
               fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(24px, 5cqmin)',
             }}
           >
             No expectation categories enabled for this building.
-          </div>
+          </SectionLabel>
         }
       />
     );

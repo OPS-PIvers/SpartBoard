@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { AlertCircle, Link } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
@@ -35,17 +36,19 @@ export const QRDestinationField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const value = synced ? (syncedUrl ?? '') : (config.url ?? '');
 
   return (
-    <input
+    <TextField
       id={ctx.id}
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
-      type="text"
       value={value}
-      onChange={(event) => ctx.updateConfig({ url: event.target.value })}
+      onChange={(v) => ctx.updateConfig({ url: v })}
       disabled={synced}
-      className="w-full rounded-lg border border-slate-200 p-2 text-sm outline-hidden transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-400"
       placeholder="https://..."
-      {...tourAttr('widget-settings.qr.url', ctx.widget.id, ctx.widget.type)}
+      anchor={tourAttr(
+        'widget-settings.qr.url',
+        ctx.widget.id,
+        ctx.widget.type
+      )}
     />
   );
 };

@@ -1,5 +1,8 @@
 // Video Activity editor panes on the Quiz editor layout (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 2).
 import { AiActionButton } from '@/components/common/AiActionButton';
+import { Button } from '@/components/common/Button';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { SplitButton } from '@/components/common/SplitButton';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, {
@@ -171,15 +174,17 @@ export const VideoActivityQuizContextPane = React.memo(
     const toolbar = (seconds: number | null) => (
       <>
         {questions.length > 1 && (
-          <button
+          <Button
             type="button"
             onClick={() => setTagAllOpen(true)}
             {...tourAttr('video-activity.editor-bulk-tag')}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             <Tag className="w-3.5 h-3.5 text-slate-500" />
             Tag all
-          </button>
+          </Button>
         )}
         {aiEnabled && (
           <AiActionButton
@@ -422,14 +427,15 @@ const TimeInVideoField: React.FC<{
       className={`${inputClass} font-mono`}
       {...inputAnchor}
     />
-    <button
-      type="button"
+    <TextLinkButton
       onClick={onUseCurrentTime}
-      className="mt-1 text-xs font-semibold text-brand-blue-primary hover:underline"
-      {...buttonAnchor}
+      anchor={buttonAnchor}
+      tone="brand"
+      underline
+      className="mt-1"
     >
       Use current time
-    </button>
+    </TextLinkButton>
   </div>
 );
 
@@ -496,9 +502,15 @@ export const VideoActivityQuizDetailPane = React.memo(
       return (
         <div className="flex flex-col h-full">
           <div className="px-5 py-3 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-2">
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-bold truncate">
+            <SectionLabel
+              as="div"
+              size="xs"
+              tracking="wider"
+              space="none"
+              className="truncate"
+            >
               Note {noteIndex + 1} of {notes.length}
-            </div>
+            </SectionLabel>
             <StopNavRow stops={stops} currentId={noteId} goTo={goTo}>
               <button
                 type="button"
@@ -600,11 +612,17 @@ export const VideoActivityQuizDetailPane = React.memo(
       <div className="flex flex-col h-full">
         <div className="px-5 py-3 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-2">
           <div>
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-bold truncate">
+            <SectionLabel
+              as="div"
+              size="xs"
+              tracking="wider"
+              space="none"
+              className="truncate"
+            >
               Question {selectedIndex + 1} of {questions.length}
               <span className="mx-1.5">·</span>
               {VA_TYPE_LABELS[q.type] ?? typeMeta?.label ?? q.type}
-            </div>
+            </SectionLabel>
           </div>
           <StopNavRow stops={stops} currentId={id} goTo={goTo}>
             <button

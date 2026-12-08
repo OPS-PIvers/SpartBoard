@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import { Loader2, Trash2, Upload } from 'lucide-react';
 import {
@@ -12,7 +13,10 @@ import { GL_MAX_VIDEO_BYTES } from '@/utils/guidedLearningMedia';
 import { INTERACTION_TYPES } from './editorShared/setOptions';
 import { TargetsField } from '@/components/quiz/targets/TargetsField';
 import { tourAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface Props {
   step: GuidedLearningStep;
   /** 1-indexed position of this step among all steps. Shown in the header. */
@@ -66,7 +70,7 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-white sticky top-0">
         <div className="min-w-0">
-          <div className="text-xs uppercase tracking-wider text-slate-500 font-bold">
+          <SectionLabel as="div" size="xs" tracking="wider" space="none">
             Step {stepNumber}
             <span className="mx-1.5">·</span>
             {interactionLabel}
@@ -74,7 +78,7 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
             <span className="font-mono normal-case tracking-normal">
               {step.xPct.toFixed(0)}%, {step.yPct.toFixed(0)}%
             </span>
-          </div>
+          </SectionLabel>
           <h4 className="text-base font-bold text-slate-900 truncate mt-0.5">
             {headerLabel}
           </h4>
@@ -94,20 +98,22 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
       <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
         {/* Label */}
         <div>
-          <label className={labelClass}>Label (optional)</label>
-          <input
-            type="text"
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+            Label (optional)
+          </SectionLabel>
+          <TextField
             value={step.label ?? ''}
-            onChange={(e) => update({ label: e.target.value })}
-            {...tourAttr('gl-editor.step-label')}
+            onChange={(v) => update({ label: v })}
+            anchor={tourAttr('gl-editor.step-label')}
             placeholder="Step title or caption"
-            className={inputClass}
           />
         </div>
 
         {/* Interaction type */}
         <div>
-          <label className={labelClass}>Interaction Type</label>
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+            Interaction Type
+          </SectionLabel>
           <select
             {...tourAttr('gl-editor.step-interaction')}
             value={step.interactionType}
@@ -129,7 +135,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
 
         {imageCount >= 2 && (
           <div>
-            <label className={labelClass}>Slide</label>
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
+              Slide
+            </SectionLabel>
             <select
               {...tourAttr('gl-editor.step-slide')}
               value={step.imageIndex}
@@ -148,12 +161,11 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         )}
 
         <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            {...tourAttr('gl-editor.step-hide-marker')}
+          <Checkbox
+            anchor={tourAttr('gl-editor.step-hide-marker')}
             checked={Boolean(step.hotspotAlwaysHidden ?? step.hideStepNumber)}
-            onChange={(e) => update({ hotspotAlwaysHidden: e.target.checked })}
-            className="accent-brand-blue-primary w-4 h-4 mt-0.5"
+            onChange={(checked) => update({ hotspotAlwaysHidden: checked })}
+            className="mt-0.5"
           />
           <span>Always hide hotspot marker</span>
         </label>
@@ -162,7 +174,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         {(step.interactionType === 'text-popover' ||
           step.interactionType === 'tooltip') && (
           <div>
-            <label className={labelClass}>Text Content</label>
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
+              Text Content
+            </SectionLabel>
             <textarea
               value={step.text ?? ''}
               onChange={(e) => update({ text: e.target.value })}
@@ -177,7 +196,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         {step.interactionType === 'tooltip' && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Tooltip Position</label>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+              >
+                Tooltip Position
+              </SectionLabel>
               <select
                 {...tourAttr('gl-editor.step-tooltip-position')}
                 value={step.tooltipPosition ?? 'auto'}
@@ -197,9 +223,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
               </select>
             </div>
             <div>
-              <label className={labelClass}>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+              >
                 Tooltip Offset ({step.tooltipOffset ?? 12}px)
-              </label>
+              </SectionLabel>
               <input
                 type="range"
                 min={0}
@@ -219,19 +250,25 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         {/* Audio: upload or external URL */}
         {step.interactionType === 'audio' && (
           <div>
-            <label className={labelClass}>Audio</label>
-            <input
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
+              Audio
+            </SectionLabel>
+            <TextField
               type="url"
               value={step.audioUrl ?? ''}
-              onChange={(e) =>
+              onChange={(v) =>
                 update({
-                  audioUrl: e.target.value,
+                  audioUrl: v,
                   audioStoragePath: undefined,
                 })
               }
-              {...tourAttr('gl-editor.step-audio-url')}
+              anchor={tourAttr('gl-editor.step-audio-url')}
               placeholder="Paste an audio URL (.mp3, .wav, .ogg)…"
-              className={inputClass}
             />
             <StepMediaUpload
               accept="audio/*"
@@ -246,19 +283,25 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         {/* Video: upload or YouTube/external URL */}
         {step.interactionType === 'video' && (
           <div>
-            <label className={labelClass}>Video</label>
-            <input
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
+              Video
+            </SectionLabel>
+            <TextField
               type="url"
               value={step.videoUrl ?? ''}
-              onChange={(e) =>
+              onChange={(v) =>
                 update({
-                  videoUrl: e.target.value,
+                  videoUrl: v,
                   videoStoragePath: undefined,
                 })
               }
-              {...tourAttr('gl-editor.step-video-url')}
+              anchor={tourAttr('gl-editor.step-video-url')}
               placeholder="Paste a YouTube or direct video URL…"
-              className={inputClass}
             />
             <StepMediaUpload
               accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
@@ -274,9 +317,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         {(step.interactionType === 'pan-zoom' ||
           step.interactionType === 'pan-zoom-spotlight') && (
           <div>
-            <label className={labelClass}>
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Zoom Level: {step.panZoomScale ?? 2.5}×
-            </label>
+            </SectionLabel>
             <input
               type="range"
               min={1.5}
@@ -296,9 +344,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
         {(step.interactionType === 'spotlight' ||
           step.interactionType === 'pan-zoom-spotlight') && (
           <div>
-            <label className={labelClass}>
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Spotlight Radius: {step.spotlightRadius ?? 25}%
-            </label>
+            </SectionLabel>
             <input
               type="range"
               min={5}
@@ -319,7 +372,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
           step.interactionType === 'pan-zoom-spotlight') && (
           <>
             <div>
-              <label className={labelClass}>Overlay Style</label>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+              >
+                Overlay Style
+              </SectionLabel>
               <select
                 {...tourAttr('gl-editor.step-overlay')}
                 value={step.showOverlay ?? 'none'}
@@ -340,7 +400,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
 
             {(step.showOverlay ?? 'none') !== 'none' && (
               <div>
-                <label className={labelClass}>Text Content</label>
+                <SectionLabel
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="xs"
+                >
+                  Text Content
+                </SectionLabel>
                 <textarea
                   value={step.text ?? ''}
                   onChange={(e) => update({ text: e.target.value })}
@@ -355,7 +422,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
             {step.showOverlay === 'tooltip' && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelClass}>Tooltip Position</label>
+                  <SectionLabel
+                    size="xs"
+                    tracking="wider"
+                    tone="secondary"
+                    space="xs"
+                  >
+                    Tooltip Position
+                  </SectionLabel>
                   <select
                     {...tourAttr('gl-editor.step-tooltip-position')}
                     value={step.tooltipPosition ?? 'auto'}
@@ -375,9 +449,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
                   </select>
                 </div>
                 <div>
-                  <label className={labelClass}>
+                  <SectionLabel
+                    size="xs"
+                    tracking="wider"
+                    tone="secondary"
+                    space="xs"
+                  >
                     Tooltip Offset ({step.tooltipOffset ?? 12}px)
-                  </label>
+                  </SectionLabel>
                   <input
                     type="range"
                     min={0}
@@ -398,7 +477,14 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
 
             {step.showOverlay === 'banner' && (
               <div>
-                <label className={labelClass}>Banner Tone</label>
+                <SectionLabel
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="xs"
+                >
+                  Banner Tone
+                </SectionLabel>
                 <select
                   {...tourAttr('gl-editor.step-banner-tone')}
                   value={step.bannerTone ?? 'blue'}
@@ -428,7 +514,9 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
 
         {/* Auto-advance duration (for guided mode) */}
         <div>
-          <label className={labelClass}>Auto-advance (seconds, 0 = off)</label>
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+            Auto-advance (seconds, 0 = off)
+          </SectionLabel>
           <input
             type="number"
             min={0}
@@ -509,12 +597,12 @@ const StepMediaUpload: React.FC<{
           e.target.value = '';
         }}
       />
-      <button
-        type="button"
-        {...tourAttr('gl-editor.step-upload')}
+      <TextLinkButton
         onClick={() => inputRef.current?.click()}
         disabled={progress !== null}
-        className="flex items-center gap-1.5 text-xs font-bold text-brand-blue-primary hover:text-brand-blue-dark disabled:opacity-60 transition-colors"
+        anchor={tourAttr('gl-editor.step-upload')}
+        tone="brand"
+        block
       >
         {progress !== null ? (
           <>
@@ -527,7 +615,7 @@ const StepMediaUpload: React.FC<{
             {buttonLabel}
           </>
         )}
-      </button>
+      </TextLinkButton>
       {error && (
         <p className="text-red-600 text-xs font-medium mt-1">{error}</p>
       )}
@@ -556,7 +644,9 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ step, onChange }) => {
   return (
     <div className="space-y-3 border border-slate-200 bg-slate-50 rounded-lg p-3">
       <div>
-        <label className={labelClass}>Question Type</label>
+        <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+          Question Type
+        </SectionLabel>
         <select
           {...tourAttr('gl-editor.question-type')}
           value={q.type}
@@ -574,7 +664,9 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ step, onChange }) => {
       </div>
 
       <div>
-        <label className={labelClass}>Question Text</label>
+        <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+          Question Text
+        </SectionLabel>
         <textarea
           value={q.text}
           onChange={(e) => updateQ({ text: e.target.value })}
@@ -622,7 +714,9 @@ const MCEditor: React.FC<{
 
   return (
     <div className="space-y-2">
-      <label className={labelClass}>Answer Choices (mark correct)</label>
+      <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+        Answer Choices (mark correct)
+      </SectionLabel>
       {choices.map((choice, idx) => (
         <div key={idx} className="flex items-center gap-2">
           <input
@@ -634,11 +728,10 @@ const MCEditor: React.FC<{
             {...tourAttr('gl-editor.question-correct')}
             aria-label={`Mark choice ${idx + 1} as correct`}
           />
-          <input
-            type="text"
+          <TextField
             value={choice}
-            onChange={(e) => {
-              const newVal = e.target.value;
+            onChange={(v) => {
+              const newVal = v;
               const wasCorrect = q.correctAnswer === choice;
               setChoice(idx, newVal);
               if (wasCorrect)
@@ -647,9 +740,9 @@ const MCEditor: React.FC<{
                   choices: choices.map((c, i) => (i === idx ? newVal : c)),
                 });
             }}
-            {...tourAttr('gl-editor.question-choice')}
+            anchor={tourAttr('gl-editor.question-choice')}
             placeholder={`Choice ${idx + 1}`}
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           {choices.length > 2 && (
             <button
@@ -695,25 +788,25 @@ const MatchingEditor: React.FC<{
 
   return (
     <div className="space-y-2">
-      <label className={labelClass}>Matching Pairs</label>
+      <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+        Matching Pairs
+      </SectionLabel>
       {pairs.map((pair, idx) => (
         <div key={idx} className="flex items-center gap-2">
-          <input
-            type="text"
+          <TextField
             value={pair.left}
-            onChange={(e) => setPair(idx, 'left', e.target.value)}
-            {...tourAttr('gl-editor.question-match-left')}
+            onChange={(v) => setPair(idx, 'left', v)}
+            anchor={tourAttr('gl-editor.question-match-left')}
             placeholder="Term"
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           <span className="text-slate-400 font-bold">→</span>
-          <input
-            type="text"
+          <TextField
             value={pair.right}
-            onChange={(e) => setPair(idx, 'right', e.target.value)}
-            {...tourAttr('gl-editor.question-match-right')}
+            onChange={(v) => setPair(idx, 'right', v)}
+            anchor={tourAttr('gl-editor.question-match-right')}
             placeholder="Definition"
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           {pairs.length > 2 && (
             <button
@@ -751,23 +844,24 @@ const SortingEditor: React.FC<{
 
   return (
     <div className="space-y-2">
-      <label className={labelClass}>Items in correct order</label>
+      <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
+        Items in correct order
+      </SectionLabel>
       {items.map((item, idx) => (
         <div key={idx} className="flex items-center gap-2">
           <span className="text-slate-400 font-mono font-bold text-center w-5 text-xs">
             {idx + 1}.
           </span>
-          <input
-            type="text"
+          <TextField
             value={item}
-            onChange={(e) => {
+            onChange={(v) => {
               const updated = [...items];
-              updated[idx] = e.target.value;
+              updated[idx] = v;
               updateQ({ sortingItems: updated });
             }}
-            {...tourAttr('gl-editor.question-sort-item')}
+            anchor={tourAttr('gl-editor.question-sort-item')}
             placeholder={`Item ${idx + 1}`}
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           {items.length > 2 && (
             <button

@@ -53,6 +53,7 @@ import {
 } from '@/components/plc/teams/shell/LayoutEditorView';
 import { selectAvatarPeople } from '@/components/plc/teams/shell/teamShellData';
 import type { ResolvedTeamLayout } from '@/utils/teamLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SCREENS = [
   'plc',
@@ -239,9 +240,9 @@ export const TeamsShellDevHarness: React.FC = () => {
       className={`flex flex-col bg-white font-sans ${initial.capture ? 'min-h-screen' : 'h-screen h-dvh overflow-hidden'}`}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-        <span className="font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="inherit" block={false}>
           Build
-        </span>
+        </SectionLabel>
         <select
           aria-label="Screen"
           value={screen}

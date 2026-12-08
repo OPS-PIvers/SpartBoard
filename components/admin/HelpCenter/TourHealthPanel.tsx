@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
@@ -192,15 +193,17 @@ const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
               : t('tourHealth.runsUnavailable')}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={checkLive}
           {...tourAttr('admin.help-center.check-live')}
-          className="flex shrink-0 items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          className="shrink-0"
         >
           <Radar className="w-4 h-4" aria-hidden="true" />
           {t('tourHealth.checkLive')}
-        </button>
+        </Button>
       </div>
 
       <ol className="divide-y divide-slate-100 text-xs">

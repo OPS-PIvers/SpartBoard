@@ -6,6 +6,7 @@ import { followerIds } from '@/utils/connectionEngine';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { useAuth } from '@/context/useAuth';
 import { NOISE_METER_PRO } from '@/components/widgets/SoundWidget/noiseTarget';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteSoundControlProps {
   widget: WidgetData;
@@ -92,16 +93,22 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
 
   return (
     <div className="flex flex-col gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Noise Meter
-      </div>
+      </SectionLabel>
 
       {/* Sensitivity */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <span className="text-white/60 text-xs font-bold uppercase tracking-wide">
+          <SectionLabel
+            as="span"
+            size="xs"
+            tracking="wide"
+            tone="onDark"
+            block={false}
+          >
             Sensitivity
-          </span>
+          </SectionLabel>
           <span className="text-white font-black tabular-nums">
             {Math.round(config.sensitivity ?? 50)}
           </span>
@@ -126,9 +133,15 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
 
       {/* Visual style */}
       <div>
-        <div className="text-white/60 text-xs font-bold uppercase tracking-wide mb-3">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDark"
+          space="lg"
+        >
           Visual Style
-        </div>
+        </SectionLabel>
         <div className="grid grid-cols-2 gap-2">
           {visuals.map(({ value, label, icon }) => {
             const isActive = shownVisual === value;

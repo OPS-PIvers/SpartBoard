@@ -1,5 +1,6 @@
 // Recipient landing for a Synced / View-Only collection link (`/share/collection/{linkId}`).
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { Cloud, Eye, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -223,24 +224,25 @@ export const ImportLinkedCollectionModal: React.FC<
           </div>
         )}
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourAttr('import-linked-collection.cancel')}
-            className="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm px-4 py-2 transition-colors cursor-pointer"
+            variant="secondary"
+            textCase="sentence"
           >
             {link ? 'Cancel' : 'Close'}
-          </button>
+          </Button>
           {link && (
-            <button
+            <Button
               type="button"
               onClick={() => void handleConfirm()}
               disabled={busy || !localReady}
               {...tourAttr('import-linked-collection.confirm')}
-              className="rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm px-4 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+              textCase="sentence"
             >
               {busy ? 'Importing…' : copy.primary}
-            </button>
+            </Button>
           )}
         </div>
       </div>

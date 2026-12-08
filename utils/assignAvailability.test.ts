@@ -15,6 +15,7 @@ import {
   resolveAvailability,
   type AssignAvailability,
   storedResourceAvailability,
+  storedWhenAvailability,
 } from './assignAvailability';
 import { BELL_CLOSE_CUSHION_MS, type PeriodRoster } from './periodPlan';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from './studentTargetRef';
@@ -503,7 +504,7 @@ describe('editing a saved window', () => {
 
   it('leaves a window with no close untouched when only opens moves', () => {
     const stored = { openAt: at('2026-10-02', '09:00'), createdAt };
-    const availability = availabilityFromStored(stored, []);
+    const availability = storedWhenAvailability(stored, [], undefined);
     const next = applyWindowEdit(
       {
         ...EMPTY_ASSIGN_TARGETING_VALUE,
@@ -1014,5 +1015,98 @@ describe('Different time for each student', () => {
     expect(
       availabilityBackwards({ availability }, [p3, p4], undefined, students)
     ).toBe(false);
+  });
+});
+
+describe('closesManually', () => {
+  const open: AssignAvailability = {
+    all: {
+      opens: { day: '2026-10-08', time: '08:00' },
+      closes: { day: '2026-10-08', time: '15:00' },
+    },
+    allowLate: false,
+    closesManually: true,
+  };
+
+  it('saves no close and no due date across classes', () => {
+    const r = resolveAvailability(open, [p3, p5], bellWindow, 'work');
+    expect(r.openAt).toBe(at('2026-10-08', '08:00'));
+    expect(r.closeAt).toBeUndefined();
+    expect(r.dueAt).toBeUndefined();
+    expect(r.dueAtByRosterId).toBeUndefined();
+    expect(r.periodPlan?.rows?.[p3.id]?.closeAt).toBeUndefined();
+  });
+
+  it('is ignored with a window per class', () => {
+    const byRoster = { [p3.id]: open.all, [p5.id]: open.all };
+    const r = resolveAvailability(
+      { ...open, byRoster },
+      [p3, p5],
+      bellWindow,
+      'work'
+    );
+    expect(r.closeAt).toBe(at('2026-10-08', '15:00'));
+  });
+
+  it('reads a saved window with no close as closing when ended', () => {
+    const value = storedWhenAvailability(
+      { openAt: at('2026-10-08', '08:00'), createdAt: 0 },
+      [],
+      undefined
+    );
+    expect(value.closesManually).toBe(true);
+    const due = storedWhenAvailability(
+      {
+        openAt: at('2026-10-08', '08:00'),
+        dueAt: at('2026-10-09', '08:00'),
+        createdAt: 0,
+      },
+      [],
+      undefined
+    );
+    expect(due.closesManually).toBeUndefined();
+  });
+
+  it('never blocks Assign for a close that is in the past', () => {
+    expect(
+      availabilityBackwards(
+        {
+          availability: {
+            ...open,
+            all: {
+              opens: { day: '2026-10-08', time: '08:00' },
+              closes: { day: '2026-10-07', time: '08:00' },
+            },
+          },
+        },
+        [p3],
+        bellWindow
+      )
+    ).toBe(false);
+  });
+});
+
+describe('closesManually in an edit', () => {
+  const createdAt = 0;
+  it('switches a saved window with no close to a set close', () => {
+    const stored = { openAt: at('2026-10-02', '09:00'), createdAt };
+    const availability = storedWhenAvailability(stored, [], undefined);
+    const next = applyWindowEdit(
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        availability: {
+          ...availability,
+          closesManually: false,
+          all: {
+            ...availability.all,
+            closes: { day: '2026-10-03', time: '15:00' },
+          },
+        },
+      },
+      stored,
+      true
+    );
+    expect(next.closeAt).toBe(at('2026-10-03', '15:00'));
+    expect(next.dueAt).toBe(at('2026-10-03', '15:00'));
   });
 });

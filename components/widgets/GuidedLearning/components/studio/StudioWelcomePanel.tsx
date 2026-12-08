@@ -5,6 +5,7 @@ import type { GuidedLearningEditorController } from '../useGuidedLearningEditorS
 import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { GL_MAX_IMAGE_BYTES } from '@/utils/guidedLearningMedia';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type WelcomeState = Pick<
   GuidedLearningEditorController,
@@ -56,12 +57,11 @@ export const StudioWelcomePanel: React.FC<{ state: WelcomeState }> = ({
         {t('glStudio.welcomeScreen')}
       </h2>
       <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          {...tourAttr('studio.props-welcome-enabled')}
+        <Checkbox
+          anchor={tourAttr('studio.props-welcome-enabled')}
           checked={welcomeEnabled}
-          onChange={(e) => setWelcomeEnabled(e.target.checked)}
-          className="mt-0.5 h-4 w-4 accent-brand-blue-primary"
+          onChange={(checked) => setWelcomeEnabled(checked)}
+          className="mt-0.5"
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-xs font-bold">

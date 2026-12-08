@@ -7,6 +7,7 @@ import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import type { AutosaveStatus } from '@/hooks/useAutosave';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface EditorHeaderProps {
   title: string;
   onTitleChange: (next: string) => void;
@@ -102,14 +103,14 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
         </AiActionButton>
       )}
       {onOpenClassic && (
-        <button
-          type="button"
-          {...tourAttr('gl-editor.open-classic')}
+        <TextLinkButton
           onClick={onOpenClassic}
-          className="text-xs font-bold text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
+          anchor={tourAttr('gl-editor.open-classic')}
+          tone="quiet"
+          underline
         >
           {t('glStudio.openClassicEditor')}
-        </button>
+        </TextLinkButton>
       )}
       {!backLabel && (
         <button

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pin } from 'lucide-react';
 import type { Dashboard } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PinnedSectionProps {
   pinnedBoards: Dashboard[];
@@ -23,9 +24,9 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
     <div className="px-2 pt-3 pb-2 border-b border-slate-100">
       <div className="flex items-center gap-1.5 px-2 mb-1.5">
         <Pin className="w-3 h-3 text-amber-500" />
-        <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+        <SectionLabel as="span" block={false}>
           {t('boardsModal.pinned', { defaultValue: 'Pinned' })}
-        </span>
+        </SectionLabel>
         <span className="ml-auto text-xxs text-slate-400">
           {pinnedBoards.length}
         </span>

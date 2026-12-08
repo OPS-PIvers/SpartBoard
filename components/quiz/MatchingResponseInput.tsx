@@ -45,6 +45,7 @@ import {
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
 import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MatchingResponseInputProps {
   question: QuizPublicQuestion;
@@ -602,11 +603,15 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
           {/* Word bank */}
           <BankDropZone light={light} side={side}>
             <div className="flex items-center justify-between mb-2">
-              <span
-                className={`text-xs uppercase tracking-wider font-bold ${light ? 'text-slate-500' : 'text-slate-400'}`}
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wider"
+                tone={light ? 'muted' : 'faint'}
+                block={false}
               >
                 {t('quizStudent.wordBank')}
-              </span>
+              </SectionLabel>
               <button
                 {...tourAttr('student.quiz.matching-reset')}
                 type="button"

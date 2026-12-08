@@ -7,6 +7,7 @@ import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor } from '@/config/playgroundTokens';
 import { childPieces } from '@/utils/sketch';
 import { PieceView } from './PieceView';
+import { frameRadius } from './frameClip';
 
 interface Props {
   frame: SketchFrame;
@@ -61,7 +62,10 @@ export const PackedFrame: React.FC<Props> = ({
     if (e.button === 0 && !panning) e.stopPropagation();
   };
 
-  const renderPieces = (f: SketchFrame) => {
+  // Covered by another view, the Frame's own Pieces stay inside it.
+  const renderPieces = (f: SketchFrame, clipAll = false) => {
+    // A menu or dialog keeps its own box; a page shows in this Frame's.
+    const box = f.id === overlayFrame?.id ? f : frame;
     const list = (piecesByFrame.get(f.id) ?? []).map(withLocal);
     const childrenOf = (id: string) =>
       list.filter((p) => p.parentId === id).sort((a, b) => a.order - b.order);
@@ -71,6 +75,12 @@ export const PackedFrame: React.FC<Props> = ({
         piece={p}
         childrenOf={childrenOf}
         inFlow={false}
+        frameBox={{
+          w: box.w,
+          h: box.h,
+          radius: frameRadius(box),
+          all: clipAll,
+        }}
         onPointerDown={stopUnlessPan}
         onHover={() => undefined}
         onDoubleClick={() => undefined}
@@ -156,7 +166,7 @@ export const PackedFrame: React.FC<Props> = ({
 
   return (
     <div
-      className="absolute inset-0"
+      className="absolute inset-0 rounded-[inherit]"
       data-packed={scope}
       data-testid="playground-packed"
       onPointerDown={(e) => {
@@ -167,13 +177,16 @@ export const PackedFrame: React.FC<Props> = ({
       onClick={onClick}
     >
       {cursorCss && <style>{cursorCss}</style>}
-      {renderPieces(frame)}
+      {renderPieces(frame, page.id !== frame.id)}
       {page.id !== frame.id && (
         // The saved picture keeps the Frame's own view under this one.
-        <div className="absolute inset-0" data-sketch-picture="exclude">
+        <div
+          className="absolute inset-0 rounded-[inherit]"
+          data-sketch-picture="exclude"
+        >
           <div
             aria-hidden
-            className="absolute inset-0 bg-white"
+            className="absolute inset-0 rounded-[inherit] bg-white"
             style={
               page.fill ? { backgroundColor: tokenColor(page.fill) } : undefined
             }

@@ -14,13 +14,9 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { aiModelLabel } from '@/config/aiModels';
 import { logError } from '@/utils/logError';
 import { fillSpendDays, formatUsd, summarizeModelSpend } from './aiModelSpend';
-
-const RANGES = [
-  { days: 7, label: '7d' },
-  { days: 30, label: '30d' },
-  { days: 90, label: '90d' },
-] as const;
-type RangeDays = (typeof RANGES)[number]['days'];
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { DayRangeToggle, KpiCard } from './AnalyticsCards';
+import { ANALYTICS_DAY_RANGES, type AnalyticsDayRange } from './analyticsTheme';
 
 const NAVY = '#2d3f89';
 const RED = '#ad2122';
@@ -53,23 +49,9 @@ const SpendTooltip = ({
   );
 };
 
-const Kpi: React.FC<{ title: string; value: string; subtitle?: string }> = ({
-  title,
-  value,
-  subtitle,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-      {title}
-    </p>
-    <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
-    {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
-  </div>
-);
-
 /** Calls and estimated spend per AI model, read from `ai_call_log`. */
 export const AiModelSpendPanel: React.FC = () => {
-  const [range, setRange] = useState<RangeDays>(30);
+  const [range, setRange] = useState<AnalyticsDayRange>(30);
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(
     isAuthBypass ? [] : null
   );
@@ -78,7 +60,10 @@ export const AiModelSpendPanel: React.FC = () => {
   useEffect(() => {
     if (isAuthBypass) return;
     let cancelled = false;
-    const since = isoDay((RANGES[RANGES.length - 1].days - 1) * 86_400_000);
+    const since = isoDay(
+      (ANALYTICS_DAY_RANGES[ANALYTICS_DAY_RANGES.length - 1].days - 1) *
+        86_400_000
+    );
     getDocs(query(collection(db, 'ai_call_log'), where('date', '>=', since)))
       .then((snap) => {
         if (!cancelled) setRows(snap.docs.map((d) => d.data()));
@@ -118,37 +103,20 @@ export const AiModelSpendPanel: React.FC = () => {
     [summary.days, since, today]
   );
 
-  const rangeToggle = (
-    <div className="flex gap-0.5 text-sm font-semibold" role="group">
-      {RANGES.map((r) => (
-        <button
-          // no-tour-anchor: spend range toggle in the analytics view, nothing a tour walks to
-          key={r.days}
-          type="button"
-          aria-pressed={range === r.days}
-          onClick={() => setRange(r.days)}
-          className={`px-2.5 py-1 rounded-md transition-colors ${
-            range === r.days
-              ? 'bg-slate-200 text-slate-900'
-              : 'text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          {r.label}
-        </button>
-      ))}
-    </div>
-  );
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3
-          className="text-sm font-bold text-slate-700 uppercase tracking-wider"
+        <SectionLabel
+          as="h3"
+          size="sm"
+          tracking="wider"
+          tone="strong"
+          space="none"
           title="Tokens times each model's list price. Your Google Cloud and Anthropic bills are the exact figures. Per-model logging began October 12, 2026."
         >
           Usage and estimated spend by model
-        </h3>
-        {rangeToggle}
+        </SectionLabel>
+        <DayRangeToggle value={range} onChange={setRange} />
       </div>
 
       {failed ? (
@@ -158,25 +126,34 @@ export const AiModelSpendPanel: React.FC = () => {
       ) : (
         <>
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            <Kpi title="Estimated spend" value={formatUsd(summary.totalCost)} />
-            <Kpi
+            <KpiCard
+              title="Estimated spend"
+              value={formatUsd(summary.totalCost)}
+            />
+            <KpiCard
               title="Gemini spend"
               value={formatUsd(summary.costByProvider.gemini)}
             />
-            <Kpi
+            <KpiCard
               title="Claude spend"
               value={formatUsd(summary.costByProvider.claude)}
             />
-            <Kpi
+            <KpiCard
               title="Model calls"
               value={NUMBER.format(summary.totalCalls)}
             />
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              tracking="wider"
+              tone="strong"
+              space="xl"
+            >
               Daily estimated spend
-            </h3>
+            </SectionLabel>
             {rows === null ? (
               <p className="text-sm text-slate-500">Loading…</p>
             ) : (
@@ -208,9 +185,15 @@ export const AiModelSpendPanel: React.FC = () => {
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              tracking="wider"
+              tone="strong"
+              space="xl"
+            >
               By model
-            </h3>
+            </SectionLabel>
             {rows !== null && summary.models.length === 0 ? (
               <p className="text-sm text-slate-500">
                 No AI calls logged in this range.

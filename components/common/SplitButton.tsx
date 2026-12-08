@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { MenuPanel, MenuRow } from './MenuPanel';
 
 export interface SplitButtonItem {
   key: string;
@@ -92,10 +93,7 @@ export const SplitButton: React.FC<{
         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
-        >
+        <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">
           {items.map(
             ({
               key,
@@ -106,31 +104,22 @@ export const SplitButton: React.FC<{
               disabled,
               hint,
             }) => (
-              <button
+              <MenuRow
                 key={key}
-                type="button"
-                role="menuitem"
+                label={itemLabel}
+                icon={ItemIcon}
+                description={hint}
                 disabled={disabled}
                 onClick={() => {
                   setOpen(false);
                   run();
                 }}
-                className="flex w-full items-start gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white"
+                className="disabled:cursor-not-allowed disabled:opacity-60"
                 {...itemAnchor}
-              >
-                <ItemIcon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>
-                  {itemLabel}
-                  {hint && (
-                    <span className="block font-normal text-slate-500">
-                      {hint}
-                    </span>
-                  )}
-                </span>
-              </button>
+              />
             )
           )}
-        </div>
+        </MenuPanel>
       )}
     </div>
   );

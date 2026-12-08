@@ -29,6 +29,7 @@ import {
 import { ModificationRow } from '@/components/common/library/assignStepper/ModificationGroupsStep';
 import { SupportsEditor } from '@/components/common/library/assignStepper/SupportsEditor';
 import { StepNumberField } from '@/components/common/library/assignStepper/QuizStepRows';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface StandingAccommodationRulesProps {
   override: StudentOverride;
@@ -63,9 +64,9 @@ const Heading: React.FC<{ text: string; colored: boolean }> = ({
 }) => {
   if (!colored)
     return (
-      <div className="pb-0.5 pt-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
+      <SectionLabel as="div" tone="faint" space="none" className="pb-0.5 pt-1">
         {text}
-      </div>
+      </SectionLabel>
     );
   const Icon = HEADING_ICONS[text];
   return (

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { useDashboard } from '@/context/useDashboard';
@@ -84,14 +85,16 @@ export const RetirementNotice: React.FC<{
             {RETIREMENT_DISMISS_LABEL}
           </button>
           {/* no-tour-anchor: temporary retirement notice, removed with the widget */}
-          <button
+          <Button
             type="button"
             onClick={openRoutineGuide}
-            className="relative touch-target-expand rounded-lg font-semibold text-white bg-brand-blue-primary hover:bg-brand-blue-dark transition-colors"
+            textCase="sentence"
+            size="sm"
+            className="relative touch-target-expand"
             style={{ padding: '0.6em 1em', fontSize: '0.9em' }}
           >
             {RETIREMENT_OPEN_LABEL}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

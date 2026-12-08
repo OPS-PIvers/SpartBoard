@@ -11,6 +11,7 @@ import { ALL_GRADE_LEVELS } from '@/config/widgetGradeLevels';
 import { useDialog } from '@/context/useDialog';
 import { Modal } from '@/components/common/Modal';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StickerLibraryModalProps {
   stickers: (string | GlobalSticker)[];
@@ -158,9 +159,9 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-slate-200">
-        <h3 className="font-black text-sm uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" size="sm" weight="black" space="none">
           {t('admin.stickers.title')}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-2">
           <button
             {...tourAttr('admin.stickers.save')}
@@ -216,9 +217,15 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
         {normalizedStickers.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
             <ImageIcon className="w-12 h-12 mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="inherit"
+              space="none"
+            >
               No global stickers yet
-            </p>
+            </SectionLabel>
             <p className="text-xs mt-1">
               Upload stickers above to make them available to all users.
             </p>

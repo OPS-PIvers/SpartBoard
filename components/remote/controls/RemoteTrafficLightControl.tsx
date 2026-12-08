@@ -1,5 +1,6 @@
 import React from 'react';
 import { WidgetData, TrafficConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteTrafficLightControlProps {
   widget: WidgetData;
@@ -45,9 +46,9 @@ export const RemoteTrafficLightControl: React.FC<
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Traffic Light
-      </div>
+      </SectionLabel>
 
       {/* Light buttons */}
       <div className="flex flex-col gap-4">

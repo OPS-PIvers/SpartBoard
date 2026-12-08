@@ -1,11 +1,12 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import { X } from 'lucide-react';
 import type { QuizQuestion } from '@/types';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { inputClass } from './quizEditorFieldStyles';
 import type { RenderAnswerInput } from './answerInput';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type BlankFields = Pick<QuizQuestion, 'correctAnswer' | 'blankAlternates'>;
 
@@ -49,9 +50,9 @@ export const FibBlanksEditor: React.FC<{
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+        <SectionLabel size="xs" tracking="wider" tone="success" space="none">
           Correct Answers
-        </label>
+        </SectionLabel>
         {headerExtra}
       </div>
       {answers.map((answer, i) => (
@@ -111,25 +112,21 @@ export const FibBlanksEditor: React.FC<{
                     ),
                 })
               ) : (
-                <input
-                  type="text"
+                <TextField
                   value={alt}
                   aria-label={`Blank ${i + 1} also accept ${j + 1}`}
                   placeholder="Also accept"
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'quiz-editor.fib-alternate',
                     'quiz',
                     `${i + 1}.${j + 1}`
                   )}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     setAlternates(
                       i,
-                      alternates[i].map((v, k) =>
-                        k === j ? clean(e.target.value) : v
-                      )
+                      alternates[i].map((v, k) => (k === j ? clean(next) : v))
                     )
                   }
-                  className={inputClass}
                 />
               )}
               <button

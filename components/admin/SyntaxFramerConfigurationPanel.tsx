@@ -14,6 +14,7 @@ import {
   SyntaxFramerConfig,
 } from '@/types';
 import { Calculator, Type, AlignLeft, AlignCenter } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SyntaxFramerConfigurationPanelProps {
   config: SyntaxFramerGlobalConfig;
@@ -72,10 +73,16 @@ export const SyntaxFramerConfigurationPanel: React.FC<
         className="bg-slate-50 rounded-2xl border border-slate-200 p-5 space-y-6"
       >
         <div>
-          <label className="text-sm font-black text-slate-700 uppercase tracking-widest block mb-3 flex items-center gap-2">
+          <SectionLabel
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="lg"
+            className="flex items-center gap-2"
+          >
             <Calculator className="w-4 h-4 text-slate-400" />
             Default Input Mode
-          </label>
+          </SectionLabel>
           <div className="flex gap-2">
             <button
               type="button"
@@ -115,10 +122,16 @@ export const SyntaxFramerConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="text-sm font-black text-slate-700 uppercase tracking-widest block mb-3 flex items-center gap-2">
+          <SectionLabel
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="lg"
+            className="flex items-center gap-2"
+          >
             <AlignLeft className="w-4 h-4 text-slate-400" />
             Default Alignment
-          </label>
+          </SectionLabel>
           <div className="flex gap-2">
             <button
               type="button"

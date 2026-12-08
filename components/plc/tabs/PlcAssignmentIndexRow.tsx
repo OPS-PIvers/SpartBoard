@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { PlcAssignmentIndexEntry, QuizAssignmentStatus } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcAssignmentIndexRowProps {
   entry: PlcAssignmentIndexEntry;
@@ -224,20 +225,20 @@ const StatusPill: React.FC<{ status: QuizAssignmentStatus }> = ({ status }) => {
   const { t } = useTranslation();
   if (status === 'active') {
     return (
-      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+      <StatusBadge tone="success">
         {t('plcDashboard.assignmentsInProgress.statusActive', {
           defaultValue: 'Active',
         })}
-      </span>
+      </StatusBadge>
     );
   }
   if (status === 'paused') {
     return (
-      <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">
+      <StatusBadge tone="warn">
         {t('plcDashboard.assignmentsInProgress.statusPaused', {
           defaultValue: 'Paused',
         })}
-      </span>
+      </StatusBadge>
     );
   }
   return null;

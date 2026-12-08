@@ -1212,6 +1212,10 @@ export const TOUR_ANCHORS = {
     label: 'Add tasks button on an empty Checklist',
     perWidget: true,
   },
+  'checklist.add-task': {
+    label: 'Add task button on the Checklist face',
+    perWidget: true,
+  },
   'checklist.class-chip': {
     label: 'Class picker chip in the Checklist roster list',
     perWidget: true,
@@ -6118,6 +6122,10 @@ export const TOUR_ANCHORS = {
     label: 'Remove a point for a team in Scoreboard',
     perField: true,
   },
+  'scoreboard.more-amounts': {
+    label: 'Team score in Scoreboard, opens more amounts',
+    perField: true,
+  },
   'scoreboard.add-point-amount': {
     label: 'Second or third point button for a team in Scoreboard',
     perField: true,
@@ -6763,6 +6771,13 @@ export const TOUR_ANCHORS = {
     label: 'Search students box on a group page',
     panel: true,
   },
+  'roster-groups.student': {
+    label: 'Student checkbox on a group page',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'roster-groups-student',
+  },
   'roster-groups.select-all': {
     label: 'Select all students button on a group page',
     panel: true,
@@ -6787,6 +6802,8 @@ export const TOUR_ANCHORS = {
     label: 'Edit button on a student row on the Accommodations tab',
     perField: true,
     panel: true,
+    rows: true,
+    rowList: 'roster-accommodations-edit',
   },
   'roster-accommodations.back': {
     label: 'All students button at the top of a student accommodations page',
@@ -11168,6 +11185,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'admin.analytics.tour-range': {
+    label: 'Time range buttons for tour prompts in Analytics',
+    perField: true,
+    panel: true,
+  },
   'admin.analytics.tab': {
     label: 'Analytics tabs',
     perField: true,
@@ -12110,6 +12132,9 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-settings': {
     label: 'Settings button for the selected piece on the Playground page',
+  },
+  'playground.piece-edit-pieces': {
+    label: 'Edit pieces button for a selected component on the Playground page',
   },
   'playground.piece-style': {
     label: 'Style button for the selected piece on the Playground page',

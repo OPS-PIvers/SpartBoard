@@ -60,6 +60,7 @@ import { useInSubShare } from '@/hooks/useShareContent';
 import { tourAttr } from '@/config/tourAnchors';
 import { timeToolClockReducer } from '@/utils/timeToolClock';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** A stable reference, so a share does not re-derive the queue every render. */
 const EMPTY_QUEUE: NextUpQueueItem[] = [];
@@ -623,8 +624,13 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
               borderColor: `${config.styling.themeColor}40`,
             }}
           >
-            <p
-              className="uppercase font-black tracking-widest opacity-60"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              weight="black"
+              tone="inherit"
+              space="none"
+              className="opacity-60"
               style={{
                 fontSize:
                   'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -633,7 +639,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
               }}
             >
               Currently Helping
-            </p>
+            </SectionLabel>
             <p
               className="font-black truncate animate-in zoom-in duration-300"
               style={{
@@ -656,15 +662,19 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                 paddingRight: 'min(4px, 1cqmin)',
               }}
             >
-              <p
-                className="text-slate-400 font-bold uppercase tracking-wider"
+              <SectionLabel
+                as="p"
+                size="inherit"
+                tracking="wider"
+                tone="faint"
+                space="none"
                 style={{
                   fontSize:
                     'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Up Next
-              </p>
+              </SectionLabel>
               <span
                 className="text-slate-300 font-bold"
                 style={{

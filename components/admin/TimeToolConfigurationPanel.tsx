@@ -24,7 +24,9 @@ import {
   type TimeToolVisualType,
   type TimeToolClockStyle,
 } from '@/config/timeTool';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface TimeToolConfigurationPanelProps {
   config: TimeToolGlobalConfig;
   onChange: (newConfig: TimeToolGlobalConfig) => void;
@@ -422,17 +424,19 @@ export const TimeToolConfigurationPanel: React.FC<
               })}
             </div>
             {currentBuildingConfig.themeColor && (
-              <button
-                {...tourFieldAttr(
+              <TextLinkButton
+                onClick={() => handleUpdateBuilding({ themeColor: undefined })}
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'time-tool',
                   'clearThemeColor'
                 )}
-                onClick={() => handleUpdateBuilding({ themeColor: undefined })}
-                className="mt-1.5 text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                tone="danger-hover"
+                size="xxs"
+                className="mt-1.5"
               >
                 Clear accent color
-              </button>
+              </TextLinkButton>
             )}
           </div>
           <button
@@ -545,17 +549,16 @@ export const TimeToolConfigurationPanel: React.FC<
           </p>
         </div>
         <div className="flex items-center">
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'timerEndTriggerRandom'
             )}
-            aria-labelledby="time-tool-trigger-random-label"
+            ariaLabelledBy="time-tool-trigger-random-label"
             checked={currentBuildingConfig.timerEndTriggerRandom ?? false}
-            onChange={(e) =>
-              handleUpdateBuilding({ timerEndTriggerRandom: e.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ timerEndTriggerRandom: checked })
             }
           />
         </div>
@@ -571,17 +574,16 @@ export const TimeToolConfigurationPanel: React.FC<
           </p>
         </div>
         <div className="flex items-center">
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'timerEndTriggerNextUp'
             )}
-            aria-labelledby="time-tool-trigger-nextup-label"
+            ariaLabelledBy="time-tool-trigger-nextup-label"
             checked={currentBuildingConfig.timerEndTriggerNextUp ?? false}
-            onChange={(e) =>
-              handleUpdateBuilding({ timerEndTriggerNextUp: e.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ timerEndTriggerNextUp: checked })
             }
           />
         </div>
@@ -597,20 +599,19 @@ export const TimeToolConfigurationPanel: React.FC<
           </p>
         </div>
         <div className="flex items-center">
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'timerEndTriggerStationsRotate'
             )}
-            aria-labelledby="time-tool-trigger-stations-label"
+            ariaLabelledBy="time-tool-trigger-stations-label"
             checked={
               currentBuildingConfig.timerEndTriggerStationsRotate ?? false
             }
-            onChange={(e) =>
+            onChange={(checked) =>
               handleUpdateBuilding({
-                timerEndTriggerStationsRotate: e.target.checked,
+                timerEndTriggerStationsRotate: checked,
               })
             }
           />

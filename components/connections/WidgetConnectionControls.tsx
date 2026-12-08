@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -87,8 +88,6 @@ const ConnectionBadgeInner: React.FC<{
     name: titleOf(widget),
     defaultValue: 'Connected: open the steps',
   });
-  const itemClass =
-    'w-full min-h-11 text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2';
   return (
     <>
       <button
@@ -149,9 +148,8 @@ const ConnectionBadgeInner: React.FC<{
                 close();
               }}
             />
-            <div
-              role="menu"
-              className="fixed min-w-48 rounded-xl bg-white shadow-xl border border-slate-200 py-1 text-sm text-slate-700"
+            <MenuPanel
+              className="fixed min-w-48"
               style={{
                 right: Math.min(
                   Math.max(8, window.innerWidth - menuAt.right),
@@ -163,74 +161,65 @@ const ConnectionBadgeInner: React.FC<{
               onPointerDown={(e) => e.stopPropagation()}
             >
               {summary.seqRunning && (
-                <button
-                  type="button"
-                  role="menuitem"
+                <MenuRow
+                  roomy
                   {...tourAttr(
                     'widget.connection-next',
                     widget.id,
                     widget.type
                   )}
-                  className={itemClass}
+                  icon={SkipForward}
+                  label={t('connections.next', { defaultValue: 'Next' })}
                   onClick={() => {
                     close();
                     sendRunCommand(boardId, summary.seqId, 'next');
                   }}
-                >
-                  <SkipForward className="w-4 h-4" aria-hidden="true" />
-                  {t('connections.next', { defaultValue: 'Next' })}
-                </button>
+                />
               )}
               {summary.seqRunning ? (
-                <button
-                  type="button"
-                  role="menuitem"
+                <MenuRow
+                  roomy
                   {...tourAttr(
                     'widget.connection-stop',
                     widget.id,
                     widget.type
                   )}
-                  className={itemClass}
+                  icon={Square}
+                  label={t('connections.stop', { defaultValue: 'Stop' })}
                   onClick={() => {
                     close();
                     sendRunCommand(boardId, summary.seqId, 'stop');
                   }}
-                >
-                  <Square className="w-4 h-4" aria-hidden="true" />
-                  {t('connections.stop', { defaultValue: 'Stop' })}
-                </button>
+                />
               ) : (
-                <button
-                  type="button"
-                  role="menuitem"
+                <MenuRow
+                  roomy
                   {...tourAttr(
                     'widget.connection-start',
                     widget.id,
                     widget.type
                   )}
-                  className={itemClass}
+                  icon={Play}
+                  label={t('connections.startFromTop', {
+                    defaultValue: 'Start from step 1',
+                  })}
                   onClick={() => {
                     close();
                     sendRunCommand(boardId, summary.seqId, 'start');
                   }}
-                >
-                  <Play className="w-4 h-4" aria-hidden="true" />
-                  {t('connections.startFromTop', {
-                    defaultValue: 'Start from step 1',
-                  })}
-                </button>
+                />
               )}
-              <button
-                type="button"
-                role="menuitem"
+              <MenuRow
+                roomy
                 {...tourAttr('widget.connection-edit', widget.id, widget.type)}
-                className={`${itemClass} border-t border-slate-100`}
+                icon={Pencil}
+                label={t('connections.editSteps', {
+                  defaultValue: 'Edit steps',
+                })}
+                className="border-t border-slate-100"
                 onClick={edit}
-              >
-                <Pencil className="w-4 h-4" aria-hidden="true" />
-                {t('connections.editSteps', { defaultValue: 'Edit steps' })}
-              </button>
-            </div>
+              />
+            </MenuPanel>
           </>,
           document.body
         )}
@@ -381,9 +370,8 @@ const ConnectToolbarButtonInner: React.FC<{
                 setMenuAt(null);
               }}
             />
-            <div
-              role="menu"
-              className="fixed min-w-48 rounded-xl bg-white shadow-xl border border-slate-200 py-1 text-sm text-slate-700"
+            <MenuPanel
+              className="fixed min-w-48"
               style={{
                 left: rect.left,
                 top: rect.bottom + 8,
@@ -392,16 +380,18 @@ const ConnectToolbarButtonInner: React.FC<{
               onPointerDown={(e) => e.stopPropagation()}
             >
               {ids.map((id, i) => (
-                <button
+                <MenuRow
                   key={id}
-                  role="menuitem"
-                  type="button"
                   {...tourAttr(
                     'widget.connect-menu.connection',
                     widget.id,
                     widget.type
                   )}
-                  className="w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2"
+                  icon={Workflow}
+                  label={t('connections.menuConnection', {
+                    n: i + 1,
+                    defaultValue: 'Connection {{n}}',
+                  })}
                   onClick={() => {
                     setMenuAt(null);
                     const c = findConnection(getCanvasState, id);
@@ -414,30 +404,18 @@ const ConnectToolbarButtonInner: React.FC<{
                     }
                     onAction();
                   }}
-                >
-                  <Workflow
-                    className="w-4 h-4 text-brand-blue-primary"
-                    aria-hidden="true"
-                  />
-                  {t('connections.menuConnection', {
-                    n: i + 1,
-                    defaultValue: 'Connection {{n}}',
-                  })}
-                </button>
+                />
               ))}
-              <button
-                role="menuitem"
-                type="button"
+              <MenuRow
                 {...tourAttr('widget.connect-menu.new', widget.id, widget.type)}
-                className="w-full text-left px-3 py-2 hover:bg-slate-100 flex items-center gap-2 border-t border-slate-100"
-                onClick={startNew}
-              >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                {t('connections.newConnection', {
+                icon={Plus}
+                label={t('connections.newConnection', {
                   defaultValue: 'New connection',
                 })}
-              </button>
-            </div>
+                className="border-t border-slate-100"
+                onClick={startNew}
+              />
+            </MenuPanel>
           </>,
           document.body
         )}

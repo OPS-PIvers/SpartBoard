@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
@@ -397,17 +398,20 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
             <FloatingControls widgetId={widget.id} side="right">
               <div className="flex flex-col items-start gap-1.5">
                 {hidden.map((id) => (
-                  <button
+                  <Button
                     key={id}
                     type="button"
                     {...showAnchor(id, widget.id, widget.type)}
                     onClick={() => toggleSection(id, true)}
                     aria-label={`Show ${styleFor(id).title}`}
-                    className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white/95 px-3 text-sm font-semibold text-slate-600 shadow-md backdrop-blur transition-colors hover:border-slate-400 hover:text-slate-900 [-webkit-tap-highlight-color:transparent]"
+                    variant="outline"
+                    textCase="sentence"
+                    shape="xl"
+                    className="h-9 whitespace-nowrap backdrop-blur [-webkit-tap-highlight-color:transparent]"
                   >
                     <Plus className="h-4 w-4" />
                     {styleFor(id).title}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </FloatingControls>

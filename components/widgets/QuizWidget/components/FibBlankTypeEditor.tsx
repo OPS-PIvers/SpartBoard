@@ -1,4 +1,5 @@
 // Blank type for fill in the blank: the Typed / Dropdown / Drag select, dropdown choices and the drag word bank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M9).
+import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import React from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
@@ -11,6 +12,8 @@ import {
   blankTypeUpdate,
 } from '@/utils/quizBlankTypes';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Update = (updates: Partial<QuizQuestion>) => void;
 
@@ -105,9 +108,9 @@ export const FibDropdownEditor: React.FC<{
 
   return (
     <div className="space-y-3">
-      <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+      <SectionLabel size="xs" tracking="wider" tone="success" space="none">
         {many ? 'Choices for each blank' : 'Choices'}
-      </label>
+      </SectionLabel>
       {lists.map((choices, i) => (
         <div
           key={i}
@@ -235,18 +238,16 @@ export const FibWordBankEditor: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+        <SectionLabel size="xs" tracking="wider" tone="success" space="none">
           Word bank
-        </label>
+        </SectionLabel>
         <label className="flex items-center gap-2 cursor-pointer select-none">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={q.wordBankReuse === true}
-            onChange={(e) =>
-              onChange({ wordBankReuse: e.target.checked ? true : undefined })
+            onChange={(checked) =>
+              onChange({ wordBankReuse: checked ? true : undefined })
             }
-            {...tourTypeAttr('quiz-editor.word-bank-reuse', 'quiz')}
-            className="w-4 h-4 accent-brand-blue-primary"
+            anchor={tourTypeAttr('quiz-editor.word-bank-reuse', 'quiz')}
           />
           <span className="font-bold text-xs text-slate-700">
             Words can be used more than once
@@ -255,22 +256,18 @@ export const FibWordBankEditor: React.FC<{
       </div>
       {words.map((word, j) => (
         <div key={j} className="flex items-center gap-2">
-          <input
-            type="text"
+          <TextField
             value={word}
             aria-label={`Word ${j + 1}`}
             placeholder={`Word ${j + 1}`}
-            onChange={(e) =>
-              setWords(
-                words.map((w, k) => (k === j ? clean(e.target.value) : w))
-              )
+            onChange={(v) =>
+              setWords(words.map((w, k) => (k === j ? clean(v) : w)))
             }
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'quiz-editor.word-bank-word',
               'quiz',
               String(j + 1)
             )}
-            className={inputClass}
           />
           <button
             type="button"

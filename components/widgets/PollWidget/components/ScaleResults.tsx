@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PollOption } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ScaleResultsProps {
   options: PollOption[];
@@ -77,8 +78,12 @@ export const ScaleResults: React.FC<ScaleResultsProps> = ({
         ))}
       </div>
       {(!!low || !!high) && (
-        <div
-          className="shrink-0 flex justify-between font-bold uppercase tracking-wider text-slate-500"
+        <SectionLabel
+          as="div"
+          size="inherit"
+          tracking="wider"
+          block={false}
+          className="shrink-0 flex justify-between"
           style={{
             fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             gap: 'min(16px, 3cqmin)',
@@ -86,7 +91,7 @@ export const ScaleResults: React.FC<ScaleResultsProps> = ({
         >
           <span className="min-w-0 wrap-anywhere">{low}</span>
           <span className="min-w-0 text-right wrap-anywhere">{high}</span>
-        </div>
+        </SectionLabel>
       )}
     </div>
   );

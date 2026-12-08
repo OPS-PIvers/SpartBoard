@@ -1,0 +1,16 @@
+[
+  "components/admin/HelpCenter/HelpCenterManager.tsx",
+  "components/admin/Organization/components/primitives.tsx",
+  "components/admin/access/DistrictSwitch.tsx",
+  "components/common/ChecklistSelect.tsx",
+  "components/common/DraggableWindow.tsx",
+  "components/common/library/FolderTree.tsx",
+  "components/connections/ConnectionEditorModal.tsx",
+  "components/gradebook/export/GradebookExportMenu.tsx",
+  "components/gradebook/popovers/popoverParts.tsx",
+  "components/plc/bodies/PlcNoteRichEditor.tsx",
+  "components/quiz/paper/markup/PaperMarkupToolbar.tsx",
+  "components/widgets/NeedDoPutThen/redesign/InlineIconMenu.tsx",
+  "components/widgets/QuizWidget/components/results/CountedChoicesPicker.tsx",
+  "components/widgets/random/RandomClassContextButton.tsx"
+]

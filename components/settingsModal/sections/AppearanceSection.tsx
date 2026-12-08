@@ -14,6 +14,7 @@ import { GlobalFontFamily, GlobalStyle, DEFAULT_GLOBAL_STYLE } from '@/types';
 import { GlobalStyleEditor } from '@/hooks/useGlobalStyleEditor';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const FONT_OPTIONS: { id: GlobalFontFamily; label: string; font: string }[] = [
   { id: 'sans', label: 'Modern Sans', font: 'font-sans' },
@@ -53,9 +54,9 @@ const ColorRow: React.FC<ColorRowProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex justify-between items-center px-1">
-        <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" tone="faint" space="none">
           {title}
-        </h3>
+        </SectionLabel>
         <button
           onClick={onReset}
           className="text-xxs font-bold uppercase text-slate-400 hover:text-brand-blue-primary flex items-center gap-1"
@@ -110,9 +111,9 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
       {/* Typography */}
       <div className="space-y-3">
         <div className="flex justify-between items-center px-1">
-          <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('style.typography', { defaultValue: 'Typography' })}
-          </h3>
+          </SectionLabel>
           <button
             {...tourAttr('appearance.font-toggle')}
             onClick={() => setIsFontMenuOpen(!isFontMenuOpen)}
@@ -181,9 +182,9 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
       {/* Window Transparency */}
       <div className="space-y-3">
         <div className="flex justify-between items-center px-1">
-          <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('style.transparency', { defaultValue: 'Transparency' })}
-          </h3>
+          </SectionLabel>
           <span className="text-xxs font-mono font-bold text-brand-blue-primary">
             {Math.round(windowTransparency.value * 100)}%
           </span>
@@ -204,9 +205,9 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 
       {/* Window Corners */}
       <div className="space-y-3">
-        <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest px-1">
+        <SectionLabel as="h3" tone="faint" space="none" className="px-1">
           {t('style.corners', { defaultValue: 'Corners' })}
-        </h3>
+        </SectionLabel>
         <div
           {...tourAttr('appearance.corners')}
           className="flex bg-slate-100 p-0.5 rounded-lg"

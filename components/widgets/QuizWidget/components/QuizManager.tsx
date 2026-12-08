@@ -9,6 +9,7 @@
  *
  */
 
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -2908,11 +2909,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           userId ? (
             <>
               {schoologyInboxCount > 0 && onOpenSchoologyInbox && (
-                <button
+                <Button
                   type="button"
                   onClick={onOpenSchoologyInbox}
                   {...tourAttr('quiz.schoology-inbox', widgetId, 'quiz')}
-                  className="inline-flex items-center rounded-lg bg-brand-blue-primary font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-blue-dark"
+                  size="sm"
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
@@ -2929,7 +2930,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                     aria-hidden="true"
                   />
                   {schoologyInboxCount} from Schoology
-                </button>
+                </Button>
               )}
               {districtLibraryCount > 0 && onOpenDistrictLibrary && (
                 <button
@@ -3559,11 +3560,13 @@ const LibraryTabContent: React.FC<{
         titleClassName="text-brand-blue-primary"
         subtitleClassName="text-brand-blue-primary/60"
         action={
-          <button
+          <Button
             type="button"
             onClick={onImport}
             {...tourTypeAttr('quiz-library.empty-import', tourWidgetType)}
-            className="flex items-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-2xl transition-all shadow-md active:scale-95"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(10px, 2.5cqmin) min(20px, 5cqmin)',
@@ -3578,7 +3581,7 @@ const LibraryTabContent: React.FC<{
               }}
             />
             Start Importing
-          </button>
+          </Button>
         }
       />
     ) : (

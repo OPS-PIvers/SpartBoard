@@ -25,6 +25,8 @@ import { reportAiModelConfigFallback } from '@/utils/aiModelConfigFallback';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
+import { Button } from '@/components/common/Button';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import { useStorage } from '@/hooks/useStorage';
 import { removeBackground, trimImageWhitespace } from '@/utils/imageProcessing';
 import { useDialog } from '@/context/useDialog';
@@ -32,6 +34,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { Card } from '@/components/common/Card';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const PROCESSING_TOAST = 'ir-library-processing';
 
@@ -294,6 +297,22 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     );
   };
 
+  const draftWithAi = async () => {
+    const prompt = (
+      await showPrompt(
+        'Describe the instructional routine you want to create',
+        {
+          title: 'Draft with AI',
+          placeholder:
+            'e.g., "A 3-step routine for peer review where students swap papers twice"',
+          multiline: true,
+          confirmLabel: 'Generate',
+        }
+      )
+    )?.trim();
+    if (prompt) await handleMagicDesign(prompt);
+  };
+
   return (
     <div className="flex flex-col h-full bg-slate-50 p-4 overflow-y-auto custom-scrollbar">
       <div className="flex items-center gap-2 mb-4">
@@ -304,45 +323,32 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
         >
           <ArrowLeft size={18} />
         </button>
-        <h3 className="font-black text-xs uppercase tracking-widest text-slate-500 flex-1">
-          {routine.id ? 'Edit Routine Template' : 'Add New Routine'}
-        </h3>
-        <button
-          onClick={async () => {
-            const prompt = (
-              await showPrompt(
-                'Describe the instructional routine you want to create',
-                {
-                  title: 'Draft with AI',
-                  placeholder:
-                    'e.g., "A 3-step routine for peer review where students swap papers twice"',
-                  multiline: true,
-                  confirmLabel: 'Generate',
-                }
-              )
-            )?.trim();
-            if (prompt) await handleMagicDesign(prompt);
-          }}
-          {...tourAttr('admin.routines.editor-ai')}
-          disabled={isGenerating}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-black uppercase tracking-wider disabled:opacity-50 transition-colors shadow-xs"
+        <SectionLabel
+          as="h3"
+          size="xs"
+          weight="black"
+          space="none"
+          className="flex-1"
         >
-          {isGenerating ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Sparkles size={14} />
-          )}
-          Draft with AI
-        </button>
-        <button
+          {routine.id ? 'Edit Routine Template' : 'Add New Routine'}
+        </SectionLabel>
+        <AiActionButton
+          size="sm"
+          busy={isGenerating}
+          anchor={tourAttr('admin.routines.editor-ai')}
+          onClick={() => void draftWithAi()}
+        />
+        <Button
+          type="button"
+          size="sm"
+          textCase="sentence"
           onClick={onSave}
           {...tourAttr('admin.routines.editor-save')}
           disabled={!routine.name}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xxs font-black uppercase tracking-wider hover:bg-blue-700 disabled:opacity-50"
+          icon={<Save size={14} aria-hidden />}
         >
-          <Save size={14} />
           Save to Library
-        </button>
+        </Button>
       </div>
 
       <Card padding="md" className="space-y-4 mb-4">

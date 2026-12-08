@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
+import { ScoreTapTarget } from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -15,6 +16,7 @@ import {
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 const DEFAULT_POINTS: readonly number[] = [1];
+const DEFAULT_QUICK: readonly number[] = [5, 10];
 
 const getText = (color: string) =>
   COLOR_TEXT[color as ScoreboardColor] ?? 'text-blue-700';
@@ -27,6 +29,7 @@ export const ScoreboardRowItem = React.memo(
     onUpdateScore,
     position,
     pointValues = DEFAULT_POINTS,
+    quickAmounts = DEFAULT_QUICK,
     leader = null,
     onOpenKeypad,
   }: {
@@ -37,6 +40,8 @@ export const ScoreboardRowItem = React.memo(
     /** Row position for tour keys; defaults to rank. */
     position?: number;
     pointValues?: readonly number[];
+    /** Amounts in the tap-the-score menu. */
+    quickAmounts?: readonly number[];
     leader?: LeaderMark;
     /** Set when holding + or - opens the custom amount keypad. */
     onOpenKeypad?: (teamId: string, sign: 1 | -1) => void;
@@ -120,7 +125,21 @@ export const ScoreboardRowItem = React.memo(
             textAlign: 'right',
           }}
         >
-          {shownScore}
+          {onOpenKeypad ? (
+            <ScoreTapTarget
+              amounts={quickAmounts}
+              score={shownScore}
+              teamId={team.id}
+              onUpdateScore={onUpdateScore}
+              onOpenKeypad={onOpenKeypad}
+              fieldKey={fieldKey}
+              widgetId={widgetId}
+              bgClass={colorClass}
+              textClass={buttonIconColor}
+            />
+          ) : (
+            shownScore
+          )}
         </span>
 
         {/* Buttons */}
@@ -237,7 +256,9 @@ export const ScoreboardRowItem = React.memo(
       prevProps.position === nextProps.position &&
       prevProps.leader === nextProps.leader &&
       (prevProps.pointValues ?? DEFAULT_POINTS).join() ===
-        (nextProps.pointValues ?? DEFAULT_POINTS).join()
+        (nextProps.pointValues ?? DEFAULT_POINTS).join() &&
+      (prevProps.quickAmounts ?? DEFAULT_QUICK).join() ===
+        (nextProps.quickAmounts ?? DEFAULT_QUICK).join()
     );
   }
 );

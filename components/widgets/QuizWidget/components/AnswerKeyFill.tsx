@@ -4,6 +4,7 @@
  * Nothing is written until the teacher has seen what will and won't go in.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { KeyRound, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -192,34 +193,36 @@ export const AnswerKeyFillModal: React.FC<AnswerKeyFillModalProps> = ({
   const footer =
     step === 'review' && result ? (
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           onClick={() => setStep('setup')}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
           {...tourAttr('answer-key-fill.back')}
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => void apply()}
           disabled={result.filled.length === 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
           {...tourAttr('answer-key-fill.apply')}
         >
           {keyFillLabel(result.filled.length)}
-        </button>
+        </Button>
       </div>
     ) : step === 'setup' ? (
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
           onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
           {...tourAttr('answer-key-fill.cancel')}
         >
           Cancel
-        </button>
+        </Button>
         <div ref={setSubmitSlot} className="flex-1" />
       </div>
     ) : undefined;

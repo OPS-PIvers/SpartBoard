@@ -1,4 +1,5 @@
 // My components: saved groups of layers, each added on click or dragged onto a Frame like any gallery tile.
+import { Button } from '@/components/common/Button';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -164,7 +165,7 @@ const ComponentTile: React.FC<{
           <span className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
             Delete this component?
           </span>
-          <button
+          <Button
             {...tourFieldAttr(
               'playground.component-delete-confirm',
               'playground',
@@ -178,19 +179,25 @@ const ComponentTile: React.FC<{
                 setConfirming(false);
               });
             }}
-            className="inline-flex h-7 items-center rounded-md bg-red-600 px-2.5 text-xs font-semibold text-white hover:bg-red-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-300"
+            variant="danger-solid"
+            textCase="sentence"
+            size="sm"
+            className="h-7"
           >
             Delete
-          </button>
-          <button
+          </Button>
+          <Button
             // no-tour-anchor: cancels the delete question beside it
             ref={keepRef}
             type="button"
             onClick={() => setConfirming(false)}
-            className="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+            variant="quiet"
+            textCase="sentence"
+            size="sm"
+            className="h-7"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="flex min-w-0 items-start gap-1">

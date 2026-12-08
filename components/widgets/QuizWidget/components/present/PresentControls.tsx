@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MonitorX, Pause, Play, Users } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PresentControlsProps {
   showNames: boolean;
@@ -46,14 +47,20 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
         className="flex items-center flex-wrap"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <span
-          className="font-sans font-semibold uppercase tracking-wider text-brand-blue-dark"
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tracking="wider"
+          tone="brandDark"
+          block={false}
+          className="font-sans"
           style={{
             fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Presenting
-        </span>
+        </SectionLabel>
         <button
           onClick={onToggleNames}
           aria-pressed={showNames}

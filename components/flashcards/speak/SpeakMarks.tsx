@@ -4,6 +4,7 @@ import type { SpeakLanguage } from '@/types';
 import { speakSoundName } from '@/config/pronunciationSoundNames';
 import { cx } from '../playerUtils';
 import type { LetterSegment, SpeakMark } from './speakJudge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SpeakMarksProps {
   segments: LetterSegment[] | null;
@@ -91,17 +92,18 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
 
   return (
     <div className="w-full">
-      <p
-        className={cx(
-          'font-black uppercase tracking-widest',
-          dark ? 'text-white/70' : 'text-slate-600'
-        )}
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        tone={dark ? 'onDarkMid' : 'secondary'}
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {t('flashcards.speak.verdict.marksLabel')}
-      </p>
+      </SectionLabel>
       {segments ? (
         <p
           lang={language}

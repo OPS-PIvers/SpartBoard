@@ -13,6 +13,7 @@ import {
   anyRosterHasGroups,
   countRosterGroupMembers,
 } from '@/utils/rosterGroups';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RandomClassContextButtonProps {
   /**
@@ -272,8 +273,13 @@ export const RandomClassContextButton: React.FC<
           style={iconStyle}
         />
       )}
-      <span
-        className="hidden @min-[280px]:inline font-black uppercase text-brand-blue-primary tracking-widest whitespace-nowrap"
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        block={false}
+        className="hidden @min-[280px]:inline whitespace-nowrap"
         style={{
           fontSize:
             'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
@@ -281,7 +287,7 @@ export const RandomClassContextButton: React.FC<
         aria-hidden="true"
       >
         {t('widgets.random.classContext.label', { defaultValue: 'Classes' })}
-      </span>
+      </SectionLabel>
       {canMarkAbsent && absentCount > 0 && (
         <span
           className="absolute font-black bg-red-500 text-white rounded-full leading-none tabular-nums shrink-0 pointer-events-none"
@@ -381,7 +387,13 @@ export const RandomClassContextButton: React.FC<
             {(canSwitchClass || groupSelectable) && (
               <div className="border-b border-slate-200">
                 <div className="px-3 pt-2 pb-1">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                  <SectionLabel
+                    as="span"
+                    size="micro"
+                    weight="black"
+                    tone="faint"
+                    block={false}
+                  >
                     {groupSelectable
                       ? t('widgets.random.classContext.poolHeading', {
                           defaultValue: 'Draw from',
@@ -389,7 +401,7 @@ export const RandomClassContextButton: React.FC<
                       : t('widgets.random.classContext.switchHeading', {
                           defaultValue: 'Switch class',
                         })}
-                  </span>
+                  </SectionLabel>
                 </div>
                 <div className="max-h-48 overflow-y-auto pb-1">
                   {rosters.map((r) => {

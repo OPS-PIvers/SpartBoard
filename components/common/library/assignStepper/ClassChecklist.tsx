@@ -1,11 +1,5 @@
-import React, {
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useContext, useId, useMemo, useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { ChevronRight } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -50,23 +44,6 @@ function useChecklistCourses(): readonly Course[] {
   const { courses } = useCourses(on);
   return given ?? courses;
 }
-
-const Checkbox: React.FC<
-  React.InputHTMLAttributes<HTMLInputElement> & { indeterminate?: boolean }
-> = ({ indeterminate = false, ...rest }) => {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate;
-  }, [indeterminate]);
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      {...rest}
-      className="h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
-    />
-  );
-};
 
 /** Classes as an inline checklist that scrolls after about six rows; a Course is one row that opens to its sections. */
 export const ClassChecklist: React.FC<ClassChecklistProps> = ({
@@ -228,7 +205,8 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
           setOpenById((prev) => ({ ...prev, [course.id]: open }));
           toggleCourse(members);
         }}
-        {...tourFieldAttr('assign-classes.course', 'assign', rowKey)}
+        anchor={tourFieldAttr('assign-classes.course', 'assign', rowKey)}
+        ariaLabel={course.name}
       />
     );
     return (

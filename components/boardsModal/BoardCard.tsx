@@ -188,6 +188,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
               <span className="truncate">{collectionBadge.name}</span>
             </div>
           ) : (
+            // allow-chip: matches the collection button beside it
             <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-xxs text-slate-600 max-w-full">
               <Folder className="w-2.5 h-2.5 shrink-0" />
               <span className="truncate">{collectionBadge.name}</span>
@@ -318,6 +319,7 @@ export const BoardCardDragPreview: React.FC<{
             <span className="truncate">{collectionBadge.name}</span>
           </div>
         ) : (
+          // allow-chip: matches the collection button beside it
           <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-xxs text-slate-600 max-w-full">
             <Folder className="w-2.5 h-2.5 shrink-0" />
             <span className="truncate">{collectionBadge.name}</span>

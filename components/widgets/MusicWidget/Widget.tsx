@@ -23,6 +23,7 @@ import { followLeaderId } from '@/utils/connectionEngine';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { LaunchLinkedWidgetButton } from '@/components/connections/LaunchLinkedWidgetButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ---------------------------------------------------------------------------
 // Shared play/pause overlay button
@@ -544,8 +545,13 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                         height: 'min(5px, 4cqh)',
                       }}
                     />
-                    <span
-                      className="font-black uppercase tracking-widest opacity-40"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="inherit"
+                      block={false}
+                      className="opacity-40"
                       style={{
                         color: textColor,
                         fontSize:
@@ -553,7 +559,7 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       }}
                     >
                       {isPlaying ? 'Now Playing' : 'Paused'}
-                    </span>
+                    </SectionLabel>
                   </div>
                 )}
               </div>
@@ -738,8 +744,13 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                         height: 'min(6px, 8cqh)',
                       }}
                     />
-                    <span
-                      className="font-black uppercase tracking-widest opacity-40"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="inherit"
+                      block={false}
+                      className="opacity-40"
                       style={{
                         color: textColor,
                         fontSize:
@@ -747,7 +758,7 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       }}
                     >
                       {isPlaying ? 'Now Playing' : 'Paused'}
-                    </span>
+                    </SectionLabel>
                   </div>
                 )}
               </div>

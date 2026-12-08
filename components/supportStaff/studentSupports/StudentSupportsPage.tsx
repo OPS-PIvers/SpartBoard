@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -391,17 +392,18 @@ export const StudentSupportsPage: React.FC<{
         </span>
       </BadgePopover>
     ) : (
-      <button
+      <Button
         type="button"
         onClick={() =>
           setEditing(eligible.find((r) => r.id === filter) ?? null)
         }
         {...tourAttr('student-supports.add-staff')}
-        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+        textCase="sentence"
+        className="min-h-[40px]"
       >
         <Plus className="h-4 w-4" aria-hidden />
         Add or edit support staff
-      </button>
+      </Button>
     );
 
   const initials = (name: string) => {
@@ -677,7 +679,7 @@ export const StudentSupportsPage: React.FC<{
           'student-supports',
           `row-${i}`
         )}
-        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
+        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full lg:mt-0 px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
         panelWidth={360}
         flush
         panel={(close) => (
@@ -701,7 +703,7 @@ export const StudentSupportsPage: React.FC<{
               ))}
             </div>
             <footer className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   close();
@@ -716,11 +718,12 @@ export const StudentSupportsPage: React.FC<{
                   'student-supports',
                   `row-${i}`
                 )}
-                className="inline-flex min-h-[36px] items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+                textCase="sentence"
+                className="min-h-[36px]"
               >
                 <Pencil className="h-4 w-4" aria-hidden />
                 Edit
-              </button>
+              </Button>
             </footer>
           </div>
         )}
@@ -888,7 +891,7 @@ export const StudentSupportsPage: React.FC<{
                     'student-supports',
                     `row-${i}`
                   )}
-                  className={`flex flex-col gap-3 border-b border-slate-200 py-3 lg:items-start ${COLUMNS}`}
+                  className={`flex flex-col gap-3 border-b border-slate-200 py-3 lg:items-center ${COLUMNS}`}
                 >
                   <div role="cell" className="min-w-0 py-1.5">
                     <p className="break-words text-sm font-semibold text-slate-900">

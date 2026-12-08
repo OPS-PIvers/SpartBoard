@@ -5,13 +5,13 @@ import { LayoutTemplate, Settings, Users2, X } from 'lucide-react';
 import { PlcActivityRow } from '@/components/plc/activity/PlcActivityFeed';
 import { splitSinceYouWereHere } from '@/components/plc/activity/activityDescriptions';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { initials } from '@/components/plc/home/avatarInitials';
 import { ACTIVITY, LAST_SEEN, type MockTeam } from './fixtures';
 import {
   ActionItem,
   EYEBROW,
-  MENU_ITEM,
-  MENU_PANEL,
+  POPOVER_PANEL,
   META,
   RowList,
   StatusLabel,
@@ -23,41 +23,30 @@ export const GearMenu: React.FC<{
   onMembers: () => void;
   onLayout: () => void;
 }> = ({ isLead, onMembers, onLayout }) => (
-  <div
-    role="menu"
+  <MenuPanel
     aria-label="Team menu"
-    className={`absolute right-14 top-full z-popover mt-1 w-48 text-slate-700 ${MENU_PANEL}`}
+    className="absolute right-14 top-full z-popover mt-1 w-48"
   >
-    <button // no-tour-anchor: dev-only redesign mockup, never on the board
-      type="button"
-      role="menuitem"
-      className={MENU_ITEM}
-      onClick={onMembers}
-    >
-      <Users2 className="h-3.5 w-3.5" aria-hidden="true" />
-      Members
-    </button>
-    <button
+    <MenuRow
       // no-tour-anchor: dev-only redesign mockup, never on the board
-      type="button"
-      role="menuitem"
-      className={MENU_ITEM}
-    >
-      <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-      Settings
-    </button>
+      icon={Users2}
+      label="Members"
+      onClick={onMembers}
+    />
+    <MenuRow
+      // no-tour-anchor: dev-only redesign mockup, never on the board
+      icon={Settings}
+      label="Settings"
+    />
     {isLead && (
-      <button // no-tour-anchor: dev-only redesign mockup, never on the board
-        type="button"
-        role="menuitem"
-        className={MENU_ITEM}
+      <MenuRow
+        // no-tour-anchor: dev-only redesign mockup, never on the board
+        icon={LayoutTemplate}
+        label="Edit layout"
         onClick={onLayout}
-      >
-        <LayoutTemplate className="h-3.5 w-3.5" aria-hidden="true" />
-        Edit layout
-      </button>
+      />
     )}
-  </div>
+  </MenuPanel>
 );
 
 export const MembersPopover: React.FC<{
@@ -67,7 +56,7 @@ export const MembersPopover: React.FC<{
   <div
     role="dialog"
     aria-label="Members"
-    className={`absolute left-4 top-full z-popover mt-1 w-80 px-4 md:left-6 ${MENU_PANEL}`}
+    className={`absolute left-4 top-full z-popover mt-1 w-80 px-4 md:left-6 ${POPOVER_PANEL}`}
   >
     <div className="flex items-center py-2">
       <span className="text-sm font-bold text-slate-800">

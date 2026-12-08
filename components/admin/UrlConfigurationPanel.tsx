@@ -8,10 +8,12 @@ import {
 } from '@/config/buildings';
 import { UrlGlobalConfig } from '@/types';
 import { Plus, Trash2 } from 'lucide-react';
+import { TextField } from '@/components/common/TextField';
 import {
   URL_COLORS,
   DEFAULT_URL_COLOR,
 } from '@/components/widgets/UrlWidget/icons';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface UrlConfigurationPanelProps {
   config: UrlGlobalConfig | Record<string, unknown>;
@@ -116,42 +118,55 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
           </h3>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
-              URL
-            </label>
-            <input
-              type="text"
-              {...tourFieldAttr('admin.widget-config.field', 'url', 'newUrl')}
+            <TextField
+              label="URL"
+              anchor={tourFieldAttr(
+                'admin.widget-config.field',
+                'url',
+                'newUrl'
+              )}
+              size="lg"
               value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
+              onChange={setNewUrl}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && newUrl.trim()) {
                   addUrl();
                 }
               }}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
               placeholder="e.g. google.com"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Title (Optional)
-            </label>
-            <input
-              type="text"
-              {...tourFieldAttr('admin.widget-config.field', 'url', 'newTitle')}
+            </SectionLabel>
+            <TextField
+              anchor={tourFieldAttr(
+                'admin.widget-config.field',
+                'url',
+                'newTitle'
+              )}
               value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
+              onChange={setNewTitle}
               placeholder="e.g. Google"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="md"
+            >
               Button Color
-            </label>
+            </SectionLabel>
             <div className="flex flex-wrap gap-2">
               {URL_COLORS.map((c) => (
                 <button

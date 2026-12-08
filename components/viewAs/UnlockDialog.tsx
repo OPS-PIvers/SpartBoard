@@ -1,4 +1,5 @@
 // View as unlock: audited reason and recent-activity warning (docs/plans/shipped/ADMIN_VIEW_AS.md D10, D11).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -82,14 +83,15 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button /* no-tour-anchor: admin View as tab, never on a teacher board */
+          <Button /* no-tour-anchor: admin View as tab, never on a teacher board */
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
+          </Button>
           <button /* no-tour-anchor: admin View as tab, never on a teacher board */
             type="submit"
             disabled={!valid || busy}

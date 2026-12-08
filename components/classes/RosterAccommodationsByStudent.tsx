@@ -1,4 +1,5 @@
 // Accommodations tab of Edit Class: every student, with what their groups give and what is their own.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Pencil } from 'lucide-react';
@@ -16,6 +17,7 @@ import { ROW_BUTTON, lastFirst, sortByLastName } from './rosterGroupsShared';
 import { AccommodationChanges } from './AccommodationChanges';
 import type { ChangesByKey } from '@/utils/supportStaff/sharedAccommodations';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface RosterAccommodationsByStudentProps {
   students: Student[];
   groups: RosterGroup[];
@@ -109,14 +111,15 @@ export const RosterAccommodationsByStudent: React.FC<
             defaultValue: 'No students yet',
           })}
         </p>
-        <button
-          type="button"
+        <TextLinkButton
           onClick={onAddStudents}
-          {...tourAttr('roster-editor.accommodations-add-student')}
-          className="text-sm font-bold text-brand-blue-primary hover:underline"
+          anchor={tourAttr('roster-editor.accommodations-add-student')}
+          tone="brand"
+          size="sm"
+          underline
         >
           {t('sidebar.classes.addStudent', { defaultValue: 'Add Student' })}
-        </button>
+        </TextLinkButton>
       </div>
     );
   }
@@ -159,13 +162,15 @@ export const RosterAccommodationsByStudent: React.FC<
           </div>
         </div>
         <div className="flex justify-center px-3 py-3 border-t border-slate-200">
-          <button
+          <Button
             onClick={() => setOpenId(null)}
             {...tourAttr('roster-accommodations.done')}
-            className="min-w-32 px-5 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+            type="button"
+            textCase="sentence"
+            className="min-w-32"
           >
             {t('common.done', { defaultValue: 'Done' })}
-          </button>
+          </Button>
         </div>
       </div>
     );

@@ -1,4 +1,5 @@
 // Phone layout: no side rail; a bottom bar opens Add and Layers sheets, and a selection's settings take its place.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   Check,
@@ -77,9 +78,6 @@ const ActionBtn: React.FC<{
     {label}
   </button>
 );
-
-const barBtn =
-  'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary [-webkit-tap-highlight-color:transparent]';
 
 export const PlaygroundPhoneBar: React.FC<Props> = ({
   sketch,
@@ -258,36 +256,41 @@ export const PlaygroundPhoneBar: React.FC<Props> = ({
           </div>
         ) : (
           <div className="flex items-center gap-1">
-            <button
+            <Button
               {...tourAttr('playground.phone-add')}
               type="button"
               disabled={!canAdd}
               onClick={() => setSheet('add')}
-              className={`${barBtn} bg-brand-blue-primary text-white hover:bg-brand-blue-dark disabled:opacity-40`}
+              textCase="sentence"
+              className="h-11 [-webkit-tap-highlight-color:transparent]"
             >
               <Plus className="h-4 w-4" aria-hidden />
               Add
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('playground.phone-layers')}
               type="button"
               onClick={() => setSheet('layers')}
-              className={`${barBtn} text-slate-700 hover:bg-slate-100`}
+              variant="quiet"
+              textCase="sentence"
+              className="h-11 [-webkit-tap-highlight-color:transparent]"
             >
               <Layers className="h-4 w-4" aria-hidden />
               Layers
-            </button>
+            </Button>
             {canPaste && (
-              <button
+              <Button
                 {...tourAttr('playground.phone-paste-idle')}
                 type="button"
                 onClick={onPaste}
                 aria-label="Paste"
                 title="Paste"
-                className={`${barBtn} w-11 justify-center px-0 text-slate-700 hover:bg-slate-100`}
+                variant="quiet"
+                size="icon"
+                className="h-11 w-11 [-webkit-tap-highlight-color:transparent]"
               >
                 <ClipboardPaste className="h-4 w-4" aria-hidden />
-              </button>
+              </Button>
             )}
             <div className="ml-auto flex items-center gap-1">
               <CanvasAids {...canvasAids} />

@@ -1,4 +1,5 @@
 // Teacher list of District library items that target them (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28).
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { itemsAtFolderLevel } from '@/utils/folderLevel';
 import {
@@ -29,6 +30,7 @@ import type { DistrictLibraryItem } from '@/types/districtLibrary';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SearchField } from '@/components/common/SearchField';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 /** Each distinct source credited in an item's question notes, with how many questions it covers. */
 function itemSources(
   item: Pick<DistrictLibraryItem, 'questionNotes'>
@@ -135,18 +137,19 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
           )}
           {sources.length > 0 && (
             <>
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() =>
                   setSourcesOpen((prev) => (prev === item.id ? null : item.id))
                 }
                 aria-expanded={sourcesOpen === item.id}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'quiz.district-library.sources',
                   'quiz',
                   item.id
                 )}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-primary hover:underline"
+                tone="brand"
+                underline
+                className="mt-1"
               >
                 Sources
                 <ChevronDown
@@ -155,7 +158,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
                   }`}
                   aria-hidden
                 />
-              </button>
+              </TextLinkButton>
               {sourcesOpen === item.id && (
                 <ul className="mt-1 space-y-0.5 text-xs text-slate-600">
                   {sources.map((s) => (
@@ -194,12 +197,14 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
             )}
           </div>
         ) : (
-          <button
+          <Button
             type="button"
             disabled={busy || busyId !== null}
             onClick={() => run(item.id, () => onAdd(item))}
             {...tourFieldAttr('quiz.district-library.add', 'quiz', item.id)}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
           >
             {busy ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
@@ -207,7 +212,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
               <Plus className="w-3.5 h-3.5" aria-hidden />
             )}
             Add
-          </button>
+          </Button>
         )}
       </li>
     );
@@ -381,12 +386,15 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
           )}
         </div>
         {at && direct.length > 0 && (
-          <button
+          <Button
             type="button"
             disabled={remaining.length === 0 || busyId !== null}
             onClick={() => void addAll()}
             {...tourFieldAttr('quiz.district-library.add-all', 'quiz', at)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
           >
             {busyId === 'add-all' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -398,7 +406,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
             {remaining.length === 0
               ? 'All added'
               : `Add all ${remaining.length}`}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -470,15 +478,16 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
     body = (
       <>
         {!pinned && at !== null && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={() => setLevel(parent?.id ?? null)}
-            {...tourAttr('quiz.district-library.back')}
-            className="mt-3 inline-flex items-center gap-0.5 text-sm font-semibold text-brand-blue-primary md:hidden"
+            anchor={tourAttr('quiz.district-library.back')}
+            tone="brand"
+            size="sm"
+            className="mt-3 md:hidden"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
             {parent?.name ?? 'All folders'}
-          </button>
+          </TextLinkButton>
         )}
         <div className="mt-4 flex gap-5">
           {!pinned && (

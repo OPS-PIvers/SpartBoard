@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   lazy,
   Suspense,
@@ -69,6 +70,7 @@ import {
 } from '@/components/tours/steps/stepsModel';
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -235,9 +237,15 @@ const OpenedTour: React.FC<{
   return (
     <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-12 pb-16">
       <div className="mx-auto max-w-2xl" aria-live="polite">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {t('webTourHub.eyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-xl font-semibold text-slate-900">
           {t('webTourHub.openedTitle')}
         </h1>
@@ -247,11 +255,12 @@ const OpenedTour: React.FC<{
           </p>
         )}
         {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
-        <button
+        <Button
           type="button"
           onClick={onStartAgain}
           disabled={state === 'opening'}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+          textCase="sentence"
+          className="mt-4"
         >
           {state === 'opening' ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -259,7 +268,7 @@ const OpenedTour: React.FC<{
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           )}
           {t('webTourHub.startAgain')}
-        </button>
+        </Button>
       </div>
     </main>
   );
@@ -578,9 +587,15 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
       className="h-screen h-dvh overflow-y-auto bg-white px-4 py-10 pb-16"
     >
       <div className={`mx-auto ${showPictures ? 'max-w-3xl' : 'max-w-2xl'}`}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {t('webTourHub.eyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900 wrap-break-word">
           {tour.title || t('webTourHub.untitled')}
         </h1>
@@ -765,11 +780,11 @@ const NeedsUpdate: React.FC<{
         </p>
       )}
       {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
-      <button
+      <Button
         type="button"
         disabled={busy}
         onClick={() => void update()}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
       >
         {busy ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -777,7 +792,7 @@ const NeedsUpdate: React.FC<{
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
         )}
         {t('webTourHub.updateNow')}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -810,15 +825,15 @@ const PlayControls: React.FC<{
       <div className="flex flex-wrap gap-2">
         {resumeAt !== null && (
           // no-tour-anchor: the tour page runs outside the board, where live tours can't run
-          <button
+          <Button
             type="button"
             disabled={!picturesReady}
             onClick={() => onStart(resumeAt, false)}
-            className={button}
+            textCase="sentence"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             {t('webTourHub.resume', { number: resumeAt + 1 })}
-          </button>
+          </Button>
         )}
         {/* no-tour-anchor: the tour page runs outside the board, where live tours can't run */}
         <button

@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { ClassRoster, VideoActivityAssignment } from '@/types';
 import type { VideoAssignmentSettingsPatch } from '@/hooks/useVideoActivityAssignments';
 import {
-  availabilityFromStored,
+  storedWhenAvailability,
+  closesWhenEnded,
   changedWindow,
   closesBeforeOpens,
   periodAccessWindowEdits,
@@ -75,17 +76,19 @@ export const VideoAssignmentSettingsModal: React.FC<
     assignment.dueAt == null;
   // The window as saved, resolved the same way as the edit so unchanged fields are never rewritten.
   const [baseline] = useState(() => {
-    const value = availabilityFromStored(
+    const value = storedWhenAvailability(
       assignment,
-      classes.map((r) => r.id)
+      classes.map((r) => r.id),
+      undefined
     );
     return { value, resolved: resolveAvailability(value, classes, undefined) };
   });
   const [availability, setAvailability] = useState<AssignAvailability>(
     baseline.value
   );
-  const backwards =
-    classes.length > 1 && availability.byRoster
+  const backwards = closesWhenEnded(availability, classes.length)
+    ? false
+    : classes.length > 1 && availability.byRoster
       ? classes.some((r) =>
           closesBeforeOpens(specForRoster(availability, r.id), [r], undefined)
         )
