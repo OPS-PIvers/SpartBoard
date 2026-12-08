@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-07_
+_Last audited: 2026-12-08_
 _Last action: 2026-10-07 — LOW `projects` scaling base updated to 620×560 to match its spawn size. Prior: 2026-09-26 — LOW `WIDGET_DEFAULTS` `as XConfig` trio resolved for `specialist-schedule`/`graphic-organizer`/`reveal-grid`: changed all three from `as` to `satisfies` per the skill's Step 5 guidance, with no field changes needed since every required field was already present. Moved to Completed._
+
+_2026-12-08: Daily audit (Tuesday) after merging `origin/dev-paul` @ `b899b34fb` (rebase conflicts on unrelated history, so merged). `WidgetType` 72; `WIDGET_COMPONENTS`/`WIDGET_DEFAULTS`/`WIDGET_GRADE_LEVELS` cover all 72; `config/tools.ts` gaps are the 7 documented exclusions. All 69 `lazyNamed()` names resolve (scripted, following `export *`). 0 new issues._
 
 _2026-12-07: Daily audit (Monday) vs merged `origin/dev-paul` (`12c11981c`). `WidgetType` = 72 members. `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented), `WIDGET_DEFAULTS` 72/72, `WIDGET_SETTINGS_SCHEMAS` 69/72 (absent `blooms-detail`, `onboarding`, `sticker`, documented), `config/tools.ts` missing only the 7 documented internal types, `WIDGET_GRADE_LEVELS` 75 = 72 + `magic`/`record`/`remote`. `WIDGET_SETTINGS_COMPONENTS` and `WIDGET_APPEARANCE_COMPONENTS` are now intentionally empty (legacy hand-written panels only; schema-driven drawer is the default), so the old per-widget counts no longer apply. All 69 `lazyNamed()` calls resolve to a real named export (the 3 `@/components/widgets/Catalyst` calls resolve through `export *` in `Catalyst/index.ts`). 0 new issues; no Open items._
 
