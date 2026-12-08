@@ -1,12 +1,14 @@
 // Admin card for `admin_settings/schoology_categories`: categories offered to a Schoology course that has none (SCHOOLOGY_TOOL_COLUMNS.md D13).
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { Loader2, Plus, School, X } from 'lucide-react';
+import { Loader2, School, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { DraftNumberField } from './DraftNumberField';
 
+import { AddLink } from '@/components/common/AddLink';
 const SCHOOLOGY_CATEGORIES_DOC = 'schoology_categories';
 const DEFAULT_SCHOOLOGY_CATEGORIES = [
   { title: 'Academic Practice', weight: 20 },
@@ -191,17 +193,17 @@ export const SchoologyCategoriesPanel: React.FC = () => {
             </div>
           ))}
           <div className="flex items-center justify-between">
-            <button
-              {...tourAttr('admin.schoology.add-category')}
-              type="button"
+            <AddLink
               disabled={rows.length >= 10}
               onClick={() =>
                 update([...rows, { key: ++rowKey, title: '', weight: 0 }])
               }
-              className="inline-flex items-center gap-1 text-sm font-bold text-brand-blue-primary disabled:opacity-50"
+              anchor={tourAttr('admin.schoology.add-category')}
+              tone="brand"
+              size="sm"
             >
-              <Plus className="w-4 h-4" /> Add category
-            </button>
+              Add category
+            </AddLink>
             <span
               className={`text-sm font-bold ${total === 100 ? 'text-slate-500' : 'text-amber-700'}`}
             >
@@ -210,16 +212,16 @@ export const SchoologyCategoriesPanel: React.FC = () => {
           </div>
           {error && <p className="text-sm text-brand-red-primary">{error}</p>}
           <div className="flex items-center gap-3">
-            <button
+            <Button
               {...tourAttr('admin.schoology.save')}
               type="button"
               disabled={!valid || saving}
               onClick={() => void save()}
-              className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               Save
-            </button>
+            </Button>
             {saved && <span className="text-sm text-emerald-600">Saved</span>}
           </div>
         </div>

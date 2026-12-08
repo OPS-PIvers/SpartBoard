@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -9,6 +10,7 @@ import { CollapsibleStimuli } from '@/components/quiz/QuizStimulusView';
 import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
 import { tourAttr } from '@/config/tourAnchors';
 import { sectionStartingAt } from '@/utils/reviewLaunch';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CurrentQuestionCardProps {
   session: QuizSession;
@@ -104,11 +106,14 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         >
           {total} {total === 1 ? 'student has' : 'students have'} joined.
         </p>
-        <button
+        <Button
           onClick={handleAdvance}
           disabled={advancing}
           {...tourAttr('quiz.start', widgetId, 'quiz')}
-          className="self-start inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          className="self-start"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(16px, 3.5cqmin)',
@@ -132,7 +137,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
             />
           )}
           Start quiz session
-        </button>
+        </Button>
       </div>
     );
   }
@@ -160,15 +165,21 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         className="flex items-baseline justify-between"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <span
-          className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tracking="wider"
+          tone="brand"
+          block={false}
+          className="font-sans"
           style={{
             fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Question {session.currentQuestionIndex + 1} of{' '}
           {session.totalQuestions}
-        </span>
+        </SectionLabel>
         <span
           className="text-brand-gray-primary tabular-nums"
           style={{
@@ -257,11 +268,13 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         </div>
         {/* Resume, not Next, ends a pause, so the assignment row unpauses with it. */}
         {session.sessionMode !== 'auto' && session.status !== 'paused' && (
-          <button
+          <Button
             onClick={handleAdvance}
             disabled={advancing}
             {...tourAttr('quiz.next-question', widgetId, 'quiz')}
-            className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+            type="button"
+            textCase="sentence"
+            size="sm"
             style={{
               gap: 'min(6px, 1.5cqmin)',
               padding: 'min(7px, 1.8cqmin) min(14px, 3cqmin)',
@@ -287,7 +300,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
                 }}
               />
             )}
-          </button>
+          </Button>
         )}
       </div>
     </div>

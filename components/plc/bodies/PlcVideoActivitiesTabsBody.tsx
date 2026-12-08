@@ -20,6 +20,8 @@
  *                   `kind === 'video-activity'`. Read-only history.
  */
 
+import { Button } from '@/components/common/Button';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -133,40 +135,26 @@ export const PlcVideoActivitiesTabsBody: React.FC<
   return (
     <div className="flex flex-col gap-4 min-h-full">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div
-          role="tablist"
-          aria-label={t('plcDashboard.videoActivitiesSubTabs.label', {
+        <SegmentedControl
+          size="xxs"
+          className="self-start"
+          ariaLabel={t('plcDashboard.videoActivitiesSubTabs.label', {
             defaultValue: 'Video activity views',
           })}
-          className="flex flex-wrap gap-1 p-1 bg-slate-100 rounded-xl self-start"
-        >
-          {SUB_TABS.map((tab) => {
-            const isActive = activeSubTab === tab.id;
-            return (
-              <button
-                {...tourFieldAttr('plc-video.tab', 'plc', tab.id)}
-                key={tab.id}
-                role="tab"
-                id={tabButtonId(tab.id)}
-                aria-selected={isActive}
-                aria-controls={tabPanelId(tab.id)}
-                type="button"
-                onClick={() => setActiveSubTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors ${
-                  isActive
-                    ? 'bg-white text-brand-blue-dark shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <tab.icon className="w-3.5 h-3.5" aria-hidden="true" />
-                {t(tab.labelKey, { defaultValue: tab.labelDefault })}
-              </button>
-            );
-          })}
-        </div>
+          value={activeSubTab}
+          onChange={setActiveSubTab}
+          tabId={tabButtonId}
+          panelId={tabPanelId}
+          options={SUB_TABS.map((tab) => ({
+            value: tab.id,
+            label: t(tab.labelKey, { defaultValue: tab.labelDefault }),
+            icon: tab.icon,
+            anchor: tourFieldAttr('plc-video.tab', 'plc', tab.id),
+          }))}
+        />
         {activeSubTab === 'library' && canEdit && (
           <div className="flex items-center gap-2">
-            <button
+            <Button
               {...tourAttr('plc-video.cta')}
               type="button"
               onClick={
@@ -187,13 +175,15 @@ export const PlcVideoActivitiesTabsBody: React.FC<
                     'Create a PLC video activity assignment from your personal library.',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-brand-blue-primary"
+              textCase="sentence"
+              size="sm"
+              className="aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-brand-blue-primary"
             >
               <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
               {t('plcDashboard.newAssignment.video.ctaLabel', {
                 defaultValue: 'Assign Video',
               })}
-            </button>
+            </Button>
             {videoCtaDisabledReason !== undefined && (
               <span id={videoCtaReasonId} className="sr-only">
                 {videoCtaDisabledReason}

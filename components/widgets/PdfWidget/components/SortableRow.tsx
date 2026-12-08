@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { FileText, Trash2, GripVertical } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -94,9 +95,11 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
           className="flex items-center shrink-0"
           style={{ gap: 'min(4px, 1cqmin)' }}
         >
-          <button
+          <Button
             onClick={() => onOpen(pdf)}
-            className="bg-red-600 hover:bg-red-700 text-white rounded-lg font-black uppercase tracking-wider transition-colors"
+            type="button"
+            variant="danger-solid"
+            size="sm"
             style={{
               padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
               fontSize:
@@ -106,7 +109,7 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
             {...tourFieldAttr('pdf.open', 'pdf', `row-${index + 1}`)}
           >
             Open
-          </button>
+          </Button>
           {/* no-tour-anchor: one row per saved PDF, generated from the library list */}
           <button
             onClick={() => onDelete(pdf.id, pdf.storagePath)}

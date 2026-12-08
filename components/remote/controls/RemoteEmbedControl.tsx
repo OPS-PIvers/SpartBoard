@@ -1,6 +1,7 @@
 import React from 'react';
 import { Maximize, Minimize2 } from 'lucide-react';
 import { WidgetData } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteEmbedControlProps {
   widget: WidgetData;
@@ -35,9 +36,9 @@ export const RemoteEmbedControl: React.FC<RemoteEmbedControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="p" size="xs" tone="onDark" space="none">
         Embed
-      </div>
+      </SectionLabel>
 
       <button /* no-tour-anchor: phone remote page, never on the board */
         onClick={handleFeature}

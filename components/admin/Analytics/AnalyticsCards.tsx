@@ -1,6 +1,7 @@
 // Cards shared by every Analytics tab.
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import {
   ANALYTICS_DAY_RANGES,
   ANALYTICS_NUMBER,
@@ -56,9 +57,15 @@ export const KpiCard: React.FC<{
     role={onClick ? 'button' : undefined}
     tabIndex={onClick ? 0 : undefined}
   >
-    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <SectionLabel
+      as="p"
+      size="xs"
+      weight="semibold"
+      tracking="wider"
+      space="none"
+    >
       {title}
-    </p>
+    </SectionLabel>
     <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
     {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
   </div>
@@ -70,9 +77,9 @@ export const PanelCard: React.FC<
   <div
     className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-xs ${className}`}
   >
-    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
       {title}
-    </h3>
+    </SectionLabel>
     {children}
   </div>
 );

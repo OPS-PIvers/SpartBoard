@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, CircleHelp, Footprints } from 'lucide-react';
 import type { WidgetData } from '@/types';
@@ -15,9 +16,6 @@ interface WidgetHelpButtonProps {
   onClose: () => void;
   className?: string;
 }
-
-const menuItemClass =
-  'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-hidden';
 
 /** The settings header's `?`: opens guides, or offers a live tour first when the widget has one. */
 export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
@@ -63,21 +61,19 @@ export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
         className={className}
       />
       {open && liveSetId && (
-        <div
-          role="menu"
+        <MenuPanel
           aria-label={t('helpCenter.widgetHelp')}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return;
             e.stopPropagation();
             setOpen(false);
           }}
-          className="absolute right-0 top-full z-10 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+          className="absolute right-0 top-full z-10 mt-1 w-48"
         >
-          <button
+          <MenuRow
             ref={firstItemRef}
-            type="button"
-            role="menuitem"
-            className={menuItemClass}
+            icon={Footprints}
+            label={t('tours.showMeLive')}
             onClick={() => {
               setOpen(false);
               requestStartTour({ setId: liveSetId });
@@ -88,25 +84,18 @@ export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
               widget.id,
               widget.type
             )}
-          >
-            <Footprints className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            {t('tours.showMeLive')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={menuItemClass}
+          />
+          <MenuRow
+            icon={BookOpen}
+            label={t('tours.openGuides')}
             onClick={openGuides}
             {...tourAttr(
               'settings.help-menu.open-guides',
               widget.id,
               widget.type
             )}
-          >
-            <BookOpen className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            {t('tours.openGuides')}
-          </button>
-        </div>
+          />
+        </MenuPanel>
       )}
     </div>
   );

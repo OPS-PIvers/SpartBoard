@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FlashcardStudyRow } from '@/utils/flashcardResults';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const BUCKET_BARS: {
   key: keyof FlashcardStudyRow['buckets'];
@@ -72,15 +73,18 @@ export const ResultsSection: React.FC<{
       className="flex items-center justify-between border-b border-slate-200/70"
       style={{ padding: 'min(10px, 2.2cqmin) min(12px, 2.6cqmin)' }}
     >
-      <h3
-        className="font-black uppercase tracking-widest text-slate-500"
+      <SectionLabel
+        as="h3"
+        size="inherit"
+        weight="black"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {title}
         {count !== undefined && ` (${count})`}
-      </h3>
+      </SectionLabel>
       {actions}
     </header>
     {children}

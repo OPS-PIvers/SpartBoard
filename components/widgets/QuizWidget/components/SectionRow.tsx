@@ -1,5 +1,6 @@
 /** A section heading in the quiz editor's question list (QUIZ_EXAMVIEW_IMPORT.md E12). */
 
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React from 'react';
 import { GripVertical, Heading, Trash2 } from 'lucide-react';
 import type { QuizSection } from '@/types';
@@ -52,27 +53,26 @@ export const SectionRow: React.FC<SectionRowProps> = ({
         aria-hidden
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <input
-          type="text"
+        <TextField
           value={section.title}
-          onChange={(e) => onUpdate(section.id, { title: e.target.value })}
+          onChange={(v) => onUpdate(section.id, { title: v })}
           aria-label="Section title"
           placeholder="Section title"
-          {...tourTypeAttr('quiz-editor.section-title', 'quiz')}
-          className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-sm font-bold text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+          anchor={tourTypeAttr('quiz-editor.section-title', 'quiz')}
+          className="font-bold"
         />
-        <textarea
+        <TextAreaField
           value={section.directions ?? ''}
-          onChange={(e) =>
+          onChange={(v) =>
             onUpdate(section.id, {
-              directions: e.target.value ? e.target.value : undefined,
+              directions: v ? v : undefined,
             })
           }
           aria-label="Section directions"
           placeholder="Directions (optional)"
-          {...tourTypeAttr('quiz-editor.section-directions', 'quiz')}
+          anchor={tourTypeAttr('quiz-editor.section-directions', 'quiz')}
           rows={2}
-          className="w-full resize-y rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+          size="sm"
         />
         <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
           Students answer

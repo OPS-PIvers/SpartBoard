@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -385,17 +386,18 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
               </button>
             ))}
           </div>
-          <button
+          <Button
             type="button"
             {...tourAttr('studio.blur-apply')}
             onClick={() => void applyBlur()}
             disabled={blurRects.length === 0 || redaction.applying}
-            className="rounded-md bg-brand-blue-primary px-3 py-1.5 font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-1"
+            textCase="sentence"
+            size="sm"
           >
             {redaction.applying
               ? t('glStudio.blurApplying')
               : t('glStudio.blurApply')}
-          </button>
+          </Button>
           <button
             type="button"
             {...tourAttr('studio.blur-cancel')}

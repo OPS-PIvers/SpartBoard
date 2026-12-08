@@ -36,6 +36,8 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { groupMakerGroups } from '@/utils/rosterGroups';
 import { appendScoreHistory } from './history';
 import { randomizerGroups } from './groupTeams';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TeamNameInput: React.FC<
   {
@@ -464,9 +466,16 @@ export const ScoreboardSettings: React.FC<{
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 text-indigo-900">
               <Users className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
+              >
                 {t('widgetSettings.scoreboard.importRandomizer')}
-              </span>
+              </SectionLabel>
             </div>
             <Button
               size="sm"
@@ -499,17 +508,22 @@ export const ScoreboardSettings: React.FC<{
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-700">
               <Users className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
+              >
                 {t('widgetSettings.scoreboard.classGroups')}
-              </span>
+              </SectionLabel>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={useGroupNames}
-                onChange={(e) => setUseGroupNames(e.target.checked)}
-                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                {...tourAttr(
+                onChange={(checked) => setUseGroupNames(checked)}
+                anchor={tourAttr(
                   'widget-settings.scoreboard.use-group-names',
                   widget.id,
                   widget.type

@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -114,6 +115,7 @@ import type {
   TourShellNotice,
   TourShellStep,
 } from './shell/types';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface TourEditorPanelProps {
   session: TourEditorSession;
@@ -575,26 +577,16 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       {publish && <PublishNotice publish={publish} />}
       {publicLink.dialog}
       {settings && (
-        <div
-          role="tablist"
-          className="flex gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
-        >
-          {(['steps', 'settings'] as const).map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${focusRing} ${
-                tab === id
-                  ? 'bg-white text-brand-blue-dark shadow-xs'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-              }`}
-            >
-              {t(`tours.editor.tab_${id}`)}
-            </button>
-          ))}
+        <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+          <SegmentedControl
+            ariaLabel={t('tours.editor.tab_steps')}
+            value={tab}
+            onChange={setTab}
+            options={(['steps', 'settings'] as const).map((id) => ({
+              value: id,
+              label: t(`tours.editor.tab_${id}`),
+            }))}
+          />
         </div>
       )}
       {tab === 'settings' && settings ? (
@@ -988,13 +980,10 @@ const LiveStepCard: React.FC<{
     <>
       {tour?.action === 'click' && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={teacherMustClick(tour, 'destructive-only')}
-            onChange={(e) =>
-              bind({ ...tour, teacherMustClick: e.target.checked })
-            }
-            className="h-4 w-4 shrink-0 rounded-sm border-slate-300 accent-brand-blue-primary scheme-light"
+            onChange={(checked) => bind({ ...tour, teacherMustClick: checked })}
+            className="scheme-light"
           />
           {t('glStudio.tourTeacherMustClick')}
         </label>

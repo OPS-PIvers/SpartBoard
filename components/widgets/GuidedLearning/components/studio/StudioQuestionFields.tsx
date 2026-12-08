@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Plus, Trash2 } from 'lucide-react';
 import type {
@@ -28,8 +29,6 @@ const MAX_CHOICES = 6;
 const MAX_PAIRS = 8;
 const MAX_ITEMS = 10;
 
-const rowInputClass =
-  'min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const removeButtonClass =
   'shrink-0 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
 
@@ -131,24 +130,21 @@ const ChoicesEditor: React.FC<{
               aria-label={t('glStudio.markCorrect', { n })}
               className="h-4 w-4 shrink-0 accent-emerald-700"
             />
-            <input
-              type="text"
+            <TextField
               value={choice}
               aria-label={t('glStudio.choiceN', { n })}
-              {...tourAttr('studio.question-choice')}
+              anchor={tourAttr('studio.question-choice')}
               placeholder={t('glStudio.choiceN', { n })}
-              onChange={(e) => {
-                const next = choices.map((c, i) =>
-                  i === idx ? e.target.value : c
-                );
+              onChange={(v) => {
+                const next = choices.map((c, i) => (i === idx ? v : c));
                 update(
                   correct
-                    ? { choices: next, correctAnswer: e.target.value }
+                    ? { choices: next, correctAnswer: v }
                     : { choices: next },
                   `choice-${idx}`
                 );
               }}
-              className={rowInputClass}
+              className="min-w-0 flex-1"
             />
             {correct && (
               <span className="shrink-0 text-xxs font-bold text-emerald-800">
@@ -225,26 +221,24 @@ const PairsEditor: React.FC<{
         const n = idx + 1;
         return (
           <div key={idx} className="flex items-center gap-2">
-            <input
-              type="text"
+            <TextField
               value={pair.left}
-              onChange={(e) => setPair(idx, 'left', e.target.value)}
+              onChange={(v) => setPair(idx, 'left', v)}
               aria-label={t('glStudio.termN', { n })}
-              {...tourAttr('studio.question-match-left')}
+              anchor={tourAttr('studio.question-match-left')}
               placeholder={t('glStudio.term')}
-              className={rowInputClass}
+              className="min-w-0 flex-1"
             />
             <span className="text-slate-400" aria-hidden="true">
               →
             </span>
-            <input
-              type="text"
+            <TextField
               value={pair.right}
-              onChange={(e) => setPair(idx, 'right', e.target.value)}
+              onChange={(v) => setPair(idx, 'right', v)}
               aria-label={t('glStudio.matchN', { n })}
-              {...tourAttr('studio.question-match-right')}
+              anchor={tourAttr('studio.question-match-right')}
               placeholder={t('glStudio.match')}
-              className={rowInputClass}
+              className="min-w-0 flex-1"
             />
             {pairs.length > 2 && (
               <button
@@ -306,23 +300,20 @@ const SortingEditor: React.FC<{
             >
               {n}.
             </span>
-            <input
-              type="text"
+            <TextField
               value={item}
-              onChange={(e) =>
+              onChange={(v) =>
                 update(
                   {
-                    sortingItems: items.map((it, i) =>
-                      i === idx ? e.target.value : it
-                    ),
+                    sortingItems: items.map((it, i) => (i === idx ? v : it)),
                   },
                   `item-${idx}`
                 )
               }
               aria-label={t('glStudio.itemN', { n })}
-              {...tourAttr('studio.question-sort-item')}
+              anchor={tourAttr('studio.question-sort-item')}
               placeholder={t('glStudio.itemN', { n })}
-              className={rowInputClass}
+              className="min-w-0 flex-1"
             />
             {items.length > 2 && (
               <button

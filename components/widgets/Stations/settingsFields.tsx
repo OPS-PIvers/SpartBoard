@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { LayoutGrid, Lock, Plus, Send, Users } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
@@ -17,6 +18,8 @@ import { StationEditor } from './components/StationEditor';
 import { SavedPresetsPanel } from './components/SavedPresetsPanel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { stationNamesForRandom } from './nexus';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const DEFAULT_STATION_COLORS = WIDGET_PALETTE;
 
@@ -260,13 +263,13 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
     <FieldRoot ctx={ctx}>
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-xxs font-black uppercase tracking-widest text-slate-400">
+          <SectionLabel as="span" weight="black" tone="faint" block={false}>
             {translate(ctx, 'stationList')}
-          </span>
-          <button
+          </SectionLabel>
+          <Button
             type="button"
             onClick={handleAddStation}
-            className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xxs font-black uppercase tracking-widest text-white shadow-xs hover:bg-brand-blue-dark"
+            size="sm"
             {...tourAttr(
               'widget-settings.stations.add-station',
               ctx.widget.id,
@@ -275,7 +278,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
           >
             <Plus size={12} />
             {translate(ctx, 'addStation')}
-          </button>
+          </Button>
         </div>
         {stations.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white py-8 text-center">
@@ -306,10 +309,16 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
 
       {rosterGroupsEnabled && config.rosterMode !== 'custom' && (
         <div className="border-t border-slate-100 pt-4">
-          <div className="mb-2 flex items-center gap-2 text-xxs font-black uppercase tracking-widest text-slate-400">
+          <SectionLabel
+            as="div"
+            weight="black"
+            tone="faint"
+            block={false}
+            className="flex items-center gap-2 mb-2"
+          >
             <Users className="h-3.5 w-3.5" />
             {translate(ctx, 'classGroups')}
-          </div>
+          </SectionLabel>
           {rosterGroups.length === 0 ? (
             <p className="text-xs text-slate-500">
               {translate(ctx, 'noGroups')}
@@ -317,26 +326,26 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
           ) : (
             <div className="space-y-3">
               <div>
-                <p className="mb-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
+                <SectionLabel as="p" tone="faint" space="xs">
                   {translate(ctx, 'keepTogether')}
-                </p>
+                </SectionLabel>
                 <div className="flex flex-col gap-1">
                   {rosterGroups.map((group, groupIndex) => (
                     <label
                       key={group.id}
                       className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={lockedGroupIds.includes(group.id)}
                         onChange={() => toggleLockedGroup(group.id)}
-                        className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                        {...tourFieldAttr(
-                          'widget-settings.stations.toggle-lock-group',
-                          ctx.widget.type,
-                          `group-${groupIndex + 1}`
-                        )}
-                        data-tour-widget={ctx.widget.id}
+                        anchor={{
+                          ...tourFieldAttr(
+                            'widget-settings.stations.toggle-lock-group',
+                            ctx.widget.type,
+                            `group-${groupIndex + 1}`
+                          ),
+                          'data-tour-widget': ctx.widget.id,
+                        }}
                       />
                       <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{group.name}</span>
@@ -349,14 +358,10 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
               </div>
               <div className="space-y-2 border-t border-slate-100 pt-3">
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={useGroupNamesAsTitles}
-                    onChange={(event) =>
-                      setUseGroupNamesAsTitles(event.target.checked)
-                    }
-                    className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                    {...tourAttr(
+                    onChange={(checked) => setUseGroupNamesAsTitles(checked)}
+                    anchor={tourAttr(
                       'widget-settings.stations.use-group-names',
                       ctx.widget.id,
                       ctx.widget.type
@@ -364,10 +369,12 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                   />
                   <span>{translate(ctx, 'useGroupNamesAsTitles')}</span>
                 </label>
-                <button
+                <Button
                   type="button"
                   onClick={() => void handleImportGroupsAsStations()}
-                  className="w-full rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm font-bold text-brand-blue-primary transition-colors hover:border-brand-blue-primary hover:bg-brand-blue-lighter"
+                  variant="outline"
+                  textCase="sentence"
+                  fullWidth
                   {...tourAttr(
                     'widget-settings.stations.import-class-groups',
                     ctx.widget.id,
@@ -377,7 +384,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                   {translate(ctx, 'makeFromGroups', {
                     count: rosterGroups.length,
                   })}
-                </button>
+                </Button>
               </div>
             </div>
           )}

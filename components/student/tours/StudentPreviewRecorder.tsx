@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import React, { useEffect, useState } from 'react';
 import { TourRecorder } from '@/components/widgets/GuidedLearning/components/recorder/TourRecorder';
@@ -84,13 +85,14 @@ export const StudentPreviewRecorder: React.FC = () => {
                 ? 'Finish in your SpartBoard tab. Review the pictures and save there.'
                 : "This recording couldn't be saved. Keep your SpartBoard tab open and record again."}
             </p>
-            <button
+            <Button
               type="button"
               onClick={() => setPhase('idle')}
-              className="self-center rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
+              className="self-center"
             >
               OK
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

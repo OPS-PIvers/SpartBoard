@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { db, isAuthBypass } from '@/config/firebase';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { useSharedHelpItems } from '@/hooks/useHelpResources';
 import { logError } from '@/utils/logError';
 import {
@@ -106,9 +107,15 @@ export const TourPromptsPanel: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+        <SectionLabel
+          as="h3"
+          size="sm"
+          tracking="wider"
+          tone="strong"
+          space="none"
+        >
           Tour prompts
-        </h3>
+        </SectionLabel>
         <DayRangeToggle
           value={range}
           onChange={setRange}

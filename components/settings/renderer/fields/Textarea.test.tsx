@@ -91,7 +91,7 @@ describe('TextareaField', () => {
     expect(screen.getByRole('textbox')).toBeDisabled();
   });
 
-  it('renders a monospace code surface with spellcheck off when monospace is set', () => {
+  it('renders a light monospace surface with spellcheck off when monospace is set', () => {
     render(
       <FieldRenderer
         field={{ ...field, monospace: true }}
@@ -103,8 +103,7 @@ describe('TextareaField', () => {
     const textarea = screen.getByRole('textbox');
     expect(textarea).toHaveAttribute('spellcheck', 'false');
     expect(textarea.className).toContain('font-mono');
-    expect(textarea.className).toContain('bg-slate-900');
-    expect(textarea.className).toContain('text-emerald-200');
+    expect(textarea.className).toContain('bg-slate-50');
   });
 
   it('rewrites a paste into a multi-key patch when pasteToPatch returns one', () => {

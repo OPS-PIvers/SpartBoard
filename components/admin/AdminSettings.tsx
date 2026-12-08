@@ -64,6 +64,7 @@ import { ImportBlockListPanel } from './ImportBlockList/ImportBlockListPanel';
 import { DistrictLibraryPanel } from './DistrictLibrary/DistrictLibraryPanel';
 import { SupportStaffAdminPanel } from './SupportStaff/SupportStaffAdminPanel';
 import type { GlobalFeature } from '@/types';
+import { EditorTabs } from '@/components/common/EditorTabs';
 
 interface AdminSettingsProps {
   onClose: () => void;
@@ -323,36 +324,6 @@ const readLastTab = (): TabId => {
   return 'widgets';
 };
 
-// One nav entry in the dark vertical rail (desktop). Collapses to icon-only
-// when the rail is narrow (md → lg): the label is hidden and the icon centers,
-// with `title` carrying the accessible name via tooltip.
-const RailTab: React.FC<{
-  id: TabId;
-  isActive: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}> = ({ id, isActive, onClick, icon, label }) => (
-  <button
-    id={`tab-${id}`}
-    role="tab"
-    aria-selected={isActive}
-    aria-controls={`panel-${id}`}
-    tabIndex={isActive ? 0 : -1}
-    onClick={onClick}
-    title={label}
-    {...tourFieldAttr('admin.settings.tab', 'admin', id)}
-    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors justify-center lg:justify-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 ${
-      isActive
-        ? 'bg-white text-brand-blue-dark font-semibold shadow-xs'
-        : 'text-white/70 hover:bg-white/10 hover:text-white'
-    }`}
-  >
-    {icon}
-    <span className="hidden lg:inline truncate">{label}</span>
-  </button>
-);
-
 export const AdminSettings: React.FC<AdminSettingsProps> = ({
   onClose,
   tabRequest,
@@ -375,6 +346,15 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         canAccessFeature
       );
   const tabs = groups.flatMap((group) => group.tabs);
+  const railTabs = groups.flatMap((group) =>
+    group.tabs.map((tab) => ({
+      key: tab.id,
+      label: tab.label,
+      icon: tab.icon,
+      section: group.label,
+      anchor: tourFieldAttr('admin.settings.tab', 'admin', tab.id),
+    }))
+  );
   const [storedTab, setActiveTabState] = useState<TabId>(
     () => tabRequest?.tab ?? readLastTab()
   );
@@ -499,36 +479,19 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                 Admin Settings
               </span>
             </div>
-            <nav
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label="Admin sections"
-              className="flex flex-col flex-1 overflow-y-auto py-2"
-            >
-              {groups.map((group) => (
-                <div key={group.id} className="mb-1">
-                  <div className="px-4 pt-3 pb-1">
-                    <span className="hidden lg:block text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
-                      {group.label}
-                    </span>
-                    {/* Icon-only mode: a hairline keeps groups visually distinct */}
-                    <div className="lg:hidden mx-auto w-7 border-t border-white/10" />
-                  </div>
-                  <div className="flex flex-col gap-0.5 px-2">
-                    {group.tabs.map((tab) => (
-                      <RailTab
-                        key={tab.id}
-                        id={tab.id}
-                        isActive={activeTab === tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        icon={<tab.icon className="w-5 h-5 shrink-0" />}
-                        label={tab.label}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </nav>
+            <div className="flex flex-col flex-1 overflow-y-auto px-2 pt-2 pb-3">
+              <EditorTabs
+                variant="side"
+                tone="onDark"
+                collapse
+                ariaLabel="Admin sections"
+                tabs={railTabs}
+                value={activeTab}
+                onChange={setActiveTab}
+                tabId={(id) => `tab-${id}`}
+                panelId={(id) => `panel-${id}`}
+              />
+            </div>
           </div>
 
           {/* Content column */}

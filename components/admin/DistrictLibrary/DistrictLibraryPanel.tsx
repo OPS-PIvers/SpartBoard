@@ -1,4 +1,5 @@
 // Admin Settings > District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { Library, Loader2, Upload } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
@@ -257,16 +258,17 @@ export const DistrictLibraryPanel: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3 mb-2">
         <Library className="w-5 h-5 text-brand-blue-primary" aria-hidden />
         <h3 className="text-lg font-bold text-slate-900">District library</h3>
-        <button
+        <Button
           type="button"
           onClick={() => pickFile()}
           disabled={!!pending || !!progress}
           {...tourAttr('admin.district-library.upload')}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+          textCase="sentence"
+          className="ml-auto"
         >
           <Upload className="w-4 h-4" aria-hidden />
           Upload package file
-        </button>
+        </Button>
         {/* no-tour-anchor: hidden file input opened by the Upload and Replace buttons */}
         <input
           ref={fileInput}
@@ -434,12 +436,12 @@ export const DistrictLibraryPanel: React.FC = () => {
             </label>
           )}
           <div className="mt-3 flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => void runUpload()}
               disabled={!!progress || blocked.length > 0}
               {...tourAttr('admin.district-library.confirm-upload')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               {progress && (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
@@ -447,16 +449,17 @@ export const DistrictLibraryPanel: React.FC = () => {
               {progress
                 ? `Saving ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`
                 : 'Add to library'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setPending(null)}
               disabled={!!progress}
               {...tourAttr('admin.district-library.cancel-upload')}
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </section>
       )}

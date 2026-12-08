@@ -31,6 +31,7 @@ import { usePlcBuildingDirectory } from '@/hooks/usePlcBuildingDirectory';
 import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcIndexHubProps {
   /** The user's own PLCs (already subscribed by `PlcRouteHost` via `usePlcs`). */
@@ -128,14 +129,19 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-xxs font-semibold text-slate-500 uppercase tracking-widest mt-0.5">
+                      <SectionLabel
+                        as="div"
+                        weight="semibold"
+                        space="none"
+                        className="mt-0.5"
+                      >
                         {`${groupTypeLabel(t, getPlcGroupType(plc))} · `}
                         {t('plcRoute.memberCount', {
                           count: getPlcMembers(plc).length,
                           defaultValue: '{{count}} Member',
                           defaultValue_other: '{{count}} Members',
                         })}
-                      </div>
+                      </SectionLabel>
                     </div>
                     <ChevronRight
                       className="w-5 h-5 text-slate-300 group-hover:text-brand-blue-primary transition-colors shrink-0"
@@ -169,11 +175,11 @@ const PlcBuildingDirectorySection: React.FC<{
     <section className="mt-12">
       <div className="flex items-center gap-2 mb-4">
         <Building2 className="w-4 h-4 text-slate-400" aria-hidden="true" />
-        <h2 className="text-sm font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h2" size="sm" space="none">
           {t('plcDirectory.groupHeading', {
             defaultValue: 'Teams in my building',
           })}
-        </h2>
+        </SectionLabel>
       </div>
 
       {!orgId ? (
@@ -209,13 +215,18 @@ const PlcBuildingDirectorySection: React.FC<{
                 <span className="block text-sm font-bold text-slate-800 truncate">
                   {entry.name}
                 </span>
-                <span className="block text-xxs font-semibold text-slate-500 uppercase tracking-widest mt-0.5">
+                <SectionLabel
+                  as="span"
+                  weight="semibold"
+                  space="none"
+                  className="mt-0.5"
+                >
                   {t('plcDirectory.memberCount', {
                     count: entry.memberCount,
                     defaultValue: '{{count}} member',
                     defaultValue_other: '{{count}} members',
                   })}
-                </span>
+                </SectionLabel>
               </div>
               <div className="shrink-0 flex flex-col items-end gap-1">
                 <span

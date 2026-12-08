@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { logError } from '@/utils/logError';
@@ -11,6 +12,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { isCustomBackground } from '@/utils/backgrounds';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const GRADIENT_DIRECTIONS = [
   { angle: '90deg', labelKey: 'backgrounds.directionRight', icon: ArrowRight },
@@ -89,9 +91,9 @@ export const BackgroundsCustomGradientPicker: React.FC<
 
   return (
     <div className="flex flex-col gap-3 p-3 rounded-lg border border-slate-200 bg-white">
-      <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" block={false}>
         {t('backgrounds.customGradient', { defaultValue: 'Custom Gradient' })}
-      </span>
+      </SectionLabel>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
@@ -152,17 +154,17 @@ export const BackgroundsCustomGradientPicker: React.FC<
         style={{ background: gradientValue }}
       />
 
-      <button
+      <Button
         {...tourAttr('backgrounds.gradient-apply')}
         type="button"
         onClick={applyCustomGradient}
         disabled={isActive}
-        className="px-3 py-1.5 text-xxs font-bold uppercase tracking-wider bg-brand-blue-primary text-white rounded-md hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+        size="sm"
       >
         {isActive
           ? t('backgrounds.applied', { defaultValue: 'Applied' })
           : t('backgrounds.apply', { defaultValue: 'Apply' })}
-      </button>
+      </Button>
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Rocket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface HeaderProps {
   allDone: boolean;
@@ -25,14 +26,18 @@ export const Header: React.FC<HeaderProps> = ({ allDone }) => {
           flexShrink: 0,
         }}
       />
-      <span
-        className="text-white font-black uppercase tracking-widest"
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        tone="white"
+        block={false}
         style={{
           fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {t('widgets.onboarding.title')}
-      </span>
+      </SectionLabel>
       {allDone && (
         <span
           className="ml-auto bg-white/20 text-white rounded-full font-bold"

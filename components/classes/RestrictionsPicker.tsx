@@ -4,6 +4,7 @@ import { ChevronDown, UserX } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface RestrictionsPickerCandidate {
   id: string;
@@ -133,11 +134,9 @@ export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
                     <li key={c.id}>
                       <label className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-800 cursor-pointer hover:bg-slate-100">
                         {/* no-tour-anchor: one checkbox per classmate row, generated */}
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={checked}
                           onChange={() => onToggle(c.id)}
-                          className="accent-amber-500"
                         />
                         <span className="truncate">{c.label}</span>
                       </label>

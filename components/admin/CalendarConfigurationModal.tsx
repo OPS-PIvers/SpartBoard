@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { DraftNumberField } from './DraftNumberField';
 import {
@@ -44,6 +46,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
   { value: 'small', label: 'Small' },
@@ -345,10 +348,10 @@ export const CalendarConfigurationModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         {config.blockedDates.length} Blocked Dates •{' '}
         {currentBuildingConfig.events.length} Default Events
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'calendar')}
@@ -357,11 +360,13 @@ export const CalendarConfigurationModal: React.FC<
         >
           Cancel
         </button>
-        <button
+        <Button
           {...tourTypeAttr('admin.widget-config.save', 'calendar')}
           onClick={() => void handleSave()}
           disabled={saving || loadFailed || loading}
-          className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg shadow-blue-500/20 hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50"
+          type="button"
+          textCase="sentence"
+          shape="xl"
         >
           {saving ? (
             <>
@@ -372,7 +377,7 @@ export const CalendarConfigurationModal: React.FC<
               <Save className="w-4 h-4" /> Save Configuration
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -392,9 +397,9 @@ export const CalendarConfigurationModal: React.FC<
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="w-10 h-10 text-rose-500 animate-spin" />
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+            <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
-            </p>
+            </SectionLabel>
           </div>
         ) : loadFailed ? (
           <div
@@ -438,9 +443,9 @@ export const CalendarConfigurationModal: React.FC<
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200">
                     <Clock className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+                    <SectionLabel as="span" block={false}>
                       Every
-                    </span>
+                    </SectionLabel>
                     <DraftNumberField
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -463,11 +468,11 @@ export const CalendarConfigurationModal: React.FC<
                       }
                       className="w-10 text-xs font-black text-blue-700 text-center bg-transparent outline-hidden"
                     />
-                    <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+                    <SectionLabel as="span" block={false}>
                       Hours
-                    </span>
+                    </SectionLabel>
                   </div>
-                  <button
+                  <Button
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'calendar',
@@ -482,7 +487,10 @@ export const CalendarConfigurationModal: React.FC<
                     // "Reconnect Google" button (gated on === false) to grant
                     // consent first; that flips this to enabled.
                     disabled={syncing || isCalendarConnected !== true}
-                    className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xs font-black hover:bg-brand-blue-dark transition-all shadow-md disabled:opacity-50"
+                    type="button"
+                    textCase="sentence"
+                    size="sm"
+                    shape="xl"
                   >
                     {syncing ? (
                       <>
@@ -494,7 +502,7 @@ export const CalendarConfigurationModal: React.FC<
                         <RefreshCw className="w-3.5 h-3.5" /> Sync All Now
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -623,25 +631,36 @@ export const CalendarConfigurationModal: React.FC<
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                      <SectionLabel
+                        as="h4"
+                        size="sm"
+                        weight="black"
+                        tone="strong"
+                        block={false}
+                        className="flex items-center gap-2"
+                      >
                         <CalendarIcon className="w-4 h-4 text-rose-500" />{' '}
                         Default Building Events
-                      </h4>
+                      </SectionLabel>
                       <p className="text-xxs text-slate-500 font-medium mt-1 uppercase tracking-wider">
                         A/B schedule, block rotation, or fixed dates
                       </p>
                     </div>
-                    <button
+                    <Button
                       {...tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
                         'addDefaultEvent'
                       )}
                       onClick={addDefaultEvent}
-                      className="flex items-center gap-2 px-3 py-1.5 bg-white text-brand-blue-primary border border-slate-200 rounded-xl text-xs font-black hover:bg-blue-50 transition-colors shadow-xs"
+                      type="button"
+                      variant="outline"
+                      textCase="sentence"
+                      size="sm"
+                      shape="xl"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Event
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="space-y-2">
@@ -672,24 +691,24 @@ export const CalendarConfigurationModal: React.FC<
                             />
                           </div>
                           <div className="col-span-8">
-                            <input
-                              type="text"
-                              {...tourFieldAttr(
+                            <TextField
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'calendar',
                                 `eventTitle-${idx}`
                               )}
                               value={event.title}
-                              onChange={(e) => {
+                              onChange={(v) => {
                                 const next = [...currentBuildingConfig.events];
                                 next[idx] = {
                                   ...next[idx],
-                                  title: e.target.value,
+                                  title: v,
                                 };
                                 updateBuilding({ events: next });
                               }}
                               placeholder="Event Title (e.g. Day A)"
-                              className="w-full px-3 py-2 text-xs font-bold border border-slate-100 rounded-lg focus:border-rose-400 outline-hidden bg-slate-50/50"
+                              size="sm"
+                              className="font-bold"
                             />
                           </div>
                         </div>
@@ -725,10 +744,17 @@ export const CalendarConfigurationModal: React.FC<
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                      <SectionLabel
+                        as="h4"
+                        size="sm"
+                        weight="black"
+                        tone="strong"
+                        block={false}
+                        className="flex items-center gap-2"
+                      >
                         <Settings2 className="w-4 h-4 text-blue-500" /> Google
                         Calendar IDs
-                      </h4>
+                      </SectionLabel>
                       <p className="text-xxs text-slate-500 font-medium mt-1 uppercase tracking-wider">
                         District or building-wide synced calendars
                       </p>
@@ -742,7 +768,7 @@ export const CalendarConfigurationModal: React.FC<
                           </span>
                         </div>
                       )}
-                      <button
+                      <Button
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'calendar',
@@ -755,10 +781,14 @@ export const CalendarConfigurationModal: React.FC<
                           ];
                           updateBuilding({ googleCalendarIds: nextIds });
                         }}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-white text-brand-blue-primary border border-slate-200 rounded-xl text-xs font-black hover:bg-blue-50 transition-colors shadow-xs"
+                        type="button"
+                        variant="outline"
+                        textCase="sentence"
+                        size="sm"
+                        shape="xl"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add ID
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -767,20 +797,19 @@ export const CalendarConfigurationModal: React.FC<
                       (id, idx) => (
                         <div key={idx} className="space-y-1">
                           <div className="bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-2 group animate-in zoom-in-95">
-                            <input
-                              type="text"
-                              {...tourFieldAttr(
+                            <TextField
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'calendar',
                                 `calendarId-${idx}`
                               )}
                               value={id}
-                              onChange={(e) => {
+                              onChange={(v) => {
                                 const next = [
                                   ...(currentBuildingConfig.googleCalendarIds ??
                                     []),
                                 ];
-                                next[idx] = e.target.value;
+                                next[idx] = v;
                                 updateBuilding({ googleCalendarIds: next });
                               }}
                               placeholder="email@group.calendar.google.com"
@@ -788,7 +817,9 @@ export const CalendarConfigurationModal: React.FC<
                                 id.trim() !== '' &&
                                 !isSyncableCalendarId(id, user?.email)
                               }
-                              className="flex-1 px-3 py-2 text-xs font-mono border border-slate-100 rounded-lg focus:border-blue-400 outline-hidden bg-slate-50/50 aria-invalid:border-red-300"
+                              size="sm"
+                              variant="mono"
+                              className="flex-1"
                             />
                             <a
                               href={`https://calendar.google.com/calendar/u/0/embed?src=${id}`}
@@ -841,10 +872,17 @@ export const CalendarConfigurationModal: React.FC<
                 {/* Widget Appearance Defaults */}
                 <div className="space-y-4">
                   <div>
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Palette className="w-4 h-4 text-rose-500" /> Widget
                       Appearance Defaults
-                    </h4>
+                    </SectionLabel>
                     <p className="text-xxs text-slate-500 font-medium mt-1 uppercase tracking-wider">
                       Pre-populates new Calendar widgets in this building —
                       teachers can still override per-instance

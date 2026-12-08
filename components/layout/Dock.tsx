@@ -110,6 +110,7 @@ import {
   TOUR_DOCK_EVENT,
   type TourDockRequest,
 } from '@/components/tours/tourPrerequisites';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Dock tools whose button opens a menu rather than adding a widget; a tour never pins these.
 const SPECIAL_DOCK_TOOLS = new Set<string>([
@@ -1571,9 +1572,16 @@ export const Dock: React.FC = () => {
                     >
                       {' '}
                       <div className="p-4 flex flex-col items-center gap-2 text-center">
-                        <h3 className="text-xs font-black uppercase text-slate-600 tracking-wider">
+                        <SectionLabel
+                          as="h3"
+                          size="xs"
+                          weight="black"
+                          tracking="wider"
+                          tone="secondary"
+                          space="none"
+                        >
                           {t('dock.liveSession')}
-                        </h3>
+                        </SectionLabel>
                         <div className="text-3xl font-black text-brand-blue-dark font-mono tracking-widest my-1 drop-shadow-xs">
                           {session.code}
                         </div>

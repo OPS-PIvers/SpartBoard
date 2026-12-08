@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
@@ -12,6 +14,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { resolveBuildingConfig } from './utils';
 import { SpecialistWarningFields } from './WarningFields';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const DAYS_OF_WEEK = [
   'sunday',
   'monday',
@@ -30,8 +33,6 @@ const RECURRING_DEFAULTS = [
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-hidden focus:ring-2 focus:ring-teal-500 disabled:opacity-50';
-const smallButtonClass =
-  'rounded-lg border border-slate-200 bg-white px-2 py-1 text-xxs font-semibold text-slate-600 hover:border-teal-400 hover:text-teal-700';
 
 const useSpecialistScheduleContext = (ctx: CustomRenderCtx) => {
   const { featurePermissions } = useAuth();
@@ -66,18 +67,17 @@ const SpecialistScheduleItemEditor: React.FC<{
         <span className="text-xs font-bold text-slate-800">
           {t('editItem')}
         </span>
-        <button
-          type="button"
+        <TextLinkButton
           onClick={onCancel}
-          className="text-xs font-semibold text-slate-500 hover:text-slate-800"
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.specialist-schedule.cancel-edit',
             ctx.widget.id,
             ctx.widget.type
           )}
+          tone="quiet"
         >
           {t('cancel')}
-        </button>
+        </TextLinkButton>
       </div>
 
       {specialistOptions.length > 0 && (
@@ -118,18 +118,17 @@ const SpecialistScheduleItemEditor: React.FC<{
         >
           {t('activity')}
         </label>
-        <input
+        <TextField
           id={`${ctx.id}-activity`}
-          type="text"
           value={draft.task}
-          onChange={(event) => onChange({ task: event.target.value })}
+          onChange={(v) => onChange({ task: v })}
           placeholder={t('activityPlaceholder')}
-          className={inputClass}
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.specialist-schedule.activity-input',
             ctx.widget.id,
             ctx.widget.type
           )}
+          size="sm"
         />
       </div>
 
@@ -316,10 +315,12 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
             <span className="text-xs font-bold text-slate-700">
               {customDayNames[selectedDay] ?? `${dayLabel} ${selectedDay}`}
             </span>
-            <button
+            <Button
               type="button"
               onClick={startAdd}
-              className={smallButtonClass}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
               {...tourAttr(
                 'widget-settings.specialist-schedule.add-item',
                 ctx.widget.id,
@@ -327,7 +328,7 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
               )}
             >
               {t('addItem')}
-            </button>
+            </Button>
           </div>
           <div className="flex flex-col gap-2">
             {items.map((item, index) => (
@@ -344,10 +345,12 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
                     {item.task}
                   </div>
                 </div>
-                <button
+                <Button
                   type="button"
                   onClick={() => startEdit(index)}
-                  className={smallButtonClass}
+                  variant="outline"
+                  textCase="sentence"
+                  size="xs"
                   {...tourFieldAttr(
                     'widget-settings.specialist-schedule.edit-item',
                     ctx.widget.type,
@@ -356,7 +359,7 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
                   data-tour-widget={ctx.widget.id}
                 >
                   {t('editItem')}
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => remove(index)}
@@ -469,10 +472,12 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             <span className="text-xs font-bold text-slate-700">
               {t('everyDay')}
             </span>
-            <button
+            <Button
               type="button"
               onClick={() => startAdd('daily')}
-              className={smallButtonClass}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
               {...tourAttr(
                 'widget-settings.specialist-schedule.add-daily',
                 ctx.widget.id,
@@ -480,7 +485,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
               )}
             >
               {t('addDaily')}
-            </button>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-1">
             {RECURRING_DEFAULTS.map((item) => {
@@ -490,7 +495,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
               );
               return exists ? null : (
                 // no-tour-anchor: one quick-add chip per default recurring task
-                <button
+                <Button
                   key={item.task}
                   type="button"
                   onClick={() =>
@@ -501,10 +506,12 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                       ],
                     })
                   }
-                  className={smallButtonClass}
+                  variant="outline"
+                  textCase="sentence"
+                  size="xs"
                 >
                   + {item.task}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -524,10 +531,12 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                       {item.task}
                     </div>
                   </div>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => startEdit(index)}
-                    className={smallButtonClass}
+                    variant="outline"
+                    textCase="sentence"
+                    size="xs"
                     {...tourFieldAttr(
                       'widget-settings.specialist-schedule.edit-item',
                       ctx.widget.type,
@@ -536,7 +545,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                     data-tour-widget={ctx.widget.id}
                   >
                     {t('editItem')}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => remove(index)}
@@ -559,10 +568,12 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             <span className="text-xs font-bold text-slate-700">
               {t('specificDay')}
             </span>
-            <button
+            <Button
               type="button"
               onClick={() => startAdd('weekly')}
-              className={smallButtonClass}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
               {...tourAttr(
                 'widget-settings.specialist-schedule.add-weekly',
                 ctx.widget.id,
@@ -570,7 +581,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
               )}
             >
               {t('addWeekly')}
-            </button>
+            </Button>
           </div>
           <div className="flex flex-col gap-2">
             {recurringItems.map((item, index) =>
@@ -590,10 +601,12 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                       {item.task}
                     </div>
                   </div>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => startEdit(index)}
-                    className={smallButtonClass}
+                    variant="outline"
+                    textCase="sentence"
+                    size="xs"
                     {...tourFieldAttr(
                       'widget-settings.specialist-schedule.edit-item',
                       ctx.widget.type,
@@ -602,7 +615,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                     data-tour-widget={ctx.widget.id}
                   >
                     {t('editItem')}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => remove(index)}
@@ -627,21 +640,20 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             <span className="text-xs font-bold text-slate-800">
               {t('editRecurring')}
             </span>
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => {
                 setEditingIndex(null);
                 setDraft(null);
               }}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
-              {...tourAttr(
+              anchor={tourAttr(
                 'widget-settings.specialist-schedule.cancel-edit',
                 ctx.widget.id,
                 ctx.widget.type
               )}
+              tone="quiet"
             >
               {t('cancel')}
-            </button>
+            </TextLinkButton>
           </div>
           {draft?.type === 'weekly' && (
             <div>
@@ -678,22 +690,21 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             >
               {t('activity')}
             </label>
-            <input
+            <TextField
               id={`${ctx.id}-recurring-activity`}
-              type="text"
               value={draft?.task ?? ''}
-              onChange={(event) =>
+              onChange={(v) =>
                 setDraft((current) =>
-                  current ? { ...current, task: event.target.value } : current
+                  current ? { ...current, task: v } : current
                 )
               }
               placeholder={t('activityPlaceholder')}
-              className={inputClass}
-              {...tourAttr(
+              anchor={tourAttr(
                 'widget-settings.specialist-schedule.activity-input',
                 ctx.widget.id,
                 ctx.widget.type
               )}
+              size="sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">

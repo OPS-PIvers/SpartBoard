@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   X,
@@ -32,6 +33,7 @@ import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { HexColorField } from './HexColorField';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GraphicOrganizerConfigurationModalProps {
   isOpen: boolean;
@@ -627,21 +629,19 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Template Name
                       </label>
-                      <input
-                        type="text"
+                      <TextField
                         value={currentTemplateDraft.name}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateName'
                         )}
-                        onChange={(e) =>
+                        onChange={(v) =>
                           setCurrentTemplateDraft({
                             ...currentTemplateDraft,
-                            name: e.target.value,
+                            name: v,
                           })
                         }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                         placeholder="e.g., Weekly Frayer Model"
                       />
                     </div>
@@ -710,12 +710,16 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                         {Object.keys(currentTemplateDraft.defaultNodes).map(
                           (nodeKey) => (
                             <div key={nodeKey}>
-                              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                              <SectionLabel
+                                size="xs"
+                                weight="semibold"
+                                tracking="wider"
+                                space="xs"
+                              >
                                 {nodeKey}
-                              </label>
-                              <input
-                                type="text"
-                                {...tourFieldAttr(
+                              </SectionLabel>
+                              <TextField
+                                anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'graphic-organizer',
                                   `nodeLabel-${nodeKey}`
@@ -723,10 +727,9 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                                 value={
                                   currentTemplateDraft.defaultNodes[nodeKey]
                                 }
-                                onChange={(e) =>
-                                  handleNodeLabelChange(nodeKey, e.target.value)
+                                onChange={(v) =>
+                                  handleNodeLabelChange(nodeKey, v)
                                 }
-                                className="w-full rounded-md border-slate-300 shadow-xs text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 placeholder={`Enter ${nodeKey} text...`}
                               />
                             </div>

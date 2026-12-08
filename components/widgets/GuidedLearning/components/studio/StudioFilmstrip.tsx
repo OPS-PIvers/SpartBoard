@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useContext,
@@ -45,6 +46,7 @@ import { modShortcutLabel } from './useStudioShortcuts';
 import { useFileDrop } from './useFileDrop';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StudioWelcomeCard } from './StudioWelcomeCard';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SlideItem {
   id: string;
@@ -487,9 +489,9 @@ const FilmstripBody = React.memo(function FilmstripBody({
       {...drop.handlers}
     >
       <div className="flex shrink-0 items-center gap-2 py-2 pl-3 pr-1.5">
-        <h2 className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h2" tracking="wider" space="none">
           {t('glStudio.slides')}
-        </h2>
+        </SectionLabel>
         <span className="min-w-0 flex-1 truncate text-right text-xxs text-slate-400">
           {imageUrls.length > 1 && t('glStudio.dragToReorder')}
         </span>
@@ -581,16 +583,17 @@ const FilmstripBody = React.memo(function FilmstripBody({
             }
           />
         </div>
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.paste-slide')}
           onClick={() => void uploadFromClipboard()}
           title={t('glStudio.pasteHint')}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 transition-colors hover:border-slate-400"
+          variant="outline"
+          textCase="sentence"
         >
           <Clipboard className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.paste')}
-        </button>
+        </Button>
       </div>
       {dropOverlay}
       {captureMode && (

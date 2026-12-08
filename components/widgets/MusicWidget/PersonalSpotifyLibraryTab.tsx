@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { useSpotifyLibrary } from '@/hooks/useSpotifyLibrary';
 import { SpotifyResultRow } from './SpotifyResultRow';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface SpotifyPlayablePick {
   type: 'track' | 'playlist' | 'album';
@@ -41,11 +42,15 @@ const Skeleton: React.FC = () => (
   </div>
 );
 
-const SectionLabel: React.FC<{ children: React.ReactNode }> = ({
+const LibraryHeading: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
-  <div
-    className="text-slate-500 uppercase tracking-wider font-semibold"
+  <SectionLabel
+    as="div"
+    size="inherit"
+    weight="semibold"
+    tracking="wider"
+    block={false}
     style={{
       fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
       padding: '0 min(12px, 3cqmin)',
@@ -54,7 +59,7 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({
     }}
   >
     {children}
-  </div>
+  </SectionLabel>
 );
 
 export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
@@ -105,10 +110,10 @@ export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
   if (isLoading && playlists.length === 0 && recents.length === 0) {
     return (
       <div className="flex flex-col h-full overflow-y-auto">
-        <SectionLabel>Recently played</SectionLabel>
+        <LibraryHeading>Recently played</LibraryHeading>
         <Skeleton />
         <Skeleton />
-        <SectionLabel>Your playlists</SectionLabel>
+        <LibraryHeading>Your playlists</LibraryHeading>
         <Skeleton />
         <Skeleton />
         <Skeleton />
@@ -166,7 +171,7 @@ export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
       </div>
       {recents.length > 0 && (
         <>
-          <SectionLabel>Recently played</SectionLabel>
+          <LibraryHeading>Recently played</LibraryHeading>
           {recents.map((t) => (
             <SpotifyResultRow
               key={t.id}
@@ -181,7 +186,7 @@ export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
       )}
       {playlists.length > 0 && (
         <>
-          <SectionLabel>Your playlists</SectionLabel>
+          <LibraryHeading>Your playlists</LibraryHeading>
           {playlists.map((p) => (
             <SpotifyResultRow
               key={p.id}

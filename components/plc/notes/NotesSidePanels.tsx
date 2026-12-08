@@ -11,6 +11,7 @@ import {
   ACTION_PANEL_MAX,
   ACTION_PANEL_MIN,
 } from '@/hooks/usePlcActionPanelWidth';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PanelResizerProps {
   width: number;
@@ -184,11 +185,11 @@ export const ActionItemsPanel: React.FC<ActionItemsPanelProps> = ({
     <aside style={{ width }} className="shrink-0 flex flex-col overflow-hidden">
       <div className="shrink-0 h-14 flex items-center justify-between gap-2 px-3 border-b border-slate-200">
         {heading ?? (
-          <h3 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" space="none">
             {t('plcDashboard.notes.actionItems.title', {
               defaultValue: 'Action items',
             })}
-          </h3>
+          </SectionLabel>
         )}
         <button
           {...tourAttr('plc-notes.panel-close')}

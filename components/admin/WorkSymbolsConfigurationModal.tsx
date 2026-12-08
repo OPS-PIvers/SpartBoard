@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useCallback, useRef, useState } from 'react';
 import { X, Trash2, Save, Image as ImageIcon } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -16,6 +17,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { WorkSymbolsConfigurationPanel } from './WorkSymbolsConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface WorkSymbolsConfigurationModalProps {
   isOpen: boolean;
@@ -205,9 +207,15 @@ export const WorkSymbolsConfigurationModal: React.FC<
         {globalConfig.symbols.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
             <ImageIcon className="w-12 h-12 mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="inherit"
+              space="none"
+            >
               No work symbols yet
-            </p>
+            </SectionLabel>
             <p className="text-xs mt-1">
               Upload images above to create work symbols.
             </p>
@@ -244,16 +252,14 @@ export const WorkSymbolsConfigurationModal: React.FC<
                 </div>
 
                 {/* Title input */}
-                <input
-                  type="text"
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'work-symbols',
                     `title-${symbol.id}`
                   )}
                   value={symbol.title}
-                  onChange={(e) => updateSymbolTitle(symbol.id, e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-violet-400 focus:outline-hidden"
+                  onChange={(v) => updateSymbolTitle(symbol.id, v)}
                   placeholder="Symbol title..."
                 />
 

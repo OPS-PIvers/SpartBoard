@@ -1,4 +1,5 @@
 // Linking above the class list: suggestions for matching classes (D4) and Link classes by hand.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link2 } from 'lucide-react';
@@ -134,7 +135,7 @@ export const CourseLinking: React.FC<CourseLinkingProps> = ({
                       count: s.rosters.length,
                     })}
               </span>
-              <button
+              <Button
                 type="button"
                 onClick={() => dismiss(s.key)}
                 disabled={busy !== null}
@@ -143,10 +144,13 @@ export const CourseLinking: React.FC<CourseLinkingProps> = ({
                   'course-suggestions',
                   `row-${i + 1}`
                 )}
-                className="shrink-0 px-2 py-1 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors"
+                variant="quiet"
+                textCase="sentence"
+                size="xs"
+                className="shrink-0"
               >
                 {t('course.linking.notNow', { defaultValue: 'Not now' })}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={() => void linkSuggestion(s)}

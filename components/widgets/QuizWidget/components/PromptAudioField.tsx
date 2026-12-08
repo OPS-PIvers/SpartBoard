@@ -1,4 +1,5 @@
 // The question prompt's recorded audio: a toolbar mic button that opens a popover with the recording's controls.
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { QuestionAudio } from '@/types';
@@ -6,6 +7,7 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { formatAudioDuration, questionAudioUrl } from '@/utils/questionAudio';
 import { usePromptAudio } from './usePromptAudio';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type PromptAudioState = ReturnType<typeof usePromptAudio>;
 
@@ -26,9 +28,6 @@ const REPLAY_OPTIONS = [
   { value: '3', label: '2' },
   { value: '4', label: '3' },
 ];
-
-const rowButton =
-  'inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-blue-primary disabled:opacity-40';
 
 /** The mic at the end of the prompt toolbar; with a recording it shows its length and opens the controls. */
 export const PromptAudioMicButton: React.FC<{
@@ -159,15 +158,18 @@ const PromptAudioPanel: React.FC<{
             {formatAudioDuration(recorder.elapsed)}
           </span>
         </span>
-        <button
+        <Button
           type="button"
           onClick={recorder.stop}
-          className={`${rowButton} ml-auto`}
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-8 shrink-0 whitespace-nowrap ml-auto"
           {...tourTypeAttr('quiz-editor.prompt-audio-stop', 'quiz')}
         >
           <Square className="h-3.5 w-3.5 fill-current" aria-hidden />
           Stop
-        </button>
+        </Button>
       </div>
     );
   }
@@ -210,10 +212,13 @@ const PromptAudioPanel: React.FC<{
         </span>
       </div>
       <div className="flex items-center gap-1 border-b border-slate-200 pb-1.5">
-        <button
+        <Button
           type="button"
           onClick={togglePlay}
-          className={rowButton}
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-8 shrink-0 whitespace-nowrap"
           {...tourTypeAttr('quiz-editor.prompt-audio-play', 'quiz')}
         >
           {playing ? (
@@ -222,42 +227,51 @@ const PromptAudioPanel: React.FC<{
             <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
           )}
           {playing ? 'Stop' : 'Play'}
-        </button>
+        </Button>
         {canRecord && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               halt();
               void recorder.start();
             }}
-            className={rowButton}
+            variant="quiet"
+            textCase="sentence"
+            size="sm"
+            className="min-h-8 shrink-0 whitespace-nowrap"
             {...tourTypeAttr('quiz-editor.prompt-audio-rerecord', 'quiz')}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             Record again
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => {
             halt();
             onChange(undefined);
             onRemoved();
           }}
-          className={`${rowButton} hover:text-brand-red-primary`}
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-8 shrink-0 whitespace-nowrap hover:text-brand-red-primary!"
           {...tourTypeAttr('quiz-editor.prompt-audio-remove', 'quiz')}
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
           Remove
-        </button>
+        </Button>
       </div>
       <div className="flex flex-col gap-1.5 px-1 pt-2">
-        <span
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          block={false}
           aria-hidden
-          className="text-xs font-bold uppercase tracking-wider text-slate-500"
         >
           Replays
-        </span>
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           ariaLabel="Replays"

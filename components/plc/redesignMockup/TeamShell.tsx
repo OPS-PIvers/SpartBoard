@@ -13,6 +13,7 @@ import {
 import { PlcDashboardRail } from '@/components/plc/PlcDashboardRail';
 import { HomeAvatarStack } from '@/components/plc/home/HomeAvatarCluster';
 import type { MockTeam } from './fixtures';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ShellPage {
   id: string;
@@ -69,9 +70,16 @@ export const TeamShell: React.FC<{
           aria-hidden="true"
         />
         <h2 className="truncate text-base font-bold md:text-lg">{team.name}</h2>
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-widest text-white/70 md:inline">
+        <SectionLabel
+          as="span"
+          size="xs"
+          weight="semibold"
+          tone="onDarkMid"
+          block={false}
+          className="hidden shrink-0 md:inline"
+        >
           {team.typeLabel}
-        </span>
+        </SectionLabel>
         <span className="flex-1" />
         <button // no-tour-anchor: dev-only redesign mockup, never on the board
           type="button"
@@ -137,15 +145,27 @@ export const TeamShell: React.FC<{
           expanded={overlay === 'members'}
           ariaLabel={`${team.memberCount} members. Open Members`}
         />
-        <span className="font-semibold uppercase tracking-widest">
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tone="inherit"
+          block={false}
+        >
           {team.memberCount} Members
-        </span>
+        </SectionLabel>
         {isLead && (
           <>
             <span className="text-slate-300">•</span>
-            <span className="font-semibold uppercase tracking-widest text-brand-blue-primary">
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="semibold"
+              tone="brand"
+              block={false}
+            >
               Lead
-            </span>
+            </SectionLabel>
           </>
         )}
         {subHeaderPopover}

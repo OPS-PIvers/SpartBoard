@@ -1,4 +1,5 @@
 // Read-aloud language picker for the quiz editor's Settings tab (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.1).
+import { TextField } from '@/components/common/TextField';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import {
 } from '@/config/quizReadAloud';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const OTHER = '__other__';
 
@@ -28,9 +30,9 @@ export const QuizLanguageField: React.FC<{
 
   return (
     <div className="space-y-2">
-      <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+      <SectionLabel as="p" tone="brandSoft" space="none">
         {t('quizReadAloud.sectionLabel', 'Read aloud')}
-      </p>
+      </SectionLabel>
       <label className="block">
         <span className={labelClass}>
           {t('quizReadAloud.languageLabel', 'Language')}
@@ -65,14 +67,12 @@ export const QuizLanguageField: React.FC<{
           <span className={labelClass}>
             {t('quizReadAloud.languageTagLabel', 'Language tag')}
           </span>
-          <input
-            type="text"
-            className={inputClass}
+          <TextField
             value={isPreset(value) ? '' : value}
-            {...tourTypeAttr('quiz-library.language-tag-input', 'quiz')}
+            anchor={tourTypeAttr('quiz-library.language-tag-input', 'quiz')}
             placeholder="pt-BR"
             spellCheck={false}
-            onChange={(e) => onChange(e.target.value.trim())}
+            onChange={(v) => onChange(v.trim())}
           />
         </label>
       )}

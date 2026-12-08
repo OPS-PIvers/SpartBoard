@@ -16,6 +16,7 @@ import { answerDisplayLines } from '@/utils/flashcardAnswerRows';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
 import { useFitCardText } from './useFitCardText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface FlashcardsModeProps {
   /** Missed-card pile for the round summary; absent hides it. */
@@ -247,15 +248,17 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
             ref={promptFaceRef}
             style={{ padding: facePadding }}
           >
-            <span
-              className={cx(
-                'absolute font-black uppercase tracking-widest',
-                dark ? 'text-cyan-200' : 'text-rose-700'
-              )}
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone={dark ? 'onDarkCyan' : 'rose'}
+              block={false}
+              className="absolute"
               style={{ ...labelPosition, fontSize: labelSize }}
             >
               {t(`flashcards.cards.${canFlip ? showFirst : 'term'}`)}
-            </span>
+            </SectionLabel>
             <div className="my-auto flex w-full flex-col items-center">
               <CardPicture url={sides.promptImage} />
               <span

@@ -1,4 +1,5 @@
 // Library page > Guided Learning: the widget's own library list; a set opens as a page.
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type {
@@ -175,17 +176,18 @@ const SectionBody: React.FC<
         aria-label={open.set.title || 'Untitled set'}
       >
         <header className="flex h-12 shrink-0 items-center border-b border-slate-200 bg-white px-2">
-          <button
+          <Button
             type="button"
             onClick={() => setOpen(null)}
             {...tourAttr('library-page.gl-play-back')}
             aria-label={BACK_LABEL}
             title={BACK_LABEL}
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+            variant="quiet"
+            textCase="sentence"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />
             Guided Learning
-          </button>
+          </Button>
         </header>
         <div
           className="relative min-h-0 flex-1"

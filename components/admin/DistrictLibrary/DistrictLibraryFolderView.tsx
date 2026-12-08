@@ -1,4 +1,6 @@
 // Admin Settings > District library with folders: folder tree, folder audience, and rows filed by folder.
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
   CheckSquare,
@@ -56,6 +58,9 @@ import {
 } from '@/hooks/useDistrictLibraryFolders';
 import { saveDistrictLibraryTargeting } from '@/hooks/useDistrictLibraryAdmin';
 import { DistrictLibraryTargetingEditor } from './DistrictLibraryTargetingEditor';
+import { Checkbox } from '@/components/common/Checkbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
 export type AdminPlace = string;
@@ -232,22 +237,20 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     >
       <span className="w-3.5 shrink-0" />
       <Folder className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-      <input
+      <TextField
         autoFocus
         value={naming?.value ?? ''}
         aria-label="Folder name"
-        onChange={(e) =>
-          setNaming((prev) =>
-            prev ? { ...prev, value: e.target.value } : prev
-          )
+        onChange={(v) =>
+          setNaming((prev) => (prev ? { ...prev, value: v } : prev))
         }
         onBlur={commitName}
         onKeyDown={(e) => {
           if (e.key === 'Enter') commitName();
           if (e.key === 'Escape') setNaming(null);
         }}
-        {...tourAttr('admin.district-library.folder-name')}
-        className="min-w-0 flex-1 rounded-md border border-brand-blue-primary/40 bg-white px-1.5 py-0.5 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
+        anchor={tourAttr('admin.district-library.folder-name')}
+        className="min-w-0 flex-1"
       />
     </div>
   );
@@ -484,17 +487,16 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
       >
         <div className="flex flex-wrap items-start gap-3">
           {selecting && (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selection.isSelected(item.id)}
               onChange={() => selection.toggle(item.id)}
-              aria-label={`Select ${item.title}`}
-              {...tourFieldAttr(
+              ariaLabel={`Select ${item.title}`}
+              anchor={tourFieldAttr(
                 'admin.district-library.select-row',
                 'admin',
                 item.id
               )}
-              className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
+              className="mt-1"
             />
           )}
           <KindIcon
@@ -510,9 +512,9 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                 {showPath ? item.title : shortTitle(item.title)}
               </span>
               {item.status === 'draft' && (
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-700">
+                <StatusBadge tone="neutral" shape="tag">
                   Draft
-                </span>
+                </StatusBadge>
               )}
             </div>
             <div className="text-xs text-slate-500">
@@ -520,7 +522,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => {
@@ -533,11 +535,14 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                 'admin',
                 item.id
               )}
-              className={iconButton}
+              variant="quiet"
+              textCase="sentence"
+              size="xs"
+              className="touch-target-expand relative"
             >
               <Users className="h-3.5 w-3.5" aria-hidden />
               Access
-            </button>
+            </Button>
             <OverflowMenu
               items={itemActions(item)}
               {...libraryMenuProps({
@@ -604,7 +609,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                 <span className="text-sm text-slate-700">
                   {folderAudienceLabel(home)}
                 </span>
-                <button
+                <Button
                   type="button"
                   disabled={working}
                   onClick={() =>
@@ -618,11 +623,11 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                     'admin',
                     item.id
                   )}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+                  textCase="sentence"
                 >
                   Save
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => setEditing(null)}
                   {...tourFieldAttr(
@@ -630,10 +635,11 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                     'admin',
                     `${item.id}-folder`
                   )}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+                  variant="quiet"
+                  textCase="sentence"
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             ) : (
               <DistrictLibraryTargetingEditor
@@ -696,14 +702,17 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     return (
       <>
         {selecting && (
-          <button
+          <Button
             type="button"
             onClick={() => (all ? selection.clear() : selection.selectAll(ids))}
             {...tourAttr('admin.district-library.select-all')}
-            className={iconButton}
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
+            className="touch-target-expand relative"
           >
             {all ? 'Select none' : 'Select all'}
-          </button>
+          </Button>
         )}
         <button
           type="button"
@@ -899,9 +908,9 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     <div className="flex flex-col gap-5 border-t border-slate-200 pt-3 md:flex-row">
       <nav className="shrink-0 md:w-56" aria-label="District library folders">
         <div className="mb-1 flex items-center justify-between px-2">
-          <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="span" tracking="wider" block={false}>
             Folders
-          </span>
+          </SectionLabel>
           <button
             type="button"
             aria-label="New folder"

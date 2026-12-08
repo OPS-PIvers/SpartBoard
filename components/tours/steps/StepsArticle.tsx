@@ -3,6 +3,7 @@ import { renderStepText } from '@/components/widgets/GuidedLearning/utils/richTe
 import { StepPicture } from './StepPicture';
 import { SiteSwitchDivider } from './SiteSwitchDivider';
 import type { StepPictures, StepsLabels, StepsViewStep } from './stepsModel';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Every step in order, each with its title, tip and picture; prints one step to a block. */
 export const StepsArticle: React.FC<{
@@ -27,7 +28,15 @@ export const StepsArticle: React.FC<{
             <SiteSwitchDivider label={labels.continueOn(step.continueOn)} />
           )}
           <header className="min-w-0">
-            <p className="flex flex-wrap items-baseline gap-x-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              block={false}
+              className="flex flex-wrap items-baseline gap-x-2"
+            >
               <span>{labels.stepNumber(i + 1)}</span>
               {step.onlyIfAppears && (
                 <span
@@ -37,7 +46,7 @@ export const StepsArticle: React.FC<{
                   {labels.onlyIfAppears}
                 </span>
               )}
-            </p>
+            </SectionLabel>
             <h2 className="mt-1 text-lg font-semibold leading-snug text-slate-900 wrap-break-word">
               {title || labels.untitledStep}
             </h2>

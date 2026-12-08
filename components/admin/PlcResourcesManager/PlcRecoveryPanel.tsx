@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -443,30 +444,33 @@ export const PlcRecoveryPanel: React.FC = () => {
                             </option>
                           ))}
                         </select>
-                        <button
+                        <Button
                           {...tourAttr('admin-plc.recovery-reassign-confirm')}
                           type="button"
                           onClick={() => handleReassign(plc)}
                           disabled={isBusy || !selectedLead}
-                          className="flex items-center gap-1 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                          textCase="sentence"
+                          size="sm"
                         >
                           <Check className="w-4 h-4" aria-hidden="true" />
                           {t('admin.plc.recovery.confirm', {
                             defaultValue: 'Confirm',
                           })}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           {...tourAttr('admin-plc.recovery-reassign-cancel')}
                           type="button"
                           onClick={closeReassign}
                           disabled={isBusy}
-                          className="flex items-center gap-1 text-slate-500 hover:text-slate-700 hover:bg-slate-100 text-xs px-2.5 py-1.5 rounded-lg transition-colors"
+                          variant="quiet"
+                          textCase="sentence"
+                          size="sm"
                         >
                           <X className="w-4 h-4" aria-hidden="true" />
                           {t('admin.plc.recovery.cancel', {
                             defaultValue: 'Cancel',
                           })}
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>

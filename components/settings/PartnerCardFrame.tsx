@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Plus } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -48,15 +49,17 @@ export const PartnerCardFrame: React.FC<PartnerCardFrameProps> = ({
         {children}
         {!present && (
           <div className="flex flex-col gap-2 pb-2">
-            <button
+            <Button
               type="button"
               onClick={onAdd}
               {...tourFieldAttr('settings.partner-add', partner, 'add')}
-              className="self-start inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-light focus:outline-hidden focus:ring-2 focus:ring-offset-1 focus:ring-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
+              size="sm"
+              className="self-start"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               {addLabel}
-            </button>
+            </Button>
           </div>
         )}
       </div>

@@ -7,6 +7,7 @@ import { formatTranscriptTime } from '@/utils/plcMeetingNotes';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface RecordingTranscriptProps {
   recordingId: string;
   loadTranscript: (recordingId: string) => Promise<{
@@ -38,12 +39,11 @@ export const RecordingTranscript: React.FC<RecordingTranscriptProps> = ({
 
   return (
     <div className="mt-2">
-      <button
-        {...tourAttr('plc-notes.transcript-toggle')}
-        type="button"
+      <TextLinkButton
         onClick={toggle}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 text-xxs font-bold text-slate-500 hover:text-brand-blue-primary transition-colors"
+        anchor={tourAttr('plc-notes.transcript-toggle')}
+        size="xxs"
       >
         {open ? (
           <ChevronDown className="w-3 h-3" />
@@ -53,7 +53,7 @@ export const RecordingTranscript: React.FC<RecordingTranscriptProps> = ({
         {t('plcDashboard.notes.meetingNotes.transcript', {
           defaultValue: 'Transcript',
         })}
-      </button>
+      </TextLinkButton>
       {open && (
         <div className="mt-1.5 max-h-72 overflow-y-auto custom-scrollbar rounded-lg border border-slate-200 px-3 pt-2 pb-3">
           {failed ? (

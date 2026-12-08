@@ -26,6 +26,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const ShareStatusBanner: React.FC = () => {
   const { activeDashboard, stopSharingDashboard } = useDashboard();
@@ -170,9 +171,15 @@ export const ShareStatusBanner: React.FC = () => {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 shrink-0 ${ringClass}`} />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="strong"
+                  block={false}
+                >
                   {label}
-                </span>
+                </SectionLabel>
               </div>
               {detail && (
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">

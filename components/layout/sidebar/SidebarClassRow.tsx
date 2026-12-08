@@ -7,6 +7,8 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { classActionItems, classNeedsBackfill } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface SidebarClassRowProps {
   roster: ClassRoster;
   classLinkEnabled: boolean;
@@ -70,7 +72,13 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
             })}
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+          <SectionLabel
+            as="div"
+            weight="semibold"
+            tone="faint"
+            block={false}
+            className="flex items-center gap-1.5"
+          >
             {t('sidebar.classes.studentCount', {
               count: r.students.length,
               defaultValue: '{{count}} Student',
@@ -91,14 +99,19 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
                 </span>
               </span>
             )}
-          </div>
+          </SectionLabel>
         )}
         {supportStaffNote && onSupportStaff && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={onSupportStaff}
-            {...tourFieldAttr('classes.support-staff-note', 'classes', rowKey)}
-            className="mt-0.5 text-xs font-semibold text-brand-blue-primary hover:underline text-left"
+            anchor={tourFieldAttr(
+              'classes.support-staff-note',
+              'classes',
+              rowKey
+            )}
+            tone="brand"
+            underline
+            className="mt-0.5 text-left"
           >
             {supportStaffNote === 'waiting'
               ? t('sidebar.classes.supportStaffWaiting', {
@@ -107,7 +120,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
               : t('sidebar.classes.supportStaffNew', {
                   defaultValue: 'New support staff',
                 })}
-          </button>
+          </TextLinkButton>
         )}
       </div>
       <button

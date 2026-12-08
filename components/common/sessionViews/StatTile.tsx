@@ -1,4 +1,5 @@
 import React from 'react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type StatTone = 'blue' | 'amber' | 'green' | 'violet';
 
@@ -60,15 +61,18 @@ export const StatTile: React.FC<StatTileProps> = ({
       >
         {value}
       </div>
-      <div
-        className="font-bold uppercase tracking-wider text-slate-500"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        tracking="wider"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
           marginTop: 'min(3px, 0.8cqmin)',
         }}
       >
         {label}
-      </div>
+      </SectionLabel>
       {children}
     </>
   );

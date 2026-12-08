@@ -6,16 +6,18 @@ import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
+import { MenuPanel } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, Folder, Home, Plus } from 'lucide-react';
 import type { Collection } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { InlineNameInput } from './boardNavMenuParts';
 import {
-  MENU_PANEL_CLASS,
+  MENU_PANEL_POSITION,
   flattenCollections,
   refocusIfLost,
 } from './boardNavMenu';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MoveBoardMenuProps {
   boardName: string;
@@ -94,12 +96,12 @@ export const MoveBoardMenu: FC<MoveBoardMenuProps> = ({
   });
 
   return (
-    <div
+    <MenuPanel
       ref={menuRef}
-      role="menu"
+      look="glass"
       aria-label={`${moveTitle}: ${boardName}`}
       onKeyDown={handleKeyDown}
-      className={MENU_PANEL_CLASS}
+      className={MENU_PANEL_POSITION}
     >
       <div className="flex items-center gap-1.5 pl-1.5 pr-3 py-0.5">
         <button
@@ -114,9 +116,14 @@ export const MoveBoardMenu: FC<MoveBoardMenuProps> = ({
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         </button>
         <div className="min-w-0">
-          <div className="text-xxs font-bold uppercase tracking-wider text-white/40">
+          <SectionLabel
+            as="div"
+            tracking="wider"
+            tone="onDarkFaint"
+            space="none"
+          >
             {moveTitle}
-          </div>
+          </SectionLabel>
           <div className="truncate text-sm font-semibold text-white">
             {boardName}
           </div>
@@ -198,6 +205,6 @@ export const MoveBoardMenu: FC<MoveBoardMenuProps> = ({
           {t('boardsModal.newCollection', { defaultValue: 'New Folder' })}
         </button>
       )}
-    </div>
+    </MenuPanel>
   );
 };

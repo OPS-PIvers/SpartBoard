@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, RefreshCw, XCircle } from 'lucide-react';
 import { WidgetData, WebcamConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteWebcamControlProps {
   widget: WidgetData;
@@ -75,9 +76,9 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center h-full gap-6 p-6">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Webcam
-      </div>
+      </SectionLabel>
 
       <input /* no-tour-anchor: phone remote page, never on the board */
         type="file"

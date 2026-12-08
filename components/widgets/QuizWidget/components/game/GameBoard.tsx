@@ -4,6 +4,7 @@ import type { QuizLeaderboardEntry } from '@/types';
 import type { GameBoardStats, GameClock } from '@/utils/quizGame';
 import { formatGameClock } from '@/utils/quizGame';
 import { prefersReducedMotion as reducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface GameBoardProps {
   clock: GameClock;
@@ -141,8 +142,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         }}
       >
         <div className="flex flex-col min-w-0">
-          <span
-            className="inline-flex items-center font-semibold uppercase tracking-widest text-brand-gray-primary"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="semibold"
+            tone="gray"
+            block={false}
+            className="inline-flex items-center"
             style={{
               fontSize: 'calc(min(16px, 3cqmin) * var(--widget-text-scale, 1))',
               gap: 'min(6px, 1cqmin)',
@@ -153,7 +159,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               <Pause aria-hidden style={{ width: '1em', height: '1em' }} />
             )}
             {phaseLabel ?? 'Time left'}
-          </span>
+          </SectionLabel>
           <span
             data-testid="game-board-clock"
             className={`font-black tabular-nums leading-none ${
@@ -283,14 +289,18 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex flex-col items-end">
-    <span
-      className="font-semibold uppercase tracking-widest text-brand-gray-primary"
+    <SectionLabel
+      as="span"
+      size="inherit"
+      weight="semibold"
+      tone="gray"
+      block={false}
       style={{
         fontSize: 'calc(min(14px, 2.6cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {label}
-    </span>
+    </SectionLabel>
     <span
       className="font-black tabular-nums leading-none text-brand-gray-darkest"
       style={{

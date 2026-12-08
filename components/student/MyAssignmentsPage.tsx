@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -339,14 +340,15 @@ const FullEmpty: React.FC<FullEmptyProps> = ({
         <p className="text-sm leading-relaxed text-slate-500">{body}</p>
       </div>
       {action && (
-        <button
+        <Button
           type="button"
           onClick={action.onClick}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white shadow-xs shadow-brand-blue-primary/20 transition hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50"
+          textCase="sentence"
+          shape="xl"
         >
           <RefreshCw className="h-4 w-4" strokeWidth={2.25} />
           {action.label}
-        </button>
+        </Button>
       )}
     </div>
   );

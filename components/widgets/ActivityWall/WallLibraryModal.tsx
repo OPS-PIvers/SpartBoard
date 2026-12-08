@@ -1,5 +1,6 @@
 // Wall library — browse, open, edit, duplicate, clear, and delete walls.
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -142,17 +143,18 @@ export const WallLibraryModal: React.FC<WallLibraryModalProps> = ({
                 subtitleClassName="text-slate-400"
                 action={
                   !readOnly && (
-                    <button
+                    <Button
                       type="button"
                       onClick={onCreate}
                       {...tourTypeAttr(
                         'activity-wall-library.empty-new',
                         'activity-wall'
                       )}
-                      className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary text-white font-bold shadow-xs hover:bg-brand-blue-dark transition-colors px-4 py-2 text-sm"
+                      textCase="sentence"
+                      shape="xl"
                     >
                       New wall
-                    </button>
+                    </Button>
                   )
                 }
               />

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -25,6 +26,8 @@ import {
   type SupportStaffTeacherNotice,
 } from '@/utils/supportStaff/contract';
 import { compareNameText } from '@/utils/studentName';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -386,8 +389,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, filter, directory]);
 
-  const labelCls =
-    'block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1.5';
   const hint = NOTICE_OPTIONS.find((o) => o.value === notice)?.hint;
   const results = trimmed.length < 2 ? null : hits;
   const pendingEmails = new Set(pending.map((p) => p.email));
@@ -406,7 +407,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
 
       {district && (
         <section className="mb-7">
-          <h3 className={labelCls}>When an admin adds support staff</h3>
+          <SectionLabel as="h3">When an admin adds support staff</SectionLabel>
           <SegmentedControl
             role="radiogroup"
             ariaLabel="When an admin adds support staff"
@@ -423,7 +424,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
       )}
 
       <section className="mb-7">
-        <h3 className={labelCls}>Add support staff</h3>
+        <SectionLabel as="h3">Add support staff</SectionLabel>
         <label className="text-xs font-semibold text-slate-700 mb-1 block">
           Staff members
         </label>
@@ -539,13 +540,13 @@ export const SupportStaffAdminPanel: React.FC = () => {
                         {pickable.length > 0 && (
                           <div className="flex justify-end px-3 py-2 border-b border-slate-100">
                             <label className="flex items-center gap-1.5 text-xxs font-bold text-slate-500 whitespace-nowrap cursor-pointer">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 checked={allPicked}
                                 onChange={() => toggleAll(p)}
                                 disabled={busy}
-                                {...tourAttr('admin.support-staff.select-all')}
-                                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary"
+                                anchor={tourAttr(
+                                  'admin.support-staff.select-all'
+                                )}
                               />
                               Select all
                             </label>
@@ -563,8 +564,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
                                       : 'cursor-pointer hover:bg-slate-50'
                                   }`}
                                 >
-                                  <input
-                                    type="checkbox"
+                                  <Checkbox
                                     checked={
                                       saved || p.picked.has(st.sourcedId)
                                     }
@@ -572,12 +572,11 @@ export const SupportStaffAdminPanel: React.FC = () => {
                                     onChange={() =>
                                       toggle(p.email, st.sourcedId)
                                     }
-                                    {...tourFieldAttr(
+                                    anchor={tourFieldAttr(
                                       'admin.support-staff.pick',
                                       'admin',
                                       `row-${j + 1}`
                                     )}
-                                    className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
                                   />
                                   <span className="flex-1 min-w-0 text-sm text-slate-800 wrap-anywhere">
                                     {st.name}
@@ -664,26 +663,29 @@ export const SupportStaffAdminPanel: React.FC = () => {
         )}
         {pending.length > 0 && (
           <div className="flex justify-center mt-3">
-            <button
+            <Button
               type="button"
               onClick={() => void saveAll()}
               disabled={!canSave}
               {...tourAttr('admin.support-staff.add')}
-              className="px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
+              shape="xl"
             >
               {busy
                 ? 'Saving…'
                 : staffWithJobs > 1
                   ? `Save all (${jobs.length} students, ${staffWithJobs} staff)`
                   : 'Save all'}
-            </button>
+            </Button>
           </div>
         )}
       </section>
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <h3 className={`${labelCls} mb-0`}>Support staff</h3>
+          <SectionLabel as="h3" space="none">
+            Support staff
+          </SectionLabel>
           {(entries?.length ?? 0) > 0 && (
             <SearchField
               value={filter}

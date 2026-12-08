@@ -1,4 +1,5 @@
 // Editor for one Writing assignment: prompt and Stimulus tabs on the left, limits and grading on the right.
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useMemo, useState } from 'react';
 import type {
   LibraryFolder,
@@ -201,27 +202,19 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
 
   const contextPane = (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 gap-1 border-b border-slate-200 bg-white px-4 pt-3">
-        {(['prompt', 'stimuli'] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            aria-pressed={tab === key}
-            {...TAB_ANCHORS[key]}
-            className={`rounded-t-lg px-3 py-2 text-xs font-black uppercase tracking-wider transition-colors ${
-              tab === key
-                ? 'bg-brand-blue-primary text-white'
-                : 'text-slate-500 hover:bg-brand-blue-lighter/30 hover:text-brand-blue-primary'
-            }`}
-          >
-            {TAB_LABELS[key]}
-            {key === 'stimuli' && (draft.stimuli?.length ?? 0) > 0
-              ? ` (${draft.stimuli?.length})`
-              : ''}
-          </button>
-        ))}
-      </div>
+      <EditorTabs
+        ariaLabel="Writing editor sections"
+        value={tab}
+        onChange={setTab}
+        tabs={(['prompt', 'stimuli'] as const).map((key) => ({
+          key,
+          label:
+            key === 'stimuli' && (draft.stimuli?.length ?? 0) > 0
+              ? `${TAB_LABELS[key]} (${draft.stimuli?.length})`
+              : TAB_LABELS[key],
+          anchor: TAB_ANCHORS[key],
+        }))}
+      />
       {tab === 'prompt' ? (
         <div className="px-5 py-4">
           <PromptRichEditor

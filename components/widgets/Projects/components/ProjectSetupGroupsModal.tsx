@@ -6,6 +6,7 @@
  * ClassLink roster, which is the teacher-only tracker of D6.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Users } from 'lucide-react';
 import type {
@@ -25,12 +26,11 @@ import {
   rosterHasStudentSignIn,
 } from '../projectSteps';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -175,35 +175,44 @@ export const ProjectSetupGroupsModal: React.FC<
       maxWidth="max-w-lg"
       footer={
         <div className="flex items-center justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourAttr('projects.setup-cancel')}
             disabled={busy}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleCommit()}
             {...tourAttr('projects.setup-commit')}
             disabled={busy || !roster || count === 0 || wouldExceed}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            textCase="sentence"
+            shape="xl"
           >
             <Users className="h-4 w-4" aria-hidden />
             {busy
               ? 'Setting up…'
               : `Add ${count} group${count === 1 ? '' : 's'}`}
-          </button>
+          </Button>
         </div>
       }
     >
       <div className="space-y-4 py-2">
         <div>
-          <label className={labelClass} htmlFor="project-setup-class">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-setup-class"
+          >
             Class
-          </label>
+          </SectionLabel>
           <select
             id="project-setup-class"
             {...tourAttr('projects.setup-class')}
@@ -261,12 +270,10 @@ export const ProjectSetupGroupsModal: React.FC<
             </ul>
 
             <label className="flex items-center gap-2 text-xs text-slate-600">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={carryNames}
-                onChange={(e) => setCarryNames(e.target.checked)}
-                {...tourAttr('projects.setup-carry-names')}
-                className="rounded-sm border-slate-300"
+                onChange={(checked) => setCarryNames(checked)}
+                anchor={tourAttr('projects.setup-carry-names')}
               />
               Use the Group Maker&apos;s own group names on the board
             </label>
@@ -282,9 +289,15 @@ export const ProjectSetupGroupsModal: React.FC<
           </div>
         ) : (
           <div className="space-y-2">
-            <label className={labelClass} htmlFor="project-setup-count">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-setup-count"
+            >
               How many groups?
-            </label>
+            </SectionLabel>
             <input
               id="project-setup-count"
               {...tourAttr('projects.setup-count')}

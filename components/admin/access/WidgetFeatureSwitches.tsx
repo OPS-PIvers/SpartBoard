@@ -23,6 +23,7 @@ import {
   MODEL_TIER_FEATURES,
   type GlobalPermissionsEditor,
 } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SwitchRow: React.FC<{
   featureId: GlobalFeature;
@@ -85,9 +86,9 @@ const SwitchRow: React.FC<{
           className={`pb-4 pr-4 space-y-4 ${child ? 'pl-11' : 'pl-4'}`}
         >
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+            <SectionLabel as="span" size="xs" block={false}>
               Who
-            </span>
+            </SectionLabel>
             <AccessLevelPicker
               value={permission.accessLevel}
               onChange={(accessLevel) => onUpdate({ accessLevel })}
@@ -158,9 +159,16 @@ export const WidgetFeatureSwitches: React.FC<{
       {sections.map(({ group, rows }) => (
         <section key={group ?? 'other'} className="space-y-2">
           {group && sections.length > 1 && (
-            <h4 className="px-1 text-sm font-black text-slate-700 uppercase tracking-widest">
+            <SectionLabel
+              as="h4"
+              size="sm"
+              weight="black"
+              tone="strong"
+              space="none"
+              className="px-1"
+            >
               {FEATURE_GROUP_LABELS[group]}
-            </h4>
+            </SectionLabel>
           )}
           <div className="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 bg-white">
             {rows.map(({ id, children }) => (

@@ -24,14 +24,14 @@ export {
   AssignmentSettingsToggleGroup,
   AttemptLimitRow,
   SectionHeader,
-  ToggleRow,
 } from './AssignmentSettingsToggleGroup';
+export { ToggleRow } from '@/components/common/ToggleRow';
 export type {
   AssignmentSettingsToggleGroupProps,
   AssignmentSettingsSection,
   AttemptLimitRowProps,
-  ToggleRowProps,
 } from './AssignmentSettingsToggleGroup';
+export type { ToggleRowProps } from '@/components/common/ToggleRow';
 export { OverrideEditorRow } from './OverrideEditorRow';
 export type {
   OverrideEditorRowProps,

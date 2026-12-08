@@ -1,4 +1,6 @@
 // Link, unlink and rename: the Edit Course button on a linked Course and the inline editor it opens (D4, D5).
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil } from 'lucide-react';
@@ -13,6 +15,8 @@ import {
 import { courseEditRequests } from '@/utils/course/courseEditRequests';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseGroupProps, CourseRoster } from './types';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface CourseEditButtonProps {
   rowKey: string;
@@ -152,26 +156,21 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
       }
     >
       <div className="space-y-1">
-        <label
-          htmlFor={nameId}
-          className="block text-xxs font-bold text-slate-500 uppercase tracking-widest"
-        >
+        <SectionLabel space="none" htmlFor={nameId}>
           {t('course.linking.nameLabel', { defaultValue: 'Course name' })}
-        </label>
-        <input
+        </SectionLabel>
+        <TextField
           id={nameId}
-          type="text"
           value={name}
           maxLength={COURSE_MAX_NAME_LENGTH}
-          onChange={(e) => setName(e.target.value)}
-          {...tourAttr('classes.course-name')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-none focus:ring-1 focus:ring-brand-blue-primary"
+          onChange={setName}
+          anchor={tourAttr('classes.course-name')}
         />
       </div>
       <fieldset className="space-y-1">
-        <legend className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+        <SectionLabel as="legend" space="none">
           {t('course.linking.classesLabel', { defaultValue: 'Classes' })}
-        </legend>
+        </SectionLabel>
         <ul className="max-h-64 overflow-y-auto divide-y divide-slate-200 border-y border-slate-200 bg-white">
           {rows.map(({ roster, otherCourse }, i) => {
             const id = `${nameId}-r-${roster.id}`;
@@ -180,18 +179,17 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
                 key={roster.id}
                 className="flex items-start gap-2 px-2 py-1.5"
               >
-                <input
+                <Checkbox
                   id={id}
-                  type="checkbox"
                   checked={selected.includes(roster.id)}
                   disabled={saving}
                   onChange={() => toggle(roster.id)}
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'classes.course-class',
                     'course-editor',
                     `row-${i + 1}`
                   )}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+                  className="mt-0.5"
                 />
                 <label htmlFor={id} className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug text-slate-800 wrap-anywhere">
@@ -212,26 +210,29 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
         </ul>
       </fieldset>
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           onClick={onDone}
           disabled={saving}
           {...tourAttr('classes.course-cancel')}
-          className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors disabled:opacity-50"
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
         >
           {t('common.cancel', { defaultValue: 'Cancel' })}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => void handleSave()}
           disabled={!canSave}
           {...tourAttr('classes.course-save')}
-          className="px-3 py-1.5 rounded-lg bg-brand-blue-primary text-xs font-bold text-white hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+          textCase="sentence"
+          size="sm"
         >
           {course
             ? t('common.save', { defaultValue: 'Save' })
             : t('course.linking.link', { defaultValue: 'Link' })}
-        </button>
+        </Button>
       </div>
     </div>
   );

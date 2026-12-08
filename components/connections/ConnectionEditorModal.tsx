@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -634,17 +635,18 @@ export const ConnectionEditorModal: React.FC<{
         {t('common.save', { defaultValue: 'Save' })}
       </button>
       {savedSeq && (
-        <button
+        <Button
           type="button"
           {...tourAttr('connections.editor.save-start')}
           onClick={() => save(true)}
-          className="flex items-center gap-1.5 rounded-full bg-brand-blue-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="pill"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           {t('connections.editor.saveStart', {
             defaultValue: 'Save and start',
           })}
-        </button>
+        </Button>
       )}
     </div>
   );

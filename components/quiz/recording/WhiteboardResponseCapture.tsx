@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -63,6 +64,7 @@ import {
 import type { CommitState } from './AudioResponseCapture';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface WhiteboardResponseCaptureProps {
   config: RecordingConfig;
@@ -517,16 +519,22 @@ export const WhiteboardResponseCapture: React.FC<
             aria-live="polite"
           >
             {showSubmitted && (
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700">
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone="success"
+                block={false}
+                className="flex items-center gap-1.5"
+              >
                 <Check aria-hidden className="h-3.5 w-3.5" />
                 {t('quizMediaResponse.capture.submittedLabel')}
-              </p>
+              </SectionLabel>
             )}
             {phase === 'prep' && (
               <p className="flex items-baseline gap-2 text-sm text-slate-600">
-                <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                <SectionLabel as="span" size="xs" block={false}>
                   {t('quizMediaResponse.capture.prepLabel')}
-                </span>
+                </SectionLabel>
                 <span className="font-mono text-2xl font-bold tabular-nums text-slate-900">
                   {formatClock(recorder.prepSecondsLeft ?? config.prepSeconds)}
                 </span>
@@ -548,9 +556,9 @@ export const WhiteboardResponseCapture: React.FC<
                   aria-hidden
                   className="inline-block h-3 w-3 rounded-full bg-red-600 ring-4 ring-red-600/20"
                 />
-                <span className="text-xs font-bold uppercase tracking-widest text-red-600">
+                <SectionLabel as="span" size="xs" tone="danger" block={false}>
                   {t('quizMediaResponse.capture.recordingLabel')}
-                </span>
+                </SectionLabel>
                 <span
                   className="font-mono text-2xl font-bold tabular-nums text-slate-900"
                   aria-live="off"
@@ -579,11 +587,14 @@ export const WhiteboardResponseCapture: React.FC<
           )}
           <div className="flex flex-wrap gap-2">
             {phase === 'armed' && !takeBudgetReached && startingPageReady && (
-              <button
+              <Button
                 {...tourAttr('student.quiz.recording-start')}
                 type="button"
                 onClick={() => void handleStart()}
-                className={`${btn} bg-brand-red-primary text-white outline-brand-red-primary hover:bg-brand-red-dark`}
+                variant="danger-solid"
+                textCase="sentence"
+                shape="xl"
+                className="outline-brand-red-primary"
               >
                 {takesCommitted > 0 ? (
                   <RotateCcw aria-hidden className="h-4 w-4" />
@@ -593,7 +604,7 @@ export const WhiteboardResponseCapture: React.FC<
                 {takesCommitted > 0
                   ? t('quizMediaResponse.capture.redo')
                   : t('quizMediaResponse.capture.record')}
-              </button>
+              </Button>
             )}
             {recording && (
               <button
@@ -611,23 +622,28 @@ export const WhiteboardResponseCapture: React.FC<
             {reviewing && reviewOn && (
               <>
                 {canRedoInReview && (
-                  <button
+                  <Button
                     {...tourAttr('student.quiz.recording-redo')}
                     type="button"
                     onClick={handleRedo}
                     disabled={commitState === 'committing'}
-                    className={`${btn} border border-slate-300 bg-white text-slate-700 outline-slate-400 hover:bg-slate-50`}
+                    variant="outline"
+                    textCase="sentence"
+                    shape="xl"
+                    className="outline-slate-400"
                   >
                     <RotateCcw aria-hidden className="h-4 w-4" />
                     {t('quizMediaResponse.capture.redo')}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   {...tourAttr('student.quiz.recording-submit')}
                   type="button"
                   onClick={() => void handleCommit()}
                   disabled={commitState === 'committing'}
-                  className={`${btn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                  textCase="sentence"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
                 >
                   {commitState === 'committing' ? (
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -635,7 +651,7 @@ export const WhiteboardResponseCapture: React.FC<
                     <Check aria-hidden className="h-4 w-4" />
                   )}
                   {t('quizMediaResponse.capture.commit')}
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -698,15 +714,17 @@ export const WhiteboardResponseCapture: React.FC<
                 <p className="text-sm font-semibold text-slate-800">
                   {t('quizWhiteboard.startingPage.loadFailed')}
                 </p>
-                <button
+                <Button
                   {...tourAttr('student.quiz.whiteboard-page-retry')}
                   type="button"
                   onClick={retryStartingPage}
-                  className={`${btn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                  textCase="sentence"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
                 >
                   <RotateCcw aria-hidden className="h-4 w-4" />
                   {t('quizMediaResponse.capture.retryUpload')}
-                </button>
+                </Button>
               </div>
             )}
             {!startingPageFailed &&

@@ -1,5 +1,6 @@
 // Shares an Activity Wall: the student link, or a read-only public gallery behind an /r/<code> short link.
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   CalendarClock,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { Modal } from '@/components/common/Modal';
+import { EditorTabs } from '@/components/common/EditorTabs';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
 import { db } from '@/config/firebase';
 import { createShortLinkAtomic } from '@/hooks/useShortLinks';
@@ -23,6 +25,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { copyText } from '@/utils/copyText';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type ShareTab = 'student' | 'gallery';
 
@@ -265,16 +268,6 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
     return new Date(now.getTime() - tzOffsetMs).toISOString().slice(0, 16);
   })();
 
-  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const index = TABS.findIndex((t) => t.id === tab);
-    const delta = event.key === 'ArrowRight' ? 1 : -1;
-    const next = TABS[(index + delta + TABS.length) % TABS.length];
-    setTab(next.id);
-    document.getElementById(`aw-share-tab-${next.id}`)?.focus();
-  };
-
   const studentPanel = (
     <div className="px-5 pb-5 pt-4 space-y-3">
       <p className="text-xs text-slate-600">
@@ -379,16 +372,15 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
               The link stops working after this date.
             </p>
           </div>
-          <input
+          <Checkbox
             id="aw-share-enable-expiration"
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-brand-blue-primary cursor-pointer"
             checked={enableExpiration}
-            onChange={(e) => setEnableExpiration(e.target.checked)}
-            {...tourTypeAttr(
+            onChange={(checked) => setEnableExpiration(checked)}
+            anchor={tourTypeAttr(
               'activity-wall-link.expiration-toggle',
               'activity-wall'
             )}
+            className="mt-1"
           />
         </label>
         {enableExpiration && (
@@ -410,19 +402,20 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
 
       {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
 
-      <button
+      <Button
         type="button"
         onClick={() => void handleCreate()}
         {...tourTypeAttr('activity-wall-link.create-gallery', 'activity-wall')}
         disabled={creating || !entry || !sessionId || !teacherUid}
-        className="w-full rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        textCase="sentence"
+        fullWidth
       >
         {creating
           ? 'Creating link…'
           : existingGalleryUrl
             ? 'Create new gallery link'
             : 'Create public gallery link'}
-      </button>
+      </Button>
     </div>
   );
 
@@ -464,36 +457,25 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
               <X className="w-5 h-5" />
             </button>
           </div>
-          <div role="tablist" aria-label="Share options" className="flex px-5">
-            {TABS.map((t) => {
-              const selected = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  id={`aw-share-tab-${t.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`aw-share-panel-${t.id}`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setTab(t.id)}
-                  onKeyDown={onTabKeyDown}
-                  {...tourFieldAttr(
-                    'activity-wall-link.tab',
-                    'activity-wall',
-                    t.id
-                  )}
-                  className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60 ${
-                    selected
-                      ? 'border-white text-white'
-                      : 'border-transparent text-white/75 hover:text-white'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
+          <EditorTabs
+            variant="underline"
+            tone="onDark"
+            ariaLabel="Share options"
+            className="px-5"
+            tabs={TABS.map((t) => ({
+              key: t.id,
+              label: t.label,
+              anchor: tourFieldAttr(
+                'activity-wall-link.tab',
+                'activity-wall',
+                t.id
+              ),
+            }))}
+            value={tab}
+            onChange={setTab}
+            tabId={(id) => `aw-share-tab-${id}`}
+            panelId={(id) => `aw-share-panel-${id}`}
+          />
         </div>
       }
     >

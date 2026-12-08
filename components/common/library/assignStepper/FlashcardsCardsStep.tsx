@@ -10,6 +10,7 @@ import {
   type FlashcardsCardsValue,
 } from './flashcardsCardsValue';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface FlashcardsCardsStepProps {
   value: FlashcardsCardsValue;
@@ -179,14 +180,11 @@ export const FlashcardsCardsStep: React.FC<FlashcardsCardsStepProps> = ({
                     htmlFor={id}
                     className="flex cursor-pointer items-start gap-2.5 px-3 py-2 hover:bg-slate-50"
                   >
-                    <input
+                    <Checkbox
                       id={id}
-                      type="checkbox" // no-tour-anchor: one row per card; the list carries the anchor
                       checked={picked.has(card.id)}
-                      onChange={(event) =>
-                        togglePick(card.id, event.target.checked)
-                      }
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+                      onChange={(checked) => togglePick(card.id, checked)}
+                      className="mt-0.5"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-slate-800">

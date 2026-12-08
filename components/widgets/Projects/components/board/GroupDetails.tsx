@@ -10,6 +10,7 @@ import {
 import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
 import { sortUploads, uploadArchiveLabel } from '../../projectUploads';
 import { describeEvent, relativeTime } from '../../boardHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GroupDetailsProps {
   runId: string;
@@ -39,8 +40,12 @@ const Section: React.FC<{
   children: React.ReactNode;
 }> = ({ icon: Icon, label, children }) => (
   <section className="min-w-0">
-    <h4
-      className="flex items-center font-bold uppercase tracking-wide text-slate-500"
+    <SectionLabel
+      as="h4"
+      size="inherit"
+      tracking="wide"
+      block={false}
+      className="flex items-center"
       style={{
         gap: 'min(4px, 1cqmin)',
         fontSize: `calc(${SMALL} * var(--widget-text-scale, 1))`,
@@ -48,7 +53,7 @@ const Section: React.FC<{
     >
       <Icon aria-hidden style={ICON} />
       {label}
-    </h4>
+    </SectionLabel>
     <div
       style={{
         marginTop: 'min(4px, 1cqmin)',

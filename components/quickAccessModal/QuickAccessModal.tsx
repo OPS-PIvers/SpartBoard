@@ -7,6 +7,7 @@ import { TOOLS } from '@/config/tools';
 import type { WidgetType, InternalToolType } from '@/types';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MAX_SLOTS = 2;
 
@@ -74,7 +75,12 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
         </h3>
       </div>
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel
+          as="div"
+          tone="onDarkStrong"
+          block={false}
+          className="flex items-center gap-2"
+        >
           <span>
             {selected.length}/{MAX_SLOTS}
           </span>
@@ -88,7 +94,7 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
               />
             ))}
           </div>
-        </div>
+        </SectionLabel>
         <button
           {...tourAttr('quick-access.close')}
           onClick={onClose}
@@ -151,9 +157,15 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
                   }`}
                 >
                   <tool.icon className="w-7 h-7" />
-                  <span className="text-xxs font-bold text-center uppercase tracking-wider leading-tight">
+                  <SectionLabel
+                    as="span"
+                    tracking="wider"
+                    tone="inherit"
+                    block={false}
+                    className="text-center leading-tight"
+                  >
                     {tool.label}
-                  </span>
+                  </SectionLabel>
                 </button>
               );
             })}

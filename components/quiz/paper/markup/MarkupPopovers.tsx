@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useId,
@@ -17,6 +18,7 @@ import { PAPER_MARKUP_MAX_COMMENT_CHARS } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 import type { SavedMarkupComments } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const GAP = 8;
 const OFFSET = 6;
@@ -151,9 +153,6 @@ const focusLayer = (container: HTMLElement | null) =>
     ?.querySelector<HTMLElement>('[data-tour="quiz-grading.markup-canvas"]')
     ?.focus({ preventScroll: true });
 
-const SMALL_BTN =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-blue-primary [@media(pointer:coarse)]:h-11';
-
 /** The selection's actions: comment and delete. */
 const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
   const { t } = useTranslation();
@@ -168,11 +167,14 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
       aria-label={tm('selectedMark')}
       className="flex w-max items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
     >
-      <button
+      <Button
         type="button"
         onClick={() => editor.openComment(item.id)}
         {...tourTypeAttr('quiz-grading.markup-add-comment', 'quiz')}
-        className={SMALL_BTN}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 [@media(pointer:coarse)]:h-11"
       >
         {hasComment ? (
           <MessageSquareText aria-hidden className="h-4 w-4 text-slate-500" />
@@ -180,18 +182,21 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
           <MessageSquarePlus aria-hidden className="h-4 w-4 text-slate-500" />
         )}
         {tm(hasComment ? 'editComment' : 'addComment')}
-      </button>
+      </Button>
       <span aria-hidden className="h-5 w-px bg-slate-200" />
-      <button
+      <Button
         type="button"
         onClick={editor.deleteSelected}
         aria-label={tm('delete')}
         title={tm('deleteKeys')}
         {...tourTypeAttr('quiz-grading.markup-selection-delete', 'quiz')}
-        className={`${SMALL_BTN} px-1.5 text-slate-500 hover:bg-brand-red-lighter/40 hover:text-brand-red-dark`}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 px-1.5! text-slate-500! hover:bg-brand-red-lighter/40! hover:text-brand-red-dark! [@media(pointer:coarse)]:h-11"
       >
         <Trash2 aria-hidden className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 };
@@ -269,12 +274,9 @@ export const MarkupCommentEditor: React.FC<{
       className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span
-          id={headingId}
-          className="text-xxs font-bold uppercase tracking-wider text-slate-500"
-        >
+        <SectionLabel as="span" tracking="wider" block={false} id={headingId}>
           {heading}
-        </span>
+        </SectionLabel>
         {showCounter && (
           <span
             id={counterId}
@@ -335,23 +337,28 @@ export const MarkupCommentEditor: React.FC<{
       <div className="flex items-center gap-2">
         {saved && <SaveForReuse saved={saved} text={text} />}
         <span className="ml-auto" />
-        <button
+        <Button
           type="button"
           onClick={editor.cancelComment}
           {...tourTypeAttr('quiz-grading.markup-comment-cancel', 'quiz')}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 [@media(pointer:coarse)]:h-11"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="h-8 [@media(pointer:coarse)]:h-11"
         >
           {tm('cancel')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={editor.saveComment}
           title={tm('saveKeys')}
           {...tourTypeAttr('quiz-grading.markup-comment-save', 'quiz')}
-          className="inline-flex h-8 items-center rounded-lg bg-brand-blue-primary px-3 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark [@media(pointer:coarse)]:h-11"
+          textCase="sentence"
+          size="sm"
+          className="h-8 [@media(pointer:coarse)]:h-11"
         >
           {tm('save')}
-        </button>
+        </Button>
       </div>
     </div>
   );

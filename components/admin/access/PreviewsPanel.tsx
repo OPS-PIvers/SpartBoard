@@ -29,6 +29,7 @@ import { PREVIEW_USE_TRACKED } from '@/utils/previewUsage';
 import { retireIssueUrl, retireSwitchIssueUrl } from './retireIssue';
 import { DistrictSwitch, WrapUpMenu, RolloutOnlyRow } from './DistrictSwitch';
 import { useGraduatedSwitches } from './useGraduatedSwitches';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const PreviewRow: React.FC<{
   featureId: GlobalFeature;
@@ -220,9 +221,9 @@ export const PreviewsPanel: React.FC = () => {
                     )}
                     {options.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                        <SectionLabel as="p" size="xs" space="none">
                           Options
-                        </p>
+                        </SectionLabel>
                         <div
                           data-testid={`preview-group-${id}`}
                           className="divide-y divide-slate-200 border-y border-slate-200"
@@ -250,9 +251,9 @@ export const PreviewsPanel: React.FC = () => {
             </p>
           )}
           {district && (
-            <h3 className="pt-3 text-xs font-bold uppercase tracking-widest text-slate-500">
+            <SectionLabel as="h3" size="xs" space="none" className="pt-3">
               District switches
-            </h3>
+            </SectionLabel>
           )}
           {district && (
             <div className="divide-y divide-slate-200 border-y border-slate-200">

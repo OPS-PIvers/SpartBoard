@@ -14,6 +14,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Modal } from './Modal';
+import { Button } from './Button';
 import { ModalHeader } from './ModalHeader';
 import { EditableHeaderTitle } from './EditableHeaderTitle';
 import { useDialog } from '@/context/useDialog';
@@ -428,13 +429,16 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       !incompleteNotice;
     if (footerEmpty) return null;
     const closeButton = footerCloseShown && (
-      <button
+      <Button
+        type="button"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
         onClick={() => void requestClose()}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
         {...(tourScope ? tourTypeAttr('editor.close', tourScope) : {})}
       >
         {hideSaveButton || autosaveOn ? 'Close' : 'Cancel'}
-      </button>
+      </Button>
     );
     return (
       <div className="flex items-center justify-between gap-3 px-6 py-3">
@@ -456,15 +460,21 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         <div className="flex items-center gap-3">
           {footerEnd ?? closeButton}
           {!hideSaveButton && !autosaveOn && (
-            <button
+            <Button
+              type="button"
               {...saveAnchor}
+              textCase="sentence"
+              shape="xl"
               onClick={() => void handleSave()}
               disabled={saveDisabled || isSaving}
-              className="flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              icon={
+                isSaving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                ) : undefined
+              }
             >
-              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
               {saveLabel}
-            </button>
+            </Button>
           )}
         </div>
       </div>

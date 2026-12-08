@@ -1,4 +1,5 @@
 // The view-only Share dialog and the link shown after a Mini App is assigned.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   Check,
@@ -17,6 +18,7 @@ import type {
 import { copyText } from '@/utils/copyText';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // --- M17 B3: setAssignmentTargetsV1 client caller ---
 // Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
@@ -194,10 +196,14 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 {link}
               </div>
               <div className="grid" style={{ gap: 'min(8px, 2cqmin)' }}>
-                <button
+                <Button
                   onClick={() => void handleCopy()}
                   {...tourTypeAttr('mini-app.copy-link', 'miniApp')}
-                  className="w-full flex items-center justify-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs"
+                  type="button"
+                  textCase="sentence"
+                  size="sm"
+                  shape="xl"
+                  fullWidth
                   style={{
                     gap: 'min(8px, 2cqmin)',
                     paddingTop: 'min(12px, 3cqmin)',
@@ -227,7 +233,7 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                       Copy Link
                     </>
                   )}
-                </button>
+                </Button>
                 <a
                   href={link}
                   target="_blank"
@@ -269,8 +275,12 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 >
                   {appTitle}
                 </p>
-                <p
-                  className="text-brand-blue-primary/60 font-black uppercase tracking-widest"
+                <SectionLabel
+                  as="p"
+                  size="inherit"
+                  weight="black"
+                  tone="brandSoft"
+                  space="none"
                   style={{
                     marginTop: 'min(4px, 1cqmin)',
                     fontSize:
@@ -278,7 +288,7 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   }}
                 >
                   {isViewOnly ? 'Create Share Link' : 'Create Assignment Link'}
-                </p>
+                </SectionLabel>
               </div>
               <p
                 className="text-slate-600 text-center"
@@ -300,7 +310,7 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   {error}
                 </p>
               )}
-              <button
+              <Button
                 onClick={() =>
                   outward.run(
                     isViewOnly ? 'Create share link' : 'Assign',
@@ -311,7 +321,11 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 disabled={isCreating || outward.locked}
                 {...tourTypeAttr('mini-app.assign-confirm', 'miniApp')}
                 title={outward.lockedTitle}
-                className="w-full flex items-center justify-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs disabled:opacity-60"
+                type="button"
+                textCase="sentence"
+                size="sm"
+                shape="xl"
+                fullWidth
                 style={{
                   gap: 'min(8px, 2cqmin)',
                   paddingTop: 'min(12px, 3cqmin)',
@@ -341,7 +355,7 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   : isViewOnly
                     ? 'Create Share Link'
                     : 'Create Assignment Link'}
-              </button>
+              </Button>
             </>
           )}
         </div>

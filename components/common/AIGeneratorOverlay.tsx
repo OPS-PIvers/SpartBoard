@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
@@ -129,12 +130,14 @@ export const AIGeneratorOverlay: React.FC<AIGeneratorOverlayProps> = ({
           </div>
         )}
         <div className="flex justify-center">
-          <button
+          <Button
             onClick={() => outward.run('Generate with AI', onGenerate)}
             disabled={generating || !canGenerate || outward.locked}
             title={outward.lockedTitle}
             {...generateAnchor}
-            className="flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+            textCase="sentence"
+            shape="xl"
           >
             {generating ? (
               <>
@@ -143,7 +146,7 @@ export const AIGeneratorOverlay: React.FC<AIGeneratorOverlayProps> = ({
             ) : (
               generateLabel
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

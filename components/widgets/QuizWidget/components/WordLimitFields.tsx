@@ -10,6 +10,7 @@ import {
 } from '@/utils/wordLimit';
 import { labelClass, inputClass } from './quizEditorFieldStyles';
 import type { SharedEditorTourType } from './stimulusTourType';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ANCHORS = {
   quiz: {
@@ -25,8 +26,6 @@ const ANCHORS = {
 } as const;
 
 const MAX_WORD_BOUND = 5000;
-const suffixClass =
-  'absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-xxs uppercase tracking-wider pointer-events-none';
 
 interface Props {
   /** A quiz question or a Writing assignment: anything with an id and word limits. */
@@ -103,7 +102,14 @@ export const WordLimitFields: React.FC<Props> = ({
             }}
             className={`${inputClass} pr-12`}
           />
-          <span className={suffixClass}>Min</span>
+          <SectionLabel
+            as="span"
+            tracking="wider"
+            block={false}
+            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          >
+            Min
+          </SectionLabel>
         </div>
         <div className="relative flex-1">
           <input
@@ -120,7 +126,14 @@ export const WordLimitFields: React.FC<Props> = ({
             }}
             className={`${inputClass} pr-12`}
           />
-          <span className={suffixClass}>Max</span>
+          <SectionLabel
+            as="span"
+            tracking="wider"
+            block={false}
+            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          >
+            Max
+          </SectionLabel>
         </div>
       </div>
       {backwards && (

@@ -7,6 +7,7 @@
  * A take that is still archiving, failed, or compliance-deleted renders an
  * honest state instead of a player that would never load.
  */
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Hourglass, Loader2, Play } from 'lucide-react';
@@ -31,6 +32,7 @@ import { TakeReviewPlayer } from './TakeReviewPlayer';
 import { WhiteboardPlaybackCard } from './WhiteboardPlaybackCard';
 import { RubricStrandPills } from '@/components/widgets/QuizWidget/components/RubricStrandChips';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResponsePlaybackCardProps {
   sessionId: string;
@@ -286,12 +288,14 @@ const AudioPlaybackCard: React.FC<
     }
 
     return (
-      <button
+      <Button
         {...tourAttr('student.quiz.playback-load')}
         type="button"
         onClick={load}
         disabled={state.phase === 'loading'}
-        className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-60"
+        textCase="sentence"
+        shape="xl"
+        className="mt-3"
       >
         {state.phase === 'loading' ? (
           <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
@@ -301,17 +305,21 @@ const AudioPlaybackCard: React.FC<
         {state.phase === 'loading'
           ? t('quizMediaResponse.playback.loading')
           : t('quizMediaResponse.playback.play')}
-      </button>
+      </Button>
     );
   };
 
   return (
     <div>
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      <SectionLabel
+        as="p"
+        size="micro"
+        tracking="wider"
+        tone={light ? 'muted' : 'onDarkSlate'}
+        space="none"
       >
         {t('quizMediaResponse.playback.label')}
-      </p>
+      </SectionLabel>
       {gradedTakeIndex !== undefined && (
         <p className={`mt-0.5 text-xs ${bodyCls}`}>
           {t('quizMediaResponse.playback.gradedTake', {

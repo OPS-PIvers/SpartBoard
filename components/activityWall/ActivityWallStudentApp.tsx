@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -155,14 +156,17 @@ const IdentityScreen: React.FC<{
             />
           </div>
         )}
-        <button
+        <Button
           type="submit"
           disabled={!valid}
           {...tourAttr('student.activity-wall.identity-continue')}
-          className="w-full rounded-xl bg-brand-blue-primary py-2 font-bold text-white transition hover:bg-brand-blue-light focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2 disabled:opacity-60"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
+          fullWidth
         >
           Continue
-        </button>
+        </Button>
       </form>
     </WallCard>
   );
@@ -501,15 +505,19 @@ export const StudentWallView: React.FC<{
         </div>
 
         {onAddAt && (
-          <button
+          <Button
             type="button"
             onClick={() => onAddAt()}
             {...tourAttr('student.activity-wall.add-post')}
-            className="absolute bottom-5 right-5 [html[data-student-help]_&]:bottom-20 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-base font-bold text-white shadow-lg transition hover:bg-emerald-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+            variant="success"
+            textCase="sentence"
+            size="lg"
+            shape="pill"
+            className="absolute bottom-5 right-5 [html[data-student-help]_&]:bottom-20"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             {isWordCloud ? 'Add word' : 'Add post'}
-          </button>
+          </Button>
         )}
 
         {composer}

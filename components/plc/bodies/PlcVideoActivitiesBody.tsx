@@ -33,6 +33,7 @@
  *     snapshot.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -88,6 +89,8 @@ import {
 } from '../PlcSharePickerModal';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -749,7 +752,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   }
 
   const shareCta = !canEdit ? null : (
-    <button
+    <Button
       {...tourAttr('plc-video.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
@@ -768,13 +771,14 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   'Pick a video activity from your personal library to share with this team.',
               })
       }
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      textCase="sentence"
+      size="sm"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.videoActivities.shareCta.label', {
         defaultValue: 'Share video activity',
       })}
-    </button>
+    </Button>
   );
 
   const sharePickerModal = sharePickerOpen ? (
@@ -825,11 +829,11 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.videoActivities.heading', {
             defaultValue: 'Shared Video Activities',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           <span className="text-xxs text-slate-400">
             {t('plcDashboard.videoActivities.count', {
@@ -870,12 +874,12 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                     {activity.title}
                   </div>
                   {inLibrary && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                    <StatusBadge tone="success">
                       <Cloud className="w-3 h-3" aria-hidden="true" />
                       {t('plcDashboard.videoActivities.inLibrary', {
                         defaultValue: 'In your library',
                       })}
-                    </span>
+                    </StatusBadge>
                   )}
                 </div>
                 <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">

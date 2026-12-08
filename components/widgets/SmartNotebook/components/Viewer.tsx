@@ -27,6 +27,7 @@ import {
   visiblePositionOf,
 } from '@/utils/notebookPages';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ViewerProps {
   activeNotebook: NotebookItem;
@@ -138,8 +139,13 @@ export const Viewer: React.FC<ViewerProps> = ({
           style={{ padding: 'min(16px, 3.5cqmin)' }}
         >
           <div>
-            <h3
-              className="font-black text-slate-700 uppercase tracking-widest truncate"
+            <SectionLabel
+              as="h3"
+              size="inherit"
+              weight="black"
+              tone="strong"
+              space="none"
+              className="truncate"
               style={{
                 fontSize:
                   'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -147,7 +153,7 @@ export const Viewer: React.FC<ViewerProps> = ({
               }}
             >
               {activeNotebook.title}
-            </h3>
+            </SectionLabel>
             <p
               className="font-bold text-slate-400 uppercase tracking-tighter"
               style={{
@@ -391,8 +397,12 @@ export const Viewer: React.FC<ViewerProps> = ({
               }}
             >
               <div className="text-center">
-                <h4
-                  className="font-black text-slate-400 uppercase tracking-widest"
+                <SectionLabel
+                  as="h4"
+                  size="inherit"
+                  weight="black"
+                  tone="faint"
+                  space="none"
                   style={{
                     fontSize:
                       'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -400,7 +410,7 @@ export const Viewer: React.FC<ViewerProps> = ({
                   }}
                 >
                   Assets
-                </h4>
+                </SectionLabel>
                 <p
                   className="font-bold text-indigo-500 uppercase tracking-tighter animate-pulse"
                   style={{
@@ -473,15 +483,19 @@ export const Viewer: React.FC<ViewerProps> = ({
               aria-expanded={jumpMenuOpen}
               title="Jump to page"
             >
-              <span
-                className="font-black text-slate-700 tracking-widest uppercase"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tone="strong"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {visiblePosition} / {visibleCount}
-              </span>
+              </SectionLabel>
               <ChevronUp
                 className={`text-slate-400 transition-transform ${jumpMenuOpen ? '' : 'rotate-180'}`}
                 style={{

@@ -19,6 +19,7 @@ import {
   quietButtonClass,
 } from './panelControls';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type StepChange = (next: GuidedLearningStep, field?: string | false) => void;
 
@@ -257,14 +258,13 @@ export const StudioStepPlayback: React.FC<{
         />
       </Field>
       <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          {...tourAttr('studio.step-hide-marker')}
+        <Checkbox
+          anchor={tourAttr('studio.step-hide-marker')}
           checked={Boolean(step.hotspotAlwaysHidden ?? step.hideStepNumber)}
-          onChange={(e) =>
-            onChange({ ...step, hotspotAlwaysHidden: e.target.checked }, false)
+          onChange={(checked) =>
+            onChange({ ...step, hotspotAlwaysHidden: checked }, false)
           }
-          className="mt-0.5 h-4 w-4 accent-brand-blue-primary"
+          className="mt-0.5"
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-xs font-bold">{t('glStudio.hideMarker')}</span>

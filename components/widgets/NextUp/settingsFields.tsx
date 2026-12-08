@@ -23,6 +23,7 @@ import {
   NEXTUP_FOLDER_NAME,
   nextUpSessionId,
 } from './nextUpDriveFile';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const THEME_COLORS = [
@@ -349,9 +350,15 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
         <>
           <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50 p-3">
             <div className="min-w-0">
-              <p className="text-xxs font-black uppercase tracking-wider text-emerald-700">
+              <SectionLabel
+                as="p"
+                weight="black"
+                tracking="wider"
+                tone="success"
+                space="none"
+              >
                 {ctx.t('widgetSettings.nextUp.liveSession')}
-              </p>
+              </SectionLabel>
               <p className="truncate text-sm font-bold text-emerald-900">
                 {config.sessionName}
               </p>
