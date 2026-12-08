@@ -157,6 +157,9 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
         iconClassName={o.iconClass}
         label={o.label}
         checked={on}
+        className={
+          on ? 'bg-brand-blue-lighter font-bold text-brand-blue-dark' : ''
+        }
       />
     );
   };
