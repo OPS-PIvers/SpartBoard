@@ -35,6 +35,7 @@ import {
   type BankImportRow,
   type LibraryItemPlacement,
 } from '@/utils/cartridgeBankImport';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -465,15 +466,19 @@ export const CartridgeBankImportModal: React.FC<
                         </span>
                       )}
                       {row.duplicate && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                        <StatusBadge tone="neutral" size="xs" uppercase={false}>
                           Already in your library
-                        </span>
+                        </StatusBadge>
                       )}
                       {row.flaggedCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                          <AlertTriangle className="h-3 w-3" />
+                        <StatusBadge
+                          tone="warn"
+                          size="xs"
+                          uppercase={false}
+                          icon={AlertTriangle}
+                        >
                           {row.flaggedCount} to check
-                        </span>
+                        </StatusBadge>
                       )}
                       {row.bank.images.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">

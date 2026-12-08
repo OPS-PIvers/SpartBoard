@@ -33,6 +33,7 @@ import {
   type SchoologyInboxItem,
   type SourcedLibraryItem,
 } from '@/utils/schoologyInbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const SAVE_CONCURRENCY = 2;
 
@@ -423,10 +424,14 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                         {item.quiz.title}
                       </span>
                       {bank && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
-                          <Library className="h-3 w-3" />
+                        <StatusBadge
+                          tone="neutral"
+                          size="xs"
+                          uppercase={false}
+                          icon={Library}
+                        >
                           Question bank
-                        </span>
+                        </StatusBadge>
                       )}
                       <span className="text-xs text-slate-500">
                         {empty
@@ -434,15 +439,19 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                           : plural(row.questionCount, 'question')}
                       </span>
                       {row.flaggedCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                          <AlertTriangle className="h-3 w-3" />
+                        <StatusBadge
+                          tone="warn"
+                          size="xs"
+                          uppercase={false}
+                          icon={AlertTriangle}
+                        >
                           {row.flaggedCount} to check
-                        </span>
+                        </StatusBadge>
                       )}
                       {row.needsKeyCount > 0 && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                        <StatusBadge tone="warn" size="xs" uppercase={false}>
                           {plural(row.needsKeyCount, 'answer')} missing
-                        </span>
+                        </StatusBadge>
                       )}
                       {item.images.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">

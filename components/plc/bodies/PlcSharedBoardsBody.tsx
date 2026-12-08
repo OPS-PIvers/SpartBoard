@@ -42,6 +42,7 @@ import {
   usePlcSharedBoards,
 } from '@/hooks/usePlcSharedBoards';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
@@ -67,28 +68,25 @@ const ModePill: React.FC<{ mode: PlcSharedBoardEntry['intendedMode'] }> = ({
   const { t } = useTranslation();
   if (mode === 'synced') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-        <Cloud className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="success" icon={Cloud}>
         {t('plcDashboard.sharedBoards.modeSynced', { defaultValue: 'Synced' })}
-      </span>
+      </StatusBadge>
     );
   }
   if (mode === 'view-only') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-        <Eye className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="neutral" icon={Eye}>
         {t('plcDashboard.sharedBoards.modeViewOnly', {
           defaultValue: 'View only',
         })}
-      </span>
+      </StatusBadge>
     );
   }
   if (mode === 'copy') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-lighter px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-blue-primary">
-        <Copy className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="info" icon={Copy}>
         {t('plcDashboard.sharedBoards.modeCopy', { defaultValue: 'Copy' })}
-      </span>
+      </StatusBadge>
     );
   }
   return null;

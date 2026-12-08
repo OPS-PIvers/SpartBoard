@@ -998,10 +998,42 @@ export const GALLERY: GalleryCategory[] = [
         label: words(tone),
         spec: {
           kind: 'component',
-          component: 'SessionBadge',
-          props: { tone, label },
+          component: 'StatusBadge',
+          props: { tone, children: label, dot: true },
         },
       })),
+      {
+        id: 'badge-tag',
+        label: 'Type tag',
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: { tone: 'warn', children: 'Fill in', shape: 'tag' },
+        },
+      },
+      {
+        id: 'badge-sentence',
+        label: 'Sentence case',
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: {
+            tone: 'neutral',
+            children: '12 questions',
+            size: 'xs',
+            uppercase: false,
+          },
+        },
+      },
+      {
+        id: 'badge-count',
+        label: 'Count',
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: { tone: 'danger', children: '3', solid: true, count: true },
+        },
+      },
       {
         id: 'score-pill',
         label: 'Score',
