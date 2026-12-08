@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { ChevronDown, Loader2, Octagon } from 'lucide-react';
 import type { QuizResponse, QuizSession } from '@/types';
@@ -95,7 +96,7 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
         />
         {`${waiting.length} waiting for Part ${part}`}
       </span>
-      <button
+      <Button
         type="button"
         onClick={() =>
           periods.length > 0
@@ -106,7 +107,8 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
         title={disabledTitle}
         aria-expanded={periods.length > 0 ? menuOpen : undefined}
         {...tourTypeAttr('quiz-monitor.open-part', 'quiz')}
-        className="inline-flex items-center rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-semibold transition-colors disabled:opacity-60"
+        textCase="sentence"
+        size="sm"
         style={{
           ...textStyle,
           gap: 'min(4px, 1cqmin)',
@@ -118,7 +120,7 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
         )}
         {label}
         {periods.length > 0 && <ChevronDown aria-hidden style={iconStyle} />}
-      </button>
+      </Button>
       {menuOpen && (
         <div
           className="absolute right-0 top-full bg-white border border-brand-gray-lighter rounded-lg shadow-lg overflow-hidden"

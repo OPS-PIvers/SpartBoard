@@ -18,6 +18,7 @@
  * rendering — no need to re-roll any of those concerns here.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList, X } from 'lucide-react';
@@ -171,12 +172,12 @@ export const QuizAssignmentImportSetupModal: React.FC<
                 defaultValue: 'Skip for now',
               })}
             </button>
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('quiz-import.setup-save', 'quiz')}
               disabled={!canSave}
               onClick={() => void handleSave()}
-              className="px-4 py-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors"
+              textCase="sentence"
             >
               {saving
                 ? t('quizAssignmentImportSetupModal.saving', {
@@ -185,7 +186,7 @@ export const QuizAssignmentImportSetupModal: React.FC<
                 : t('quizAssignmentImportSetupModal.save', {
                     defaultValue: 'Save',
                   })}
-            </button>
+            </Button>
           </div>
         </div>
       }

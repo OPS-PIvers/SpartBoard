@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { MenuPanel } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
 import { useConfirmLinkedBoardRemoval } from '@/hooks/useConfirmLinkedBoardRemoval';
 import {
@@ -43,7 +44,7 @@ import {
 import { shiftId } from '@/utils/reorderIds';
 import {
   MENU_HEADER_CLASS,
-  MENU_PANEL_CLASS,
+  MENU_PANEL_POSITION,
   ROW_ACTIONS_CLASS,
   moveFocusWithinRow,
   refocusIfLost,
@@ -523,8 +524,8 @@ export const BoardNavFab: FC = () => {
       )}
 
       {isBoardsMenuOpen && !isCollectionMenuOpen && !movingBoard && (
-        <div
-          role="menu"
+        <MenuPanel
+          look="glass"
           // Fall back to an inline aria-label when the in-collection section
           // (which owns the labeled header) isn't rendered — otherwise
           // aria-labelledby would point at a non-existent element and
@@ -537,7 +538,7 @@ export const BoardNavFab: FC = () => {
                 }),
               })}
           onKeyDown={handleMenuKeyDown}
-          className={MENU_PANEL_CLASS}
+          className={MENU_PANEL_POSITION}
         >
           {pinnedBoards.length > 0 && (
             <>
@@ -636,7 +637,7 @@ export const BoardNavFab: FC = () => {
               })}
             </button>
           </div>
-        </div>
+        </MenuPanel>
       )}
 
       <div className="absolute bottom-full left-0 mb-1.5 flex items-center">

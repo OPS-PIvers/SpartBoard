@@ -1,4 +1,5 @@
 // Teacher list of District library items that target them (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28).
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { itemsAtFolderLevel } from '@/utils/folderLevel';
 import {
@@ -196,12 +197,14 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
             )}
           </div>
         ) : (
-          <button
+          <Button
             type="button"
             disabled={busy || busyId !== null}
             onClick={() => run(item.id, () => onAdd(item))}
             {...tourFieldAttr('quiz.district-library.add', 'quiz', item.id)}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
           >
             {busy ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
@@ -209,7 +212,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
               <Plus className="w-3.5 h-3.5" aria-hidden />
             )}
             Add
-          </button>
+          </Button>
         )}
       </li>
     );
@@ -383,12 +386,15 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
           )}
         </div>
         {at && direct.length > 0 && (
-          <button
+          <Button
             type="button"
             disabled={remaining.length === 0 || busyId !== null}
             onClick={() => void addAll()}
             {...tourFieldAttr('quiz.district-library.add-all', 'quiz', at)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
           >
             {busyId === 'add-all' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -400,7 +406,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
             {remaining.length === 0
               ? 'All added'
               : `Add all ${remaining.length}`}
-          </button>
+          </Button>
         )}
       </div>
     );

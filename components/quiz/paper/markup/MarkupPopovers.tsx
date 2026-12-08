@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useId,
@@ -333,23 +334,28 @@ export const MarkupCommentEditor: React.FC<{
       <div className="flex items-center gap-2">
         {saved && <SaveForReuse saved={saved} text={text} />}
         <span className="ml-auto" />
-        <button
+        <Button
           type="button"
           onClick={editor.cancelComment}
           {...tourTypeAttr('quiz-grading.markup-comment-cancel', 'quiz')}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 [@media(pointer:coarse)]:h-11"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="h-8 [@media(pointer:coarse)]:h-11"
         >
           {tm('cancel')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={editor.saveComment}
           title={tm('saveKeys')}
           {...tourTypeAttr('quiz-grading.markup-comment-save', 'quiz')}
-          className="inline-flex h-8 items-center rounded-lg bg-brand-blue-primary px-3 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark [@media(pointer:coarse)]:h-11"
+          textCase="sentence"
+          size="sm"
+          className="h-8 [@media(pointer:coarse)]:h-11"
         >
           {tm('save')}
-        </button>
+        </Button>
       </div>
     </div>
   );
