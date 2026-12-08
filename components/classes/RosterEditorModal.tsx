@@ -1374,15 +1374,15 @@ const ClassRail: React.FC<ClassNavProps> = (props) => {
     const nav = navRef.current;
     const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!nav || !on) return;
-    const bottom =
-      on.getBoundingClientRect().bottom - nav.getBoundingClientRect().top;
-    if (bottom > nav.clientHeight) nav.scrollTop += bottom - nav.clientHeight;
+    // Layout offsets, not rects: the opening zoom scales rects. 24 keeps the rail's bottom padding.
+    const end = on.offsetTop + on.offsetHeight + 24 - nav.clientHeight;
+    if (end > nav.scrollTop) nav.scrollTop = end;
   }, [props.currentId]);
   return (
     <nav
       ref={navRef}
       aria-label={listLabel}
-      className="hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
+      className="relative hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
     >
       <p className="px-3 pt-2 pb-1.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
         {listLabel}
