@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SharedCollection } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SubSharesPanelProps {
   shares: SharedCollection[];
@@ -60,9 +61,9 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
 
   return (
     <section className="shrink-0 border-b border-slate-200 bg-slate-50/80 px-4 py-3">
-      <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+      <SectionLabel as="h3" size="xs" tracking="wider" space="none">
         {t('subShare.panel.title', { defaultValue: 'Shared with subs' })}
-      </h3>
+      </SectionLabel>
       <ul className="mt-2 space-y-1.5">
         {shares.map((share) => {
           const busy = busyShareId === share.shareId;

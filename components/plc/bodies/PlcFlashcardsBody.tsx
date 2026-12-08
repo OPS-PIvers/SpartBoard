@@ -36,6 +36,7 @@ import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcFlashcardsBodyProps {
   plc: Plc;
@@ -396,9 +397,9 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
 
   const heading = (label: string, count: number, cta?: React.ReactNode) => (
     <div className="flex items-baseline justify-between mb-1">
-      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+      <SectionLabel as="h3" size="xs" tone="faint" space="none">
         {label}
-      </h3>
+      </SectionLabel>
       <div className="flex items-center gap-3">
         <span className="text-xxs text-slate-400">{count}</span>
         {cta}

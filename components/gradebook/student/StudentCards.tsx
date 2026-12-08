@@ -32,6 +32,7 @@ import {
   type WorkHabits,
 } from './studentViewModel';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const METHOD_LABEL: Record<ProficiencyMethod, string> = {
   decaying: 'Decaying average',
@@ -120,9 +121,16 @@ export const PerformanceCard: React.FC<StudentCardProps> = ({
         Missing counted as 0
       </div>
       <div className="flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] text-slate-700">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="span"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          block={false}
+        >
           What if
-        </span>
+        </SectionLabel>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="gb-whatif">
             If <Private>{first}</Private> scores

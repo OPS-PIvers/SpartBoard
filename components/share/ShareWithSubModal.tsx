@@ -616,9 +616,11 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <label
+                <SectionLabel
+                  size="xs"
+                  tracking="wider"
+                  space="none"
                   htmlFor={`${headingId}-first-day`}
-                  className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
                 >
                   {multiDay
                     ? t('shareWithSub.dates.firstDay', {
@@ -627,7 +629,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                     : t('shareWithSub.dates.day', {
                         defaultValue: 'Available',
                       })}
-                </label>
+                </SectionLabel>
                 <input
                   id={`${headingId}-first-day`}
                   {...tourAttr('sub-share.first-day')}
@@ -648,14 +650,16 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
               </div>
               {multiDay && (
                 <div className="space-y-1">
-                  <label
+                  <SectionLabel
+                    size="xs"
+                    tracking="wider"
+                    space="none"
                     htmlFor={`${headingId}-last-day`}
-                    className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
                   >
                     {t('shareWithSub.dates.lastDay', {
                       defaultValue: 'Last day',
                     })}
-                  </label>
+                  </SectionLabel>
                   <input
                     id={`${headingId}-last-day`}
                     {...tourAttr('sub-share.last-day')}
@@ -688,12 +692,14 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              space="none"
               htmlFor={`${headingId}-expires`}
-              className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
             >
               {t('shareWithSub.endsAt', { defaultValue: 'Ends' })}
-            </label>
+            </SectionLabel>
             <input
               id={`${headingId}-expires`}
               {...tourAttr('sub-share.expires')}
@@ -710,11 +716,11 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           </div>
 
           <fieldset className="space-y-1">
-            <legend className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <SectionLabel as="legend" size="xs" tracking="wider" space="none">
               {t('shareWithSub.classes', {
                 defaultValue: 'Classes to include',
               })}
-            </legend>
+            </SectionLabel>
             {boardClasses.length === 0 ? (
               <p className="text-xs text-amber-700">
                 {t('shareWithSub.noClasses', {
@@ -746,11 +752,11 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
 
           {calendarIds.length > 0 && (
             <fieldset className="space-y-1">
-              <legend className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <SectionLabel as="legend" size="xs" tracking="wider" space="none">
                 {t('shareWithSub.calendars', {
                   defaultValue: 'Your calendars to include',
                 })}
-              </legend>
+              </SectionLabel>
               <p className="text-[10px] text-slate-500 leading-relaxed">
                 {t('shareWithSub.calendarsHint', {
                   defaultValue:
@@ -778,9 +784,9 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           )}
 
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <SectionLabel as="span" size="xs" tracking="wider" space="none">
               {t('shareWithSub.subs', { defaultValue: 'Who is covering' })}
-            </span>
+            </SectionLabel>
             <p className="text-[10px] text-slate-500 leading-relaxed">
               {t('shareWithSub.subsHint', {
                 defaultValue:

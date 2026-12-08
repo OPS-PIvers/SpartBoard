@@ -36,6 +36,7 @@ import {
   SchoolProfileBlockedContext,
   needsSchoolProfile,
 } from './schoolProfileContext';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // D22: flat kind icons, coloured glyph on a pale slate tile; hues follow each library's identity.
 const KIND_INK: Record<SessionKind, string> = {
@@ -182,10 +183,17 @@ const OpenRow: React.FC<{
 );
 
 const LiveMark: React.FC = () => (
-  <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
+  <SectionLabel
+    as="span"
+    size="xs"
+    tracking="wide"
+    tone="ink"
+    block={false}
+    className="inline-flex shrink-0 items-center gap-1.5"
+  >
     <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500" />
     Live
-  </span>
+  </SectionLabel>
 );
 
 const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
@@ -714,13 +722,20 @@ export const LiveBanner: React.FC<{
         )}
         className="flex w-full items-center gap-3 rounded-2xl bg-brand-blue-primary px-4 py-3 text-left text-white shadow-xs transition hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
       >
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
+        <SectionLabel
+          as="span"
+          size="mini"
+          tracking="wide"
+          tone="white"
+          block={false}
+          className="inline-flex shrink-0 items-center gap-1.5"
+        >
           <span
             aria-hidden="true"
             className="h-2 w-2 rounded-full bg-red-400"
           />
           Live
-        </span>
+        </SectionLabel>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{a.title}</span>
           {classNameOf(a) && (

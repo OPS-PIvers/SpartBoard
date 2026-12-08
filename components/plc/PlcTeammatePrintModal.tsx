@@ -52,6 +52,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MAX_SPARES = 20;
 
@@ -662,11 +663,11 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         <>
           {banners}
           <div>
-            <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="p" tracking="wider" space="none">
               {t('plcDashboard.teammatePrint.quizHeading', {
                 defaultValue: 'Sheets for',
               })}
-            </p>
+            </SectionLabel>
             <p className="mt-0.5 text-sm font-bold text-slate-800">
               {context.quiz.title || quizTitle}
             </p>
@@ -686,20 +687,20 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             </p>
           ) : (
             <div>
-              <p className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="p" tracking="wider" space="md">
                 {t('plcDashboard.teammatePrint.classesHeading', {
                   defaultValue: 'Classes',
                 })}
-              </p>
+              </SectionLabel>
               {rosterList}
             </div>
           )}
           <div className="flex flex-col gap-1">
-            <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" tracking="wider" block={false}>
               {t('plcDashboard.teammatePrint.printHeading', {
                 defaultValue: 'Print',
               })}
-            </span>
+            </SectionLabel>
             <SegmentedControl
               role="radiogroup"
               ariaLabel={t('plcDashboard.teammatePrint.printHeading', {

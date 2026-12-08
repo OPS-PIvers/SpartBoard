@@ -20,6 +20,7 @@ import { useGradebook } from './GradebookContext';
 import { GRADEBOOK_KIND_META } from './kindMeta';
 import { GradebookSettingsButton } from './settings/GradebookSettingsModal';
 import { GradebookExportMenu } from './export/GradebookExportMenu';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Menu = 'view' | 'filter' | 'help' | null;
 
@@ -55,12 +56,15 @@ const Label: React.FC<{ children: React.ReactNode; htmlFor?: string }> = ({
   children,
   htmlFor,
 }) => (
-  <label
+  <SectionLabel
+    size="xs"
+    weight="semibold"
+    tracking="wide"
+    tone="strong"
     htmlFor={htmlFor}
-    className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700"
   >
     {children}
-  </label>
+  </SectionLabel>
 );
 
 const sortValue = (s: GradebookSort): string =>

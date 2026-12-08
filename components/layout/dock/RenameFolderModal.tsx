@@ -4,6 +4,7 @@ import { Modal } from '@/components/common/Modal';
 import { GlobalStyle } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { isImeComposing } from '@/utils/imeComposing';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RenameFolderModalProps {
   name: string;
@@ -38,9 +39,9 @@ export const RenameFolderModal: React.FC<RenameFolderModalProps> = ({
         globalStyle={globalStyle}
         className="w-full max-w-sm p-6 shadow-2xl animate-in zoom-in-95 duration-200"
       >
-        <h3 className="text-sm font-black uppercase tracking-widest text-slate-800 mb-4">
+        <SectionLabel as="h3" size="sm" weight="black" tone="ink" space="xl">
           {title}
-        </h3>
+        </SectionLabel>
         <input
           type="text"
           value={val}

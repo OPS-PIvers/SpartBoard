@@ -14,6 +14,7 @@ import { getTitle } from '@/utils/widgetHelpers';
 import { Z_INDEX } from '@/config/zIndex';
 import { ToolMetadata, WidgetData, GlobalStyle, DockPosition } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const noop = () => undefined;
 
@@ -178,9 +179,15 @@ export const ToolDockItem = React.memo(
               className="w-56 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
             >
               <div className="bg-white/50 px-3 py-2 border-b border-white/30 flex justify-between items-center">
-                <span className="text-xxs font-black uppercase text-slate-600 tracking-wider">
+                <SectionLabel
+                  as="span"
+                  weight="black"
+                  tracking="wider"
+                  tone="secondary"
+                  block={false}
+                >
                   Restorable
-                </span>
+                </SectionLabel>
                 <span className="bg-white/60 text-slate-700 text-xxs font-bold px-1.5 py-0.5 rounded-full">
                   {minimizedWidgets.length}
                 </span>

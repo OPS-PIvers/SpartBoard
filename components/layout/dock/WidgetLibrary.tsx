@@ -66,6 +66,7 @@ import {
   getWidgetGradeLevels,
 } from '@/config/widgetGradeLevels';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // O(1) Lookup Map for TOOLS optimization.
 // Extracted outside the component to prevent recreating the map on every mount.
@@ -635,9 +636,16 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <LayoutGrid className="w-5 h-5 text-brand-blue-primary" />
-                <h3 className="font-black text-sm uppercase tracking-wider text-slate-800">
+                <SectionLabel
+                  as="h3"
+                  size="sm"
+                  weight="black"
+                  tracking="wider"
+                  tone="ink"
+                  space="none"
+                >
                   Widget Library
-                </h3>
+                </SectionLabel>
               </div>
               {!isEditMode && onEnterEditMode && (
                 <button
@@ -738,9 +746,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <Bookmark className="w-3.5 h-3.5 text-slate-400" />
-                  <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+                  <SectionLabel as="p" tone="faint" space="none">
                     My Saved Widgets
-                  </p>
+                  </SectionLabel>
                 </div>
                 <div className={toolGrid}>
                   {savedMatches.map((sw) => {
@@ -835,9 +843,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <Puzzle className="w-3.5 h-3.5 text-slate-400" />
-                  <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+                  <SectionLabel as="p" tone="faint" space="none">
                     Custom Widgets
-                  </p>
+                  </SectionLabel>
                 </div>
                 <div className={toolGrid}>
                   {customMatches.map((w) => {
@@ -905,9 +913,15 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             ) : isFiltering && shownOtherGradeTools.length > 0 ? null : (
               <div className="flex flex-col items-center justify-center py-12 text-center opacity-40">
                 <LayoutGrid className="w-12 h-12 mb-4 text-slate-400" />
-                <p className="text-sm font-black uppercase tracking-widest text-slate-600">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="secondary"
+                  space="none"
+                >
                   {emptyStateMessage}
-                </p>
+                </SectionLabel>
               </div>
             )}
             {/* Hidden widgets — collapsed by default; search surfaces them inline instead */}
@@ -925,9 +939,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                     <ChevronRight className="w-3.5 h-3.5" />
                   )}
                   <EyeOff className="w-3.5 h-3.5" />
-                  <span className="text-xxs font-bold uppercase tracking-widest">
+                  <SectionLabel as="span" tone="inherit" block={false}>
                     Hidden ({hiddenSectionTools.length})
-                  </span>
+                  </SectionLabel>
                 </button>
                 {showHiddenSection && (
                   <div className={toolGrid}>
@@ -956,9 +970,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 {isFiltering ? (
                   <div className="flex items-center gap-2 mb-3 text-slate-400">
                     <School className="w-3.5 h-3.5" />
-                    <span className="text-xxs font-bold uppercase tracking-widest">
+                    <SectionLabel as="span" tone="inherit" block={false}>
                       Other grade levels ({shownOtherGradeTools.length})
-                    </span>
+                    </SectionLabel>
                   </div>
                 ) : (
                   <button
@@ -973,9 +987,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <ChevronRight className="w-3.5 h-3.5" />
                     )}
                     <School className="w-3.5 h-3.5" />
-                    <span className="text-xxs font-bold uppercase tracking-widest">
+                    <SectionLabel as="span" tone="inherit" block={false}>
                       Other grade levels ({shownOtherGradeTools.length})
-                    </span>
+                    </SectionLabel>
                   </button>
                 )}
                 {otherGradesOpen && (
@@ -1004,7 +1018,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             )}
           </div>
           <div className="bg-slate-50/50 px-6 py-3 border-t border-white/30 backdrop-blur-xl flex flex-col sm:flex-row items-center sm:justify-between gap-3 text-center sm:text-left">
-            <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+            <SectionLabel as="p" tone="faint" space="none">
               {shownTools.length > 0 || shownOtherGradeTools.length > 0
                 ? isEditMode
                   ? isFiltering
@@ -1014,7 +1028,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                     ? 'Tap to add to board • Edit to reorder'
                     : 'Tap to add to board'
                 : emptyStateMessage}
-            </p>
+            </SectionLabel>
 
             <button
               onClick={handleResetDock}

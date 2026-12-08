@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import { WidgetData, ScheduleConfig, ScheduleItem } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteScheduleControlProps {
   widget: WidgetData;
@@ -81,9 +82,9 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 shrink-0 border-b border-white/10">
         <div>
-          <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+          <SectionLabel as="div" size="xs" tone="onDark" space="none">
             Schedule
-          </div>
+          </SectionLabel>
           <div className="text-white/40 text-xs">
             {doneCount} / {items.length} done
           </div>

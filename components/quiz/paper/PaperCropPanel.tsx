@@ -41,6 +41,7 @@ import { MarkupPopovers } from './markup/MarkupPopovers';
 import { MarkupCommentList } from './markup/MarkupCommentList';
 import { EarlierScanNotice } from './markup/EarlierScanNotice';
 import { handleMarkupKey } from './markup/markupKeys';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Widths relative to the panel; 1 is fit to width.
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
@@ -375,9 +376,9 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" size="micro" tracking="wider" space="none">
           {tp('handwriting')}
-        </h4>
+        </SectionLabel>
         {status === 'pending' && (
           <span className={`${chip} bg-slate-100 text-slate-700`}>
             <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
@@ -610,7 +611,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
 
       {actions && editing && (
         <div className="flex flex-col gap-2">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel size="micro" tracking="wider" block={false}>
             {tp('transcriptLabel')}
             <textarea
               value={draft}
@@ -619,7 +620,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               rows={6}
               className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm font-normal normal-case tracking-normal text-slate-900 focus:border-brand-blue-primary focus:outline-hidden"
             />
-          </label>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             <button
               type="button"

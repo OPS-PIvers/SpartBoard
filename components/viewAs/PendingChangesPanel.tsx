@@ -10,6 +10,7 @@ import {
   type PendingChange,
 } from '@/utils/viewAsBoards';
 import { approveViewAsChange } from '@/utils/viewAsApprove';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const widgetName = (change: PendingChange): string =>
   change.widget.customTitle ??
@@ -144,9 +145,9 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
         )}
         {groupChanges(changes).map((board) => (
           <section key={board.boardId} className="flex flex-col gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <SectionLabel as="h3" size="xs" tracking="wide" space="none">
               {board.boardName}
-            </h3>
+            </SectionLabel>
             {board.widgets.map((widget) => (
               <div
                 key={widget.widgetId}

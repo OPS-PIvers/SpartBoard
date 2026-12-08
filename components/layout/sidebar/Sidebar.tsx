@@ -96,6 +96,7 @@ import {
   usePreloadAdminSettings,
 } from './adminSettingsLoader';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 declare const __APP_VERSION__: string;
 declare const __APP_BUILD_ID__: string;
@@ -577,7 +578,14 @@ export const Sidebar: React.FC = () => {
                     )}
                   </div>
                 )}
-                <span className="text-sm font-bold tracking-wider uppercase text-white truncate">
+                <SectionLabel
+                  as="span"
+                  size="sm"
+                  tracking="wider"
+                  tone="white"
+                  block={false}
+                  className="truncate"
+                >
                   {activeSection === 'main'
                     ? t('sidebar.header.classroomManager')
                     : activeSection === 'plcs'
@@ -585,7 +593,7 @@ export const Sidebar: React.FC = () => {
                       : t(`sidebar.nav.${activeSection}`, {
                           defaultValue: activeSection.replace('-', ' '),
                         })}
-                </span>
+                </SectionLabel>
               </div>
               <IconButton
                 {...tourAttr('sidebar.close-menu')}

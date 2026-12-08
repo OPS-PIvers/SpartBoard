@@ -82,6 +82,7 @@ import { OrderingResponseInput } from '../OrderingResponseInput';
 import { loadGamePicks, saveGamePicks } from './gamePicks';
 import { effectivePageProtections } from '@/utils/pageProtections';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GameAnswerResult {
   isCorrect: boolean;
@@ -627,9 +628,9 @@ const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({
   value,
 }) => (
   <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+    <SectionLabel as="p" size="xs" tracking="wide" space="none">
       {label}
-    </p>
+    </SectionLabel>
     <p className="text-2xl font-black tabular-nums text-slate-900">{value}</p>
   </div>
 );
@@ -655,9 +656,9 @@ const GameHeader: React.FC<{
         {clockLabel}
       </span>
       <span className="ml-auto text-right">
-        <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+        <SectionLabel as="span" size="micro" tracking="wide" space="none">
           {t('quizGame.points', 'Points')}
-        </span>
+        </SectionLabel>
         <span
           data-testid="game-points"
           className="block text-xl font-black tabular-nums text-brand-blue-primary"
@@ -1028,9 +1029,9 @@ const GameFeedback: React.FC<{
       )}
       {correctAnswer && (
         <p className="max-w-md text-slate-700">
-          <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">
+          <SectionLabel as="span" size="xs" tracking="wide" space="none">
             {t('quizGame.answerWas', 'Answer')}
-          </span>
+          </SectionLabel>
           <span className="font-bold">
             <AnswerPictureText
               text={correctAnswer}

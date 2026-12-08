@@ -8,6 +8,7 @@ import { useCanEditPlcContent } from '@/context/usePlcContext';
 import { usePlcLinks } from '@/hooks/usePlcLinks';
 import { logError } from '@/utils/logError';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcGroupLinksProps {
   plc: Plc;
@@ -100,9 +101,9 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <Link2 className="w-4 h-4 text-slate-500" aria-hidden="true" />
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h3" size="sm" tracking="wider" space="none">
             {t('plcDashboard.links.title', { defaultValue: 'Links' })}
-          </h3>
+          </SectionLabel>
         </div>
         {canEdit && !adding && (
           <button
