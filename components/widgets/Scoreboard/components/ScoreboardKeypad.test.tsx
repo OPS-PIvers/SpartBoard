@@ -152,7 +152,7 @@ describe('ScoreboardItem hold to open the keypad', () => {
   });
 });
 
-describe('Scoreboard more amounts button', () => {
+describe('Scoreboard tap-the-score amounts', () => {
   const setup = (layout: 'cards' | 'list') => {
     const onUpdateScore = vi.fn();
     const onOpenKeypad = vi.fn();
@@ -194,7 +194,23 @@ describe('Scoreboard more amounts button', () => {
     }
   );
 
-  it('shows no options button without the flag', () => {
+  it('uses the quick amounts from settings', () => {
+    const onUpdateScore = vi.fn();
+    render(
+      <ScoreboardItem
+        team={team}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={vi.fn()}
+        quickAmounts={[3]}
+      />
+    );
+    pick('−3');
+    expect(onUpdateScore).toHaveBeenLastCalledWith('t1', -3);
+    fireEvent.click(screen.getByRole('button', { name: /More amounts/ }));
+    expect(screen.queryByRole('button', { name: '+5' })).toBeNull();
+  });
+
+  it('keeps the score plain without the flag', () => {
     render(<ScoreboardItem team={team} onUpdateScore={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /More amounts/ })).toBeNull();
   });

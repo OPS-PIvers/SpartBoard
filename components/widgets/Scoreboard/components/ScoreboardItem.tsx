@@ -112,6 +112,7 @@ const COLOR_STYLES: Record<
 };
 
 const DEFAULT_POINTS: readonly number[] = [1];
+const DEFAULT_QUICK: readonly number[] = [5, 10];
 
 const getStyles = (colorClass: ScoreboardColor) => COLOR_STYLES[colorClass];
 
@@ -122,6 +123,7 @@ export const ScoreboardItem = React.memo(
     widgetId,
     onUpdateScore,
     pointValues = DEFAULT_POINTS,
+    quickAmounts = DEFAULT_QUICK,
     leader = null,
     showLeader = false,
     onOpenKeypad,
@@ -131,6 +133,8 @@ export const ScoreboardItem = React.memo(
     widgetId?: string;
     onUpdateScore: (id: string, delta: number) => void;
     pointValues?: readonly number[];
+    /** Amounts in the tap-the-score menu. */
+    quickAmounts?: readonly number[];
     leader?: LeaderMark;
     /** Reserves the leader line on every card so scores stay level. */
     showLeader?: boolean;
@@ -172,6 +176,7 @@ export const ScoreboardItem = React.memo(
     };
     const scoreNode = onOpenKeypad ? (
       <ScoreTapTarget
+        amounts={quickAmounts}
         score={shownScore}
         teamId={team.id}
         onUpdateScore={onUpdateScore}
@@ -389,7 +394,9 @@ export const ScoreboardItem = React.memo(
       prevProps.leader === nextProps.leader &&
       prevProps.showLeader === nextProps.showLeader &&
       (prevProps.pointValues ?? DEFAULT_POINTS).join() ===
-        (nextProps.pointValues ?? DEFAULT_POINTS).join()
+        (nextProps.pointValues ?? DEFAULT_POINTS).join() &&
+      (prevProps.quickAmounts ?? DEFAULT_QUICK).join() ===
+        (nextProps.quickAmounts ?? DEFAULT_QUICK).join()
     );
   }
 );

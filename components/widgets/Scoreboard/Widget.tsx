@@ -37,6 +37,7 @@ import { appendScoreHistory, undoLastScoreChange } from './history';
 import {
   scoreboardLeaders,
   scoreboardPointValues,
+  scoreboardQuickAmounts,
   scoreboardRank,
 } from './points';
 
@@ -167,6 +168,11 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     [teams, layout, sortRows]
   );
   const pointValues = scoreboardPointValues(config);
+  const savedQuickAmounts = config.quickAmounts;
+  const quickAmounts = useMemo(
+    () => scoreboardQuickAmounts({ quickAmounts: savedQuickAmounts }),
+    [savedQuickAmounts]
+  );
   const leaders = useMemo(() => scoreboardLeaders(teams), [teams]);
 
   // Keep a ref to the latest config to ensure handleUpdateScore is stable.
@@ -410,6 +416,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   widgetId={widget.id}
                   onUpdateScore={handleUpdateScore}
                   pointValues={pointValues}
+                  quickAmounts={quickAmounts}
                   leader={leaders.get(team.id) ?? null}
                   showLeader={teams.length > 1}
                   onOpenKeypad={onOpenKeypad}
@@ -434,6 +441,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   widgetId={widget.id}
                   onUpdateScore={handleUpdateScore}
                   pointValues={pointValues}
+                  quickAmounts={quickAmounts}
                   leader={leaders.get(team.id) ?? null}
                   onOpenKeypad={onOpenKeypad}
                 />

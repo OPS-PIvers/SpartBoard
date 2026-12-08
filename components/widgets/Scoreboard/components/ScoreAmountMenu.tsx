@@ -5,22 +5,22 @@ import { BadgePopover } from '@/components/common/BadgePopover';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { formatScoreDelta } from '../history';
 
-const MENU_AMOUNTS: readonly number[] = [5, 10];
 const PANEL_WIDTH = 160;
 
 const AmountPanel: React.FC<{
+  amounts: readonly number[];
   bgClass: string;
   textClass: string;
   onAmount: (delta: number) => void;
   onCustom: () => void;
-}> = ({ bgClass, textClass, onAmount, onCustom }) => {
+}> = ({ amounts, bgClass, textClass, onAmount, onCustom }) => {
   const { t } = useTranslation();
   const tile = `h-10 rounded-lg text-lg font-black tabular-nums active:scale-95 transition bg-white ${textClass} hover:bg-slate-50 shadow-xs`;
   return (
     <div
       className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-xl border-2 border-white ${bgClass}`}
     >
-      {MENU_AMOUNTS.flatMap((amount) =>
+      {amounts.flatMap((amount) =>
         [-amount, amount].map((delta) => (
           <button
             key={delta}
@@ -47,6 +47,7 @@ const AmountPanel: React.FC<{
 };
 
 interface AmountProps {
+  amounts: readonly number[];
   teamId: string;
   onUpdateScore: (id: string, delta: number) => void;
   /** Custom opens the keypad. */
@@ -67,6 +68,7 @@ const ScoreAmountPopover: React.FC<
     children: React.ReactNode;
   }
 > = ({
+  amounts,
   teamId,
   onUpdateScore,
   onOpenKeypad,
@@ -94,6 +96,7 @@ const ScoreAmountPopover: React.FC<
         }}
         panel={(close) => (
           <AmountPanel
+            amounts={amounts}
             bgClass={bgClass}
             textClass={textClass}
             onAmount={(delta) => {
