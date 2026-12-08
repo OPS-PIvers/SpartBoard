@@ -15,6 +15,7 @@ import {
   setPieceLink,
   setShellPacked,
   setWidgetOptions,
+  type NewPiece,
 } from '@/components/playground/sketchOps';
 import type { WidgetType } from '@/types';
 import {
@@ -98,6 +99,7 @@ const seed = (): Sketch => {
   if (q.get('links') === '1') return linkedSeed(s);
   if (q.get('drag') === '1') return dragSeed(s);
   if (q.get('text') === '1') return textSeed(s);
+  if (q.get('editor') === '1') return editorSeed(s);
   const f = addFrame(s, 'standard');
   s = f.sketch;
   s = addPiece(
@@ -121,6 +123,45 @@ const seed = (): Sketch => {
     s = addFrame(s, 'assignment').sketch;
     s = addFrame(s, 'blank').sketch;
   }
+  return s;
+};
+
+// ?editor=1: the Quiz editor's header, tabs and question tools built from shared pieces.
+const editorSeed = (start: Sketch): Sketch => {
+  const r = addFrame(start, 'blank');
+  let s = {
+    ...r.sketch,
+    frames: r.sketch.frames.map((f) =>
+      f.id === r.frameId
+        ? { ...f, name: 'Quiz editor pieces', w: 760, h: 420, fill: 'bg-white' }
+        : f
+    ),
+  };
+  const put = (component: NewPiece, x: number, y: number) => {
+    s = addPiece(s, r.frameId, null, component, { x, y }).sketch;
+  };
+  put({ kind: 'component', component: 'EditableHeaderTitle' }, 24, 20);
+  put({ kind: 'component', component: 'FolderSelectField' }, 560, 18);
+  put({ kind: 'component', component: 'EditorTabs' }, 0, 70);
+  put({ kind: 'component', component: 'AiActionButton' }, 250, 130);
+  put({ kind: 'component', component: 'SplitButton' }, 370, 130);
+  put({ kind: 'component', component: 'MetaSelect' }, 24, 190);
+  put({ kind: 'component', component: 'ToolToggleLink' }, 380, 196);
+  put(
+    {
+      kind: 'component',
+      component: 'ToolToggleLink',
+      props: { children: 'Accents', icon: 'Languages', on: true },
+    },
+    450,
+    196
+  );
+  put({ kind: 'component', component: 'AddLink' }, 24, 250);
+  put({ kind: 'component', component: 'StepNumberField' }, 180, 244);
+  put({ kind: 'component', component: 'SessionBadge' }, 330, 250);
+  put({ kind: 'component', component: 'ScorePill' }, 460, 246);
+  put({ kind: 'component', component: 'StepToggleRow' }, 24, 300);
+  put({ kind: 'component', component: 'CollapsibleSection' }, 400, 290);
   return s;
 };
 
