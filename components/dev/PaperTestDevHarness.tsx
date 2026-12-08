@@ -131,8 +131,7 @@ const CONFIG: QuizConfig = {
 const Manager: React.FC<{
   tab: QuizManagerTab;
   assignments: QuizAssignment[];
-  blankCopies?: boolean;
-}> = ({ tab: initial, assignments, blankCopies }) => {
+}> = ({ tab: initial, assignments }) => {
   const [tab, setTab] = useState<QuizManagerTab>(initial);
   return (
     <QuizManager
@@ -164,7 +163,7 @@ const Manager: React.FC<{
       onReadPaperQuestions={noop}
       onImportPaperResponses={noop}
       onReprintPaperSheets={noop}
-      {...(blankCopies ? { onPrintPaperCopies: noop } : {})}
+      onPrintPaperCopies={noop}
       assignments={assignments}
       assignmentsLoading={false}
     />
@@ -1226,11 +1225,9 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  'blank-menu': () => (
-    <Manager tab="active" assignments={IN_PROGRESS} blankCopies />
-  ),
+  'blank-menu': () => <Manager tab="active" assignments={IN_PROGRESS} />,
   'blank-menu-completed': () => (
-    <Manager tab="archive" assignments={COMPLETED} blankCopies />
+    <Manager tab="archive" assignments={COMPLETED} />
   ),
   'blank-copy': () => {
     const pick = blankCopyPick();

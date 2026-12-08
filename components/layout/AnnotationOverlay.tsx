@@ -792,7 +792,7 @@ export const AnnotationOverlay: React.FC = () => {
   const { color, width, objects, activeTool } = annotationState;
   const isErasing = activeTool === 'eraser';
 
-  // True when the canvas owns the pointer: a drawing tool, or Select with click-through off.
+  // True when the canvas owns the pointer: any tool except Select.
   const drawing = interactive && !cursorMode;
   const canvasPortal = createPortal(
     <canvas

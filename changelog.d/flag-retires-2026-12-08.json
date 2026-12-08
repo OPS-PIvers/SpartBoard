@@ -56,9 +56,6 @@
           "items": [
             {
               "text": "Print a rubric from its menu or from View rubric."
-            },
-            {
-              "text": "Import a Schoology rubric with the SpartBoard extension. Every category and level comes in with its points."
             }
           ]
         },
