@@ -77,6 +77,9 @@ vi.mock('firebase/firestore', () => ({
   },
 }));
 
+const countTourPrompt = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/tourPromptCounts', () => ({ countTourPrompt }));
+
 vi.mock('@/hooks/useGuidedLearning', () => ({
   loadBuildingSet: h.loadBuildingSet,
 }));
@@ -403,6 +406,38 @@ describe('first-use tour offer', () => {
       await Promise.resolve();
     });
     expect(h.addToast).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts each offer shown, started or declined, with no user in it', async () => {
+    countTourPrompt.mockClear();
+    h.helpItems = [guide('a', 'live', ['clock'])];
+    render(<TourOfferWatcher />);
+    addWidget('clock');
+    await waitFor(() => expect(h.addToast).toHaveBeenCalledTimes(1));
+    expect(countTourPrompt).toHaveBeenCalledWith(
+      'first-use',
+      'clock',
+      'live',
+      'shown'
+    );
+    const action = h.addToast.mock.calls[0][2] as {
+      onClick: () => void;
+      secondary: { onClick: () => void };
+    };
+    action.secondary.onClick();
+    expect(countTourPrompt).toHaveBeenLastCalledWith(
+      'first-use',
+      'clock',
+      'live',
+      'dismissed'
+    );
+    action.onClick();
+    expect(countTourPrompt).toHaveBeenLastCalledWith(
+      'first-use',
+      'clock',
+      'live',
+      'played'
+    );
   });
 
   it('stays quiet for types without a live tour, board switches and running tours', async () => {

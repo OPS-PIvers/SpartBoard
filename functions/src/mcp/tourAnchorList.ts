@@ -47021,6 +47021,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.analytics.tour-range",
+    "label": "Time range buttons for tour prompts in Analytics",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#tours"
+        ],
+        "reveal": "admin.analytics.tab:admin#tours",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.analytics.tab",
     "label": "Analytics tabs",
     "scope": "field",

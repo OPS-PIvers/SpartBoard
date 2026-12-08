@@ -28,6 +28,7 @@ import {
   BarChart2,
   Bot,
   Clock,
+  Footprints,
   Info,
   LayoutGrid,
   Link2,
@@ -45,6 +46,9 @@ import {
   type Building,
 } from '@/config/buildings';
 import { LinksPanel } from './LinksPanel';
+import { CustomTooltip, KpiCard, PanelCard } from './AnalyticsCards';
+import { chartTheme } from './analyticsTheme';
+import { TourPromptsPanel } from './TourPromptsPanel';
 import { ActiveStudentsModal } from './ActiveStudentsModal';
 import { type StudentKpiCategory } from './activeStudents';
 import { AI_FEATURE_LABELS } from './aiFeatureLabels';
@@ -194,7 +198,7 @@ type AnalyticsErrorState =
   { kind: 'cold-start'; message: string } | { kind: 'fatal'; message: string };
 
 type AnalyticsTab =
-  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'links';
+  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'tours' | 'links';
 
 /**
  * "Updated 4h ago · Next update at 5:00 AM" badge that replaces the previous
@@ -341,36 +345,6 @@ const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
 const formatRate = (value: number) =>
   Number.isFinite(value) ? `${value.toFixed(1)}%` : '0.0%';
 
-const chartTheme = {
-  grid: '#e2e8f0',
-  axisText: '#64748b',
-};
-
-const CustomTooltip = ({
-  active,
-  label,
-  payload,
-}: {
-  active?: boolean;
-  label?: string | number;
-  payload?: Array<{ name?: string; value?: number | string }>;
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-
-  return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
-      {label != null && <p className="mb-1 text-slate-400">{label}</p>}
-      <div className="space-y-1">
-        {payload.map((entry, idx) => (
-          <p key={`${entry.name ?? 'item'}-${idx}`} className="font-medium">
-            {entry.name}: {formatNumber(Number(entry.value ?? 0))}
-          </p>
-        ))}
-      </div>
-    </div>
-  );
-};
-
 type RawKpiUser = Omit<KpiUser, 'isWeeklyActive'> & {
   isWeeklyActive?: boolean;
 };
@@ -446,55 +420,6 @@ function withWeekly(
     ])
   );
 }
-
-const KpiCard: React.FC<{
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  onClick?: () => void;
-}> = ({ title, value, subtitle, onClick }) => (
-  <div
-    {...tourFieldAttr('admin.analytics.kpi-card', 'admin', title)}
-    className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-sm${onClick ? ' cursor-pointer hover:border-slate-300 hover:shadow-md transition-all' : ''}`}
-    onClick={onClick}
-    onKeyDown={
-      onClick
-        ? (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick();
-            }
-          }
-        : undefined
-    }
-    role={onClick ? 'button' : undefined}
-    tabIndex={onClick ? 0 : undefined}
-  >
-    <SectionLabel
-      as="p"
-      size="xs"
-      weight="semibold"
-      tracking="wider"
-      space="none"
-    >
-      {title}
-    </SectionLabel>
-    <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
-    {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
-  </div>
-);
-
-const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
-  title,
-  children,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
-      {title}
-    </SectionLabel>
-    {children}
-  </div>
-);
 
 const OverviewPanel: React.FC<{
   data: AnalyticsData;
@@ -2030,6 +1955,7 @@ export const AnalyticsManager: React.FC = () => {
     { id: 'ai', label: 'AI Usage', icon: WandSparkles },
     { id: 'claude', label: 'Claude', icon: Bot },
     { id: 'users', label: 'Users', icon: School },
+    { id: 'tours', label: 'Tours', icon: Footprints },
     { id: 'links', label: 'Links', icon: Link2 },
   ];
 
@@ -2066,6 +1992,18 @@ export const AnalyticsManager: React.FC = () => {
         {tabBar}
         <div role="tabpanel" id="panel-links" aria-labelledby="tab-links">
           <LinksPanel />
+        </div>
+      </div>
+    );
+  }
+
+  // Tour prompts read their own counts, so the tab works before the snapshot loads.
+  if (selectedTab === 'tours') {
+    return (
+      <div className="space-y-5 pb-12">
+        {tabBar}
+        <div role="tabpanel" id="panel-tours" aria-labelledby="tab-tours">
+          <TourPromptsPanel />
         </div>
       </div>
     );
