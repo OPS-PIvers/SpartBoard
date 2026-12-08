@@ -200,15 +200,27 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
     expect(saveRubric).not.toHaveBeenCalled();
   });
 
-  it('asks before an import replaces edits', async () => {
+  it('asks before Import opens when the draft has edits', async () => {
     showConfirm.mockResolvedValue(false);
     open();
     fireEvent.change(titleInput(), { target: { value: 'My draft' } });
 
-    importCsv();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
 
     await waitFor(() => expect(showConfirm).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog', { name: 'Import Rubric' })).toBeNull();
     expect(titleInput().value).toBe('My draft');
+  });
+
+  it('closes the Import dialog on Escape', async () => {
+    open();
+    importDialog();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Import Rubric' })).toBeNull()
+    );
   });
 });
 

@@ -138,7 +138,8 @@ export const RubricImportWizard: React.FC<RubricImportWizardProps> = ({
           }
         }
         if (source.kind === 'file' && ai.available) {
-          if (!(await ai.confirm())) throw new Error('Import canceled.');
+          // An empty message closes nothing and shows no error.
+          if (!(await ai.confirm())) throw new Error('');
           return {
             data: await readRubricWithAi({ file: source.file }),
             warnings: [],

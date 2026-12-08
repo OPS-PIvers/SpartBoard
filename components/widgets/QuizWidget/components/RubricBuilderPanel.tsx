@@ -241,18 +241,19 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
 
   const loadRubric = (pickedId: string | null) =>
     loadIntoDraft(rubrics.find((r) => r.id === pickedId) ?? null);
-  const loadIntoDraft = async (picked: Rubric | null) => {
-    if (rubricSignature(draft) !== loadedSignatureRef.current) {
-      const ok = await showConfirm(
-        'Loading another rubric replaces the criteria and levels you have edited here. Save to library first if you want to keep them.',
-        {
-          title: 'Discard unsaved rubric edits?',
-          variant: 'warning',
-          confirmLabel: 'Discard and Load',
-        }
-      );
-      if (!ok) return false;
-    }
+  const draftEdited = () =>
+    rubricSignature(draft) !== loadedSignatureRef.current;
+  const confirmDiscard = () =>
+    showConfirm(
+      'Loading another rubric replaces the criteria and levels you have edited here. Save to library first if you want to keep them.',
+      {
+        title: 'Discard unsaved rubric edits?',
+        variant: 'warning',
+        confirmLabel: 'Discard and Load',
+      }
+    );
+  const loadIntoDraft = async (picked: Rubric | null, confirmed = false) => {
+    if (!confirmed && draftEdited() && !(await confirmDiscard())) return false;
     const next = picked ? { ...picked } : blankRubric();
     loadedSignatureRef.current = rubricSignature(next);
     setDraft(next);
@@ -265,7 +266,11 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   };
   // An imported rubric opens here unsaved; Save to library or Attach keeps it.
   const loadImported = async (read: RubricFromSend) => {
-    const loaded = await loadIntoDraft({ ...blankRubric(), ...read.rubric });
+    // The discard question was asked before Import opened, so a paid AI read is never thrown away.
+    const loaded = await loadIntoDraft(
+      { ...blankRubric(), ...read.rubric },
+      true
+    );
     if (loaded) {
       // The new draft has unsaved changes compared to the library.
       loadedSignatureRef.current = 'imported';
@@ -307,6 +312,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
       label: 'Share',
       icon: Share2,
       loading: sharing,
+      disabled: sharing,
       onClick: shareOrExplain(() => void handleShare()),
       anchor: tourTypeAttr('quiz-rubric.share', 'quiz'),
     },
@@ -389,86 +395,93 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     </>
   );
   return (
-    // Keeps Escape in the rubric modal from also closing the host editor.
-    <div onKeyDown={(e) => e.stopPropagation()}>
-      <RubricTableModal
-        rubric={draft}
-        order={levelOrder}
-        onOrderChange={switchLevelOrder}
-        scores={new Map()}
-        onClose={onClose}
-        editStructure
-        controlled={{
-          draft,
-          setDraft,
-          picker,
-          loadKey: loadCount,
-          onImport: () => setImportOpen(true),
-          more,
-          toolbar: isStale ? (
-            <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-amber-800">
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
-              Library copy changed. Re-attach to update.
-            </p>
-          ) : undefined,
-          belowTable: <div className="mt-4 space-y-2">{messages}</div>,
-          footer: (
-            <div className="flex flex-col items-center gap-2">
-              {totalMismatch && (
-                <p className="text-sm font-bold text-rose-700" role="alert">
-                  {`Total must be ${requiredTotal} points to match the main rubric.`}
-                </p>
-              )}
-              {refits && (
-                <p className="text-sm font-semibold text-slate-700">
-                  {`This question is worth ${fitTotal} ${fitTotal === 1 ? 'point' : 'points'}. The rubric will be scored out of ${fitTotal}.`}
-                </p>
-              )}
-              {attachError && (
-                <p className="text-sm font-bold text-rose-700" role="alert">
-                  {attachError}
-                </p>
-              )}
-              <div className="flex flex-wrap justify-center gap-3">
-                {existingSnapshot && (
-                  <button
-                    type="button"
-                    onClick={onDetach}
-                    {...tourTypeAttr('quiz-rubric.detach', 'quiz')}
-                    className="rounded-lg px-4 py-2.5 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-50"
-                  >
-                    Detach rubric
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleSaveToLibrary()}
-                  disabled={errors.length > 0}
-                  {...tourTypeAttr('quiz-rubric.save-library', 'quiz')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Save to library
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleAttach()}
-                  disabled={errors.length > 0 || totalMismatch || attaching}
-                  {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
-                >
-                  {attachLabel}
-                </button>
-              </div>
-            </div>
-          ),
-        }}
-      />
+    <>
+      {/* Outside the Escape-stopping wrapper so Escape still closes the wizard. */}
       <RubricImportWizard
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}
         ai={rubricAi}
         onRead={(read) => void loadImported(read)}
       />
-    </div>
+      {/* Keeps Escape in the rubric modal from also closing the host editor. */}
+      <div onKeyDown={(e) => e.stopPropagation()}>
+        <RubricTableModal
+          rubric={draft}
+          order={levelOrder}
+          onOrderChange={switchLevelOrder}
+          scores={new Map()}
+          onClose={onClose}
+          editStructure
+          controlled={{
+            draft,
+            setDraft,
+            picker,
+            loadKey: loadCount,
+            onImport: () =>
+              void (async () => {
+                if (draftEdited() && !(await confirmDiscard())) return;
+                setImportOpen(true);
+              })(),
+            more,
+            toolbar: isStale ? (
+              <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-amber-800">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                Library copy changed. Re-attach to update.
+              </p>
+            ) : undefined,
+            belowTable: <div className="mt-4 space-y-2">{messages}</div>,
+            footer: (
+              <div className="flex flex-col items-center gap-2">
+                {totalMismatch && (
+                  <p className="text-sm font-bold text-rose-700" role="alert">
+                    {`Total must be ${requiredTotal} points to match the main rubric.`}
+                  </p>
+                )}
+                {refits && (
+                  <p className="text-sm font-semibold text-slate-700">
+                    {`This question is worth ${fitTotal} ${fitTotal === 1 ? 'point' : 'points'}. The rubric will be scored out of ${fitTotal}.`}
+                  </p>
+                )}
+                {attachError && (
+                  <p className="text-sm font-bold text-rose-700" role="alert">
+                    {attachError}
+                  </p>
+                )}
+                <div className="flex flex-wrap justify-center gap-3">
+                  {existingSnapshot && (
+                    <button
+                      type="button"
+                      onClick={onDetach}
+                      {...tourTypeAttr('quiz-rubric.detach', 'quiz')}
+                      className="rounded-lg px-4 py-2.5 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-50"
+                    >
+                      Detach rubric
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveToLibrary()}
+                    disabled={errors.length > 0}
+                    {...tourTypeAttr('quiz-rubric.save-library', 'quiz')}
+                    className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Save to library
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleAttach()}
+                    disabled={errors.length > 0 || totalMismatch || attaching}
+                    {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
+                    className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+                  >
+                    {attachLabel}
+                  </button>
+                </div>
+              </div>
+            ),
+          }}
+        />
+      </div>
+    </>
   );
 };
