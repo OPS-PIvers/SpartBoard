@@ -81,6 +81,7 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { PresentSession } from '@/components/widgets/QuizWidget/components/present/PresentSession';
 import { boardRankRows, rankOrdinal } from '@/utils/reviewLaunch';
 import { useMonitorData } from './useMonitorData';
+import { endOfLocalDay, nextAbsentUntil } from './absentBlock';
 import type { MonitorRosterTargets, NotJoinedStudent } from './rosterNotJoined';
 import {
   usePaperCopySeats,
@@ -411,6 +412,27 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
+  // Absent rows block the join on the server; the owner's monitor keeps the session's list in step.
+  const absentBlockOn =
+    isOwner &&
+    session.status !== 'ended' &&
+    authContext?.canAccessFeature?.('absent-blocks-assignment') === true;
+  const absentRows = data.allNotJoined;
+  const sessionAbsentUntil = session.absentUntil;
+  useEffect(() => {
+    if (!absentBlockOn) return;
+    const now = Date.now();
+    const next = nextAbsentUntil(
+      sessionAbsentUntil,
+      absentRows,
+      endOfLocalDay(now),
+      now
+    );
+    if (!next) return;
+    updateDoc(doc(db, 'quiz_sessions', session.id), {
+      absentUntil: next,
+    }).catch((err: unknown) => logError('QuizLiveMonitor.absentUntil', err));
+  }, [absentBlockOn, absentRows, sessionAbsentUntil, session.id]);
   const sharedSets = useTeacherSharedAccommodations(
     isOwner ? session.teacherUid : null
   );

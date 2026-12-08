@@ -5859,6 +5859,8 @@ export interface PeriodAccessSessionFields {
   passHold?: PassHold | null;
   /** Assigned with "Different time for each student": each student's own Opens and Closes become their pass. */
   studentTimes?: boolean;
+  /** Marked Absent in the monitor: auth uid → epoch ms the block lasts until (end of the teacher's day). */
+  absentUntil?: Record<string, number>;
 }
 
 /** Students whose Let in or Schedule pass kept a fully closed run live, and when the last pass ends. */
@@ -12495,6 +12497,8 @@ export type GlobalFeature =
   | 'scoreboard-custom-points'
   /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
   | 'assign-manual-close'
+  /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
+  | 'absent-blocks-assignment'
   /** To-Dos widget: add and edit tasks right on the widget face. */
   | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */

@@ -85,6 +85,19 @@ export function studentPeriodKeys(
   return [];
 }
 
+/** Marked Absent in the monitor and not let in since; mirrors the rules' `notAbsent`. */
+export function isMarkedAbsent(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string | null | undefined,
+  nowMs: number
+): boolean {
+  if (!uid) return false;
+  const until = session?.absentUntil?.[uid];
+  return (
+    typeof until === 'number' && until > nowMs && !isLetIn(session, uid, nowMs)
+  );
+}
+
 /** Mirrors the `periodOpen || studentLetIn` rule, without the rules' clock-skew grace. */
 export function studentCanEnter(
   session: PeriodAccessSessionFields | null | undefined,

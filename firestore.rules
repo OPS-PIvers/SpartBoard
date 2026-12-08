@@ -377,6 +377,10 @@ service cloud.firestore {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
     }
+    // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
+    function notAbsent(s, u) {
+      return s.get('absentUntil', {}).get(u, 0) <= request.time.toMillis() || studentLetInU(s, u);
+    }
     // A join on a per-period session names a period the session targets, backed
     // by the caller's class claim when signed in; assessment mode refuses the
     // anonymous PIN key, whose self-picked period no rule can check. Joining a
@@ -384,12 +388,12 @@ service cloud.firestore {
     // join may carry no answers.
     function periodJoinOk(s, d) {
       let pa = s.get('periodAccess', null);
-      return pa == null ||
+      return notAbsent(s, d.get('studentUid', request.auth.uid)) && (pa == null ||
              (d.get('classId', null) is string && d.classId in pa &&
               d.get('answers', []).size() == 0 &&
               (isStudentRoleUser()
                 ? d.classId in request.auth.token.classIds
-                : s.get('accessMode', '') != 'assessment'));
+                : s.get('accessMode', '') != 'assessment')));
     }
     // A studentRole response names no class or one from its own claim (older clients omit it on multi-class sessions).
     // One Firestore document id: no slash, not . or .., not __reserved__, at most 256 characters.
