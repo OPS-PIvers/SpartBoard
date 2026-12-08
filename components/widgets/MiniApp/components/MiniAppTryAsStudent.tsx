@@ -184,10 +184,13 @@ export const MiniAppTryAsStudent: React.FC<{
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="@container flex flex-1 min-h-0">
+          <div
+            className="flex flex-1 min-h-0 overflow-y-auto"
+            style={{ containerType: 'inline-size' }}
+          >
             <div
               data-testid="try-as-student-body"
-              className="flex h-full w-full min-w-0 flex-col @3xl:flex-row"
+              className="flex h-full w-full min-w-0 flex-col [@container(min-width:48rem)]:flex-row"
             >
               <iframe
                 key={run}
@@ -199,7 +202,7 @@ export const MiniAppTryAsStudent: React.FC<{
                 onLoad={handleLoad}
               />
               <aside
-                className="flex h-2/5 min-h-40 shrink-0 flex-col border-t border-slate-200 @3xl:h-auto @3xl:min-h-0 @3xl:w-[360px] @3xl:border-l @3xl:border-t-0"
+                className="flex h-2/5 min-h-40 shrink-0 flex-col border-t border-slate-200 [@container(min-width:48rem)]:h-auto [@container(min-width:48rem)]:min-h-0 [@container(min-width:48rem)]:w-[360px] [@container(min-width:48rem)]:border-l [@container(min-width:48rem)]:border-t-0"
                 style={{ containerType: 'size' }}
                 aria-label="What SpartBoard received"
               >
