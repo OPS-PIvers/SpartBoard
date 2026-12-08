@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { isImeComposing } from '@/utils/imeComposing';
 import React, {
   useState,
@@ -2634,7 +2635,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
               >
                 {t('common.cancel')}
               </button>
-              <button
+              <Button
                 {...tourAttr(
                   'widget.close-confirm.confirm',
                   widget.id,
@@ -2645,10 +2646,13 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   if (!isLocked) closeWidget();
                 }}
                 disabled={isLocked}
-                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                type="button"
+                variant="danger-solid"
+                textCase="sentence"
+                size="sm"
               >
                 {t('widgetWindow.close')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

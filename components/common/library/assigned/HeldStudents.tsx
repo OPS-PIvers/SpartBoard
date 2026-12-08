@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -234,13 +235,9 @@ export const HeldStudentsDialog: React.FC<{
     footer={
       <div className="flex justify-center">
         {/* no-tour-anchor: OK only dismisses this notice */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
-        >
+        <Button type="button" onClick={onClose} textCase="sentence" shape="xl">
           OK
-        </button>
+        </Button>
       </div>
     }
   >

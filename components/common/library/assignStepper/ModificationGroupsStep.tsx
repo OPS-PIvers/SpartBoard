@@ -1,4 +1,5 @@
 // Modifications step body: groups of students, each with one set of shared rules.
+import { Button } from '@/components/common/Button';
 import React, {
   useContext,
   useId,
@@ -343,14 +344,16 @@ const StudentsMenu: React.FC<{
             ) : (
               <span />
             )}
-            <button
+            <Button
               type="button"
               onClick={() => setOpen(false)}
               {...tourAttr('assign-mods.students-done')}
-              className="touch-target-expand rounded-md bg-brand-blue-primary px-3 py-1 text-xs font-bold text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
+              size="xs"
+              className="touch-target-expand"
             >
               Done
-            </button>
+            </Button>
           </div>
         </div>
       )}

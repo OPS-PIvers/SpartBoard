@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Pause } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -123,7 +124,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
         </span>
       </span>
       {main && (
-        <button
+        <Button
           type="button"
           onClick={main.onClick}
           disabled={busy}
@@ -132,11 +133,13 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
             tourWidgetType,
             rowKey
           )}
-          className="relative z-[1] shrink-0 whitespace-nowrap rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
+          size="sm"
+          className="relative z-[1] shrink-0 whitespace-nowrap"
           style={{ ...TEXT, padding: 'min(8px, 1.8cqmin) min(14px, 3cqmin)' }}
         >
           {main.label}
-        </button>
+        </Button>
       )}
       {menuActions.length > 0 ? (
         <span className="relative z-[1] shrink-0">

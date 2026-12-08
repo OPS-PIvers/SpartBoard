@@ -25,6 +25,7 @@
  * mounted the modal is always open, so we pass `isOpen={true}`.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
   Loader2,
@@ -145,11 +146,14 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
             {createdLink}
           </div>
           <div className="grid gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => void handleCopy()}
               {...tourAttr('view-only-share.copy')}
-              className="w-full flex items-center justify-center gap-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs py-3 text-sm"
+              textCase="sentence"
+              size="lg"
+              shape="xl"
+              fullWidth
             >
               {copied ? (
                 <>
@@ -162,7 +166,7 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
                   Copy Link
                 </>
               )}
-            </button>
+            </Button>
             {copyFailed && (
               <p
                 role="status"
@@ -203,12 +207,15 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
               {error}
             </p>
           )}
-          <button
+          <Button
             type="button"
             onClick={onConfirm}
             disabled={isCreating}
             {...tourAttr('view-only-share.confirm')}
-            className="w-full flex items-center justify-center gap-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs py-3 text-sm disabled:opacity-60"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             {isCreating ? (
               <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
@@ -216,7 +223,7 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
               <Link2 aria-hidden="true" className="w-4 h-4" />
             )}
             {isCreating ? 'Creating…' : 'Create Share Link'}
-          </button>
+          </Button>
         </>
       )}
     </Modal>

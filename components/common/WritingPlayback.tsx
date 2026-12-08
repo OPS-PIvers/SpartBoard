@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { History, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import type { InputSignals } from '@/types';
@@ -282,11 +283,13 @@ export const WritingPlayer: React.FC<{
       </div>
       <div className="flex items-center gap-3">
         {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
-        <button
+        <Button
           type="button"
           onClick={toggle}
           aria-label={isPlaying ? 'Pause' : atEnd ? 'Play again' : 'Play'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue-primary text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+          size="icon"
+          shape="pill"
+          className="h-9 w-9 shrink-0"
         >
           {isPlaying ? (
             <Pause aria-hidden className="h-4 w-4" />
@@ -295,7 +298,7 @@ export const WritingPlayer: React.FC<{
           ) : (
             <Play aria-hidden className="h-4 w-4" />
           )}
-        </button>
+        </Button>
         <div className="min-w-0 flex-1">
           {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
           <input
