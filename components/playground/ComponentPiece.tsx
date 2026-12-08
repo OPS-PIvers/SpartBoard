@@ -250,6 +250,8 @@ const RENDERERS: Record<
         onChange={(v) => set('value', v)}
         options={options}
         fullWidth={bool(p.fullWidth)}
+        size={oneOf(p.size, ['default', 'xxs'] as const, 'default')}
+        tone={oneOf(p.tone, ['light', 'onDark'] as const, 'light')}
       />
     );
   },

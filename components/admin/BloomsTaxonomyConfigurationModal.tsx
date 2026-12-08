@@ -281,7 +281,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             <BuildingSelector
               selectedId={selectedBuildingId}
               onSelect={setSelectedBuildingId}
-              activeClassName="bg-indigo-500 text-white border-indigo-500 shadow-xs"
             />
           </div>
 
