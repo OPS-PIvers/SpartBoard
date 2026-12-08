@@ -591,6 +591,32 @@ describe('paperChoiceOrder', () => {
     expect(stub.batch).not.toHaveProperty('choiceOrder');
   });
 
+  it('letters a responses-only stack in editor order, since no options print', () => {
+    const q = {
+      ...question('q1', 'hypotonic', ['isotonic', 'hypertonic']),
+      optionOrder: [1, 0, 2],
+    };
+    const input = {
+      batchId: 'batch-1',
+      quizId: 'quiz-1',
+      selections: [],
+      questionCount: 1,
+      choiceCount: 3,
+      spareCount: 0,
+      includeKeySheet: false,
+      questions: [q],
+      createdAt: 0,
+    };
+    const { batch } = planPaperBatch({ ...input, answersOnly: true });
+    expect(batch.choiceOrder?.q1).toEqual([
+      'isotonic',
+      'hypotonic',
+      'hypertonic',
+    ]);
+    expect(batch.editorLetters).toBe(true);
+    expect(planPaperBatch(input).batch).not.toHaveProperty('editorLetters');
+  });
+
   it('keeps the order a paper SpartBoard did not lay out, unshuffled', () => {
     const { batch } = planPaperBatch({
       batchId: 'batch-1',

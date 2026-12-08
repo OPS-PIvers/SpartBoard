@@ -1,7 +1,8 @@
 // Checks Claude's widget settings against the schemas generated from types.ts (AI_BOARDS D14).
 import { randomUUID } from 'node:crypto';
-import Ajv, { type ErrorObject, type ValidateFunction } from 'ajv';
-import { WIDGET_CONFIG_SCHEMAS } from './widgetConfigSchemas.gen';
+import type Ajv from 'ajv';
+import type { ErrorObject, ValidateFunction } from 'ajv';
+import type { WidgetConfigSchemaFile } from './widgetConfigSchemas.gen';
 
 type Schema = Record<string, unknown>;
 
@@ -10,20 +11,52 @@ const MAX_LISTED = 25;
 const MAX_SETTINGS_BYTES = 256 * 1024;
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-// verbose gives each error its parentSchema, which the messages read; the size cap bounds its cost.
-const ajv = new Ajv({ allErrors: true, strict: false, verbose: true });
+interface Loaded {
+  schemas: WidgetConfigSchemaFile;
+  ajv: Ajv;
+}
+
+let loaded: Loaded | null = null;
+let loading: Promise<Loaded> | null = null;
+
+/** Loads the generated schemas and ajv on first use; await it before any sync schema call. */
+export function loadWidgetSchemas(): Promise<Loaded> {
+  if (loaded) return Promise.resolve(loaded);
+  loading ??= (async () => {
+    const [{ WIDGET_CONFIG_SCHEMAS }, { default: AjvClass }] =
+      await Promise.all([import('./widgetConfigSchemas.gen'), import('ajv')]);
+    // verbose gives each error its parentSchema, which the messages read; the size cap bounds its cost.
+    const ajv = new AjvClass({ allErrors: true, strict: false, verbose: true });
+    loaded = { schemas: WIDGET_CONFIG_SCHEMAS, ajv };
+    return loaded;
+  })().catch((err: unknown) => {
+    loading = null;
+    throw err;
+  });
+  return loading;
+}
+
+function ready(): Loaded {
+  if (!loaded) throw new Error('Widget schemas were used before they loaded');
+  return loaded;
+}
+
+/** The generated schema definitions, once loaded. */
+export const widgetDefinitions = (): Readonly<Record<string, unknown>> =>
+  ready().schemas.definitions;
+
 const compiled = new Map<string, ValidateFunction>();
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const hasWidgetSchema = (type: string): boolean =>
-  Object.hasOwn(WIDGET_CONFIG_SCHEMAS.widgets, type);
+  Object.hasOwn(ready().schemas.widgets, type);
 
 /** The widget's schema with no top-level required keys, since Claude sends only what it changes. */
 export function partialWidgetSchema(type: string): Schema | null {
   if (!hasWidgetSchema(type)) return null;
-  const schema = { ...WIDGET_CONFIG_SCHEMAS.widgets[type] };
+  const schema = { ...ready().schemas.widgets[type] };
   delete schema.required;
   return schema;
 }
@@ -33,9 +66,9 @@ function validatorFor(type: string): ValidateFunction | null {
   if (cached) return cached;
   const schema = partialWidgetSchema(type);
   if (!schema) return null;
-  const fn = ajv.compile({
+  const fn = ready().ajv.compile({
     ...schema,
-    definitions: WIDGET_CONFIG_SCHEMAS.definitions,
+    definitions: widgetDefinitions(),
   });
   compiled.set(type, fn);
   return fn;
@@ -46,7 +79,7 @@ function resolveRef(schema: unknown): Schema | null {
   const ref = schema.$ref;
   if (typeof ref !== 'string') return schema;
   const name = decodeURIComponent(ref.replace(/^#\/definitions\//, ''));
-  return resolveRef(WIDGET_CONFIG_SCHEMAS.definitions[name]);
+  return resolveRef(widgetDefinitions()[name]);
 }
 
 const allowsType = (schema: Schema, type: string): boolean =>
