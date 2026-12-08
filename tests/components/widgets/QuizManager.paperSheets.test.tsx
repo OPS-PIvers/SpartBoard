@@ -207,6 +207,20 @@ describe('QuizManager — paper assignment card', () => {
     );
   });
 
+  it('offers Results and End on a running Paper card', () => {
+    const onArchiveResults = vi.fn();
+    renderTab('active', PAPER, {
+      onImportPaperResponses: vi.fn(),
+      onArchiveResults,
+    });
+    openRowMenu();
+    expect(screen.getByText('End')).toBeTruthy();
+    fireEvent.click(screen.getByText('Results'));
+    expect(onArchiveResults).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-paper' })
+    );
+  });
+
   it('keeps Import responses and Print paper copies after it completes', () => {
     const onImportPaperResponses = vi.fn();
     renderTab(
