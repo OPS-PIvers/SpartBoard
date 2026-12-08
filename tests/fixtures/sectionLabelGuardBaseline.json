@@ -1,6 +1,4 @@
 {
-  "components/activityWall/render/ColumnsLayout.tsx": 1,
-  "components/activityWall/render/TableLayout.tsx": 3,
   "components/admin/BackgroundManager/GridPresetCard.tsx": 1,
   "components/admin/CalendarConfigurationModal.tsx": 2,
   "components/admin/Gradebook/GradingPeriodSetsCard.tsx": 1,
