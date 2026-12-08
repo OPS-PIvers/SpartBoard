@@ -659,8 +659,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "need-do-put-then#fontColor",
       "need-do-put-then#fontFamily",
       "need-do-put-then#needItems",
+      "need-do-put-then#putItems",
       "need-do-put-then#sections",
       "need-do-put-then#textSizePreset",
+      "need-do-put-then#thenItems",
       "nextUp#activeDriveFileId",
       "nextUp#autoStartTimer",
       "nextUp#displayCount",
@@ -71717,17 +71719,50 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "need-do-put-then.toggle-need",
     "label": "Need panel toggle in Need Do Put Then",
-    "scope": "widget"
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "need-do-put-then.toggle-then",
     "label": "Then panel toggle in Need Do Put Then",
-    "scope": "widget"
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "need-do-put-then.toggle-put",
     "label": "Put panel toggle in Need Do Put Then",
-    "scope": "widget"
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "need-do-put-then.column-title",
@@ -73584,13 +73619,39 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Restore defaults button in Need Do Put Then settings",
     "scope": "field",
     "panel": true,
-    "destructive": true
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "widget-settings.need-do-put-then.add-item",
     "label": "Add item button in Need Do Put Then settings",
     "scope": "field",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "widget-settings.need-do-put-then.section-title",
