@@ -951,6 +951,8 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
     });
     const result = await run();
     expect(result.batch.answersOnly).toBe(true);
+    expect(result.batch.editorLetters).toBe(true);
+    expect(plain.batch.editorLetters).toBeUndefined();
   });
 
   describe('score bubbles', () => {

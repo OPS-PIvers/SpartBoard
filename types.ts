@@ -7149,6 +7149,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
   answersOnly?: true;
+  /** A responses-only stack whose letters follow the editor order (the teacher's own copy); older ones were shuffled. */
+  editorLetters?: true;
   /** Drop-down and drag fill in the blanks printed as bubble rows, or as lines with their choices, so reprints match. */
   blankChoices?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
