@@ -1,5 +1,6 @@
 // Checklist import of every question bank, or every quiz, in a Schoology export (.imscc).
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -550,15 +551,17 @@ export const CartridgeBankImportModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between gap-3 px-6 py-3 bg-white">
-      <button
+      <Button
         type="button"
         {...tourTypeAttr('quiz-import.cartridge-cancel', 'quiz')}
         onClick={close}
         disabled={busy}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         {save.kind === 'finished' ? 'Done' : 'Cancel'}
-      </button>
+      </Button>
       {read.kind === 'ready' && save.kind === 'idle' && (
         <button
           type="button"

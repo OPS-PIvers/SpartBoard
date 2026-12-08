@@ -3,6 +3,7 @@
  * question, mark reviewed. Only reviewed + hash-fresh questions ever publish.
  */
 
+import { Button } from '@/components/common/Button';
 import { imageOnlyPictures } from '@/utils/quizAnswerImages';
 import { MathText } from '@/components/common/MathText';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -168,12 +169,13 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
         {selectedLocale && (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
                 disabled={!!disabledReason || busy}
                 onClick={() => void api.generate(selectedLocale)}
                 {...tourTypeAttr('quiz-library.language-generate', 'quiz')}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:bg-slate-300"
+                textCase="sentence"
+                size="sm"
               >
                 {busy && (
                   <Loader2
@@ -182,7 +184,7 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                   />
                 )}
                 {t('quizTranslation.editor.generate')}
-              </button>
+              </Button>
               {payload && stale.length > 0 && (
                 <button
                   type="button"

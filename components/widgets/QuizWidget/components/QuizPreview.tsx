@@ -3,6 +3,7 @@
  * Teachers navigate through questions and see correct/incorrect highlighting.
  */
 
+import { Button } from '@/components/common/Button';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
@@ -130,10 +131,13 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
         subtitle="This quiz has no questions to preview."
         action={
           onBack ? (
-            <button
+            <Button
               onClick={onBack}
               {...tourTypeAttr('quiz-library.preview-go-back', 'quiz')}
-              className="bg-brand-blue-primary text-white font-bold rounded-xl"
+              type="button"
+              textCase="sentence"
+              size="sm"
+              shape="xl"
               style={{
                 padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
                 fontSize:
@@ -142,7 +146,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               }}
             >
               Go Back
-            </button>
+            </Button>
           ) : undefined
         }
       />
@@ -445,13 +449,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
           ))}
         </div>
 
-        <button
+        <Button
           onClick={() =>
             setCurrentIndex((i) => Math.min(quiz.questions.length - 1, i + 1))
           }
           disabled={currentIndex === quiz.questions.length - 1}
           {...tourTypeAttr('quiz-library.preview-next', 'quiz')}
-          className="flex items-center bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-30 text-white font-bold rounded-xl shadow-md transition-all active:scale-90"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
@@ -465,7 +472,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               height: 'min(16px, 4.5cqmin)',
             }}
           />
-        </button>
+        </Button>
       </div>
     </div>
   );

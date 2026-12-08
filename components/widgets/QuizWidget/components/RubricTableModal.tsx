@@ -1,4 +1,5 @@
 // Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
+import { Button } from '@/components/common/Button';
 import React, { useContext, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
@@ -746,34 +747,35 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       )}
       {editing ? (
         <div className="flex justify-center gap-3">
-          <button
+          <Button
             type="button"
             onClick={stopEditing}
             disabled={saving}
             {...tourTypeAttr('quiz-grading.rubric-table-cancel', 'quiz')}
-            className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void save()}
             disabled={saving || dupes.size > 0}
             {...tourTypeAttr('quiz-grading.rubric-table-save', 'quiz')}
-            className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+            textCase="sentence"
           >
             {saving ? 'Saving…' : saveLabel}
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={onClose}
           {...tourTypeAttr('quiz-grading.rubric-table-close', 'quiz')}
-          className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+          textCase="sentence"
         >
           Close
-        </button>
+        </Button>
       )}
     </div>
   );

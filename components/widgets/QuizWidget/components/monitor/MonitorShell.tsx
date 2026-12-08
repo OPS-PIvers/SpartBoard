@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   lazy,
   Suspense,
@@ -1770,11 +1771,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
             !classPicker &&
             !assignedOn &&
             session.status !== 'ended' && (
-              <button
+              <Button
                 onClick={handleTogglePause}
                 disabled={toggling}
                 {...tourAttr('quiz.pause-resume', widgetId, tourType)}
-                className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+                type="button"
+                textCase="sentence"
+                size="sm"
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -1806,7 +1809,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   />
                 )}
                 {session.status === 'paused' ? 'Resume' : 'Pause'}
-              </button>
+              </Button>
             )}
           {isGame && session.status !== 'ended' && (
             <GameControls

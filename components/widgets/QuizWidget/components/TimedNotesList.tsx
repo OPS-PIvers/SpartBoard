@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
@@ -50,7 +51,7 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
           }`}
         >
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 onActiveIdChange(a.id);
@@ -61,13 +62,16 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
                 'quiz',
                 String(index)
               )}
-              className="rounded-sm bg-slate-200 px-1.5 py-0.5 font-mono text-xs tabular-nums text-slate-700 transition hover:bg-slate-300 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+              variant="secondary"
+              textCase="sentence"
+              size="xs"
+              className="tabular-nums"
               aria-label={t('quizMediaResponse.grading.player.seekTo', {
                 time: formatTimecode(a.from),
               })}
             >
               {formatTimecode(a.from)}
-            </button>
+            </Button>
             <button
               type="button"
               disabled={disabled}

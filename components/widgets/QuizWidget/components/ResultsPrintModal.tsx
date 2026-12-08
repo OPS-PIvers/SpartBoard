@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -1190,20 +1191,21 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                 : `${plural(chosen.length)}, each starting on a new page`}
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourTypeAttr('quiz-print.results-cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handlePrint}
               {...tourTypeAttr('quiz-print.results-print', 'quiz')}
               disabled={chosen.length === 0 || !ready}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+              textCase="sentence"
             >
               <Printer className="h-4 w-4" />
               {!batchesReady
@@ -1213,7 +1215,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                   : pagesLoading > 0
                     ? 'Loading scanned pages…'
                     : 'Print'}
-            </button>
+            </Button>
           </div>
         </div>
       }

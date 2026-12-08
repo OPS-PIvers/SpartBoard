@@ -6,6 +6,7 @@
  * the paper exists. See docs/plans/shipped/QUIZ_PAPER_ANSWER_SHEETS.md §6.
  */
 
+import { Button } from '@/components/common/Button';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
   choicePictureFields,
@@ -1699,15 +1700,16 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               disabled={stimulusBusy}
               onClick={closePdfPick}
               {...tourTypeAttr('quiz-print.pdf-page-cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         }
       >
@@ -1736,17 +1738,17 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
               }}
               className="w-24 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
             />
-            <button
+            <Button
               type="button"
               disabled={stimulusBusy || pdfPageNumber === null}
               {...tourTypeAttr('quiz-print.pdf-page-add', 'quiz')}
               onClick={() => {
                 if (pdfPageNumber !== null) void addPdfPage(pdfPageNumber);
               }}
-              className="rounded-lg bg-brand-blue-primary px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               Add page
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -1762,25 +1764,26 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               disabled={sharingBusy}
               onClick={() => void answerSharing(false)}
               {...tourTypeAttr('quiz-print.share-print-only', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50"
+              variant="quiet"
+              textCase="sentence"
             >
               Print without sharing
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={sharingBusy}
               onClick={() => void answerSharing(true)}
               {...tourTypeAttr('quiz-print.share-and-print', 'quiz')}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Share2 className="h-4 w-4" />
               {sharingBusy ? 'Sharing…' : 'Share and print'}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -2232,24 +2235,25 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     }`}
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourTypeAttr('quiz-print.cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handlePrintClick}
               {...tourTypeAttr('quiz-print.print', 'quiz')}
               disabled={!canPrint}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+              textCase="sentence"
             >
               <Printer className="h-4 w-4" />
               {printing ? 'Preparing…' : 'Print'}
-            </button>
+            </Button>
           </div>
         </div>
       }

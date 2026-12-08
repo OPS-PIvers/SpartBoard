@@ -1,5 +1,6 @@
 /** Suggested learning-target chips and "Add all" for the import review (QUIZ_IMPORT_RELIABILITY.md R20). */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Check, Plus, Target } from 'lucide-react';
 import type { QuestionTargetTag, QuizQuestion } from '@/types';
@@ -176,17 +177,18 @@ const useSuggestedTargetsSlots = (
               : `${rows.length} ${rows.length === 1 ? 'question lists' : 'questions list'} a learning target`}
           </p>
           {pending.length > 0 && (
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('quiz-import.targets-add-all', 'quiz')}
               onClick={() => void addAll()}
               disabled={disabled}
-              className="rounded-lg bg-brand-blue-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
+              size="xs"
             >
               {busy
                 ? 'Adding…'
                 : `Add all ${distinct.size} suggested ${distinct.size === 1 ? 'target' : 'targets'}`}
-            </button>
+            </Button>
           )}
         </div>
         {destinations.length > 1 && pending.length > 0 && (
@@ -244,17 +246,19 @@ const useSuggestedTargetsSlots = (
           <span className="font-bold">Suggested target:</span>
           <span className="min-w-0 truncate">{describe(s)}</span>
         </span>
-        <button
+        <Button
           type="button"
           {...tourFieldAttr('quiz-import.targets-add-one', 'quiz', question.id)}
           onClick={() => void onClick()}
           disabled={!tag && disabled}
           aria-label={`${tag ? 'Add target' : 'Create target'} ${describe(s)} to question ${number}`}
-          className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-bold text-brand-blue-primary hover:bg-slate-50 disabled:opacity-50"
+          variant="outline"
+          textCase="sentence"
+          size="xs"
         >
           <Plus className="h-3 w-3" aria-hidden />
           {tag ? 'Add' : 'Create target'}
-        </button>
+        </Button>
       </div>
     );
   };

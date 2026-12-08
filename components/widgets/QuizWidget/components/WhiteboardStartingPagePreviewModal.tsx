@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eraser, Move, PenLine, Trash2 } from 'lucide-react';
@@ -358,17 +359,17 @@ export const WhiteboardStartingPagePreviewModal: React.FC<
             >
               {t('common.cancel')}
             </button>
-            <button
+            <Button
               type="button"
               onClick={() => {
                 onChange(withEdits(page, images, ink));
                 onClose();
               }}
-              className="inline-flex items-center rounded-lg bg-brand-blue-primary px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
               {...tourTypeAttr('quiz-editor.whiteboard-preview-save', 'quiz')}
             >
               {t('common.save')}
-            </button>
+            </Button>
           </div>
         </div>
         <canvas

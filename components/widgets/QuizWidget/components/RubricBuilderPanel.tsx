@@ -656,14 +656,17 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                       Open template in Sheets
                     </a>
                   )}
-                  <button
+                  <Button
                     onClick={handleDownloadTemplate}
                     {...tourTypeAttr('quiz-rubric.csv-template', 'quiz')}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
+                    type="button"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download template CSV
-                  </button>
+                  </Button>
                 </div>
                 <button
                   onClick={() => {
@@ -765,24 +768,25 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                     Detach rubric
                   </button>
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={() => void handleSaveToLibrary()}
                   disabled={errors.length > 0}
                   {...tourTypeAttr('quiz-rubric.save-library', 'quiz')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  variant="outline"
+                  textCase="sentence"
                 >
                   Save to library
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void handleAttach()}
                   disabled={errors.length > 0 || totalMismatch || attaching}
                   {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+                  textCase="sentence"
                 >
                   {attachLabel}
-                </button>
+                </Button>
               </div>
             </div>
           ),

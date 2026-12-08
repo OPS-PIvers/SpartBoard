@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, ImagePlus } from 'lucide-react';
@@ -108,24 +109,28 @@ export const WhiteboardStartingPagePicker: React.FC<
               </option>
             ))}
           </select>
-          <button
+          <Button
             type="button"
             onClick={() => setInsertOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-brand-blue-primary hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            className="shrink-0 whitespace-nowrap"
             {...tourTypeAttr('quiz-editor.whiteboard-image', 'quiz')}
           >
             <ImagePlus className="h-4 w-4" aria-hidden />
             {tk('insertImage')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => setPreviewOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-brand-blue-primary hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            className="shrink-0 whitespace-nowrap"
             {...tourTypeAttr('quiz-editor.whiteboard-preview', 'quiz')}
           >
             <Eye className="h-4 w-4" aria-hidden />
             {tk('previewPage')}
-          </button>
+          </Button>
         </div>
 
         {pattern.kind === 'coordinate-plane' && (

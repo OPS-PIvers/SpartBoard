@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import React, { useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
@@ -63,10 +64,12 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
         className="flex flex-wrap justify-center"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <button
+        <Button
           onClick={handleCopy}
           {...tourTypeAttr('quiz-monitor.copy-join-link', 'quiz')}
-          className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors"
+          type="button"
+          textCase="sentence"
+          size="sm"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -89,7 +92,7 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
             />
           )}
           {copied ? 'Copied' : 'Copy link'}
-        </button>
+        </Button>
         <a
           href={withPreviewFlag(joinUrl)}
           {...tourTypeAttr('quiz-monitor.open-join-link', 'quiz')}

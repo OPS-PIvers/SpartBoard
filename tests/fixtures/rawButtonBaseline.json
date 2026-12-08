@@ -310,77 +310,26 @@
   "components/poll/PollVoteApp.tsx": {
     "primary": 1
   },
-  "components/quiz/game/QuizGamePlay.tsx": {
-    "outline": 1,
-    "primary": 3
-  },
   "components/quiz/paper/markup/MarkupPopovers.tsx": {
-    "quiet": 2,
-    "outline": 1,
-    "primary": 1
+    "quiet": 2
   },
   "components/quiz/paper/PaperCropPanel.tsx": {
-    "outline": 7,
-    "primary": 1
-  },
-  "components/quiz/QuizAssignmentImportSetupModal.tsx": {
-    "primary": 1
+    "outline": 7
   },
   "components/quiz/QuizReviewScreen.tsx": {
     "primary": 1
-  },
-  "components/quiz/QuizSectionParts.tsx": {
-    "primary": 1
-  },
-  "components/quiz/QuizStopScreen.tsx": {
-    "primary": 1
-  },
-  "components/quiz/QuizStudentApp.tsx": {
-    "primary": 9
-  },
-  "components/quiz/readAloud/ReadAloudToolbar.tsx": {
-    "outline": 1
   },
   "components/quiz/recording/AudioResponseCapture.tsx": {
     "solid": 1,
     "primary": 1
   },
-  "components/quiz/recording/MicrophoneGate.tsx": {
-    "primary": 1
-  },
-  "components/quiz/recording/RecordingConsentNotice.tsx": {
-    "primary": 1
-  },
-  "components/quiz/recording/ResponsePlaybackCard.tsx": {
-    "primary": 1
-  },
-  "components/quiz/recording/TakeReviewPlayer.tsx": {
-    "primary": 1
-  },
   "components/quiz/recording/WhiteboardPlaybackCard.tsx": {
-    "quiet": 1,
-    "primary": 1
+    "quiet": 1
   },
   "components/quiz/recording/WhiteboardResponseCapture.tsx": {
     "solid": 1,
     "outline": 1,
     "primary": 2
-  },
-  "components/quiz/ResultsTabWarningModal.tsx": {
-    "primary": 1
-  },
-  "components/quiz/StimulusQuotePopover.tsx": {
-    "primary": 1
-  },
-  "components/quiz/targets/TargetPicker.tsx": {
-    "quiet": 2,
-    "primary": 1
-  },
-  "components/quiz/whiteboard/WhiteboardReplayView.tsx": {
-    "primary": 1
-  },
-  "components/quiz/WrittenResponseEditor.tsx": {
-    "primary": 1
   },
   "components/schoology/ToolColumnPushDialog.tsx": {
     "primary": 2
@@ -677,153 +626,23 @@
   "components/widgets/Projects/settingsFields.tsx": {
     "primary": 1
   },
-  "components/widgets/QuizWidget/components/AnswerKeyFill.tsx": {
-    "quiet": 2,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/AudioAnnotatedResponseView.tsx": {
-    "primary": 1,
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/BackTranslationPanel.tsx": {
-    "quiet": 1
-  },
-  "components/widgets/QuizWidget/components/BankPickerModal.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
   "components/widgets/QuizWidget/components/CartridgeBankImportModal.tsx": {
-    "quiet": 1,
     "primary": 2
-  },
-  "components/widgets/QuizWidget/components/DistrictLibraryModal.tsx": {
-    "primary": 1,
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": {
-    "quiet": 1,
-    "primary": 1,
-    "outline": 6
-  },
-  "components/widgets/QuizWidget/components/monitor/CurrentQuestionCard.tsx": {
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/monitor/JoinCodeScreen.tsx": {
-    "primary": 1
   },
   "components/widgets/QuizWidget/components/monitor/MonitorShell.tsx": {
-    "primary": 3
-  },
-  "components/widgets/QuizWidget/components/monitor/OpenPartControl.tsx": {
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog.tsx": {
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/PaperImportModal.tsx": {
-    "primary": 3,
-    "quiet": 4
-  },
-  "components/widgets/QuizWidget/components/PaperPrintModal.tsx": {
-    "quiet": 3,
-    "primary": 3
-  },
-  "components/widgets/QuizWidget/components/PaperQuestionTextModal.tsx": {
-    "quiet": 3,
     "primary": 2
   },
-  "components/widgets/QuizWidget/components/PaperReprintModal.tsx": {
-    "quiet": 1,
+  "components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog.tsx": {
     "primary": 1
   },
   "components/widgets/QuizWidget/components/PromptAudioField.tsx": {
     "quiet": 4
   },
-  "components/widgets/QuizWidget/components/PromptEquations.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/QuizBanksTab.tsx": {
-    "primary": 1,
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/QuizEditor.tsx": {
-    "outline": 3
-  },
-  "components/widgets/QuizWidget/components/QuizEditorModal.tsx": {
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/QuizImportKeyStandards.tsx": {
-    "primary": 1,
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/QuizImportSuggestedTargets.tsx": {
-    "primary": 1,
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/QuizLanguagesPane.tsx": {
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/QuizManager.tsx": {
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/QuizPreview.tsx": {
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/QuizResults.tsx": {
-    "solid": 1,
-    "primary": 3
-  },
-  "components/widgets/QuizWidget/components/ReopenStudentsDialog.tsx": {
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/results/ShowResultsDialog.tsx": {
-    "outline": 1,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/ResultsPrintModal.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/RubricBuilderPanel.tsx": {
-    "outline": 2,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/RubricTableModal.tsx": {
-    "outline": 1,
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/SaveToBankModal.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
   "components/widgets/QuizWidget/components/SchoologyInboxModal.tsx": {
-    "quiet": 1,
     "primary": 2
-  },
-  "components/widgets/QuizWidget/components/SharePlcResultsModal.tsx": {
-    "quiet": 3,
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": {
-    "outline": 3,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/components/TimedNotesList.tsx": {
-    "secondary": 1
-  },
-  "components/widgets/QuizWidget/components/WhiteboardAnnotatedResponseView.tsx": {
-    "outline": 1
-  },
-  "components/widgets/QuizWidget/components/WhiteboardStartingPagePicker.tsx": {
-    "outline": 2
   },
   "components/widgets/QuizWidget/components/WhiteboardStartingPagePreviewModal.tsx": {
-    "outline": 3,
-    "primary": 1
-  },
-  "components/widgets/QuizWidget/Widget.tsx": {
-    "primary": 1
+    "outline": 3
   },
   "components/widgets/random/RandomWidget.tsx": {
     "primary": 1

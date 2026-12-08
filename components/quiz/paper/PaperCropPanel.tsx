@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -621,18 +622,19 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
             />
           </label>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               disabled={busy !== null || !draft.trim()}
               onClick={() => void saveEdit()}
               {...tourTypeAttr('quiz-grading.paper-save', 'quiz')}
-              className="inline-flex items-center gap-1 rounded-lg bg-brand-blue-primary px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'save' && (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               )}
               {tp('save')}
-            </button>
+            </Button>
             <button
               type="button"
               disabled={busy !== null}

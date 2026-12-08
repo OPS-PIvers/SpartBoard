@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -104,11 +105,14 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         >
           {total} {total === 1 ? 'student has' : 'students have'} joined.
         </p>
-        <button
+        <Button
           onClick={handleAdvance}
           disabled={advancing}
           {...tourAttr('quiz.start', widgetId, 'quiz')}
-          className="self-start inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          className="self-start"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(16px, 3.5cqmin)',
@@ -132,7 +136,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
             />
           )}
           Start quiz session
-        </button>
+        </Button>
       </div>
     );
   }
@@ -257,11 +261,13 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         </div>
         {/* Resume, not Next, ends a pause, so the assignment row unpauses with it. */}
         {session.sessionMode !== 'auto' && session.status !== 'paused' && (
-          <button
+          <Button
             onClick={handleAdvance}
             disabled={advancing}
             {...tourAttr('quiz.next-question', widgetId, 'quiz')}
-            className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+            type="button"
+            textCase="sentence"
+            size="sm"
             style={{
               gap: 'min(6px, 1.5cqmin)',
               padding: 'min(7px, 1.8cqmin) min(14px, 3cqmin)',
@@ -287,7 +293,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
                 }}
               />
             )}
-          </button>
+          </Button>
         )}
       </div>
     </div>

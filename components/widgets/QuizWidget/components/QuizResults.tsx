@@ -4,6 +4,7 @@
  * Allows exporting to Google Sheets.
  */
 
+import { Button } from '@/components/common/Button';
 import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
@@ -2749,15 +2750,17 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             <div className="font-bold text-center">{exportError.message}</div>
             {exportError.kind === 'schemaMismatch' && (
               <div className="mt-2 flex items-center justify-center gap-3">
-                <button
+                <Button
                   type="button"
                   onClick={() => void handleSchemaMismatchRecovery()}
                   {...tourTypeAttr('quiz-results.sheet-recovery', 'quiz')}
                   disabled={exporting || namesLoading}
-                  className="bg-brand-red-primary hover:bg-brand-red-dark disabled:bg-brand-gray-lighter text-white font-bold rounded-lg px-3 py-1.5 transition active:scale-95"
+                  variant="danger-solid"
+                  textCase="sentence"
+                  size="sm"
                 >
                   Export to my own sheet instead
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -3063,11 +3066,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           {/* Admin-managed `google-classroom` gate hides the draft grade-push
               entry point for users below the doc's minTier. */}
           {showClassroomPush && (
-            <button
+            <Button
               onClick={() => void handlePushGrades()}
               {...tourTypeAttr('quiz-results.push-grades', 'quiz')}
               disabled={pushingGrades}
-              className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+              type="button"
+              textCase="sentence"
+              size="sm"
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -3092,11 +3097,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 />
               )}
               Push Grades
-            </button>
+            </Button>
           )}
           {toolColumnPush.dialog}
           {showSchoologyPush && (
-            <button
+            <Button
               onClick={() =>
                 void (ltiAttachment
                   ? handlePushSchoologyGrades()
@@ -3108,7 +3113,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   ? pushingSchoologyGrades || schoologyGrades.length === 0
                   : toolColumnPush.busy
               }
-              className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+              type="button"
+              textCase="sentence"
+              size="sm"
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -3133,7 +3140,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 />
               )}
               Push to Schoology
-            </button>
+            </Button>
           )}
           <div
             className="ml-auto flex items-center shrink-0"
@@ -3243,10 +3250,14 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   className="flex flex-col"
                   style={{ gap: 'min(8px, 2cqmin)' }}
                 >
-                  <button
+                  <Button
                     onClick={() => handleSendToScoreboard('name')}
                     {...tourTypeAttr('quiz-results.scoreboard-names', 'quiz')}
-                    className="flex items-center w-full bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95"
+                    type="button"
+                    textCase="sentence"
+                    size="sm"
+                    shape="xl"
+                    fullWidth
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
@@ -3261,7 +3272,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                       }}
                     />
                     Student Names
-                  </button>
+                  </Button>
                   <button
                     onClick={() => handleSendToScoreboard('pin')}
                     {...tourTypeAttr('quiz-results.scoreboard-pins', 'quiz')}

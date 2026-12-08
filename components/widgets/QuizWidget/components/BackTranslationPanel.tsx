@@ -5,6 +5,7 @@
  * and clearly labelled as such.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -106,12 +107,14 @@ export const BackTranslationPanel: React.FC<BackTranslationPanelProps> = ({
         <SectionLabel as="h4" size="micro" tracking="wider" space="none">
           {tb('sectionLabel')}
         </SectionLabel>
-        <button
+        <Button
           type="button"
           onClick={() => void translate()}
           {...tourTypeAttr('quiz-library.back-translate', 'quiz')}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          variant="quiet"
+          textCase="sentence"
+          size="xs"
         >
           {busy ? (
             <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
@@ -119,7 +122,7 @@ export const BackTranslationPanel: React.FC<BackTranslationPanelProps> = ({
             <Languages aria-hidden className="h-3.5 w-3.5" />
           )}
           {tb(busy ? 'backTranslating' : 'backTranslate')}
-        </button>
+        </Button>
       </div>
 
       {errorKey && (
