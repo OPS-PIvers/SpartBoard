@@ -10,10 +10,8 @@ import type {
 import { AssignModal } from '@/components/common/library/AssignModal';
 import type { AssignClassPickerValue } from '@/components/common/AssignClassPicker.helpers';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
-import {
-  AssignmentSettingsToggleGroup,
-  ToggleRow,
-} from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { AssignmentSettingsToggleGroup } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { CollapsibleSection } from '@/components/common/library/CollapsibleSection';
 import { TabWarningThresholdRow } from '@/components/common/library/TabWarningRows';
 import type { AssignModeOption } from '@/components/common/library/types';

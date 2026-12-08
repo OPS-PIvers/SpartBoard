@@ -335,6 +335,16 @@ export const GALLERY: GalleryCategory[] = [
         spec: { kind: 'component', component: 'ToggleRow' },
       },
       {
+        id: 'toggle-row-inline',
+        label: 'Toggle with label',
+        spec: {
+          kind: 'component',
+          component: 'ToggleRow',
+          props: { layout: 'inline', label: 'Auto-read', hint: '' },
+          size: { w: 150, h: 36 },
+        },
+      },
+      {
         id: 'assign-setting-row',
         label: 'Assign setting row',
         wide: true,
@@ -369,6 +379,38 @@ export const GALLERY: GalleryCategory[] = [
           component: 'Checkbox',
           props: { label: '' },
           size: { w: 16, h: 16 },
+        },
+      },
+      {
+        id: 'checkbox-description',
+        label: 'With description',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: {
+            label: 'Watermark',
+            description: 'Adds the name of the student to each page.',
+          },
+          size: { w: 280, h: 44 },
+        },
+      },
+      {
+        id: 'checkbox-mixed',
+        label: 'Mixed',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { label: 'Select all', indeterminate: true },
+        },
+      },
+      {
+        id: 'checkbox-small',
+        label: 'Small',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { size: 'sm' },
         },
       },
       {

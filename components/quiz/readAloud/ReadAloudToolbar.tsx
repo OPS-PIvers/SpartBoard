@@ -6,6 +6,7 @@ import { Loader2, Square, Volume2 } from 'lucide-react';
 import type { QuizReadAloudController } from './useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
 import { ReadAloudVolume } from './ReadAloudVolume';
+import { ToggleRow } from '@/components/common/ToggleRow';
 
 export const ReadAloudControls: React.FC<{
   controller: QuizReadAloudController;
@@ -67,28 +68,17 @@ export const ReadAloudControls: React.FC<{
         {rateLabel}
       </button>
       <ReadAloudVolume />
-      <div className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600">
-        <span id="quiz-read-aloud-auto-label">
-          {t('quizReadAloud.autoRead', 'Auto-read')}
-        </span>
-        <button
-          {...tourAttr('student.quiz.read-aloud-auto')}
-          type="button"
-          role="switch"
-          aria-checked={controller.auto}
-          aria-labelledby="quiz-read-aloud-auto-label"
-          onClick={() => controller.setAuto(!controller.auto)}
-          className={`relative h-6 w-11 rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 ${
-            controller.auto ? 'bg-brand-blue-primary' : 'bg-slate-300'
-          }`}
-        >
-          <span
-            className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-              controller.auto ? 'translate-x-5' : 'translate-x-0.5'
-            }`}
-          />
-        </button>
-      </div>
+      <ToggleRow
+        layout="inline"
+        size="md"
+        showLabels={false}
+        label={t('quizReadAloud.autoRead', 'Auto-read')}
+        labelClassName="text-sm font-medium text-slate-600"
+        className="ml-auto min-h-11"
+        checked={controller.auto}
+        onChange={controller.setAuto}
+        anchor={tourAttr('student.quiz.read-aloud-auto')}
+      />
       <p aria-live="polite" className="sr-only">
         {t('quizReadAloud.speed', {
           defaultValue: 'Speed {{rate}}',

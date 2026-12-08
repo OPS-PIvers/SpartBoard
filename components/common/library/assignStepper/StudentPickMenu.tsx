@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { ChevronDown, User, Users } from 'lucide-react';
 import type { ClassRoster, StudentTargetRef } from '@/types';
@@ -282,38 +283,37 @@ const StudentMenu: React.FC<{
       <div className="max-h-48 overflow-y-auto custom-scrollbar">
         {rows.map((row) =>
           isTargetableRow(row) ? (
-            <label
+            <Checkbox
               key={row.studentId}
-              className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-50"
-            >
-              <input
-                type="checkbox"
-                checked={pickedKeys.has(studentTargetRefKey(row.ref))}
-                onChange={() => toggleStudent(row.ref)}
-                {...tourFieldAttr(
-                  'assign-students.option',
-                  'assign',
-                  pickableRowKeys.get(row.studentId) ?? ''
-                )}
-                className="h-4 w-4 rounded-sm accent-brand-blue-primary"
-              />
-              <span className="min-w-0 flex-1 truncate">{row.name}</span>
-            </label>
+              fullWidth
+              className="rounded-lg px-2 py-1.5 hover:bg-slate-50"
+              labelClassName="block truncate font-normal text-slate-800"
+              checked={pickedKeys.has(studentTargetRefKey(row.ref))}
+              onChange={() => toggleStudent(row.ref)}
+              anchor={tourFieldAttr(
+                'assign-students.option',
+                'assign',
+                pickableRowKeys.get(row.studentId) ?? ''
+              )}
+              label={row.name}
+            />
           ) : (
-            <label
+            <Checkbox
               key={row.studentId}
+              fullWidth
+              className="rounded-lg px-2 py-1.5"
+              labelClassName="flex items-center gap-2 font-normal text-slate-400"
               title={NO_SIGN_IN_TITLE}
-              className="flex cursor-not-allowed items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-400"
-            >
-              <input
-                type="checkbox"
-                disabled
-                checked={false}
-                className="h-4 w-4 rounded-sm accent-brand-blue-primary"
-              />
-              <span className="min-w-0 flex-1 truncate">{row.name}</span>
-              <span className="text-xs">No sign-in</span>
-            </label>
+              disabled
+              checked={false}
+              onChange={() => undefined}
+              label={
+                <>
+                  <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                  <span className="text-xs">No sign-in</span>
+                </>
+              }
+            />
           )
         )}
         {rows.length === 0 && (

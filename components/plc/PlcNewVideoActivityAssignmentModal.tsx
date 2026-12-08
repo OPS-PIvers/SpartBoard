@@ -74,7 +74,7 @@ import {
   type AssignClassesValue,
 } from '@/components/common/library/assignStepper/assignClassesValue';
 import { getAssignStepTitle } from '@/components/common/library/assignStepper/assignSteps';
-import { ToggleRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { applyAvailability } from '@/utils/assignAvailability';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 import { formatShortDate, isPlcSheetUrlInvalid } from './newAssignmentHelpers';

@@ -45,7 +45,7 @@ import { AddLink } from '@/components/common/AddLink';
 import { ToolToggleLink } from '@/components/common/ToolToggleLink';
 import { MetaItem, MetaSelect } from '@/components/common/MetaField';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
-import { ToggleRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { CollapsibleSection } from '@/components/common/library/CollapsibleSection';
 import { StatTile } from '@/components/common/sessionViews/StatTile';
 import { ScorePill } from '@/components/common/sessionViews/ScorePill';
@@ -346,6 +346,11 @@ const RENDERERS: Record<
       checked={bool(p.checked)}
       onChange={(v) => set('checked', v)}
       label={str(p.label) || undefined}
+      description={str(p.description) || undefined}
+      indeterminate={bool(p.indeterminate)}
+      size={oneOf(p.size, ['sm', 'md'] as const, 'md')}
+      align={str(p.description) ? 'start' : 'center'}
+      ariaLabel={str(p.label) || 'Checkbox'}
       disabled={bool(p.disabled)}
     />
   ),
@@ -455,6 +460,7 @@ const RENDERERS: Record<
         checked={bool(p.checked)}
         onChange={(v) => set('checked', v)}
         compact={bool(p.compact)}
+        layout={oneOf(p.layout, ['row', 'inline'] as const, 'row')}
         disabled={bool(p.disabled)}
       />
     </div>
