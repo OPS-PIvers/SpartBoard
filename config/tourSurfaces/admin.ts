@@ -906,7 +906,9 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'panel',
     files: [
       'components/admin/Analytics/AnalyticsManager.tsx',
+      'components/admin/Analytics/AnalyticsCards.tsx',
       'components/admin/Analytics/OverviewCharts.tsx',
+      'components/admin/Analytics/TourPromptsPanel.tsx',
     ],
     opensWith: 'admin.settings.tab:admin#analytics',
     needs: ['admin'],
@@ -916,6 +918,7 @@ export const SURFACES: TourSurfaceMap = {
       'admin.analytics.widget-users-toggle':
         'admin.analytics.tab:admin#widgets',
       'admin.analytics.table-sort': 'admin.analytics.tab:admin#users',
+      'admin.analytics.tour-range': 'admin.analytics.tab:admin#tours',
       'admin.analytics.user-search':
         'admin.analytics.kpi-card:admin#Monthly Active',
       'admin.analytics.user-building-filter':

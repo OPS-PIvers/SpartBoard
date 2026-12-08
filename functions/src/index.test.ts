@@ -4035,6 +4035,7 @@ describe('index barrel — deployed export set', () => {
     'globalPermissionsMirror',
     'setPreviewOptInV1',
     'recordPreviewUseV1',
+    'recordTourPromptsV1',
     'getPreviewUsageV1',
     'startViewAsSessionV1',
     'updateViewAsSessionV1',

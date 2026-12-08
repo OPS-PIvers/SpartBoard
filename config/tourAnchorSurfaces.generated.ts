@@ -2532,6 +2532,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.analytics.group': ['admin.analytics'],
     'admin.analytics.kpi-card': ['admin.analytics'],
     'admin.analytics.range': ['admin.analytics'],
+    'admin.analytics.tour-range': ['admin.analytics'],
     'admin.analytics.tab': ['admin.analytics'],
     'admin.analytics.table-sort': ['admin.analytics'],
     'admin.analytics.user-search': ['admin.analytics'],

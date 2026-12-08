@@ -4745,6 +4745,7 @@ service cloud.firestore {
 
     // Per-day, per-integration, per-model AI call counts written by functions/src/aiRouter.ts; admins read them on the AI tab.
     // ai_call_log: rules are in the shared match /{coll}/{collDocId} under its parent path.
+    // tour_prompt_days: rules are in the shared match /{coll}/{collDocId} under its parent path (written only by recordTourPromptsV1).
 
     // Guided Learning Sessions — Teacher creates, authenticated (incl. anonymous) students read and submit
     match /guided_learning_sessions/{sessionId} {
@@ -6218,7 +6219,7 @@ service cloud.firestore {
         return noDoc() || u in existing().get('participants', {}) || isDistrictStaff() ||
                (existing().get('plcId', '') != '' && plcMemberU(existing().plcId, u)) || isAdmin();
       }
-      allow read: if coll in ['ai_call_log', 'import_reader_failures'] && (isAdmin());
+      allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
       allow read: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (isDistrictStaff() || isAdmin()));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
