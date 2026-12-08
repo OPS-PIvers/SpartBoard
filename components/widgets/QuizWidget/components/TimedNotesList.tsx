@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
@@ -123,7 +124,7 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
                 time: formatTimecode(a.from),
               })}
             </span>
-            <textarea
+            <TextAreaField
               value={a.comment ?? ''}
               disabled={disabled}
               rows={2}
@@ -131,19 +132,20 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
                 'quizMediaResponse.grading.player.commentPlaceholder'
               )}
               onFocus={() => onActiveIdChange(a.id)}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'quiz-grading.audio-note-comment',
                 'quiz',
                 String(index)
               )}
-              onChange={(e) =>
+              onChange={(v) =>
                 onChange(
                   annotations.map((x) =>
-                    x.id === a.id ? { ...x, comment: e.target.value } : x
+                    x.id === a.id ? { ...x, comment: v } : x
                   )
                 )
               }
-              className="w-full resize-none rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:bg-slate-100"
+              size="sm"
+              resize="none"
             />
           </label>
         </li>

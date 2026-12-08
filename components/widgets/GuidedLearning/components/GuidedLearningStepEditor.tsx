@@ -101,13 +101,11 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
           <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
             Label (optional)
           </SectionLabel>
-          <input
-            type="text"
+          <TextField
             value={step.label ?? ''}
-            onChange={(e) => update({ label: e.target.value })}
-            {...tourAttr('gl-editor.step-label')}
+            onChange={(v) => update({ label: v })}
+            anchor={tourAttr('gl-editor.step-label')}
             placeholder="Step title or caption"
-            className={inputClass}
           />
         </div>
 
@@ -260,18 +258,17 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
             >
               Audio
             </SectionLabel>
-            <input
+            <TextField
               type="url"
               value={step.audioUrl ?? ''}
-              onChange={(e) =>
+              onChange={(v) =>
                 update({
-                  audioUrl: e.target.value,
+                  audioUrl: v,
                   audioStoragePath: undefined,
                 })
               }
-              {...tourAttr('gl-editor.step-audio-url')}
+              anchor={tourAttr('gl-editor.step-audio-url')}
               placeholder="Paste an audio URL (.mp3, .wav, .ogg)…"
-              className={inputClass}
             />
             <StepMediaUpload
               accept="audio/*"
@@ -294,18 +291,17 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
             >
               Video
             </SectionLabel>
-            <input
+            <TextField
               type="url"
               value={step.videoUrl ?? ''}
-              onChange={(e) =>
+              onChange={(v) =>
                 update({
-                  videoUrl: e.target.value,
+                  videoUrl: v,
                   videoStoragePath: undefined,
                 })
               }
-              {...tourAttr('gl-editor.step-video-url')}
+              anchor={tourAttr('gl-editor.step-video-url')}
               placeholder="Paste a YouTube or direct video URL…"
-              className={inputClass}
             />
             <StepMediaUpload
               accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"

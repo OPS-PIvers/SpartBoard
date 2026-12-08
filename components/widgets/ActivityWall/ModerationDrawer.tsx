@@ -1,5 +1,6 @@
 // Teacher moderation queue: approve/reject pending posts, pin/edit/delete approved ones.
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
@@ -47,9 +48,6 @@ const rowClass =
 
 const iconButtonClass =
   'shrink-0 rounded-lg p-1.5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
-const inputClass =
-  'w-full rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
 /** Short, human-readable stand-in for a post used in button labels. */
 const excerpt = (submission: ActivityWallSubmission): string => {
@@ -199,27 +197,25 @@ const SubmissionRow: React.FC<RowProps> = ({
         )}
         {editing ? (
           <div className="space-y-1">
-            <input
+            <TextField
               value={titleDraft}
-              onChange={(event) => setTitleDraft(event.target.value)}
+              onChange={setTitleDraft}
               placeholder="Title"
               aria-label={`Title for ${who}'s post: ${label}`}
-              {...tourTypeAttr(
+              anchor={tourTypeAttr(
                 'activity-wall-moderation.edit-title',
                 'activity-wall'
               )}
-              className={inputClass}
             />
             {isText ? (
-              <input
+              <TextField
                 value={contentDraft}
-                onChange={(event) => setContentDraft(event.target.value)}
+                onChange={setContentDraft}
                 aria-label={`Text of ${who}'s post: ${label}`}
-                {...tourTypeAttr(
+                anchor={tourTypeAttr(
                   'activity-wall-moderation.edit-text',
                   'activity-wall'
                 )}
-                className={inputClass}
               />
             ) : (
               <SubmissionPreview submission={submission} />

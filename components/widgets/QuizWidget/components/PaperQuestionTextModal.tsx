@@ -7,6 +7,7 @@
  * misread can only mislabel a question, and every row is editable first.
  */
 
+import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { plainMathText } from '@/utils/promptMath';
@@ -456,8 +457,8 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
                 {row}.
               </span>
               <div className="min-w-0 flex-1">
-                <textarea
-                  {...tourFieldAttr(
+                <TextAreaField
+                  anchor={tourFieldAttr(
                     'quiz-import.paper-text-draft',
                     'quiz',
                     String(row)
@@ -465,10 +466,7 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
                   aria-label={`Question ${row} text`}
                   value={draft}
                   rows={2}
-                  onChange={(e) =>
-                    setDrafts((prev) => ({ ...prev, [row]: e.target.value }))
-                  }
-                  className="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm"
+                  onChange={(v) => setDrafts((prev) => ({ ...prev, [row]: v }))}
                 />
                 {fills[row]?.options && fills[row].options.length > 0 && (
                   <p className="mt-1 text-xs text-slate-600">

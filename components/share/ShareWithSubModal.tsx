@@ -12,6 +12,7 @@
  * between.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { type FC, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -852,11 +853,11 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
               </ul>
             )}
             <div className="flex gap-1">
-              <input
+              <TextField
                 type="email"
                 value={emailDraft}
-                onChange={(e) => {
-                  setEmailDraft(e.target.value);
+                onChange={(v) => {
+                  setEmailDraft(v);
                   setEmailError(null);
                 }}
                 onKeyDown={(e) => {
@@ -866,11 +867,12 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                   }
                 }}
                 placeholder={`name${ORONO_EMAIL_DOMAIN}`}
-                {...tourAttr('sub-share.email-input')}
+                anchor={tourAttr('sub-share.email-input')}
                 aria-label={t('shareLinkCreatorModal.substitute.addEmail', {
                   defaultValue: 'Add',
                 })}
-                className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700"
+                size="sm"
+                className="flex-1"
               />
               <Button
                 type="button"

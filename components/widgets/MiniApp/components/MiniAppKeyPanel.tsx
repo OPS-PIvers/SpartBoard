@@ -1,4 +1,5 @@
 // Editor panel for whether an app sends results, its questions and the answer key (MINI_APP_RESULTS.md D4, D5, D12).
+import { TextField } from '@/components/common/TextField';
 import React from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
@@ -80,11 +81,11 @@ const AnswerField: React.FC<{
     <label className="block">
       <span className={SMALL_LABEL}>{label}</span>
       {/* no-tour-anchor: per-question row, generated from the answer key list */}
-      <input
+      <TextField
         value={row.answer}
-        onChange={(e) => onChange({ answer: e.target.value })}
+        onChange={(v) => onChange({ answer: v })}
         placeholder={ANSWER_PLACEHOLDER[row.type]}
-        className={FIELD}
+        className="placeholder-slate-400"
       />
     </label>
   );
@@ -148,12 +149,12 @@ export const MiniAppKeyPanel: React.FC<{
                     Q{i + 1}
                   </span>
                   {/* no-tour-anchor: per-question row, generated from the answer key list */}
-                  <input
+                  <TextField
                     value={row.prompt}
-                    onChange={(e) => update(i, { prompt: e.target.value })}
+                    onChange={(v) => update(i, { prompt: v })}
                     placeholder="Question"
                     aria-label={`Question ${i + 1}`}
-                    className={FIELD}
+                    className="placeholder-slate-400"
                   />
                   {/* no-tour-anchor: per-question row, generated from the answer key list */}
                   <button

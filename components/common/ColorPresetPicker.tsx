@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Palette, LucideIcon } from 'lucide-react';
 import { SettingsLabel } from './SettingsLabel';
 import { handleRadioGroupKeyDown } from './radioGroupKeyNav';
@@ -179,11 +180,10 @@ export const ColorPresetPicker: React.FC<ColorPresetPickerProps> = ({
             aria-label={`Custom ${noun}`}
           />
         </label>
-        <input
-          type="text"
+        <TextField
           value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
+          onChange={(v) => {
+            setDraft(v);
             setDraftEdited(true);
           }}
           onBlur={commitDraft}
@@ -195,8 +195,10 @@ export const ColorPresetPicker: React.FC<ColorPresetPickerProps> = ({
           }}
           spellCheck={false}
           maxLength={7}
-          className="h-7 w-19 rounded-md border border-slate-200 bg-white px-2 font-mono text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
           aria-label={`${label} hex value`}
+          size="sm"
+          variant="mono"
+          className="h-7 w-19"
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Code, Link2, Loader2 } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { tourAttr } from '@/config/tourAnchors';
@@ -113,14 +114,17 @@ const EmbedContentControlImpl: React.FC<Props> = ({
             >
               {label('urlLabel')}
             </label>
-            <input
+            <TextField
               id={urlInputId}
-              type="text"
-              {...tourAttr('widget-settings.embed.url', widget.id, widget.type)}
+              anchor={tourAttr(
+                'widget-settings.embed.url',
+                widget.id,
+                widget.type
+              )}
               value={url}
               placeholder="https://example.com..."
-              onChange={(e) => updateConfig({ url: e.target.value })}
-              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              onChange={(v) => updateConfig({ url: v })}
+              size="sm"
             />
           </div>
           <EmbedVerifyControl

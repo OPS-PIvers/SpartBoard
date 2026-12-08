@@ -1,4 +1,5 @@
 // A modification group's supports: text, links and files the student opens during the quiz.
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useId, useRef, useState } from 'react';
@@ -63,9 +64,6 @@ const isHttpsUrl = (raw: string): boolean => {
     return false;
   }
 };
-
-const inputCls =
-  'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
 export const SupportsEditor: React.FC<{
   supports: QuizSupport[];
@@ -438,14 +436,13 @@ export const SupportsEditor: React.FC<{
           >
             Title
           </label>
-          <input
+          <TextField
             id={titleId}
             autoFocus
             value={draft.title}
             maxLength={TITLE_MAX}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            {...tourAttr('assign-mods.support-title')}
-            className={inputCls}
+            onChange={(v) => setDraft({ ...draft, title: v })}
+            anchor={tourAttr('assign-mods.support-title')}
           />
           <label
             htmlFor={bodyId}
@@ -454,24 +451,22 @@ export const SupportsEditor: React.FC<{
             {draft.kind === 'text' ? 'Text' : 'Link'}
           </label>
           {draft.kind === 'text' ? (
-            <textarea
+            <TextAreaField
               id={bodyId}
               rows={4}
               value={draft.body}
               maxLength={TEXT_MAX}
-              onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              {...tourAttr('assign-mods.support-body')}
-              className={inputCls}
+              onChange={(v) => setDraft({ ...draft, body: v })}
+              anchor={tourAttr('assign-mods.support-body')}
             />
           ) : (
-            <input
+            <TextField
               id={bodyId}
               type="url"
               inputMode="url"
               value={draft.body}
-              onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              {...tourAttr('assign-mods.support-body')}
-              className={inputCls}
+              onChange={(v) => setDraft({ ...draft, body: v })}
+              anchor={tourAttr('assign-mods.support-body')}
             />
           )}
           <div className="flex justify-end gap-2">

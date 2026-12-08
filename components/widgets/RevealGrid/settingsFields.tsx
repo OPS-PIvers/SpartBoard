@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -498,25 +499,20 @@ export const RevealGridCardsField: React.FC<{
                   >
                     {t('frontContent')}
                   </SectionLabel>
-                  <input
+                  <TextField
                     id={`${ctx.id}-front-${card.id}`}
-                    type="text"
                     value={card.frontContent}
-                    onChange={(event) =>
-                      updateCardField(
-                        card.id,
-                        'frontContent',
-                        event.target.value
-                      )
+                    onChange={(v) =>
+                      updateCardField(card.id, 'frontContent', v)
                     }
                     placeholder={t('frontPlaceholder')}
-                    className={inputClass}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'widget-settings.reveal-grid.front',
                       ctx.widget.type,
                       `card-${index + 1}`
                     )}
                     data-tour-widget={ctx.widget.id}
+                    size="sm"
                   />
                 </div>
                 <div>
@@ -527,25 +523,18 @@ export const RevealGridCardsField: React.FC<{
                   >
                     {t('backContent')}
                   </SectionLabel>
-                  <input
+                  <TextField
                     id={`${ctx.id}-back-${card.id}`}
-                    type="text"
                     value={card.backContent}
-                    onChange={(event) =>
-                      updateCardField(
-                        card.id,
-                        'backContent',
-                        event.target.value
-                      )
-                    }
+                    onChange={(v) => updateCardField(card.id, 'backContent', v)}
                     placeholder={t('backPlaceholder')}
-                    className={inputClass}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'widget-settings.reveal-grid.back',
                       ctx.widget.type,
                       `card-${index + 1}`
                     )}
                     data-tour-widget={ctx.widget.id}
+                    size="sm"
                   />
                 </div>
               </div>

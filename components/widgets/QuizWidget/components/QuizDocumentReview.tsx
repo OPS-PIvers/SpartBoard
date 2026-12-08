@@ -8,6 +8,7 @@
  * quick way to clear a "Needs answer" before the quiz is even created.
  */
 
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, FileWarning, X } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -445,22 +446,21 @@ const ReviewTable: React.FC<
                         );
                       })}
 
-                    <textarea
-                      {...tourFieldAttr(
+                    <TextAreaField
+                      anchor={tourFieldAttr(
                         'quiz-import.review-question-text',
                         'quiz',
                         q.id
                       )}
                       value={q.text}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         updateQuestion(q.id, (prev) => ({
                           ...prev,
-                          text: e.target.value,
+                          text: v,
                         }))
                       }
                       rows={2}
                       aria-label={`Question ${index + 1} text`}
-                      className="w-full resize-y rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
                     />
                     {hasPromptMath(q.text) && (
                       <p className="text-sm text-slate-800 whitespace-pre-line wrap-break-word">

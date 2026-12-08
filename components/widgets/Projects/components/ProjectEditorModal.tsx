@@ -7,6 +7,7 @@
  * paste survives as the list's bulk-add affordance.
  */
 
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
@@ -223,14 +224,13 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
           >
             Description
           </SectionLabel>
-          <textarea
+          <TextAreaField
             id="project-editor-description"
-            {...tourAttr('projects-editor.description')}
+            anchor={tourAttr('projects-editor.description')}
             rows={2}
             value={draft.description ?? ''}
-            onChange={(e) => patch({ description: e.target.value })}
+            onChange={(v) => patch({ description: v })}
             placeholder="What the groups are building, in a sentence."
-            className={inputClass}
           />
         </div>
 
@@ -499,16 +499,12 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
         >
           Step title
         </SectionLabel>
-        <input
+        <TextField
           id="project-step-title"
-          {...tourAttr('projects-editor.step-title')}
-          type="text"
+          anchor={tourAttr('projects-editor.step-title')}
           value={selectedStep.title}
-          onChange={(e) =>
-            patchStep(selectedStep.id, { title: e.target.value })
-          }
+          onChange={(v) => patchStep(selectedStep.id, { title: v })}
           placeholder="Research the topic"
-          className={inputClass}
         />
       </div>
 
@@ -522,16 +518,13 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
         >
           What this step means
         </SectionLabel>
-        <textarea
+        <TextAreaField
           id="project-step-description"
-          {...tourAttr('projects-editor.step-description')}
+          anchor={tourAttr('projects-editor.step-description')}
           rows={4}
           value={selectedStep.description ?? ''}
-          onChange={(e) =>
-            patchStep(selectedStep.id, { description: e.target.value })
-          }
+          onChange={(v) => patchStep(selectedStep.id, { description: v })}
           placeholder="Optional — the groups read this on their project page."
-          className={inputClass}
         />
       </div>
 

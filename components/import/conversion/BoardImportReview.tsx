@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -122,12 +123,11 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
           >
             Board name
           </label>
-          <input
+          <TextField
             id={nameId}
-            {...tourAttr('import-review.board-name')}
+            anchor={tourAttr('import-review.board-name')}
             value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+            onChange={setName}
           />
         </div>
         <div

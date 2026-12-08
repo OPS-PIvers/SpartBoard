@@ -3,6 +3,7 @@
  * question, mark reviewed. Only reviewed + hash-fresh questions ever publish.
  */
 
+import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { imageOnlyPictures } from '@/utils/quizAnswerImages';
 import { MathText } from '@/components/common/MathText';
@@ -397,16 +398,16 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
         <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           <MathText text={english} format={key === 'text'} />
         </p>
-        <textarea
+        <TextAreaField
           value={translated}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
           rows={2}
-          {...tourFieldAttr(
+          anchor={tourFieldAttr(
             'quiz-library.language-translated-text',
             'quiz',
             key
           )}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+          size="sm"
         />
       </div>
     );

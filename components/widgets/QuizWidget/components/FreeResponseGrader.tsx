@@ -9,6 +9,7 @@
  * primary recording slot, so nothing already in `grading` changes meaning.
  */
 
+import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
@@ -3463,18 +3464,18 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   ? tg('substituteNote')
                   : tg('comment')}
               </SectionLabel>
-              <textarea
+              <TextAreaField
                 id="grade-comment"
                 value={comment}
-                onChange={(e) => {
+                onChange={(v) => {
                   editSourceRef.current = 'comment';
-                  setComment(e.target.value);
+                  setComment(v);
                 }}
                 rows={5}
                 aria-required={adjudication === 'substitute'}
-                {...tourTypeAttr('quiz-grading.comment', 'quiz')}
+                anchor={tourTypeAttr('quiz-grading.comment', 'quiz')}
                 placeholder={tg('commentPlaceholder')}
-                className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                resize="none"
               />
             </div>
           )}

@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -524,26 +525,24 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
               className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
             >
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] gap-2">
-                <input
-                  {...tourAttr('plc-settings.target-code')}
+                <TextField
+                  anchor={tourAttr('plc-settings.target-code')}
                   value={draftCode}
-                  onChange={(e) => setDraftCode(e.target.value)}
+                  onChange={setDraftCode}
                   placeholder={t('learningTargets.codePlaceholder', {
                     defaultValue: 'Code',
                   })}
-                  className={INPUT_CLASS}
                   aria-label={t('learningTargets.columns.code', {
                     defaultValue: 'Code',
                   })}
                 />
-                <input
-                  {...tourAttr('plc-settings.target-label')}
+                <TextField
+                  anchor={tourAttr('plc-settings.target-label')}
                   value={draftLabel}
-                  onChange={(e) => setDraftLabel(e.target.value)}
+                  onChange={setDraftLabel}
                   placeholder={t('learningTargets.labelPlaceholder', {
                     defaultValue: 'I can…',
                   })}
-                  className={INPUT_CLASS}
                   aria-label={t('learningTargets.columns.label', {
                     defaultValue: 'Target',
                   })}

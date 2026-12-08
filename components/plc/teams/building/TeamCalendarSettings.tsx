@@ -1,5 +1,6 @@
 // Team settings: the lead attaches a Google Calendar embed link (T28); everyone else sees nothing here.
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useAuth } from '@/context/useAuth';
@@ -10,9 +11,6 @@ import { logError } from '@/utils/logError';
 import { isPlcLeadOrCoLead } from '@/utils/plc';
 import { normalizeCalendarEmbedInput } from '@/utils/teamUpdates';
 import { tourAttr } from '@/config/tourAnchors';
-
-const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 
 const CalendarForm: React.FC<{ plc: Plc }> = ({ plc }) => {
   const { addToast } = useDashboard();
@@ -44,15 +42,14 @@ const CalendarForm: React.FC<{ plc: Plc }> = ({ plc }) => {
     >
       <label className="block text-xs font-semibold text-slate-600">
         Google Calendar
-        <input
-          type="text"
-          className={inputClass}
+        <TextField
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={setValue}
           placeholder="https://calendar.google.com/calendar/embed?src=…"
           aria-invalid={invalid}
-          {...tourAttr('teams.calendar-settings.url')}
+          anchor={tourAttr('teams.calendar-settings.url')}
           title="Google Calendar > Settings > Integrate calendar > Embed code"
+          className="mt-1"
         />
       </label>
       {invalid && (

@@ -23,6 +23,7 @@
  *        - Quiz → `/classroom-addon/student?code=<code>`
  *        - VA   → `/classroom-addon/student?kind=va&sessionId=<sessionId>`
  */
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -1138,14 +1139,12 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
                   Your name{' '}
                   <span className="font-normal text-slate-500">(optional)</span>
                 </label>
-                <input
+                <TextField
                   id={teacherNameId}
-                  type="text"
                   value={teacherName}
-                  onChange={(e) => setTeacherName(e.target.value)}
+                  onChange={setTeacherName}
                   placeholder={defaultTeacherName || 'Teacher name'}
                   disabled={busy}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
 

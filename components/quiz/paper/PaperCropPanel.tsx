@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField } from '@/components/common/TextField';
 import { useDialog } from '@/context/useDialog';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -624,12 +625,12 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
         <div className="flex flex-col gap-2">
           <SectionLabel size="micro" tracking="wider" block={false}>
             {tp('transcriptLabel')}
-            <textarea
+            <TextAreaField
               value={draft}
-              {...tourTypeAttr('quiz-grading.paper-transcript', 'quiz')}
-              onChange={(e) => setDraft(e.target.value)}
+              anchor={tourTypeAttr('quiz-grading.paper-transcript', 'quiz')}
+              onChange={setDraft}
               rows={6}
-              className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm font-normal normal-case tracking-normal text-slate-900 focus:border-brand-blue-primary focus:outline-hidden"
+              className="mt-1 block font-normal normal-case tracking-normal"
             />
           </SectionLabel>
           <div className="flex items-center gap-2">

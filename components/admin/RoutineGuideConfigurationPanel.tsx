@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import {
   ArrowDown,
@@ -192,16 +193,14 @@ const RoutineEditor: React.FC<{
         </div>
         <label className="flex-1">
           <span className={fieldLabel}>Name</span>
-          <input
-            {...tourFieldAttr(
+          <TextField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'routineGuide',
               'routineName'
             )}
-            type="text"
             value={routine.name}
-            onChange={(e) => set({ name: e.target.value })}
-            className={inputClass}
+            onChange={(v) => set({ name: v })}
           />
         </label>
       </div>
@@ -263,18 +262,15 @@ const RoutineEditor: React.FC<{
       {ROUTINE_GUIDE_INFO_FIELDS.map((f) => (
         <label key={f.key} className="block">
           <span className={fieldLabel}>{f.label}</span>
-          <textarea
-            {...tourFieldAttr(
+          <TextAreaField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'routineGuide',
               `info-${f.key}`
             )}
             rows={3}
             value={routine.info?.[f.key] ?? ''}
-            onChange={(e) =>
-              set({ info: { ...routine.info, [f.key]: e.target.value } })
-            }
-            className={inputClass}
+            onChange={(v) => set({ info: { ...routine.info, [f.key]: v } })}
           />
         </label>
       ))}
@@ -408,8 +404,8 @@ const RoutineEditor: React.FC<{
                   </button>
                 </div>
               </div>
-              <textarea
-                {...tourFieldAttr(
+              <TextAreaField
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'routineGuide',
                   `stepText-${step.id}`
@@ -417,8 +413,7 @@ const RoutineEditor: React.FC<{
                 aria-label={`Step ${i + 1} text`}
                 rows={2}
                 value={step.text}
-                onChange={(e) => setStep(i, { text: e.target.value })}
-                className={inputClass}
+                onChange={(v) => setStep(i, { text: v })}
               />
             </li>
           ))}
@@ -527,23 +522,21 @@ export const RoutineGuideConfigurationPanel: React.FC<
         <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg bg-white">
           {categories.map((c, i) => (
             <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
-              <input
-                {...tourFieldAttr(
+              <TextField
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'routineGuide',
                   `categoryName-${c.id}`
                 )}
-                type="text"
                 aria-label={`Category ${i + 1} name`}
                 value={c.label}
-                onChange={(e) =>
+                onChange={(v) =>
                   saveCategories(
                     categories.map((x) =>
-                      x.id === c.id ? { ...x, label: e.target.value } : x
+                      x.id === c.id ? { ...x, label: v } : x
                     )
                   )
                 }
-                className={inputClass}
               />
               <span className="shrink-0 text-xs text-slate-500 tabular-nums w-20 text-right">
                 {routines.filter((r) => r.categoryIds.includes(c.id)).length}{' '}
