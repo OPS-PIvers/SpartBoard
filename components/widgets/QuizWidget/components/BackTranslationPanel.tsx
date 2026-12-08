@@ -17,6 +17,7 @@ import {
 } from '@/utils/backTranslationHash';
 import { requestBackTranslation } from '@/utils/backTranslationService';
 import { logError } from '@/utils/logError';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface BackTranslationPanelProps {
   /** The student's answer, exactly as written. */
@@ -103,9 +104,9 @@ export const BackTranslationPanel: React.FC<BackTranslationPanelProps> = ({
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" size="micro" tracking="wider" space="none">
           {tb('sectionLabel')}
-        </h4>
+        </SectionLabel>
         <Button
           type="button"
           onClick={() => void translate()}
@@ -137,17 +138,17 @@ export const BackTranslationPanel: React.FC<BackTranslationPanelProps> = ({
       {result && (
         <div className="mt-3 grid gap-4 md:grid-cols-2">
           <div>
-            <h5 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="h5" size="micro" tracking="wider" space="none">
               {tb('nativeLabel')}
-            </h5>
+            </SectionLabel>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-900">
               {text}
             </p>
           </div>
           <div className="md:border-l md:border-slate-200 md:pl-4">
-            <h5 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="h5" size="micro" tracking="wider" space="none">
               {tb('backTranslationLabel')}
-            </h5>
+            </SectionLabel>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
               {result.text}
             </p>

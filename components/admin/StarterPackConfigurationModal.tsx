@@ -51,6 +51,7 @@ import {
 import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -810,9 +811,15 @@ export const StarterPackConfigurationModal: React.FC<
         <div className="p-6 space-y-6">
           {/* Metadata */}
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-            <h3 className="font-bold text-slate-700 text-sm uppercase tracking-wider">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              tracking="wider"
+              tone="strong"
+              space="none"
+            >
               Pack Details
-            </h3>
+            </SectionLabel>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 sm:col-span-1">
@@ -1048,9 +1055,15 @@ export const StarterPackConfigurationModal: React.FC<
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-slate-700 text-sm uppercase tracking-wider">
+                <SectionLabel
+                  as="h3"
+                  size="sm"
+                  tracking="wider"
+                  tone="strong"
+                  space="none"
+                >
                   Widget Layout
-                </h3>
+                </SectionLabel>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {formData.widgets.length} widget
                   {formData.widgets.length === 1 ? '' : 's'} in this pack
@@ -1194,9 +1207,14 @@ export const StarterPackConfigurationModal: React.FC<
                       </div>
                       {isSnapOpen && (
                         <div className="px-3 pb-3 border-t border-slate-200">
-                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-2 mb-1.5">
+                          <SectionLabel
+                            as="p"
+                            size="xs"
+                            tracking="wider"
+                            className="mt-2"
+                          >
                             Snap to Layout Position
-                          </p>
+                          </SectionLabel>
                           <SnapZonePicker
                             selectedKey={widgetSnapKeys[index] ?? null}
                             onSelect={(key, bounds) => {
@@ -1228,9 +1246,9 @@ export const StarterPackConfigurationModal: React.FC<
             {/* Add individual widget */}
             <div className="border-t border-slate-100 pt-4">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <SectionLabel as="p" size="xs" tracking="wider" space="none">
                   Add New Widget
-                </p>
+                </SectionLabel>
                 <button
                   type="button"
                   {...tourFieldAttr(
@@ -1306,13 +1324,13 @@ export const StarterPackConfigurationModal: React.FC<
                       ][]
                     ).map(([label, val, setter]) => (
                       <div key={label}>
-                        <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                        <SectionLabel tracking="wider" tone="faint" space="xs">
                           {label === 'X' || label === 'Y'
                             ? `${label} Position`
                             : label === 'W'
                               ? 'Width'
                               : 'Height'}
-                        </label>
+                        </SectionLabel>
                         <DraftNumberField
                           {...tourFieldAttr(
                             'admin.widget-config.field',
@@ -1333,7 +1351,13 @@ export const StarterPackConfigurationModal: React.FC<
 
                 {/* Snap to Layout Position picker - Always open for new widgets as it is priority */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-widest mb-3">
+                  <SectionLabel
+                    as="div"
+                    size="xs"
+                    tone="strong"
+                    block={false}
+                    className="flex items-center gap-1.5 mb-3"
+                  >
                     <LayoutTemplate className="w-3.5 h-3.5" />
                     Snap to Layout Position
                     {newWidgetSnapKey && (
@@ -1341,7 +1365,7 @@ export const StarterPackConfigurationModal: React.FC<
                         — position selected
                       </span>
                     )}
-                  </div>
+                  </SectionLabel>
                   <SnapZonePicker
                     selectedKey={newWidgetSnapKey}
                     onSelect={(key, bounds) => {

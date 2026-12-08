@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react';
 import type { SeatingChartRules } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface SeatingRulesModalProps {
   widgetId: string;
@@ -155,16 +156,14 @@ export const SeatingRulesModal: React.FC<SeatingRulesModalProps> = ({
                 key={s.id}
                 className="flex items-center gap-2 py-0.5 text-sm text-slate-700 cursor-pointer min-w-0"
               >
-                <input
-                  type="checkbox"
-                  {...tourAttr(
+                <Checkbox
+                  anchor={tourAttr(
                     'seating.rules-front-seat',
                     widgetId,
                     'seating-chart'
                   )}
                   checked={front.has(s.id)}
                   onChange={() => toggleFront(s.id)}
-                  className="accent-indigo-600"
                 />
                 <span className="truncate" title={s.label}>
                   {s.label}

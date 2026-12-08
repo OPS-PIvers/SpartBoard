@@ -7,6 +7,7 @@ import {
   guideLevels,
   guideRowMax,
 } from '@/utils/rubricGuide';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 import { AddLink } from '@/components/common/AddLink';
 type AnchorAttrs = Record<string, string>;
@@ -58,9 +59,15 @@ export const GuideRowFields: React.FC<{
         {examples.map((example, ei) => (
           <React.Fragment key={ei}>
             {ei > 0 && (
-              <p className="text-center text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel
+                as="p"
+                size="micro"
+                tracking="wider"
+                space="none"
+                className="text-center"
+              >
                 or
-              </p>
+              </SectionLabel>
             )}
             <div className="flex items-start gap-2">
               <textarea

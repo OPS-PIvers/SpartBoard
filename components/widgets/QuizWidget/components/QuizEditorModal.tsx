@@ -57,6 +57,7 @@ import {
 } from './QuizLanguagesPane';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const EDITOR_TAB_ANCHORS = {
   questions: tourTypeAttr('quiz-editor.tab-questions', 'quiz'),
@@ -567,10 +568,15 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   const bankTargetsStrip = isBank ? (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="span"
+          tracking="wider"
+          block={false}
+          className="inline-flex items-center gap-1"
+        >
           <Target className="h-3 w-3" aria-hidden="true" />
           Bank targets
-        </span>
+        </SectionLabel>
         {bankTargets && bankTargets.length > 0 && (
           <TargetChips
             targets={bankTargets}

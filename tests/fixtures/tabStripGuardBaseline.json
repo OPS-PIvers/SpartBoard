@@ -1,7 +1,4 @@
 {
-  "components/quiz/QuizSupportsParts.tsx": 2,
-  "components/quiz/StimulusTabsPanel.tsx": 2,
-  "components/student/landing/LandingClassView.tsx": 2,
   "components/widgets/AiResponsibleUse/Widget.tsx": 2,
   "components/widgets/VideoActivityWidget/components/Creator.tsx": 2
 }

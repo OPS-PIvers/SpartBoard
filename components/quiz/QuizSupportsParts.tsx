@@ -1,4 +1,5 @@
 // The student's Supports toggle and side panel: teacher-provided text, links and Drive files, all shown inside the quiz.
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LifeBuoy, X } from 'lucide-react';
@@ -74,34 +75,6 @@ export const SupportsPanel: React.FC<{
   const [active, setActive] = useState(0);
   const current = Math.min(active, supports.length - 1);
   const baseId = useId();
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
-    const last = supports.length - 1;
-    const next =
-      e.key === 'ArrowRight'
-        ? index === last
-          ? 0
-          : index + 1
-        : e.key === 'ArrowLeft'
-          ? index === 0
-            ? last
-            : index - 1
-          : null;
-    if (next === null) return;
-    e.preventDefault();
-    setActive(next);
-    tabRefs.current[next]?.focus();
-  };
-
-  const tabCls = (selected: boolean) =>
-    selected
-      ? light
-        ? 'bg-white text-brand-blue-primary shadow-sm'
-        : 'bg-slate-600 text-white shadow-sm'
-      : light
-        ? 'text-slate-600 hover:text-slate-900'
-        : 'text-slate-300 hover:text-white';
 
   return (
     <aside
@@ -139,36 +112,26 @@ export const SupportsPanel: React.FC<{
         </button>
       </div>
       {supports.length > 1 && (
-        <div
-          role="tablist"
-          aria-label={t('quizSupports.title', 'Supports')}
-          className={`flex max-w-full shrink-0 gap-1 self-start overflow-x-auto overflow-y-hidden rounded-xl p-1 ${light ? 'bg-slate-200/70' : 'bg-slate-800'}`}
-        >
-          {supports.map((s, i) => (
-            <button
-              {...tourFieldAttr(
-                'student.quiz.supports-tab',
-                'quiz-student',
-                `row-${i + 1}`
-              )}
-              key={`${s.kind}-${i}`}
-              ref={(el) => {
-                tabRefs.current[i] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${i}`}
-              aria-selected={i === current}
-              aria-controls={`${baseId}-panel-${i}`}
-              tabIndex={i === current ? 0 : -1}
-              onClick={() => setActive(i)}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              className={`min-h-[44px] max-w-[14rem] shrink-0 truncate rounded-lg px-4 text-sm font-bold transition-colors [-webkit-tap-highlight-color:transparent] ${tabCls(i === current)}`}
-            >
-              {s.title}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          scrollable
+          size="touch"
+          tone={light ? 'light' : 'dark'}
+          className="self-start"
+          ariaLabel={t('quizSupports.title', 'Supports')}
+          value={String(current)}
+          onChange={(v) => setActive(Number(v))}
+          tabId={(v) => `${baseId}-tab-${v}`}
+          panelId={(v) => `${baseId}-panel-${v}`}
+          options={supports.map((s, i) => ({
+            value: String(i),
+            label: s.title,
+            anchor: tourFieldAttr(
+              'student.quiz.supports-tab',
+              'quiz-student',
+              `row-${i + 1}`
+            ),
+          }))}
+        />
       )}
       {supports.map((s, i) => (
         <div

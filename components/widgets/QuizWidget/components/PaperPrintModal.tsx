@@ -180,6 +180,7 @@ import {
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
 import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const printBoxTour = (key: string): BoxTourAttrs => {
   const attrs = {
@@ -1874,9 +1875,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       )}
 
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" size="xs" tracking="wider" block={false}>
           Print
-        </span>
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           ariaLabel="Print"
@@ -1898,9 +1899,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         className={`grid gap-3 ${showChoiceCount ? 'grid-cols-2' : 'grid-cols-1'}`}
       >
         <label className="block">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="span" size="xs" tracking="wider" block={false}>
             Questions
-          </span>
+          </SectionLabel>
           <p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
             {questionCount + writtenCount} from this quiz
           </p>
@@ -1908,9 +1909,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
         {showChoiceCount && (
           <label className="block">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
               Choices per question
-            </span>
+            </SectionLabel>
             <p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
               {choiceCount} (A–{'ABCDE'[choiceCount - 1]})
             </p>
@@ -1920,9 +1921,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
       {writtenOn && writtenRows.length > 0 && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Written answers
-          </p>
+          </SectionLabel>
           <ul className="mt-1 divide-y divide-slate-100">
             {writtenRows.map((row) => (
               <WrittenBoxRow
@@ -2006,9 +2007,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
       {group && !group.blank && !pickable && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Who gets a sheet
-          </p>
+          </SectionLabel>
           <p className="mt-1 text-sm text-slate-700">
             {groupStudentNames.join('; ')}
           </p>
@@ -2071,9 +2072,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     <>
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Preview
-          </p>
+          </SectionLabel>
           <select
             aria-label="Preview size"
             value={String(previewZoom)}

@@ -120,6 +120,7 @@ import {
 } from '@/utils/paperWritten';
 import { overAnsweredSections, sessionSectionsFor } from '@/utils/quizSections';
 import { lastFirst } from '@/utils/studentName';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const IMPORT_CHUNK = 200;
 /** Debounce for parking the review on the batch doc (plan Q26). */
@@ -1902,13 +1903,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           ))}
         </ol>
         <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <input
-            type="checkbox"
-            {...tourTypeAttr('quiz-import.paper-key-confirm', 'quiz')}
+          <Checkbox
+            anchor={tourTypeAttr('quiz-import.paper-key-confirm', 'quiz')}
             checked={keyConfirmed}
             disabled={keyIncomplete}
-            onChange={(e) => setKeyConfirmed(e.target.checked)}
-            className="h-4 w-4 rounded-sm border-slate-300"
+            onChange={(checked) => setKeyConfirmed(checked)}
           />
           {keyIncomplete
             ? 'Fill in every row to confirm the key'
@@ -2555,24 +2554,22 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 const sheet = assembled?.sheets.find((s) => s.seat === c.seat);
                 return (
                   <li key={c.seat} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      {...tourFieldAttr(
+                    <Checkbox
+                      anchor={tourFieldAttr(
                         'quiz-import.paper-replace-seat',
                         'quiz',
                         String(c.seat)
                       )}
-                      aria-label={`Replace seat ${c.seat}`}
+                      ariaLabel={`Replace seat ${c.seat}`}
                       checked={replaceSeats.has(c.seat)}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         setReplaceSeats((prev) => {
                           const next = new Set(prev);
-                          if (e.target.checked) next.add(c.seat);
+                          if (checked) next.add(c.seat);
                           else next.delete(c.seat);
                           return next;
                         })
                       }
-                      className="h-4 w-4 rounded-sm border-slate-300"
                     />
                     <span>
                       {sheet ? sheetLabel(sheet, rosters) : `Seat ${c.seat}`}

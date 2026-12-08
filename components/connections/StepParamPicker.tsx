@@ -13,6 +13,7 @@ import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { getMaterialMap } from '@/components/widgets/MaterialsWidget/constants';
 import { tourAttr } from '@/config/tourAnchors';
 import { Z_INDEX } from '@/config/zIndex';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type Params = Record<string, unknown>;
 
@@ -169,8 +170,7 @@ const MaterialsPicker: React.FC<PickerProps> = ({
                   aria-checked={chosen.includes(o.id)}
                   className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-slate-50"
                 >
-                  <input // no-tour-anchor: its row label carries the anchor
-                    type="checkbox"
+                  <Checkbox
                     checked={chosen.includes(o.id)}
                     onChange={() => toggle(o.id)}
                   />

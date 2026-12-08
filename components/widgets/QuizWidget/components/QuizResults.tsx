@@ -297,6 +297,7 @@ import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /**
  * Export-error banner state. Generic errors render as a plain message; a
@@ -4819,12 +4820,13 @@ const StudentDrilldownPanel: React.FC<{
             className="flex items-center font-sans text-brand-gray-dark cursor-pointer"
             style={{ ...SMALL_TEXT, gap: 'min(4px, 1cqmin)' }}
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={includeAnswers}
-              onChange={(e) => setIncludeAnswers(e.target.checked)}
-              {...tourTypeAttr('quiz-results.student-print-answers', 'quiz')}
-              className="accent-brand-blue-primary"
+              onChange={(checked) => setIncludeAnswers(checked)}
+              anchor={tourTypeAttr(
+                'quiz-results.student-print-answers',
+                'quiz'
+              )}
               style={SMALL_ICON}
             />
             Include correct answers
@@ -5042,16 +5044,17 @@ const StudentsScreen: React.FC<{
                   'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allSelected}
                 onChange={() =>
                   allSelected
                     ? selection.clearSelection()
                     : selection.addToSelection(allKeys)
                 }
-                {...tourTypeAttr('quiz-results.students-select-all', 'quiz')}
-                className="accent-brand-blue-primary"
+                anchor={tourTypeAttr(
+                  'quiz-results.students-select-all',
+                  'quiz'
+                )}
                 style={checkboxStyle}
               />
               Select all
@@ -5320,18 +5323,16 @@ const StudentsScreen: React.FC<{
                   style={{ gap: 'min(6px, 1.5cqmin)' }}
                 >
                   {selection && resultsActions && (
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${displayName}`}
+                    <Checkbox
+                      ariaLabel={`Select ${displayName}`}
                       checked={selection.selectedResponseKeys.has(rowKey)}
                       onChange={() => selection.toggle(rowKey)}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'quiz-results.student-select',
                         'quiz',
                         String(studentIndex)
                       )}
                       onClick={stop}
-                      className="shrink-0 accent-brand-blue-primary"
                       style={checkboxStyle}
                     />
                   )}

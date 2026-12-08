@@ -20,6 +20,7 @@ import {
   normalizeSoundboardAudioUrl,
   fetchDriveAudioBlobUrl,
 } from '@/utils/soundboardAudioUrl';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SoundboardConfigurationPanelProps {
   config: SoundboardGlobalConfig;
@@ -580,9 +581,14 @@ export const SoundboardConfigurationPanel: React.FC<
                             size={14}
                             className={isPlaying ? 'animate-pulse' : ''}
                           />
-                          <span className="text-xxs font-bold uppercase tracking-wider">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            tone="inherit"
+                            block={false}
+                          >
                             {isPlaying ? 'Playing...' : 'Test'}
-                          </span>
+                          </SectionLabel>
                         </button>
                       </div>
 

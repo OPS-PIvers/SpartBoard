@@ -12,6 +12,7 @@ import { Card } from '@/components/common/Card';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface QRConfigurationPanelProps {
   config: QRGlobalConfig;
   onChange: (newConfig: QRGlobalConfig) => void;
@@ -86,9 +87,9 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
         <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
             <Palette className="w-4 h-4 text-brand-blue-primary" />
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+            <SectionLabel as="h4" size="xs" tone="ink" space="none">
               Locked colors
-            </h4>
+            </SectionLabel>
           </div>
           <p className="text-xxs text-slate-500 leading-relaxed">
             Teachers can&apos;t change these.

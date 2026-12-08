@@ -114,6 +114,7 @@ import {
   AddonSelect,
 } from '@/components/classroomAddon/AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /**
  * Raw LTI `deep_linking_settings` claim. Only the fields we consume are typed;
@@ -1129,11 +1130,10 @@ const LtiDeepLinkFlow: React.FC = () => {
               {plcs.length > 0 && (
                 <div className="space-y-2">
                   <label className="flex items-center gap-2.5 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={plcShareEnabled}
-                      onChange={(e) => {
-                        const on = e.target?.checked ?? false;
+                      onChange={(checked) => {
+                        const on = checked ?? false;
                         setPlcShareEnabled(on);
                         // Preselect the sole PLC so a one-PLC teacher doesn't
                         // have to also pick from a single-item list.
@@ -1142,7 +1142,6 @@ const LtiDeepLinkFlow: React.FC = () => {
                         }
                       }}
                       disabled={busy}
-                      className="h-4 w-4 rounded-sm accent-brand-blue-light"
                     />
                     Share results with a PLC
                   </label>

@@ -51,6 +51,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const MAX_SPARES = 20;
 
@@ -556,17 +557,15 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             className="rounded-xl border border-slate-200 bg-white"
           >
             <div className="flex items-center gap-3 px-3 py-2.5">
-              <input
-                {...tourFieldAttr(
+              <Checkbox
+                anchor={tourFieldAttr(
                   'plc-print.roster-checkbox',
                   'plc',
                   `row-${rowIndex + 1}`
                 )}
-                type="checkbox"
                 checked={selected}
                 onChange={() => toggleRoster(roster)}
-                aria-label={roster.name}
-                className="h-4 w-4 shrink-0 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                ariaLabel={roster.name}
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-slate-800">
@@ -617,16 +616,14 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 {roster.students.map((student, studentIndex) => (
                   <li key={student.id}>
                     <label className="flex items-center gap-2 py-1 text-sm text-slate-700">
-                      <input
-                        {...tourFieldAttr(
+                      <Checkbox
+                        anchor={tourFieldAttr(
                           'plc-print.student-checkbox',
                           'plc',
                           `row-${rowIndex + 1}-item-${studentIndex + 1}`
                         )}
-                        type="checkbox"
                         checked={!excludedStudentIds.has(student.id)}
                         onChange={() => toggleStudent(student.id)}
-                        className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
                       />
                       {lastFirst(student)}
                     </label>

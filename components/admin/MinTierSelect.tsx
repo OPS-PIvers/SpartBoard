@@ -1,6 +1,7 @@
 import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import type { UserTier } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * "Minimum tier" selector shared by the Global Permissions and Feature
@@ -30,9 +31,9 @@ export const MinTierSelect: React.FC<MinTierSelectProps> = ({
   onChange,
 }) => (
   <div className="text-left">
-    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+    <SectionLabel size="xs" space="md">
       Minimum tier
-    </label>
+    </SectionLabel>
     <select
       value={value ?? ''}
       {...tourAttr('admin.access.min-tier')}

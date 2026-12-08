@@ -20,6 +20,7 @@ import {
   resultsExpiryFromPreset,
   type ResultsExpiryPreset,
 } from '@/utils/quizResultsVisibility';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -124,9 +125,9 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
     >
       <div className="px-5 pb-5 pt-4 space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+          <SectionLabel as="legend" size="xs" tracking="wide" space="xs">
             What they see
-          </legend>
+          </SectionLabel>
           {PUBLISH_LEVEL_OPTIONS.map((opt) => {
             const id = opt.id as ShownVisibility;
             const active = visibility === id;
@@ -165,9 +166,9 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
+          <SectionLabel as="legend" size="xs" tracking="wide" space="md">
             Stop showing
-          </legend>
+          </SectionLabel>
           <div className="flex flex-wrap gap-2">
             {EXPIRY_OPTIONS.map((opt) => (
               <label

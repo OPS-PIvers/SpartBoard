@@ -33,9 +33,11 @@ import { IconPicker } from '@/components/widgets/InstructionalRoutines/IconPicke
 import { QUICK_TOOLS } from '@/components/widgets/InstructionalRoutines/constants';
 import { RoutineIcon } from '@/components/widgets/RoutineGuide/RoutineIcon';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { AddLink } from '@/components/common/AddLink';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface RoutineGuideConfigurationPanelProps {
   config: RoutineGuideGlobalConfig;
   onChange: (newConfig: RoutineGuideGlobalConfig) => void;
@@ -212,13 +214,12 @@ const RoutineEditor: React.FC<{
               key={g}
               className="inline-flex items-center gap-1.5 text-sm text-slate-700"
             >
-              <input
-                {...tourFieldAttr(
+              <Checkbox
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'routineGuide',
                   `grade-${g}`
                 )}
-                type="checkbox"
                 checked={routine.gradeLevels.includes(g)}
                 onChange={() => toggleGrade(g)}
               />
@@ -237,13 +238,12 @@ const RoutineEditor: React.FC<{
                 key={c.id}
                 className="inline-flex items-center gap-1.5 text-sm text-slate-700"
               >
-                <input
-                  {...tourFieldAttr(
+                <Checkbox
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'routineGuide',
                     `category-${c.id}`
                   )}
-                  type="checkbox"
                   checked={routine.categoryIds.includes(c.id)}
                   onChange={() =>
                     set({
@@ -497,9 +497,15 @@ export const RoutineGuideConfigurationPanel: React.FC<
     <div className="space-y-6">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Categories
-          </h5>
+          </SectionLabel>
           <AddLink
             onClick={() =>
               saveCategories([
@@ -564,9 +570,15 @@ export const RoutineGuideConfigurationPanel: React.FC<
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Routines ({routines.length})
-          </h5>
+          </SectionLabel>
           <button
             type="button"
             {...tourTypeAttr('admin.widget-config.add', 'routineGuide')}

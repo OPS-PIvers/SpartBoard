@@ -22,6 +22,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface VideoActivityConfigurationModalProps {
   onClose: () => void;
@@ -295,9 +296,14 @@ export const VideoActivityConfigurationModal: React.FC<
 
                         {/* Building Assignment */}
                         <div className="mt-4">
-                          <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider mb-2 block flex items-center gap-1">
+                          <SectionLabel
+                            tracking="wider"
+                            tone="faint"
+                            space="md"
+                            className="flex items-center gap-1"
+                          >
                             <Building2 className="w-3 h-3" /> Target Buildings
-                          </label>
+                          </SectionLabel>
                           <div className="flex flex-wrap gap-1.5">
                             <button
                               {...tourAttr('video-activity.admin-building-all')}

@@ -76,6 +76,8 @@ import {
   StimulusTourTypeContext,
   type SharedEditorTourType,
 } from './stimulusTourType';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** What the panel needs to list and edit stimuli; a quiz also attaches them to questions. */
 export type StimulusListState = Pick<
@@ -932,18 +934,17 @@ const StimulusCard: React.FC<{
                 </span>
                 {targetCount > 0 && (
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={allAttached}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'quiz-stimuli.attach-all-questions',
                         'quiz',
                         String(index)
                       )}
-                      onChange={(e) =>
-                        attach.setStimulusOnAllQuestions(s.id, e.target.checked)
+                      onChange={(checked) =>
+                        attach.setStimulusOnAllQuestions(s.id, checked)
                       }
-                      className="w-3.5 h-3.5 accent-brand-blue-primary"
                     />
                     All questions
                   </label>
@@ -956,18 +957,17 @@ const StimulusCard: React.FC<{
                   {questions.map((q, i) => (
                     <li key={q.id}>
                       <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none rounded-sm px-1.5 py-1 hover:bg-slate-50">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={q.stimulusIds?.includes(s.id) ?? false}
                           onChange={() =>
                             attach.toggleStimulusOnQuestion(s.id, q.id)
                           }
-                          {...tourFieldAttr(
+                          anchor={tourFieldAttr(
                             'quiz-stimuli.attach-question',
                             'quiz',
                             `${index}-${i + 1}`
                           )}
-                          className="w-3.5 h-3.5 accent-brand-blue-primary"
                         />
                         <span className="font-mono font-bold text-slate-400 w-6 shrink-0">
                           Q{i + 1}
@@ -985,18 +985,17 @@ const StimulusCard: React.FC<{
                   {bankSlots.map((slot, slotIndex) => (
                     <li key={slot.id}>
                       <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none rounded-sm px-1.5 py-1 hover:bg-slate-50">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={slot.stimulusIds?.includes(s.id) ?? false}
                           onChange={() =>
                             attach.toggleStimulusOnSlot(s.id, slot.id)
                           }
-                          {...tourFieldAttr(
+                          anchor={tourFieldAttr(
                             'quiz-stimuli.attach-bank-slot',
                             'quiz',
                             `${index}-${slotIndex + 1}`
                           )}
-                          className="w-3.5 h-3.5 accent-brand-blue-primary"
                         />
                         <Shuffle
                           className="w-3.5 h-3.5 text-slate-400 shrink-0"
@@ -1402,9 +1401,15 @@ const AttachStimulusSection: React.FC<{
       >
         <ChevronRight className="w-4 h-4 text-slate-400" />
         <Paperclip className="w-3.5 h-3.5 text-slate-500" aria-hidden />
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          block={false}
+        >
           Stimuli
-        </span>
+        </SectionLabel>
         <span className="min-w-0 break-words text-xs text-slate-400 tabular-nums">
           {summary}
         </span>

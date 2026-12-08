@@ -31,6 +31,7 @@ import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
 import { extractYouTubeId } from '@/utils/youtube';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -113,9 +114,15 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
 
   return (
     <div className="col-span-2 space-y-2">
-      <span className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        size="xs"
+        weight="semibold"
+        tracking="wider"
+        space="none"
+      >
         Thumbnail
-      </span>
+      </SectionLabel>
       <ImagePicker
         value={thumbnail || undefined}
         tourScope={{ type: 'admin.music', field: 'thumbnail' }}
@@ -382,9 +389,14 @@ export const MusicManager: React.FC = () => {
 
                   {/* Row 4: Genre */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                    <SectionLabel
+                      size="xs"
+                      weight="semibold"
+                      tracking="wider"
+                      space="xs"
+                    >
                       Genre
-                    </label>
+                    </SectionLabel>
                     <select
                       {...tourAttr('admin.music.genre')}
                       value={editForm.genre ?? ''}
@@ -407,12 +419,12 @@ export const MusicManager: React.FC = () => {
 
                   {/* Row 5: Building assignment */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <SectionLabel size="xs" weight="semibold" tracking="wider">
                       Visible to Buildings{' '}
                       <span className="normal-case font-normal text-slate-400">
                         (leave unchecked for all buildings)
                       </span>
-                    </label>
+                    </SectionLabel>
                     <div className="flex flex-wrap gap-2">
                       {BUILDINGS.map((building) => {
                         const checked = (editForm.buildingIds ?? []).includes(

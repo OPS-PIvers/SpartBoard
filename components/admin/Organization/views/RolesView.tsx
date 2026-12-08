@@ -28,6 +28,7 @@ import {
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface Props {
   roles: RoleRecord[];
   onSave: (roles: RoleRecord[]) => void;
@@ -369,9 +370,16 @@ const RoleHeader: React.FC<{ role: RoleRecord }> = ({ role }) => (
   <div className="inline-flex flex-col items-center gap-1">
     <RoleDot color={role.color} />
     <div className="text-sm font-bold text-slate-900">{role.name}</div>
-    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+    <SectionLabel
+      as="div"
+      size="micro"
+      weight="semibold"
+      tracking="wide"
+      tone="faint"
+      space="none"
+    >
       {role.system ? 'System' : 'Custom'}
-    </div>
+    </SectionLabel>
   </div>
 );
 

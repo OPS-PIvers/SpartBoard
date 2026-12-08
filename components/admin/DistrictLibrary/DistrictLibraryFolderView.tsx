@@ -57,7 +57,9 @@ import {
 } from '@/hooks/useDistrictLibraryFolders';
 import { saveDistrictLibraryTargeting } from '@/hooks/useDistrictLibraryAdmin';
 import { DistrictLibraryTargetingEditor } from './DistrictLibraryTargetingEditor';
+import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
 export type AdminPlace = string;
@@ -486,17 +488,16 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
       >
         <div className="flex flex-wrap items-start gap-3">
           {selecting && (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selection.isSelected(item.id)}
               onChange={() => selection.toggle(item.id)}
-              aria-label={`Select ${item.title}`}
-              {...tourFieldAttr(
+              ariaLabel={`Select ${item.title}`}
+              anchor={tourFieldAttr(
                 'admin.district-library.select-row',
                 'admin',
                 item.id
               )}
-              className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
+              className="mt-1"
             />
           )}
           <KindIcon
@@ -902,9 +903,9 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     <div className="flex flex-col gap-5 border-t border-slate-200 pt-3 md:flex-row">
       <nav className="shrink-0 md:w-56" aria-label="District library folders">
         <div className="mb-1 flex items-center justify-between px-2">
-          <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="span" tracking="wider" block={false}>
             Folders
-          </span>
+          </SectionLabel>
           <button
             type="button"
             aria-label="New folder"

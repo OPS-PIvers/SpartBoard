@@ -32,6 +32,7 @@ import type {
   SupportStaffLogRow,
   SupportStaffRequestRow,
 } from '@/utils/supportStaff/contract';
+import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface SupportStaffModalProps {
@@ -511,17 +512,15 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                     : 'cursor-pointer hover:bg-slate-50'
                 }`}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={picked.has(r.key)}
                   disabled={isLocked || busy}
                   onChange={() => toggle(staff, r.key)}
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'support-staff.student',
                     'support-staff',
                     `row-${i + 1}`
                   )}
-                  className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
                 />
                 <span className="flex-1 text-sm text-slate-800">{r.name}</span>
                 {isLocked && (

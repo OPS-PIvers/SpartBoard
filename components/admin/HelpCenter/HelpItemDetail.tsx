@@ -38,6 +38,7 @@ import {
 } from './helpItemAi';
 
 import { HelpItemFreshservice } from './HelpItemFreshservice';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TourHealthPanel = lazy(() => import('./TourHealthPanel'));
 
@@ -330,36 +331,66 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Kind
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">{KIND_LABEL[info.kind]}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Status
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">
             {info.published ? 'Published' : 'Hidden'}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Steps
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">{stepCount ?? '...'}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Opens
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">{item.openCount}</dd>
         </div>
         {!canWrite && (
           <div>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="dt"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="none"
+            >
               Scope
-            </dt>
+            </SectionLabel>
             <dd className="text-slate-800">{scopeLabel}</dd>
           </div>
         )}

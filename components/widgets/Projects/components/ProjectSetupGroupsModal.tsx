@@ -25,6 +25,7 @@ import {
   rosterHasStudentSignIn,
 } from '../projectSteps';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
@@ -261,12 +262,10 @@ export const ProjectSetupGroupsModal: React.FC<
             </ul>
 
             <label className="flex items-center gap-2 text-xs text-slate-600">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={carryNames}
-                onChange={(e) => setCarryNames(e.target.checked)}
-                {...tourAttr('projects.setup-carry-names')}
-                className="rounded-sm border-slate-300"
+                onChange={(checked) => setCarryNames(checked)}
+                anchor={tourAttr('projects.setup-carry-names')}
               />
               Use the Group Maker&apos;s own group names on the board
             </label>

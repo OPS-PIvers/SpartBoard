@@ -37,6 +37,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { RubricGuideExamples } from '@/components/quiz/RubricGuideExamples';
 import { RubricTableModal } from './RubricTableModal';
 import { RubricGradingSettings } from './RubricGradingSettings';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface RubricScoringPanelProps {
   rubric: Rubric;
@@ -549,9 +550,9 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
       <footer className={hideTotal ? 'pt-1.5' : 'pt-3'}>
         {!hideTotal && (
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="sm" tracking="wider" block={false}>
               {converts ? 'Rubric score' : 'Rubric total'}
-            </span>
+            </SectionLabel>
             <span className="whitespace-nowrap text-sm font-bold tabular-nums text-slate-900">
               {derivedPoints} / {rubricMax}
             </span>
@@ -559,9 +560,9 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
         )}
         {!hideTotal && converts && (
           <div className="mt-1 flex items-baseline justify-between gap-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="sm" tracking="wider" block={false}>
               Score
-            </span>
+            </SectionLabel>
             <span className="whitespace-nowrap text-sm font-bold tabular-nums text-slate-900">
               {formatScore(score)} / {rubricTotalPoints(rubric)}
             </span>

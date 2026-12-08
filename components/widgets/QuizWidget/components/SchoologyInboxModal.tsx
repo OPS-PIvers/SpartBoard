@@ -35,6 +35,7 @@ import {
   type SourcedLibraryItem,
 } from '@/utils/schoologyInbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const SAVE_CONCURRENCY = 2;
 
@@ -406,18 +407,17 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                 <div
                   className={`flex items-start gap-3 px-3 py-2 ${empty ? 'opacity-60' : ''}`}
                 >
-                  <input
-                    type="checkbox"
-                    {...tourFieldAttr(
+                  <Checkbox
+                    anchor={tourFieldAttr(
                       'quiz-import.schoology-row-check',
                       'quiz',
                       id
                     )}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
                     checked={!empty && !unticked.has(id)}
                     disabled={empty}
                     onChange={() => setUnticked(toggleIn(unticked, id))}
-                    aria-label={`Save ${item.quiz.title}`}
+                    ariaLabel={`Save ${item.quiz.title}`}
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -547,13 +547,15 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
 
         {pictureCount > 0 && (
           <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              {...tourTypeAttr('quiz-import.schoology-share-pictures', 'quiz')}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            <Checkbox
+              anchor={tourTypeAttr(
+                'quiz-import.schoology-share-pictures',
+                'quiz'
+              )}
               checked={sharePictures && canUploadPictures}
               disabled={!canUploadPictures}
-              onChange={(e) => setSharePictures(e.target.checked)}
+              onChange={(checked) => setSharePictures(checked)}
+              className="mt-0.5"
             />
             <span>
               {canUploadPictures
