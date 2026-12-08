@@ -38,7 +38,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { ImportAttributionLine } from '@/components/import/ImportAttributionLine';
 import { useDialog } from '@/context/useDialog';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { metaLabelClass } from '@/components/common/MetaField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { FlashcardLanguageField } from './FlashcardLanguageField';
 import { FlashcardSetTargetsField } from './FlashcardSetTargetsField';
 import {
@@ -372,7 +372,15 @@ export const FlashcardSetEditorModal: React.FC<
 
   const cardSources = (
     <div className="flex min-h-8 items-center gap-3">
-      <span className={`${metaLabelClass} w-36`}>Cards</span>
+      <SectionLabel
+        as="span"
+        size="xs"
+        tracking="wider"
+        block={false}
+        className="shrink-0 w-36"
+      >
+        Cards
+      </SectionLabel>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
         <button
           type="button"
@@ -404,7 +412,9 @@ export const FlashcardSetEditorModal: React.FC<
       <div className="border-y border-slate-200 py-1">
         <div className="flex min-h-8 items-center gap-3">
           <label htmlFor={descriptionId} className="w-36 shrink-0">
-            <span className={`${metaLabelClass} block`}>Description</span>
+            <SectionLabel as="span" size="xs" tracking="wider" space="none">
+              Description
+            </SectionLabel>
             <span className="block text-xs text-slate-400">Optional</span>
           </label>
           <input

@@ -4,6 +4,7 @@ import { Modal } from '@/components/common/Modal';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { CheckCircle2, FileSpreadsheet, X, Send } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Props for the SubmitReportModal component.
@@ -183,9 +184,9 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
           {/* Date / Staff */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <span className="text-xxs font-black text-slate-400 uppercase tracking-widest">
+              <SectionLabel as="span" weight="black" tone="faint" block={false}>
                 Date
-              </span>
+              </SectionLabel>
               <p className="text-sm font-bold text-slate-700">{data.date}</p>
             </div>
             <div className="space-y-1">

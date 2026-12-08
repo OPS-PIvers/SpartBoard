@@ -40,6 +40,15 @@ export interface PieceManifestEntry {
   hug?: true;
 }
 
+export const TEXT_LINK_TONES = [
+  'neutral',
+  'brand',
+  'quiet',
+  'muted',
+  'danger-hover',
+  'active',
+] as const;
+export const TEXT_LINK_SIZES = ['xxs', 'xs', 'sm'] as const;
 export const BUTTON_VARIANTS = [
   'primary',
   'secondary',
@@ -49,6 +58,9 @@ export const BUTTON_VARIANTS = [
   'ghost',
   'hero',
   'dark',
+  'outline',
+  'quiet',
+  'danger-solid',
 ] as const;
 export const ICON_BUTTON_VARIANTS = [
   'primary',
@@ -77,14 +89,21 @@ export const PIECE_MANIFEST = {
         name: 'size',
         label: 'Size',
         kind: 'choice',
-        options: [...SIZES_SM_LG, 'icon'],
+        options: ['xs', ...SIZES_SM_LG, 'icon'],
       },
       {
         name: 'shape',
         label: 'Shape',
         kind: 'choice',
-        options: ['default', 'pill', 'square'],
+        options: ['default', 'pill', 'square', 'xl'],
       },
+      {
+        name: 'textCase',
+        label: 'Text case',
+        kind: 'choice',
+        options: ['caps', 'sentence'],
+      },
+      { name: 'fullWidth', label: 'Full width', kind: 'boolean' },
       { name: 'icon', label: 'Icon', kind: 'icon' },
       { name: 'isLoading', label: 'Loading', kind: 'boolean' },
       { name: 'disabled', label: 'Disabled', kind: 'boolean' },
@@ -94,6 +113,8 @@ export const PIECE_MANIFEST = {
       variant: 'primary',
       size: 'md',
       shape: 'default',
+      textCase: 'caps',
+      fullWidth: false,
       icon: null,
       isLoading: false,
       disabled: false,
@@ -240,6 +261,66 @@ export const PIECE_MANIFEST = {
       { name: 'icon', label: 'Icon', kind: 'icon' },
     ],
     defaults: { children: 'Font', icon: null },
+    size: { w: 160, h: 24 },
+  },
+  SectionLabel: {
+    label: 'Section label',
+    file: 'components/common/SectionLabel.tsx',
+    props: [
+      { name: 'children', label: 'Text', kind: 'text' },
+      { name: 'icon', label: 'Icon', kind: 'icon' },
+      {
+        name: 'size',
+        label: 'Size',
+        kind: 'choice',
+        options: ['xxs', 'xs', 'sm'],
+      },
+      {
+        name: 'weight',
+        label: 'Weight',
+        kind: 'choice',
+        options: ['semibold', 'bold', 'black'],
+      },
+      {
+        name: 'tracking',
+        label: 'Spacing',
+        kind: 'choice',
+        options: ['wide', 'wider', 'widest'],
+      },
+      {
+        name: 'tone',
+        label: 'Color',
+        kind: 'choice',
+        options: [
+          'muted',
+          'strong',
+          'faint',
+          'onDark',
+          'brand',
+          'success',
+          'warn',
+          'danger',
+        ],
+        optionLabels: [
+          'Gray',
+          'Dark gray',
+          'Light gray',
+          'On dark',
+          'Blue',
+          'Green',
+          'Amber',
+          'Red',
+        ],
+      },
+    ],
+    defaults: {
+      children: 'Section',
+      icon: null,
+      size: 'xxs',
+      weight: 'bold',
+      tracking: 'widest',
+      tone: 'muted',
+    },
     size: { w: 160, h: 24 },
   },
   ScaledEmptyState: {
@@ -410,9 +491,16 @@ export const PIECE_MANIFEST = {
     props: [
       // "Pencil: Edit" adds an icon; a row ending " *" is checked, " !" is red and " >" opens a side menu.
       { name: 'rows', label: 'Rows', kind: 'list' },
+      {
+        name: 'look',
+        label: 'Look',
+        kind: 'choice',
+        options: ['default', 'help'],
+      },
     ],
     defaults: {
       rows: 'Pencil: Edit\nCopy: Duplicate\nFolderInput: Move to folder >\nTrash: Delete !',
+      look: 'default',
     },
     size: { w: 200, h: 138 },
     hug: true,
@@ -443,13 +531,32 @@ export const PIECE_MANIFEST = {
     size: { w: 240, h: 32 },
   },
   EditorTabs: {
-    label: 'Editor tabs',
+    label: 'Tabs',
     file: 'components/common/EditorTabs.tsx',
     props: [
       { name: 'tabs', label: 'Tabs', kind: 'list' },
       { name: 'value', label: 'Selected', kind: 'text' },
+      {
+        name: 'variant',
+        label: 'Style',
+        kind: 'choice',
+        options: ['filled', 'underline', 'side'],
+        optionLabels: ['Filled', 'Underline', 'Side nav'],
+      },
+      {
+        name: 'tone',
+        label: 'Surface',
+        kind: 'choice',
+        options: ['light', 'onDark'],
+        optionLabels: ['Light', 'Colored header'],
+      },
     ],
-    defaults: { tabs: 'Questions\nStimuli\nLanguages', value: 'Questions' },
+    defaults: {
+      tabs: 'Questions\nStimuli\nLanguages',
+      value: 'Questions',
+      variant: 'filled',
+      tone: 'light',
+    },
     size: { w: 340, h: 44 },
   },
   SegmentedTabs: {
@@ -473,10 +580,28 @@ export const PIECE_MANIFEST = {
     file: 'components/common/AiActionButton.tsx',
     props: [
       { name: 'children', label: 'Label', kind: 'text' },
-      { name: 'size', label: 'Size', kind: 'choice', options: ['sm', 'md'] },
+      {
+        name: 'size',
+        label: 'Size',
+        kind: 'choice',
+        options: ['xs', 'sm', 'md'],
+      },
+      {
+        name: 'variant',
+        label: 'Variant',
+        kind: 'choice',
+        options: ['outline', 'solid'],
+      },
+      { name: 'busy', label: 'Working', kind: 'boolean' },
       { name: 'disabled', label: 'Disabled', kind: 'boolean' },
     ],
-    defaults: { children: 'Draft with AI', size: 'sm', disabled: false },
+    defaults: {
+      children: 'Draft with AI',
+      size: 'xs',
+      variant: 'outline',
+      busy: false,
+      disabled: false,
+    },
     size: { w: 112, h: 26 },
     hug: true,
   },
@@ -509,6 +634,38 @@ export const PIECE_MANIFEST = {
     ],
     defaults: { children: 'Also accept', disabled: false },
     size: { w: 96, h: 18 },
+    hug: true,
+  },
+  TextLinkButton: {
+    label: 'Text button',
+    file: 'components/common/TextLinkButton.tsx',
+    props: [
+      { name: 'children', label: 'Label', kind: 'text' },
+      {
+        name: 'tone',
+        label: 'Tone',
+        kind: 'choice',
+        options: TEXT_LINK_TONES,
+      },
+      {
+        name: 'size',
+        label: 'Size',
+        kind: 'choice',
+        options: TEXT_LINK_SIZES,
+      },
+      { name: 'icon', label: 'Icon', kind: 'icon' },
+      { name: 'underline', label: 'Underline on hover', kind: 'boolean' },
+      { name: 'disabled', label: 'Disabled', kind: 'boolean' },
+    ],
+    defaults: {
+      children: 'Clear',
+      tone: 'danger-hover',
+      size: 'xs',
+      icon: null,
+      underline: false,
+      disabled: false,
+    },
+    size: { w: 36, h: 18 },
     hug: true,
   },
   ToolToggleLink: {
@@ -842,6 +999,9 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   LocalProdBanner: 'Developer banner.',
   MagicInput: 'Calls AI generation.',
   Modal: 'A whole dialog.',
+  MenuPanel: 'The Menu piece draws it.',
+  MenuRow: 'The Menu piece draws it.',
+  MenuRowContent: 'The Menu piece draws it.',
   OverflowMenu: 'Its menu is a popover; Unpack keeps it as a box.',
   PageNavRail: 'Full-page left rail; its rows only make sense inside a page.',
   PageNavButton: 'A row of PageNavRail.',

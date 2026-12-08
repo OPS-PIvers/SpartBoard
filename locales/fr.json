@@ -1701,10 +1701,10 @@
       "setDefault": "Définir par défaut dans ce dossier",
       "pin": "Épingler",
       "unpin": "Désépingler",
-      "move": "Déplacer vers…",
+      "move": "Déplacer vers",
       "color": "Définir la couleur",
-      "share": "Partager…",
-      "saveAsTemplate": "Enregistrer comme Modèle…",
+      "share": "Partager",
+      "saveAsTemplate": "Enregistrer comme Modèle",
       "delete": "Supprimer"
     }
   },

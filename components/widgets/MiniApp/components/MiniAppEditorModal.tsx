@@ -33,10 +33,8 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import { AIGeneratorOverlay } from '@/components/common/AIGeneratorOverlay';
-import {
-  AI_PANEL_LINK_CLASS,
-  AI_PROMPT_TEXTAREA_CLASS,
-} from '@/components/common/aiPanelStyles';
+import { AI_PROMPT_TEXTAREA_CLASS } from '@/components/common/aiPanelStyles';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import {
   generateMiniAppCode,
   editMiniAppCode,
@@ -416,14 +414,14 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
               : 'Describe the mini-app you want to build.'
           }
           headerExtras={
-            <button
+            <TextLinkButton
               onClick={importFromNotes}
-              className={AI_PANEL_LINK_CLASS}
+              icon={FileText}
               title="Import prompt from a Notes widget on your dashboard"
-              {...tourTypeAttr('mini-app.import-from-notes', 'miniApp')}
+              anchor={tourTypeAttr('mini-app.import-from-notes', 'miniApp')}
             >
-              <FileText className="w-3 h-3" /> Import from Notes
-            </button>
+              Import from Notes
+            </TextLinkButton>
           }
           generating={isGenerating}
           canGenerate={!!prompt.trim()}
