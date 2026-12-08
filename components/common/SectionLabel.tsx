@@ -15,7 +15,7 @@ export type SectionLabelTone =
   | 'success'
   | 'warn'
   | 'danger';
-export type SectionLabelSpace = 'none' | 'xs' | 'sm' | 'md';
+export type SectionLabelSpace = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 // Full class strings so Tailwind sees every one.
 const SIZE: Record<SectionLabelSize, string> = {
@@ -48,6 +48,8 @@ const SPACE: Record<SectionLabelSpace, string> = {
   xs: 'mb-1',
   sm: 'mb-1.5',
   md: 'mb-2',
+  lg: 'mb-3',
+  xl: 'mb-4',
 };
 
 export interface SectionLabelProps {
