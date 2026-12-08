@@ -14,6 +14,8 @@ const SKIP = [
   'components/dev',
   'components/playground',
   'components/common/SectionLabel.tsx',
+  // Button's own size classes, not labels.
+  'components/common/Button.tsx',
 ];
 // Elements whose uppercase text is a control, a tab, a chip or a table heading, not a label.
 const NOT_LABEL_TAGS = new Set([

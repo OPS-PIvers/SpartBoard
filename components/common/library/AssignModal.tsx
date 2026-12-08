@@ -26,6 +26,7 @@ import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import type { AssignModalProps, AssignModeOption } from './types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MODAL_LABEL_ID = 'assign-modal-title';
 
@@ -86,9 +87,9 @@ export function AssignModal<TOptions>({
   const customHeader = (
     <div className="flex items-center justify-between gap-4 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
       <div className="min-w-0">
-        <p className="text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel as="p" tone="onDarkStrong" space="none">
           {eyebrow}
-        </p>
+        </SectionLabel>
         <h3
           id={MODAL_LABEL_ID}
           className="font-black text-lg text-white truncate"
@@ -165,12 +166,13 @@ export function AssignModal<TOptions>({
     >
       {hasName && (
         <div>
-          <label
+          <SectionLabel
+            tone="faint"
+            space="xs"
             htmlFor="assign-modal-assignment-name"
-            className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1"
           >
             Assignment Name
-          </label>
+          </SectionLabel>
           <input
             id="assign-modal-assignment-name"
             type="text"
@@ -185,9 +187,9 @@ export function AssignModal<TOptions>({
 
       {hasModes && (
         <div className="space-y-3">
-          <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+          <SectionLabel as="p" tone="brandSoft" space="none">
             Session Mode
-          </p>
+          </SectionLabel>
           <div className="grid gap-2">
             {modes.map((mode) => (
               <ModeCard

@@ -104,6 +104,7 @@ import {
   ConnectionBadge,
   ConnectionCloseWarning,
 } from '@/components/connections/WidgetConnectionControls';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Widgets that cannot be snapshotted due to CORS/Technical limitations
 const SCREENSHOT_BLACKLIST: WidgetType[] = ['webcam', 'embed'];
@@ -3348,9 +3349,15 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                       setIsEditingTitle(true);
                     }}
                   >
-                    <span className="text-xxs font-bold text-slate-700 uppercase tracking-wider truncate max-w-[100px]">
+                    <SectionLabel
+                      as="span"
+                      tracking="wider"
+                      tone="strong"
+                      block={false}
+                      className="truncate max-w-[100px]"
+                    >
                       {widget.customTitle ?? title}
-                    </span>
+                    </SectionLabel>
                     <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover/title:opacity-100 transition-opacity" />
                   </div>
                   <div className="flex items-center gap-1 -mr-1">
@@ -3559,9 +3566,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                       >
                         <div className="flex items-center gap-2 mb-2 px-1">
                           <LayoutTemplate className="w-3.5 h-3.5 text-brand-blue-primary" />
-                          <span className="text-xxs font-black text-slate-500 uppercase tracking-widest">
+                          <SectionLabel as="span" weight="black" block={false}>
                             {t('widgetWindow.chooseLayout')}
-                          </span>
+                          </SectionLabel>
                         </div>
 
                         <div className="grid grid-cols-4 gap-1.5">
@@ -3604,9 +3611,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
                         <div className="flex items-center gap-2 mb-1.5 px-1">
                           <LayoutGrid className="w-3.5 h-3.5 text-brand-blue-primary" />
-                          <span className="text-xxs font-black text-slate-500 uppercase tracking-widest">
+                          <SectionLabel as="span" weight="black" block={false}>
                             Custom Size
-                          </span>
+                          </SectionLabel>
                           {customGrid.start && customGrid.end && (
                             <span className="ml-auto text-xxs font-bold text-brand-blue-primary">
                               {Math.abs(

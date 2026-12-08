@@ -39,6 +39,7 @@ import {
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { copyText } from '@/utils/copyText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ViewOnlyShareModalProps {
   /** The thing being shared (quiz title, set title, activity title). */
@@ -195,9 +196,16 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
             <p className="font-bold text-brand-blue-dark text-base truncate px-2">
               {itemTitle}
             </p>
-            <p className="text-brand-blue-primary/60 font-black uppercase tracking-widest mt-1 text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="brandSoft"
+              space="none"
+              className="mt-1"
+            >
               Create Share Link
-            </p>
+            </SectionLabel>
           </div>
           <p className="text-slate-600 text-sm text-center">
             Anyone with the link can view it but can&apos;t submit anything.

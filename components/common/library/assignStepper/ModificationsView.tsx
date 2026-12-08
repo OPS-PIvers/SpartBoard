@@ -34,6 +34,7 @@ import {
   type ModificationsScope,
 } from './ModificationsView.helpers';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const StudentVersionDialog = lazy(() =>
   import('../StudentVersionEditor').then((m) => ({
@@ -513,9 +514,9 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
       ) : roomy ? (
         <>
           {viewRows.length > 0 && (
-            <div className="text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60">
+            <SectionLabel as="div" tone="brandSoft" space="none">
               {t('assignTargeting.standingHeading', 'Standing')}
-            </div>
+            </SectionLabel>
           )}
           <div className="space-y-2">
             {viewRows.map((row) => (
@@ -800,11 +801,16 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <div className="truncate text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60">
+            <SectionLabel
+              as="div"
+              tone="brandSoft"
+              space="none"
+              className="truncate"
+            >
               {t('assignTargeting.modificationsEyebrow', 'Assign · {{title}}', {
                 title: activityTitle,
               })}
-            </div>
+            </SectionLabel>
             <h2 className="truncate text-lg font-black text-slate-800">
               {t('assignTargeting.modificationsLabel', 'Modifications')}
             </h2>
