@@ -12,6 +12,7 @@
  * draft) is unchanged from PR2a.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useId, useState } from 'react';
 import {
@@ -460,17 +461,20 @@ export const Creator: React.FC<CreatorProps> = ({
                 </div>
               )}
 
-              <button
+              <Button
                 {...tourAttr('video-activity.creator-next')}
                 onClick={handleNextFromInfo}
-                className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl shadow-lg shadow-brand-blue-primary/20 transition-all active:scale-[0.98] uppercase tracking-widest"
+                type="button"
+                size="lg"
+                shape="xl"
+                fullWidth
                 style={{
                   fontSize:
                     'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Next Step
-              </button>
+              </Button>
             </div>
           )}
 
@@ -637,11 +641,15 @@ export const Creator: React.FC<CreatorProps> = ({
                 </div>
               )}
 
-              <button
+              <Button
                 {...tourAttr('video-activity.creator-ai-generate')}
                 onClick={handleAIGenerate}
                 disabled={isGenerating}
-                className="w-full py-3 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
+                type="button"
+                textCase="sentence"
+                size="lg"
+                shape="xl"
+                fullWidth
                 style={{
                   fontSize:
                     'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
@@ -661,7 +669,7 @@ export const Creator: React.FC<CreatorProps> = ({
                 ) : (
                   'Generate questions'
                 )}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -717,12 +725,13 @@ const SearchTab: React.FC<SearchTabProps> = ({
           }}
         />
       </div>
-      <button
+      <Button
         {...tourAttr('video-activity.creator-search-submit')}
         type="button"
         onClick={onSubmit}
         disabled={query.trim().length === 0 || searching}
-        className="px-4 py-2.5 bg-brand-blue-primary text-white rounded-xl font-bold uppercase tracking-wider disabled:opacity-50 hover:bg-brand-blue-dark transition-colors shadow-xs"
+        size="sm"
+        shape="xl"
         style={{
           fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -735,7 +744,7 @@ const SearchTab: React.FC<SearchTabProps> = ({
         ) : (
           'Search'
         )}
-      </button>
+      </Button>
     </div>
 
     {error && (
@@ -876,12 +885,14 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
           fontSize: 'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       />
-      <button
+      <Button
         {...tourAttr('video-activity.creator-recommend-submit')}
         type="button"
         onClick={onSubmit}
         disabled={topic.trim().length === 0 || recommending}
-        className="w-full py-2.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white rounded-xl font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs"
+        size="sm"
+        shape="xl"
+        fullWidth
         style={{
           fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -908,7 +919,7 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
             Suggest a video
           </>
         )}
-      </button>
+      </Button>
 
       {error && (
         <div
@@ -961,19 +972,22 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <Button
             {...tourAttr('video-activity.creator-recommend-accept')}
             type="button"
             onClick={onAccept}
             disabled={accepted}
-            className="w-full mt-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white rounded-lg font-bold uppercase tracking-wider transition-colors"
+            variant="success"
+            size="sm"
+            fullWidth
+            className="mt-3"
             style={{
               fontSize:
                 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {accepted ? '✓ Selected' : 'Use this video'}
-          </button>
+          </Button>
         </div>
       )}
     </div>

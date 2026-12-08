@@ -16,6 +16,7 @@
  * comment.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare, Trash2 } from 'lucide-react';
@@ -410,15 +411,16 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
             </div>
           )}
           <div className="mt-1.5 flex items-center justify-end">
-            <button
+            <Button
               {...tourAttr('plc-comments.post')}
               type="button"
               onClick={() => void handlePost()}
               disabled={posting || draft.trim().length === 0}
-              className="px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xxs font-semibold hover:bg-brand-blue-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+              textCase="sentence"
+              size="sm"
             >
               {t('plcDashboard.comments.post', { defaultValue: 'Post' })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

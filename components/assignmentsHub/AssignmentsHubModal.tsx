@@ -1,5 +1,6 @@
 // AssignmentsHubModal — central Assignments hub (spec §5 D1, Decision 13); LIST (left, filterable) + DETAIL (right, placeholder — filled in by D2).
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ClipboardList, X } from 'lucide-react';
@@ -177,14 +178,15 @@ const EmptyState: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             'No assignments yet. Assign a quiz or activity from its editor to see it here.',
         })}
       </p>
-      <button
+      <Button
         type="button"
         onClick={onClose}
         {...tourAttr('assignments-hub.go-create')}
-        className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
+        textCase="sentence"
+        size="sm"
       >
         {t('assignmentsHub.emptyAction', { defaultValue: 'Go create one' })}
-      </button>
+      </Button>
     </div>
   );
 };

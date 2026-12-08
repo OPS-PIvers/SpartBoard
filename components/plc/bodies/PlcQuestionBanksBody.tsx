@@ -1,5 +1,6 @@
 // Question Banks tab of the PLC Assessments section: lists banks members shared with this PLC.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -203,7 +204,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
   }
 
   const shareCta = canEdit ? (
-    <button
+    <Button
       {...tourAttr('plc-banks.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
@@ -215,13 +216,13 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
             })
           : undefined
       }
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      size="sm"
     >
       <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.bankLibrary.shareCta', {
         defaultValue: 'Share a bank',
       })}
-    </button>
+    </Button>
   ) : null;
 
   return (

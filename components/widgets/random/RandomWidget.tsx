@@ -2083,10 +2083,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         />
       )
     ) : everyoneAbsent ? (
-      <button
+      <Button
         {...tourAttr('random.show-absent', widget.id, widget.type)}
         onClick={() => setAbsentModalOpen(true)}
-        className="flex items-center bg-brand-blue-primary text-white rounded-full font-bold hover:bg-brand-blue-dark transition-colors"
+        type="button"
+        textCase="sentence"
+        size="sm"
+        shape="pill"
         style={{
           gap: 'min(8px, 2cqmin)',
           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
@@ -2102,7 +2105,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         {t('widgets.random.updateAttendance', {
           defaultValue: 'Update attendance',
         })}
-      </button>
+      </Button>
     ) : undefined;
 
     return (

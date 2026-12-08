@@ -1,4 +1,5 @@
 // S14-S17: one attached student's shared accommodations, for support staff on the Caseload page.
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -193,17 +194,18 @@ export const SharedAccommodationsEditor: React.FC<
             })}
           </p>
         )}
-        <button
+        <Button
           type="button"
           {...tourAttr('caseload.accommodations-save')}
           onClick={() => void handleSave()}
           disabled={!dirty || saving}
-          className="min-w-32 rounded-lg bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+          textCase="sentence"
+          className="min-w-32"
         >
           {saving
             ? t('common.saving', { defaultValue: 'Saving' })
             : t('common.save', { defaultValue: 'Save' })}
-        </button>
+        </Button>
       </div>
     </div>
   );

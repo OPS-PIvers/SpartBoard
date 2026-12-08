@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Bookmark, X, Check, Loader2 } from 'lucide-react';
 import {
@@ -192,20 +193,22 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
         {/* Footer */}
         <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourTypeAttr('mini-app.save-as-widget-cancel', 'miniApp')}
-            className="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={handleSubmit}
             disabled={!canSave}
             {...tourTypeAttr('mini-app.save-as-widget-save', 'miniApp')}
-            className="px-4 py-2 rounded-xl text-sm font-black uppercase tracking-widest bg-brand-blue-primary hover:bg-brand-blue-dark text-white transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-xs"
+            shape="xl"
           >
             {isSaving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -213,7 +216,7 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
               <Bookmark className="w-4 h-4" />
             )}
             <span>{isSaving ? 'Saving…' : 'Save Widget'}</span>
-          </button>
+          </Button>
         </div>
       </div>
     </div>

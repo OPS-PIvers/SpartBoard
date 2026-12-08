@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Download, FileText } from 'lucide-react';
@@ -209,18 +210,19 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
               count: todos.length,
             })}
           </span>
-          <button
+          <Button
             {...tourAttr('plc-notes.docs-import')}
             type="button"
             disabled={importing}
             onClick={() => void handleImport()}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+            size="sm"
+            className="shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             {t('plcDashboard.notes.importTodos.button', {
               defaultValue: 'Import',
             })}
-          </button>
+          </Button>
         </div>
       )}
 

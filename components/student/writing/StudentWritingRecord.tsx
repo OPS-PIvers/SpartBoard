@@ -1,4 +1,5 @@
 // D11: the student's own Writing record, behind a button the teacher's switch shows.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { History } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -21,14 +22,17 @@ export const StudentWritingRecordButton: React.FC<{
   return (
     <>
       {/* no-tour-anchor: student page; live tours run in the teacher app */}
-      <button
+      <Button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
+        className="min-h-[44px]"
       >
         <History aria-hidden="true" className="h-4 w-4" />
         {STRINGS.open}
-      </button>
+      </Button>
       {open && (
         <Modal
           isOpen

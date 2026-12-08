@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { ArrowLeft, GraduationCap, Loader2, School } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -86,15 +87,17 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <SubsHelpButton variant="header" />
-          <button
+          <Button
             type="button"
             onClick={onChangeBuilding}
-            className="inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1.5 text-xs transition-colors cursor-pointer"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             {...tourAttr('subs.change-building')}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Change building
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -149,15 +152,18 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
                 No teachers in this building have shared a substitute board
                 today. Check with the office or try a different building.
               </p>
-              <button
+              <Button
                 type="button"
                 onClick={onChangeBuilding}
                 {...tourAttr('subs.empty-change-building')}
-                className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                variant="outline"
+                textCase="sentence"
+                size="sm"
+                className="mt-6"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Change building
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

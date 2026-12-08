@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type {
@@ -146,7 +147,7 @@ export const StarterItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({
         {translate(ctx, 'starterItemsHint')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
           {...tourFieldAttr(
             'widget-settings.need-do-put-then.save-starting-items',
@@ -154,13 +155,15 @@ export const StarterItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({
             'starterItems'
           )}
           onClick={save}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-40"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           {justSaved
             ? translate(ctx, 'starterItemsSaved')
             : translate(ctx, 'saveStarterItems')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           {...tourFieldAttr(
             'widget-settings.need-do-put-then.use-starting-items',
@@ -169,10 +172,12 @@ export const StarterItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({
           )}
           onClick={useSaved}
           disabled={!saved}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-40"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           {translate(ctx, 'useStarterItems')}
-        </button>
+        </Button>
       </div>
     </div>
   );

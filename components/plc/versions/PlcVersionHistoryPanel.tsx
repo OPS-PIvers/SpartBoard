@@ -29,6 +29,7 @@
  * carry aria-labels.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { History, Loader2, RotateCcw } from 'lucide-react';
@@ -281,16 +282,18 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
                 defaultValue: 'Couldn’t load version history.',
               })}
             </p>
-            <button
+            <Button
               {...tourAttr('plc-versions.reload')}
               type="button"
               onClick={() => void load()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition-colors focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+              variant="secondary"
+              textCase="sentence"
+              size="sm"
             >
               {t('plcDashboard.versions.retry', {
                 defaultValue: 'Try again',
               })}
-            </button>
+            </Button>
           </div>
         ) : snapshots.length === 0 ? (
           <div className="py-10 text-center">

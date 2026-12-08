@@ -1,4 +1,5 @@
 // PLC Settings: names for the norming levels (leads and co-leads edit, everyone else reads).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Plc, PlcNormingLevelLabels } from '@/types';
@@ -89,14 +90,15 @@ const LabelsEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
         </label>
       ))}
       <div className="flex gap-2">
-        <button
+        <Button
           {...tourAttr('plc-norming.levels-save')}
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+          textCase="sentence"
+          size="sm"
         >
           {t('plcNorming.settings.save', { defaultValue: 'Save names' })}
-        </button>
+        </Button>
         {plc.normingLevelLabels && (
           <button
             {...tourAttr('plc-norming.levels-reset')}

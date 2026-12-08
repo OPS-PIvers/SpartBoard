@@ -12,6 +12,7 @@
  *    `useAssignmentPseudonyms` for display.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
 import { remainingAttempts } from '@/utils/studentAttempts';
@@ -1020,17 +1021,19 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       >
                         Couldn&rsquo;t submit. Check your connection.
                       </p>
-                      <button
+                      <Button
                         {...tourAttr('student.video-activity.finish-retry')}
                         type="button"
                         onClick={() => {
                           setLiveCompleteStuck(false);
                           setLiveCompleteRetry(0);
                         }}
-                        className="min-h-[44px] rounded-full bg-brand-blue-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-blue-dark"
+                        textCase="sentence"
+                        shape="pill"
+                        className="min-h-[44px]"
                       >
                         Try again
-                      </button>
+                      </Button>
                     </div>
                   ) : finishSaving || liveNeedsComplete ? (
                     <div
@@ -1318,14 +1321,16 @@ const ErrorScreen: React.FC<{
   <div className="min-h-screen bg-linear-to-b from-white to-slate-100 flex flex-col items-center justify-center gap-3 p-6">
     <AlertCircle className="w-8 h-8 text-red-500" />
     <p className="text-slate-700 text-sm text-center">{message}</p>
-    <button
+    <Button
       {...tourAttr('student.video-activity.error-retry')}
       type="button"
       onClick={() => window.location.reload()}
-      className="min-h-[44px] rounded-full bg-brand-blue-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-blue-dark"
+      textCase="sentence"
+      shape="pill"
+      className="min-h-[44px]"
     >
       Try again
-    </button>
+    </Button>
     {backToAssignments && (
       <a
         {...tourAttr('student.video-activity.back-link')}

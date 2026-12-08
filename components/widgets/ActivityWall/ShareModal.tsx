@@ -1,5 +1,6 @@
 // Shares an Activity Wall: the student link, or a read-only public gallery behind an /r/<code> short link.
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   CalendarClock,
@@ -401,19 +402,20 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
 
       {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
 
-      <button
+      <Button
         type="button"
         onClick={() => void handleCreate()}
         {...tourTypeAttr('activity-wall-link.create-gallery', 'activity-wall')}
         disabled={creating || !entry || !sessionId || !teacherUid}
-        className="w-full rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        textCase="sentence"
+        fullWidth
       >
         {creating
           ? 'Creating link…'
           : existingGalleryUrl
             ? 'Create new gallery link'
             : 'Create public gallery link'}
-      </button>
+      </Button>
     </div>
   );
 

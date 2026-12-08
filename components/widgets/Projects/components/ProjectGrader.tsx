@@ -7,6 +7,7 @@
  * Mirrored rather than extracted (A6) — the quiz grading path is untouched.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -274,16 +275,18 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
         <Send aria-hidden className="h-3.5 w-3.5" />
         Save
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => void move(1)}
         {...tourAttr('projects.grade-save-next')}
         disabled={index >= ordered.length - 1 || busy}
-        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-40"
+        textCase="sentence"
+        size="sm"
+        className="shrink-0"
       >
         {busy ? 'Saving…' : 'Save and next'}
         <ChevronRight aria-hidden className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 

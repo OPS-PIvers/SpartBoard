@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useRef, useCallback } from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
@@ -161,13 +162,15 @@ export const CoordinatePlaneTool: React.FC = () => {
           Click to plot. Click a point to remove it.
         </span>
         {points.length > 0 && (
-          <button
+          <Button
             {...tourTypeAttr('math-tool.clear', 'mathTool')}
             onClick={clearAll}
-            className="text-xxs bg-slate-100 hover:bg-slate-200 text-slate-500 px-2 py-0.5 rounded-lg font-black uppercase tracking-wider transition-colors"
+            type="button"
+            variant="secondary"
+            size="xs"
           >
             Clear
-          </button>
+          </Button>
         )}
       </div>
 

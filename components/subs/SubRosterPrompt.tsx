@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertCircle, Loader2, Users } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -89,25 +90,26 @@ export const SubRosterPrompt: React.FC<SubRosterPromptProps> = ({
         <p className="text-sm text-slate-600">{copy.body}</p>
         <p className="mt-2 text-xs text-slate-500">Shared by {teacherName}.</p>
         <div className="mt-5 flex justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => setDismissed(status)}
             {...tourAttr('subs.load-classes-later')}
-            className="px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-sm cursor-pointer"
+            variant="quiet"
+            textCase="sentence"
           >
             Not now
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => {
               setDismissed(status);
               onLoad();
             }}
             {...tourAttr('subs.load-classes-confirm')}
-            className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark cursor-pointer"
+            textCase="sentence"
           >
             {copy.action}
-          </button>
+          </Button>
         </div>
       </Modal>
     </>

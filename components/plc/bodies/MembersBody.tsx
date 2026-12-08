@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -612,13 +613,13 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
               className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 rounded-lg text-sm text-slate-700 transition-colors"
               disabled={inviteSubmitting}
             />
-            <button
+            <Button
               {...tourAttr('plc-members.send-invite')}
               type="button"
               onClick={() => void handleSendInvite()}
               disabled={inviteSubmitting || !inviteEmail.trim()}
               aria-busy={inviteSubmitting}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+              size="sm"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               {inviteSubmitting
@@ -626,7 +627,7 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                     defaultValue: 'Sending…',
                   })
                 : t('plcDashboard.members.invite', { defaultValue: 'Invite' })}
-            </button>
+            </Button>
           </div>
           {/* Single live region so error and success messages get announced
               to screen readers as they appear. `role="status"` covers both

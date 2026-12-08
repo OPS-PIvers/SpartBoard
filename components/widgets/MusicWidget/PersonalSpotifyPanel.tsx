@@ -12,6 +12,7 @@
  * the widget and would otherwise dominate Settings.tsx.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
 import { CheckCircle2, Crown, Loader2, LogOut, Music2 } from 'lucide-react';
 import { WidgetData } from '@/types';
@@ -143,7 +144,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={triggerDisconnect}
               {...tourAttr(
@@ -151,10 +152,12 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
                 widget.id,
                 widget.type
               )}
-              className="flex-1 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-medium transition"
+              variant="outline"
+              textCase="sentence"
+              className="flex-1"
             >
               {label('spotifyDisconnect')}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={handleConnectClick}
