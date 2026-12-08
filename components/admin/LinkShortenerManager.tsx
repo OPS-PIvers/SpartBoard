@@ -26,7 +26,7 @@ import { ShortLink } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { TextField } from '@/components/common/TextField';
-import { FIELD_LABEL_CLASS } from '@/components/common/fieldStyles';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -176,9 +176,16 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label htmlFor="short-link-slug" className={FIELD_LABEL_CLASS}>
+          <SectionLabel
+            htmlFor="short-link-slug"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="strong"
+            space="none"
+          >
             Custom slug
-          </label>
+          </SectionLabel>
           <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-brand-blue-primary/40 focus-within:border-brand-blue-primary overflow-hidden">
             <span className="px-2 py-2 bg-slate-100 text-slate-500 text-sm font-mono whitespace-nowrap">
               /r/

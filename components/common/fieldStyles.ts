@@ -43,7 +43,5 @@ export const fieldClass = ({
     .filter(Boolean)
     .join(' ');
 
-export const FIELD_LABEL_CLASS =
-  'block text-xs font-semibold uppercase tracking-wide text-slate-700';
 export const FIELD_HINT_CLASS = 'text-xs text-slate-500';
 export const FIELD_ERROR_CLASS = 'text-xs text-brand-red';

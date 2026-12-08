@@ -1,9 +1,6 @@
 import React from 'react';
-import {
-  FIELD_ERROR_CLASS,
-  FIELD_HINT_CLASS,
-  FIELD_LABEL_CLASS,
-} from './fieldStyles';
+import { SectionLabel } from './SectionLabel';
+import { FIELD_ERROR_CLASS, FIELD_HINT_CLASS } from './fieldStyles';
 
 export interface FieldShellProps {
   label: string;
@@ -37,13 +34,17 @@ export const FieldShell: React.FC<FieldShellProps> = ({
   );
   return (
     <div className={`space-y-1.5 ${className}`}>
-      {htmlFor ? (
-        <label htmlFor={htmlFor} className={FIELD_LABEL_CLASS}>
-          {labelContent}
-        </label>
-      ) : (
-        <div className={FIELD_LABEL_CLASS}>{labelContent}</div>
-      )}
+      <SectionLabel
+        as={htmlFor ? 'label' : 'span'}
+        htmlFor={htmlFor}
+        size="xs"
+        weight="semibold"
+        tracking="wide"
+        tone="strong"
+        space="none"
+      >
+        {labelContent}
+      </SectionLabel>
       {children}
       {error ? (
         <p id={messageId} className={FIELD_ERROR_CLASS}>
