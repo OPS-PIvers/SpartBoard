@@ -103,6 +103,29 @@ describe('installNetworkGuard', () => {
     expect(realFetch).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses foreign WebSocket and EventSource, and restores them', () => {
+    const FakeSocket = vi.fn();
+    const FakeSource = vi.fn();
+    const win = window as unknown as Record<string, unknown>;
+    const realSocket = win.WebSocket;
+    const realSource = win.EventSource;
+    win.WebSocket = FakeSocket;
+    win.EventSource = FakeSource;
+    const onBlocked = vi.fn();
+    undo = installNetworkGuard(window, onBlocked);
+    expect(() => new WebSocket('wss://example.com/save')).toThrow();
+    expect(() => new EventSource('https://example.com/stream')).toThrow();
+    expect(onBlocked).toHaveBeenCalledTimes(2);
+    new WebSocket(`ws://${window.location.host}/hmr`);
+    expect(FakeSocket).toHaveBeenCalledTimes(1);
+    undo();
+    undo = null;
+    expect(win.WebSocket).toBe(FakeSocket);
+    expect(win.EventSource).toBe(FakeSource);
+    win.WebSocket = realSocket;
+    win.EventSource = realSource;
+  });
+
   it('errors a blocked XMLHttpRequest instead of sending it', async () => {
     const onBlocked = vi.fn();
     undo = installNetworkGuard(window, onBlocked);
