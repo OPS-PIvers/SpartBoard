@@ -16,11 +16,16 @@ export type SectionLabelTone =
   | 'inherit'
   | 'onDark'
   | 'onDarkStrong'
+  | 'onDarkMid'
+  | 'onDarkDim'
+  | 'onDarkFaint'
+  | 'onDarkSlate'
   | 'white'
   | 'brand'
   | 'brandSoft'
   | 'brandDark'
   | 'gray'
+  | 'brandRed'
   | 'success'
   | 'warn'
   | 'danger';
@@ -54,11 +59,16 @@ const TONE: Record<SectionLabelTone, string> = {
   inherit: '',
   onDark: 'text-white/60',
   onDarkStrong: 'text-white/80',
+  onDarkMid: 'text-white/70',
+  onDarkDim: 'text-white/50',
+  onDarkFaint: 'text-white/40',
+  onDarkSlate: 'text-slate-300',
   white: 'text-white',
   brand: 'text-brand-blue-primary',
   brandSoft: 'text-brand-blue-primary/60',
   brandDark: 'text-brand-blue-dark',
   gray: 'text-brand-gray-primary',
+  brandRed: 'text-brand-red-primary',
   success: 'text-emerald-700',
   warn: 'text-amber-700',
   danger: 'text-red-600',

@@ -65,9 +65,16 @@ export const RemoteScoreboardControl: React.FC<
 
             {/* Team Name + Score */}
             <div className="flex-1 min-w-0">
-              <div className="text-white/70 text-xs font-bold truncate uppercase tracking-wide">
+              <SectionLabel
+                as="div"
+                size="xs"
+                tracking="wide"
+                tone="onDarkMid"
+                space="none"
+                className="truncate"
+              >
                 {team.name}
-              </div>
+              </SectionLabel>
               <div
                 className="text-white font-black tabular-nums"
                 style={{ fontSize: '2.5rem', lineHeight: 1 }}

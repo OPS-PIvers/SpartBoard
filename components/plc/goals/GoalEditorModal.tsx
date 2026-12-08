@@ -23,6 +23,7 @@ import {
   type PlcGoalProgress,
 } from '@/hooks/usePlcGoals';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ALL = 'all';
 
@@ -37,8 +38,6 @@ const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 const selectClass =
   'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
-const labelClass =
-  'mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500';
 
 interface GoalEditorModalProps {
   goal: PlcGoal | null;
@@ -282,9 +281,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
         )}
         {plain ? (
           <div>
-            <label htmlFor="goal-plain" className={labelClass}>
+            <SectionLabel
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="xs"
+              htmlFor="goal-plain"
+            >
               {t('plcGoals.goal', { defaultValue: 'Goal' })}
-            </label>
+            </SectionLabel>
             <textarea
               {...tourAttr('plc-goals.plain-text')}
               id="goal-plain"
@@ -298,9 +303,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
         ) : (
           <>
             <div className="border-b border-slate-200 pb-4">
-              <p className={labelClass}>
+              <SectionLabel
+                as="p"
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+              >
                 {t('plcGoals.goal', { defaultValue: 'Goal' })}
-              </p>
+              </SectionLabel>
               <p
                 aria-live="polite"
                 className={`text-base leading-relaxed ${title ? 'text-slate-800' : 'text-slate-400'}`}
@@ -322,9 +333,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
             </div>
             <div className="grid grid-cols-[11rem_1fr] gap-3">
               <div>
-                <label htmlFor="goal-due" className={labelClass}>
+                <SectionLabel
+                  size="xs"
+                  weight="semibold"
+                  tracking="wide"
+                  space="xs"
+                  htmlFor="goal-due"
+                >
                   {t('plcGoals.by', { defaultValue: 'By' })}
-                </label>
+                </SectionLabel>
                 <input
                   {...tourFieldAttr('plc-goals.field', 'plc', 'due')}
                   id="goal-due"
@@ -335,9 +352,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="goal-students" className={labelClass}>
+                <SectionLabel
+                  size="xs"
+                  weight="semibold"
+                  tracking="wide"
+                  space="xs"
+                  htmlFor="goal-students"
+                >
                   {t('plcGoals.students', { defaultValue: 'Students' })}
-                </label>
+                </SectionLabel>
                 <input
                   {...tourFieldAttr('plc-goals.field', 'plc', 'students')}
                   id="goal-students"
@@ -352,9 +375,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               </div>
             </div>
             <div>
-              <label htmlFor="goal-outcome" className={labelClass}>
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+                htmlFor="goal-outcome"
+              >
                 {t('plcGoals.will', { defaultValue: 'Will' })}
-              </label>
+              </SectionLabel>
               <input
                 {...tourFieldAttr('plc-goals.field', 'plc', 'outcome')}
                 id="goal-outcome"
@@ -373,9 +402,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
             >
               {progressKeys.map((key) => (
                 <div key={key}>
-                  <label htmlFor={`goal-${key}`} className={labelClass}>
+                  <SectionLabel
+                    size="xs"
+                    weight="semibold"
+                    tracking="wide"
+                    space="xs"
+                    htmlFor={`goal-${key}`}
+                  >
                     {progressLabels[key]}
-                  </label>
+                  </SectionLabel>
                   <input
                     {...tourFieldAttr('plc-goals.field', 'plc', key)}
                     id={`goal-${key}`}
@@ -394,9 +429,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               ))}
             </div>
             <div>
-              <label htmlFor="goal-measure" className={labelClass}>
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+                htmlFor="goal-measure"
+              >
                 {t('plcGoals.measuredBy', { defaultValue: 'Measured by' })}
-              </label>
+              </SectionLabel>
               <input
                 {...tourFieldAttr('plc-goals.field', 'plc', 'measure')}
                 id="goal-measure"
@@ -410,11 +451,17 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               />
             </div>
             <div>
-              <p className={labelClass}>
+              <SectionLabel
+                as="p"
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+              >
                 {t('plcGoals.practicesBy', {
                   defaultValue: 'By these practices',
                 })}
-              </p>
+              </SectionLabel>
               <ul className="flex flex-col gap-2">
                 {practices.map((p, i) => {
                   const routine = p.routineId

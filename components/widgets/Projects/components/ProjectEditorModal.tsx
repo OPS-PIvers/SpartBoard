@@ -47,9 +47,6 @@ const localInputValueToMs = (value: string): number | undefined => {
   const parsed = new Date(value).getTime();
   return Number.isFinite(parsed) ? parsed : undefined;
 };
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -217,9 +214,15 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-slate-200 bg-white px-4 py-3">
         <div>
-          <label className={labelClass} htmlFor="project-editor-description">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-editor-description"
+          >
             Description
-          </label>
+          </SectionLabel>
           <textarea
             id="project-editor-description"
             {...tourAttr('projects-editor.description')}
@@ -233,9 +236,15 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelClass} htmlFor="project-editor-due">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-editor-due"
+            >
               Due
-            </label>
+            </SectionLabel>
             <input
               id="project-editor-due"
               {...tourAttr('projects-editor.due')}
@@ -248,10 +257,16 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             />
           </div>
           <div>
-            <label className={labelClass} htmlFor="project-editor-rubric">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-editor-rubric"
+            >
               <ScrollText className="mr-1 inline h-3 w-3" aria-hidden />
               Rubric
-            </label>
+            </SectionLabel>
             <div className="flex gap-2">
               <select
                 id="project-editor-rubric"
@@ -331,9 +346,15 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
 
       {bulkOpen && (
         <div className="space-y-2 border-y border-slate-200 bg-slate-50 px-4 py-3">
-          <label className={labelClass} htmlFor="project-editor-bulk">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-editor-bulk"
+          >
             One step per line
-          </label>
+          </SectionLabel>
           <textarea
             id="project-editor-bulk"
             {...tourAttr('projects-editor.bulk-text')}
@@ -469,9 +490,15 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   ) : (
     <div className="space-y-4 px-5 py-4">
       <div>
-        <label className={labelClass} htmlFor="project-step-title">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-title"
+        >
           Step title
-        </label>
+        </SectionLabel>
         <input
           id="project-step-title"
           {...tourAttr('projects-editor.step-title')}
@@ -486,9 +513,15 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="project-step-description">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-description"
+        >
           What this step means
-        </label>
+        </SectionLabel>
         <textarea
           id="project-step-description"
           {...tourAttr('projects-editor.step-description')}
@@ -503,9 +536,15 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="project-step-due">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-due"
+        >
           Step due date
-        </label>
+        </SectionLabel>
         <input
           id="project-step-due"
           {...tourAttr('projects-editor.step-due')}

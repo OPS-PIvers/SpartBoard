@@ -43,6 +43,7 @@ import { AnalysisCard, AnalysisSelect, Kpi } from './AnalysisCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 export interface AnalysisCompare {
   /** The other class's short name ("Period 4"). */
   label: string;
@@ -74,7 +75,6 @@ export interface GradebookAnalysisViewProps {
 }
 
 const selectCls = 'h-9 w-full text-sm';
-const lblCls = 'text-xs font-semibold uppercase tracking-wide text-slate-700';
 
 export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
   data,
@@ -255,7 +255,16 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
       >
         <div className="flex flex-col gap-3.5">
           <label className="flex flex-col gap-2">
-            <span className={lblCls}>Category</span>
+            <SectionLabel
+              as="span"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="strong"
+              block={false}
+            >
+              Category
+            </SectionLabel>
             <AnalysisSelect
               wrapClassName="w-full"
               className={selectCls}
@@ -272,7 +281,16 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
             </AnalysisSelect>
           </label>
           <label className="flex flex-col gap-2">
-            <span className={lblCls}>Activity type</span>
+            <SectionLabel
+              as="span"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="strong"
+              block={false}
+            >
+              Activity type
+            </SectionLabel>
             <AnalysisSelect
               wrapClassName="w-full"
               className={selectCls}
@@ -289,7 +307,16 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
             </AnalysisSelect>
           </label>
           <label className="flex flex-col gap-2">
-            <span className={lblCls}>Learning target</span>
+            <SectionLabel
+              as="span"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="strong"
+              block={false}
+            >
+              Learning target
+            </SectionLabel>
             <AnalysisSelect
               wrapClassName="w-full"
               className={selectCls}
@@ -306,7 +333,16 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
             </AnalysisSelect>
           </label>
           <label className="flex flex-col gap-2">
-            <span className={lblCls}>Roster group</span>
+            <SectionLabel
+              as="span"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="strong"
+              block={false}
+            >
+              Roster group
+            </SectionLabel>
             <AnalysisSelect
               wrapClassName="w-full"
               className={selectCls}
@@ -323,7 +359,16 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
             </AnalysisSelect>
           </label>
           <label className="flex flex-col gap-2">
-            <span className={lblCls}>Flag</span>
+            <SectionLabel
+              as="span"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="strong"
+              block={false}
+            >
+              Flag
+            </SectionLabel>
             <AnalysisSelect
               wrapClassName="w-full"
               className={selectCls}
@@ -341,7 +386,16 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
           </label>
           {!privacy && (
             <label className="flex flex-col gap-2">
-              <span className={lblCls}>Accommodations</span>
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                tone="strong"
+                block={false}
+              >
+                Accommodations
+              </SectionLabel>
               <AnalysisSelect
                 wrapClassName="w-full"
                 className={selectCls}

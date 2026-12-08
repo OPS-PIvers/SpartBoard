@@ -16,9 +16,6 @@ export type GuideFieldAnchor = (
   field: 'guidelines' | 'example' | 'example-add' | 'example-remove' | 'points',
   key: string
 ) => AnchorAttrs;
-
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 const inputCore =
   'bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 const inputClass = `w-full ${inputCore}`;
@@ -55,7 +52,15 @@ export const GuideRowFields: React.FC<{
         className={`${inputClass} resize-y overflow-hidden min-h-[60px]`}
       />
       <div className="space-y-1.5">
-        <p className={labelClass}>Example responses</p>
+        <SectionLabel
+          as="p"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+        >
+          Example responses
+        </SectionLabel>
         {examples.map((example, ei) => (
           <React.Fragment key={ei}>
             {ei > 0 && (

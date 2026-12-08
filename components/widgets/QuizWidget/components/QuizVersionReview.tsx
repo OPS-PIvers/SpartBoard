@@ -29,6 +29,7 @@ import {
   type VersionPlan,
 } from '@/utils/quizDocumentImport/versionPlan';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   set: ImportedTestSet;
@@ -53,9 +54,6 @@ const previewUrl = (blob: Blob): string | undefined => {
   }
   return url;
 };
-
-const sectionLabel =
-  'text-xxs font-bold uppercase tracking-wider text-slate-500';
 const fieldClass =
   'rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
@@ -105,7 +103,9 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
       </p>
 
       <section className="space-y-1">
-        <h4 className={sectionLabel}>Quizzes to create</h4>
+        <SectionLabel as="h4" tracking="wider" space="none">
+          Quizzes to create
+        </SectionLabel>
         {plan.groups.length === 0 ? (
           <p className="text-xs text-slate-500">
             Every version goes to the question bank.
@@ -196,7 +196,9 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
       </section>
 
       <section className="space-y-1">
-        <h4 className={sectionLabel}>Versions</h4>
+        <SectionLabel as="h4" tracking="wider" space="none">
+          Versions
+        </SectionLabel>
         <ul className="divide-y divide-slate-200">
           {set.versions.map((version, v) => (
             <li
@@ -237,7 +239,9 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
 
       {set.rubrics.length > 0 && (
         <section className="space-y-1">
-          <h4 className={sectionLabel}>Rubrics</h4>
+          <SectionLabel as="h4" tracking="wider" space="none">
+            Rubrics
+          </SectionLabel>
           {mismatch && (
             <p className="flex items-start gap-1 text-xs font-medium text-amber-700">
               <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -309,7 +313,9 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
 
       {sharable.length > 0 && (
         <section className="space-y-1">
-          <h4 className={sectionLabel}>Pictures</h4>
+          <SectionLabel as="h4" tracking="wider" space="none">
+            Pictures
+          </SectionLabel>
           <ul className="divide-y divide-slate-200">
             {sharable.map((id) => {
               const img = imageById.get(id);

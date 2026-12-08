@@ -83,9 +83,15 @@ export const RemoteNextUpControl: React.FC<RemoteNextUpControlProps> = ({
 
       {/* Display count */}
       <div className="flex flex-col items-center gap-2">
-        <div className="text-white/50 text-xs uppercase tracking-wide font-bold">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          space="none"
+        >
           Students Displayed
-        </div>
+        </SectionLabel>
         <div className="flex items-center gap-4">
           <button /* no-tour-anchor: phone remote page, never on the board */
             onClick={() => setDisplayCount(-1)}
