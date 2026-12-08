@@ -9,6 +9,7 @@ import {
 import { useDashboard } from '@/context/useDashboard';
 import { SelectClassButton } from '@/components/common/SelectClassButton';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Optional pool selection (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D8/D16).
@@ -131,14 +132,18 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
           style={iconSizeStyle}
         />
       )}
-      <span
-        className={`font-black uppercase text-brand-blue-primary truncate min-w-0 ${
-          compact ? 'tracking-widest' : 'tracking-wider'
-        }`}
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        tracking={compact ? 'widest' : 'wider'}
+        block={false}
+        className="truncate min-w-0"
         style={labelFontStyle}
       >
         {faceLabel}
-      </span>
+      </SectionLabel>
       {interactive && (
         <ChevronDown
           className="text-brand-blue-primary shrink-0 opacity-70"
