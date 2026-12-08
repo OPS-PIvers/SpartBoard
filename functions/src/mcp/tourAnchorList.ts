@@ -24766,7 +24766,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "scoreboard.more-amounts",
-    "label": "More amounts for a team in Scoreboard",
+    "label": "Team score in Scoreboard, opens more amounts",
     "scope": "field",
     "routes": [
       {

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Calculator, Ellipsis } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 import { BadgePopover } from '@/components/common/BadgePopover';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { formatScoreDelta } from '../history';
@@ -59,9 +59,10 @@ interface AmountProps {
 }
 
 /** Opens -5, +5, -10, +10 and Custom from whatever trigger it wraps. */
-export const ScoreAmountPopover: React.FC<
+const ScoreAmountPopover: React.FC<
   AmountProps & {
     label: string;
+    triggerLabel: string;
     triggerClassName: string;
     children: React.ReactNode;
   }
@@ -74,6 +75,7 @@ export const ScoreAmountPopover: React.FC<
   bgClass,
   textClass,
   label,
+  triggerLabel,
   triggerClassName,
   children,
 }) => {
@@ -81,7 +83,7 @@ export const ScoreAmountPopover: React.FC<
   return (
     <span ref={wrapRef} className="inline-flex">
       <BadgePopover
-        triggerLabel={label}
+        triggerLabel={triggerLabel}
         dialogLabel={label}
         panelWidth={PANEL_WIDTH}
         flush
@@ -123,44 +125,10 @@ export const ScoreTapTarget: React.FC<AmountProps & { score: number }> = ({
     <ScoreAmountPopover
       {...props}
       label={t('widgets.scoreboard.moreAmounts')}
+      triggerLabel={t('widgets.scoreboard.scoreMoreAmounts', { score })}
       triggerClassName="rounded-xl! hover:bg-white/15 active:scale-95 transition px-[0.12em]"
     >
       {score}
     </ScoreAmountPopover>
   );
 };
-
-/** One button per team that opens -5, +5, -10, +10 and Custom. */
-export const ScoreOptionsButton: React.FC<
-  AmountProps & { size: string; iconSize: string }
-> = ({ size, iconSize, ...props }) => {
-  const { t } = useTranslation();
-  const label = t('widgets.scoreboard.moreAmounts');
-  return (
-    <ScoreAmountPopover
-      {...props}
-      label={label}
-      triggerClassName={`rounded-lg! ${props.textClass}`}
-    >
-      <span
-        title={label}
-        className="flex items-center justify-center bg-current rounded-lg border-solid border-white hover:brightness-110 transition"
-        style={{
-          width: size,
-          height: size,
-          borderWidth: 'clamp(2px, 0.8cqmin, 3px)',
-        }}
-      >
-        <Ellipsis
-          aria-hidden="true"
-          className="text-white"
-          strokeWidth={3}
-          style={{ width: iconSize, height: iconSize }}
-        />
-      </span>
-    </ScoreAmountPopover>
-  );
-};
-
-// Temporary: Paul picks one placement, then this goes.
-export const OPTIONS_PLACEMENT = 'score' as 'row' | 'corner' | 'score';

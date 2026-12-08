@@ -2924,6 +2924,7 @@
       "clearAmount": "Clear",
       "deleteDigit": "Delete last digit",
       "moreAmounts": "More amounts",
+      "scoreMoreAmounts": "{{score}} points. More amounts",
       "customAmount": "Custom"
     },
     "sound": {

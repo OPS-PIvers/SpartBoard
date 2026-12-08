@@ -5,11 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
-import {
-  OPTIONS_PLACEMENT,
-  ScoreOptionsButton,
-  ScoreTapTarget,
-} from './ScoreAmountMenu';
+import { ScoreTapTarget } from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -174,27 +170,9 @@ export const ScoreboardItem = React.memo(
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
-    const inRow = !!onOpenKeypad && OPTIONS_PLACEMENT === 'row';
-    const inCorner = !!onOpenKeypad && OPTIONS_PLACEMENT === 'corner';
-    const scoreNode =
-      onOpenKeypad && OPTIONS_PLACEMENT === 'score' ? (
-        <ScoreTapTarget
-          score={shownScore}
-          teamId={team.id}
-          onUpdateScore={onUpdateScore}
-          onOpenKeypad={onOpenKeypad}
-          fieldKey={fieldKey}
-          widgetId={widgetId}
-          bgClass={colorClass}
-          textClass={buttonIconColor}
-        />
-      ) : (
-        shownScore
-      );
-    const mainSize =
-      'calc(2 * clamp(4px, 6cqmin, 28px) + clamp(12px, 14cqmin, 56px))';
-    const options = onOpenKeypad ? (
-      <ScoreOptionsButton
+    const scoreNode = onOpenKeypad ? (
+      <ScoreTapTarget
+        score={shownScore}
         teamId={team.id}
         onUpdateScore={onUpdateScore}
         onOpenKeypad={onOpenKeypad}
@@ -202,23 +180,11 @@ export const ScoreboardItem = React.memo(
         widgetId={widgetId}
         bgClass={colorClass}
         textClass={buttonIconColor}
-        size={
-          inRow
-            ? multi
-              ? 'calc(2 * clamp(3px, 3cqmin, 16px) + clamp(9px, min(8cqmin, 6.5cqw), 40px))'
-              : mainSize
-            : 'clamp(20px, 9cqmin, 44px)'
-        }
-        iconSize={
-          inRow
-            ? multi
-              ? 'clamp(9px, min(8cqmin, 6.5cqw), 40px)'
-              : 'clamp(14px, 14cqmin, 56px)'
-            : 'clamp(12px, 6cqmin, 26px)'
-        }
       />
-    ) : null;
-    const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh - ${inRow ? 36 : 0}cqh) / ${(
+    ) : (
+      shownScore
+    );
+    const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh) / ${(
       0.62 * digitCount
     ).toFixed(2)}), 50cqh), 220px)`;
 
@@ -259,14 +225,6 @@ export const ScoreboardItem = React.memo(
               />
             )}
             {team.name}
-            {inCorner && (
-              <span
-                className="inline-flex align-middle normal-case tracking-normal"
-                style={{ marginLeft: '0.5em' }}
-              >
-                {options}
-              </span>
-            )}
           </div>
           {showLeader && (
             <div
@@ -346,7 +304,6 @@ export const ScoreboardItem = React.memo(
                     {formatScoreDelta(value)}
                   </ScoreHoldButton>
                 ))}
-                {inRow && options}
               </div>
             </div>
           ) : (
@@ -407,7 +364,6 @@ export const ScoreboardItem = React.memo(
                   }}
                 />
               </ScoreHoldButton>
-              {inRow && options}
             </div>
           )}
         </div>

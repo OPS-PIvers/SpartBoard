@@ -6119,7 +6119,7 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'scoreboard.more-amounts': {
-    label: 'More amounts for a team in Scoreboard',
+    label: 'Team score in Scoreboard, opens more amounts',
     perField: true,
   },
   'scoreboard.add-point-amount': {

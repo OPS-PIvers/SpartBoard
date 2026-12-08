@@ -167,7 +167,7 @@ describe('Scoreboard more amounts button', () => {
     return { onUpdateScore, onOpenKeypad };
   };
   const pick = (item: string) => {
-    fireEvent.click(screen.getByRole('button', { name: 'More amounts' }));
+    fireEvent.click(screen.getByRole('button', { name: /More amounts/ }));
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'More amounts' })).getByRole(
         'button',
@@ -196,6 +196,6 @@ describe('Scoreboard more amounts button', () => {
 
   it('shows no options button without the flag', () => {
     render(<ScoreboardItem team={team} onUpdateScore={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'More amounts' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /More amounts/ })).toBeNull();
   });
 });
