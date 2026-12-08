@@ -11,6 +11,7 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
@@ -179,9 +180,14 @@ export const NextUpStudentApp: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-xxs font-black text-slate-400 uppercase tracking-widest ml-1 mb-2 block">
+                <SectionLabel
+                  weight="black"
+                  tone="faint"
+                  space="md"
+                  className="ml-1"
+                >
                   Enter your name
-                </label>
+                </SectionLabel>
                 <input
                   type="text"
                   value={name}

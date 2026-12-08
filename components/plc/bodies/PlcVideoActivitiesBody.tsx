@@ -90,6 +90,7 @@ import {
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -828,11 +829,11 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.videoActivities.heading', {
             defaultValue: 'Shared Video Activities',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           <span className="text-xxs text-slate-400">
             {t('plcDashboard.videoActivities.count', {

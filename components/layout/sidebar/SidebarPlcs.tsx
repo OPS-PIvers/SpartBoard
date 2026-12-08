@@ -28,6 +28,7 @@ import { PlcEditModal } from './PlcEditModal';
 import { PlcInvitesModal } from './PlcInvitesModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { layoutForNewTeam } from '@/components/plc/teams/teamRollout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SidebarPlcsProps {
   isVisible: boolean;
@@ -157,7 +158,7 @@ const PlcRow: React.FC<PlcRowProps> = ({
         <div className="text-sm font-bold leading-snug text-slate-800 group-hover:text-brand-blue-primary transition-colors wrap-anywhere">
           {plc.name}
         </div>
-        <div className="text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="div" weight="semibold" tone="faint" space="none">
           {isLead && (
             <span className="text-brand-blue-primary">
               {`${t('sidebar.plcs.leadBadge', { defaultValue: 'Lead' })} · `}
@@ -169,7 +170,7 @@ const PlcRow: React.FC<PlcRowProps> = ({
             defaultValue: '{{count}} Member',
             defaultValue_other: '{{count}} Members',
           })}
-        </div>
+        </SectionLabel>
       </div>
       <div className="relative flex items-center gap-0.5 shrink-0 pointer-events-auto">
         {unreadBadge}
@@ -296,9 +297,14 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
                 className="flex-col"
               >
                 <Plus className="w-4 h-4" />
-                <span className="text-xxs font-bold uppercase tracking-wider">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                >
                   {t('sidebar.groups.new', { defaultValue: 'New team' })}
-                </span>
+                </SectionLabel>
               </Button>
               <button
                 onClick={() => setShowInvites(true)}
@@ -306,9 +312,14 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
                 className="relative flex flex-col items-center justify-center gap-1.5 p-3 bg-white border border-slate-200 text-slate-600 rounded-xl hover:border-brand-blue-primary hover:text-brand-blue-primary transition-all"
               >
                 <Mail className="w-4 h-4" />
-                <span className="text-xxs font-bold uppercase tracking-wider">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                >
                   {t('sidebar.plcs.invites', { defaultValue: 'Invites' })}
-                </span>
+                </SectionLabel>
                 {pendingInvites.length > 0 && (
                   <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-red-primary text-white text-xxs font-bold flex items-center justify-center">
                     {pendingInvites.length}
@@ -361,11 +372,16 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest px-1">
+                <SectionLabel
+                  as="h3"
+                  tone="faint"
+                  space="none"
+                  className="px-1"
+                >
                   {t('sidebar.groups.yours', {
                     defaultValue: 'Your teams',
                   })}
-                </h3>
+                </SectionLabel>
                 <ul
                   className="divide-y divide-slate-200 border-y border-slate-200"
                   {...tourAttr('plcs.plc-list')}

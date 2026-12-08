@@ -26,6 +26,7 @@ import { WhatsNewWidgetUpdates } from '@/components/layout/WhatsNewWidgetUpdates
 import type { WidgetNotesList } from '@/hooks/useWidgetWhatsNew';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface WhatsNewModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -161,9 +162,9 @@ const Entry: React.FC<{
       {GROUP_ORDER.map((type) =>
         groups[type].length > 0 ? (
           <div key={type}>
-            <h5 className="text-xxs font-bold text-slate-500 uppercase tracking-wide mb-1.5">
+            <SectionLabel as="h5" tracking="wide">
               {labels[type]}
-            </h5>
+            </SectionLabel>
             <ul className="flex flex-col gap-1.5">
               {groups[type].map((h, idx) => (
                 <li
@@ -207,9 +208,9 @@ const Entry: React.FC<{
             {GROUP_ORDER.map((type) =>
               overviewByType[type].length > 0 ? (
                 <div key={type}>
-                  <h5 className="text-xxs font-bold text-slate-500 uppercase tracking-wide mb-1.5">
+                  <SectionLabel as="h5" tracking="wide">
                     {labels[type]}
-                  </h5>
+                  </SectionLabel>
                   <div className="flex flex-col gap-3">
                     {overviewByType[type].map((section, idx) => (
                       <OverviewSection key={idx} section={section} />

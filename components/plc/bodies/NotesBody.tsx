@@ -83,6 +83,7 @@ import { usePlcAssessments } from '@/hooks/usePlcAssessments';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface NotesBodyProps {
   plc: Plc;
@@ -986,9 +987,9 @@ const NotesBodyInner: React.FC<
   const notesList = (
     <aside className="flex flex-col overflow-hidden w-[260px] shrink-0 border-r border-slate-200">
       <div className="flex items-center justify-between px-3 border-b gap-1 h-14 shrink-0 border-slate-200">
-        <h3 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" space="none">
           {t('plcDashboard.notes.heading', { defaultValue: 'Notes' })}
-        </h3>
+        </SectionLabel>
         <button
           {...tourAttr('plc-notes.header-show-actions')}
           type="button"

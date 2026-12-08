@@ -12,6 +12,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { isCustomBackground } from '@/utils/backgrounds';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const GRADIENT_DIRECTIONS = [
   { angle: '90deg', labelKey: 'backgrounds.directionRight', icon: ArrowRight },
@@ -90,9 +91,9 @@ export const BackgroundsCustomGradientPicker: React.FC<
 
   return (
     <div className="flex flex-col gap-3 p-3 rounded-lg border border-slate-200 bg-white">
-      <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" block={false}>
         {t('backgrounds.customGradient', { defaultValue: 'Custom Gradient' })}
-      </span>
+      </SectionLabel>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">

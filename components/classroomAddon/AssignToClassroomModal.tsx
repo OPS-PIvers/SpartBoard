@@ -40,6 +40,7 @@ import {
 } from '@/utils/localDate';
 import { findLinkedClassroomCourseId } from '@/utils/classroomCourseLinks';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface AssignToClassroomModalProps {
   isOpen: boolean;
@@ -317,9 +318,9 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
         <GraduationCap size={20} />
       </span>
       <div className="min-w-0">
-        <p className="text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel as="p" tone="onDarkStrong" space="none">
           Assign to Google Classroom
-        </p>
+        </SectionLabel>
         <h3 className="font-black text-base text-white truncate">{title}</h3>
       </div>
     </div>
@@ -413,7 +414,13 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
                   single labeled form control. Use a heading + an id'd hint wired
                   as the group's aria-describedby so the "pick one or more"
                   affordance is announced. */}
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">
+              <SectionLabel
+                as="div"
+                size="xs"
+                tracking="wide"
+                block={false}
+                className="flex items-center justify-between mb-2"
+              >
                 <span>Courses</span>
                 <span
                   id="assign-classroom-course-hint"
@@ -421,7 +428,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
                 >
                   Pick one or more
                 </span>
-              </div>
+              </SectionLabel>
               {courses.length === 0 ? (
                 <p className="text-sm text-slate-500 py-4 text-center">
                   No active Google Classroom courses found.
@@ -483,13 +490,15 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
             </div>
 
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                tracking="wide"
+                space="md"
                 htmlFor="assign-classroom-due-date"
-                className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2"
               >
                 Due date{' '}
                 <span className="font-normal normal-case">(optional)</span>
-              </label>
+              </SectionLabel>
               <div className="flex gap-2">
                 <input
                   id="assign-classroom-due-date"

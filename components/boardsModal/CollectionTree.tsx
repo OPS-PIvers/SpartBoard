@@ -8,6 +8,7 @@ import { CollectionTreeNode } from './CollectionTreeNode';
 import { PinnedSection } from './PinnedSection';
 import { useDropMode } from './dropIndicator';
 import { buildChildrenByParent } from './collectionTreeUtils';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CollectionTreeProps {
   collections: Collection[];
@@ -65,9 +66,9 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
       <div className="px-2 pt-3 pb-2 flex-1">
         <div className="flex items-center gap-1.5 px-2 mb-1.5">
           <FolderOpen className="w-3 h-3 text-slate-500" />
-          <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+          <SectionLabel as="span" block={false}>
             {t('boardsModal.allBoards', { defaultValue: 'Boards' })}
-          </span>
+          </SectionLabel>
         </div>
 
         {/* Root selector — clicking shows all root-level Boards in the grid.

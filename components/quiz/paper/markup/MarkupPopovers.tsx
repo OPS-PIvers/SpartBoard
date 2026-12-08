@@ -18,6 +18,7 @@ import { PAPER_MARKUP_MAX_COMMENT_CHARS } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 import type { SavedMarkupComments } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const GAP = 8;
 const OFFSET = 6;
@@ -270,12 +271,9 @@ export const MarkupCommentEditor: React.FC<{
       className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span
-          id={headingId}
-          className="text-xxs font-bold uppercase tracking-wider text-slate-500"
-        >
+        <SectionLabel as="span" tracking="wider" block={false} id={headingId}>
           {heading}
-        </span>
+        </SectionLabel>
         {showCounter && (
           <span
             id={counterId}

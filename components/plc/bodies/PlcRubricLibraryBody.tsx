@@ -41,6 +41,7 @@ import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcRubricLibraryBodyProps {
   plc: Plc;
@@ -249,11 +250,11 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.rubricLibrary.heading', {
             defaultValue: 'Shared Rubrics',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
             <span className="text-xxs text-slate-400">

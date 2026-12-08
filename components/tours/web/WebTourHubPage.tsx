@@ -70,6 +70,7 @@ import {
 } from '@/components/tours/steps/stepsModel';
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -236,9 +237,15 @@ const OpenedTour: React.FC<{
   return (
     <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-12 pb-16">
       <div className="mx-auto max-w-2xl" aria-live="polite">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {t('webTourHub.eyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-xl font-semibold text-slate-900">
           {t('webTourHub.openedTitle')}
         </h1>
@@ -580,9 +587,15 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
       className="h-screen h-dvh overflow-y-auto bg-white px-4 py-10 pb-16"
     >
       <div className={`mx-auto ${showPictures ? 'max-w-3xl' : 'max-w-2xl'}`}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {t('webTourHub.eyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900 wrap-break-word">
           {tour.title || t('webTourHub.untitled')}
         </h1>

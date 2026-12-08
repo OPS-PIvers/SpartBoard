@@ -6,6 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { isCustomBackground } from '@/utils/backgrounds';
 import { tourAttr } from '@/config/tourAnchors';
 import { logError } from '@/utils/logError';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface BackgroundsCustomColorPickerProps {
   activeBackground?: string;
@@ -54,9 +55,9 @@ export const BackgroundsCustomColorPicker: React.FC<
 
   return (
     <div className="flex flex-col gap-2 p-3 rounded-lg border border-slate-200 bg-white">
-      <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" block={false}>
         {t('backgrounds.customColor', { defaultValue: 'Custom Color' })}
-      </span>
+      </SectionLabel>
       <div className="flex items-center gap-3">
         <input
           {...tourAttr('backgrounds.custom-color')}

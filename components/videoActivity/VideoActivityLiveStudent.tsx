@@ -31,6 +31,7 @@ import {
 import { questionOptions } from '@/utils/videoActivityOptions';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StopPicture } from './StopPicture';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface VideoActivityLiveStudentProps {
   session: VideoActivitySession;
@@ -328,9 +329,15 @@ const QuestionShell: React.FC<{
 }> = ({ question, number, children }) => (
   <div className="w-full rounded-2xl border border-slate-200 shadow-xs overflow-hidden bg-white">
     <div className="bg-brand-blue-primary px-5 py-3">
-      <span className="text-white text-xs font-bold uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        size="xs"
+        tracking="wider"
+        tone="white"
+        block={false}
+      >
         Question {number}
-      </span>
+      </SectionLabel>
     </div>
     <div className="px-5 pt-5 pb-3">
       <p className="text-base font-semibold text-slate-900 leading-snug whitespace-pre-line wrap-break-word">

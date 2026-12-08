@@ -70,6 +70,7 @@ import {
   RestrictionsPicker,
   RestrictionsPickerCandidate,
 } from './RestrictionsPicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RosterEditorModalProps {
   isOpen: boolean;
@@ -1308,9 +1309,9 @@ const RosterEmptyState: React.FC<RosterEmptyStateProps> = ({
       <Users size={32} />
     </div>
     <div className="flex flex-col gap-1">
-      <p className="font-black uppercase tracking-widest text-slate-500 text-sm">
+      <SectionLabel as="p" size="sm" weight="black" space="none">
         {title}
-      </p>
+      </SectionLabel>
       <p className="text-xs text-slate-400 max-w-xs">{subtitle}</p>
     </div>
     <Button

@@ -1,5 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
+import { MenuPanel } from '@/components/common/MenuPanel';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
@@ -152,9 +153,8 @@ const MaterialsPicker: React.FC<PickerProps> = ({
                 setOpenAt(null);
               }}
             />
-            <div
-              role="menu"
-              className="fixed max-h-60 w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 pb-2 shadow-xl"
+            <MenuPanel
+              className="fixed max-h-60 w-56 pb-2"
               style={{
                 left: Math.max(
                   8,
@@ -180,7 +180,7 @@ const MaterialsPicker: React.FC<PickerProps> = ({
                   {o.label}
                 </label>
               ))}
-            </div>
+            </MenuPanel>
           </>,
           document.body
         )}

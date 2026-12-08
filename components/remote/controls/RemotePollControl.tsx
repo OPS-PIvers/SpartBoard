@@ -24,6 +24,7 @@ import {
   startPollSession,
   stopPollSession,
 } from '@/components/poll/pollSession';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemotePollControlProps {
   widget: WidgetData;
@@ -162,9 +163,9 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
       {/* Question + navigation */}
       <div className="px-4 py-3 border-b border-white/10 shrink-0">
         <div className="flex items-center justify-between gap-2 mb-1">
-          <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+          <SectionLabel as="div" size="xs" tone="onDark" space="none">
             Poll
-          </div>
+          </SectionLabel>
           {showNavigation && (
             <div className="text-white/60 text-xs font-bold tabular-nums">
               {currentQuestionIndex + 1} / {questions.length}

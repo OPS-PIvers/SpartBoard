@@ -33,6 +33,7 @@ import {
 import { NoteActionItemsToolbar } from './NoteActionItemsToolbar';
 import { openFieldPicker } from '@/utils/datePicker';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -493,11 +494,11 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
       }`}
     >
       {!panel && (
-        <h4 className="shrink-0 text-xxs font-bold uppercase tracking-widest text-slate-500 mb-2">
+        <SectionLabel as="h4" space="md" className="shrink-0">
           {t('plcDashboard.notes.actionItems.title', {
             defaultValue: 'Action items',
           })}
-        </h4>
+        </SectionLabel>
       )}
       {active.length > 0 && (
         <NoteActionItemsToolbar

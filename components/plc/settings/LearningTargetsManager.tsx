@@ -34,6 +34,7 @@ import { ALL_GRADES } from '@/utils/gradeMatch';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface LearningTargetsManagerProps {
   list: LearningTargetList | null;
   onSave: (list: LearningTargetList) => Promise<void>;
@@ -842,7 +843,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
             })}
           </p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <label className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel tracking="wider" block={false}>
               {t('learningTargets.masteryCutoffs.proficient', {
                 defaultValue: 'Proficient',
               })}
@@ -866,8 +867,8 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 }
                 className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
               />
-            </label>
-            <label className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            </SectionLabel>
+            <SectionLabel tracking="wider" block={false}>
               {t('learningTargets.masteryCutoffs.approaching', {
                 defaultValue: 'Approaching',
               })}
@@ -891,7 +892,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 }
                 className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
               />
-            </label>
+            </SectionLabel>
             {canEdit && (
               <button
                 {...tourAttr('plc-settings.cutoff-save')}
