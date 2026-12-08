@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -92,9 +93,6 @@ type SheetState =
   | { kind: 'create'; placement: WallPlacement }
   | { kind: 'edit'; post: ActivityWallSubmission };
 
-const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
 /** Arrival screen for name / PIN walls; remembered per session in localStorage. */
 const IdentityScreen: React.FC<{
   mode: ActivityWallIdentificationMode;
@@ -125,14 +123,13 @@ const IdentityScreen: React.FC<{
             >
               Your name
             </label>
-            <input
+            <TextField
               id="aw-identity-name"
-              {...tourAttr('student.activity-wall.identity-name')}
-              className={inputClass}
+              anchor={tourAttr('student.activity-wall.identity-name')}
               value={name}
               maxLength={60}
               autoComplete="off"
-              onChange={(event) => setName(event.target.value)}
+              onChange={setName}
             />
           </div>
         )}
@@ -144,15 +141,14 @@ const IdentityScreen: React.FC<{
             >
               Your PIN
             </label>
-            <input
+            <TextField
               id="aw-identity-pin"
-              {...tourAttr('student.activity-wall.identity-pin')}
-              className={inputClass}
+              anchor={tourAttr('student.activity-wall.identity-pin')}
               value={pin}
               maxLength={20}
               inputMode="numeric"
               autoComplete="off"
-              onChange={(event) => setPin(event.target.value)}
+              onChange={setPin}
             />
           </div>
         )}
