@@ -899,7 +899,6 @@ async function writableHelpItems(ctx: ToolContext, setId: string) {
 }
 
 const AUDIENCE_FLAGS: Record<string, string> = {
-  subs: 'subs-live-tours',
   students: 'student-live-tours',
 };
 

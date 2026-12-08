@@ -79,7 +79,6 @@ import {
 } from './randomEditHelpers';
 import { withViewTransition } from '@/utils/viewTransition';
 
-import { SCOREBOARD_COLORS as TEAM_COLORS } from '@/config/scoreboard';
 import { RandomWheel } from './RandomWheel';
 import { RandomSlots } from './RandomSlots';
 import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
@@ -94,7 +93,6 @@ import {
   defaultRandomGroupName,
   isPlainGroupName,
 } from './groupNames';
-import { useAuth } from '@/context/useAuth';
 import { GroupSizeStepper } from './GroupSizeStepper';
 import { ShuffleList } from './ShuffleList';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
@@ -117,7 +115,6 @@ import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { clearConnectionTab } from '@/components/connections/connectionTabInset';
-import { markPreviewUsed } from '@/utils/previewUsage';
 
 interface ModeCycleEntry {
   id: string;
@@ -178,13 +175,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   } = useDashboard();
   const getCanvasState = useDashboardCanvasStateGetter();
   const rosterGroupsEnabled = useRosterGroupsGate();
-  const { canAccessFeature } = useAuth();
-  const groupLooksOn = canAccessFeature('group-maker-looks');
   const config = widget.config as RandomConfig;
-  const looksShown = groupLooksOn && config.mode === 'groups';
-  useEffect(() => {
-    if (looksShown) markPreviewUsed('group-maker-looks');
-  }, [looksShown]);
   const {
     firstNames = '',
     lastNames = '',
@@ -478,9 +469,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return combineRosterNames(firstNames, lastNames);
   }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
 
-  const nameFormat = groupLooksOn
-    ? (config.nameFormat ?? 'first-last')
-    : 'first-last';
+  const nameFormat = config.nameFormat ?? 'first-last';
   const formatName = useMemo(() => {
     let people: NameParts[];
     if (rosterMode === 'class' && activeRoster) {
@@ -1091,19 +1080,15 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     // shows up as the matching color on the Scoreboard. Falls back to the
     // sequential palette only for groups the teacher hasn't customized.
     const newTeams: ScoreboardTeam[] = groups.map((group, index) => {
-      const look = groupLooksOn ? defaultGroupLook(index) : null;
-      let name = look?.name ?? `Group ${index + 1}`;
-      let color: string =
-        look?.color ?? TEAM_COLORS[index % TEAM_COLORS.length];
+      const look = defaultGroupLook(index);
+      let name = look.name;
+      let color: string = look.color;
       if (group.id && activeDashboard?.sharedGroups) {
         const shared = activeDashboard.sharedGroups.find(
           (g) => g.id === group.id
         );
         if (shared) {
-          if (
-            shared.name?.trim() &&
-            !(look && isPlainGroupName(shared.name, index))
-          ) {
+          if (shared.name?.trim() && !isPlainGroupName(shared.name, index)) {
             name = shared.name;
           }
           if (shared.color) color = shared.color;
@@ -1166,11 +1151,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       activeDashboard?.sharedGroups,
       // A Scoreboard already following keeps its scores; a newly connected one starts fresh.
       (linked?.config as ScoreboardConfig | undefined)?.teams ?? [],
-      (count) =>
-        groupLooksOn
-          ? defaultGroupLook(count - 1).name
-          : t('widgetSettings.scoreboard.groupName', { count }),
-      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
+      (count) => defaultGroupLook(count - 1).name,
+      (i) => defaultGroupLook(i).color
     );
     const scoreboardId = target?.id ?? crypto.randomUUID();
     if (target) {
@@ -1322,14 +1304,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const groups = syncResult as RandomGroup[];
           const newSharedGroups: SharedGroup[] = groups.map((g, i) => ({
             id: g.id ?? '',
-            name: defaultRandomGroupName(i, groupLooksOn),
+            name: defaultRandomGroupName(i, true),
           }));
 
           const existing = (activeDashboardRef.current?.sharedGroups ?? []).map(
             (sg) => {
               // An untouched "Group N" from before group looks takes its animal name.
               const i = groups.findIndex((g) => g.id === sg.id);
-              return groupLooksOn && i >= 0 && isPlainGroupName(sg.name, i)
+              return i >= 0 && isPlainGroupName(sg.name, i)
                 ? { ...sg, name: defaultRandomGroupName(i, true) }
                 : sg;
             }
@@ -2348,7 +2330,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
-                      groupLooks={groupLooksOn}
+                      groupLooks
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />

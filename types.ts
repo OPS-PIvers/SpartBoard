@@ -5515,13 +5515,13 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   showScoreOnSubmit?: boolean;
   /** With score on submit, students also see which answers were right or wrong. */
   showRightWrongOnSubmit?: boolean;
-  /** On a later attempt, students can show their answer from the last attempt (flag previous-attempt-answers). */
+  /** On a later attempt, students can show their answer from the last attempt. */
   showPreviousAnswers?: boolean;
   /** With `showPreviousAnswers`, those answers are marked right or wrong, and graded typed answers show a score. */
   showPreviousVerdicts?: boolean;
   /** With `showPreviousAnswers`, students can copy their typed last answer into the answer box, even with copy and paste blocked. */
   allowPreviousAnswerCopy?: boolean;
-  /** Results protection set at assign; mirrored to the session's `protection` (flag submit-results-publish). */
+  /** Results protection set at assign; mirrored to the session's `protection`. */
   resultsProtection?: ResultsProtection | null;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
@@ -6027,7 +6027,7 @@ export interface QuizSession
   showPreviousVerdicts?: boolean;
   /** With `showPreviousAnswers`, a Copy to my answer button on typed last answers. */
   allowPreviousAnswerCopy?: boolean;
-  /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
+  /** Results show points per question and mark each choose-all pick. */
   answerPoints?: boolean;
   /** Choose-all extra picks cost a point and selecting every option scores 0 (flag choose-all-extra-picks). */
   extraPickScoring?: boolean;
@@ -12274,9 +12274,6 @@ export type GlobalFeature =
   | 'smart-poll'
   | 'screen-recording'
   | 'remote-control'
-  | 'embed-mini-app'
-  /** Mini Apps library Share: a link a colleague opens to import a copy of the app. */
-  | 'mini-app-share-link'
   | 'video-activity-audio-transcription'
   | 'ai-file-context'
   | 'org-admin-writes'
@@ -12309,8 +12306,6 @@ export type GlobalFeature =
   | 'quiz-document-ai-reader'
   /** Splits a typed PDF with version headings without AI. */
   | 'quiz-import-versions-plain'
-  /** Group Maker default group colors, animal names and the Display name setting. */
-  | 'group-maker-looks'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
   | 'freshservice-sync'
@@ -12319,8 +12314,6 @@ export type GlobalFeature =
   | 'tab-away-timer'
   /** Clock widget analog and combined faces. */
   | 'clock-analog-face'
-  /** PDF Viewer drawing that stays on its page as the teacher scrolls, zooms or resizes. */
-  | 'pdf-page-drawing'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */
@@ -12345,14 +12338,8 @@ export type GlobalFeature =
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
   | 'paper-rubric-pages'
-  /** One "Print paper copies" item on an assigned quiz's menu: named and blank copies scanned back into the assignment. */
-  | 'paper-copies-menu'
   /** Lunch Count reports sent by the server instead of the browser. */
   | 'lunch-count-server-send'
-  /** Print button on the full rubric table. */
-  | 'rubric-print'
-  /** Attach rubric in the grader for a written question that was assigned without one. */
-  | 'rubric-attach-after-assign'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
   /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
@@ -12373,10 +12360,6 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
-  /** Score on submit and Publish scores share one results level and one Protection setting. */
-  | 'submit-results-publish'
-  /** Students can show their answers from the last attempt during a retake. */
-  | 'previous-attempt-answers'
   | 'choose-all-extra-picks'
   /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
   | 'quiz-roster-grading'
@@ -12386,8 +12369,6 @@ export type GlobalFeature =
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
-  /** Assign When step: a time for each picked student, saved as their own Opens and Closes. */
-  | 'student-times-assign'
   /** Routine Guide widget, the instructional routines redesign. */
   | 'routine-guide'
   /** Class groups with a weekly schedule that pop a reminder on the open board. */
@@ -12425,22 +12406,20 @@ export type GlobalFeature =
   | 'plc-goal-coach'
   /** Generate with AI on a Help Center tour: fills its title, description, category, audience and widgets. */
   | 'help-center-ai'
-  /** Video Activity share links offer Synced or Make a copy, like quiz assignment links. */
-  | 'video-activity-share-sync'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
-  | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
-  /** Marks Mini Apps whose code can't send results and assigns them only as a study resource. */
-  | 'mini-app-submit-check'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
   /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
   | 'need-do-put-then-redesign'
+  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
+  | 'class-editor-page'
+  /** Students can show their answers from the last attempt during a retake. */
+  | 'previous-attempt-answers'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
@@ -12473,7 +12452,6 @@ export type GlobalFeature =
   | 'import-board-drop'
   | 'import-flashcards'
   | 'import-google-forms'
-  | 'import-rubric'
   | 'import-activity-wall'
   | 'import-new-board'
   | 'import-guided-learning'
@@ -12500,10 +12478,6 @@ export type GlobalFeature =
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
-  /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
-  | 'subs-live-tours'
-  /** Super admins open the /subs portal signed in as a chosen sub (View as). */
-  | 'view-as-sub-portal'
   | 'student-live-tours'
   /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
   | 'student-attempts-left'
@@ -12516,18 +12490,8 @@ export type GlobalFeature =
   | 'support-notes'
   /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
-  /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
-  | 'quiz-section-order'
-  /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
-  | 'class-read-aloud'
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
-  /** Quiz results: a Final score row (latest, highest or average) that works after the quiz ends. */
-  | 'results-final-score'
-  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
-  | 'class-editor-page'
-  /** Quiz and Video Activity: published scores follow later grades, edits and resubmits. */
-  | 'published-score-sync'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page';
 

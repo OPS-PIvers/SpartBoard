@@ -67,8 +67,7 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
           gates,
           handRaiseMode,
           readAloudAvailable:
-            auth?.canAccessFeature('quiz-read-aloud') === true &&
-            auth.canAccessFeature('class-read-aloud'),
+            auth?.canAccessFeature('quiz-read-aloud') === true,
         })
       : activity === 'video' && videoRules && onVideoRulesChange
         ? videoRuleStepDefs({

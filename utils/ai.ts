@@ -234,11 +234,10 @@ export async function extractTextWithGemini(
  * @throws Error if the generation fails.
  */
 export async function generateMiniAppCode(
-  prompt: string,
-  source?: Extract<AISource, 'mini-app'>
+  prompt: string
 ): Promise<GeneratedMiniApp> {
   const data = await callAI(
-    { type: 'mini-app', prompt, ...(source ? { source } : {}) },
+    { type: 'mini-app', prompt, source: 'mini-app' },
     'Failed to generate app. Please try again with a different prompt.'
   );
 

@@ -29,8 +29,7 @@ const CLASS: Record<SubsHelpButtonProps['variant'], string> = {
 
 /** Help on every /subs screen: the subs' published live tours, plus Record a tour for admins. */
 export const SubsHelpButton: React.FC<SubsHelpButtonProps> = ({ variant }) => {
-  const { canAccessFeature, isAdmin } = useAuth();
-  if (!canAccessFeature('subs-live-tours')) return null;
+  const { isAdmin } = useAuth();
   return <HelpButton variant={variant} canRecord={isAdmin === true} />;
 };
 

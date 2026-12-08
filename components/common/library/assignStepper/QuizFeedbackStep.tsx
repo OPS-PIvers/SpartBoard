@@ -47,11 +47,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   const perAnswerRows = !onSubmitRows || rightWrong;
   const perQuestionOn = scoreOn && o.showRightWrongOnSubmit === true;
   // Publish's Protection options follow the per-question row, as on Publish scores.
-  const protectionRows =
-    onSubmitRows &&
-    gates.submitPublishOn === true &&
-    perQuestionOn &&
-    !hasManualGrading;
+  const protectionRows = onSubmitRows && perQuestionOn && !hasManualGrading;
 
   return (
     <div className="space-y-1.5">

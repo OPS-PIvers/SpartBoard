@@ -288,7 +288,10 @@ describe('AnnotationOverlay', () => {
     canvas.height = VIEWPORT_H;
 
     // Double-click inside the existing text's bbox to open the editor.
-    fireEvent.doubleClick(canvas, { clientX: 150, clientY: 110 });
+    // Select lets clicks through the canvas; the board beneath gets the double-click.
+    const board = document.getElementById('dashboard-root');
+    if (!board) throw new Error('Board not found');
+    fireEvent.doubleClick(board, { clientX: 150, clientY: 110 });
     // The editor mounts via a `canvasRect` useEffect chained off
     // `setEditingText` — wait for it to land in the DOM before keying input.
     const editor = (await waitFor(() => {
@@ -353,7 +356,10 @@ describe('AnnotationOverlay', () => {
     if (!canvas) throw new Error('Canvas not found');
     canvas.width = VIEWPORT_W;
     canvas.height = VIEWPORT_H;
-    fireEvent.doubleClick(canvas, { clientX: 150, clientY: 110 });
+    // Select lets clicks through the canvas; the board beneath gets the double-click.
+    const board = document.getElementById('dashboard-root');
+    if (!board) throw new Error('Board not found');
+    fireEvent.doubleClick(board, { clientX: 150, clientY: 110 });
     const editor = (await waitFor(() => {
       const node = document.querySelector('[role="textbox"]');
       if (!node) throw new Error('Editor not yet mounted');
@@ -408,7 +414,10 @@ describe('AnnotationOverlay', () => {
     if (!canvas) throw new Error('Canvas not found');
     canvas.width = VIEWPORT_W;
     canvas.height = VIEWPORT_H;
-    fireEvent.doubleClick(canvas, { clientX: 150, clientY: 110 });
+    // Select lets clicks through the canvas; the board beneath gets the double-click.
+    const board = document.getElementById('dashboard-root');
+    if (!board) throw new Error('Board not found');
+    fireEvent.doubleClick(board, { clientX: 150, clientY: 110 });
     const editor = (await waitFor(() => {
       const node = document.querySelector('[role="textbox"]');
       if (!node) throw new Error('Editor not yet mounted');
@@ -745,7 +754,10 @@ describe('AnnotationOverlay — persistence + layout', () => {
     canvas.width = VIEWPORT_W;
     canvas.height = VIEWPORT_H;
 
-    fireEvent.doubleClick(canvas, { clientX: 150, clientY: 110 });
+    // Select lets clicks through the canvas; the board beneath gets the double-click.
+    const board = document.getElementById('dashboard-root');
+    if (!board) throw new Error('Board not found');
+    fireEvent.doubleClick(board, { clientX: 150, clientY: 110 });
     const editor = (await waitFor(() => {
       const node = document.querySelector('[role="textbox"]');
       if (!node) throw new Error('Editor not yet mounted');
@@ -972,10 +984,9 @@ describe('AnnotationOverlay — select tool pass-through', () => {
     color: '#000',
   };
 
-  const mountCanvas = (clickThrough = true) => {
+  const mountCanvas = () => {
     (useAuth as Mock).mockReturnValue({
-      canAccessFeature: (id: string) =>
-        clickThrough && id === 'annotation-click-through',
+      canAccessFeature: () => false,
     });
     render(<AnnotationOverlay />);
     const canvas = document.querySelector('canvas');
@@ -1088,18 +1099,6 @@ describe('AnnotationOverlay — select tool pass-through', () => {
     const canvas = mountCanvas();
     expect(canvas.className).toContain('pointer-events-auto');
     expect(canvas.style.touchAction).toBe('none');
-  });
-
-  it('with the flag off, Select still captures the whole screen', async () => {
-    setupContext({
-      annotationState: baseState({ activeTool: 'select', objects: [line] }),
-    });
-    const canvas = mountCanvas(false);
-    expect(canvas.className).toContain('pointer-events-auto');
-    press(200, 200);
-    expect(widgetClick).toHaveBeenCalledTimes(1);
-    fireEvent.pointerDown(canvas, { clientX: 200, clientY: 102, button: 0 });
-    await waitFor(() => expect(canvas.dataset.selectedId).toBe('ink-line'));
   });
 
   it('a click on the toolbar is never taken as ink', () => {

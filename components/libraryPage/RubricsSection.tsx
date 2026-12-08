@@ -79,8 +79,7 @@ type OpenRubric =
 export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
   source,
 }) => {
-  const { user, canAccessFeature } = useAuth();
-  const canPrint = canAccessFeature('rubric-print');
+  const { user } = useAuth();
   const { addToast } = useDashboard();
   const { showPrompt } = useDialog();
   const [order, switchOrder] = useRubricLevelOrder();
@@ -382,16 +381,12 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
                   onClick: () => setOpen({ rubric: r, editing: true }),
                 }}
                 secondaryActions={[
-                  ...(canPrint
-                    ? [
-                        {
-                          id: 'print',
-                          label: 'Print',
-                          icon: Printer,
-                          onClick: () => printRubric(r, order),
-                        },
-                      ]
-                    : []),
+                  {
+                    id: 'print',
+                    label: 'Print',
+                    icon: Printer,
+                    onClick: () => printRubric(r, order),
+                  },
                   {
                     id: 'share',
                     label: 'Share',

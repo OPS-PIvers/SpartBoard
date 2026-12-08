@@ -895,7 +895,6 @@ export const MiniAppView: React.FC<{ assigned?: boolean }> = ({
         />
       )}
       <MiniAppManager
-        markNoResults
         onArchiveMonitor={setMonitoring}
         onArchiveResults={setMonitoring}
         assignmentClassNames={(a) =>

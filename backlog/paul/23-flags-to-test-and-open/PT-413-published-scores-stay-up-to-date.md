@@ -1,1 +1,0 @@
-| PT-413 | Published scores stay up to date (`published-score-sync`, #7301, release #7350) | On prod, publish scores on a quiz and a Video Activity, then regrade one answer. The student's published score updates without publishing again. | "Published score sync is Public: retire `published-score-sync` and write the Quiz and Video Activity widget notes." |

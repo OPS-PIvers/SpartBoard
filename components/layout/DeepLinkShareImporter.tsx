@@ -69,7 +69,7 @@ const errorText = (err: unknown): string =>
  * avoid the triple-import race, and surface the same toasts / mode picker.
  */
 export const DeepLinkShareImporter: React.FC = () => {
-  const { user, orgId, canAccessFeature } = useAuth();
+  const { user, orgId } = useAuth();
   const {
     activeDashboard,
     addWidget,
@@ -502,9 +502,6 @@ export const DeepLinkShareImporter: React.FC = () => {
     ]
   );
 
-  // Optional call: importer tests mock useAuth without it.
-  const vaShareSyncOn =
-    canAccessFeature?.('video-activity-share-sync') ?? false;
   const assignmentAdapters: Record<
     AssignmentShareKind,
     {
@@ -533,7 +530,7 @@ export const DeepLinkShareImporter: React.FC = () => {
         };
       },
       run: runVideoActivityImport,
-      offersSync: vaShareSyncOn,
+      offersSync: true,
     },
   };
 
@@ -605,13 +602,6 @@ export const DeepLinkShareImporter: React.FC = () => {
         );
         return;
       case 'miniApp':
-        if (!(canAccessFeature?.('mini-app-share-link') ?? false)) {
-          addToast(
-            'Mini app share links are not available on your account.',
-            'info'
-          );
-          return;
-        }
         requestConfirm('mini app', SHARED_MINI_APPS_COLLECTION, shareId, () =>
           runMiniAppImport(shareId)
         );

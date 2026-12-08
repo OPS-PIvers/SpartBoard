@@ -389,8 +389,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   const readAloudShown =
     !staff &&
     edit?.staff !== true &&
-    auth?.canAccessFeature('quiz-read-aloud') === true &&
-    auth.canAccessFeature('class-read-aloud');
+    auth?.canAccessFeature('quiz-read-aloud') === true;
   const writtenShown = !edit && !!written;
   const extrasShown = writtenShown || handRaiseShown || readAloudShown;
   const lastInPlc = edit ? !!edit.sharing : inPlc;

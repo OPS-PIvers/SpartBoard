@@ -71,6 +71,8 @@ interface ModalProps {
   closeOnBackdrop?: boolean;
   /** Data attributes for the overlay root, e.g. `data-tour-ignore`. */
   rootProps?: { [key: `data-${string}`]: string };
+  /** False shows it at once, for a remount that replaces one already on screen. */
+  animateIn?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -101,6 +103,7 @@ export const Modal: React.FC<ModalProps> = ({
   placement = 'center',
   closeOnBackdrop = dismissible,
   rootProps,
+  animateIn = true,
 }) => {
   const [fullscreenState, setFullscreenState] = useState(false);
   // Inside a widget (flag on), its accent recolors the header and brand-blue controls.
@@ -192,7 +195,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${zIndex} flex justify-center ${placement === 'sheet' ? 'items-end sm:items-center' : 'items-center'} ${isFullscreen ? 'p-0' : `${fullBleedOnPhone || placement === 'sheet' ? 'p-0' : 'p-4'} ${fullBleedOnPhone ? 'md:p-4' : placement === 'sheet' ? 'sm:p-4' : ''}`} bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200`}
+      className={`fixed inset-0 ${zIndex} flex justify-center ${placement === 'sheet' ? 'items-end sm:items-center' : 'items-center'} ${isFullscreen ? 'p-0' : `${fullBleedOnPhone || placement === 'sheet' ? 'p-0' : 'p-4'} ${fullBleedOnPhone ? 'md:p-4' : placement === 'sheet' ? 'sm:p-4' : ''}`} bg-slate-900/50 backdrop-blur-xs ${animateIn ? 'animate-in fade-in duration-200' : ''}`}
       ref={rootRef}
       style={themeAccent ? widgetAccentVars(themeAccent) : undefined}
       {...rootProps}
@@ -203,7 +206,7 @@ export const Modal: React.FC<ModalProps> = ({
       aria-labelledby={ariaLabelledby}
     >
       <div
-        className={`${overlay ? 'relative' : ''} w-full ${maxWidth} flex flex-col max-h-[90vh] ${variant === 'default' ? 'bg-white rounded-2xl shadow-2xl' : ''} ${className} ${isFullscreen ? 'h-full! max-h-none! max-w-none! rounded-none!' : ''} ${fullBleedOnPhone && !isFullscreen ? 'max-md:h-full! max-md:max-h-none! max-md:max-w-none! max-md:rounded-none!' : ''} ${placement === 'sheet' && !isFullscreen ? 'max-sm:rounded-b-none!' : ''} animate-in zoom-in-95 duration-200`}
+        className={`${overlay ? 'relative' : ''} w-full ${maxWidth} flex flex-col max-h-[90vh] ${variant === 'default' ? 'bg-white rounded-2xl shadow-2xl' : ''} ${className} ${isFullscreen ? 'h-full! max-h-none! max-w-none! rounded-none!' : ''} ${fullBleedOnPhone && !isFullscreen ? 'max-md:h-full! max-md:max-h-none! max-md:max-w-none! max-md:rounded-none!' : ''} ${placement === 'sheet' && !isFullscreen ? 'max-sm:rounded-b-none!' : ''} ${animateIn ? 'animate-in zoom-in-95 duration-200' : ''}`}
         data-fullscreen={isFullscreen || undefined}
         onClick={(e) => e.stopPropagation()}
       >

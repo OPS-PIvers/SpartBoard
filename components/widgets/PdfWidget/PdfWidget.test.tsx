@@ -32,7 +32,11 @@ const viewerProps = vi.hoisted(() => ({
 vi.mock('./PdfPageViewer', () => ({
   PdfPageViewer: (props: Record<string, (...args: never[]) => unknown>) => {
     viewerProps.current = props;
-    return <div data-testid="page-viewer" />;
+    return (
+      <div data-testid="page-viewer">
+        {(props as unknown as { leading?: React.ReactNode }).leading}
+      </div>
+    );
   },
 }));
 
@@ -116,11 +120,10 @@ const mockDeleteFile = vi.fn();
 function setupMocks({
   pdfDocs = [] as ReturnType<typeof makePdf>[],
   uploading = false,
-  pageDrawing = false,
 } = {}) {
   (useAuth as unknown as Mock).mockReturnValue({
     user: mockUser,
-    canAccessFeature: (id: string) => pageDrawing && id === 'pdf-page-drawing',
+    canAccessFeature: () => false,
   });
   (useDashboard as unknown as Mock).mockReturnValue({
     updateWidget: mockUpdateWidget,
@@ -218,7 +221,7 @@ describe('PdfWidget', () => {
     );
   });
 
-  it('renders viewer mode with iframe when activePdfUrl is set', () => {
+  it('renders the page viewer when activePdfUrl is set', () => {
     setupMocks();
     const viewerWidget: WidgetData = {
       ...baseWidget,
@@ -228,12 +231,10 @@ describe('PdfWidget', () => {
         activePdfName: 'Lesson Plan.pdf',
       },
     };
-    const { container } = render(<PdfWidget widget={viewerWidget} />);
+    render(<PdfWidget widget={viewerWidget} />);
 
-    const iframe = container.querySelector('iframe');
-    expect(iframe).toBeInTheDocument();
-    expect(iframe).toHaveAttribute(
-      'src',
+    expect(screen.getByTestId('page-viewer')).toBeInTheDocument();
+    expect(viewerProps.current?.url).toBe(
       'https://drive.google.com/file/d/abc123/preview'
     );
     expect(screen.getByText('Lesson Plan.pdf')).toBeInTheDocument();
@@ -407,15 +408,8 @@ describe('PdfWidget', () => {
       viewerProps.current = null;
     });
 
-    it('keeps the browser viewer while the preview is off', () => {
+    it('shows the page viewer with this PDF’s drawing', () => {
       setupMocks();
-      const { container } = render(<PdfWidget widget={openWidget()} />);
-      expect(container.querySelector('iframe')).toBeInTheDocument();
-      expect(screen.queryByTestId('page-viewer')).not.toBeInTheDocument();
-    });
-
-    it('shows the page viewer with this PDF’s drawing when the preview is on', () => {
-      setupMocks({ pageDrawing: true });
       const { container } = render(
         <PdfWidget
           widget={openWidget({ 'pdf-1': [stroke(2)], other: [stroke(1)] })}
@@ -427,14 +421,14 @@ describe('PdfWidget', () => {
     });
 
     it('falls back to the browser viewer when the file can’t be read', () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       const { container } = render(<PdfWidget widget={openWidget()} />);
       call('onLoadFailed');
       expect(container.querySelector('iframe')).toBeInTheDocument();
     });
 
     it('saves a new stroke under the open PDF and keeps other PDFs’ drawing', () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       render(
         <PdfWidget
           widget={openWidget({ 'pdf-1': [stroke(1)], other: [stroke(3)] })}
@@ -449,7 +443,7 @@ describe('PdfWidget', () => {
     });
 
     it('refuses a stroke past the size limit', () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       const big = {
         ...stroke(1),
         points: Array.from({ length: 13000 }, (_, i) => ({ x: i, y: i })),
@@ -464,7 +458,7 @@ describe('PdfWidget', () => {
     });
 
     it('undo removes the newest stroke on any page', () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       render(
         <PdfWidget widget={openWidget({ 'pdf-1': [stroke(1), stroke(5)] })} />
       );
@@ -477,7 +471,7 @@ describe('PdfWidget', () => {
     });
 
     it('clear asks first, then removes every page of the open PDF', async () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       render(
         <PdfWidget
           widget={openWidget({ 'pdf-1': [stroke(1)], other: [stroke(2)] })}
@@ -495,7 +489,7 @@ describe('PdfWidget', () => {
     });
 
     it('clear does nothing when the answer is no', async () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       mockShowConfirm.mockResolvedValueOnce(false);
       render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(1)] })} />);
       call('onClearAll');
@@ -505,7 +499,6 @@ describe('PdfWidget', () => {
 
     it('a reopened widget shows the drawing saved on the PDF', () => {
       setupMocks({
-        pageDrawing: true,
         pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
       });
       render(<PdfWidget widget={openWidget()} />);
@@ -514,7 +507,6 @@ describe('PdfWidget', () => {
 
     it('a reopened widget copies the PDF’s drawing onto the board for shares', () => {
       setupMocks({
-        pageDrawing: true,
         pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
       });
       render(<PdfWidget widget={openWidget()} />);
@@ -525,7 +517,6 @@ describe('PdfWidget', () => {
 
     it('leaves the board copy alone when it already matches', () => {
       setupMocks({
-        pageDrawing: true,
         pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
       });
       render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(3)] })} />);
@@ -534,7 +525,6 @@ describe('PdfWidget', () => {
 
     it('the PDF’s saved drawing wins over an older board copy', () => {
       setupMocks({
-        pageDrawing: true,
         pdfDocs: [makePdf({ pageStrokes: [] })],
       });
       render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(1)] })} />);
@@ -543,7 +533,6 @@ describe('PdfWidget', () => {
 
     it('saves a new stroke on the PDF as well as the board', () => {
       setupMocks({
-        pageDrawing: true,
         pdfDocs: [makePdf({ pageStrokes: [stroke(1)] })],
       });
       render(<PdfWidget widget={openWidget()} />);
@@ -567,7 +556,6 @@ describe('PdfWidget', () => {
 
     it('clearing saves an empty drawing on the PDF', async () => {
       setupMocks({
-        pageDrawing: true,
         pdfDocs: [makePdf({ pageStrokes: [stroke(1)] })],
       });
       render(<PdfWidget widget={openWidget()} />);
@@ -580,7 +568,7 @@ describe('PdfWidget', () => {
     });
 
     it('holds drawing until the library has loaded', () => {
-      setupMocks({ pageDrawing: true });
+      setupMocks();
       (firestore.onSnapshot as unknown as Mock).mockImplementation(() =>
         vi.fn()
       );

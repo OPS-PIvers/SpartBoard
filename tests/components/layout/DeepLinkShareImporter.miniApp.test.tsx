@@ -8,7 +8,6 @@ const clearPendingLibraryShare = vi.fn();
 const importSharedMiniApp = vi.fn();
 const addWidget = vi.fn();
 
-let shareFlagOn = true;
 let pendingLibraryShare: { kind: 'miniApp'; shareId: string } | null = {
   kind: 'miniApp',
   shareId: 'share-abc',
@@ -18,8 +17,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'uid-1' },
     orgId: 'orono',
-    canAccessFeature: (id: string) =>
-      id === 'mini-app-share-link' && shareFlagOn,
   }),
 }));
 
@@ -107,22 +104,6 @@ describe('DeepLinkShareImporter: mini app deep link', () => {
     clearPendingLibraryShare.mockReset();
     importSharedMiniApp.mockReset();
     pendingLibraryShare = { kind: 'miniApp', shareId: 'share-abc' };
-    shareFlagOn = true;
-  });
-
-  it('does not offer the import when the share flag is off', async () => {
-    shareFlagOn = false;
-    render(<DeepLinkShareImporter />);
-
-    await waitFor(() =>
-      expect(addToast).toHaveBeenCalledWith(
-        'Mini app share links are not available on your account.',
-        'info'
-      )
-    );
-    expect(screen.queryByText('Import shared mini app?')).toBeNull();
-    expect(importSharedMiniApp).not.toHaveBeenCalled();
-    expect(addWidget).not.toHaveBeenCalled();
   });
 
   it('imports only after the teacher confirms, then opens Mini Apps', async () => {

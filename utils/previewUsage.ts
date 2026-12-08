@@ -79,13 +79,7 @@ export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
 
 /** Previews whose main action calls markPreviewUsed; only these show a used count. */
 export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
-  new Set<GlobalFeature>([
-    'quiz-live-view',
-    'mini-app-share-link',
-    'clock-analog-face',
-    'group-maker-looks',
-    'pdf-page-drawing',
-  ]);
+  new Set<GlobalFeature>(['quiz-live-view', 'clock-analog-face']);
 
 /** Call from a preview's main action, and add the id to PREVIEW_USE_TRACKED. */
 export function markPreviewUsed(id: GlobalFeature): void {

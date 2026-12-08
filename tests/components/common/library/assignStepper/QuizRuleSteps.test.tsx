@@ -252,22 +252,15 @@ describe('QuizFeedbackStep', () => {
     expect(lastOptions(onChange)?.showRightWrongOnSubmit).toBe(false);
   });
 
-  it('shows Protection under the per-question row only with submit-results-publish', () => {
+  it('shows Protection under the per-question row', () => {
     const onChange = changeSpy();
     const value = make({
       showScoreOnSubmit: true,
       showRightWrongOnSubmit: true,
     });
-    const { rerender } = render(
+    render(
       withFlags(
         ALL_FLAGS,
-        <QuizFeedbackStep value={value} onChange={onChange} />
-      )
-    );
-    expect(screen.queryByText('Watermark')).not.toBeInTheDocument();
-    rerender(
-      withFlags(
-        [...ALL_FLAGS, 'submit-results-publish'],
         <QuizFeedbackStep value={value} onChange={onChange} />
       )
     );
@@ -285,7 +278,7 @@ describe('QuizFeedbackStep', () => {
   it('hides Protection while per-question results are off', () => {
     render(
       withFlags(
-        [...ALL_FLAGS, 'submit-results-publish'],
+        ALL_FLAGS,
         <QuizFeedbackStep
           value={make({ showScoreOnSubmit: true })}
           onChange={vi.fn()}

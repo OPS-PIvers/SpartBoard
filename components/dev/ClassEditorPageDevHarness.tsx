@@ -9,6 +9,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
 import type { ClassRoster, Student } from '@/types';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
+import { useOpenEntrance } from '@/components/classes/useOpenEntrance';
 import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
 
 const NAMES: [string, string][] = [
@@ -113,6 +114,7 @@ const Harness: React.FC = () => {
   const nav = navFromUrl();
   const { t } = useTranslation();
   const editing = rosters.find((r) => r.id === editingId) ?? null;
+  const animateIn = useOpenEntrance(editing ? editing.id : null);
   return (
     <div className="h-screen w-screen bg-slate-800 p-6 text-white">
       <button
@@ -126,6 +128,7 @@ const Harness: React.FC = () => {
         <RosterEditorModal
           key={editing.id}
           isOpen
+          animateIn={animateIn}
           roster={editing}
           onClose={() => setEditingId(null)}
           onSave={(name, list) =>

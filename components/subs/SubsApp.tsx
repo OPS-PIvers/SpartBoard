@@ -78,10 +78,8 @@ export const SubsApp: React.FC = () => (
   </SubsAuthGate>
 );
 
-/** Live tours over the portal; the runner's code loads only once the flag is on. */
+/** Live tours over the portal; the runner's code loads lazily. */
 const SubsTours: React.FC = () => {
-  const { canAccessFeature } = useAuth();
-  if (!canAccessFeature('subs-live-tours')) return null;
   return (
     <LazyChunkErrorBoundary fallback={() => null}>
       <Suspense fallback={null}>

@@ -119,7 +119,7 @@ describe('MiniAppEditorModal Edit with AI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Draft app/ }));
 
     await waitFor(() => expect(codeBox()).toHaveValue('<html>new</html>'));
-    expect(generateMiniAppCode).toHaveBeenCalledWith('a spinner', 'mini-app');
+    expect(generateMiniAppCode).toHaveBeenCalledWith('a spinner');
     expect(editMiniAppCode).not.toHaveBeenCalled();
   });
 });

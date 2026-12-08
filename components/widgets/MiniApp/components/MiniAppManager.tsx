@@ -108,17 +108,14 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
 
-const MarkNoResultsContext = React.createContext(false);
-
 /** Size, plus a marker when the app's code has no way to send results. */
 const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
-  const mark = React.useContext(MarkNoResultsContext);
   return (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
       <span className="font-mono">
         {(app.html.length / 1024).toFixed(1)} KB
       </span>
-      {mark && !miniAppCanSubmit(app) && (
+      {!miniAppCanSubmit(app) && (
         <span className="inline-flex items-center gap-1 text-slate-500">
           <Ban className="h-3 w-3 shrink-0" aria-hidden="true" />
           Can&apos;t collect results
@@ -155,8 +152,6 @@ export interface MiniAppManagerProps {
   onEdit: (app: MiniAppItem) => void;
   /** Status chips for a personal app's card, e.g. the Claude review mark. */
   badgesFor?: (app: MiniAppItem) => LibraryBadge[];
-  /** Marks apps whose code has no way to send results (flag mini-app-submit-check). */
-  markNoResults?: boolean;
   /** Confirms and deletes one app (the widget's library delete policy). */
   onDelete: (app: MiniAppItem) => unknown;
   /** Confirms and deletes the selection; resolves true when a delete was attempted. */
@@ -438,7 +433,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   onCreate,
   onEdit,
   badgesFor,
-  markNoResults = false,
   onDelete,
   onBulkDelete,
   folderDeleteActions,
@@ -1713,7 +1707,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   ) : null;
 
   return (
-    <MarkNoResultsContext.Provider value={markNoResults}>
+    <>
       {libraryDndEnabled ? (
         <>
           <LibraryDndContext
@@ -1735,6 +1729,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
           {folderPickerDialog}
         </>
       )}
-    </MarkNoResultsContext.Provider>
+    </>
   );
 };

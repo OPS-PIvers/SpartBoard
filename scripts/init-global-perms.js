@@ -33,13 +33,6 @@ async function initGlobalPermissions() {
       betaUsers: [],
     },
     {
-      id: 'embed-mini-app',
-      config: { dailyLimit: 20, dailyLimitEnabled: true },
-      accessLevel: 'admin',
-      enabled: true,
-      betaUsers: [],
-    },
-    {
       id: 'video-activity-audio-transcription',
       config: { dailyLimit: 5, dailyLimitEnabled: true },
       accessLevel: 'public',

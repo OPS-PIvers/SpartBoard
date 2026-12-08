@@ -112,9 +112,7 @@ export function useMiniAppAssignFlow({
   // Assign flow state
   const [assigningApp, setAssigningApp] = useState<MiniAppItem | null>(null);
   // An app that collects results counts as Work, so its scores reach the Gradebook (MINI_APP_RESULTS.md D13).
-  const submitCheckOn = canAccessFeature('mini-app-submit-check');
-  const assigningCanSubmit =
-    !submitCheckOn || !assigningApp || miniAppCanSubmit(assigningApp);
+  const assigningCanSubmit = !assigningApp || miniAppCanSubmit(assigningApp);
   const resultsWork =
     resultsOn && assigningCanSubmit && assigningApp?.collectsResults === true;
   const defaultWorkKind = !assigningCanSubmit

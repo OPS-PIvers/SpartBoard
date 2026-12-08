@@ -19,7 +19,6 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { withoutClaudeReview } from '@/utils/claudeReview';
 import { miniAppResultsOn } from '@/utils/miniAppResults';
-import { markPreviewUsed } from '@/utils/previewUsage';
 import { tourAttr } from '@/config/tourAnchors';
 import { useLibraryPageItem } from './useLibraryPageItem';
 
@@ -59,7 +58,6 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
   });
   const assignmentMode = getAssignmentMode('miniApp');
   const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
-  const shareOn = canAccessFeature('mini-app-share-link');
   const [tab, setTab] = useState<LibraryTab>('library');
   const [importing, setImporting] = useState(false);
   const [open, setOpen] = useLibraryPageItem<OpenApp>();
@@ -181,20 +179,12 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
             const review = claudeReview.badge(app, () => edit(app));
             return review ? [review] : [];
           }}
-          markNoResults={canAccessFeature('mini-app-submit-check')}
           onDelete={miniApps.appDelete.deleteOne}
           onBulkDelete={miniApps.appDelete.deleteMany}
           folderDeleteActions={miniApps.appDelete.folderActions(library)}
           onDuplicate={(app) => void miniApps.appDuplicate.duplicate(app)}
           isDuplicating={miniApps.appDuplicate.isDuplicating}
-          onShare={
-            shareOn
-              ? (app) => {
-                  markPreviewUsed('mini-app-share-link');
-                  void miniApps.share(app);
-                }
-              : undefined
-          }
+          onShare={(app) => void miniApps.share(app)}
           onRun={(app) =>
             setOpen({
               kind: 'run',
