@@ -160,6 +160,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'results-final-score',
   'roster-groups',
   'routine-guide',
+  'rubric-ai-import',
   'rubric-attach-after-assign',
   'rubric-print',
   'rubric-score-scaling',

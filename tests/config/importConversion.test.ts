@@ -72,7 +72,7 @@ const SAMPLES: [PendingSource, string][] = [
 ];
 
 describe('import settings', () => {
-  it('reads a missing or old doc as every import on with every widget, AI on the old switch', () => {
+  it('reads a missing or old doc as every import on with every widget, AI on the old switch except rubrics', () => {
     const old = normalizeImportConversionSettings({ enabled: true });
     for (const kind of IMPORT_SOURCE_KINDS) {
       expect(importSourceChecked(old, kind)).toEqual(
@@ -80,7 +80,8 @@ describe('import settings', () => {
       );
       expect(old.sources[kind].enabled).toBe(true);
     }
-    for (const t of IMPORT_AI_TARGETS) expect(importAiOn(old, t)).toBe(true);
+    for (const t of IMPORT_AI_TARGETS)
+      expect(importAiOn(old, t)).toBe(t !== 'rubric');
     expect(normalizeImportConversionSettings(null)).toEqual(
       DEFAULT_IMPORT_CONVERSION_SETTINGS
     );

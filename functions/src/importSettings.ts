@@ -1,23 +1,26 @@
 // Mirrors config/importConversion.ts for the server: AI per widget and what each import offers.
-export type ImportAiTarget = 'flashcards' | 'activityWall' | 'board';
+export type ImportAiTarget = 'flashcards' | 'activityWall' | 'board' | 'rubric';
 
 /** The import kinds that can make each widget with AI (a spreadsheet is read as rows, never by AI). */
 export const IMPORT_AI_TARGET_SOURCES: Record<ImportAiTarget, string[]> = {
   flashcards: ['web', 'youtube', 'document', 'slides', 'course', 'text'],
   activityWall: ['web', 'youtube', 'document', 'slides', 'course', 'text'],
   board: ['web', 'youtube', 'document', 'slides', 'text'],
+  rubric: ['web', 'document', 'picture', 'text'],
 };
 
 export const IMPORT_AI_USAGE_KEYS: Record<ImportAiTarget, string> = {
   flashcards: 'import-ai-flashcards',
   activityWall: 'import-ai-activity-wall',
   board: 'import-ai-board',
+  rubric: 'import-ai-rubric',
 };
 
 const LABELS: Record<ImportAiTarget, string> = {
   flashcards: 'Flashcards',
   activityWall: 'Activity Wall',
   board: 'New board',
+  rubric: 'Rubric',
 };
 
 export const DEFAULT_IMPORT_AI_DAILY_LIMIT = 20;
@@ -57,8 +60,11 @@ export function importAiAccess(
   const doc = isObject(settings) ? settings : {};
   const ai = isObject(doc.ai) && isObject(doc.ai[target]) ? doc.ai[target] : {};
   const sources = isObject(doc.sources) ? doc.sources : {};
+  // Rubric came after the old single switch, so it starts off until turned on.
   const switchOn =
-    typeof ai.enabled === 'boolean' ? ai.enabled : doc.enabled === true;
+    typeof ai.enabled === 'boolean'
+      ? ai.enabled
+      : target !== 'rubric' && doc.enabled === true;
   const offered = IMPORT_AI_TARGET_SOURCES[target].some((kind) => {
     const s = sources[kind];
     if (!isObject(s)) return true;

@@ -32,6 +32,7 @@ import { pageMapsForSeat } from './paperSheetVersions';
 import { paperCropStoragePath } from './paperWritten';
 import {
   hasArrangedOrder,
+  inEditorOrder,
   questionFromRows,
   rowsFromQuestion,
 } from './quizChoiceRows';
@@ -153,17 +154,35 @@ export function isRewordOnly(
   );
 }
 
+/** An older responses-only stack: its recorded shuffle never printed, so bubbles read in editor order. */
+export const readsThroughEditorOrder = (
+  batch: Pick<PaperBatch, 'answersOnly' | 'editorLetters'>
+): boolean => batch.answersOnly === true && batch.editorLetters !== true;
+
 /**
  * The options a sheet's bubbles stand for, in letter order (plan Q36). A stub
  * sheet recorded bare letters; once the quiz was filled in from the teacher's
  * paper, those letters mean the filled options in the order her paper prints.
  */
 export function printedOptionsFor(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   question: QuizQuestion | undefined,
   questionId: string
 ): string[] {
   const recorded = batch.choiceOrder?.[questionId];
+  // An older responses-only stack recorded a shuffle it never printed; students lettered from the teacher's own copy.
+  if (
+    readsThroughEditorOrder(batch) &&
+    recorded &&
+    !isPlaceholderLetterChoices(recorded) &&
+    question &&
+    (question.type === 'MC' || question.type === 'MA')
+  ) {
+    const editor = inEditorOrder(question, recorded);
+    const current = new Set(rowsFromQuestion(question).map((r) => r.text));
+    // Options reworded since printing can't be placed, so the recorded order stands.
+    if (recorded.every((t) => current.has(t))) return editor;
+  }
   if (recorded && !isPlaceholderLetterChoices(recorded)) {
     // A teacher's own paper reworded after printing keeps its letters, so new scans use today's wording.
     if (question?.paperOwnTest && question.type === 'MC') {
@@ -191,7 +210,7 @@ export function printedOptionsFor(
 
 /** Each recorded question's printed options, read through the filled quiz for a stub batch. */
 export function printedChoiceOrder(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   questions: readonly QuizQuestion[]
 ): Record<string, string[]> | undefined {
   const out: Record<string, string[]> = {};
@@ -208,7 +227,7 @@ export function printedChoiceOrder(
 
 /** Option text a bubbled choice stands for; a stub's is the letter until the quiz is filled in. */
 export function answerTextFor(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   question: QuizQuestion | undefined,
   questionId: string,
   choice: number

@@ -1,7 +1,7 @@
 # SpartBoard Unifier — Nightly Consistency Memory
 
-_Run count: 169_
-_Last run: 2026-12-07_
+_Run count: 170_
+_Last run: 2026-12-08_
 _Base branch: dev-paul_
 
 ---
@@ -581,6 +581,7 @@ Ordered roughly by severity. Pick the top OPEN item per dimension each night. On
 
 | Date | Branch | Dimension | Action | PR |
 | ---------- | ------------------------------------------------- | --------------------- | --- | --- |
+| 2026-12-08 | `nightly/unifier-log-2026-12-08` | D1/D2/D3/D4/D5 | Aligned (run 170) — light probe of `40538a6a^..dev-paul` (140 commits, ~400 client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no brand hex outside two sample-HTML strings in `components/dev/` (`miniAppSampleApp.ts`, `playgroundMiniAppLiveData.ts`, embedded standalone pages with no CSS vars), no new `Widget.tsx`/`Settings.tsx`, no `aria-pressed`/`role="group"`. `LibraryPageDevHarness.tsx` keeps local `Toast[]` state with `ToastContainer` (dev harness, outside DashboardProvider, D5 exception 1). One hand-rolled `text-xxs font-bold uppercase tracking-widest text-slate-400` heading in `components/classes/StandingAccommodationRules.tsx` (section heading, not a settings panel; same D3 NEEDS REVIEW class as `AccommodationChanges.tsx`, not unified). No subagents dispatched, no code shipped; `pnpm run validate` not run (CLAUDE.md forbids full-repo runs; CI gates). | — |
 | 2026-12-07 | `claude/kind-johnson-1p0nlm` | D1/D2/D3/D4/D5 | Aligned (run 169) — light probe of `04045274..dev-paul` (~10.6k added lines, mostly `components/playground/**` and sketch MCP files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no `common/Toast`, no hand-rolled `text-xxs font-bold uppercase tracking-widest` labels, no new `Widget.tsx`/`Settings.tsx`. One brand-hex hit, `utils/changeImage.ts:18` `const RED = '#ad2122'`, is a canvas-drawn PNG export where CSS variables cannot apply (same class as the existing canvas exceptions), so left alone. No subagents dispatched; `validate` not run (CLAUDE.md forbids full-repo runs; CI is the gate). | — |
 | 2026-12-06 | `nightly/unifier-log-2026-12-06` | D1/D2/D3/D4/D5 | Aligned (run 168) — light probe of the 6 commits since run 167 (8 non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no brand hex, no `common/Toast`, no hand-rolled `text-xxs font-bold uppercase tracking-widest` labels, no new `Widget.tsx`/`Settings.tsx`. No subagents dispatched; `validate` not run (CLAUDE.md forbids full-repo runs; CI is the gate). | — |
 | 2026-12-05 | `nightly/unify-d2-brand-colors-2026-12-05` | D1/D2/D3/D4/D5 | D2 shipped (run 167) — `components/playground/LinkLayer.tsx` (new playground link layer) hardcoded `#2d3f89` in 3 SVG attributes → `var(--spart-primary, #2d3f89)`, same precedent as runs 97/135; default render identical. Light probe of `fe9639e2..dev-paul` (147 commits): D4/D5/D3/D1 clean; `OverviewCharts.tsx` `BRAND_RED` is a data-viz palette entry (D2-E6 class, not unified). No subagents dispatched; `validate` not run (CLAUDE.md forbids full-repo runs; CI gates). | #7362 |

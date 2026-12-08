@@ -31,7 +31,9 @@ interface FlashcardAssignedTabProps extends FlashcardAssignedHandlers {
   /** Deletes without asking; resolves to how many failed. */
   onBulkDelete?: (assignments: FlashcardAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: FlashcardAssignment[]) => void;
+  onBulkPublish?: (
+    assignments: FlashcardAssignment[]
+  ) => void | Promise<boolean>;
 }
 
 const isCheck = (a: FlashcardAssignment) => a.kind === 'check';

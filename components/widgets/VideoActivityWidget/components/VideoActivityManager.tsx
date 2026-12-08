@@ -256,7 +256,9 @@ export interface VideoActivityManagerProps {
     assignments: VideoActivityAssignment[]
   ) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: VideoActivityAssignment[]) => void;
+  onArchivePublishMany?: (
+    assignments: VideoActivityAssignment[]
+  ) => void | Promise<boolean>;
   onArchiveResults?: (assignment: VideoActivityAssignment) => void;
   /**
    * PR3 PLC sharing — invoked when the teacher picks "Share with PLC" on an

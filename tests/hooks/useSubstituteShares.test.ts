@@ -109,7 +109,12 @@ describe('useSubstituteShares — listener wiring', () => {
   it('queries shared_boards filtered to substitute mode + canonical building, loading until first snapshot', () => {
     const { result } = renderHook(() => useSubstituteShares('high'));
 
-    expect(result.current).toEqual({ shares: [], loading: true, error: null });
+    expect(result.current).toEqual({
+      shares: [],
+      loading: true,
+      error: null,
+      denied: false,
+    });
     expect(mockCollection).toHaveBeenCalledWith(
       { __mock: 'db' },
       'shared_boards'
@@ -138,7 +143,12 @@ describe('useSubstituteShares — listener wiring', () => {
   it('does not subscribe and reports not-loading when buildingId is empty', () => {
     const { result } = renderHook(() => useSubstituteShares(''));
 
-    expect(result.current).toEqual({ shares: [], loading: false, error: null });
+    expect(result.current).toEqual({
+      shares: [],
+      loading: false,
+      error: null,
+      denied: false,
+    });
     expect(mockOnSnapshot).not.toHaveBeenCalled();
   });
 });
@@ -271,13 +281,19 @@ describe('useSubstituteShares — error handling', () => {
       shares: [{ shareId: 'live', expiresAt: now + 1, sharedAt: 1 }],
       loading: false,
       error: null,
+      denied: false,
     });
 
     act(() => {
       lastListener().error({ code: 'permission-denied' });
     });
 
-    expect(result.current).toEqual({ shares: [], loading: true, error: null });
+    expect(result.current).toEqual({
+      shares: [],
+      loading: true,
+      error: null,
+      denied: false,
+    });
   });
 
   it('gives up and surfaces the friendly message after repeated permission-denied hits', () => {
@@ -293,6 +309,7 @@ describe('useSubstituteShares — error handling', () => {
       shares: [],
       loading: false,
       error: 'You do not have permission to view this board.',
+      denied: true,
     });
     expect(listeners.length).toBeLessThanOrEqual(5);
     // Only the final, exhausted attempt should be logged — not the 3
@@ -333,7 +350,12 @@ describe('useSubstituteShares — error handling', () => {
     // doc in the just-shown snapshot became rule-ineligible — the stale list
     // is cleared rather than left on screen while the re-subscribe is in
     // flight (see the round-6 regression test above).
-    expect(result.current).toEqual({ shares: [], loading: true, error: null });
+    expect(result.current).toEqual({
+      shares: [],
+      loading: true,
+      error: null,
+      denied: false,
+    });
   });
 
   it('falls back to a generic message for an unknown error code', () => {
@@ -383,7 +405,12 @@ describe('useSubstituteShares — building change & cleanup', () => {
 
     // Old listener torn down; stale snapshot building !== new canonical, so loading.
     expect(firstUnsub).toHaveBeenCalledTimes(1);
-    expect(result.current).toEqual({ shares: [], loading: true, error: null });
+    expect(result.current).toEqual({
+      shares: [],
+      loading: true,
+      error: null,
+      denied: false,
+    });
     expect(mockWhere).toHaveBeenCalledWith('buildingId', '==', 'middle');
     expect(listeners).toHaveLength(2);
   });

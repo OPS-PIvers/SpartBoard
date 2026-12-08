@@ -65,3 +65,25 @@ describe('isVideoEmbed on hostile code', () => {
     ).toBe(false);
   });
 });
+
+describe('isVideoEmbed code-mode src matching', () => {
+  it('ignores data-src lazy-load attributes', () => {
+    expect(
+      isVideoEmbed(
+        'code',
+        '',
+        '<iframe data-src="https://www.youtube.com/embed/x" src="about:blank"></iframe>'
+      )
+    ).toBe(false);
+  });
+
+  it('detects m.youtube.com embeds like the url mode does', () => {
+    expect(
+      isVideoEmbed(
+        'code',
+        '',
+        '<iframe src="https://m.youtube.com/embed/x"></iframe>'
+      )
+    ).toBe(true);
+  });
+});

@@ -22168,6 +22168,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-rubric.ai-import",
+    "label": "Import with AI on the Quiz rubric builder",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-builder",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "quiz-rubric.csv-export",
     "label": "Export CSV on the Quiz rubric builder",
     "scope": "widget type",
@@ -85773,6 +85789,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85792,6 +85811,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -85813,6 +85835,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85832,6 +85857,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -85853,6 +85881,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85872,6 +85903,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -85960,6 +85994,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:writing#row-1"
         ],
+        "opened_by": [
+          "library-shell.new:writing"
+        ],
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -85980,6 +86017,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.card-open:writing#row-1"
+        ],
+        "opened_by": [
+          "library-shell.new:writing"
         ],
         "needs": [
           "library-item",
@@ -87111,7 +87151,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "import-rubric.cancel",
-    "label": "Cancel button on the review of a Schoology rubric sent to SpartBoard",
+    "label": "Cancel button on the review of an imported rubric",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -87126,7 +87166,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "import-rubric.save",
-    "label": "Save to library button on the review of a Schoology rubric sent to SpartBoard",
+    "label": "Save to library button on the review of an imported rubric",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.import",
+        "kind": "modal",
+        "path": [
+          "import-notice.open"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "import-rubric.reading-cancel",
+    "label": "Cancel button while AI reads an imported rubric",
     "scope": "board",
     "panel": true,
     "routes": [

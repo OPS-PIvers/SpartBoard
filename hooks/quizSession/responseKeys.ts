@@ -89,10 +89,12 @@ export function getResponseDocKey(response: QuizResponse): ResponseDocKey {
   return (response._responseKey ?? response.studentUid) as ResponseDocKey;
 }
 
-/** Deletes the published answer key a retake must not carry into its new attempt (#5811). */
+/** Deletes the published answer key, grades and picks a retake must not carry into its new attempt (#5811). */
 export function retakeKeyStrip(
   r: Pick<
     QuizResponse,
+    | 'grading'
+    | 'countedChoices'
     | 'revealedAnswers'
     | 'revealedRubricExamples'
     | 'revealedExplanations'
@@ -102,6 +104,8 @@ export function retakeKeyStrip(
 ): Record<string, ReturnType<typeof deleteField>> {
   const patch: Record<string, ReturnType<typeof deleteField>> = {};
   const override = r.resultsOverride as Record<string, unknown> | undefined;
+  if (r.grading != null) patch.grading = deleteField();
+  if (r.countedChoices != null) patch.countedChoices = deleteField();
   for (const f of [
     'revealedAnswers',
     'revealedRubricExamples',

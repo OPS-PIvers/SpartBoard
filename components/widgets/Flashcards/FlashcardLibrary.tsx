@@ -88,7 +88,9 @@ interface FlashcardLibraryProps {
     assignments: FlashcardAssignment[]
   ) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onAssignmentPublishMany?: (assignments: FlashcardAssignment[]) => void;
+  onAssignmentPublishMany?: (
+    assignments: FlashcardAssignment[]
+  ) => void | Promise<boolean>;
   /** Surfaces a failed folder move as a toast. */
   onError?: (message: string) => void;
   onShareWithPlc?: (set: FlashcardSet) => void;

@@ -102,7 +102,7 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: QuizAssignment[]) => void;
+  onBulkPublish?: (assignments: QuizAssignment[]) => void | Promise<boolean>;
   /** ADR 0018 (`assignment-page`): one dated list whose rows open the assignment page. */
   page?: boolean;
   /** Notes after a page row's sentence, such as the sync pill. */
