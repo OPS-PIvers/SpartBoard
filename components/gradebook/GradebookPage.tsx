@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React from 'react';
 import { ArrowLeft, ClipboardList, Loader2 } from 'lucide-react';
 import { spaNavigate } from '@/utils/plcPath';
@@ -57,34 +58,23 @@ export const GradebookShell: React.FC<{
           Gradebook
         </h1>
         {rosterId && (
-          <div
-            role="tablist"
-            {...tourAttr('gradebook.tabs')}
-            className="flex gap-0.5 rounded-lg bg-white/15 p-1"
-          >
-            {(
+          <SegmentedControl
+            tone="onDark"
+            ariaLabel="Gradebook views"
+            anchor={tourAttr('gradebook.tabs')}
+            value={tab}
+            onChange={(id) => spaNavigate(buildGradebookPath(rosterId, id))}
+            options={(
               [
                 ['grid', 'Grades'],
                 ['analysis', 'Data analysis'],
               ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => spaNavigate(buildGradebookPath(rosterId, id))}
-                {...tourFieldAttr('gradebook.tab', 'gradebook', id)}
-                className={`h-7 rounded-md px-3 text-[13px] font-semibold ${
-                  tab === id
-                    ? 'bg-white text-brand-blue-dark shadow-xs'
-                    : 'text-white/85 hover:bg-white/15'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            ).map(([id, label]) => ({
+              value: id,
+              label,
+              anchor: tourFieldAttr('gradebook.tab', 'gradebook', id),
+            }))}
+          />
         )}
         <span className="flex-1" />
       </header>
