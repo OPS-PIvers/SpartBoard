@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ImagePlus, Loader2, TextQuote, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { Button } from '@/components/common/Button';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { LIBRARY_HEADER_ACCENTS } from './libraryAccents';
 import type { OverrideEditorQuestion } from './OverrideEditorRow';
@@ -149,26 +150,32 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
 
   const footer = (
     <div className="flex justify-center gap-2">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
         onClick={onClose}
-        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
         {...tourAttr('student-version.cancel')}
       >
         Close
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="success"
+        textCase="sentence"
+        shape="xl"
         onClick={() => void save()}
         disabled={busy !== null || empty || !question}
-        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60"
         {...tourAttr('student-version.save')}
+        icon={
+          busy === 'save' ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : undefined
+        }
       >
-        {busy === 'save' && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
         Save
-      </button>
+      </Button>
     </div>
   );
 
