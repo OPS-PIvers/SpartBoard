@@ -23,6 +23,7 @@ import { useQuizWhiteboardPlayback } from '@/hooks/useQuizWhiteboardPlayback';
 import { WhiteboardReplayView } from '@/components/quiz/whiteboard/WhiteboardReplayView';
 import { RubricStrandPills } from '@/components/widgets/QuizWidget/components/RubricStrandChips';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface WhiteboardPlaybackCardProps {
   sessionId: string;
@@ -107,7 +108,6 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
   const bodyCls = 'text-slate-600';
   const noticeCls = 'border-slate-200 bg-slate-50';
   const commentHoverCls = 'hover:bg-slate-100';
-  const retryCls = 'border-slate-300 text-slate-700 hover:bg-slate-100';
 
   const notice = (
     icon: React.ReactNode,
@@ -238,14 +238,18 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
             t('quizMediaResponse.whiteboardPlayback.error'),
             'warning'
           )}
-          <button
+          <Button
             type="button"
             {...tourAttr('student.quiz.playback-retry')}
             onClick={load}
-            className={`mt-2 inline-flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs font-bold transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${retryCls}`}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
+            className="mt-2"
           >
             {t('quizMediaResponse.playback.retry')}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -274,11 +278,9 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
 
   return (
     <div>
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
-      >
+      <SectionLabel as="p" size="micro" tracking="wider" space="none">
         {t('quizMediaResponse.whiteboardPlayback.label')}
-      </p>
+      </SectionLabel>
       {gradedTakeIndex !== undefined && (
         <p className={`mt-0.5 text-xs ${bodyCls}`}>
           {t('quizMediaResponse.playback.gradedTake', {

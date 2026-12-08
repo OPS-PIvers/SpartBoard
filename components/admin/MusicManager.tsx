@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import {
@@ -336,37 +337,28 @@ export const MusicManager: React.FC = () => {
                 <div className="p-4 space-y-3 bg-slate-50">
                   {/* Row 1: Title + Channel */}
                   <div className="grid grid-cols-2 gap-3">
-                    <input
-                      {...tourAttr('admin.music.title')}
-                      type="text"
+                    <TextField
+                      anchor={tourAttr('admin.music.title')}
                       placeholder="Title (e.g. Lofi Beats)"
                       value={editForm.title ?? ''}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, title: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
+                      onChange={(v) => setEditForm({ ...editForm, title: v })}
                     />
-                    <input
-                      {...tourAttr('admin.music.channel')}
-                      type="text"
+                    <TextField
+                      anchor={tourAttr('admin.music.channel')}
                       placeholder="Channel / Artist"
                       value={editForm.channel ?? ''}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, channel: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
+                      onChange={(v) => setEditForm({ ...editForm, channel: v })}
                     />
                   </div>
 
                   {/* Row 2: URL (auto-fetches YouTube thumbnail) */}
                   <div>
-                    <input
-                      {...tourAttr('admin.music.url')}
+                    <TextField
+                      anchor={tourAttr('admin.music.url')}
                       type="url"
                       placeholder="YouTube or Spotify URL"
                       value={editForm.url ?? ''}
-                      onChange={(e) => handleUrlChange(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
+                      onChange={handleUrlChange}
                     />
                     {extractYouTubeId(editForm.url ?? '') && (
                       <p className="text-xs text-emerald-600 mt-1">

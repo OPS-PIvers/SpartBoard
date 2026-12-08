@@ -2103,6 +2103,8 @@ export interface ChecklistConfig {
   cardColor?: string;
   cardOpacity?: number;
   rowStyle?: 'cards' | 'lines';
+  /** Rows grow to show every line of a long task. */
+  wrapRows?: boolean;
 }
 
 export type ArtsLettersAgendaPartId = string;
@@ -3117,6 +3119,11 @@ export interface ScoreboardHistoryEntry {
   changes: ScoreboardScoreChange[];
 }
 
+export interface ScoreboardQuickAmount {
+  id: string;
+  amount: number;
+}
+
 export interface ScoreboardConfig {
   /** @deprecated use teams array instead */
   scoreA?: number;
@@ -3135,6 +3142,8 @@ export interface ScoreboardConfig {
   pointValues?: number[];
   /** Rows layout only; unset sorts by score. */
   sortByScore?: boolean;
+  /** Amounts in the tap-the-score menu, each shown as minus and plus; unset means 5 and 10. */
+  quickAmounts?: ScoreboardQuickAmount[];
   /** Recent score changes, oldest first, capped at SCOREBOARD_HISTORY_LIMIT. */
   history?: ScoreboardHistoryEntry[];
 }
@@ -12484,6 +12493,10 @@ export type GlobalFeature =
   | 'activity-wall-assign'
   /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
   | 'scoreboard-custom-points'
+  /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
+  | 'assign-manual-close'
+  /** To-Dos widget: add and edit tasks right on the widget face. */
+  | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */

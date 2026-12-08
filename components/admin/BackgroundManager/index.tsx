@@ -5,6 +5,7 @@ import React, {
   useRef,
   useMemo,
 } from 'react';
+import { TextField } from '@/components/common/TextField';
 import {
   collection,
   doc,
@@ -777,12 +778,11 @@ export const BackgroundManager: React.FC = () => {
               })}
             </div>
             <div className="flex gap-2 max-w-xs">
-              <input
-                type="text"
+              <TextField
                 placeholder="New category name..."
                 value={categoryManagerName}
-                {...tourAttr('admin.backgrounds.category-name-input')}
-                onChange={(e) => setCategoryManagerName(e.target.value)}
+                anchor={tourAttr('admin.backgrounds.category-name-input')}
+                onChange={setCategoryManagerName}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && categoryManagerName.trim()) {
                     showMessage(
@@ -792,7 +792,8 @@ export const BackgroundManager: React.FC = () => {
                     setCategoryManagerName('');
                   }
                 }}
-                className="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                size="sm"
+                className="flex-1"
               />
               <Button
                 {...tourAttr('admin.backgrounds.category-note')}
@@ -997,21 +998,20 @@ export const BackgroundManager: React.FC = () => {
           Add Ambient YouTube Video
         </h3>
         <div className="flex flex-col sm:flex-row gap-3">
-          <input
+          <TextField
             type="url"
             placeholder="YouTube URL (e.g. https://www.youtube.com/watch?v=...)"
             value={youtubeUrl}
-            {...tourAttr('admin.backgrounds.youtube-url')}
-            onChange={(e) => setYoutubeUrl(e.target.value)}
-            className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+            anchor={tourAttr('admin.backgrounds.youtube-url')}
+            onChange={setYoutubeUrl}
+            className="flex-1"
           />
-          <input
-            type="text"
+          <TextField
             placeholder='Label (e.g. "Cozy Rain Cafe")'
             value={youtubeLabel}
-            {...tourAttr('admin.backgrounds.youtube-label')}
-            onChange={(e) => setYoutubeLabel(e.target.value)}
-            className="w-full sm:max-w-[200px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+            anchor={tourAttr('admin.backgrounds.youtube-label')}
+            onChange={setYoutubeLabel}
+            className="sm:max-w-[200px]"
           />
           <Button
             variant="primary"

@@ -1,4 +1,5 @@
 // PLC Settings: names for the norming levels (leads and co-leads edit, everyone else reads).
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -72,9 +73,8 @@ const LabelsEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
           <span className="w-12 shrink-0 text-slate-500">
             <NormingLevelSymbol level={level} className="w-3 h-3" />
           </span>
-          <input
-            {...tourFieldAttr('plc-norming.level-label', 'plc', level)}
-            type="text"
+          <TextField
+            anchor={tourFieldAttr('plc-norming.level-label', 'plc', level)}
             maxLength={NORMING_LABEL_MAX}
             value={draft[level]}
             placeholder={DEFAULT_NORMING_LABELS[level]}
@@ -82,10 +82,7 @@ const LabelsEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
               defaultValue: 'Name for {{level}}',
               level: DEFAULT_NORMING_LABELS[level],
             })}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, [level]: e.target.value }))
-            }
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
+            onChange={(v) => setDraft((d) => ({ ...d, [level]: v }))}
           />
         </label>
       ))}

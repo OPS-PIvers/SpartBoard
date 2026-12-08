@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -124,17 +125,17 @@ export const CountdownConfigurationPanel: React.FC<
           <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
             Event Title
           </SectionLabel>
-          <input
-            type="text"
-            {...tourFieldAttr(
+          <TextField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'countdown',
               'title'
             )}
             value={currentBuildingConfig.title ?? ''}
-            onChange={(e) => handleUpdateBuilding({ title: e.target.value })}
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden font-bold"
+            onChange={(v) => handleUpdateBuilding({ title: v })}
             placeholder="e.g. Summer Break"
+            size="sm"
+            className="font-bold"
           />
         </div>
 

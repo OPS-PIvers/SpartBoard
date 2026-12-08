@@ -59,7 +59,7 @@ export const GradebookAnalyzeView: React.FC<GradebookAnalyzeViewProps> = ({
           variant="outline"
           textCase="sentence"
           size="sm"
-          className="h-[34px]"
+          className="h-[34px] px-3.5! text-[13px]!"
         >
           Close
         </Button>

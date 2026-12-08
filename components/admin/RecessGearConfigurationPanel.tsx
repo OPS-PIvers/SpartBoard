@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Plus, Info, Trash2 } from 'lucide-react';
 import { RecessGearGlobalConfig, RecessGearTemperatureRange } from '@/types';
 import { Toggle } from '@/components/common/Toggle';
@@ -174,17 +175,16 @@ export const RecessGearConfigurationPanel: React.FC<
               <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
                 City (Optional)
               </label>
-              <input
-                {...tourFieldAttr(
+              <TextField
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'recessGear',
                   'city'
                 )}
-                type="text"
                 placeholder="Default: Local Station"
                 value={config.city ?? ''}
-                onChange={(e) => onChange({ ...config, city: e.target.value })}
-                className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
+                onChange={(v) => onChange({ ...config, city: v })}
+                size="xs"
               />
             </div>
           )}
@@ -382,33 +382,30 @@ export const RecessGearConfigurationPanel: React.FC<
               </div>
 
               <div className="flex items-center gap-2">
-                <input
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',
                     `rangeLabel-${range.id}`
                   )}
-                  type="text"
                   placeholder="Gear Label (e.g. Winter Coat)..."
                   value={range.label}
-                  onChange={(e) =>
-                    updateRange(range.id, { label: e.target.value })
-                  }
-                  className="flex-1 px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden"
+                  onChange={(v) => updateRange(range.id, { label: v })}
+                  size="xs"
+                  className="flex-1"
                 />
-                <input
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',
                     `rangeIcon-${range.id}`
                   )}
-                  type="text"
                   placeholder="Emoji Icon..."
                   value={range.icon ?? ''}
-                  onChange={(e) =>
-                    updateRange(range.id, { icon: e.target.value })
-                  }
-                  className="w-20 px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden text-center"
+                  onChange={(v) => updateRange(range.id, { icon: v })}
+                  size="xs"
+                  align="center"
+                  className="w-20"
                 />
               </div>
 

@@ -487,6 +487,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'segmented',
     },
     {
+      anchor: 'settings.toggle:checklist#wrapRows',
+      label: 'Wrap long tasks',
+      kind: 'toggle',
+    },
+    {
       anchor: 'settings.field:checklist#textSizePreset',
       label: 'Text size',
       kind: 'textSizePreset',
@@ -824,6 +829,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       anchor: 'settings.field:scoreboard#pointValues',
       label: 'Point buttons',
       kind: 'select',
+    },
+    {
+      anchor: 'settings.field:scoreboard#quickAmounts',
+      label: 'Quick amounts',
+      kind: 'list',
     },
   ],
   calendar: [

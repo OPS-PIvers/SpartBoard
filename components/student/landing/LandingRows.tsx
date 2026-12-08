@@ -511,9 +511,15 @@ function gradebookRight(item: DoneItem, isNew: boolean): React.ReactNode {
   return (
     <>
       {isNew && (
-        <span className="text-[10px] font-bold uppercase tracking-wide text-brand-red-primary">
+        <SectionLabel
+          as="span"
+          size="micro"
+          tracking="wide"
+          tone="brandRed"
+          block={false}
+        >
           New
-        </span>
+        </SectionLabel>
       )}
       {extraFlags(item.grade).map((f) => (
         <span

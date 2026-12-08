@@ -164,9 +164,9 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
               >
                 {resending ? 'Resend Lunch Report' : 'Submit Lunch Report'}
               </h3>
-              <p className="text-white/70 text-xxs uppercase tracking-widest font-bold">
+              <SectionLabel as="p" tone="onDarkMid" space="none">
                 Review and add notes
-              </p>
+              </SectionLabel>
             </div>
           </div>
           <button

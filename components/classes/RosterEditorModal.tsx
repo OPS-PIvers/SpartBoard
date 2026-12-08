@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, {
   useContext,
   useLayoutEffect,
@@ -616,15 +617,16 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       className={`flex flex-col gap-3 min-h-0 ${isPage ? 'flex-1 min-w-0 px-4 pt-4 pb-6 md:px-6 md:pt-5' : 'h-full'}`}
     >
       <div className="flex flex-wrap items-center gap-3 shrink-0">
-        <input
-          className="flex-1 min-w-[240px] px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold"
+        <TextField
           placeholder={t('sidebar.classes.classNamePlaceholder', {
             defaultValue: 'Class Name',
           })}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={setName}
           autoFocus
-          {...tourAttr('roster-editor.name')}
+          anchor={tourAttr('roster-editor.name')}
+          size="lg"
+          className="flex-1 min-w-[240px] font-bold"
         />
         {bellPeriodOptions && bellChoices.length > 0 && (
           <label className="flex items-center gap-2 text-xs font-bold text-slate-600">

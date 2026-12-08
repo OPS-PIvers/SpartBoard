@@ -21,11 +21,10 @@ import {
 } from './PlcAdminMembersEditor';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const inputClass =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
-const labelClass =
-  'block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5';
 
 const actionClass =
   'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-blue-primary hover:bg-slate-100 disabled:opacity-40';
@@ -280,9 +279,9 @@ export const BuildingGroupsManager: React.FC = () => {
           className="grid gap-4 sm:grid-cols-2 border-b border-slate-200 pb-6"
         >
           <div>
-            <label htmlFor="bg-name" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-name">
               {t('admin.buildingGroups.name', { defaultValue: 'Name' })}
-            </label>
+            </SectionLabel>
             <input
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'name')}
               id="bg-name"
@@ -295,11 +294,11 @@ export const BuildingGroupsManager: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="bg-building" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-building">
               {t('admin.buildingGroups.building', {
                 defaultValue: 'Building',
               })}
-            </label>
+            </SectionLabel>
             <select
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'building')}
               id="bg-building"
@@ -320,9 +319,9 @@ export const BuildingGroupsManager: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="bg-lead" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-lead">
               {t('admin.buildingGroups.lead', { defaultValue: 'Lead email' })}
-            </label>
+            </SectionLabel>
             <StaffEmailInput
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'lead')}
               id="bg-lead"
@@ -333,11 +332,11 @@ export const BuildingGroupsManager: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="bg-coleads" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-coleads">
               {t('admin.buildingGroups.coLeads', {
                 defaultValue: 'Co-lead emails',
               })}
-            </label>
+            </SectionLabel>
             <input
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'coleads')}
               id="bg-coleads"

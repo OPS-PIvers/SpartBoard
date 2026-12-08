@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { bucketScores } from '@/utils/scoreColor';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const headerIcon = {
   width: 'min(16px, 5cqmin)',
@@ -12,8 +13,6 @@ const footerIcon = {
   width: 'min(14px, 4.5cqmin)',
   height: 'min(14px, 4.5cqmin)',
 };
-const sectionLabel =
-  'font-sans font-semibold text-brand-blue-primary uppercase tracking-wider';
 
 /** Video Activity's red results header in the Quiz results layout. */
 export const ParityHeader: React.FC<{
@@ -134,14 +133,20 @@ export const ParityOverview: React.FC<{
       className="bg-brand-blue-lighter rounded-lg"
       style={{ padding: 'min(12px, 3cqmin)' }}
     >
-      <p
-        className={sectionLabel}
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="semibold"
+        tracking="wider"
+        tone="brand"
+        space="none"
+        className="font-sans"
         style={{
           fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Class average
-      </p>
+      </SectionLabel>
       <p
         className="font-sans font-bold text-brand-blue-dark tabular-nums"
         style={{
@@ -162,14 +167,20 @@ export const ParityOverview: React.FC<{
     </div>
 
     <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-      <p
-        className={sectionLabel}
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="semibold"
+        tracking="wider"
+        tone="brand"
+        space="none"
+        className="font-sans"
         style={{
           fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Score distribution
-      </p>
+      </SectionLabel>
       {bucketScores(scores).map(({ band: b, count }) => {
         const pct =
           scores.length > 0 ? Math.round((count / scores.length) * 100) : 0;

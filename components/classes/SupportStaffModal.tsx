@@ -36,6 +36,7 @@ import type {
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface SupportStaffModalProps {
   roster: ClassRoster;
   onClose: () => void;
@@ -68,8 +69,6 @@ const btnRow =
   'flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-colors disabled:opacity-50';
 const inputCls =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
-const labelCls =
-  'block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1.5';
 
 /** Teacher's Support staff dialog for one ClassLink Class (S7, S11, S13, S22). */
 export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
@@ -721,11 +720,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
           <section className="mt-4 rounded-2xl border border-slate-200 p-4">
             {!active ? (
               <>
-                <h3 className={labelCls}>
+                <SectionLabel as="h3">
                   {t('supportStaff.step1', {
                     defaultValue: 'Select a staff member',
                   })}
-                </h3>
+                </SectionLabel>
                 {staffInput(
                   t('supportStaff.emailPlaceholder', {
                     defaultValue: 'Staff name or email',
@@ -749,27 +748,29 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                 <div className="flex items-start justify-between gap-3 mb-3">
                   {personHead(active)}
                   {newStaff && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         close(active);
                         setAdding(true);
                       }}
                       {...tourAttr('support-staff.change-staff')}
-                      className={`${btnRow} text-slate-600 hover:bg-slate-100`}
+                      variant="quiet"
+                      textCase="sentence"
+                      size="sm"
                     >
                       {t('supportStaff.changeStaff', {
                         defaultValue: 'Change',
                       })}
-                    </button>
+                    </Button>
                   )}
                 </div>
-                <h3 className={labelCls}>
+                <SectionLabel as="h3">
                   {t('supportStaff.studentsFor', {
                     defaultValue: 'Students {{name}} can see',
                     name: staffName(active),
                   })}
-                </h3>
+                </SectionLabel>
                 {newStaff && suggestNote(active)}
                 {checklist(active)}
                 {errorLine}
@@ -819,9 +820,9 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
 
       {waiting.length > 0 && (
         <section className="mb-5">
-          <h3 className={labelCls}>
+          <SectionLabel as="h3">
             {t('supportStaff.waiting', { defaultValue: 'Waiting for you' })}
-          </h3>
+          </SectionLabel>
           <ul className="divide-y divide-slate-100 border-y border-slate-100">
             {waiting.map((group, i) => {
               const rowKey = `row-${i + 1}`;

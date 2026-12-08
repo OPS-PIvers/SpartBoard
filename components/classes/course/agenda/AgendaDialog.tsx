@@ -21,6 +21,7 @@ import type { CourseAgenda, CoursePinnedLink } from '@/utils/course/contract';
 import { PinnedLinksEditor } from './PinnedLinksEditor';
 import { DeckChooser } from './DeckChooser';
 import { deckUrl, type SharingProblem } from './agendaLogic';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface AgendaDialogProps {
   isOpen: boolean;
@@ -46,9 +47,6 @@ interface AgendaDialogProps {
   onSaveLinks: (links: CoursePinnedLink[]) => Promise<boolean>;
   onCopy: () => void;
 }
-
-const sectionLabel =
-  'text-xxs font-bold uppercase tracking-widest text-slate-400';
 
 export const AgendaDialog: React.FC<AgendaDialogProps> = ({
   isOpen,
@@ -117,9 +115,9 @@ export const AgendaDialog: React.FC<AgendaDialogProps> = ({
     >
       <div className="divide-y divide-slate-200 text-sm">
         <section className="pb-4">
-          <h3 className={sectionLabel}>
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('course.agenda.label', { defaultValue: 'Agenda' })}
-          </h3>
+          </SectionLabel>
           {agenda ? (
             <div className="mt-2 flex items-center gap-2">
               <a
@@ -229,20 +227,20 @@ export const AgendaDialog: React.FC<AgendaDialogProps> = ({
         </section>
 
         <section className="py-4">
-          <h3 className={sectionLabel}>
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('course.agenda.links', { defaultValue: 'Links' })}
-          </h3>
+          </SectionLabel>
           <PinnedLinksEditor links={links} busy={busy} onSave={onSaveLinks} />
         </section>
 
         {pageLink && (
           <section className="flex items-center gap-2 pt-4">
             <div className="min-w-0 flex-1">
-              <h3 className={sectionLabel}>
+              <SectionLabel as="h3" tone="faint" space="none">
                 {t('course.agenda.pageLinkLabel', {
                   defaultValue: 'Class page link',
                 })}
-              </h3>
+              </SectionLabel>
               <p className={`mt-1 truncate text-xs ${chromeMuted}`}>
                 {pageLink}
               </p>

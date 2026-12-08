@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { plainPromptText } from '@/utils/promptMath';
 import { PromptText } from '@/components/common/PromptText';
@@ -562,12 +563,14 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
           }}
         >
           {canToggle && !perPeriod && !classPicker && (
-            <button
+            <Button
               type="button"
               onClick={() => void handleTogglePause()}
               disabled={toggling}
               {...tourAttr('video-activity.monitor-pause-toggle')}
-              className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+              textCase="sentence"
+              size="sm"
+              className="whitespace-nowrap"
               style={footerButtonStyle}
             >
               {toggling ? (
@@ -578,7 +581,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 <Pause style={footerIcon} />
               )}
               {isStopped ? 'Resume' : 'Pause'}
-            </button>
+            </Button>
           )}
           <button
             type="button"

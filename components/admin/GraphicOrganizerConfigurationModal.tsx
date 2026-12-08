@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   X,
@@ -628,21 +629,19 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Template Name
                       </label>
-                      <input
-                        type="text"
+                      <TextField
                         value={currentTemplateDraft.name}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateName'
                         )}
-                        onChange={(e) =>
+                        onChange={(v) =>
                           setCurrentTemplateDraft({
                             ...currentTemplateDraft,
-                            name: e.target.value,
+                            name: v,
                           })
                         }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                         placeholder="e.g., Weekly Frayer Model"
                       />
                     </div>
@@ -719,9 +718,8 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                               >
                                 {nodeKey}
                               </SectionLabel>
-                              <input
-                                type="text"
-                                {...tourFieldAttr(
+                              <TextField
+                                anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'graphic-organizer',
                                   `nodeLabel-${nodeKey}`
@@ -729,10 +727,9 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                                 value={
                                   currentTemplateDraft.defaultNodes[nodeKey]
                                 }
-                                onChange={(e) =>
-                                  handleNodeLabelChange(nodeKey, e.target.value)
+                                onChange={(v) =>
+                                  handleNodeLabelChange(nodeKey, v)
                                 }
-                                className="w-full rounded-md border-slate-300 shadow-xs text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 placeholder={`Enter ${nodeKey} text...`}
                               />
                             </div>

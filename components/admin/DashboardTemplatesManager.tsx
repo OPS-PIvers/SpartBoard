@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -303,27 +304,21 @@ export const DashboardTemplatesManager: React.FC = () => {
 
           <div className="space-y-1">
             <SectionLabel block={false}>Template Name *</SectionLabel>
-            <input
-              {...tourAttr('admin.templates.new-name')}
-              type="text"
+            <TextField
+              anchor={tourAttr('admin.templates.new-name')}
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(v) => setForm({ ...form, name: v })}
               placeholder="e.g. K-2 Morning Routine"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 
           <div className="space-y-1">
             <SectionLabel block={false}>Description</SectionLabel>
-            <input
-              {...tourAttr('admin.templates.new-description')}
-              type="text"
+            <TextField
+              anchor={tourAttr('admin.templates.new-description')}
               value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
+              onChange={(v) => setForm({ ...form, description: v })}
               placeholder="What is this template for?"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 

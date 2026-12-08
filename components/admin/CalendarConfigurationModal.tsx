@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { DraftNumberField } from './DraftNumberField';
 import {
@@ -690,24 +691,24 @@ export const CalendarConfigurationModal: React.FC<
                             />
                           </div>
                           <div className="col-span-8">
-                            <input
-                              type="text"
-                              {...tourFieldAttr(
+                            <TextField
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'calendar',
                                 `eventTitle-${idx}`
                               )}
                               value={event.title}
-                              onChange={(e) => {
+                              onChange={(v) => {
                                 const next = [...currentBuildingConfig.events];
                                 next[idx] = {
                                   ...next[idx],
-                                  title: e.target.value,
+                                  title: v,
                                 };
                                 updateBuilding({ events: next });
                               }}
                               placeholder="Event Title (e.g. Day A)"
-                              className="w-full px-3 py-2 text-xs font-bold border border-slate-100 rounded-lg focus:border-rose-400 outline-hidden bg-slate-50/50"
+                              size="sm"
+                              className="font-bold"
                             />
                           </div>
                         </div>
@@ -796,20 +797,19 @@ export const CalendarConfigurationModal: React.FC<
                       (id, idx) => (
                         <div key={idx} className="space-y-1">
                           <div className="bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-2 group animate-in zoom-in-95">
-                            <input
-                              type="text"
-                              {...tourFieldAttr(
+                            <TextField
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'calendar',
                                 `calendarId-${idx}`
                               )}
                               value={id}
-                              onChange={(e) => {
+                              onChange={(v) => {
                                 const next = [
                                   ...(currentBuildingConfig.googleCalendarIds ??
                                     []),
                                 ];
-                                next[idx] = e.target.value;
+                                next[idx] = v;
                                 updateBuilding({ googleCalendarIds: next });
                               }}
                               placeholder="email@group.calendar.google.com"
@@ -817,7 +817,9 @@ export const CalendarConfigurationModal: React.FC<
                                 id.trim() !== '' &&
                                 !isSyncableCalendarId(id, user?.email)
                               }
-                              className="flex-1 px-3 py-2 text-xs font-mono border border-slate-100 rounded-lg focus:border-blue-400 outline-hidden bg-slate-50/50 aria-invalid:border-red-300"
+                              size="sm"
+                              variant="mono"
+                              className="flex-1"
                             />
                             <a
                               href={`https://calendar.google.com/calendar/u/0/embed?src=${id}`}

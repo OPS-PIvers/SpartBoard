@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useCallback, useRef, useState } from 'react';
 import { X, Trash2, Save, Image as ImageIcon } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -251,16 +252,14 @@ export const WorkSymbolsConfigurationModal: React.FC<
                 </div>
 
                 {/* Title input */}
-                <input
-                  type="text"
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'work-symbols',
                     `title-${symbol.id}`
                   )}
                   value={symbol.title}
-                  onChange={(e) => updateSymbolTitle(symbol.id, e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-violet-400 focus:outline-hidden"
+                  onChange={(v) => updateSymbolTitle(symbol.id, v)}
                   placeholder="Symbol title..."
                 />
 

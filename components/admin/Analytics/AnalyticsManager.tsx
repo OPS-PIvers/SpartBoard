@@ -1,4 +1,5 @@
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -936,13 +937,12 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
           >
             All Widgets
           </SectionLabel>
-          <input
-            {...tourAttr('admin.analytics.widget-search')}
-            type="text"
+          <TextField
+            anchor={tourAttr('admin.analytics.widget-search')}
             placeholder="Search widgets..."
             value={widgetSearch}
-            onChange={(e) => setWidgetSearch(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 bg-white outline-hidden focus:ring-2 focus:ring-blue-500 w-48"
+            onChange={setWidgetSearch}
+            className="w-48"
           />
         </div>
         <div className="overflow-x-auto">

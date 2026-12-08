@@ -51,7 +51,7 @@ export const Btn: React.FC<
     variant={BTN_TONE[tone]}
     textCase="sentence"
     size={size === 'sm' ? 'xs' : 'sm'}
-    className={`whitespace-nowrap ${size === 'sm' ? 'h-[30px]' : 'h-[34px]'} ${className}`}
+    className={`whitespace-nowrap ${size === 'sm' ? 'h-[30px] px-3!' : 'h-[34px] px-3.5! text-[13px]!'} ${className}`}
     {...rest}
   />
 );

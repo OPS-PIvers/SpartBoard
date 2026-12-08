@@ -318,8 +318,11 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                     >
                       {item.label}
                     </span>
-                    <span
-                      className="font-bold text-slate-300 uppercase tracking-widest"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      tone="onDarkSlate"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -327,7 +330,7 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                       }}
                     >
                       {item.category}
-                    </span>
+                    </SectionLabel>
                   </div>
                 </div>
               ))}

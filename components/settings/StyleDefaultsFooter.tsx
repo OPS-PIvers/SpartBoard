@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import type { TranslateFn } from './schema/types';
@@ -12,9 +13,6 @@ export type StyleDefaultsFooterProps = {
   /** The Settings tab reuses this footer with its own anchors. */
   tab?: 'style' | 'settings';
 };
-
-const buttonClass =
-  'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed';
 
 // Explicit "my default" controls at the foot of the Style tab (D28) and the Settings tab.
 export const StyleDefaultsFooter: React.FC<StyleDefaultsFooterProps> = ({
@@ -45,24 +43,27 @@ export const StyleDefaultsFooter: React.FC<StyleDefaultsFooterProps> = ({
           : t('widgetSettings.common.defaults.matches')}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="button"
           onClick={onSave}
           {...saveAnchor}
           disabled={!state.differs || state.tooLarge}
-          className={`${buttonClass} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+          textCase="sentence"
+          size="sm"
         >
           {t('widgetSettings.common.defaults.save')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={onReset}
           {...resetAnchor}
           disabled={!state.differs}
-          className={`${buttonClass} bg-slate-100 text-slate-800 hover:bg-slate-200`}
+          variant="secondary"
+          textCase="sentence"
+          size="sm"
         >
           {t('widgetSettings.common.defaults.reset')}
-        </button>
+        </Button>
       </div>
     </section>
   );

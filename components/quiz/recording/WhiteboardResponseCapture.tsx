@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -586,11 +587,14 @@ export const WhiteboardResponseCapture: React.FC<
           )}
           <div className="flex flex-wrap gap-2">
             {phase === 'armed' && !takeBudgetReached && startingPageReady && (
-              <button
+              <Button
                 {...tourAttr('student.quiz.recording-start')}
                 type="button"
                 onClick={() => void handleStart()}
-                className={`${btn} bg-brand-red-primary text-white outline-brand-red-primary hover:bg-brand-red-dark`}
+                variant="danger-solid"
+                textCase="sentence"
+                shape="xl"
+                className="outline-brand-red-primary"
               >
                 {takesCommitted > 0 ? (
                   <RotateCcw aria-hidden className="h-4 w-4" />
@@ -600,7 +604,7 @@ export const WhiteboardResponseCapture: React.FC<
                 {takesCommitted > 0
                   ? t('quizMediaResponse.capture.redo')
                   : t('quizMediaResponse.capture.record')}
-              </button>
+              </Button>
             )}
             {recording && (
               <button
@@ -618,23 +622,28 @@ export const WhiteboardResponseCapture: React.FC<
             {reviewing && reviewOn && (
               <>
                 {canRedoInReview && (
-                  <button
+                  <Button
                     {...tourAttr('student.quiz.recording-redo')}
                     type="button"
                     onClick={handleRedo}
                     disabled={commitState === 'committing'}
-                    className={`${btn} border border-slate-300 bg-white text-slate-700 outline-slate-400 hover:bg-slate-50`}
+                    variant="outline"
+                    textCase="sentence"
+                    shape="xl"
+                    className="outline-slate-400"
                   >
                     <RotateCcw aria-hidden className="h-4 w-4" />
                     {t('quizMediaResponse.capture.redo')}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   {...tourAttr('student.quiz.recording-submit')}
                   type="button"
                   onClick={() => void handleCommit()}
                   disabled={commitState === 'committing'}
-                  className={`${btn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                  textCase="sentence"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
                 >
                   {commitState === 'committing' ? (
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -642,7 +651,7 @@ export const WhiteboardResponseCapture: React.FC<
                     <Check aria-hidden className="h-4 w-4" />
                   )}
                   {t('quizMediaResponse.capture.commit')}
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -705,15 +714,17 @@ export const WhiteboardResponseCapture: React.FC<
                 <p className="text-sm font-semibold text-slate-800">
                   {t('quizWhiteboard.startingPage.loadFailed')}
                 </p>
-                <button
+                <Button
                   {...tourAttr('student.quiz.whiteboard-page-retry')}
                   type="button"
                   onClick={retryStartingPage}
-                  className={`${btn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                  textCase="sentence"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
                 >
                   <RotateCcw aria-hidden className="h-4 w-4" />
                   {t('quizMediaResponse.capture.retryUpload')}
-                </button>
+                </Button>
               </div>
             )}
             {!startingPageFailed &&

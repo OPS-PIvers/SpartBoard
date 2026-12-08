@@ -21,6 +21,7 @@ import {
 } from '@/components/layout/boardNavMenu';
 import type { SubShareNav } from './subShareNav';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SubBoardNavProps {
   nav: SubShareNav;
@@ -156,9 +157,15 @@ export const SubBoardNav: React.FC<SubBoardNavProps> = ({
                   >
                     <span className="truncate">{board.name}</span>
                     {current && (
-                      <span className="shrink-0 text-xxs font-bold uppercase tracking-wider text-slate-300">
+                      <SectionLabel
+                        as="span"
+                        tracking="wider"
+                        tone="onDarkSlate"
+                        block={false}
+                        className="shrink-0"
+                      >
                         {t('subShare.nav.currentTag', { defaultValue: 'Open' })}
-                      </span>
+                      </SectionLabel>
                     )}
                   </button>
                 );

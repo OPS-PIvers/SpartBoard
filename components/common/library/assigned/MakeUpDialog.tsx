@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -162,7 +163,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
           >
             Skip
           </button>
-          <button
+          <Button
             type="button"
             onClick={() =>
               void run(() =>
@@ -177,10 +178,11 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
             }
             disabled={busy || chosen.length === 0 || errors.length > 0}
             {...tourAttr('make-up.schedule')}
-            className={`${BUTTON} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+            textCase="sentence"
+            shape="xl"
           >
             Schedule
-          </button>
+          </Button>
         </div>
       }
     >

@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import type {
+  ComponentPiece as ComponentPieceData,
   SavedComponent,
   Sketch,
   SketchFrame,
@@ -129,6 +130,7 @@ import {
 import { replaceLabel } from './pieceStyle';
 import { PlaygroundPhoneBar } from './PlaygroundPhoneBar';
 import { PieceFormatControls } from './PieceControls';
+import { componentParts, swapForParts } from './takeApart';
 import { useComponentList } from './componentLibrary';
 import { logError } from '@/utils/logError';
 import {
@@ -2152,10 +2154,28 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       : undefined;
   // Selecting anything else ends Replace, so it never comes back by itself.
   if (replacing && !replaceTarget) setReplacing(null);
-  const replaceWith = (id: string, spec: NewPiece) => {
-    commit((s) => replacePiece(s, id, spec));
+  /** True when the new Pieces were selected in its place. */
+  const replaceWith = (id: string, spec: NewPiece): boolean => {
     setReplacing(null);
     setEditingId(null);
+    const old = sketch.pieces.find((p) => p.id === id);
+    // Replaced as usual first, so the new component keeps the old words, size, name and link.
+    const swapped = old ? replacePiece(sketch, id, spec) : sketch;
+    const next = swapped.pieces.find((p) => p.id === id);
+    const parts =
+      old && next?.kind === 'component' && addsParts(old.frameId)
+        ? partsOf(next)
+        : null;
+    let ids: string[] = [];
+    commit((s) => {
+      const replaced = replacePiece(s, id, spec);
+      const r = parts ? swapForParts(replaced, id, parts) : null;
+      ids = r?.ids ?? [];
+      return r?.sketch ?? replaced;
+    });
+    if (!ids.length || !old) return false;
+    setSelection({ kind: 'pieces', frameId: old.frameId, ids });
+    return true;
   };
   const replaceWithSaved = (id: string, c: SavedComponent) => {
     const old = sketch.pieces.find((p) => p.id === id);
@@ -2169,6 +2189,45 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setReplacing(null);
     setEditingId(null);
     if (ids.length) setSelection({ kind: 'pieces', frameId: old.frameId, ids });
+  };
+  // An Edit-mode widget's own components arrive as their parts, so one added to it does too.
+  const addsParts = (frameId: string) => {
+    const f = sketch.frames.find((x) => x.id === frameId);
+    return f?.content.kind === 'widget' && f.content.unpack?.state === 'open';
+  };
+  /** The Pieces a component Piece draws, read in its own Frame. */
+  const partsOf = (piece: ComponentPieceData) => {
+    const frame = sketch.frames.find((f) => f.id === piece.frameId);
+    const body = frameBodies.current.get(piece.frameId);
+    return frame && body ? componentParts(piece, frame, body, zoom) : null;
+  };
+  /** The Pieces a new gallery component draws, or null for any other tile. */
+  const partsFor = (frameId: string, spec: NewPiece) => {
+    if (spec.kind !== 'component') return null;
+    const built = buildPiece(spec, {
+      id: '',
+      frameId,
+      parentId: null,
+      order: 0,
+      x: 0,
+      y: 0,
+    });
+    return built.kind === 'component' ? partsOf(built) : null;
+  };
+  /** Edit pieces: swaps a component Piece for the Pieces it draws, in the same spot. */
+  const takeApart = (id: string) => {
+    const piece = sketch.pieces.find((p) => p.id === id);
+    if (piece?.kind !== 'component') return;
+    const parts = partsOf(piece);
+    if (!parts) return;
+    let ids: string[] = [];
+    commit((s) => {
+      const r = swapForParts(s, id, parts);
+      ids = r?.ids ?? [];
+      return r?.sketch ?? s;
+    });
+    if (ids.length)
+      setSelection({ kind: 'pieces', frameId: piece.frameId, ids });
   };
   const replaceMode: ReplaceMode | null =
     replacing && replaceTarget
@@ -2468,6 +2527,17 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (!t) return;
     let id = '';
     const at = insertCorner(t);
+    const parts = addsParts(t.frameId) ? partsFor(t.frameId, spec) : null;
+    if (parts) {
+      let ids: string[] = [];
+      commit((s) => {
+        const r = placeComponent(s, parts, t.frameId, t.parentId, at);
+        ids = r.ids;
+        return r.sketch;
+      });
+      if (ids.length) setSelection({ kind: 'pieces', frameId: t.frameId, ids });
+      return;
+    }
     commit((s) => {
       const r = addPiece(s, t.frameId, t.parentId, spec, at);
       id = r.pieceId;
@@ -2544,12 +2614,47 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     // Dropped on a Piece that holds none: the tile takes its place.
     if (t.piece && !holdsPieces(t.piece)) {
       if (spec) {
-        replaceWith(t.piece.id, spec);
-        setSelection({ kind: 'pieces', frameId: frame.id, ids: [t.piece.id] });
+        if (!replaceWith(t.piece.id, spec))
+          setSelection({
+            kind: 'pieces',
+            frameId: frame.id,
+            ids: [t.piece.id],
+          });
       } else if (saved) replaceWithSaved(t.piece.id, saved);
       return;
     }
-    const boxEl = t.piece ? t.pieceEl : undefined;
+    const size = spec
+      ? buildPiece(spec, {
+          id: '',
+          frameId: frame.id,
+          parentId: null,
+          order: 0,
+          x: 0,
+          y: 0,
+        })
+      : { w: saved?.w ?? 0, h: saved?.h ?? 0 };
+    // A box takes only what fits in it, as a moved Piece does, so a menu hanging past a card isn't cut off by it.
+    const dropped = {
+      left: e.clientX - (size.w * zoom) / 2,
+      top: e.clientY - (size.h * zoom) / 2,
+      right: e.clientX + (size.w * zoom) / 2,
+      bottom: e.clientY + (size.h * zoom) / 2,
+    };
+    const fitsIn = (el: HTMLElement) => {
+      const b = el.getBoundingClientRect();
+      const slack = 1;
+      return (
+        dropped.left >= b.left - slack &&
+        dropped.top >= b.top - slack &&
+        dropped.right <= b.right + slack &&
+        dropped.bottom <= b.bottom + slack
+      );
+    };
+    let boxEl = t.piece ? t.pieceEl : undefined;
+    while (boxEl && !fitsIn(boxEl)) {
+      const up = boxEl.parentElement?.closest<HTMLElement>('[data-piece-id]');
+      boxEl = up && body.contains(up) ? up : undefined;
+    }
     const parentId = boxEl?.dataset.pieceId ?? null;
     const r = (boxEl ?? body).getBoundingClientRect();
     // Children sit inside the parent's border.
@@ -2557,16 +2662,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       left: r.left + (boxEl?.clientLeft ?? 0) * zoom,
       top: r.top + (boxEl?.clientTop ?? 0) * zoom,
     };
-    const size = spec
-      ? buildPiece(spec, {
-          id: '',
-          frameId: frame.id,
-          parentId,
-          order: 0,
-          x: 0,
-          y: 0,
-        })
-      : { w: saved?.w ?? 0, h: saved?.h ?? 0 };
     const at = {
       x: Math.max(0, (e.clientX - origin.left) / zoom - size.w / 2),
       y: Math.max(0, (e.clientY - origin.top) / zoom - size.h / 2),
@@ -2576,6 +2671,17 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       let ids: string[] = [];
       commit((s) => {
         const r = placeComponent(s, saved, frame.id, parentId, at);
+        ids = r.ids;
+        return r.sketch;
+      });
+      if (ids.length) setSelection({ kind: 'pieces', frameId: frame.id, ids });
+      return;
+    }
+    const parts = addsParts(frame.id) ? partsFor(frame.id, spec) : null;
+    if (parts) {
+      let ids: string[] = [];
+      commit((s) => {
+        const r = placeComponent(s, parts, frame.id, parentId, at);
         ids = r.ids;
         return r.sketch;
       });
@@ -3227,6 +3333,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         onDelete={deleteSelection}
         onDuplicate={duplicateSelection}
         onSaveComponent={saveSelectionAsComponent}
+        onEditPieces={takeApart}
         onAlign={(edge: AlignEdge) =>
           commit((s) => alignPieces(s, selectedPieceIds, edge))
         }

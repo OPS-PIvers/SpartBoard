@@ -3,6 +3,7 @@ import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import { join, pieceLook, textContent } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
+import { frameClipPath, type FrameBox } from './frameClip';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';
 import { ShapeView } from './ShapeView';
@@ -36,6 +37,8 @@ interface Props {
   ) => void;
   /** In a Packed Frame's preview, so canvas tools never mistake it for the Piece on its own Frame. */
   preview?: boolean;
+  /** A top Piece's Frame, so one inside it keeps the Frame's rounded corners. */
+  frameBox?: FrameBox;
 }
 
 export const PieceView: React.FC<Props> = ({
@@ -49,6 +52,7 @@ export const PieceView: React.FC<Props> = ({
   onDoubleClick,
   onComponentProps,
   preview = false,
+  frameBox,
 }) => {
   const stretch = inFlow && parentAlign === 'stretch';
   const position: React.CSSProperties = inFlow
@@ -64,6 +68,10 @@ export const PieceView: React.FC<Props> = ({
         top: piece.y,
         width: piece.w,
         height: piece.h,
+        clipPath:
+          frameBox && !piece.style?.turn
+            ? frameClipPath(piece, frameBox)
+            : undefined,
       };
 
   const kids =

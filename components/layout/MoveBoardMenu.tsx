@@ -17,6 +17,7 @@ import {
   flattenCollections,
   refocusIfLost,
 } from './boardNavMenu';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MoveBoardMenuProps {
   boardName: string;
@@ -115,9 +116,14 @@ export const MoveBoardMenu: FC<MoveBoardMenuProps> = ({
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         </button>
         <div className="min-w-0">
-          <div className="text-xxs font-bold uppercase tracking-wider text-white/40">
+          <SectionLabel
+            as="div"
+            tracking="wider"
+            tone="onDarkFaint"
+            space="none"
+          >
             {moveTitle}
-          </div>
+          </SectionLabel>
           <div className="truncate text-sm font-semibold text-white">
             {boardName}
           </div>

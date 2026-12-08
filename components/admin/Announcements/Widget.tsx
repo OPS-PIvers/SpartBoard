@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useState,
@@ -175,12 +176,11 @@ const QRConfigEditor: React.FC<{
     <label className="block text-xs font-semibold text-slate-700 mb-1">
       URL for QR Code
     </label>
-    <input
+    <TextField
       type="url"
-      {...tourAttr('admin.announcements.qr-url')}
+      anchor={tourAttr('admin.announcements.qr-url')}
       value={(config.url as string) ?? ''}
-      onChange={(e) => onChange({ ...config, url: e.target.value })}
-      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+      onChange={(v) => onChange({ ...config, url: v })}
       placeholder="https://example.com"
     />
   </div>
@@ -1248,14 +1248,10 @@ export const AnnouncementsManager: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Announcement Name <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
-                {...tourAttr('admin.announcements.name')}
+              <TextField
+                anchor={tourAttr('admin.announcements.name')}
                 value={form.name}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, name: e.target.value }))
-                }
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                onChange={(v) => setForm((f) => ({ ...f, name: v }))}
                 placeholder="e.g. Morning Announcement, Fire Drill Notice…"
               />
             </div>

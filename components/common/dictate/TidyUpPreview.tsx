@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const BUTTON =
   'inline-flex min-h-11 items-center rounded-2xl border-2 px-4 text-sm font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60';
@@ -12,8 +13,6 @@ const quietButton = (light: boolean): string =>
   light
     ? 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
     : 'border-slate-600 bg-slate-800 text-slate-200 hover:border-slate-500';
-const labelTone = (light: boolean): string =>
-  light ? 'text-slate-500' : 'text-slate-300';
 
 export interface TidyUpPreviewProps {
   before: string;
@@ -39,21 +38,29 @@ export const TidyUpPreview: React.FC<TidyUpPreviewProps> = ({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <p
-            className={`text-xs font-bold uppercase tracking-wide ${labelTone(light)}`}
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wide"
+            tone={light ? 'muted' : 'onDarkSlate'}
+            space="none"
           >
             {t('dictate.tidyBefore', 'Yours')}
-          </p>
+          </SectionLabel>
           <p data-testid="tidy-before" className="whitespace-pre-wrap">
             {before}
           </p>
         </div>
         <div>
-          <p
-            className={`text-xs font-bold uppercase tracking-wide ${labelTone(light)}`}
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wide"
+            tone={light ? 'muted' : 'onDarkSlate'}
+            space="none"
           >
             {t('dictate.tidyAfter', 'Tidied up')}
-          </p>
+          </SectionLabel>
           <p data-testid="tidy-after" className="whitespace-pre-wrap">
             {after}
           </p>

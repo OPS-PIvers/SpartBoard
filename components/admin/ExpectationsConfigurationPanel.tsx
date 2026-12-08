@@ -1,4 +1,5 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import { Card } from '@/components/common/Card';
 import React from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -151,26 +152,25 @@ export const ExpectationsConfigurationPanel: React.FC<
                     <label className="text-xxxs font-bold text-slate-400 uppercase mb-1 block">
                       Label (Default: {opt.label})
                     </label>
-                    <input
-                      type="text"
+                    <TextField
                       value={override.customLabel ?? ''}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         onUpdateMap({
                           ...overrideMap,
                           [opt.id]: {
                             ...override,
-                            customLabel: e.target.value || undefined,
+                            customLabel: v || undefined,
                           },
                         })
                       }
                       placeholder={opt.label}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'expectations',
                         `label-${title}-${opt.id}`
                       )}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
                       disabled={!override.enabled}
+                      size="xs"
                     />
                   </div>
                   {hasSub && (
@@ -178,26 +178,25 @@ export const ExpectationsConfigurationPanel: React.FC<
                       <label className="text-xxxs font-bold text-slate-400 uppercase mb-1 block">
                         Subtext (Default: {opt.sub})
                       </label>
-                      <input
-                        type="text"
+                      <TextField
                         value={override.customSub ?? ''}
-                        onChange={(e) =>
+                        onChange={(v) =>
                           onUpdateMap({
                             ...overrideMap,
                             [opt.id]: {
                               ...override,
-                              customSub: e.target.value || undefined,
+                              customSub: v || undefined,
                             },
                           })
                         }
                         placeholder={opt.sub}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'expectations',
                           `sub-${title}-${opt.id}`
                         )}
-                        className="w-full px-2 py-1 text-xs border border-slate-300 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
                         disabled={!override.enabled}
+                        size="xs"
                       />
                     </div>
                   )}

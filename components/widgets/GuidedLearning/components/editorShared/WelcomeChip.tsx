@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import { ChevronDown, MessageSquare } from 'lucide-react';
@@ -111,14 +112,15 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
                 />
                 <span className="font-bold text-xs">Show welcome screen</span>
               </label>
-              <textarea
-                {...tourAttr('gl-editor.welcome-message')}
+              <TextAreaField
+                anchor={tourAttr('gl-editor.welcome-message')}
                 value={message}
-                onChange={(e) => onMessageChange(e.target.value)}
+                onChange={onMessageChange}
                 disabled={!enabled}
                 rows={3}
                 placeholder="What should students know before they begin?"
-                className="mt-2 w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm resize-none disabled:bg-slate-50 disabled:text-slate-400"
+                resize="none"
+                className="mt-2"
               />
             </div>
           </WidgetAccentScope>,

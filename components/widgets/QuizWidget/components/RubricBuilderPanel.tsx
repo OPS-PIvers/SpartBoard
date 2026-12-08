@@ -1,5 +1,6 @@
 // Rubric library + criteria/levels builder in the rubric modal (M12 spec §6.1).
 
+import { TextField } from '@/components/common/TextField';
 import { copyText } from '@/utils/copyText';
 import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -45,6 +46,7 @@ import {
 } from '@/hooks/useRubricAiImport';
 import { RubricImportFlow } from '@/components/import/RubricImportFlow';
 import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface RubricBuilderPanelProps {
   questionId: string;
@@ -62,11 +64,6 @@ export interface RubricBuilderPanelProps {
   /** Replaces the live library, for the dev page. */
   source?: UseRubricsResult;
 }
-
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
-const inputClass =
-  'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
 // Order-stable projection of the meaningful fields, used to detect unsaved
 // edits without false-positiving on key insertion order.
@@ -374,17 +371,24 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     <>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <p className={labelClass}>Import from code or link</p>
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+          >
+            Import from code or link
+          </SectionLabel>
         </div>
         <div className="flex gap-2">
-          <input
-            type="text"
+          <TextField
             value={importCode}
-            onChange={(e) => setImportCode(e.target.value)}
+            onChange={setImportCode}
             placeholder="Paste a share code or link"
             aria-label="Rubric share code or link"
-            {...tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
-            className={`${inputClass} flex-1`}
+            anchor={tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
+            className="flex-1"
           />
           <Button
             type="button"

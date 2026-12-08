@@ -70,9 +70,16 @@ export const TeamShell: React.FC<{
           aria-hidden="true"
         />
         <h2 className="truncate text-base font-bold md:text-lg">{team.name}</h2>
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-widest text-white/70 md:inline">
+        <SectionLabel
+          as="span"
+          size="xs"
+          weight="semibold"
+          tone="onDarkMid"
+          block={false}
+          className="hidden shrink-0 md:inline"
+        >
           {team.typeLabel}
-        </span>
+        </SectionLabel>
         <span className="flex-1" />
         <button // no-tour-anchor: dev-only redesign mockup, never on the board
           type="button"

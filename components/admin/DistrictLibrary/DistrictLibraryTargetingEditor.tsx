@@ -1,4 +1,5 @@
 // Who a District library item reaches: everyone, buildings, grades or named staff (QUIZ_MCA_PRACTICE.md M27).
+import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -128,17 +129,17 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
             <SectionLabel as="span" size="xs" tracking="wider" block={false}>
               Teachers
             </SectionLabel>
-            <textarea
+            <TextAreaField
               value={emailText}
-              onChange={(e) => setEmailText(e.target.value)}
+              onChange={setEmailText}
               rows={3}
               placeholder="name@orono.k12.mn.us"
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.district-library.teachers',
                 'admin',
                 key
               )}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+              className="mt-1"
             />
             {invalid.length > 0 && (
               <span role="alert" className="text-xs text-red-600">

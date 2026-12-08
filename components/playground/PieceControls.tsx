@@ -18,6 +18,7 @@ import {
   SquareDashed,
   Trash2,
   type LucideIcon,
+  Ungroup,
 } from 'lucide-react';
 import {
   tourAttr,
@@ -87,6 +88,8 @@ interface Props {
   onDuplicate: () => void;
   /** Keeps the selected layers in My components under this name. */
   onSaveComponent: (name: string) => Promise<SaveComponentResult>;
+  /** Swaps a component Piece for the Pieces it draws, so each one can be edited. */
+  onEditPieces: (id: string) => void;
   onAlign: (edge: AlignEdge) => void;
   onDistribute: (axis: 'x' | 'y') => void;
 }
@@ -638,6 +641,17 @@ const PieceRow: React.FC<{
           )}
         </div>
       </FormatPopover>
+      {piece.kind === 'component' && (
+        <button
+          {...tourAttr('playground.piece-edit-pieces')}
+          type="button"
+          onClick={() => props.onEditPieces(piece.id)}
+          className={formatButtonClass}
+        >
+          <Ungroup className="h-4 w-4" aria-hidden />
+          Edit pieces
+        </button>
+      )}
       {(colors.length > 0 || inline.length > 0 || more.length > 0) && (
         <Divider />
       )}

@@ -4,11 +4,13 @@ import {
   type availabilityFromStored,
   changedWindow,
   closesBeforeOpens,
+  closesWhenEnded,
   keepCushion,
   periodAccessWindowEdits,
   resolveAvailability,
   specForRoster,
   storedResourceAvailability,
+  storedWhenAvailability,
   type AssignAvailability,
   type PeriodAccessWindowEdits,
   type ResolvedAvailability,
@@ -26,9 +28,13 @@ export interface WindowBaseline {
 export function windowBaselineFor(
   stored: Parameters<typeof availabilityFromStored>[0],
   rosters: readonly ClassRoster[],
-  workKind?: WorkKind
+  workKind?: WorkKind,
+  /** False keeps work with no close on a dated close, for hosts without the When step. */
+  readsWhenEnded = true
 ): WindowBaseline {
-  const value = storedResourceAvailability(
+  const value = (
+    readsWhenEnded ? storedWhenAvailability : storedResourceAvailability
+  )(
     stored,
     rosters.map((r) => r.id),
     workKind
@@ -44,6 +50,7 @@ export function windowBackwards(
   availability: AssignAvailability,
   rosters: readonly ClassRoster[]
 ): boolean {
+  if (closesWhenEnded(availability, rosters.length)) return false;
   return rosters.length > 1 && availability.byRoster
     ? rosters.some((r) =>
         closesBeforeOpens(specForRoster(availability, r.id), [r], undefined)

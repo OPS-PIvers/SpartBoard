@@ -1,4 +1,5 @@
 // Note stops in the video activity editor (docs/plans/IMPORT.md D32).
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { ChevronDown, Plus, StickyNote, Trash2 } from 'lucide-react';
 import type { VideoActivityNote } from '@/types';
@@ -35,17 +36,17 @@ const NoteTimeInput: React.FC<{
   };
   return (
     // no-tour-anchor: per-note row field; tours stop at Add note
-    <input
-      type="text"
+    <TextField
       inputMode="numeric"
       value={draft}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={setDraft}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit();
       }}
       aria-label="Note time"
-      className="w-16 shrink-0 px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-mono text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+      variant="mono"
+      className="w-16 shrink-0"
     />
   );
 };
@@ -105,13 +106,12 @@ export const VideoActivityNotesEditor: React.FC<
               />
               <div className="flex-1 min-w-0 flex flex-col gap-2">
                 {/* no-tour-anchor: per-note row field; tours stop at Add note */}
-                <textarea
+                <TextAreaField
                   value={n.text}
-                  onChange={(e) => update(n.id, { text: e.target.value })}
+                  onChange={(v) => update(n.id, { text: v })}
                   rows={2}
                   placeholder="What students read here"
                   aria-label="Note text"
-                  className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 resize-y"
                 />
                 <VideoActivityPictureField
                   fileId={n.imageDriveFileId}

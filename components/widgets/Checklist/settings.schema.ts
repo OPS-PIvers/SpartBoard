@@ -107,6 +107,13 @@ export default defineSettings<ChecklistConfig>({
             { value: 'lines', label: 'rowLines' },
           ],
         },
+        {
+          key: 'wrapRows',
+          type: 'toggle',
+          label: 'wrapRows',
+          visibleWhen: (ctx) => ctx.canAccessFeature('checklist-face-edit'),
+          readValue: (ctx) => ctx.config.wrapRows ?? false,
+        },
       ],
     },
   ],

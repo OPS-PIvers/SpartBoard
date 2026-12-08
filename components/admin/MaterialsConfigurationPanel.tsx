@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -252,22 +253,20 @@ export const MaterialsConfigurationPanel: React.FC<
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="space-y-2">
                 <SectionLabel space="none">Material Name</SectionLabel>
-                <input
-                  type="text"
+                <TextField
                   value={draft.label}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setDraft((current) => ({
                       ...current,
-                      label: e.target.value,
+                      label: v,
                     }))
                   }
                   placeholder="Glue sticks"
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'materials',
                     'materialName'
                   )}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-hidden focus:border-brand-blue-primary"
                 />
               </div>
 

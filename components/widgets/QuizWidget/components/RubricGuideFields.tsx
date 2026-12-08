@@ -1,4 +1,5 @@
 // Scoring-guide row fields and the Levels / Scoring guide switch, shared by the rubric builder and the rubric table.
+import { NumberField, TextAreaField } from '@/components/common/TextField';
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import type { RubricCriterion } from '@/types';
@@ -16,12 +17,6 @@ export type GuideFieldAnchor = (
   field: 'guidelines' | 'example' | 'example-add' | 'example-remove' | 'points',
   key: string
 ) => AnchorAttrs;
-
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
-const inputCore =
-  'bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
-const inputClass = `w-full ${inputCore}`;
 
 const autoGrow = (el: HTMLTextAreaElement | null) => {
   if (!el) return;
@@ -41,21 +36,27 @@ export const GuideRowFields: React.FC<{
     onPatch({ guide: { ...c.guide, examples: next } });
   return (
     <div className="space-y-2">
-      <textarea
+      <TextAreaField
         rows={2}
-        ref={autoGrow}
+        inputRef={autoGrow}
         value={c.description ?? ''}
-        onChange={(e) => {
-          onPatch({ description: e.target.value || undefined });
-          autoGrow(e.target);
-        }}
+        onChange={(v) => onPatch({ description: v || undefined })}
+        onChangeEvent={(e) => autoGrow(e.target)}
         placeholder="Scoring guidelines"
         aria-label={`Part ${part} scoring guidelines`}
-        {...anchor('guidelines', part)}
-        className={`${inputClass} resize-y overflow-hidden min-h-[60px]`}
+        anchor={anchor('guidelines', part)}
+        className="overflow-hidden min-h-[60px]"
       />
       <div className="space-y-1.5">
-        <p className={labelClass}>Example responses</p>
+        <SectionLabel
+          as="p"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+        >
+          Example responses
+        </SectionLabel>
         {examples.map((example, ei) => (
           <React.Fragment key={ei}>
             {ei > 0 && (
@@ -70,20 +71,18 @@ export const GuideRowFields: React.FC<{
               </SectionLabel>
             )}
             <div className="flex items-start gap-2">
-              <textarea
+              <TextAreaField
                 rows={1}
-                ref={autoGrow}
+                inputRef={autoGrow}
                 value={example}
-                onChange={(e) => {
-                  setExamples(
-                    examples.map((x, xi) => (xi === ei ? e.target.value : x))
-                  );
-                  autoGrow(e.target);
-                }}
+                onChange={(v) =>
+                  setExamples(examples.map((x, xi) => (xi === ei ? v : x)))
+                }
+                onChangeEvent={(e) => autoGrow(e.target)}
                 placeholder="A response that earns the point"
                 aria-label={`Part ${part} example ${ei + 1}`}
-                {...anchor('example', `${part}-${ei + 1}`)}
-                className={`${inputClass} resize-y overflow-hidden min-h-[38px] italic`}
+                anchor={anchor('example', `${part}-${ei + 1}`)}
+                className="overflow-hidden min-h-[38px] italic"
               />
               <button
                 onClick={() =>
@@ -109,19 +108,15 @@ export const GuideRowFields: React.FC<{
       </div>
       <label className="flex items-center gap-2 text-xs font-bold text-slate-600">
         Points
-        <input
-          type="number"
+        <NumberField
           min={1}
           max={GUIDE_MAX_POINTS}
           value={guideRowMax(c)}
-          onChange={(e) =>
-            onPatch({
-              levels: guideLevels(parseInt(e.target.value, 10) || 1, c.levels),
-            })
-          }
+          normalize={(n) => Math.max(1, Math.round(n))}
+          onChange={(n) => onPatch({ levels: guideLevels(n, c.levels) })}
           aria-label={`Part ${part} points`}
-          {...anchor('points', part)}
-          className={`${inputCore} w-20`}
+          anchor={anchor('points', part)}
+          className="w-20"
         />
       </label>
     </div>
