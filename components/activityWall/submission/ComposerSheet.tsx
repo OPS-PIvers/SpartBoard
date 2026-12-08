@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   Suspense,
   lazy,
@@ -355,11 +356,15 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
 
           {error && <p className="text-sm font-medium text-red-700">{error}</p>}
 
-          <button
+          <Button
             type="submit"
             disabled={busy || !valid}
             {...tour(tourAttr('student.activity-wall.post-submit'))}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2 font-bold text-white transition hover:bg-emerald-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60"
+            variant="success"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
+            fullWidth
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -367,7 +372,7 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
               <Send className="h-4 w-4" aria-hidden="true" />
             )}
             {isEditing ? 'Save changes' : 'Post'}
-          </button>
+          </Button>
         </form>
       </div>
     </Modal>

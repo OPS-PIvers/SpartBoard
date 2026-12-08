@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useMemo, useState } from 'react';
 import { Check, Trash2, X } from 'lucide-react';
 import { MaterialDefinition } from '@/types';
@@ -240,7 +241,7 @@ export const CustomMaterialForm: React.FC<CustomMaterialFormProps> = ({
           <Check className="h-3.5 w-3.5" />
           {t('save')}
         </button>
-        <button
+        <Button
           type="button"
           onClick={onCancel}
           {...tourAttr(
@@ -248,11 +249,13 @@ export const CustomMaterialForm: React.FC<CustomMaterialFormProps> = ({
             tourWidget?.id,
             tourWidget?.type
           )}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           <X className="h-3.5 w-3.5" />
           {t('cancel')}
-        </button>
+        </Button>
         {onDelete && (
           <button
             type="button"

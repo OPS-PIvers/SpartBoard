@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
@@ -546,12 +547,15 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         className="flex justify-center"
         style={{ marginTop: 'min(16px, 3.5cqmin)' }}
       >
-        <button
+        <Button
           {...tourAttr('gl-ai.generate')}
           onClick={handleGenerate}
           disabled={images.length === 0 || busy || outward.locked}
           title={outward.lockedTitle}
-          className="bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(8px, 2cqmin) min(20px, 5cqmin)',
             fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
@@ -572,7 +576,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
           ) : (
             'Draft with AI'
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

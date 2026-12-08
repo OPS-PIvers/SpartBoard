@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -44,20 +45,21 @@ export const AdminSettingsSlot: React.FC<{
                 {t('sidebar.header.adminSettingsLoadFailed')}
               </p>
               <div className="flex justify-center gap-2">
-                <button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
+                <Button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
                 >
                   {t('common.close')}
-                </button>
-                <button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
+                </Button>
+                <Button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
                   type="button"
                   onClick={onRetry}
-                  className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-blue-dark"
+                  textCase="sentence"
                 >
                   {t('sidebar.header.adminSettingsReload')}
-                </button>
+                </Button>
               </div>
             </div>
           </Modal>

@@ -1,5 +1,6 @@
 // Team settings: the lead attaches a Google Calendar embed link (T28); everyone else sees nothing here.
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -60,24 +61,27 @@ const CalendarForm: React.FC<{ plc: Plc }> = ({ plc }) => {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="submit"
           {...tourAttr('teams.calendar-settings.save')}
           disabled={busy || !normalized || normalized === plc.calendarEmbedUrl}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+          textCase="sentence"
+          size="sm"
         >
           Save
-        </button>
+        </Button>
         {plc.calendarEmbedUrl && (
-          <button
+          <Button
             type="button"
             disabled={busy}
             {...tourAttr('teams.calendar-settings.remove')}
             onClick={() => void save(null)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             Remove
-          </button>
+          </Button>
         )}
       </div>
     </form>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Save, Download, Trash2 } from 'lucide-react';
 import { Station, SavedStationsPreset, StationsConfig } from '@/types';
@@ -139,7 +140,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
             Student placements aren&apos;t saved.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={handleSave}
           {...(widgetType
@@ -149,11 +150,11 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                 widgetType
               )
             : {})}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xxs font-black uppercase tracking-widest hover:bg-brand-blue-dark transition-colors shadow-xs"
+          size="sm"
         >
           <Save size={12} />
           Save Current
-        </button>
+        </Button>
       </div>
 
       {savedLibrary.length === 0 ? (

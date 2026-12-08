@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { lazy, Suspense, useId } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type {
@@ -138,15 +139,16 @@ const LabelledList: React.FC<LabelledListProps> = ({
           </li>
         ))}
       </ul>
-      <button
+      <Button
         type="button"
         onClick={() => onChange([...items, newSection()])}
         {...tourAttr('activity-wall-editor.section-add')}
-        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-brand-blue-primary transition hover:bg-slate-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+        variant="outline"
+        textCase="sentence"
       >
         <Plus className="h-4 w-4" />
         {addLabel}
-      </button>
+      </Button>
     </fieldset>
   );
 };
@@ -274,7 +276,7 @@ const TimePeriodsList: React.FC<{
           );
         })}
       </ul>
-      <button
+      <Button
         type="button"
         onClick={() =>
           onChange([
@@ -283,11 +285,12 @@ const TimePeriodsList: React.FC<{
           ])
         }
         {...tourAttr('activity-wall-editor.period-add')}
-        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-brand-blue-primary transition hover:bg-slate-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+        variant="outline"
+        textCase="sentence"
       >
         <Plus className="h-4 w-4" />
         Add time period
-      </button>
+      </Button>
     </fieldset>
   );
 };

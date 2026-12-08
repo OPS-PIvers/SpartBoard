@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { Hand, Loader2 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -243,16 +244,18 @@ const LiveRow: React.FC<{
             >
               Waiting for Start
             </span>
-            <button
+            <Button
               type="button"
               disabled={busy || live.ended}
               onClick={start}
               {...tourAttr('caseload.run-start')}
-              className="min-h-[32px] rounded-md bg-brand-blue-primary px-3 font-sans font-semibold text-white disabled:opacity-50"
+              textCase="sentence"
+              size="sm"
+              className="min-h-[32px]"
               style={body}
             >
               Start
-            </button>
+            </Button>
           </>
         )}
         <RosterSupportChip mark={live.response?.supportAction} />

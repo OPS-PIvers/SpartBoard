@@ -1,5 +1,6 @@
 // Sheet / PDF export buttons for a saved meeting record.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
@@ -144,12 +145,14 @@ export const MeetingExportButtons: React.FC<{
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button
+      <Button
         {...tourFieldAttr('plc-meeting.export', 'plc', 'sheet')}
         type="button"
         onClick={() => handleExport('sheet')}
         disabled={busy !== null}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 px-4 py-2 rounded-xl transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
       >
         {busy === 'sheet' ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -159,13 +162,15 @@ export const MeetingExportButtons: React.FC<{
         {t('plcDashboard.meeting.export.toSheet', {
           defaultValue: 'Export to Sheets',
         })}
-      </button>
-      <button
+      </Button>
+      <Button
         {...tourFieldAttr('plc-meeting.export', 'plc', 'pdf')}
         type="button"
         onClick={() => handleExport('pdf')}
         disabled={busy !== null}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 px-4 py-2 rounded-xl transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
       >
         {busy === 'pdf' ? (
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -175,7 +180,7 @@ export const MeetingExportButtons: React.FC<{
         {t('plcDashboard.meeting.export.toPdf', {
           defaultValue: 'Export to PDF',
         })}
-      </button>
+      </Button>
     </div>
   );
 };

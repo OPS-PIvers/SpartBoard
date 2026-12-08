@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -128,14 +129,15 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
         <div className="flex flex-col gap-5">
           {start && (
             <div>
-              <button
+              <Button
                 type="button"
                 onClick={() =>
                   editDraft
                     ? requestEditTour({ setId })
                     : requestStartTour({ setId })
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+                textCase="sentence"
+                className="min-h-11"
                 {...tourAttr('help-center.viewer.start-live-tour')}
               >
                 {editDraft ? (
@@ -144,7 +146,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
                   <Footprints className="w-4 h-4" aria-hidden="true" />
                 )}
                 {editDraft ? t('tours.editor.open') : t('tourSteps.startLive')}
-              </button>
+              </Button>
             </div>
           )}
           <LiveTourStepsView set={stepsSet} />
@@ -189,12 +191,13 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
         <p className="text-sm text-slate-600">{t('tours.liveHint')}</p>
-        <button
+        <Button
           type="button"
           onClick={() =>
             editDraft ? requestEditTour({ setId }) : requestStartTour({ setId })
           }
-          className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+          textCase="sentence"
+          className="shrink-0"
           {...tourAttr('help-center.viewer.show-live')}
         >
           {editDraft ? (
@@ -203,7 +206,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
             <Footprints className="w-4 h-4" aria-hidden="true" />
           )}
           {editDraft ? t('tours.editor.open') : t('tours.showMeLive')}
-        </button>
+        </Button>
       </div>
       {player}
     </div>

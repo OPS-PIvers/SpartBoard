@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { useTranslation } from 'react-i18next';
@@ -53,15 +54,17 @@ export const StudioPlayMode: React.FC<StudioPlayModeProps> = ({
       data-testid="gl-studio-play"
     >
       <div className="flex shrink-0 items-center justify-center gap-2">
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.play-exit')}
           onClick={onExit}
-          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-700 shadow-md transition-colors hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          shape="pill"
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.backToEditing')}
-        </button>
+        </Button>
         <ToggleRow
           layout="inline"
           pill

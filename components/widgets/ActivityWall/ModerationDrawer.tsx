@@ -1,5 +1,6 @@
 // Teacher moderation queue: approve/reject pending posts, pin/edit/delete approved ones.
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   Check,
@@ -223,9 +224,10 @@ const SubmissionRow: React.FC<RowProps> = ({
             ) : (
               <SubmissionPreview submission={submission} />
             )}
-            <button
+            <Button
               type="button"
-              className="rounded-lg bg-brand-blue-primary px-2 py-1 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+              textCase="sentence"
+              size="xs"
               onClick={save}
               {...tourTypeAttr(
                 'activity-wall-moderation.edit-save',
@@ -233,7 +235,7 @@ const SubmissionRow: React.FC<RowProps> = ({
               )}
             >
               Save
-            </button>
+            </Button>
           </div>
         ) : (
           <button

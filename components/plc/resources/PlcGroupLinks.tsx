@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Link2, Loader2, Plus, Trash2 } from 'lucide-react';
@@ -164,25 +165,26 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
             className={inputClass}
           />
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               {...tourAttr('plc-resources.link-cancel')}
               type="button"
               onClick={resetForm}
-              className="px-3 py-1.5 text-sm font-semibold text-slate-600 rounded-lg hover:bg-slate-200 transition-colors"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('plc-resources.link-save')}
               type="button"
               onClick={() => void handleSave()}
               disabled={
                 saving || title.trim().length === 0 || url.trim().length === 0
               }
-              className="px-3 py-1.5 text-sm font-semibold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              textCase="sentence"
             >
               {t('plcDashboard.links.save', { defaultValue: 'Add' })}
-            </button>
+            </Button>
           </div>
         </div>
       )}

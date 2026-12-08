@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { GraduationCap, LogOut, School } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
@@ -46,15 +47,17 @@ export const BuildingPickerScreen: React.FC<BuildingPickerScreenProps> = ({
               {user?.email ?? 'unknown'}
             </span>
           </span>
-          <button
+          <Button
             type="button"
             onClick={() => void signOut()}
             {...tourAttr('subs.sign-out')}
-            className="inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 transition-colors cursor-pointer"
+            variant="outline"
+            textCase="sentence"
+            size="xs"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign out
-          </button>
+          </Button>
         </div>
       </header>
 

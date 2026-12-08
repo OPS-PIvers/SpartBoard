@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Lock } from 'lucide-react';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -156,11 +157,12 @@ export const RandomRosterActionsField: React.FC<{
       aria-describedby={ctx.describedBy}
       className="grid grid-cols-2 gap-2"
     >
-      <button
+      <Button
         type="button"
         disabled={!activeRoster}
         onClick={importRoster}
-        className="rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+        textCase="sentence"
+        size="sm"
         {...tourAttr(
           'widget-settings.random.import-class',
           ctx.widget.id,
@@ -168,7 +170,7 @@ export const RandomRosterActionsField: React.FC<{
         )}
       >
         {ctx.t('widgetSettings.random.importClass')}
-      </button>
+      </Button>
       <button
         type="button"
         onClick={() => void clearNames()}
@@ -575,7 +577,7 @@ export const RandomSaveAsClassGroupsField: React.FC<{
   }
 
   return (
-    <button
+    <Button
       id={ctx.id}
       type="button"
       {...tourAttr(
@@ -584,10 +586,12 @@ export const RandomSaveAsClassGroupsField: React.FC<{
         ctx.widget.type
       )}
       onClick={() => void save()}
-      className="w-full px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+      variant="outline"
+      textCase="sentence"
+      fullWidth
     >
       {ctx.t('widgetSettings.random.saveAsGroupsAction')}
-    </button>
+    </Button>
   );
 };
 

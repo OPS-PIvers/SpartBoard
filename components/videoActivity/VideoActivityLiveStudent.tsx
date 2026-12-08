@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, { useMemo, useState } from 'react';
 import { PromptText } from '@/components/common/PromptText';
@@ -444,16 +445,19 @@ const LiveQuestionCard: React.FC<{
         </p>
       )}
       <div className="px-5 pb-5">
-        <button
+        <Button
           {...tourAttr('student.video-activity.live-submit')}
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
           aria-busy={sending}
-          className="w-full bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl py-3 text-base transition-colors shadow-xs"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
           {sending ? 'Sending…' : 'Submit'}
-        </button>
+        </Button>
       </div>
     </QuestionShell>
   );

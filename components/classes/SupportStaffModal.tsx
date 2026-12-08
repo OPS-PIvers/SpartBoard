@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FirebaseError } from 'firebase/app';
@@ -784,14 +785,15 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
 
   const footer = (
     <div className="flex justify-center">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         {...tourAttr('support-staff.done')}
-        className="px-6 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors"
+        textCase="sentence"
+        shape="xl"
       >
         {t('common.done', { defaultValue: 'Done' })}
-      </button>
+      </Button>
     </div>
   );
 
@@ -851,7 +853,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => void answer(group, true)}
                       disabled={busy}
@@ -860,12 +862,13 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                         'support-staff',
                         rowKey
                       )}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-lg transition-colors disabled:opacity-50"
+                      textCase="sentence"
+                      size="sm"
                     >
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       {t('supportStaff.approve', { defaultValue: 'Approve' })}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => void answer(group, false)}
                       disabled={busy}
@@ -874,11 +877,13 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                         'support-staff',
                         rowKey
                       )}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+                      variant="quiet"
+                      textCase="sentence"
+                      size="sm"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                       {t('supportStaff.decline', { defaultValue: 'Decline' })}
-                    </button>
+                    </Button>
                   </div>
                 </li>
               );

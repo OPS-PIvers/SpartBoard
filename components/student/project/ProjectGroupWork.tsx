@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { FileUp, Link2, Loader2, Paperclip, Trash2 } from 'lucide-react';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
@@ -218,13 +219,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                 />
               )}
             </div>
-            <button
+            <Button
               type="submit"
               disabled={addingLink || urlDraft.trim().length === 0}
-              className="w-full rounded-xl bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
+              shape="xl"
+              fullWidth
             >
               {addingLink ? 'Adding…' : 'Add link'}
-            </button>
+            </Button>
           </form>
         )}
       </section>

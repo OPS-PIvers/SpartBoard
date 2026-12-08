@@ -1,4 +1,5 @@
 // Link, unlink and rename: the Edit Course button on a linked Course and the inline editor it opens (D4, D5).
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil } from 'lucide-react';
@@ -210,26 +211,29 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
         </ul>
       </fieldset>
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           onClick={onDone}
           disabled={saving}
           {...tourAttr('classes.course-cancel')}
-          className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors disabled:opacity-50"
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
         >
           {t('common.cancel', { defaultValue: 'Cancel' })}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => void handleSave()}
           disabled={!canSave}
           {...tourAttr('classes.course-save')}
-          className="px-3 py-1.5 rounded-lg bg-brand-blue-primary text-xs font-bold text-white hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+          textCase="sentence"
+          size="sm"
         >
           {course
             ? t('common.save', { defaultValue: 'Save' })
             : t('course.linking.link', { defaultValue: 'Link' })}
-        </button>
+        </Button>
       </div>
     </div>
   );
