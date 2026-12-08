@@ -386,6 +386,31 @@ describe('quiz response retake — the published key stays behind (#5811)', () =
     );
   });
 
+  it('an older client retake that leaves grades and picks in place still succeeds', async () => {
+    await seedResponse({
+      ...keyed,
+      grading: { q1: { pointsAwarded: 2, gradedBy: TEACHER_UID, gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+    });
+    await assertSucceeds(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), { ...retake, ...strip })
+    );
+  });
+
+  it('a retake that rewrites the grades is REJECTED', async () => {
+    await seedResponse({
+      ...keyed,
+      grading: { q1: { pointsAwarded: 0, gradedBy: TEACHER_UID, gradedAt: 1 } },
+    });
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...retake,
+        ...strip,
+        'grading.q1.pointsAwarded': 2,
+      })
+    );
+  });
+
   it('a retake that writes its own grades is REJECTED', async () => {
     await seedResponse({ completedAttempts: 1 });
     await assertFails(

@@ -31,6 +31,7 @@ describe('retakeKeyStrip', () => {
     });
     expect(Object.keys(patch).sort()).toEqual(['countedChoices', 'grading']);
     expect(patch.grading.isEqual(deleteField())).toBe(true);
+    expect(patch.countedChoices.isEqual(deleteField())).toBe(true);
   });
 
   it('writes nothing when no key was published', () => {

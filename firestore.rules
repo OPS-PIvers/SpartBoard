@@ -3366,9 +3366,9 @@ service cloud.firestore {
         function keyFields() {
           return ['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics'];
         }
-        // A write that touches the key leaves none of it, nor grades or picks, behind (#5811).
+        // A write that touches the key leaves none of it behind (#5811).
         function keyGone(d) {
-          return !d.keys().hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'grading', 'countedChoices']) && !d.get('resultsOverride', {}).keys().hasAny(keyFields());
+          return !d.keys().hasAny(keyFields()) && !d.get('resultsOverride', {}).keys().hasAny(keyFields());
         }
 
         // C25: a student held in one of the session's Classes joins only after an adult's Start (startHeldStudentV1, caseloadStartAttemptV1).
@@ -3626,6 +3626,8 @@ service cloud.firestore {
            // Only a retake (completed -> joined) strips the key, grades and picks, re-adds none, and the override keeps everything else.
            (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices']) ||
             (existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined' && keyGone(incoming()) &&
+             // Grades and picks a retake touches are deleted, never written.
+             !k.intersection(['grading', 'countedChoices'].toSet()).hasAny(incoming().keys()) &&
              // A missing or non-map override errors in diff(), which denies.
              (!k.hasAny(['resultsOverride']) ||
               incoming().resultsOverride.diff(existing().resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
