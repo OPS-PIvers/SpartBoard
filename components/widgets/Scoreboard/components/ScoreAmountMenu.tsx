@@ -46,8 +46,7 @@ const AmountPanel: React.FC<{
   );
 };
 
-/** One button per team that opens -5, +5, -10, +10 and Custom. */
-export const ScoreOptionsButton: React.FC<{
+interface AmountProps {
   teamId: string;
   onUpdateScore: (id: string, delta: number) => void;
   /** Custom opens the keypad. */
@@ -57,9 +56,16 @@ export const ScoreOptionsButton: React.FC<{
   /** Team background and text colors. */
   bgClass: string;
   textClass: string;
-  size: string;
-  iconSize: string;
-}> = ({
+}
+
+/** Opens -5, +5, -10, +10 and Custom from whatever trigger it wraps. */
+export const ScoreAmountPopover: React.FC<
+  AmountProps & {
+    label: string;
+    triggerClassName: string;
+    children: React.ReactNode;
+  }
+> = ({
   teamId,
   onUpdateScore,
   onOpenKeypad,
@@ -67,11 +73,10 @@ export const ScoreOptionsButton: React.FC<{
   widgetId,
   bgClass,
   textClass,
-  size,
-  iconSize,
+  label,
+  triggerClassName,
+  children,
 }) => {
-  const { t } = useTranslation();
-  const label = t('widgets.scoreboard.moreAmounts');
   const wrapRef = useRef<HTMLSpanElement>(null);
   return (
     <span ref={wrapRef} className="inline-flex">
@@ -80,7 +85,7 @@ export const ScoreOptionsButton: React.FC<{
         dialogLabel={label}
         panelWidth={PANEL_WIDTH}
         flush
-        triggerClassName={`rounded-lg! ${textClass}`}
+        triggerClassName={triggerClassName}
         triggerAttrs={{
           ...tourFieldAttr('scoreboard.more-amounts', 'scoreboard', fieldKey),
           'data-tour-widget': widgetId,
@@ -102,23 +107,60 @@ export const ScoreOptionsButton: React.FC<{
           />
         )}
       >
-        <span
-          title={label}
-          className="flex items-center justify-center bg-current rounded-lg border-solid border-white hover:brightness-110 transition"
-          style={{
-            width: size,
-            height: size,
-            borderWidth: 'clamp(2px, 0.8cqmin, 3px)',
-          }}
-        >
-          <Ellipsis
-            aria-hidden="true"
-            className="text-white"
-            strokeWidth={3}
-            style={{ width: iconSize, height: iconSize }}
-          />
-        </span>
+        {children}
       </BadgePopover>
     </span>
   );
 };
+
+/** The score itself opens the amounts. */
+export const ScoreTapTarget: React.FC<AmountProps & { score: number }> = ({
+  score,
+  ...props
+}) => {
+  const { t } = useTranslation();
+  return (
+    <ScoreAmountPopover
+      {...props}
+      label={t('widgets.scoreboard.moreAmounts')}
+      triggerClassName="rounded-xl! hover:bg-white/15 active:scale-95 transition px-[0.12em]"
+    >
+      {score}
+    </ScoreAmountPopover>
+  );
+};
+
+/** One button per team that opens -5, +5, -10, +10 and Custom. */
+export const ScoreOptionsButton: React.FC<
+  AmountProps & { size: string; iconSize: string }
+> = ({ size, iconSize, ...props }) => {
+  const { t } = useTranslation();
+  const label = t('widgets.scoreboard.moreAmounts');
+  return (
+    <ScoreAmountPopover
+      {...props}
+      label={label}
+      triggerClassName={`rounded-lg! ${props.textClass}`}
+    >
+      <span
+        title={label}
+        className="flex items-center justify-center bg-current rounded-lg border-solid border-white hover:brightness-110 transition"
+        style={{
+          width: size,
+          height: size,
+          borderWidth: 'clamp(2px, 0.8cqmin, 3px)',
+        }}
+      >
+        <Ellipsis
+          aria-hidden="true"
+          className="text-white"
+          strokeWidth={3}
+          style={{ width: iconSize, height: iconSize }}
+        />
+      </span>
+    </ScoreAmountPopover>
+  );
+};
+
+// Temporary: Paul picks one placement, then this goes.
+export const OPTIONS_PLACEMENT = 'score' as 'row' | 'corner' | 'score';

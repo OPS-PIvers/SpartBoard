@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
-import { ScoreOptionsButton } from './ScoreAmountMenu';
+import {
+  OPTIONS_PLACEMENT,
+  ScoreOptionsButton,
+  ScoreTapTarget,
+} from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -14,9 +18,6 @@ import {
   normalizeScoreboardColor,
 } from '@/config/scoreboard';
 import { tourFieldAttr } from '@/config/tourAnchors';
-
-// Temporary: Paul picks one placement, then this goes.
-const OPTIONS_PLACEMENT = 'row' as 'row' | 'corner';
 
 const COLOR_STYLES: Record<
   ScoreboardColor,
@@ -175,6 +176,21 @@ export const ScoreboardItem = React.memo(
     };
     const inRow = !!onOpenKeypad && OPTIONS_PLACEMENT === 'row';
     const inCorner = !!onOpenKeypad && OPTIONS_PLACEMENT === 'corner';
+    const scoreNode =
+      onOpenKeypad && OPTIONS_PLACEMENT === 'score' ? (
+        <ScoreTapTarget
+          score={shownScore}
+          teamId={team.id}
+          onUpdateScore={onUpdateScore}
+          onOpenKeypad={onOpenKeypad}
+          fieldKey={fieldKey}
+          widgetId={widgetId}
+          bgClass={colorClass}
+          textClass={buttonIconColor}
+        />
+      ) : (
+        shownScore
+      );
     const mainSize =
       'calc(2 * clamp(4px, 6cqmin, 28px) + clamp(12px, 14cqmin, 56px))';
     const options = onOpenKeypad ? (
@@ -281,7 +297,7 @@ export const ScoreboardItem = React.memo(
                 className="font-black text-white tabular-nums drop-shadow-xs text-center min-w-0 leading-none"
                 style={{ fontSize: multiFontSize }}
               >
-                {shownScore}
+                {scoreNode}
               </div>
               <div
                 className="flex flex-wrap items-center justify-center w-full"
@@ -369,7 +385,7 @@ export const ScoreboardItem = React.memo(
                   } as React.CSSProperties
                 }
               >
-                {shownScore}
+                {scoreNode}
               </div>
               <ScoreHoldButton
                 onTap={() => onUpdateScore(team.id, 1)}

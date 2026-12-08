@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
-import { ScoreOptionsButton } from './ScoreAmountMenu';
+import {
+  OPTIONS_PLACEMENT,
+  ScoreOptionsButton,
+  ScoreTapTarget,
+} from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -121,7 +125,20 @@ export const ScoreboardRowItem = React.memo(
             textAlign: 'right',
           }}
         >
-          {shownScore}
+          {onOpenKeypad && OPTIONS_PLACEMENT === 'score' ? (
+            <ScoreTapTarget
+              score={shownScore}
+              teamId={team.id}
+              onUpdateScore={onUpdateScore}
+              onOpenKeypad={onOpenKeypad}
+              fieldKey={fieldKey}
+              widgetId={widgetId}
+              bgClass={colorClass}
+              textClass={buttonIconColor}
+            />
+          ) : (
+            shownScore
+          )}
         </span>
 
         {/* Buttons */}
@@ -222,7 +239,7 @@ export const ScoreboardRowItem = React.memo(
           </div>
         )}
 
-        {onOpenKeypad && (
+        {onOpenKeypad && OPTIONS_PLACEMENT !== 'score' && (
           <ScoreOptionsButton
             teamId={team.id}
             onUpdateScore={onUpdateScore}
