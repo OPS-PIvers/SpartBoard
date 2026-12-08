@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -69,17 +70,19 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
           <label className="text-xxs font-bold text-slate-700 uppercase flex items-center gap-1.5">
             <Link className="w-3.5 h-3.5 text-slate-400" /> Default URL
           </label>
-          <input
-            {...tourFieldAttr('admin.widget-config.field', 'qr', 'defaultUrl')}
-            type="text"
+          <TextField
+            anchor={tourFieldAttr(
+              'admin.widget-config.field',
+              'qr',
+              'defaultUrl'
+            )}
             value={currentBuildingConfig.defaultUrl ?? ''}
-            onChange={(e) =>
+            onChange={(v) =>
               handleUpdateBuilding({
-                defaultUrl: e.target.value || undefined,
+                defaultUrl: v || undefined,
               })
             }
             placeholder="e.g. https://google.com"
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary outline-hidden transition-all"
           />
         </div>
 
@@ -116,21 +119,22 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   className="w-8 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white"
                   title="Pick color"
                 />
-                <input
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
                     'qrColorText'
                   )}
-                  type="text"
                   value={currentBuildingConfig.qrColor ?? ''}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     handleUpdateBuilding({
-                      qrColor: e.target.value || undefined,
+                      qrColor: v || undefined,
                     })
                   }
                   placeholder="#000000"
-                  className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
+                  size="xs"
+                  variant="mono"
+                  className="flex-1"
                 />
                 {currentBuildingConfig.qrColor && (
                   <TextLinkButton
@@ -169,21 +173,22 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   className="w-8 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white"
                   title="Pick background color"
                 />
-                <input
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
                     'qrBgColorText'
                   )}
-                  type="text"
                   value={currentBuildingConfig.qrBgColor ?? ''}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     handleUpdateBuilding({
-                      qrBgColor: e.target.value || undefined,
+                      qrBgColor: v || undefined,
                     })
                   }
                   placeholder="#ffffff"
-                  className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
+                  size="xs"
+                  variant="mono"
+                  className="flex-1"
                 />
                 {currentBuildingConfig.qrBgColor && (
                   <TextLinkButton

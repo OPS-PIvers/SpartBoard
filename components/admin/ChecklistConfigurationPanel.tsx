@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -274,18 +275,18 @@ export const ChecklistConfigurationPanel: React.FC<
 
           {/* Add new item */}
           <div className="flex gap-2">
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'checklist',
                 'newItemText'
               )}
               value={newItemText}
-              onChange={(e) => setNewItemText(e.target.value)}
+              onChange={setNewItemText}
               onKeyDown={handleKeyDown}
               placeholder="New default item..."
-              className="flex-1 px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+              size="xs"
+              className="flex-1"
             />
             <Button
               {...tourTypeAttr('admin.widget-config.add', 'checklist')}

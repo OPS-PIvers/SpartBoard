@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useId, useState } from 'react';
 import { Plus, X, ArrowRightCircle } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -369,18 +370,16 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 Label
               </label>
-              <input
+              <TextField
                 id={markerLabelId}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newMarkerLabel'
                 )}
-                type="text"
                 value={newMarkerLabel}
-                onChange={(e) => setNewMarkerLabel(e.target.value)}
+                onChange={setNewMarkerLabel}
                 placeholder="e.g. Start"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
             <button
@@ -510,18 +509,16 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 Label
               </label>
-              <input
+              <TextField
                 id={jumpLabelId}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newJumpLabel'
                 )}
-                type="text"
                 value={newJumpLabel}
-                onChange={(e) => setNewJumpLabel(e.target.value)}
+                onChange={setNewJumpLabel}
                 placeholder="+5"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
             <Button

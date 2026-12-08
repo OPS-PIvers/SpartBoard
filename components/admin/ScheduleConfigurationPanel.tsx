@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -132,19 +133,16 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
         </div>
         <div className="flex-1 grid grid-cols-12 gap-2">
           <div className="col-span-4">
-            <input
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 `task-${item.id}`
               )}
-              type="text"
               value={item.task}
-              onChange={(e) =>
-                item.id && onUpdate(item.id, { task: e.target.value })
-              }
+              onChange={(v) => item.id && onUpdate(item.id, { task: v })}
               placeholder="Task Name"
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden"
+              size="xs"
             />
           </div>
           <div className="col-span-2">
@@ -178,17 +176,16 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
             />
           </div>
           <div className="col-span-2">
-            <input
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 `periodId-${item.id}`
               )}
-              type="text"
               value={item.isClassPeriod ? (item.periodId ?? '') : ''}
-              onChange={(e) => {
+              onChange={(v) => {
                 if (!item.id) return;
-                const periodId = e.target.value.trim().slice(0, 20);
+                const periodId = v.trim().slice(0, 20);
                 onUpdate(
                   item.id,
                   periodId
@@ -199,7 +196,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
               placeholder="Class period"
               aria-label={`Class period id for ${item.task || 'this item'}`}
               title="Fill in to make this a class period (e.g. P3). Use the same id on every schedule."
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden"
+              size="xs"
             />
           </div>
           <div className="col-span-2 flex items-center justify-end">

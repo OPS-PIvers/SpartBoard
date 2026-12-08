@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { TextField } from '@/components/common/TextField';
 import {
   X,
   CalendarDays,
@@ -550,19 +551,16 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                       <span className="text-sm font-medium text-slate-700">
                         Default Day Label
                       </span>
-                      <input
-                        type="text"
-                        {...tourFieldAttr(
+                      <TextField
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'specialist-schedule',
                           'dayLabel'
                         )}
                         value={currentBuildingConfig.dayLabel ?? ''}
-                        onChange={(e) =>
-                          updateBuilding({ dayLabel: e.target.value })
-                        }
-                        className="w-24 px-2 py-1 text-sm border border-slate-200 rounded-lg text-right font-bold text-teal-700 focus:ring-2 focus:ring-teal-500 outline-hidden"
+                        onChange={(v) => updateBuilding({ dayLabel: v })}
                         placeholder="e.g. Day"
+                        className="w-24 text-right font-bold"
                       />
                     </div>
 
@@ -680,18 +678,18 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                     </p>
 
                     <div className="flex gap-2">
-                      <input
-                        type="text"
-                        {...tourFieldAttr(
+                      <TextField
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'specialist-schedule',
                           'newOption'
                         )}
                         value={newOption}
-                        onChange={(e) => setNewOption(e.target.value)}
+                        onChange={setNewOption}
                         onKeyDown={(e) => e.key === 'Enter' && addOption()}
                         placeholder="e.g. 🎨 Art"
-                        className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 outline-hidden font-bold"
+                        size="sm"
+                        className="flex-1 font-bold"
                       />
                       <button
                         onClick={addOption}

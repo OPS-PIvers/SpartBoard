@@ -1,4 +1,5 @@
 import { DraftNumberField } from './DraftNumberField';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SoundboardConfigurationPanel } from './SoundboardConfigurationPanel';
 import { WeatherDetailsBuildings } from './WeatherDetailsBuildings';
@@ -357,24 +358,23 @@ export const FeatureConfigurationPanel: React.FC<
                         <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
                           City (Optional)
                         </label>
-                        <input
-                          type="text"
+                        <TextField
                           placeholder="Default: Local Station"
-                          {...tourFieldAttr(
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'weather',
                             'city'
                           )}
                           value={config.city ?? ''}
-                          onChange={(e) =>
+                          onChange={(v) =>
                             updatePermission(tool.type, {
                               config: {
                                 ...config,
-                                city: e.target.value,
+                                city: v,
                               },
                             })
                           }
-                          className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
+                          size="xs"
                         />
                       </div>
                     )}
@@ -582,21 +582,20 @@ export const FeatureConfigurationPanel: React.FC<
                           </button>
                         </div>
 
-                        <input
-                          type="text"
+                        <TextField
                           placeholder="Display Message..."
-                          {...tourFieldAttr(
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'weather',
                             `rangeMessage-${range.id}`
                           )}
                           value={range.message}
-                          onChange={(e) =>
+                          onChange={(v) =>
                             updateWeatherRange(tool.type, range.id, {
-                              message: e.target.value,
+                              message: v,
                             })
                           }
-                          className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden"
+                          size="xs"
                         />
 
                         <ImagePicker

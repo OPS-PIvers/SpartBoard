@@ -146,12 +146,14 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
             >
               Title (Optional)
             </SectionLabel>
-            <input
-              type="text"
-              {...tourFieldAttr('admin.widget-config.field', 'url', 'newTitle')}
+            <TextField
+              anchor={tourFieldAttr(
+                'admin.widget-config.field',
+                'url',
+                'newTitle'
+              )}
               value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
+              onChange={setNewTitle}
               placeholder="e.g. Google"
             />
           </div>

@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
@@ -643,41 +644,38 @@ export const CatalystConfigurationModal: React.FC<
                     <label className="block text-sm font-bold text-slate-700 mb-1.5">
                       Set Title
                     </label>
-                    <input
-                      type="text"
-                      {...tourFieldAttr(
+                    <TextField
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
                         'setTitle'
                       )}
                       value={setEditor.title}
-                      onChange={(e) =>
-                        setSetEditor((p) =>
-                          p ? { ...p, title: e.target.value } : null
-                        )
+                      onChange={(v) =>
+                        setSetEditor((p) => (p ? { ...p, title: v } : null))
                       }
                       placeholder="e.g. Morning Blocks"
-                      className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1.5">
                       Description (Optional)
                     </label>
-                    <textarea
-                      {...tourFieldAttr(
+                    <TextAreaField
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
                         'setDescription'
                       )}
                       value={setEditor.description}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         setSetEditor((p) =>
-                          p ? { ...p, description: e.target.value } : null
+                          p ? { ...p, description: v } : null
                         )
                       }
                       placeholder="Brief description..."
-                      className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent resize-none h-20"
+                      resize="none"
+                      className="h-20"
                     />
                   </div>
                 </div>
@@ -790,43 +788,42 @@ export const CatalystConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1.5">
                     Routine Title
                   </label>
-                  <input
-                    type="text"
-                    {...tourFieldAttr(
+                  <TextField
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
                       'routineTitle'
                     )}
                     value={routineEditor.title}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setRoutineEditor((p) => ({
                         ...p,
-                        title: e.target.value,
+                        title: v,
                       }))
                     }
                     placeholder="e.g. Brain Break"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5">
                     Description (Optional)
                   </label>
-                  <textarea
-                    {...tourFieldAttr(
+                  <TextAreaField
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
                       'routineDescription'
                     )}
                     value={routineEditor.description}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setRoutineEditor((p) => ({
                         ...p,
-                        description: e.target.value,
+                        description: v,
                       }))
                     }
                     placeholder="Brief description..."
-                    className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent resize-none h-20"
+                    resize="none"
+                    className="h-20"
                   />
                 </div>
                 <div>
