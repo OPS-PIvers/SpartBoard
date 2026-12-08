@@ -50,6 +50,7 @@ import { CollapsibleSection } from '@/components/common/library/CollapsibleSecti
 import { StatTile } from '@/components/common/sessionViews/StatTile';
 import { ScorePill } from '@/components/common/sessionViews/ScorePill';
 import { SessionBadge } from '@/components/common/sessionViews/SessionBadge';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { ViewCountBadge } from '@/components/common/library/ViewCountBadge';
 import { ActionButton } from '@/components/common/sessionViews/ActionButton';
 import {
@@ -514,6 +515,24 @@ const RENDERERS: Record<
       icon={lucideIconByName(p.icon) ?? undefined}
       dot={bool(p.dot)}
     />
+  ),
+  StatusBadge: (p) => (
+    <StatusBadge
+      tone={oneOf(
+        p.tone,
+        ['success', 'warn', 'info', 'neutral', 'danger'] as const,
+        'neutral'
+      )}
+      shape={oneOf(p.shape, ['pill', 'tag'] as const, 'pill')}
+      size={oneOf(p.size, ['xxs', 'xs'] as const, 'xxs')}
+      uppercase={bool(p.uppercase)}
+      icon={lucideIconByName(p.icon) ?? undefined}
+      dot={bool(p.dot)}
+      solid={bool(p.solid)}
+      count={bool(p.count)}
+    >
+      {str(p.children)}
+    </StatusBadge>
   ),
   ViewCountBadge: (p) => <ViewCountBadge count={num(p.count, 0)} />,
   ActionButton: (p, set) => (

@@ -641,7 +641,7 @@ export const PIECE_MANIFEST = {
     hug: true,
   },
   SessionBadge: {
-    label: 'Status badge',
+    label: 'Status badge, scaled',
     file: 'components/common/sessionViews/SessionBadge.tsx',
     props: [
       { name: 'label', label: 'Label', kind: 'text' },
@@ -656,6 +656,44 @@ export const PIECE_MANIFEST = {
     ],
     defaults: { label: 'Submitted', tone: 'success', icon: null, dot: true },
     size: { w: 96, h: 24 },
+    hug: true,
+  },
+  StatusBadge: {
+    label: 'Status badge',
+    file: 'components/common/StatusBadge.tsx',
+    props: [
+      { name: 'children', label: 'Label', kind: 'text' },
+      {
+        name: 'tone',
+        label: 'Color',
+        kind: 'choice',
+        options: ['success', 'warn', 'info', 'neutral', 'danger'],
+      },
+      {
+        name: 'shape',
+        label: 'Shape',
+        kind: 'choice',
+        options: ['pill', 'tag'],
+      },
+      { name: 'size', label: 'Size', kind: 'choice', options: ['xxs', 'xs'] },
+      { name: 'uppercase', label: 'Capitals', kind: 'boolean' },
+      { name: 'icon', label: 'Icon', kind: 'icon' },
+      { name: 'dot', label: 'Dot', kind: 'boolean' },
+      { name: 'solid', label: 'Filled', kind: 'boolean' },
+      { name: 'count', label: 'Number badge', kind: 'boolean' },
+    ],
+    defaults: {
+      children: 'Submitted',
+      tone: 'success',
+      shape: 'pill',
+      size: 'xxs',
+      uppercase: true,
+      icon: null,
+      dot: false,
+      solid: false,
+      count: false,
+    },
+    size: { w: 96, h: 22 },
     hug: true,
   },
   ViewCountBadge: {

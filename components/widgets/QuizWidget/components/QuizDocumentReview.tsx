@@ -46,6 +46,7 @@ import {
   type SuggestedTargetsSlots,
 } from './QuizImportSuggestedTargets';
 import { WithKeyStandards } from './QuizImportKeyStandards';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface Props {
   data: QuizData;
@@ -392,24 +393,23 @@ const ReviewTable: React.FC<
                           printed {q.sourceLabel}
                         </span>
                       )}
-                      <span className="rounded-sm bg-slate-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-600">
+                      <StatusBadge tone="neutral" shape="tag">
                         {TYPE_LABEL[q.type]}
-                      </span>
+                      </StatusBadge>
                       {questionNeedsKey(q) && (
-                        <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
+                        <StatusBadge tone="warn" shape="tag">
                           Needs answer
-                        </span>
+                        </StatusBadge>
                       )}
                       {rowNotes.length > 0 && rowSpills.length === 0 && (
-                        <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
+                        <StatusBadge tone="warn" shape="tag">
                           Check
-                        </span>
+                        </StatusBadge>
                       )}
                       {rowSpills.length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
-                          <AlertCircle className="h-3 w-3" aria-hidden />
+                        <StatusBadge tone="warn" shape="tag" icon={AlertCircle}>
                           Check text
-                        </span>
+                        </StatusBadge>
                       )}
                     </div>
 
