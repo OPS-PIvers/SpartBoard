@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React from 'react';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { StudentGradesState } from '@/hooks/useStudentGrades';
@@ -190,37 +191,30 @@ export const LandingClassView: React.FC<LandingClassViewProps> = ({
       <div className="mt-5 flex flex-col gap-4">
         <LiveBanner rows={p.live} classNameOf={() => undefined} />
         {classTop}
-        <div
-          role="tablist"
-          aria-label={`${cls.name} sections`}
-          className="hidden grid-cols-3 gap-1 rounded-xl bg-slate-200/70 p-1 min-[896px]:grid"
-        >
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              id={tabId(cls.classId, t.id)}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              aria-controls={panelId(cls.classId)}
-              onClick={() => onTabChange(t.id)}
-              {...tourFieldAttr(
+        <div className="hidden min-[896px]:block">
+          <SegmentedControl
+            fullWidth
+            size="touch"
+            ariaLabel={`${cls.name} sections`}
+            value={tab}
+            onChange={onTabChange}
+            tabId={(id) => tabId(cls.classId, id)}
+            panelId={() => panelId(cls.classId)}
+            options={tabs.map((t) => ({
+              value: t.id,
+              label: t.label,
+              badge: (
+                <span className="text-[11px] tabular-nums opacity-70">
+                  {t.count}
+                </span>
+              ),
+              anchor: tourFieldAttr(
                 'student.assignments.tab',
                 'student-assignments',
                 t.id
-              )}
-              className={`flex min-w-0 flex-col items-center rounded-lg px-1 py-1.5 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-                tab === t.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span className="text-sm font-semibold">{t.label}</span>
-              <span className="text-[11px] tabular-nums text-slate-500">
-                {t.count}
-              </span>
-            </button>
-          ))}
+              ),
+            }))}
+          />
         </div>
         <div
           id={panelId(cls.classId)}
