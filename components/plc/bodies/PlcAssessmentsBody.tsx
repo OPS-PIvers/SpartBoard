@@ -18,6 +18,7 @@ import { PlcRubricLibraryBody } from './PlcRubricLibraryBody';
 import { PlcQuestionBanksBody } from './PlcQuestionBanksBody';
 import { PlcFlashcardsBody } from './PlcFlashcardsBody';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { EditorTabs } from '@/components/common/EditorTabs';
 
 type AssessmentType =
   'quiz' | 'bank' | 'video-activity' | 'rubric' | 'flashcards';
@@ -110,40 +111,23 @@ export const PlcAssessmentsBody: React.FC<PlcAssessmentsBodyProps> = ({
   }
 
   const typeNav = showNav ? (
-    <div
-      role="tablist"
-      aria-orientation="vertical"
-      aria-label={t('plcDashboard.assessmentsTypes.label', {
+    <EditorTabs
+      variant="side"
+      ariaLabel={t('plcDashboard.assessmentsTypes.label', {
         defaultValue: 'Assessment type',
       })}
-      className="flex flex-col gap-0.5 pb-3 border-b border-slate-200"
-    >
-      {enabledTypes.map((item) => {
-        const isActive = effectiveType === item.id;
-        return (
-          <button
-            {...tourFieldAttr('plc-assessments.tab', 'plc', item.id)}
-            key={item.id}
-            role="tab"
-            id={tabButtonId(item.id)}
-            aria-selected={isActive}
-            aria-controls={panelId}
-            type="button"
-            onClick={() => setActiveType(item.id)}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${
-              isActive
-                ? 'bg-brand-blue-primary text-white font-semibold shadow-xs'
-                : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-            }`}
-          >
-            <item.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {t(item.labelKey, { defaultValue: item.labelDefault })}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+      className="pb-3 border-b border-slate-200"
+      tabs={enabledTypes.map((item) => ({
+        key: item.id,
+        label: t(item.labelKey, { defaultValue: item.labelDefault }),
+        icon: item.icon,
+        anchor: tourFieldAttr('plc-assessments.tab', 'plc', item.id),
+      }))}
+      value={effectiveType}
+      onChange={setActiveType}
+      tabId={tabButtonId}
+      panelId={() => panelId}
+    />
   ) : null;
 
   const panelProps = {
