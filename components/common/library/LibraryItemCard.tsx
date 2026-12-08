@@ -281,12 +281,12 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   const handleBodyClick = (e: React.MouseEvent<HTMLDivElement>) => {
     // Ignore bubbled events from buttons / links / menus inside the card.
     if ((e.target as HTMLElement).closest('button, a, [role="menu"]')) return;
-    // A double-click's second click would open the item twice.
-    if (e.detail > 1) return;
     if (selectionMode) {
       onSelectionToggle?.();
       return;
     }
+    // A double-click's second click would open the item twice.
+    if (e.detail > 1) return;
     onClick?.();
   };
 

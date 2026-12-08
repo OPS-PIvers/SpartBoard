@@ -257,7 +257,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       );
       const result = editing
         ? await editMiniAppCode(html, fullPrompt)
-        : await generateMiniAppCode(fullPrompt, 'mini-app');
+        : await generateMiniAppCode(fullPrompt);
       if (!editing || !title.trim()) setTitle(result.title);
       setBeforeAi(html);
       setHtml(result.html);

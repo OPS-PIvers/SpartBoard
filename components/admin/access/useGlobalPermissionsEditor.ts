@@ -33,7 +33,6 @@ import type {
 export const GEMINI_FEATURES: GlobalFeature[] = [
   'gemini-functions',
   'smart-poll',
-  'embed-mini-app',
   'video-activity-audio-transcription',
   PAPER_HANDWRITTEN_FEATURE,
   'quiz',

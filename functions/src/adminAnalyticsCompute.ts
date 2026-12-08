@@ -573,8 +573,7 @@ export async function computeAnalyticsForOrg(
   // classified into a bucket that will never have real data in production.
   //
   // Current writers (by function → featureId):
-  //   generateWithAI (aiGeneration.ts): mini-app→embed-mini-app (Embed) or
-  //     mini-app-ai (Mini App), poll→smart-poll, quiz→quiz, ocr→ocr,
+  //   generateWithAI (aiGeneration.ts): mini-app→mini-app-ai, poll→smart-poll, quiz→quiz, ocr→ocr,
   //     ocr+drawing→drawing-ai, ocr+webcam→webcam-ai, blooms-ai→blooms-ai, flashcards→flashcards-ai,
   //     video-activity-recommend→video-activity-ai,
   //     dashboard-layout→dashboard-layout, instructional-routine→instructional-routine
@@ -590,7 +589,8 @@ export async function computeAnalyticsForOrg(
   //   translateQuizV1 / translateResponseV1 (quizTranslation.ts): translation (count + backCount)
   //   extractQuizFromDocumentV1: quiz-document-ai-reader; extractStimulusReadAloudTextV1 counts as ocr
   //
-  // Kept for existing docs only: video-activity-recommend (now counted as video-activity-ai),
+  // Kept for existing docs only: embed-mini-app (Embed's retired generator),
+  // video-activity-recommend (now counted as video-activity-ai),
   // widget-builder and widget-explainer (the Widget Builder was removed).
   //
   // tests/components/admin/Analytics/AiFeatureLabels.test.ts reads this list and

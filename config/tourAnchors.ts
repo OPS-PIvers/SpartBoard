@@ -17108,12 +17108,6 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
-  'embed.generate-mini-app': {
-    label: 'Generate Mini App button in Embed',
-    perWidget: true,
-    panel: true,
-    persists: true,
-  },
   'embed.reload': {
     label: 'Reload button in Embed',
     perWidget: true,

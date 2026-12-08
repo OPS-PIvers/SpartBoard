@@ -3931,7 +3931,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'embed.zoom-level': ['widgets.embed.face'],
     'embed.zoom-in': ['widgets.embed.face'],
     'embed.zoom-reset': ['widgets.embed.face'],
-    'embed.generate-mini-app': ['widgets.embed.face'],
     'embed.reload': ['widgets.embed.face'],
     'embed.open-link': ['widgets.embed.face'],
     'embed.open-blocked': ['widgets.embed.face'],

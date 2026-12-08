@@ -12274,7 +12274,6 @@ export type GlobalFeature =
   | 'smart-poll'
   | 'screen-recording'
   | 'remote-control'
-  | 'embed-mini-app'
   | 'video-activity-audio-transcription'
   | 'ai-file-context'
   | 'org-admin-writes'

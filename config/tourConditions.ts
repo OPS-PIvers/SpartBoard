@@ -50,6 +50,7 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'previous-attempt-answers',
   'submit-results-publish',
   'published-score-sync',
+  'embed-mini-app',
   'student-windows',
   'lms-push-final-scores',
   'server-turn-in',

@@ -1,13 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-import {
-  render,
-  screen,
-  fireEvent,
-  act,
-  waitFor,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { EmbedWidget } from './index';
 import { WidgetData, EmbedGlobalConfig } from '@/types';
 import {
@@ -20,8 +12,6 @@ import {
   onTestFinished,
 } from 'vitest';
 import '@testing-library/jest-dom';
-import * as aiModule from '@/utils/ai';
-import { useAuth } from '@/context/useAuth';
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(() => ({
@@ -173,11 +163,7 @@ vi.mock('@/context/dashboardCanvasStore', () => ({
     sel(mockCanvasState),
 }));
 
-vi.mock('@/utils/ai', () => ({
-  generateMiniAppCode: vi.fn(),
-}));
-
-// The toolbar (zoom + mini-app + open-in-new-tab) now renders via createPortal,
+// The toolbar (zoom + reload + open-in-new-tab) now renders via createPortal,
 // anchored to the nearest `[data-widget-id]` ancestor. Production provides this
 // via DraggableWindow; tests must provide it explicitly. The toolbar only
 // becomes interactive while the widget is hovered, so we fire a pointerEnter
@@ -474,206 +460,13 @@ describe('EmbedWidget', () => {
     });
   });
 
-  describe('Mini App Generation', () => {
-    const validWidget: WidgetData = {
+  it('has no generate mini app button', () => {
+    renderEmbedWidget({
       ...baseWidget,
-      config: {
-        mode: 'url',
-        url: 'https://example.com',
-        isEmbeddable: true,
-      },
-    };
-
-    it('renders the generate mini app button', () => {
-      renderEmbedWidget(validWidget);
-      const btn = screen.getByRole('button', {
-        name: /generate interactive mini app/i,
-      });
-      expect(btn).toBeInTheDocument();
-      expect(btn).not.toBeDisabled();
+      config: { mode: 'url', url: 'https://example.com', isEmbeddable: true },
     });
-
-    it('calls addWidget on successful generation', async () => {
-      vi.useRealTimers();
-      const user = userEvent.setup({ delay: null });
-      const mockResult = {
-        title: 'Generated App',
-        html: '<div>App</div>',
-      };
-      vi.mocked(aiModule.generateMiniAppCode).mockResolvedValueOnce(mockResult);
-
-      renderEmbedWidget(validWidget);
-      const btn = screen.getByRole('button', {
-        name: /generate interactive mini app/i,
-      });
-
-      await user.click(btn);
-
-      // Verify loading toast
-      expect(mockAddToast).toHaveBeenCalledWith(
-        'Analyzing content and generating Mini App...',
-        'info'
-      );
-
-      // Verify ai call
-      expect(aiModule.generateMiniAppCode).toHaveBeenCalledWith(
-        'Create an interactive educational mini app based on this content/resource: https://example.com'
-      );
-
-      // Wait for async operations to complete
-      await waitFor(() => {
-        expect(mockAddWidget).toHaveBeenCalledWith(
-          'miniApp',
-          expect.objectContaining({
-            x: 24, // 0 (x) + 4 (w) + 20 (NEW_WIDGET_SPACING)
-            y: 0,
-            config: expect.objectContaining({
-              activeAppUnsaved: true,
-              activeApp: expect.objectContaining({
-                title: 'Generated App',
-                html: '<div>App</div>',
-              }),
-            }),
-          })
-        );
-      });
-
-      expect(mockAddToast).toHaveBeenCalledWith(
-        'Mini App generated successfully!',
-        'success'
-      );
-    });
-
-    it('shows error toast on failed generation', async () => {
-      vi.useRealTimers();
-      const user = userEvent.setup({ delay: null });
-      vi.mocked(aiModule.generateMiniAppCode).mockRejectedValueOnce(
-        new Error('AI failed')
-      );
-
-      renderEmbedWidget(validWidget);
-      const btn = screen.getByRole('button', {
-        name: /generate interactive mini app/i,
-      });
-
-      await user.click(btn);
-
-      await waitFor(() => {
-        expect(mockAddToast).toHaveBeenCalledWith('AI failed', 'error');
-      });
-
-      expect(mockAddWidget).not.toHaveBeenCalled();
-    });
-
-    it('does not render the generate button if feature is inaccessible', () => {
-      vi.mocked(useAuth).mockReturnValueOnce({
-        user: {
-          uid: 'test-uid',
-          displayName: 'Test User',
-          email: 'test@example.com',
-          getIdToken: vi.fn(),
-          getIdTokenResult: vi.fn(),
-          reload: vi.fn(),
-          toJSON: vi.fn(),
-          delete: vi.fn(),
-          emailVerified: true,
-          isAnonymous: false,
-          metadata: {},
-          phoneNumber: null,
-          photoURL: null,
-          providerData: [],
-          providerId: 'firebase',
-          refreshToken: 'test-refresh-token',
-          tenantId: null,
-        },
-        googleAccessToken: 'test-token',
-        loading: false,
-        isAdmin: false,
-        userRoles: null,
-        appSettings: null,
-        featurePermissions: [],
-        featurePermissionsLoaded: true,
-        globalPermissions: [],
-        globalPermissionsLoaded: true,
-        updateAppSettings: vi.fn(),
-        canAccessWidget: vi.fn(() => true),
-        canAccessFeature: vi.fn(() => false),
-        userTier: 'free' as const,
-        hasOrg: false,
-        isExternalUser: false,
-        getAssignmentMode: vi.fn(() => 'submissions' as const),
-        canAccessQuizMediaResponse: vi.fn(() => false),
-        signInWithGoogle: vi.fn(),
-        signOut: vi.fn(),
-        selectedBuildings: ['schumann-elementary'],
-        userGradeLevels: [],
-        setSelectedBuildings: vi.fn(),
-        gradesTaught: null,
-        subjectsTaught: [],
-        effectiveGrades: [],
-        buildingGrades: [],
-        updateTeachingProfile: vi.fn(),
-        language: 'en',
-        setLanguage: vi.fn(),
-        refreshGoogleToken: vi.fn(),
-        connectGoogleDrive: vi.fn(),
-        offlineGrantMissing: false,
-        offlineGrantPresent: false,
-        captureOfflineGrant: vi.fn().mockResolvedValue(false),
-        ensureGoogleScope: vi.fn().mockResolvedValue(null),
-        disconnectGoogleDrive: vi.fn(),
-        savedWidgetConfigs: {},
-        saveWidgetConfig: vi.fn(),
-        saveWidgetDefault: vi.fn(),
-        savedWidgetPresets: {},
-        saveWidgetPreset: vi.fn(),
-        customMaterials: [],
-        saveCustomMaterials: vi.fn(),
-        materialsPreferences: {},
-        saveMaterialsPreferences: vi.fn(),
-        penColors: null,
-        savePenColors: vi.fn(),
-        profileLoaded: true,
-        setupCompleted: true,
-        completeSetup: vi.fn(),
-        disableCloseConfirmation: false,
-        remoteControlEnabled: true,
-        dockPosition: 'bottom',
-        settingsDrawerWidth: 400,
-        updateUserPreference: vi.fn(),
-        quizMonitorColorsEnabled: true,
-        quizMonitorScoreDisplay: 'percent',
-        quizGraderMode: 'question',
-        quizGraderAutoAdvance: true,
-        rubricLevelOrder: 'high-first',
-        rubricAutoAdvance: false,
-        rubricOpenNext: true,
-        spartyEnabled: true,
-        alignmentGuidesEnabled: false,
-        spellCheckEnabled: true,
-        updateAccountPreferences: vi.fn(),
-        lastActiveCollectionId: undefined,
-        lastBoardIdByCollection: undefined,
-        orgId: null,
-        roleId: null,
-        isStudentRole: false,
-        accessDeactivated: false,
-        roleUnconfirmed: false,
-        roleResolved: true,
-        buildingIds: [],
-        orgBuildings: [],
-        orgBuildingsLoaded: true,
-        favoriteBackgrounds: [],
-        recentBackgrounds: [],
-        toggleFavoriteBackground: vi.fn(),
-        recordRecentBackground: vi.fn(),
-      });
-
-      render(<EmbedWidget widget={validWidget} />);
-      const btn = screen.queryByRole('button', {
-        name: /generate interactive mini app/i,
-      });
-      expect(btn).not.toBeInTheDocument();
-    });
+    expect(
+      screen.queryByRole('button', { name: /generate interactive mini app/i })
+    ).not.toBeInTheDocument();
   });
 });
