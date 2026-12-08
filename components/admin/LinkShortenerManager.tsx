@@ -25,6 +25,8 @@ import {
 import { ShortLink } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
+import { TextField } from '@/components/common/TextField';
+import { FIELD_LABEL_CLASS } from '@/components/common/fieldStyles';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -162,35 +164,28 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-          Destination URL
-        </label>
-        <input
-          {...tourAttr('admin.links.destination')}
-          type="url"
-          value={destination}
-          onChange={(event) => setDestination(event.target.value)}
-          placeholder="https://docs.google.com/document/d/…"
-          required
-          className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-        />
-      </div>
+      <TextField
+        label="Destination URL"
+        anchor={tourAttr('admin.links.destination')}
+        type="url"
+        value={destination}
+        onChange={setDestination}
+        placeholder="https://docs.google.com/document/d/…"
+        required
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Custom slug{' '}
-            <span className="font-normal normal-case text-slate-400">
-              (optional)
-            </span>
+        <div className="space-y-1.5">
+          <label htmlFor="short-link-slug" className={FIELD_LABEL_CLASS}>
+            Custom slug
           </label>
-          <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-brand-blue-primary overflow-hidden">
+          <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-brand-blue-primary/40 focus-within:border-brand-blue-primary overflow-hidden">
             <span className="px-2 py-2 bg-slate-100 text-slate-500 text-sm font-mono whitespace-nowrap">
               /r/
             </span>
             <input
               {...tourAttr('admin.links.slug')}
+              id="short-link-slug"
               type="text"
               value={slug}
               onChange={(event) => setSlug(event.target.value)}
@@ -200,22 +195,13 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Label{' '}
-            <span className="font-normal normal-case text-slate-400">
-              (optional)
-            </span>
-          </label>
-          <input
-            {...tourAttr('admin.links.label')}
-            type="text"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-            placeholder="Lesson 1 video"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-          />
-        </div>
+        <TextField
+          label="Label"
+          anchor={tourAttr('admin.links.label')}
+          value={label}
+          onChange={setLabel}
+          placeholder="Lesson 1 video"
+        />
       </div>
 
       {error && (

@@ -769,6 +769,84 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
+        id: 'text-field',
+        label: 'Text field',
+        wide: true,
+        spec: { kind: 'component', component: 'TextField' },
+      },
+      {
+        id: 'text-field-labeled',
+        label: 'Text field with label',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { label: 'Name', hint: 'Shown to your students.' },
+          size: { w: 240, h: 84 },
+        },
+      },
+      {
+        id: 'text-field-error',
+        label: 'Text field error',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { label: 'Name', value: 'Mr', error: 'Name is too short.' },
+          size: { w: 240, h: 84 },
+        },
+      },
+      {
+        id: 'text-field-small',
+        label: 'Small text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { size: 'sm' },
+          size: { w: 200, h: 32 },
+        },
+      },
+      {
+        id: 'text-field-tiny',
+        label: 'Tiny text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { size: 'xs', variant: 'mono', value: '#ffffff' },
+          size: { w: 160, h: 28 },
+        },
+      },
+      {
+        id: 'text-field-large',
+        label: 'Large text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { size: 'lg' },
+          size: { w: 240, h: 48 },
+        },
+      },
+      {
+        id: 'text-field-inline',
+        label: 'Inline text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { variant: 'inline', value: 'Period 3' },
+          size: { w: 200, h: 40 },
+        },
+      },
+      {
+        id: 'text-area',
+        label: 'Text area',
+        wide: true,
+        spec: { kind: 'component', component: 'TextAreaField' },
+      },
+      {
         id: 'folder-button',
         label: 'Folder button',
         spec: { kind: 'component', component: 'FolderSelectField' },
@@ -809,6 +887,11 @@ export const GALLERY: GalleryCategory[] = [
         id: 'number-field',
         label: 'Number field',
         spec: { kind: 'component', component: 'StepNumberField' },
+      },
+      {
+        id: 'number-field-box',
+        label: 'Number box',
+        spec: { kind: 'component', component: 'NumberField' },
       },
       {
         id: 'title-pencil',

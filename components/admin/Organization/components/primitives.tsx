@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { FieldShell } from '@/components/common/FieldShell';
+import { fieldClass } from '@/components/common/fieldStyles';
 import {
   tourAttr,
   tourFieldAttr,
@@ -224,51 +226,14 @@ export const Card: React.FC<{
 
 // Field / Input -----------------------------------------------------
 
-export const Field: React.FC<{
-  label: string;
-  hint?: string;
-  error?: string;
-  required?: boolean;
-  htmlFor?: string;
-  children: React.ReactNode;
-  className?: string;
-}> = ({ label, hint, error, required, htmlFor, children, className = '' }) => {
-  const labelContent = (
-    <>
-      {label}
-      {required && <span className="text-brand-red ml-0.5">*</span>}
-    </>
-  );
-  return (
-    <div className={`space-y-1.5 ${className}`}>
-      {htmlFor ? (
-        <label
-          htmlFor={htmlFor}
-          className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
-        >
-          {labelContent}
-        </label>
-      ) : (
-        <div className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
-          {labelContent}
-        </div>
-      )}
-      {children}
-      {error ? (
-        <p className="text-xs text-brand-red">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-slate-500">{hint}</p>
-      ) : null}
-    </div>
-  );
-};
+export const Field = FieldShell;
 
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
   className = '',
   ...rest
 }) => (
-  <input
-    className={`w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 disabled:bg-slate-50 disabled:text-slate-500 ${className}`}
+  <input // no-tour-anchor: callers pass their own anchor
+    className={`${fieldClass()} h-10 ${className}`}
     {...rest}
   />
 );
@@ -276,8 +241,8 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
 export const Textarea: React.FC<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
 > = ({ className = '', ...rest }) => (
-  <textarea
-    className={`w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 ${className}`}
+  <textarea // no-tour-anchor: callers pass their own anchor
+    className={`${fieldClass()} ${className}`}
     {...rest}
   />
 );
