@@ -79,9 +79,5 @@
     "components/widgets/Stations/settingsFields.tsx": 2,
     "components/widgets/Writing/components/results/WritingGrader.tsx": 1
   },
-  "switch": {
-    "components/plc/tabs/PlcSettingsTab.tsx": 2,
-    "components/widgets/GuidedLearning/components/studio/StudioPlayMode.tsx": 1,
-    "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 1
-  }
+  "switch": {}
 }
