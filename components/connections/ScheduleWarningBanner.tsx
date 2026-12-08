@@ -103,7 +103,7 @@ export const ScheduleWarningBanner: React.FC = () => {
         size="sm"
         shape="xl"
         fullWidth
-        className="flex-col"
+        className="flex-col gap-3! rounded-3xl! border-4 border-white/40 px-8! py-8! text-center shadow-2xl"
       >
         <BellRing
           className="shrink-0"

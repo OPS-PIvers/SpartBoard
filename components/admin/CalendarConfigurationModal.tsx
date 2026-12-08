@@ -819,7 +819,7 @@ export const CalendarConfigurationModal: React.FC<
                               }
                               size="sm"
                               variant="mono"
-                              className="flex-1"
+                              className="flex-1 aria-invalid:border-red-300"
                             />
                             <a
                               href={`https://calendar.google.com/calendar/u/0/embed?src=${id}`}

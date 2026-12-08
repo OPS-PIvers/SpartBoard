@@ -462,7 +462,7 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                         min={1}
                         max={eligible || undefined}
                         value={count}
-                        normalize={(n) => Math.max(0, n)}
+                        normalize={(n) => Math.max(0, Math.trunc(n))}
                         onChange={setCount}
                       />
                     </div>
@@ -479,7 +479,9 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                         min={1}
                         max={100}
                         value={points}
-                        normalize={(n) => Math.min(100, Math.max(1, n))}
+                        normalize={(n) =>
+                          Math.min(100, Math.max(1, Math.trunc(n)))
+                        }
                         onChange={setPoints}
                       />
                     </div>

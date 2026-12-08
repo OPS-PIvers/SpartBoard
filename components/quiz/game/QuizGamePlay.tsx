@@ -794,14 +794,16 @@ const GameQuestion: React.FC<{
                   textCase="sentence"
                   size="lg"
                   shape="xl"
-                  className="min-h-14 flex-1"
+                  className="min-h-14 flex-1 justify-start! text-left"
                 >
-                  <AnswerLabel
-                    label={choiceName(i) ?? <MathText text={choice} />}
-                    image={choiceImages?.[i]}
-                    layout="tile"
-                    pictureOnly={!!choiceName(i)}
-                  />
+                  <span className="block w-full min-w-0 wrap-break-word">
+                    <AnswerLabel
+                      label={choiceName(i) ?? <MathText text={choice} />}
+                      image={choiceImages?.[i]}
+                      layout="tile"
+                      pictureOnly={!!choiceName(i)}
+                    />
+                  </span>
                 </Button>
                 {choiceImages?.[i] && (
                   <AnswerImageZoomButton
