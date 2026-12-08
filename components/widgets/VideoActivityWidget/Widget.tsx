@@ -709,6 +709,39 @@ const TeacherVideoActivityWidget: React.FC<{
     onPage: config.view === 'monitor' || config.view === 'results',
   });
 
+  // Maximize and Retry remount this widget, dropping selectedSession while config still names the session.
+  const rehydratingSessionRef = useRef<string | null>(null);
+  const [rehydrateMissed, setRehydrateMissed] = useState<string | null>(null);
+  const rehydrateSession = useEffectEvent((sessionId: string) => {
+    const match = assignments.find((a) => a.id === sessionId);
+    if (!match) {
+      updateWidget(widget.id, {
+        config: { ...config, view: 'manager', resultsSessionId: null },
+      });
+      return;
+    }
+    rehydratingSessionRef.current = sessionId;
+    const open =
+      config.view === 'results' ? openArchiveResults : openArchiveMonitor;
+    void open(match).finally(() => {
+      rehydratingSessionRef.current = null;
+      // Only matters when the open failed; a success clears pendingSessionId.
+      setRehydrateMissed(sessionId);
+    });
+  });
+  const restoringSessionId =
+    (config.view === 'monitor' || config.view === 'results') &&
+    !selectedSession &&
+    config.resultsSessionId !== rehydrateMissed
+      ? (config.resultsSessionId ?? null)
+      : null;
+  const pendingSessionId = assignmentsLoading ? null : restoringSessionId;
+  useEffect(() => {
+    if (!pendingSessionId) return;
+    if (rehydratingSessionRef.current === pendingSessionId) return;
+    rehydrateSession(pendingSessionId);
+  }, [pendingSessionId]);
+
   // ─── Guards ────────────────────────────────────────────────────────────────
 
   if (!user) {
@@ -726,7 +759,7 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
-  if (loadingActivity) {
+  if (loadingActivity || restoringSessionId) {
     return (
       <div
         className="flex flex-col items-center justify-center h-full text-slate-400"
