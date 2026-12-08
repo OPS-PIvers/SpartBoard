@@ -2,6 +2,7 @@
 import { AiActionButton } from '@/components/common/AiActionButton';
 import { Button } from '@/components/common/Button';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { TextAreaField } from '@/components/common/TextField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { SplitButton } from '@/components/common/SplitButton';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -530,20 +531,14 @@ export const VideoActivityQuizDetailPane = React.memo(
           </div>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
-            <div>
-              <label className={labelClass} htmlFor={`va-note-${noteId}`}>
-                Note
-              </label>
-              <textarea
-                id={`va-note-${noteId}`}
-                value={selectedNote.text}
-                onChange={(e) => updateNote(noteId, { text: e.target.value })}
-                rows={5}
-                placeholder="What students read here"
-                className={`${inputClass} resize-y`}
-                {...tourAttr('video-activity.editor-note-text')}
-              />
-            </div>
+            <TextAreaField
+              label="Note"
+              value={selectedNote.text}
+              onChange={(text) => updateNote(noteId, { text })}
+              rows={5}
+              placeholder="What students read here"
+              anchor={tourAttr('video-activity.editor-note-text')}
+            />
             <VideoActivityPictureField
               fileId={selectedNote.imageDriveFileId}
               onRemove={() =>
