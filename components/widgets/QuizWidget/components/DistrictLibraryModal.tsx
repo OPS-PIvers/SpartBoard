@@ -29,6 +29,7 @@ import type { DistrictLibraryItem } from '@/types/districtLibrary';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SearchField } from '@/components/common/SearchField';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 /** Each distinct source credited in an item's question notes, with how many questions it covers. */
 function itemSources(
   item: Pick<DistrictLibraryItem, 'questionNotes'>
@@ -135,18 +136,19 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
           )}
           {sources.length > 0 && (
             <>
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() =>
                   setSourcesOpen((prev) => (prev === item.id ? null : item.id))
                 }
                 aria-expanded={sourcesOpen === item.id}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'quiz.district-library.sources',
                   'quiz',
                   item.id
                 )}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-primary hover:underline"
+                tone="brand"
+                underline
+                className="mt-1"
               >
                 Sources
                 <ChevronDown
@@ -155,7 +157,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
                   }`}
                   aria-hidden
                 />
-              </button>
+              </TextLinkButton>
               {sourcesOpen === item.id && (
                 <ul className="mt-1 space-y-0.5 text-xs text-slate-600">
                   {sources.map((s) => (
@@ -470,15 +472,16 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
     body = (
       <>
         {!pinned && at !== null && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={() => setLevel(parent?.id ?? null)}
-            {...tourAttr('quiz.district-library.back')}
-            className="mt-3 inline-flex items-center gap-0.5 text-sm font-semibold text-brand-blue-primary md:hidden"
+            anchor={tourAttr('quiz.district-library.back')}
+            tone="brand"
+            size="sm"
+            className="mt-3 md:hidden"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
             {parent?.name ?? 'All folders'}
-          </button>
+          </TextLinkButton>
         )}
         <div className="mt-4 flex gap-5">
           {!pinned && (

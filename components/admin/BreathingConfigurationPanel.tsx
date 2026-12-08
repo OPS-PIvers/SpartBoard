@@ -17,6 +17,7 @@ import { Card } from '@/components/common/Card';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface BreathingConfigurationPanelProps {
   config: BreathingGlobalConfig;
   onChange: (newConfig: BreathingGlobalConfig) => void;
@@ -203,13 +204,14 @@ export const BreathingConfigurationPanel: React.FC<
                 Inherit (Default)
               </span>
             ) : (
-              <button
-                {...tourTypeAttr('admin.widget-config.remove', 'breathing')}
+              <TextLinkButton
                 onClick={() => handleUpdateBuilding({ color: undefined })}
-                className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                anchor={tourTypeAttr('admin.widget-config.remove', 'breathing')}
+                tone="danger-hover"
+                size="xxs"
               >
                 Clear Override
-              </button>
+              </TextLinkButton>
             )}
           </div>
           <div

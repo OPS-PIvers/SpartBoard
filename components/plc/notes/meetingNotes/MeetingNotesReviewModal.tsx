@@ -7,6 +7,7 @@ import type { PlcMember, PlcRecordingDraft } from '@/types';
 import type { MeetingNotesApplyMode } from '@/utils/plcMeetingNotes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 type Action = MeetingNotesApplyMode | 'regenerate' | 'dismiss';
 
 interface MeetingNotesReviewModalProps {
@@ -104,17 +105,17 @@ export const MeetingNotesReviewModal: React.FC<
           })}
         </button>
       )}
-      <button
-        {...tourAttr('plc-notes.review-dismiss')}
-        type="button"
+      <TextLinkButton
         disabled={busy !== null}
         onClick={() => void run('dismiss', onDismiss)}
-        className="ml-auto text-xs font-bold text-slate-500 hover:text-slate-700 disabled:opacity-50"
+        anchor={tourAttr('plc-notes.review-dismiss')}
+        tone="quiet"
+        className="ml-auto"
       >
         {t('plcDashboard.notes.meetingNotes.dismiss', {
           defaultValue: 'Dismiss',
         })}
-      </button>
+      </TextLinkButton>
     </div>
   );
 

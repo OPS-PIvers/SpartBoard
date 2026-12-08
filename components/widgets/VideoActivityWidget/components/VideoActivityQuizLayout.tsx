@@ -53,6 +53,7 @@ import { Timeline, type TimelineHandle } from './Timeline';
 import { type VideoActivityEditorController } from './useVideoActivityEditorState';
 import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface PaneProps {
   state: VideoActivityEditorController;
   timelineRef: React.RefObject<TimelineHandle | null>;
@@ -505,17 +506,20 @@ export const VideoActivityQuizDetailPane = React.memo(
                 className={`${inputClass} font-mono`}
                 {...tourAttr('video-activity.editor-question-timestamp')}
               />
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => {
                   const now = timelineRef.current?.getCurrentTime();
                   if (now != null) setTime(now);
                 }}
-                className="mt-1 text-xs font-semibold text-brand-blue-primary hover:underline"
-                {...tourAttr('video-activity.editor-question-use-current-time')}
+                anchor={tourAttr(
+                  'video-activity.editor-question-use-current-time'
+                )}
+                tone="brand"
+                underline
+                className="mt-1"
               >
                 Use current time
-              </button>
+              </TextLinkButton>
             </div>
             <div>
               <label className={labelClass}>Points</label>

@@ -32,6 +32,7 @@ import {
 } from '../AssignPeriodAccessSection';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const StateLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="flex items-center gap-2 text-sm font-medium text-slate-700">
     <Pause className="h-4 w-4 shrink-0 text-brand-blue-primary" />
@@ -208,14 +209,9 @@ export const AssignWhenStep: React.FC<{
     onClick: () => void,
     anchor: ReturnType<typeof tourAttr>
   ) => (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-xs font-bold text-brand-blue-primary hover:underline"
-      {...anchor}
-    >
+    <TextLinkButton onClick={onClick} anchor={anchor} tone="brand" underline>
       {label}
-    </button>
+    </TextLinkButton>
   );
   const allowLateLabel = t('assignWhen.allowLate', {
     defaultValue: 'Allow submissions after close',

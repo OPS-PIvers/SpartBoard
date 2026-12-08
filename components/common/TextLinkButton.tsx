@@ -27,17 +27,16 @@ const ICON_CLASS: Record<TextLinkSize, string> = {
 };
 
 export const TextLinkButton: React.FC<
-  Omit<
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    'type' | 'className' | 'onClick'
-  > & {
-    onClick: () => void;
-    anchor: TourAnchorAttrs;
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'className'> & {
+    onClick: React.MouseEventHandler<HTMLButtonElement>;
+    anchor: TourAnchorAttrs | undefined;
     tone?: TextLinkTone;
     size?: TextLinkSize;
     icon?: LucideIcon;
     /** Underline on hover, for a link that sits inline with other text. */
     underline?: boolean;
+    /** Fills its row instead of sitting inline with the text around it. */
+    block?: boolean;
     className?: string;
     ref?: React.Ref<HTMLButtonElement>;
   }
@@ -48,6 +47,7 @@ export const TextLinkButton: React.FC<
   size = 'xs',
   icon: Icon,
   underline,
+  block,
   className = '',
   children,
   ...rest
@@ -56,7 +56,7 @@ export const TextLinkButton: React.FC<
     {...rest}
     type="button"
     onClick={onClick}
-    className={`inline-flex items-center gap-1 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${SIZE_CLASS[size]} ${TONE_CLASS[tone]} ${underline ? 'hover:underline' : ''} ${className}`}
+    className={`${block ? 'flex' : 'inline-flex'} items-center gap-1 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${SIZE_CLASS[size]} ${TONE_CLASS[tone]} ${underline ? 'hover:underline' : ''} ${className}`}
     {...anchor}
   >
     {Icon && <Icon className={ICON_CLASS[size]} aria-hidden />}

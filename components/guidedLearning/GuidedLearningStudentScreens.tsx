@@ -20,6 +20,7 @@ import {
 } from './GuidedLearningScreenShell';
 import { StudentPeriodPicker } from '@/components/student/StudentPeriodScreens';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 // The student app's light full-page screens: loading, error, start and end.
 
 export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
@@ -149,13 +150,14 @@ export const StartScreen: React.FC<{
             <span className="text-sm font-semibold text-slate-900">
               {selectedPeriod}
             </span>
-            <button
-              {...tourAttr('student.guided-learning.change-class')}
+            <TextLinkButton
               onClick={() => onPeriodChange(null)}
-              className="text-xs font-medium text-brand-blue-primary hover:underline"
+              anchor={tourAttr('student.guided-learning.change-class')}
+              tone="brand"
+              underline
             >
               {t('glStudent.start.change')}
-            </button>
+            </TextLinkButton>
           </div>
         </div>
       )}

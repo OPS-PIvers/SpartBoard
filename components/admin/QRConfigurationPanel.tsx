@@ -11,6 +11,7 @@ import { QrCode, Link, Palette } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface QRConfigurationPanelProps {
   config: QRGlobalConfig;
   onChange: (newConfig: QRGlobalConfig) => void;
@@ -131,17 +132,18 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
                 />
                 {currentBuildingConfig.qrColor && (
-                  <button
-                    {...tourFieldAttr(
+                  <TextLinkButton
+                    onClick={() => handleUpdateBuilding({ qrColor: undefined })}
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'qr',
                       'clearQrColor'
                     )}
-                    onClick={() => handleUpdateBuilding({ qrColor: undefined })}
-                    className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                    tone="danger-hover"
+                    size="xxs"
                   >
                     Clear
-                  </button>
+                  </TextLinkButton>
                 )}
               </div>
             </div>
@@ -183,19 +185,20 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
                 />
                 {currentBuildingConfig.qrBgColor && (
-                  <button
-                    {...tourFieldAttr(
+                  <TextLinkButton
+                    onClick={() =>
+                      handleUpdateBuilding({ qrBgColor: undefined })
+                    }
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'qr',
                       'clearQrBgColor'
                     )}
-                    onClick={() =>
-                      handleUpdateBuilding({ qrBgColor: undefined })
-                    }
-                    className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                    tone="danger-hover"
+                    size="xxs"
                   >
                     Clear
-                  </button>
+                  </TextLinkButton>
                 )}
               </div>
             </div>
