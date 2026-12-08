@@ -12484,6 +12484,8 @@ export type GlobalFeature =
   | 'activity-wall-assign'
   /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
   | 'scoreboard-custom-points'
+  /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
+  | 'assign-manual-close'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */

@@ -39,6 +39,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'activity-wall-assign',
   'ai-file-context',
   'anonymous-join',
+  'assign-manual-close',
   'assigned-tab',
   'assignment-modes',
   'assignment-page',
