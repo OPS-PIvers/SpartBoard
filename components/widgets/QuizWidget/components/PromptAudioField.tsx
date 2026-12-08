@@ -1,4 +1,5 @@
 // The question prompt's recorded audio: a toolbar mic button that opens a popover with the recording's controls.
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { QuestionAudio } from '@/types';
@@ -211,10 +212,13 @@ const PromptAudioPanel: React.FC<{
         </span>
       </div>
       <div className="flex items-center gap-1 border-b border-slate-200 pb-1.5">
-        <button
+        <Button
           type="button"
           onClick={togglePlay}
-          className={rowButton}
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-8 shrink-0 whitespace-nowrap"
           {...tourTypeAttr('quiz-editor.prompt-audio-play', 'quiz')}
         >
           {playing ? (
@@ -223,20 +227,23 @@ const PromptAudioPanel: React.FC<{
             <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
           )}
           {playing ? 'Stop' : 'Play'}
-        </button>
+        </Button>
         {canRecord && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               halt();
               void recorder.start();
             }}
-            className={rowButton}
+            variant="quiet"
+            textCase="sentence"
+            size="sm"
+            className="min-h-8 shrink-0 whitespace-nowrap"
             {...tourTypeAttr('quiz-editor.prompt-audio-rerecord', 'quiz')}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             Record again
-          </button>
+          </Button>
         )}
         <button
           type="button"

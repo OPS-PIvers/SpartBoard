@@ -22,9 +22,6 @@ export type ReadSpelling = (
   spelling: string
 ) => Promise<FlashcardSpeakReference[] | null>;
 
-const smallButton =
-  'inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40';
-
 export const FlashcardsSpeakWordFix: React.FC<{
   dialect: string;
   saved: SpeakWordFixDraft;
@@ -118,11 +115,13 @@ export const FlashcardsSpeakWordFix: React.FC<{
               'speak-word-fix-sounds-like'
             )}
           />
-          <button
+          <Button
             type="button"
             disabled={skip || !spelling.trim()}
             onClick={() => hearIt(spelling, dialect)}
-            className={smallButton}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'flashcards',
@@ -131,12 +130,14 @@ export const FlashcardsSpeakWordFix: React.FC<{
           >
             <Volume2 className="h-3.5 w-3.5" aria-hidden />
             {t('flashcards.speak.player.hearIt')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={skip || full || adding || !spelling.trim()}
             onClick={() => void add()}
-            className={smallButton}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'flashcards',
@@ -149,7 +150,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
               <Plus className="h-3.5 w-3.5" aria-hidden />
             )}
             {t('flashcards.speak.admin.wordsToCheck.add')}
-          </button>
+          </Button>
         </div>
         {unreadable ? (
           <p className="mt-1 text-xs font-medium text-brand-red-primary">
@@ -188,12 +189,14 @@ export const FlashcardsSpeakWordFix: React.FC<{
                         }
                       )}
                 </span>
-                <button
+                <Button
                   type="button"
                   onClick={() =>
                     setAccepted((prev) => prev.filter((a) => a.id !== item.id))
                   }
-                  className={smallButton}
+                  variant="outline"
+                  textCase="sentence"
+                  size="sm"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'flashcards',
@@ -202,7 +205,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   {t('flashcards.speak.admin.wordsToCheck.remove')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

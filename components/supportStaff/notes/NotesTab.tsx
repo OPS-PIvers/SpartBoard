@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -330,17 +331,18 @@ export const NotesTab: React.FC<{
               className={FIELD}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <Button
                 type="submit"
                 disabled={busy || editing.text.trim() === ''}
                 {...anchors.editSave}
-                className={PRIMARY}
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 {busy && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 )}
                 Save
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={() => {
@@ -489,16 +491,17 @@ export const NotesTab: React.FC<{
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={() => void connect()}
             {...anchors.connect}
-            className={PRIMARY}
+            textCase="sentence"
+            className="min-h-[40px]"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             Connect Google Drive
-          </button>
+          </Button>
           {error && (
             <p role="alert" className="text-sm text-brand-red-primary">
               {error}
@@ -596,11 +599,12 @@ export const NotesTab: React.FC<{
                           className={FIELD}
                         />
                         <div className="flex flex-wrap items-center gap-3">
-                          <button
+                          <Button
                             type="submit"
                             disabled={busy || reply.trim() === ''}
                             {...anchors.replySave}
-                            className={PRIMARY}
+                            textCase="sentence"
+                            className="min-h-[40px]"
                           >
                             {busy && (
                               <Loader2
@@ -609,7 +613,7 @@ export const NotesTab: React.FC<{
                               />
                             )}
                             Save reply
-                          </button>
+                          </Button>
                           <button
                             type="button"
                             onClick={() => {

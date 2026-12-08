@@ -55,8 +55,6 @@ const labelClass =
   'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
-const quietButton =
-  'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
 const DRAG_TYPE = 'application/x-spart-project-member';
 
@@ -474,29 +472,31 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={addGroup}
           {...tourAttr('projects.add-group')}
           disabled={draft.length >= MAX_GROUPS}
-          className={quietButton}
+          variant="outline"
+          textCase="sentence"
         >
           <Plus className="h-4 w-4" aria-hidden />
           Add group
-        </button>
+        </Button>
         {unassigned.length > 0 && draft.length > 0 && (
-          <button
+          <Button
             type="button"
             onClick={() =>
               setDraft((current) => spreadUnassigned(current, unassigned))
             }
             {...tourAttr('projects.spread-students')}
-            className={quietButton}
+            variant="outline"
+            textCase="sentence"
           >
             <Shuffle className="h-4 w-4" aria-hidden />
             Spread {unassigned.length} ungrouped student
             {unassigned.length === 1 ? '' : 's'} across groups
-          </button>
+          </Button>
         )}
         <p className="text-xs text-slate-500 sm:ml-auto">
           Tap or drag students into groups.

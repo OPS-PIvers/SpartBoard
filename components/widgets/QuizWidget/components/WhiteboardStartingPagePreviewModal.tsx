@@ -84,8 +84,6 @@ const toolBtn = (active: boolean) =>
       ? 'bg-white text-brand-blue-primary shadow-xs'
       : 'text-slate-600 hover:text-slate-900'
   }`;
-const plainBtn =
-  'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
 /** Edits the starting page's images and teacher ink; nothing is kept until Save. */
 export const WhiteboardStartingPagePreviewModal: React.FC<
@@ -324,23 +322,25 @@ export const WhiteboardStartingPagePreviewModal: React.FC<
               </button>
             ))}
           </div>
-          <button
+          <Button
             type="button"
             disabled={ink.length === 0}
             onClick={() => setInk([])}
-            className={plainBtn}
+            variant="outline"
+            textCase="sentence"
             {...tourTypeAttr(
               'quiz-editor.whiteboard-preview-clear-ink',
               'quiz'
             )}
           >
             {tk('clearInk')}
-          </button>
+          </Button>
           {selectedRect && (
-            <button
+            <Button
               type="button"
               onClick={removeSelected}
-              className={plainBtn}
+              variant="outline"
+              textCase="sentence"
               {...tourTypeAttr(
                 'quiz-editor.whiteboard-preview-remove-image',
                 'quiz'
@@ -348,17 +348,18 @@ export const WhiteboardStartingPagePreviewModal: React.FC<
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               {tk('removeImage')}
-            </button>
+            </Button>
           )}
           <div className="ml-auto flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
-              className={plainBtn}
+              variant="outline"
+              textCase="sentence"
               {...tourTypeAttr('quiz-editor.whiteboard-preview-cancel', 'quiz')}
             >
               {t('common.cancel')}
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={() => {

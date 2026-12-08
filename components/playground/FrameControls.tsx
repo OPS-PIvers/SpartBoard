@@ -1,4 +1,5 @@
 // A selected Frame's controls: a format row (widget, fill, size) and the bar on the canvas above it (view, pack, chosen, actions).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import {
   AppWindow,
@@ -306,17 +307,19 @@ export const FrameFormatControls: React.FC<{
       )}
       {edited && (
         <>
-          <button
+          <Button
             {...tourAttr('playground.frame-reset')}
             type="button"
             title="Reset to live widget. Your edits will be removed."
             aria-label="Reset to live widget"
             onClick={() => commit((s) => restoreLiveWidget(s, frame.id))}
-            className={toggleClass}
+            variant="quiet"
+            textCase="sentence"
+            className="relative touch-target-expand h-8 shrink-0 aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary"
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
             <span className={wordClass}>Reset to live widget</span>
-          </button>
+          </Button>
           <Divider />
         </>
       )}
