@@ -5,6 +5,7 @@
  * editors (Quiz, Video Activity, Guided Learning).
  */
 
+import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -517,17 +518,20 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
                 className="flex-1 w-full rounded-xl border border-slate-200 bg-white"
               />
             ) : (
-              <textarea
+              <TextAreaField
                 value={html}
-                onChange={(e) => {
-                  setHtml(e.target.value);
+                onChange={(v) => {
+                  setHtml(v);
                   setBeforeAi(null);
                 }}
                 aria-label="HTML code"
-                className="flex-1 w-full p-4 bg-white border border-slate-200 text-slate-700 placeholder-slate-400 font-mono text-xs rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 resize-none leading-relaxed custom-scrollbar"
                 spellCheck={false}
-                {...tourTypeAttr('mini-app.html-code', 'miniApp')}
+                anchor={tourTypeAttr('mini-app.html-code', 'miniApp')}
                 placeholder="Paste your HTML, CSS, and JS here..."
+                size="sm"
+                variant="mono"
+                resize="none"
+                className="flex-1 placeholder-slate-400 custom-scrollbar"
               />
             )}
           </div>
