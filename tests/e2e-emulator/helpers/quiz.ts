@@ -37,6 +37,11 @@ export const createClass = async (page: Page, name: string): Promise<void> => {
   await page.getByRole('button', { name: 'New Class', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New Class' });
   await dialog.getByRole('textbox', { name: 'Class Name' }).fill(name);
+  // The Welcome toast sits over the Save button in the Edit Class page header.
+  const toasts = page
+    .getByRole('status')
+    .getByRole('button', { name: 'Dismiss' });
+  for (const dismiss of await toasts.all()) await dismiss.click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Close Menu' }).click();
