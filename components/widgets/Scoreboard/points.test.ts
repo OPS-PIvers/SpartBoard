@@ -3,6 +3,7 @@ import {
   scoreboardLeaders,
   scoreboardPointPresetId,
   scoreboardPointValues,
+  scoreboardQuickAmounts,
   scoreboardRank,
 } from './points';
 
@@ -39,5 +40,21 @@ describe('scoreboard points', () => {
   it('gives tied scores the same rank', () => {
     const teams = [team('a', 5), team('b', 5), team('c', 2)];
     expect(teams.map((t) => scoreboardRank(teams, t))).toEqual([1, 1, 3]);
+  });
+
+  it('reads quick amounts as whole numbers without repeats', () => {
+    expect(scoreboardQuickAmounts({})).toEqual([5, 10]);
+    expect(scoreboardQuickAmounts({ quickAmounts: [] })).toEqual([]);
+    expect(
+      scoreboardQuickAmounts({
+        quickAmounts: [
+          { id: 'a', amount: 2.4 },
+          { id: 'b', amount: 2 },
+          { id: 'c', amount: 0 },
+          { id: 'd', amount: 5000 },
+          { id: 'e', amount: 25 },
+        ],
+      })
+    ).toEqual([2, 25]);
   });
 });
