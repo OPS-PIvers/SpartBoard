@@ -29,9 +29,6 @@ const REPLAY_OPTIONS = [
   { value: '4', label: '3' },
 ];
 
-const rowButton =
-  'inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-blue-primary disabled:opacity-40';
-
 /** The mic at the end of the prompt toolbar; with a recording it shows its length and opens the controls. */
 export const PromptAudioMicButton: React.FC<{
   state: PromptAudioState;
@@ -161,15 +158,18 @@ const PromptAudioPanel: React.FC<{
             {formatAudioDuration(recorder.elapsed)}
           </span>
         </span>
-        <button
+        <Button
           type="button"
           onClick={recorder.stop}
-          className={`${rowButton} ml-auto`}
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-8 shrink-0 whitespace-nowrap ml-auto"
           {...tourTypeAttr('quiz-editor.prompt-audio-stop', 'quiz')}
         >
           <Square className="h-3.5 w-3.5 fill-current" aria-hidden />
           Stop
-        </button>
+        </Button>
       </div>
     );
   }
@@ -245,19 +245,22 @@ const PromptAudioPanel: React.FC<{
             Record again
           </Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => {
             halt();
             onChange(undefined);
             onRemoved();
           }}
-          className={`${rowButton} hover:text-brand-red-primary`}
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-8 shrink-0 whitespace-nowrap hover:text-brand-red-primary!"
           {...tourTypeAttr('quiz-editor.prompt-audio-remove', 'quiz')}
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
           Remove
-        </button>
+        </Button>
       </div>
       <div className="flex flex-col gap-1.5 px-1 pt-2">
         <SectionLabel

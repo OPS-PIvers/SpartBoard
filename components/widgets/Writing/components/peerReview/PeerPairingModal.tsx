@@ -1,4 +1,5 @@
 // Writing peer review setup: what partners can do, and who reads whose writing.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Loader2, Shuffle } from 'lucide-react';
 import type { WritingPeerAccess } from '@/types';
@@ -41,7 +42,6 @@ export interface PeerPairingModalProps {
 
 const buttonBase =
   'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-const quietButton = `${buttonBase} text-slate-700 hover:bg-slate-100`;
 
 export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
   isOpen,
@@ -102,14 +102,16 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
             {S.end}
           </button>
         )}
-        <button
+        <Button
           type="button"
           // no-tour-anchor: the shared modal close anchor covers leaving
           onClick={onClose}
-          className={quietButton}
+          variant="quiet"
+          textCase="sentence"
+          className="min-h-[40px]"
         >
           {S.cancel}
-        </button>
+        </Button>
         <button
           type="button"
           {...tourTypeAttr('writing-peer.start', TYPE)}
@@ -160,33 +162,39 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
         ) : (
           <>
             <div className="-ml-4 flex flex-wrap items-center gap-1">
-              <button
+              <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.pair-all', TYPE)}
                 onClick={() => setGroups(pairAtRandom(uids))}
-                className={quietButton}
+                variant="quiet"
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 <Shuffle className="h-4 w-4" aria-hidden="true" />
                 {S.pairAll}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.pair-rest', TYPE)}
                 disabled={left < 1 || groups.length === 0}
                 onClick={() => setGroups(pairAtRandom(uids, groups))}
-                className={quietButton}
+                variant="quiet"
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 {S.pairRest}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.clear', TYPE)}
                 disabled={groups.length === 0}
                 onClick={() => setGroups([])}
-                className={quietButton}
+                variant="quiet"
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 {S.clear}
-              </button>
+              </Button>
             </div>
             <p className="-mt-2 text-sm text-slate-600">
               {S.counts(groups.length, left)}

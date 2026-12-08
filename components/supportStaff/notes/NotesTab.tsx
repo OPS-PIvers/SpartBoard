@@ -36,8 +36,6 @@ const WHEN = new Intl.DateTimeFormat(undefined, {
 
 const FIELD =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-const PRIMARY =
-  'inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50';
 const LINK =
   'inline-flex min-h-[32px] items-center rounded-sm text-sm font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-50';
 const DANGER_LINK =
@@ -460,17 +458,18 @@ export const NotesTab: React.FC<{
                 To {teacher(data.teacherUids[0])}
               </p>
             )}
-            <button
+            <Button
               type="submit"
               disabled={!canSave}
               {...anchors.save}
-              className={`${PRIMARY} ml-auto`}
+              textCase="sentence"
+              className="min-h-[40px] ml-auto"
             >
               {busy && !replyTo && !editing && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               )}
               Save note
-            </button>
+            </Button>
           </div>
           {error && !replyTo && !editing && (
             <p role="alert" className="text-sm text-brand-red-primary">

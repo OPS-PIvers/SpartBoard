@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Z_INDEX } from '@/config/zIndex';
@@ -88,15 +89,16 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
         >
           {text.secondary}
         </button>
-        <button
+        <Button
           type="button"
           onClick={() => onPrimary(ticked)}
           disabled={(busy ?? false) || ticked.length === 0}
           {...tourAttr('bell-reminder.primary')}
-          className={`${BUTTON} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+          textCase="sentence"
+          shape="xl"
         >
           {text.primary}
-        </button>
+        </Button>
       </div>
     </div>
   );

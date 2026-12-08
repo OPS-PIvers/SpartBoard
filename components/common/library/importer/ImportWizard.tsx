@@ -657,11 +657,6 @@ export function ImportWizard<TData>({
     </div>
   );
 
-  /* ─── Source step ───────────────────────────────────────────────────── */
-
-  const sourceButtonClass =
-    'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-40';
-
   const sourceStep = (
     <div className="space-y-4">
       {supportsDocument && (
@@ -700,16 +695,19 @@ export function ImportWizard<TData>({
               </p>
               <p className="text-xs text-slate-500">{bulkSource.description}</p>
               {bulkSource.guide}
-              <button
+              <Button
                 type="button"
                 onClick={() => bulkInputRef.current?.click()}
                 {...tourAttr('import-wizard.bulk-file')}
                 disabled={loading}
-                className={`mt-auto ${sourceButtonClass}`}
+                variant="outline"
+                textCase="sentence"
+                size="sm"
+                className="mt-auto"
               >
                 <FileUp className="h-3.5 w-3.5" />
                 Choose file
-              </button>
+              </Button>
               <input
                 type="file"
                 ref={bulkInputRef}
