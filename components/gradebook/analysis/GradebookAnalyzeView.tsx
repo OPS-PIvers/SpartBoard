@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Private } from '@/components/gradebook/Private';
@@ -51,14 +52,17 @@ export const GradebookAnalyzeView: React.FC<GradebookAnalyzeViewProps> = ({
           {kindLabel}
         </StatusBadge>
         <span className="flex-1" />
-        <button
+        <Button
           type="button"
           {...tourAttr('gradebook.analyze.close')}
           onClick={onClose}
-          className="inline-flex h-[34px] items-center rounded-lg border border-slate-300 bg-white px-3.5 text-[13px] font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="h-[34px]"
         >
           Close
-        </button>
+        </Button>
       </header>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
         <Kpi

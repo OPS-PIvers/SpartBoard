@@ -3,8 +3,9 @@ import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SearchField } from '@/components/common/SearchField';
-import { SectionLabel } from '@/components/common/SectionLabel';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 export type ReopenStudentStatus =
   'not-started' | 'absent' | 'in-progress' | 'turned-in' | 'on-paper';
 
@@ -152,14 +153,14 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
                 <SectionLabel as="h3" size="xs" tracking="wide" space="none">
                   {g.label} · {g.rows.length}
                 </SectionLabel>
-                <button
-                  type="button"
+                <TextLinkButton
                   onClick={() => toggle(keys, !all)}
-                  {...tourAttr('quiz-reopen-students.select-group')}
-                  className="text-xs font-semibold text-brand-blue-primary hover:underline"
+                  anchor={tourAttr('quiz-reopen-students.select-group')}
+                  tone="brand"
+                  underline
                 >
                   {all ? 'Clear' : 'Select all'}
-                </button>
+                </TextLinkButton>
               </div>
               <ul>
                 {g.rows.map((s) => (

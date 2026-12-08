@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -121,16 +122,17 @@ const StandardSetRow: React.FC<{ entry: StandardSetEntry }> = ({ entry }) => {
           </p>
         )}
       </div>
-      <button
+      <Button
         {...tourAttr('admin.standards.seed')}
         type="button"
         onClick={handleSeed}
         disabled={state.running}
-        className="shrink-0 inline-flex items-center gap-2 px-3 py-2 bg-brand-blue-primary text-white text-sm rounded-lg hover:bg-brand-blue-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
+        className="shrink-0"
       >
         {state.running && <Loader2 className="w-4 h-4 animate-spin" />}
         {state.running ? 'Seeding…' : 'Seed / re-seed'}
-      </button>
+      </Button>
     </div>
   );
 };

@@ -7,6 +7,7 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { classActionItems, classNeedsBackfill } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface SidebarClassRowProps {
   roster: ClassRoster;
   classLinkEnabled: boolean;
@@ -94,11 +95,16 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
           </div>
         )}
         {supportStaffNote && onSupportStaff && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={onSupportStaff}
-            {...tourFieldAttr('classes.support-staff-note', 'classes', rowKey)}
-            className="mt-0.5 text-xs font-semibold text-brand-blue-primary hover:underline text-left"
+            anchor={tourFieldAttr(
+              'classes.support-staff-note',
+              'classes',
+              rowKey
+            )}
+            tone="brand"
+            underline
+            className="mt-0.5 text-left"
           >
             {supportStaffNote === 'waiting'
               ? t('sidebar.classes.supportStaffWaiting', {
@@ -107,7 +113,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
               : t('sidebar.classes.supportStaffNew', {
                   defaultValue: 'New support staff',
                 })}
-          </button>
+          </TextLinkButton>
         )}
       </div>
       <button

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -256,18 +257,19 @@ export const BuildingGroupsManager: React.FC = () => {
           })}
         </h3>
         {!showForm && (
-          <button
+          <Button
             {...tourAttr('admin-plc.group-new')}
             type="button"
             onClick={() => setShowForm(true)}
             disabled={!orgId}
-            className="flex items-center gap-1.5 bg-brand-blue-primary text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+            textCase="sentence"
+            shape="xl"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             {t('admin.buildingGroups.new', {
               defaultValue: 'New building group',
             })}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -364,16 +366,17 @@ export const BuildingGroupsManager: React.FC = () => {
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
             </button>
-            <button
+            <Button
               {...tourAttr('admin-plc.group-create')}
               type="submit"
               disabled={!canCreate || busyId === 'new'}
-              className="bg-brand-blue-primary text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+              textCase="sentence"
+              shape="xl"
             >
               {t('admin.buildingGroups.create', {
                 defaultValue: 'Create group',
               })}
-            </button>
+            </Button>
           </div>
         </form>
       )}

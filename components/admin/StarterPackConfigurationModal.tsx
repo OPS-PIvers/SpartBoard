@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
@@ -604,17 +605,20 @@ export const StarterPackConfigurationModal: React.FC<
   const footer =
     view === 'editor' ? (
       <div className="flex items-center justify-between w-full">
-        <button
+        <Button
           onClick={() => void handleBack()}
           {...tourFieldAttr(
             'admin.widget-config.field',
             'starter-pack',
             'cancel'
           )}
-          className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition-colors text-sm"
+          type="button"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           Cancel
-        </button>
+        </Button>
         <button
           onClick={() => void handleSave()}
           {...tourTypeAttr('admin.widget-config.save', 'starter-pack')}
@@ -863,7 +867,7 @@ export const StarterPackConfigurationModal: React.FC<
                   Icon
                 </label>
                 <div className="relative">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setShowIconPicker(!showIconPicker)}
                     {...tourFieldAttr(
@@ -871,7 +875,12 @@ export const StarterPackConfigurationModal: React.FC<
                       'starter-pack',
                       'iconPicker'
                     )}
-                    className="flex items-center gap-3 px-3 py-2 border-2 border-slate-200 rounded-xl hover:border-indigo-500 transition-colors bg-white w-full sm:w-auto"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
+                    shape="xl"
+                    fullWidth
+                    className="sm:w-auto"
                   >
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
@@ -890,7 +899,7 @@ export const StarterPackConfigurationModal: React.FC<
                       {formData.icon}
                     </span>
                     <ChevronDown className="w-4 h-4 text-slate-400 ml-auto" />
-                  </button>
+                  </Button>
 
                   {showIconPicker && (
                     <div className="absolute top-full left-0 mt-2 p-3 bg-white rounded-2xl shadow-xl border border-slate-200 z-popover w-full sm:w-[320px]">
@@ -1047,19 +1056,23 @@ export const StarterPackConfigurationModal: React.FC<
                   {formData.widgets.length === 1 ? '' : 's'} in this pack
                 </p>
               </div>
-              <button
+              <Button
                 onClick={handleCaptureBoard}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'starter-pack',
                   'captureBoard'
                 )}
-                className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors"
+                type="button"
+                variant="success"
+                textCase="sentence"
+                size="sm"
+                shape="xl"
                 title="Capture all widgets from your current board (positions and sizes included)"
               >
                 <Camera className="w-4 h-4" />
                 Capture Current Board
-              </button>
+              </Button>
             </div>
 
             {/* Existing widgets */}

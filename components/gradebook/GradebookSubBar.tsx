@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { ChevronDown, CircleHelp, Download, Eye } from 'lucide-react';
@@ -404,10 +405,13 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                   <li key={c.sessionId}>{c.title}</li>
                 ))}
               </ul>
-              <button
+              <Button
                 type="button"
                 {...tourAttr('gradebook.filter.show-hidden')}
-                className="h-8 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                variant="quiet"
+                textCase="sentence"
+                size="sm"
+                className="h-8"
                 onClick={() => {
                   for (const c of hiddenColumns) {
                     void gb.updateColumn(c.sessionId, {
@@ -419,7 +423,7 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                 }}
               >
                 Show all
-              </button>
+              </Button>
             </div>
           )}
         </div>

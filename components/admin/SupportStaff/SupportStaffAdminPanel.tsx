@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -664,19 +665,20 @@ export const SupportStaffAdminPanel: React.FC = () => {
         )}
         {pending.length > 0 && (
           <div className="flex justify-center mt-3">
-            <button
+            <Button
               type="button"
               onClick={() => void saveAll()}
               disabled={!canSave}
               {...tourAttr('admin.support-staff.add')}
-              className="px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
+              shape="xl"
             >
               {busy
                 ? 'Saving…'
                 : staffWithJobs > 1
                   ? `Save all (${jobs.length} students, ${staffWithJobs} staff)`
                   : 'Save all'}
-            </button>
+            </Button>
           </div>
         )}
       </section>

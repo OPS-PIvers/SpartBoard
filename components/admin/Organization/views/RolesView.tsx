@@ -27,6 +27,7 @@ import {
 } from '@/components/admin/Organization/components/primitives';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface Props {
   roles: RoleRecord[];
   onSave: (roles: RoleRecord[]) => void;
@@ -186,21 +187,22 @@ export const RolesView: React.FC<Props> = ({
                     {role.blurb}
                   </p>
                   {role.system && (
-                    <button
-                      {...tourFieldAttr(
-                        'admin.org.clone-role',
-                        'admin',
-                        role.id
-                      )}
-                      type="button"
+                    <TextLinkButton
                       onClick={(e) => {
                         e.stopPropagation();
                         cloneRole(role.id);
                       }}
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-primary hover:underline"
+                      anchor={tourFieldAttr(
+                        'admin.org.clone-role',
+                        'admin',
+                        role.id
+                      )}
+                      tone="brand"
+                      underline
+                      className="mt-2"
                     >
                       <Copy size={12} /> Clone to customize
-                    </button>
+                    </TextLinkButton>
                   )}
                 </div>
               </div>
