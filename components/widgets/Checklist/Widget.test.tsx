@@ -750,6 +750,45 @@ describe('ChecklistWidget face editing', () => {
     expect(lastItems()).toEqual([{ id: 'b', text: 'Write', completed: true }]);
   });
 
+  it('keeps edit mode when focus moves to Delete', () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    const del = screen.getByRole('button', { name: 'Delete task' });
+    fireEvent.blur(input, { relatedTarget: del });
+    expect(screen.getByRole('textbox', { name: 'Task' })).toBeInTheDocument();
+    fireEvent.click(del, { detail: 0 });
+    expect(lastItems()).toEqual([]);
+  });
+
+  it('returns focus to the pencil after Enter', async () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Task' }), {
+      key: 'Enter',
+    });
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(screen.getByRole('button', { name: 'Edit Read' })).toHaveFocus();
+  });
+
+  it('leaves edit mode when the widget is locked mid-edit', () => {
+    const widget = withItems([{ id: 'a', text: 'Read', completed: false }]);
+    const { rerender } = render(<ChecklistWidget widget={widget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    rerender(<ChecklistWidget widget={{ ...widget, isLocked: true }} />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    rerender(<ChecklistWidget widget={widget} />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('hides editing on a read-only board', () => {
     board.readOnly = true;
     render(

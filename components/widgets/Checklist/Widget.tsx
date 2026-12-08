@@ -207,6 +207,18 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newRowId, setNewRowId] = useState<string | null>(null);
   const editingRef = useRef<string | null>(null);
+  const newRowRef = useRef<string | null>(null);
+  const faceRootRef = useRef<HTMLDivElement>(null);
+
+  // Drop edit mode when editing turns off or the row being edited is gone.
+  if (
+    editingId &&
+    (!faceEdit ||
+      (editingId !== newRowId && !items.some((i) => i.id === editingId)))
+  ) {
+    setEditingId(null);
+    setNewRowId(null);
+  }
 
   const writeItems = useCallback(
     (next: ChecklistItem[]) => {
@@ -222,30 +234,50 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     [updateWidget]
   );
 
+  const endEditing = useCallback((returnFocusTo: string | null) => {
+    editingRef.current = null;
+    newRowRef.current = null;
+    setEditingId(null);
+    setNewRowId(null);
+    if (returnFocusTo === null) return;
+    // Keyboard users land back on the row's pencil, or on Add task.
+    requestAnimationFrame(() => {
+      const root = faceRootRef.current;
+      const target =
+        root?.querySelector<HTMLElement>(
+          `[data-edit-task="${CSS.escape(returnFocusTo)}"]`
+        ) ?? root?.querySelector<HTMLElement>('[data-add-task]');
+      target?.focus();
+    });
+  }, []);
+
   const startEditing = useCallback((id: string) => {
     editingRef.current = id;
+    newRowRef.current = null;
+    setNewRowId(null);
     setEditingId(id);
   }, []);
 
   const addTask = () => {
     const id = crypto.randomUUID();
     editingRef.current = id;
+    newRowRef.current = id;
     setNewRowId(id);
     setEditingId(id);
   };
 
   const commitTask = useCallback(
-    (id: string, text: string) => {
+    (id: string, text: string, viaKeyboard: boolean) => {
       if (editingRef.current !== id) return;
       const trimmed = text.trim();
       const { items } = latestState.current;
       const exists = items.some((i) => i.id === id);
-      if (!exists) {
+      if (newRowRef.current === id) {
         if (trimmed)
           writeItems([...items, { id, text: trimmed, completed: false }]);
-      } else if (!trimmed) {
+      } else if (exists && !trimmed) {
         writeItems(items.filter((i) => i.id !== id));
-      } else {
+      } else if (exists) {
         const current = items.find((i) => i.id === id);
         if (current?.text !== trimmed) {
           writeItems(
@@ -253,31 +285,29 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
           );
         }
       }
-      editingRef.current = null;
-      setEditingId(null);
-      setNewRowId(null);
+      endEditing(viaKeyboard ? id : null);
     },
-    [writeItems]
+    [writeItems, endEditing]
   );
 
-  const cancelTask = useCallback((id: string) => {
-    if (editingRef.current !== id) return;
-    editingRef.current = null;
-    setEditingId(null);
-    setNewRowId(null);
-  }, []);
+  const cancelTask = useCallback(
+    (id: string, viaKeyboard: boolean) => {
+      if (editingRef.current !== id) return;
+      endEditing(viaKeyboard ? id : null);
+    },
+    [endEditing]
+  );
 
   const deleteTask = useCallback(
-    (id: string) => {
-      editingRef.current = null;
+    (id: string, viaKeyboard: boolean) => {
+      if (editingRef.current !== id) return;
       const { items } = latestState.current;
       if (items.some((i) => i.id === id)) {
         writeItems(items.filter((i) => i.id !== id));
       }
-      setEditingId(null);
-      setNewRowId(null);
+      endEditing(viaKeyboard ? '' : null);
     },
-    [writeItems]
+    [writeItems, endEditing]
   );
 
   const shownItems: ChecklistItem[] =
@@ -411,6 +441,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
       padding="p-0"
       content={
         <div
+          ref={faceRootRef}
           className={`h-full w-full relative overflow-hidden flex flex-col group font-${globalStyle.fontFamily}`}
         >
           {mode === 'roster' && rosterMode === 'class' && (
@@ -530,6 +561,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
             <button
               type="button"
               {...tourAttr('checklist.add-task', widget.id, widget.type)}
+              data-add-task
               onClick={addTask}
               aria-label="Add task"
               title="Add task"

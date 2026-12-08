@@ -20,9 +20,9 @@ interface ChecklistCardProps {
   onEdit?: (id: string) => void;
   editing?: boolean;
   /** Ends editing with the typed text; empty text removes the task. */
-  onCommit?: (id: string, text: string) => void;
-  onCancel?: (id: string) => void;
-  onDelete?: (id: string) => void;
+  onCommit?: (id: string, text: string, viaKeyboard: boolean) => void;
+  onCancel?: (id: string, viaKeyboard: boolean) => void;
+  onDelete?: (id: string, viaKeyboard: boolean) => void;
 }
 
 const lineClamp: React.CSSProperties = {
@@ -35,14 +35,35 @@ const lineClamp: React.CSSProperties = {
   wordBreak: 'break-word',
 };
 
-const TaskEditor: React.FC<{
+const EditingRow: React.FC<{
   id: string;
   initial: string;
   fontSize: string;
   color: string;
-  onCommit: (id: string, text: string) => void;
-  onCancel: (id: string) => void;
-}> = ({ id, initial, fontSize, color, onCommit, onCancel }) => {
+  statusIcon: React.ReactNode;
+  cardGap: string;
+  cardPadding: string;
+  actionClass: string;
+  actionStyle: React.CSSProperties;
+  actionSize: string;
+  onCommit: (id: string, text: string, viaKeyboard: boolean) => void;
+  onCancel: (id: string, viaKeyboard: boolean) => void;
+  onDelete?: (id: string, viaKeyboard: boolean) => void;
+}> = ({
+  id,
+  initial,
+  fontSize,
+  color,
+  statusIcon,
+  cardGap,
+  cardPadding,
+  actionClass,
+  actionStyle,
+  actionSize,
+  onCommit,
+  onCancel,
+  onDelete,
+}) => {
   const [draft, setDraft] = useState(initial);
   const done = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -52,42 +73,86 @@ const TaskEditor: React.FC<{
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
-  const finish = (cancel: boolean) => {
+  const finish = (
+    kind: 'commit' | 'cancel' | 'delete',
+    viaKeyboard: boolean
+  ) => {
     if (done.current) return;
     done.current = true;
-    if (cancel) onCancel(id);
-    else onCommit(id, draft);
+    if (kind === 'cancel') onCancel(id, viaKeyboard);
+    else if (kind === 'delete') onDelete?.(id, viaKeyboard);
+    else onCommit(id, draft, viaKeyboard);
   };
   return (
-    // no-tour-anchor: per-row task text; tours point at Add task
-    <textarea
-      ref={inputRef}
-      rows={1}
-      value={draft}
-      maxLength={200}
-      placeholder="Task"
-      aria-label="Task"
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => finish(false)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-          e.preventDefault();
-          finish(false);
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          finish(true);
+    <div
+      className="flex flex-1 min-w-0 h-full items-center"
+      // Focus moving between the text and Delete stays in edit mode.
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          finish('commit', false);
         }
       }}
-      className="min-w-0 flex-1 resize-none bg-transparent font-bold leading-snug outline-none placeholder:text-slate-400"
-      style={{
-        fontSize,
-        color,
-        fieldSizing: 'content',
-        maxHeight: '100%',
-        overflowY: 'auto',
-      }}
-    />
+    >
+      <div
+        className="flex flex-1 min-w-0 h-full items-center"
+        style={{ gap: cardGap, padding: cardPadding }}
+      >
+        <div className="shrink-0">{statusIcon}</div>
+        {/* no-tour-anchor: per-row task text; tours point at Add task */}
+        <textarea
+          ref={inputRef}
+          rows={1}
+          value={draft}
+          maxLength={200}
+          placeholder="Task"
+          aria-label="Task"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === 'Enter' &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              finish('commit', true);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              finish('cancel', true);
+            }
+          }}
+          className="min-w-0 flex-1 resize-none bg-transparent font-bold leading-snug outline-none placeholder:text-slate-400"
+          style={{
+            fontSize,
+            color,
+            fieldSizing: 'content',
+            maxHeight: '100%',
+            overflowY: 'auto',
+          }}
+        />
+      </div>
+      {onDelete && (
+        <button
+          type="button"
+          // no-tour-anchor: per-row delete while editing; tours point at Add task
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={(e) => finish('delete', e.detail === 0)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              finish('cancel', true);
+            }
+          }}
+          aria-label="Delete task"
+          title="Delete task"
+          className={`${actionClass} text-slate-400 hover:text-red-600`}
+          style={actionStyle}
+        >
+          <Trash2 style={{ width: actionSize, height: actionSize }} />
+        </button>
+      )}
+    </div>
   );
 };
 
@@ -165,36 +230,21 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
         }
       >
         {editing && onCommit && onCancel ? (
-          <>
-            <div
-              className="flex flex-1 min-w-0 h-full items-center"
-              style={{ gap: cardGap, padding: cardPadding }}
-            >
-              <div className="shrink-0">{statusIcon}</div>
-              <TaskEditor
-                id={id}
-                initial={label}
-                fontSize={fontSize}
-                color={fontColor}
-                onCommit={onCommit}
-                onCancel={onCancel}
-              />
-            </div>
-            {onDelete && (
-              <button
-                type="button"
-                // no-tour-anchor: per-row delete while editing; tours point at Add task
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => onDelete(id)}
-                aria-label="Delete task"
-                title="Delete task"
-                className={`${actionClass} text-slate-400 hover:text-red-600`}
-                style={actionStyle}
-              >
-                <Trash2 style={{ width: actionSize, height: actionSize }} />
-              </button>
-            )}
-          </>
+          <EditingRow
+            id={id}
+            initial={label}
+            fontSize={fontSize}
+            color={fontColor}
+            statusIcon={statusIcon}
+            cardGap={cardGap}
+            cardPadding={cardPadding}
+            actionClass={actionClass}
+            actionStyle={actionStyle}
+            actionSize={actionSize}
+            onCommit={onCommit}
+            onCancel={onCancel}
+            onDelete={onDelete}
+          />
         ) : (
           <>
             <div
@@ -225,6 +275,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
               <button
                 type="button"
                 // no-tour-anchor: per-row edit; tours point at Add task
+                data-edit-task={id}
                 onClick={() => onEdit(id)}
                 aria-label={`Edit ${label || 'task'}`}
                 title="Edit task"
