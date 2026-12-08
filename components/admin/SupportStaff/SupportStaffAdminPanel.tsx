@@ -27,6 +27,7 @@ import {
 } from '@/utils/supportStaff/contract';
 import { compareNameText } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -388,8 +389,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, filter, directory]);
 
-  const labelCls =
-    'block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1.5';
   const hint = NOTICE_OPTIONS.find((o) => o.value === notice)?.hint;
   const results = trimmed.length < 2 ? null : hits;
   const pendingEmails = new Set(pending.map((p) => p.email));
@@ -408,7 +407,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
 
       {district && (
         <section className="mb-7">
-          <h3 className={labelCls}>When an admin adds support staff</h3>
+          <SectionLabel as="h3">When an admin adds support staff</SectionLabel>
           <SegmentedControl
             role="radiogroup"
             ariaLabel="When an admin adds support staff"
@@ -425,7 +424,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
       )}
 
       <section className="mb-7">
-        <h3 className={labelCls}>Add support staff</h3>
+        <SectionLabel as="h3">Add support staff</SectionLabel>
         <label className="text-xs font-semibold text-slate-700 mb-1 block">
           Staff members
         </label>
@@ -684,7 +683,9 @@ export const SupportStaffAdminPanel: React.FC = () => {
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <h3 className={`${labelCls} mb-0`}>Support staff</h3>
+          <SectionLabel as="h3" space="none">
+            Support staff
+          </SectionLabel>
           {(entries?.length ?? 0) > 0 && (
             <SearchField
               value={filter}

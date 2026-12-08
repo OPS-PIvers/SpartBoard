@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
 // Blocks new handrolled small uppercase labels; use components/common/SectionLabel.tsx. Baseline counts only shrink.
+// What stays: one-site colours (teal, purple, indigo), per-item colour maps, table captions, and text-xxxs badges.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(
   repoRoot,
