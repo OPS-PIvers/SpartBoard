@@ -164,6 +164,8 @@ export const ScoreboardItem = React.memo(
       110 / digitCount
     ).toFixed(1)}cqw, 42cqh), 200px)`;
     const chip = onOpenKeypad ? '' : 'shadow-xs';
+    // Taller at small sizes when the chevron sits beside it.
+    const mainPadding = `clamp(${onOpenKeypad ? 6 : 4}px, 6cqmin, 28px)`;
     const split = {
       teamId: team.id,
       onUpdateScore,
@@ -172,8 +174,8 @@ export const ScoreboardItem = React.memo(
       widgetId,
       bgClass: colorClass,
       textClass: buttonIconColor,
-      chevronWidth: 'clamp(16px, 10cqmin, 48px)',
-      chevronSize: 'clamp(10px, 7cqmin, 32px)',
+      chevronWidth: 'clamp(20px, 10cqmin, 48px)',
+      chevronSize: 'clamp(13px, 7cqmin, 32px)',
     };
     const amountButtonClass = `bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink min-w-0 font-black tabular-nums leading-none`;
     const amountButtonStyle: React.CSSProperties = {
@@ -333,7 +335,7 @@ export const ScoreboardItem = React.memo(
                   )}
                   data-tour-widget={widgetId}
                   className={`bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
-                  style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
+                  style={{ padding: mainPadding }}
                 >
                   <Minus
                     style={{
@@ -367,7 +369,7 @@ export const ScoreboardItem = React.memo(
                   )}
                   data-tour-widget={widgetId}
                   className={`bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
-                  style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
+                  style={{ padding: mainPadding }}
                 >
                   <Plus
                     style={{

@@ -110,8 +110,12 @@ export const ScoreSplitButton: React.FC<{
     >
       <span
         title={label}
-        className="flex items-center justify-center h-full bg-current border-2 border-white rounded-lg hover:brightness-110 transition"
-        style={{ width: chevronWidth }}
+        className="flex items-center justify-center h-full bg-current border-solid border-white hover:brightness-110 transition"
+        style={{
+          width: chevronWidth,
+          borderWidth: 'clamp(1.5px, 1.2cqmin, 3px)',
+          borderRadius: 'clamp(3px, 3cqmin, 10px)',
+        }}
       >
         <ChevronDown
           aria-hidden="true"
