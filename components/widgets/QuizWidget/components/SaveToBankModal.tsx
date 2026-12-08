@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
@@ -114,15 +115,13 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
               <label className={labelClass} htmlFor="save-to-bank-title">
                 New bank title
               </label>
-              <input
+              <TextField
                 id="save-to-bank-title"
-                {...tourTypeAttr('quiz-banks.save-title', 'quiz')}
+                anchor={tourTypeAttr('quiz-banks.save-title', 'quiz')}
                 autoFocus
-                type="text"
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={setNewTitle}
                 placeholder="e.g. Unit 4: Cells"
-                className={inputClass}
               />
             </div>
           )}

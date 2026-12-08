@@ -1,4 +1,5 @@
 // Read-aloud language picker for the quiz editor's Settings tab (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.1).
+import { TextField } from '@/components/common/TextField';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,14 +67,12 @@ export const QuizLanguageField: React.FC<{
           <span className={labelClass}>
             {t('quizReadAloud.languageTagLabel', 'Language tag')}
           </span>
-          <input
-            type="text"
-            className={inputClass}
+          <TextField
             value={isPreset(value) ? '' : value}
-            {...tourTypeAttr('quiz-library.language-tag-input', 'quiz')}
+            anchor={tourTypeAttr('quiz-library.language-tag-input', 'quiz')}
             placeholder="pt-BR"
             spellCheck={false}
-            onChange={(e) => onChange(e.target.value.trim())}
+            onChange={(v) => onChange(v.trim())}
           />
         </label>
       )}

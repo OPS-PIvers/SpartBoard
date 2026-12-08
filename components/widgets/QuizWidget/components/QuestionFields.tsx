@@ -1,4 +1,5 @@
 // Question fields shared by the Quiz and Video Activity editors (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 1).
+import { TextAreaField } from '@/components/common/TextField';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -677,15 +678,14 @@ export const QuestionModifiedField: React.FC<{
   const toggleId = `${baseId}-modified`;
   const textId = `${baseId}-modified-text`;
   const textarea = (
-    <textarea
+    <TextAreaField
       id={textId}
       value={value}
-      onChange={(e) => onChange(e.target.value || undefined)}
+      onChange={(v) => onChange(v || undefined)}
       rows={2}
       aria-label="Modified version"
       placeholder="The question in simpler words"
-      className={`${inputClass} resize-y`}
-      {...tourTypeAttr('quiz-editor.modified-text', 'quiz')}
+      anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
     />
   );
   const body = parts ? <ModifiedPartsBody parts={parts} /> : textarea;
@@ -751,17 +751,16 @@ export const QuestionExplanationField: React.FC<
       <label className={labelClass}>
         {t('quizExplanations.heading', 'Explanation')}
       </label>
-      <textarea
-        {...tourTypeAttr('quiz-editor.explanation', 'quiz')}
+      <TextAreaField
+        anchor={tourTypeAttr('quiz-editor.explanation', 'quiz')}
         value={q.explanation ?? ''}
-        onChange={(e) => onChange({ explanation: e.target.value || undefined })}
+        onChange={(v) => onChange({ explanation: v || undefined })}
         rows={2}
         aria-label={t('quizExplanations.heading', 'Explanation')}
         placeholder={t(
           'quizExplanations.placeholder',
           'Why the answer is right'
         )}
-        className={`${inputClass} resize-y`}
       />
     </div>
   );

@@ -9,7 +9,6 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Search boxes that are not plain filters. This list only shrinks.
 const OWN_SEARCH_BOXES = [
   // Find button with a search icon, no search box.
-  'components/classes/SchoologyFindCourses.tsx',
   // Dev-only harness page.
   'components/dev/DistrictFoldersDevHarness.tsx',
   // Combobox with its own suggestion list and keyboard.
