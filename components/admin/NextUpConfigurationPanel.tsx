@@ -9,6 +9,7 @@ import {
 import { BuildingSelector } from './BuildingSelector';
 import { NextUpGlobalConfig } from '@/types';
 import { Settings2, ListOrdered, Palette, Type } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface NextUpConfigurationPanelProps {
   config: NextUpGlobalConfig;
@@ -52,9 +53,13 @@ export const NextUpConfigurationPanel: React.FC<
     <div className="space-y-6">
       {/* Building Selector */}
       <div>
-        <label className="text-xxs font-black text-slate-500 uppercase mb-3 block flex items-center gap-2 tracking-widest">
+        <SectionLabel
+          weight="black"
+          space="lg"
+          className="flex items-center gap-2"
+        >
           <Settings2 className="w-3 h-3" /> Select Building for Defaults
-        </label>
+        </SectionLabel>
         <BuildingSelector
           selectedId={selectedBuildingId}
           onSelect={setSelectedBuildingId}

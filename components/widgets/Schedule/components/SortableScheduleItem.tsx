@@ -23,6 +23,7 @@ import {
 } from '@/components/widgets/Schedule/utils';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Upper bound for the minutes field on a timer-mode duration input. */
 const MAX_TIMER_MINUTES = 180;
@@ -457,9 +458,15 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
         {/* Auto-launch expanded section */}
         {isExpanded && (
           <div className="border-t border-slate-100 px-3 py-2.5 bg-slate-50">
-            <p className="text-xxs font-semibold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1">
+            <SectionLabel
+              as="p"
+              weight="semibold"
+              tracking="wide"
+              block={false}
+              className="flex items-center gap-1 mb-2"
+            >
               <Link className="w-3 h-3" /> Auto-Launch Widget
-            </p>
+            </SectionLabel>
             <div className="grid grid-cols-3 gap-1.5">
               {AVAILABLE_WIDGETS.map((w) => {
                 const linked = item.linkedWidgets ?? [];

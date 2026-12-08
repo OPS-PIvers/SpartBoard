@@ -10,6 +10,7 @@ import {
   HELP_SHORTCUTS,
   type HelpShortcutGroup,
 } from '@/config/helpShortcuts';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface HelpShortcutsTabProps {
   query: string;
@@ -51,13 +52,17 @@ const SectionHeading: React.FC<{
   children: React.ReactNode;
   tour?: ReturnType<typeof tourAttr>;
 }> = ({ icon, children, tour }) => (
-  <h3
+  <SectionLabel
+    as="h3"
+    size="xs"
+    tracking="wider"
+    block={false}
+    className="flex items-center gap-2 mb-3"
     {...tour}
-    className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-3"
   >
     {icon}
     {children}
-  </h3>
+  </SectionLabel>
 );
 
 export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
@@ -146,9 +151,9 @@ export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
               if (rows.length === 0) return null;
               return (
                 <div key={group}>
-                  <h4 className="text-xxs font-bold uppercase tracking-widest text-slate-500 mb-2">
+                  <SectionLabel as="h4" space="md">
                     {t(`helpCenter.groups.${group}`)}
-                  </h4>
+                  </SectionLabel>
                   <ul className="flex flex-col divide-y divide-slate-100">
                     {rows.map((row) => (
                       <li
@@ -194,9 +199,9 @@ export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
               if (rows.length === 0) return null;
               return (
                 <div key={group}>
-                  <h4 className="text-xxs font-bold uppercase tracking-widest text-slate-500 mb-2">
+                  <SectionLabel as="h4" space="md">
                     {t(`helpCenter.groups.${group}`)}
-                  </h4>
+                  </SectionLabel>
                   <ul className="flex flex-col divide-y divide-slate-100">
                     {rows.map((row) => (
                       <li key={row.id} className="flex items-start gap-3 py-2">

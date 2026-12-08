@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -19,11 +21,11 @@ import {
   type AdminMemberTarget,
 } from './PlcAdminMembersEditor';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const inputClass =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
-const labelClass =
-  'block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5';
 
 const actionClass =
   'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-blue-primary hover:bg-slate-100 disabled:opacity-40';
@@ -256,18 +258,19 @@ export const BuildingGroupsManager: React.FC = () => {
           })}
         </h3>
         {!showForm && (
-          <button
+          <Button
             {...tourAttr('admin-plc.group-new')}
             type="button"
             onClick={() => setShowForm(true)}
             disabled={!orgId}
-            className="flex items-center gap-1.5 bg-brand-blue-primary text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+            textCase="sentence"
+            shape="xl"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             {t('admin.buildingGroups.new', {
               defaultValue: 'New building group',
             })}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -277,26 +280,25 @@ export const BuildingGroupsManager: React.FC = () => {
           className="grid gap-4 sm:grid-cols-2 border-b border-slate-200 pb-6"
         >
           <div>
-            <label htmlFor="bg-name" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-name">
               {t('admin.buildingGroups.name', { defaultValue: 'Name' })}
-            </label>
-            <input
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'name')}
+            </SectionLabel>
+            <TextField
+              anchor={tourFieldAttr('admin-plc.group-field', 'plc', 'name')}
               id="bg-name"
-              className={inputClass}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={setName}
               placeholder={t('admin.buildingGroups.namePlaceholder', {
                 defaultValue: 'e.g. Intermediate Staff',
               })}
             />
           </div>
           <div>
-            <label htmlFor="bg-building" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-building">
               {t('admin.buildingGroups.building', {
                 defaultValue: 'Building',
               })}
-            </label>
+            </SectionLabel>
             <select
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'building')}
               id="bg-building"
@@ -317,9 +319,9 @@ export const BuildingGroupsManager: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="bg-lead" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-lead">
               {t('admin.buildingGroups.lead', { defaultValue: 'Lead email' })}
-            </label>
+            </SectionLabel>
             <StaffEmailInput
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'lead')}
               id="bg-lead"
@@ -330,26 +332,27 @@ export const BuildingGroupsManager: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="bg-coleads" className={labelClass}>
+            <SectionLabel tone="faint" htmlFor="bg-coleads">
               {t('admin.buildingGroups.coLeads', {
                 defaultValue: 'Co-lead emails',
               })}
-            </label>
-            <input
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'coleads')}
+            </SectionLabel>
+            <TextField
+              anchor={tourFieldAttr('admin-plc.group-field', 'plc', 'coleads')}
               id="bg-coleads"
-              className={inputClass}
               value={coLeads}
-              onChange={(e) => setCoLeads(e.target.value)}
+              onChange={setCoLeads}
             />
           </div>
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">
-            <input
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'auto-roster')}
-              type="checkbox"
+            <Checkbox
+              anchor={tourFieldAttr(
+                'admin-plc.group-field',
+                'plc',
+                'auto-roster'
+              )}
               checked={autoRoster}
-              onChange={(e) => setAutoRoster(e.target.checked)}
-              className="h-4 w-4 accent-brand-blue-primary"
+              onChange={(checked) => setAutoRoster(checked)}
             />
             {t('admin.buildingGroups.autoRoster', {
               defaultValue: 'Add staff who sign in with this building',
@@ -364,16 +367,17 @@ export const BuildingGroupsManager: React.FC = () => {
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
             </button>
-            <button
+            <Button
               {...tourAttr('admin-plc.group-create')}
               type="submit"
               disabled={!canCreate || busyId === 'new'}
-              className="bg-brand-blue-primary text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+              textCase="sentence"
+              shape="xl"
             >
               {t('admin.buildingGroups.create', {
                 defaultValue: 'Create group',
               })}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -472,17 +476,15 @@ export const BuildingGroupsManager: React.FC = () => {
                     </p>
                   </div>
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                    <input
-                      {...tourFieldAttr(
+                    <Checkbox
+                      anchor={tourFieldAttr(
                         'admin-plc.group-auto-roster',
                         'plc',
                         g.id
                       )}
-                      type="checkbox"
                       checked={on}
                       disabled={busy}
                       onChange={() => void handleSync(g.id, !on)}
-                      className="h-4 w-4 accent-brand-blue-primary"
                     />
                     {t('admin.buildingGroups.autoRosterShort', {
                       defaultValue: 'Auto-add staff',

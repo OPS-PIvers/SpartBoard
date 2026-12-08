@@ -8,6 +8,7 @@ import {
   pingExtension,
 } from '@/components/tours/web/extensionClient';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export type SchoologyExportKind = 'quizzes' | 'banks';
 
 const COURSE_STEPS = [
@@ -73,19 +74,20 @@ export const SchoologyExportGuide: React.FC<{
           and select <strong>Send to SpartBoard</strong>.
         </p>
       )}
-      <button
-        type="button"
+      <TextLinkButton
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        {...tourAttr('import-wizard.schoology-steps')}
-        className="mx-auto mt-1 flex min-h-[44px] items-center gap-1 text-xs font-bold text-brand-blue-primary"
+        anchor={tourAttr('import-wizard.schoology-steps')}
+        tone="brand"
+        block
+        className="mx-auto mt-1 min-h-[44px]"
       >
         How to export from Schoology
         <ChevronDown
           className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
-      </button>
+      </TextLinkButton>
       {open && (
         <div className="space-y-2 rounded-xl bg-slate-50 p-3">
           {routes.map((r) => (

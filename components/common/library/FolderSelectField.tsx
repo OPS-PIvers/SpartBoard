@@ -14,6 +14,7 @@ import { Folder as FolderIcon, Inbox, ChevronDown } from 'lucide-react';
 import type { LibraryFolder } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderPickerPopover } from './FolderPickerPopover';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface FolderSelectFieldProps {
   /** All folders for this (user, widget) pair. */
@@ -62,9 +63,9 @@ export const FolderSelectField: React.FC<FolderSelectFieldProps> = ({
   return (
     <div className={isHeader ? 'min-w-0' : 'flex flex-col gap-1.5'}>
       {!isHeader && (
-        <label className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel size="xs" block={false}>
           {label}
-        </label>
+        </SectionLabel>
       )}
       <button
         ref={buttonRef}

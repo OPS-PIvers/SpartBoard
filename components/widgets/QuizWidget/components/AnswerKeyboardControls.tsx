@@ -2,6 +2,7 @@
 import React from 'react';
 import { Sigma } from 'lucide-react';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
+import { ToolToggleLink } from '@/components/common/ToolToggleLink';
 import { ACCENT_SETS } from '@/config/studentKeyboards';
 import type { AccentSetId, AnswerKeyboard } from '@/types';
 
@@ -12,31 +13,6 @@ export interface AnswerKeyboardProps {
   defaultAccents: AccentSetId;
 }
 
-const linkCls = (on: boolean) =>
-  `inline-flex items-center gap-1 text-xs font-bold transition-colors ${
-    on ? 'text-brand-blue-primary' : 'text-slate-400 hover:text-slate-700'
-  }`;
-
-export const KeyboardLink: React.FC<{
-  /** Omitted for one-shot inserts, which aren't toggles. */
-  on?: boolean;
-  onClick: () => void;
-  anchor: TourAnchorAttrs;
-  title?: string;
-  children: React.ReactNode;
-}> = ({ on, onClick, anchor, title, children }) => (
-  <button
-    type="button"
-    aria-pressed={on}
-    onClick={onClick}
-    title={title}
-    className={linkCls(on ?? false)}
-    {...anchor}
-  >
-    {children}
-  </button>
-);
-
 /** "Σ Math" and "á Accents" for the right side of an answer field's label row. */
 export const AnswerKeyboardLinks: React.FC<AnswerKeyboardProps> = ({
   value,
@@ -44,15 +20,15 @@ export const AnswerKeyboardLinks: React.FC<AnswerKeyboardProps> = ({
   defaultAccents,
 }) => (
   <span className="flex items-center gap-3">
-    <KeyboardLink
+    <ToolToggleLink
       on={value === 'math'}
       onClick={() => onChange(value === 'math' ? undefined : 'math')}
       anchor={tourTypeAttr('quiz-editor.answer-math', 'quiz')}
     >
       <Sigma className="w-3.5 h-3.5" aria-hidden />
       Math
-    </KeyboardLink>
-    <KeyboardLink
+    </ToolToggleLink>
+    <ToolToggleLink
       on={!!value && value !== 'math'}
       onClick={() =>
         onChange(value && value !== 'math' ? undefined : defaultAccents)
@@ -61,7 +37,7 @@ export const AnswerKeyboardLinks: React.FC<AnswerKeyboardProps> = ({
     >
       <span aria-hidden>á</span>
       Accents
-    </KeyboardLink>
+    </ToolToggleLink>
   </span>
 );
 

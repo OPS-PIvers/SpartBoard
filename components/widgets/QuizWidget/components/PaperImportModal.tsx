@@ -10,6 +10,7 @@
  * page when the teacher keeps pages (kept-pages K5, K6).
  */
 
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useLayoutEffect,
@@ -119,6 +120,7 @@ import {
 } from '@/utils/paperWritten';
 import { overAnsweredSections, sessionSectionsFor } from '@/utils/quizSections';
 import { lastFirst } from '@/utils/studentName';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const IMPORT_CHUNK = 200;
 /** Debounce for parking the review on the batch doc (plan Q26). */
@@ -1766,22 +1768,23 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 imported.
               </p>
               <div className="mt-2 flex gap-2">
-                <button
+                <Button
                   type="button"
                   {...tourTypeAttr('quiz-import.paper-resume', 'quiz')}
                   onClick={() => void handleResume()}
-                  className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+                  textCase="sentence"
                 >
                   Resume review
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   {...tourTypeAttr('quiz-import.paper-discard', 'quiz')}
                   onClick={() => void discardPending()}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
                 >
                   Discard it
-                </button>
+                </Button>
               </div>
             </section>
           )}
@@ -1900,13 +1903,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           ))}
         </ol>
         <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <input
-            type="checkbox"
-            {...tourTypeAttr('quiz-import.paper-key-confirm', 'quiz')}
+          <Checkbox
+            anchor={tourTypeAttr('quiz-import.paper-key-confirm', 'quiz')}
             checked={keyConfirmed}
             disabled={keyIncomplete}
-            onChange={(e) => setKeyConfirmed(e.target.checked)}
-            className="h-4 w-4 rounded-sm border-slate-300"
+            onChange={(checked) => setKeyConfirmed(checked)}
           />
           {keyIncomplete
             ? 'Fill in every row to confirm the key'
@@ -2115,7 +2116,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                       );
                     })}
                     {meta.multi ? (
-                      <button
+                      <Button
                         type="button"
                         {...tourFieldAttr(
                           'quiz-import.paper-answer-blank',
@@ -2126,12 +2127,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                         onClick={() =>
                           setMarked(sheet.seat, a.question, null, true)
                         }
-                        className="h-7 rounded-full border border-slate-300 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                        variant="quiet"
+                        textCase="sentence"
+                        size="sm"
+                        shape="pill"
+                        className="h-7"
                       >
                         {a.marked?.length ? 'Done' : 'Blank'}
-                      </button>
+                      </Button>
                     ) : (
-                      <button
+                      <Button
                         type="button"
                         {...tourFieldAttr(
                           'quiz-import.paper-answer-blank',
@@ -2140,10 +2145,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                         )}
                         aria-label={`Question ${meta.label}: blank`}
                         onClick={() => setAnswer(sheet.seat, a.question, null)}
-                        className="h-7 rounded-full border border-slate-300 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                        variant="quiet"
+                        textCase="sentence"
+                        size="sm"
+                        shape="pill"
+                        className="h-7"
                       >
                         Blank
-                      </button>
+                      </Button>
                     )}
                   </span>
                 </li>
@@ -2545,24 +2554,22 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 const sheet = assembled?.sheets.find((s) => s.seat === c.seat);
                 return (
                   <li key={c.seat} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      {...tourFieldAttr(
+                    <Checkbox
+                      anchor={tourFieldAttr(
                         'quiz-import.paper-replace-seat',
                         'quiz',
                         String(c.seat)
                       )}
-                      aria-label={`Replace seat ${c.seat}`}
+                      ariaLabel={`Replace seat ${c.seat}`}
                       checked={replaceSeats.has(c.seat)}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         setReplaceSeats((prev) => {
                           const next = new Set(prev);
-                          if (e.target.checked) next.add(c.seat);
+                          if (checked) next.add(c.seat);
                           else next.delete(c.seat);
                           return next;
                         })
                       }
-                      className="h-4 w-4 rounded-sm border-slate-300"
                     />
                     <span>
                       {sheet ? sheetLabel(sheet, rosters) : `Seat ${c.seat}`}
@@ -2605,34 +2612,35 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
   const footer =
     step === 'review' ? (
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-back', 'quiz')}
           onClick={() => setStep('setup')}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-import', 'quiz')}
           onClick={() => void handleImport()}
           disabled={!canImport || summary?.ready === 0 || uploadBlocked}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
         >
           Import {summary?.ready ?? 0} sheet{summary?.ready === 1 ? '' : 's'}
-        </button>
+        </Button>
       </div>
     ) : step === 'done' ? (
       <div className="flex justify-end">
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.paper-done', 'quiz')}
           onClick={onClose}
-          className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
         >
           Done
-        </button>
+        </Button>
       </div>
     ) : undefined;
 

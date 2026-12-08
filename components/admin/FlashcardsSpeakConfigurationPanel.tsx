@@ -1,4 +1,5 @@
 // District Speak defaults in admin_settings/flashcardsSpeak (plan §4.3, F22).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doc, setDoc } from 'firebase/firestore';
@@ -19,6 +20,7 @@ import {
 } from '@/config/pronunciationGroups';
 import { useFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardsSpeakAdminConfig';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const fieldClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -130,9 +132,15 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
           <Mic className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h3 className="text-sm font-black uppercase tracking-widest text-slate-700">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             {t('flashcards.speak.admin.title')}
-          </h3>
+          </SectionLabel>
           <p className="mt-1 text-sm text-slate-600">
             {t('flashcards.speak.admin.intro')}
           </p>
@@ -255,12 +263,12 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                 {t('flashcards.speak.admin.saved')}
               </span>
             )}
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('admin.widget-config.save', 'flashcards')}
               onClick={() => void handleSave()}
               disabled={!dirty || saving || readFailed}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -268,7 +276,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                 <Save className="h-4 w-4" aria-hidden />
               )}
               {t('flashcards.speak.admin.save')}
-            </button>
+            </Button>
           </div>
         </>
       )}

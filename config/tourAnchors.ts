@@ -6115,6 +6115,10 @@ export const TOUR_ANCHORS = {
     label: 'Remove a point for a team in Scoreboard',
     perField: true,
   },
+  'scoreboard.more-amounts': {
+    label: 'Team score in Scoreboard, opens more amounts',
+    perField: true,
+  },
   'scoreboard.add-point-amount': {
     label: 'Second or third point button for a team in Scoreboard',
     perField: true,
@@ -11171,6 +11175,11 @@ export const TOUR_ANCHORS = {
   },
   'admin.analytics.range': {
     label: 'Time range buttons in Analytics overview',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.tour-range': {
+    label: 'Time range buttons for tour prompts in Analytics',
     perField: true,
     panel: true,
   },

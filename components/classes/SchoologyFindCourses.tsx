@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Check, Loader2, Search } from 'lucide-react';
 import { functions } from '@/config/firebase';
@@ -11,6 +12,7 @@ import {
 } from '@/utils/ltiCourseLinks';
 import { syncRosterMirrorsBatch } from '@/utils/ltiRosterMirrors';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface SchoologyFindCoursesProps {
   /** Every roster; ClassLink ones are looked up. */
@@ -172,18 +174,17 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
               const inputId = `schoology-found-${row.rosterId}`;
               return (
                 <li key={row.rosterId} className="flex items-start gap-2">
-                  <input
+                  <Checkbox
                     id={inputId}
-                    type="checkbox"
                     checked={ready && checked.has(row.rosterId)}
                     disabled={!ready || linking}
                     onChange={() => toggle(row.rosterId)}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'schoology-link.found-row',
                       'schoology-link',
                       `row-${i + 1}`
                     )}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary disabled:opacity-40"
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1 flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                     <label htmlFor={inputId} className="min-w-0 flex-1">
@@ -229,16 +230,16 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
             })}
           </ul>
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               onClick={() => void handleLinkSelected()}
               disabled={checked.size === 0 || linking}
               {...tourAttr('schoology-link.link-selected')}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
             >
               {linking && <Loader2 size={14} className="animate-spin" />}
               Link selected ({checked.size})
-            </button>
+            </Button>
           </div>
         </>
       )}

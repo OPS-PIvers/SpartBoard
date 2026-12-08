@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { ArrowDownToLine, ChevronDown } from 'lucide-react';
 import {
   gradebookDocId,
@@ -28,6 +29,7 @@ import type {
   GradebookNotify,
   GradebookPopoverContext,
 } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface GradebookCellPopoverProps {
   anchor: HTMLElement;
@@ -355,12 +357,16 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <label
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                tone="strong"
+                block={false}
                 htmlFor={`${ids}-comment`}
-                className="text-xs font-semibold uppercase tracking-wide text-slate-700"
               >
                 Comment
-              </label>
+              </SectionLabel>
               <Toggle
                 small
                 checked={shared}
@@ -370,15 +376,15 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
                 Share with student
               </Toggle>
             </div>
-            <textarea
+            <TextAreaField
               id={`${ids}-comment`}
               rows={2}
               maxLength={5000}
               placeholder="Add a comment"
-              {...tourAttr('gradebook.cell.comment')}
+              anchor={tourAttr('gradebook.cell.comment')}
               value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              className="resize-y rounded-lg border border-slate-300 px-2.5 py-2 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30"
+              onChange={setCommentText}
+              className="text-[13px]"
             />
           </div>
         </>

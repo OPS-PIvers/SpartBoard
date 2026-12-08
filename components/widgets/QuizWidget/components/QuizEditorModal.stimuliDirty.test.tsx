@@ -121,7 +121,7 @@ describe('QuizEditorModal isDirty (stimuli compare)', () => {
     );
     expect(dirtyAttr()).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: /^stimuli$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
 
     const context = within(screen.getByTestId('context-pane'));
     fireEvent.click(context.getByRole('button', { name: 'Expand stimulus' }));
@@ -159,7 +159,7 @@ describe('QuizEditorModal isDirty (stimuli compare)', () => {
     );
     expect(dirtyAttr()).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: /^stimuli$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
 
     const context = within(screen.getByTestId('context-pane'));
     fireEvent.click(context.getByRole('button', { name: 'Expand stimulus' }));

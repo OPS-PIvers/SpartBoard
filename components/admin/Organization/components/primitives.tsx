@@ -2,6 +2,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { FieldShell } from '@/components/common/FieldShell';
+import { fieldClass } from '@/components/common/fieldStyles';
+import { Button, type ButtonVariant } from '@/components/common/Button';
 import {
   tourAttr,
   tourFieldAttr,
@@ -145,27 +148,21 @@ export const ViewHeader: React.FC<{
 
 // Button ------------------------------------------------------------
 
-type BtnVariant =
-  'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'dangerGhost';
+type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost';
 
-const BTN_VARIANT: Record<BtnVariant, string> = {
-  primary:
-    'bg-brand-blue-primary hover:bg-brand-blue-dark active:translate-y-px text-white shadow-xs',
-  secondary:
-    'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 active:translate-y-px shadow-xs',
-  tertiary:
-    'bg-brand-blue-lighter text-brand-blue-dark hover:bg-indigo-100 active:translate-y-px',
-  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100',
-  danger:
-    'bg-brand-red hover:bg-brand-red-dark text-white shadow-xs active:translate-y-px',
-  dangerGhost:
-    'bg-transparent text-brand-red hover:bg-rose-50 active:translate-y-px',
+// Admin names for the shared Button looks.
+const BTN_VARIANT: Record<BtnVariant, ButtonVariant> = {
+  primary: 'primary',
+  secondary: 'outline',
+  ghost: 'quiet',
+  danger: 'danger-solid',
+  dangerGhost: 'ghost-danger',
 };
 
-const BTN_SIZE: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'h-8 px-3 text-xs',
-  md: 'h-9 px-4 text-sm',
-  lg: 'h-10 px-5 text-sm',
+const BTN_HEIGHT: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'h-8',
+  md: 'h-9',
+  lg: 'h-10',
 };
 
 export const Btn: React.FC<
@@ -177,20 +174,18 @@ export const Btn: React.FC<
 > = ({
   variant = 'secondary',
   size = 'md',
-  icon,
-  children,
   className = '',
   type = 'button',
   ...rest
 }) => (
-  <button
+  <Button
     type={type}
-    className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 disabled:opacity-50 disabled:pointer-events-none ${BTN_VARIANT[variant]} ${BTN_SIZE[size]} ${className}`}
+    variant={BTN_VARIANT[variant]}
+    textCase="sentence"
+    size={size === 'sm' ? 'sm' : 'md'}
+    className={`${BTN_HEIGHT[size]} ${className}`}
     {...rest}
-  >
-    {icon}
-    {children}
-  </button>
+  />
 );
 
 // Card --------------------------------------------------------------
@@ -224,51 +219,14 @@ export const Card: React.FC<{
 
 // Field / Input -----------------------------------------------------
 
-export const Field: React.FC<{
-  label: string;
-  hint?: string;
-  error?: string;
-  required?: boolean;
-  htmlFor?: string;
-  children: React.ReactNode;
-  className?: string;
-}> = ({ label, hint, error, required, htmlFor, children, className = '' }) => {
-  const labelContent = (
-    <>
-      {label}
-      {required && <span className="text-brand-red ml-0.5">*</span>}
-    </>
-  );
-  return (
-    <div className={`space-y-1.5 ${className}`}>
-      {htmlFor ? (
-        <label
-          htmlFor={htmlFor}
-          className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
-        >
-          {labelContent}
-        </label>
-      ) : (
-        <div className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
-          {labelContent}
-        </div>
-      )}
-      {children}
-      {error ? (
-        <p className="text-xs text-brand-red">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-slate-500">{hint}</p>
-      ) : null}
-    </div>
-  );
-};
+export const Field = FieldShell;
 
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
   className = '',
   ...rest
 }) => (
-  <input
-    className={`w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 disabled:bg-slate-50 disabled:text-slate-500 ${className}`}
+  <input // no-tour-anchor: callers pass their own anchor
+    className={`${fieldClass()} h-10 ${className}`}
     {...rest}
   />
 );
@@ -276,8 +234,8 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
 export const Textarea: React.FC<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
 > = ({ className = '', ...rest }) => (
-  <textarea
-    className={`w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 ${className}`}
+  <textarea // no-tour-anchor: callers pass their own anchor
+    className={`${fieldClass()} ${className}`}
     {...rest}
   />
 );
@@ -297,18 +255,6 @@ export const Select: React.FC<
 // The previous local re-implementation was removed to converge on the shared
 // component (avoids silent drift as the common Toggle gains aria/dark-mode/
 // motion-reduce improvements).
-
-// Checkbox ----------------------------------------------------------
-
-export const Checkbox: React.FC<
-  React.InputHTMLAttributes<HTMLInputElement>
-> = ({ className = '', type: _type, ...rest }) => (
-  <input
-    {...rest}
-    type="checkbox"
-    className={`h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40 ${className}`}
-  />
-);
 
 // Avatar ------------------------------------------------------------
 

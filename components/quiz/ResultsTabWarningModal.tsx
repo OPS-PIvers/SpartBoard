@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
@@ -51,15 +52,17 @@ export const ResultsTabWarningModal: React.FC<ResultsTabWarningModalProps> = ({
             ? ` — ${remaining} more will lock you out.`
             : ' — next time you leave, you will be locked out.'}
         </p>
-        <button
+        <Button
           {...tourAttr('student.quiz.results-tab-warning-dismiss')}
           type="button"
           autoFocus
           onClick={onDismiss}
-          className="mt-5 w-full rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          fullWidth
+          className="mt-5"
         >
           I understand
-        </button>
+        </Button>
       </div>
     </Modal>
   );

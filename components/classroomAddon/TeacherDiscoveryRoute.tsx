@@ -23,6 +23,7 @@
  *        - Quiz → `/classroom-addon/student?code=<code>`
  *        - VA   → `/classroom-addon/student?kind=va&sessionId=<sessionId>`
  */
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -31,6 +32,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { httpsCallable } from 'firebase/functions';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db, functions } from '@/config/firebase';
@@ -105,6 +107,7 @@ import {
   AddonSelect,
 } from './AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { Checkbox } from '@/components/common/Checkbox';
 
 // The teacher/discovery iframe creates attachments → needs the teacher scope.
 // (The SpartBoard sign-in above grants Drive separately, via AuthContext.)
@@ -1056,34 +1059,19 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {/* Segmented Quiz / Video Activity selector */}
-          <div
-            role="tablist"
-            aria-label="Activity type"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
-          >
-            {KIND_TABS.map((tab) => {
-              const active = kind === tab.value;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  disabled={busy}
-                  onClick={() => setKind(tab.value)}
-                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition disabled:opacity-50 ${
-                    active
-                      ? 'bg-linear-to-r from-brand-blue-primary to-brand-blue-light text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* no-tour-anchor: add-on page outside the tour surface */}
+          <SegmentedControl
+            fullWidth
+            ariaLabel="Activity type"
+            value={kind}
+            onChange={setKind}
+            options={KIND_TABS.map((tab) => ({
+              value: tab.value,
+              label: tab.label,
+              icon: tab.icon,
+              disabled: busy,
+            }))}
+          />
 
           {/* Library picker */}
           <AddonCard className="p-4">
@@ -1151,14 +1139,12 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
                   Your name{' '}
                   <span className="font-normal text-slate-500">(optional)</span>
                 </label>
-                <input
+                <TextField
                   id={teacherNameId}
-                  type="text"
                   value={teacherName}
-                  onChange={(e) => setTeacherName(e.target.value)}
+                  onChange={setTeacherName}
                   placeholder={defaultTeacherName || 'Teacher name'}
                   disabled={busy}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
 
@@ -1213,11 +1199,10 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
               {plcs.length > 0 && (
                 <div className="space-y-2">
                   <label className="flex items-center gap-2.5 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={plcShareEnabled}
-                      onChange={(e) => {
-                        const on = e.target.checked;
+                      onChange={(checked) => {
+                        const on = checked;
                         setPlcShareEnabled(on);
                         // Preselect the sole PLC so a one-PLC teacher doesn't
                         // have to also pick from a single-item list.
@@ -1226,7 +1211,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
                         }
                       }}
                       disabled={busy}
-                      className="h-4 w-4 rounded-sm accent-brand-blue-light"
                     />
                     Share results with a PLC
                   </label>

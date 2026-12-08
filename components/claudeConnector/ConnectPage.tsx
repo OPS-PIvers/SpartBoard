@@ -1,4 +1,5 @@
 // OAuth consent page for the Claude connector (docs/plans/shipped/CLAUDE_CONNECTOR.md CC-D1).
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { AlertCircle, Check, Loader2, LogIn, X } from 'lucide-react';
@@ -220,13 +221,17 @@ export const ConnectPage: React.FC = () => {
           <p className="text-slate-600 mb-7 text-sm sm:text-base leading-relaxed">
             Sign in with your school Google account to continue.
           </p>
-          <button /* no-tour-anchor: standalone /connect page, never on the board */
+          <Button /* no-tour-anchor: standalone /connect page, never on the board */
             onClick={() => {
               setBusy('signin');
               signInWithGoogle().catch(() => setBusy(null));
             }}
             disabled={busy === 'signin'}
-            className="w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-brand-blue-primary/25 hover:bg-brand-blue-dark transition-all active:scale-[0.98] disabled:opacity-70"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             {busy === 'signin' ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -236,7 +241,7 @@ export const ConnectPage: React.FC = () => {
                 Sign in with Google
               </>
             )}
-          </button>
+          </Button>
         </div>
       </Shell>
     );
@@ -326,19 +331,23 @@ export const ConnectPage: React.FC = () => {
         </p>
       </div>
       <div className="flex flex-col gap-3">
-        <button /* no-tour-anchor: standalone /connect page, never on the board */
+        <Button /* no-tour-anchor: standalone /connect page, never on the board */
           onClick={() => {
             void decide('approve');
           }}
           disabled={busy !== null}
-          className="w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center shadow-lg shadow-brand-blue-primary/25 hover:bg-brand-blue-dark transition-all active:scale-[0.98] disabled:opacity-70"
+          type="button"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
           {busy === 'approve' ? (
             <Loader2 className="w-5 h-5 animate-spin" />
           ) : (
             'Allow'
           )}
-        </button>
+        </Button>
         <button /* no-tour-anchor: standalone /connect page, never on the board */
           onClick={() => {
             void decide('deny');

@@ -1,4 +1,5 @@
 // The one Import for rubrics, in the rubric editor and on the Library page: CSV, a share link, or a file the AI reads.
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { Download } from 'lucide-react';
 import type { Rubric } from '@/types';
@@ -91,14 +92,17 @@ export const RubricImportWizard: React.FC<RubricImportWizardProps> = ({
           <div className="space-y-2">
             <p>One row per category, with 2 to 6 levels.</p>
             {/* no-tour-anchor: a download inside the format help, next to the anchored template buttons */}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
+              textCase="sentence"
               onClick={downloadTemplate}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary"
+              icon={<Download className="h-3.5 w-3.5" aria-hidden />}
+              className="inline-flex"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden />
               Download template CSV
-            </button>
+            </Button>
           </div>
         ),
       },

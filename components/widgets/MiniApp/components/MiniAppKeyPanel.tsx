@@ -1,6 +1,7 @@
 // Editor panel for whether an app sends results, its questions and the answer key (MINI_APP_RESULTS.md D4, D5, D12).
+import { TextField } from '@/components/common/TextField';
 import React from 'react';
-import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
 import type { MiniAppQuestionType } from '@/types';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/utils/miniAppEditorDraft';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
+import { AddLink } from '@/components/common/AddLink';
 const FIELD =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const SMALL_LABEL = 'block text-xs font-medium text-slate-500 mb-1';
@@ -79,11 +81,11 @@ const AnswerField: React.FC<{
     <label className="block">
       <span className={SMALL_LABEL}>{label}</span>
       {/* no-tour-anchor: per-question row, generated from the answer key list */}
-      <input
+      <TextField
         value={row.answer}
-        onChange={(e) => onChange({ answer: e.target.value })}
+        onChange={(v) => onChange({ answer: v })}
         placeholder={ANSWER_PLACEHOLDER[row.type]}
-        className={FIELD}
+        className="placeholder-slate-400"
       />
     </label>
   );
@@ -147,12 +149,12 @@ export const MiniAppKeyPanel: React.FC<{
                     Q{i + 1}
                   </span>
                   {/* no-tour-anchor: per-question row, generated from the answer key list */}
-                  <input
+                  <TextField
                     value={row.prompt}
-                    onChange={(e) => update(i, { prompt: e.target.value })}
+                    onChange={(v) => update(i, { prompt: v })}
                     placeholder="Question"
                     aria-label={`Question ${i + 1}`}
-                    className={FIELD}
+                    className="placeholder-slate-400"
                   />
                   {/* no-tour-anchor: per-question row, generated from the answer key list */}
                   <button
@@ -216,15 +218,15 @@ export const MiniAppKeyPanel: React.FC<{
             ))}
           </ol>
 
-          <button
-            type="button"
+          <AddLink
             onClick={() => onRowsChange([...rows, blankQuestion(rows)])}
-            {...tourTypeAttr('mini-app.key-add-question', 'miniApp')}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:text-brand-blue-dark"
+            anchor={tourTypeAttr('mini-app.key-add-question', 'miniApp')}
+            tone="brand"
+            size="sm"
+            className="mt-3"
           >
-            <Plus className="w-4 h-4" />
             Add question
-          </button>
+          </AddLink>
         </div>
       )}
     </section>

@@ -7,6 +7,7 @@ import { canonicalBuildingId } from '@/config/buildings';
 import { formatRelativeTime } from './overviewMetrics';
 import { formatChange, percentChange, type WidgetUsage } from './widgetUsage';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
@@ -177,9 +178,15 @@ export const WidgetUsersModal: React.FC<{
         <dl className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-200 border-y border-slate-200">
           {stats.map((s) => (
             <div key={s.label} className="px-4 py-3">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <SectionLabel
+                as="dt"
+                size="xs"
+                weight="semibold"
+                tracking="wider"
+                space="none"
+              >
                 {s.label}
-              </dt>
+              </SectionLabel>
               <dd className="mt-1 text-lg font-semibold text-slate-900">
                 {s.value}
               </dd>

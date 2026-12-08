@@ -15,6 +15,7 @@
  * key prop to force a fresh editor instance.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   Bold,
@@ -889,14 +890,14 @@ const WrittenResponseEditorInner: React.FC<
             >
               Cancel
             </button>
-            <button
+            <Button
               {...tourAttr('student.quiz.equation-insert')}
               type="button"
               onClick={commitEquation}
-              className="px-4 py-2 rounded-lg text-sm font-bold bg-brand-blue-primary text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
             >
               {mathDraft.editing ? 'Update' : 'Insert'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

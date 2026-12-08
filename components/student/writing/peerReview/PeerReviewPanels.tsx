@@ -1,4 +1,5 @@
 // Writing peer review on the student page: reviewing a partner's writing, and the notes partners left on mine.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { Loader2, MessageSquare, PencilLine } from 'lucide-react';
 import type { WritingPeerAccess, WritingPeerMark } from '@/types';
@@ -215,13 +216,15 @@ export const PartnerReviewPanel: React.FC<{
               )}
               <div className="flex justify-end gap-1">
                 {/* no-tour-anchor: student page; live tours run in the teacher app */}
-                <button
+                <Button
                   type="button"
                   onClick={() => setDraft(null)}
-                  className={`${BTN} text-slate-700 hover:bg-slate-100`}
+                  variant="quiet"
+                  textCase="sentence"
+                  className="min-h-[40px]"
                 >
                   {S.cancel}
-                </button>
+                </Button>
                 {/* no-tour-anchor: student page; live tours run in the teacher app */}
                 <button
                   type="button"

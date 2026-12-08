@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const UNIT_SIZE = 18; // px
 const GAP = 2;
@@ -124,14 +125,18 @@ export const Base10BlocksTool: React.FC = () => {
     >
       {/* Toolbar - Adaptive sizing */}
       <div className="flex items-center gap-x-3 gap-y-2 flex-wrap shrink-0">
-        <span
-          className="font-black text-slate-400 uppercase tracking-widest"
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="black"
+          tone="faint"
+          block={false}
           style={{
             fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Add:
-        </span>
+        </SectionLabel>
         {(
           [
             { type: 'flat', label: 'Flat (100)', color: 'bg-amber-400' },

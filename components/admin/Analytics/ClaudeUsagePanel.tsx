@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { Info } from 'lucide-react';
 import type { ClaudeUsage } from './AnalyticsManager';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NAVY = '#2d3f89';
 const GRID = '#e2e8f0';
@@ -55,9 +56,15 @@ const ChangesTooltip = ({
 
 const Kpi: React.FC<{ title: string; value: number }> = ({ title, value }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <SectionLabel
+      as="p"
+      size="xs"
+      weight="semibold"
+      tracking="wider"
+      space="none"
+    >
       {title}
-    </p>
+    </SectionLabel>
     <p className="text-3xl font-black text-slate-900 mt-1">
       {NUMBER.format(value)}
     </p>
@@ -70,9 +77,9 @@ const Card: React.FC<{ title: string; children: React.ReactNode }> = ({
   children,
 }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
       {title}
-    </h3>
+    </SectionLabel>
     {children}
   </div>
 );
@@ -115,9 +122,15 @@ export const ClaudeUsagePanel: React.FC<{ usage: ClaudeUsage | undefined }> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+        <SectionLabel
+          as="h3"
+          size="sm"
+          tracking="wider"
+          tone="strong"
+          space="none"
+        >
           Claude connector usage
-        </h3>
+        </SectionLabel>
         <p className="text-sm text-slate-500 mt-1">
           Counts include only changes Claude saved. Reading items and answering
           questions are not counted.

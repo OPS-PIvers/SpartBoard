@@ -1,0 +1,7 @@
+{
+  "checkbox": {
+    "components/flashcards/FlashcardPlayer.tsx": 1,
+    "components/gradebook/popovers/popoverParts.tsx": 1
+  },
+  "switch": {}
+}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UserPlus, UserMinus } from 'lucide-react';
@@ -193,16 +194,17 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
             </option>
           ))}
         </select>
-        <button
+        <Button
           {...tourAttr('admin-plc.member-add')}
           type="button"
           onClick={handleAdd}
           disabled={busy || !selectedEmail}
-          className="flex items-center gap-1 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+          textCase="sentence"
+          size="sm"
         >
           <UserPlus className="w-4 h-4" aria-hidden="true" />
           {t('admin.plc.recovery.addMember', { defaultValue: 'Add' })}
-        </button>
+        </Button>
       </div>
       {!loading && addable.length === 0 && (
         <p className="text-xs text-slate-400 italic">

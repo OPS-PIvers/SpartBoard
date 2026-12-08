@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -19,6 +20,7 @@ import {
   toBenchmarkDoc,
   type StandardSetEntry,
 } from '@/utils/standardsCatalog';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const BATCH_SIZE = 450;
 
@@ -121,16 +123,17 @@ const StandardSetRow: React.FC<{ entry: StandardSetEntry }> = ({ entry }) => {
           </p>
         )}
       </div>
-      <button
+      <Button
         {...tourAttr('admin.standards.seed')}
         type="button"
         onClick={handleSeed}
         disabled={state.running}
-        className="shrink-0 inline-flex items-center gap-2 px-3 py-2 bg-brand-blue-primary text-white text-sm rounded-lg hover:bg-brand-blue-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
+        className="shrink-0"
       >
         {state.running && <Loader2 className="w-4 h-4 animate-spin" />}
         {state.running ? 'Seeding…' : 'Seed / re-seed'}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -140,9 +143,9 @@ export const StandardsPanel: React.FC = () => (
     <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
       <BookOpenCheck className="w-4 h-4 text-brand-blue-primary" />
       <div>
-        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+        <SectionLabel as="h4" size="xs" tone="ink" space="none">
           Standards
-        </h4>
+        </SectionLabel>
         <p className="text-xxs text-slate-500 mt-0.5">
           Re-seeding never deletes.
         </p>

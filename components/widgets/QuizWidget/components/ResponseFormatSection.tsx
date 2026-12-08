@@ -19,10 +19,8 @@ import type {
   WhiteboardStartingImage,
 } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import {
-  AttemptLimitRow,
-  ToggleRow,
-} from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { AttemptLimitRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { labelClass, inputClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';

@@ -718,6 +718,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "schedule#textSizePreset",
       "scoreboard#layout",
       "scoreboard#pointValues",
+      "scoreboard#quickAmounts",
       "scoreboard#teams",
       "seating-chart#furniture",
       "seating-chart#names",
@@ -13346,6 +13347,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Mode tabs - Pick questions or Random draw in Quiz banks, by item",
     "scope": "field",
     "panel": true,
+    "keys": [
+      "quiz#pick",
+      "quiz#random"
+    ],
     "routes": [
       {
         "surface": "quiz.editor.bank-picker",
@@ -24737,6 +24742,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "scoreboard.remove-point",
     "label": "Remove a point for a team in Scoreboard",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.face",
+        "kind": "widget",
+        "widget_type": "scoreboard",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scoreboard.more-amounts",
+    "label": "Team score in Scoreboard, opens more amounts",
     "scope": "field",
     "routes": [
       {
@@ -46962,6 +46983,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#analytics"
         ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.tour-range",
+    "label": "Time range buttons for tour prompts in Analytics",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#tours"
+        ],
+        "reveal": "admin.analytics.tab:admin#tours",
         "needs": [
           "admin"
         ]

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Image as ImageIcon, X, Smile } from 'lucide-react';
 import { useLucideIconMap } from '@/utils/lucideIconMap';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
@@ -136,18 +137,17 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
 
       {tab === 'icon' && (
         <div className="space-y-2">
-          <input
-            type="text"
+          <TextField
             value={iconSearch}
-            onChange={(e) => setIconSearch(e.target.value)}
+            onChange={setIconSearch}
             placeholder="Search icons..."
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'widget-settings.stations.icon-search',
               widgetType,
               fieldKey
             )}
             data-tour-widget={widgetId}
-            className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
+            size="sm"
           />
           <div className="grid grid-cols-8 gap-1.5 max-h-48 overflow-y-auto custom-scrollbar p-1 border border-slate-200 rounded-lg bg-white">
             {filteredIcons.map((name) => {

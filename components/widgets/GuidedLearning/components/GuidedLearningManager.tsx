@@ -111,6 +111,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /* ─── Unified list item ───────────────────────────────────────────────────── */
 
@@ -1711,8 +1712,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                 style={{ gap: 'min(8px, 2cqmin)' }}
               >
                 {isBuildingFiltered && (
-                  <span
-                    className="inline-flex items-center font-bold uppercase tracking-widest text-slate-500"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    block={false}
+                    className="inline-flex items-center"
                     style={{
                       gap: 'min(4px, 1cqmin)',
                       fontSize:
@@ -1726,7 +1730,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                       }}
                     />
                     Building library
-                  </span>
+                  </SectionLabel>
                 )}
                 {userId && (
                   <button

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   CheckSquare,
@@ -43,6 +44,7 @@ import { visibleTeammateBanks } from './teammateBankRows';
 import { placementSourceKey } from '@/hooks/useLibraryPlacements';
 import { useBankMenuActions } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Banks filed in the Quiz library's folders, listed flat beside the Quiz sidebar. */
 export interface BankLibraryFolders {
@@ -591,15 +593,16 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
         titleClassName="text-brand-blue-primary"
         subtitleClassName="text-brand-blue-primary/60"
         action={
-          <button
+          <Button
             type="button"
             {...tourTypeAttr('quiz-banks.empty-new-bank', 'quiz')}
             onClick={onNewBank}
-            className="flex items-center gap-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-2xl transition-all shadow-md active:scale-95 px-5 py-2.5 text-sm"
+            textCase="sentence"
+            shape="xl"
           >
             <Plus className="w-4 h-4" />
             New bank
-          </button>
+          </Button>
         }
       />
     ) : (
@@ -692,9 +695,9 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
           aria-label="Banks shared with me"
           className="flex flex-col gap-2"
         >
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h4" size="xs" tracking="wider" space="none">
             Shared with me ({sharedBankSources.length})
-          </h4>
+          </SectionLabel>
           <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {sharedBankSources.map((source) => (
               <li
@@ -718,7 +721,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
                   </span>
                 </span>
                 {onPreviewBank && (
-                  <button
+                  <Button
                     type="button"
                     {...tourFieldAttr(
                       'quiz-banks.shared-preview',
@@ -726,11 +729,14 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
                       source.key
                     )}
                     onClick={() => onPreviewBank(source)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+                    variant="outline"
+                    textCase="sentence"
+                    size="xs"
+                    className="shrink-0"
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     Preview
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}

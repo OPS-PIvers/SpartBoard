@@ -16,6 +16,7 @@ import {
   readInputSignSettings,
 } from '@/utils/inputSignalSettings';
 import { BadgePopover } from './BadgePopover';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface InputSignalsBadgeProps {
   signals: InputSignals | undefined;
@@ -116,10 +117,10 @@ export const InputSignalsBadge: React.FC<InputSignalsBadgeProps> = ({
           </p>
           {attempts.map(({ attempt, findings, browsers, dictatedChars }) => (
             <div key={attempt} className="mt-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="p" size="xs" tracking="wider" space="none">
                 {attempts.length > 1 ? `Attempt ${attempt + 1}: ` : ''}
                 {findings.length} {unit[findings.length === 1 ? 0 : 1]}
-              </p>
+              </SectionLabel>
               <ul className="space-y-2">
                 {findings.map((f) => (
                   <li

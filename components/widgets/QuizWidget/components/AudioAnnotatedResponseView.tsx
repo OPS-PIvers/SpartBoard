@@ -8,6 +8,7 @@
  * `<audio>` element driving styled controls, never the browser's own.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -210,7 +211,7 @@ export const AudioAnnotatedResponseView: React.FC<
         onTimeUpdate={(e) => setElapsedMs(e.currentTarget.currentTime * 1000)}
       />
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
           onClick={toggle}
           {...tourTypeAttr('quiz-grading.audio-play', 'quiz')}
@@ -219,14 +220,16 @@ export const AudioAnnotatedResponseView: React.FC<
               ? t('quizMediaResponse.grading.player.pause')
               : t('quizMediaResponse.grading.player.play')
           }
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue-primary text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+          size="icon"
+          shape="pill"
+          className="h-10 w-10 shrink-0"
         >
           {playing ? (
             <Pause aria-hidden className="h-4 w-4" />
           ) : (
             <Play aria-hidden className="h-4 w-4" />
           )}
-        </button>
+        </Button>
 
         {peaksStatus === 'ready' && hasGap && (
           <button
@@ -315,16 +318,19 @@ export const AudioAnnotatedResponseView: React.FC<
           {formatTimecode(elapsedMs)} / {formatTimecode(totalMs)}
         </span>
 
-        <button
+        <Button
           type="button"
           onClick={addAtCursor}
           {...tourTypeAttr('quiz-grading.audio-add-comment', 'quiz')}
           disabled={disabled}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="shrink-0"
         >
           <MessageSquarePlus aria-hidden className="h-3.5 w-3.5" />
           {t('quizMediaResponse.grading.player.addComment')}
-        </button>
+        </Button>
       </div>
 
       <TimedNotesList

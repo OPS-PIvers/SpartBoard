@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import {
@@ -30,6 +31,8 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
 import { extractYouTubeId } from '@/utils/youtube';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -112,9 +115,15 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
 
   return (
     <div className="col-span-2 space-y-2">
-      <span className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        size="xs"
+        weight="semibold"
+        tracking="wider"
+        space="none"
+      >
         Thumbnail
-      </span>
+      </SectionLabel>
       <ImagePicker
         value={thumbnail || undefined}
         tourScope={{ type: 'admin.music', field: 'thumbnail' }}
@@ -328,37 +337,28 @@ export const MusicManager: React.FC = () => {
                 <div className="p-4 space-y-3 bg-slate-50">
                   {/* Row 1: Title + Channel */}
                   <div className="grid grid-cols-2 gap-3">
-                    <input
-                      {...tourAttr('admin.music.title')}
-                      type="text"
+                    <TextField
+                      anchor={tourAttr('admin.music.title')}
                       placeholder="Title (e.g. Lofi Beats)"
                       value={editForm.title ?? ''}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, title: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
+                      onChange={(v) => setEditForm({ ...editForm, title: v })}
                     />
-                    <input
-                      {...tourAttr('admin.music.channel')}
-                      type="text"
+                    <TextField
+                      anchor={tourAttr('admin.music.channel')}
                       placeholder="Channel / Artist"
                       value={editForm.channel ?? ''}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, channel: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
+                      onChange={(v) => setEditForm({ ...editForm, channel: v })}
                     />
                   </div>
 
                   {/* Row 2: URL (auto-fetches YouTube thumbnail) */}
                   <div>
-                    <input
-                      {...tourAttr('admin.music.url')}
+                    <TextField
+                      anchor={tourAttr('admin.music.url')}
                       type="url"
                       placeholder="YouTube or Spotify URL"
                       value={editForm.url ?? ''}
-                      onChange={(e) => handleUrlChange(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
+                      onChange={handleUrlChange}
                     />
                     {extractYouTubeId(editForm.url ?? '') && (
                       <p className="text-xs text-emerald-600 mt-1">
@@ -381,9 +381,14 @@ export const MusicManager: React.FC = () => {
 
                   {/* Row 4: Genre */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                    <SectionLabel
+                      size="xs"
+                      weight="semibold"
+                      tracking="wider"
+                      space="xs"
+                    >
                       Genre
-                    </label>
+                    </SectionLabel>
                     <select
                       {...tourAttr('admin.music.genre')}
                       value={editForm.genre ?? ''}
@@ -406,12 +411,12 @@ export const MusicManager: React.FC = () => {
 
                   {/* Row 5: Building assignment */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <SectionLabel size="xs" weight="semibold" tracking="wider">
                       Visible to Buildings{' '}
                       <span className="normal-case font-normal text-slate-400">
                         (leave unchecked for all buildings)
                       </span>
-                    </label>
+                    </SectionLabel>
                     <div className="flex flex-wrap gap-2">
                       {BUILDINGS.map((building) => {
                         const checked = (editForm.buildingIds ?? []).includes(
@@ -512,9 +517,14 @@ export const MusicManager: React.FC = () => {
                         {station.title}
                       </p>
                       {station.genre && (
-                        <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full shrink-0">
+                        <StatusBadge
+                          tone="neutral"
+                          size="xs"
+                          uppercase={false}
+                          className="shrink-0"
+                        >
                           {station.genre}
-                        </span>
+                        </StatusBadge>
                       )}
                       {(() => {
                         const bids = station.buildingIds;
@@ -525,9 +535,14 @@ export const MusicManager: React.FC = () => {
                               '1 building')
                             : `${bids.length} buildings`;
                         return (
-                          <span className="text-xs bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full shrink-0">
+                          <StatusBadge
+                            tone="info"
+                            size="xs"
+                            uppercase={false}
+                            className="shrink-0"
+                          >
                             {label}
-                          </span>
+                          </StatusBadge>
                         );
                       })()}
                     </div>

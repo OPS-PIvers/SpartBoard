@@ -1,4 +1,5 @@
 // Admin card for `admin_settings/subjects`: the content areas teachers pick in their profile.
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
@@ -209,15 +210,15 @@ export const SubjectsPanel: React.FC = () => {
               onChange={(e) => setNewLabel(e.target.value)}
               className={`${inputClass} flex-1`}
             />
-            <button
+            <Button
               {...tourAttr('admin.subjects.add')}
               type="submit"
               disabled={saving || !newLabel.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
 
           {error && (

@@ -1,5 +1,6 @@
 /** Section intro, breadcrumb and the "answered N of N" lock in the student player (QUIZ_EXAMVIEW_IMPORT.md E12, E13). */
 
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Lock } from 'lucide-react';
@@ -50,15 +51,19 @@ export const SectionIntroDialog: React.FC<{
           </p>
         )}
         {choose && <p className="mt-3 font-bold">{choose}</p>}
-        <button
+        <Button
           {...tourAttr('student.quiz.part-intro-close')}
           type="button"
           onClick={onClose}
           autoFocus
-          className="mt-6 w-full rounded-xl bg-brand-blue-primary px-4 py-3 font-bold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
+          className="mt-6"
         >
           {t('quizSections.start', 'Start')}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

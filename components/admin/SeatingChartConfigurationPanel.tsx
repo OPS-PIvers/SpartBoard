@@ -8,6 +8,7 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface SeatingChartConfigurationPanelProps {
   config: Record<string, unknown>;
   onChange: (newConfig: Record<string, unknown>) => void;
@@ -66,9 +67,15 @@ export const SeatingChartConfigurationPanel: React.FC<
 
       <div className="p-5 space-y-6">
         <div className="space-y-4">
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Seating Chart Building Defaults
-          </h3>
+          </SectionLabel>
           <p className="text-xs text-slate-500">
             Configure the default settings that are applied when a teacher in
             this building adds the Seating Chart widget to their dashboard.

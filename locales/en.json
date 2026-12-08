@@ -1296,6 +1296,10 @@
       "membersTitle": "Members from the class group",
       "sortByScore": "Sort by score",
       "pointButtons": "Point buttons",
+      "quickAmounts": "Quick amounts",
+      "quickAmountsHelp": "Tap a team's score to use these.",
+      "addQuickAmount": "Add amount",
+      "quickAmount": "Amount",
       "pointPreset": {
         "1": "+1",
         "1-2-3": "+1, +2, +3",
@@ -2923,7 +2927,10 @@
       "addSign": "Add",
       "removeSign": "Remove",
       "clearAmount": "Clear",
-      "deleteDigit": "Delete last digit"
+      "deleteDigit": "Delete last digit",
+      "moreAmounts": "More amounts",
+      "scoreMoreAmounts": "{{score}} points. More amounts",
+      "customAmount": "Custom"
     },
     "sound": {
       "tooLoud": "Too loud",
@@ -3016,10 +3023,10 @@
       "setDefault": "Set as default in this folder",
       "pin": "Pin",
       "unpin": "Unpin",
-      "move": "Move to…",
+      "move": "Move to",
       "color": "Set color",
-      "share": "Share…",
-      "saveAsTemplate": "Save as Template…",
+      "share": "Share",
+      "saveAsTemplate": "Save as Template",
       "delete": "Delete"
     }
   },
@@ -5605,8 +5612,8 @@
   },
   "subShare": {
     "menu": {
-      "share": "Share with a sub…",
-      "update": "Update sub share…",
+      "share": "Share with a sub",
+      "update": "Update sub share",
       "sharedUntil": "Shared with a sub until {{date}}"
     },
     "panel": {

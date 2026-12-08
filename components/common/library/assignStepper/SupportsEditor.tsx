@@ -1,4 +1,7 @@
 // A modification group's supports: text, links and files the student opens during the quiz.
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useId, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -61,9 +64,6 @@ const isHttpsUrl = (raw: string): boolean => {
     return false;
   }
 };
-
-const inputCls =
-  'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
 export const SupportsEditor: React.FC<{
   supports: QuizSupport[];
@@ -275,7 +275,7 @@ export const SupportsEditor: React.FC<{
         <span className="text-sm font-medium text-slate-700">Supports</span>
         {!full && !draft && (
           <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setOpen((v) => !v)}
@@ -283,7 +283,9 @@ export const SupportsEditor: React.FC<{
               aria-expanded={open}
               aria-controls={open ? menuId : undefined}
               {...tourAttr('assign-mods.supports-add')}
-              className="touch-target-expand inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
+              variant="outline"
+              textCase="sentence"
+              className="touch-target-expand h-8"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -292,12 +294,11 @@ export const SupportsEditor: React.FC<{
               )}
               Add
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
-            </button>
+            </Button>
             {open && (
-              <div
+              <MenuPanel
                 id={menuId}
-                role="menu"
-                className="absolute right-0 top-full z-10 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+                className="absolute right-0 top-full z-10 mt-1 w-40"
               >
                 {(
                   [
@@ -308,24 +309,20 @@ export const SupportsEditor: React.FC<{
                 ).map(([kind, label, onPick]) => {
                   const Icon = kind === 'drive' ? Paperclip : KIND_ICON[kind];
                   return (
-                    <button
+                    <MenuRow
                       key={kind}
-                      type="button"
-                      role="menuitem"
+                      icon={Icon}
+                      label={label}
                       onClick={onPick}
                       {...tourFieldAttr(
                         'assign-mods.supports-kind',
                         'assign',
                         kind
                       )}
-                      className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-slate-800 hover:bg-slate-50"
-                    >
-                      <Icon className="h-4 w-4 text-slate-500" aria-hidden />
-                      {label}
-                    </button>
+                    />
                   );
                 })}
-              </div>
+              </MenuPanel>
             )}
           </div>
         )}
@@ -417,15 +414,17 @@ export const SupportsEditor: React.FC<{
             }}
           />
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setDraft(null)}
               {...tourAttr('assign-mods.support-cancel')}
-              className="h-9 rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+              variant="quiet"
+              textCase="sentence"
+              className="h-9"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -437,14 +436,13 @@ export const SupportsEditor: React.FC<{
           >
             Title
           </label>
-          <input
+          <TextField
             id={titleId}
             autoFocus
             value={draft.title}
             maxLength={TITLE_MAX}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            {...tourAttr('assign-mods.support-title')}
-            className={inputCls}
+            onChange={(v) => setDraft({ ...draft, title: v })}
+            anchor={tourAttr('assign-mods.support-title')}
           />
           <label
             htmlFor={bodyId}
@@ -453,44 +451,45 @@ export const SupportsEditor: React.FC<{
             {draft.kind === 'text' ? 'Text' : 'Link'}
           </label>
           {draft.kind === 'text' ? (
-            <textarea
+            <TextAreaField
               id={bodyId}
               rows={4}
               value={draft.body}
               maxLength={TEXT_MAX}
-              onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              {...tourAttr('assign-mods.support-body')}
-              className={inputCls}
+              onChange={(v) => setDraft({ ...draft, body: v })}
+              anchor={tourAttr('assign-mods.support-body')}
             />
           ) : (
-            <input
+            <TextField
               id={bodyId}
               type="url"
               inputMode="url"
               value={draft.body}
-              onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              {...tourAttr('assign-mods.support-body')}
-              className={inputCls}
+              onChange={(v) => setDraft({ ...draft, body: v })}
+              anchor={tourAttr('assign-mods.support-body')}
             />
           )}
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setDraft(null)}
               {...tourAttr('assign-mods.support-cancel')}
-              className="h-9 rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
+              className="h-9"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={!draftValid}
               onClick={save}
               {...tourAttr('assign-mods.support-save')}
-              className="h-9 rounded-lg bg-brand-blue-primary px-3 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:bg-slate-300"
+              textCase="sentence"
+              className="h-9"
             >
               Add
-            </button>
+            </Button>
           </div>
         </div>
       )}

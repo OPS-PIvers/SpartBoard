@@ -32,6 +32,7 @@ interface GearItem {
 }
 
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -223,15 +224,19 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                 }}
               />
             </div>
-            <span
-              className="font-black uppercase tracking-widest text-slate-400"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone="faint"
+              block={false}
               style={{
                 fontSize:
                   'calc(min(12px, 5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Recess Gear
-            </span>
+            </SectionLabel>
           </div>
           <div
             className="flex items-center bg-emerald-50 rounded-full border border-emerald-100 shadow-xs"
@@ -313,8 +318,11 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                     >
                       {item.label}
                     </span>
-                    <span
-                      className="font-bold text-slate-300 uppercase tracking-widest"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      tone="onDarkSlate"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -322,7 +330,7 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                       }}
                     >
                       {item.category}
-                    </span>
+                    </SectionLabel>
                   </div>
                 </div>
               ))}

@@ -13,6 +13,7 @@ import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const focusCls =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
@@ -139,9 +140,15 @@ export const QuizReviewScreen: React.FC<{
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <p className="flex-1 min-w-0 text-xs font-bold uppercase tracking-wider text-slate-500 truncate">
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wider"
+            space="none"
+            className="flex-1 min-w-0 truncate"
+          >
             {title}
-          </p>
+          </SectionLabel>
           {clock}
         </div>
         <div>

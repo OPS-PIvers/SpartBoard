@@ -830,6 +830,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       label: 'Point buttons',
       kind: 'select',
     },
+    {
+      anchor: 'settings.field:scoreboard#quickAmounts',
+      label: 'Quick amounts',
+      kind: 'list',
+    },
   ],
   calendar: [
     {

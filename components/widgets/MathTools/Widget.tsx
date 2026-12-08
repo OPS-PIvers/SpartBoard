@@ -18,6 +18,7 @@ import {
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { GRADE_LABELS, PALETTE_SECTIONS } from './constants';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -129,14 +130,18 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
         >
           🧮
         </span>
-        <span
-          className="font-black uppercase tracking-widest text-brand-blue-dark"
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="black"
+          tone="brandDark"
+          block={false}
           style={{
             fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Math Tools
-        </span>
+        </SectionLabel>
         <div
           className="ml-auto flex items-center bg-white/60 rounded-md border border-brand-blue-lighter/50 shadow-xs"
           style={{
@@ -144,14 +149,18 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
             padding: 'min(2px, 0.5cqmin) min(6px, 1.2cqmin)',
           }}
         >
-          <span
-            className="text-brand-blue-primary font-bold uppercase tracking-wider"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            tracking="wider"
+            tone="brand"
+            block={false}
             style={{
               fontSize: 'calc(min(8px, 3cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Grade
-          </span>
+          </SectionLabel>
           <select
             {...tourAttr('math-tools.grade-filter', widget.id, widget.type)}
             value={gradeFilter}
@@ -355,8 +364,14 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                       >
                         {tool.emoji}
                       </span>
-                      <span
-                        className="font-black text-slate-700 uppercase tracking-wider text-center"
+                      <SectionLabel
+                        as="span"
+                        size="inherit"
+                        weight="black"
+                        tracking="wider"
+                        tone="strong"
+                        block={false}
+                        className="text-center"
                         style={{
                           fontSize:
                             'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -364,7 +379,7 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                         }}
                       >
                         {tool.label}
-                      </span>
+                      </SectionLabel>
                     </div>
                     <div
                       className="grid"

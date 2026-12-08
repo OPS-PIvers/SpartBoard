@@ -3119,6 +3119,11 @@ export interface ScoreboardHistoryEntry {
   changes: ScoreboardScoreChange[];
 }
 
+export interface ScoreboardQuickAmount {
+  id: string;
+  amount: number;
+}
+
 export interface ScoreboardConfig {
   /** @deprecated use teams array instead */
   scoreA?: number;
@@ -3137,6 +3142,8 @@ export interface ScoreboardConfig {
   pointValues?: number[];
   /** Rows layout only; unset sorts by score. */
   sortByScore?: boolean;
+  /** Amounts in the tap-the-score menu, each shown as minus and plus; unset means 5 and 10. */
+  quickAmounts?: ScoreboardQuickAmount[];
   /** Recent score changes, oldest first, capped at SCOREBOARD_HISTORY_LIMIT. */
   history?: ScoreboardHistoryEntry[];
 }

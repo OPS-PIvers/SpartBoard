@@ -1,4 +1,5 @@
 // Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
+import { Button } from '@/components/common/Button';
 import React, { useContext, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
@@ -551,17 +552,15 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         anchor: tourTypeAttr('quiz-rubric.builder-import', 'quiz'),
       }
     : null;
-  const rowButton =
-    'flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-brand-blue-primary hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-blue-primary';
   const menuTrigger = (Icon: typeof Share2, label: string) => (
-    <span className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-slate-700">
+    <span className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-700">
       <Icon className="h-4 w-4" aria-hidden />
       {label}
       <ChevronDown className="h-3.5 w-3.5 text-slate-500" aria-hidden />
     </span>
   );
   const menuTriggerClass =
-    'rounded-lg border border-slate-300 bg-white shadow-sm transition-colors hover:border-brand-blue-primary hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-blue-primary';
+    'rounded-lg border border-slate-200 bg-white shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50';
   // Phones get one Settings menu; Share opens as a side menu in it.
   const narrowItems: OverflowMenuItem[] = [
     ...(importItem ? [importItem] : []),
@@ -594,15 +593,16 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       ) : (
         <>
           {importItem && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              textCase="sentence"
               onClick={importItem.onClick}
               {...importItem.anchor}
-              className={rowButton}
+              icon={<Upload className="h-4 w-4" aria-hidden />}
             >
-              <Upload className="h-4 w-4" aria-hidden />
               Import
-            </button>
+            </Button>
           )}
           {shareItems.length > 0 && (
             <OverflowMenu
@@ -871,34 +871,35 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       )}
       {editing ? (
         <div className="flex justify-center gap-3">
-          <button
+          <Button
             type="button"
             onClick={stopEditing}
             disabled={saving}
             {...tourTypeAttr('quiz-grading.rubric-table-cancel', 'quiz')}
-            className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void save()}
             disabled={saving || dupes.size > 0}
             {...tourTypeAttr('quiz-grading.rubric-table-save', 'quiz')}
-            className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+            textCase="sentence"
           >
             {saving ? 'Saving…' : saveLabel}
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={onClose}
           {...tourTypeAttr('quiz-grading.rubric-table-close', 'quiz')}
-          className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+          textCase="sentence"
         >
           Close
-        </button>
+        </Button>
       )}
     </div>
   );

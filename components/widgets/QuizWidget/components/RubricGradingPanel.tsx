@@ -1,4 +1,5 @@
 // Rubric grading: one-tap level bars, expandable criteria with level descriptions.
+import { TextAreaField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -37,6 +38,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { RubricGuideExamples } from '@/components/quiz/RubricGuideExamples';
 import { RubricTableModal } from './RubricTableModal';
 import { RubricGradingSettings } from './RubricGradingSettings';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface RubricScoringPanelProps {
   rubric: Rubric;
@@ -527,18 +529,20 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
               )}
 
               {noteOpen && (
-                <textarea
+                <TextAreaField
                   aria-label={`Note for ${criterion.name}`}
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'quiz-grading.rubric-note',
                     'quiz',
                     criterion.id
                   )}
                   value={noteDrafts[criterion.id] ?? selected?.note ?? ''}
-                  onChange={(e) => setNote(criterion.id, e.target.value)}
+                  onChange={(v) => setNote(criterion.id, v)}
                   rows={2}
                   placeholder="Note for this category"
-                  className="ml-5 mt-2 w-[calc(100%-1.25rem)] resize-none rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                  size="sm"
+                  resize="none"
+                  className="ml-5 mt-2 w-[calc(100%-1.25rem)]"
                 />
               )}
             </fieldset>
@@ -549,9 +553,9 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
       <footer className={hideTotal ? 'pt-1.5' : 'pt-3'}>
         {!hideTotal && (
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="sm" tracking="wider" block={false}>
               {converts ? 'Rubric score' : 'Rubric total'}
-            </span>
+            </SectionLabel>
             <span className="whitespace-nowrap text-sm font-bold tabular-nums text-slate-900">
               {derivedPoints} / {rubricMax}
             </span>
@@ -559,9 +563,9 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
         )}
         {!hideTotal && converts && (
           <div className="mt-1 flex items-baseline justify-between gap-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="sm" tracking="wider" block={false}>
               Score
-            </span>
+            </SectionLabel>
             <span className="whitespace-nowrap text-sm font-bold tabular-nums text-slate-900">
               {formatScore(score)} / {rubricTotalPoints(rubric)}
             </span>

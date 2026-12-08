@@ -1,6 +1,7 @@
 import React from 'react';
 import { MathText } from '@/components/common/MathText';
 import { Check } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface DistributionBarRow {
   /** Defaults to the label. */
@@ -76,9 +77,16 @@ export const AnswerDistributionBars: React.FC<AnswerDistributionBarsProps> = ({
                 )}
               </span>
               {correct && correctLabel && (
-                <span className="shrink-0 font-bold uppercase tracking-wide">
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  tracking="wide"
+                  tone="inherit"
+                  block={false}
+                  className="shrink-0"
+                >
                   {correctLabel}
-                </span>
+                </SectionLabel>
               )}
             </span>
             <span

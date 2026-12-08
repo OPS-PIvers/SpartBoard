@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
@@ -33,6 +34,8 @@ import {
   type ModificationsScope,
 } from './ModificationsView.helpers';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const StudentVersionDialog = lazy(() =>
   import('../StudentVersionEditor').then((m) => ({
@@ -179,14 +182,17 @@ const StudentModificationRow: React.FC<{
           }
           style={scaledFont(cqScaled, 12, 4.5)}
         >
-          <input
-            type="checkbox"
+          <Checkbox
             checked={skipped}
-            aria-label={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
+            ariaLabel={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
               name: row.name,
             })}
-            onChange={(e) => onSkipChange(e.target.checked)}
-            {...tourFieldAttr('assign-mods.skip-student', 'assign', row.key)}
+            onChange={(checked) => onSkipChange(checked)}
+            anchor={tourFieldAttr(
+              'assign-mods.skip-student',
+              'assign',
+              row.key
+            )}
           />
           {t('assignTargeting.skipStudent', 'Skip this student')}
         </label>
@@ -512,9 +518,9 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
       ) : roomy ? (
         <>
           {viewRows.length > 0 && (
-            <div className="text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60">
+            <SectionLabel as="div" tone="brandSoft" space="none">
               {t('assignTargeting.standingHeading', 'Standing')}
-            </div>
+            </SectionLabel>
           )}
           <div className="space-y-2">
             {viewRows.map((row) => (
@@ -799,11 +805,16 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <div className="truncate text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60">
+            <SectionLabel
+              as="div"
+              tone="brandSoft"
+              space="none"
+              className="truncate"
+            >
               {t('assignTargeting.modificationsEyebrow', 'Assign · {{title}}', {
                 title: activityTitle,
               })}
-            </div>
+            </SectionLabel>
             <h2 className="truncate text-lg font-black text-slate-800">
               {t('assignTargeting.modificationsLabel', 'Modifications')}
             </h2>
@@ -822,14 +833,15 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
         <ModificationsList {...listProps} variant="view" />
       </div>
       <div className="flex shrink-0 items-center justify-end border-t border-slate-200 bg-white px-6 py-3">
-        <button
+        <Button
           type="button"
           onClick={onBack}
           {...tourAttr('assign-mods.done')}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="xl"
         >
           {t('assignTargeting.collapse', 'Done')}
-        </button>
+        </Button>
       </div>
     </div>
   );

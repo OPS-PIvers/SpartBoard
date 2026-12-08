@@ -8,20 +8,33 @@ import {
   type PieceManifestEntry,
 } from '@/config/pieceManifest';
 
-// Fails when a shared component in components/common has no Playground Piece entry and no written exemption (UI_PLAYGROUND.md D17).
+// Fails when a shared component anywhere in components/common has no Playground Piece entry and no written exemption (UI_PLAYGROUND.md D17).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMON = 'components/common';
 
 const EXPORT_RE =
   /^export\s+(?:const|function|default\s+function|class)\s+([A-Z][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*)/gm;
 
+// Every .tsx under components/common, subfolders included: a shared piece in library/ counts too.
+const componentFiles = (dir: string): string[] =>
+  readdirSync(join(repoRoot, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? componentFiles(`${dir}/${e.name}`)
+      : e.name.endsWith('.tsx') && !/\.(test|spec|dev)\.tsx$/.test(e.name)
+        ? [`${dir}/${e.name}`]
+        : []
+  );
+
 const sharedExports = (): Map<string, string> => {
   const found = new Map<string, string>();
-  for (const name of readdirSync(join(repoRoot, COMMON))) {
-    if (!name.endsWith('.tsx') || /\.(test|spec)\.tsx$/.test(name)) continue;
-    const file = `${COMMON}/${name}`;
+  for (const file of componentFiles(COMMON)) {
     const src = readFileSync(join(repoRoot, file), 'utf8');
-    for (const m of src.matchAll(EXPORT_RE)) found.set(m[1], file);
+    for (const m of src.matchAll(EXPORT_RE)) {
+      // A name exported twice is ambiguous; the manifest must point at one file.
+      if (found.has(m[1]) && found.get(m[1]) !== file)
+        found.set(m[1], `${found.get(m[1])} | ${file}`);
+      else found.set(m[1], file);
+    }
   }
   return found;
 };

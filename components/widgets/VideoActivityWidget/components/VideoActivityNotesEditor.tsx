@@ -1,4 +1,5 @@
 // Note stops in the video activity editor (docs/plans/IMPORT.md D32).
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { ChevronDown, Plus, StickyNote, Trash2 } from 'lucide-react';
 import type { VideoActivityNote } from '@/types';
@@ -6,6 +7,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { VideoActivityPictureField } from './VideoActivityPictureField';
 import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface VideoActivityNotesEditorProps {
   notes: VideoActivityNote[];
   onChange: (next: VideoActivityNote[]) => void;
@@ -34,17 +36,17 @@ const NoteTimeInput: React.FC<{
   };
   return (
     // no-tour-anchor: per-note row field; tours stop at Add note
-    <input
-      type="text"
+    <TextField
       inputMode="numeric"
       value={draft}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={setDraft}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit();
       }}
       aria-label="Note time"
-      className="w-16 shrink-0 px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-mono text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+      variant="mono"
+      className="w-16 shrink-0"
     />
   );
 };
@@ -71,12 +73,11 @@ export const VideoActivityNotesEditor: React.FC<
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <button
-          {...tourAttr('video-activity.editor-notes-toggle')}
-          type="button"
+        <TextLinkButton
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+          anchor={tourAttr('video-activity.editor-notes-toggle')}
+          block
         >
           <StickyNote className="w-4 h-4 text-amber-600" aria-hidden />
           Notes ({notes.length})
@@ -84,7 +85,7 @@ export const VideoActivityNotesEditor: React.FC<
             className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
             aria-hidden
           />
-        </button>
+        </TextLinkButton>
         <button
           {...tourAttr('video-activity.editor-add-note')}
           type="button"
@@ -105,13 +106,12 @@ export const VideoActivityNotesEditor: React.FC<
               />
               <div className="flex-1 min-w-0 flex flex-col gap-2">
                 {/* no-tour-anchor: per-note row field; tours stop at Add note */}
-                <textarea
+                <TextAreaField
                   value={n.text}
-                  onChange={(e) => update(n.id, { text: e.target.value })}
+                  onChange={(v) => update(n.id, { text: v })}
                   rows={2}
                   placeholder="What students read here"
                   aria-label="Note text"
-                  className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 resize-y"
                 />
                 <VideoActivityPictureField
                   fileId={n.imageDriveFileId}

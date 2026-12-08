@@ -107,6 +107,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Size, plus a marker when the app's code has no way to send results. */
 const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
@@ -1149,14 +1150,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         paddingBottom: 'min(40px, 10cqmin)',
       }}
     >
-      <p
-        className="font-black uppercase tracking-widest text-slate-500"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        space="none"
         style={{
           fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {isViewOnly ? 'No active shares' : 'No active assignments'}
-      </p>
+      </SectionLabel>
       <p
         className="font-medium text-slate-400"
         style={{
@@ -1179,14 +1183,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         paddingBottom: 'min(40px, 10cqmin)',
       }}
     >
-      <p
-        className="font-black uppercase tracking-widest text-slate-500"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        space="none"
         style={{
           fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {isViewOnly ? 'No ended shares' : 'No completed assignments'}
-      </p>
+      </SectionLabel>
       <p
         className="font-medium text-slate-400"
         style={{

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { GoogleDriveIcon } from './GoogleDriveIcon';
@@ -95,18 +96,19 @@ export const DriveOfflineGrantCard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
+          <Button
             {...tourAttr('drive.grant-approve')}
             onClick={() => void handleConnect()}
             disabled={isConnecting}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-brand-blue-primary text-white text-xxxs font-black uppercase tracking-widest rounded-lg hover:bg-brand-blue-dark transition-colors disabled:opacity-60"
+            type="button"
+            size="sm"
           >
             {isConnecting ? (
               <Loader2 className="w-3 h-3 animate-spin" />
             ) : (
               'Approve'
             )}
-          </button>
+          </Button>
 
           <button // no-tour-anchor: system prompt shown only when Drive needs re-approval
             onClick={handleDismiss}

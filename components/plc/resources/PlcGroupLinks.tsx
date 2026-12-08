@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Link2, Loader2, Plus, Trash2 } from 'lucide-react';
@@ -8,13 +10,11 @@ import { useCanEditPlcContent } from '@/context/usePlcContext';
 import { usePlcLinks } from '@/hooks/usePlcLinks';
 import { logError } from '@/utils/logError';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcGroupLinksProps {
   plc: Plc;
 }
-
-const inputClass =
-  'w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary/50 focus:border-brand-blue-primary/50';
 
 const linkSource = (link: PlcLink): string => {
   try {
@@ -100,9 +100,9 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <Link2 className="w-4 h-4 text-slate-500" aria-hidden="true" />
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h3" size="sm" tracking="wider" space="none">
             {t('plcDashboard.links.title', { defaultValue: 'Links' })}
-          </h3>
+          </SectionLabel>
         </div>
         {canEdit && !adding && (
           <button
@@ -119,11 +119,10 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
 
       {adding && (
         <div className="mb-3 flex flex-col gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
-          <input
-            {...tourFieldAttr('plc-resources.link-field', 'plc', 'title')}
-            type="text"
+          <TextField
+            anchor={tourFieldAttr('plc-resources.link-field', 'plc', 'title')}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={setTitle}
             placeholder={t('plcDashboard.links.titlePlaceholder', {
               defaultValue: 'Title',
             })}
@@ -131,14 +130,14 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
               defaultValue: 'Title',
             })}
             maxLength={200}
-            className={inputClass}
             autoFocus
+            className="placeholder-slate-400"
           />
-          <input
-            {...tourFieldAttr('plc-resources.link-field', 'plc', 'url')}
+          <TextField
+            anchor={tourFieldAttr('plc-resources.link-field', 'plc', 'url')}
             type="url"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={setUrl}
             placeholder={t('plcDashboard.links.urlPlaceholder', {
               defaultValue: 'Paste a link',
             })}
@@ -146,13 +145,12 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
               defaultValue: 'Link',
             })}
             maxLength={2000}
-            className={inputClass}
+            className="placeholder-slate-400"
           />
-          <input
-            {...tourFieldAttr('plc-resources.link-field', 'plc', 'note')}
-            type="text"
+          <TextField
+            anchor={tourFieldAttr('plc-resources.link-field', 'plc', 'note')}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={setNote}
             placeholder={t('plcDashboard.links.notePlaceholder', {
               defaultValue: 'Note (optional)',
             })}
@@ -160,28 +158,29 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
               defaultValue: 'Note',
             })}
             maxLength={500}
-            className={inputClass}
+            className="placeholder-slate-400"
           />
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               {...tourAttr('plc-resources.link-cancel')}
               type="button"
               onClick={resetForm}
-              className="px-3 py-1.5 text-sm font-semibold text-slate-600 rounded-lg hover:bg-slate-200 transition-colors"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('plc-resources.link-save')}
               type="button"
               onClick={() => void handleSave()}
               disabled={
                 saving || title.trim().length === 0 || url.trim().length === 0
               }
-              className="px-3 py-1.5 text-sm font-semibold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              textCase="sentence"
             >
               {t('plcDashboard.links.save', { defaultValue: 'Add' })}
-            </button>
+            </Button>
           </div>
         </div>
       )}

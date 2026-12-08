@@ -5,12 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileText, Plus } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import {
-  EYEBROW,
-  MENU_ITEM,
-  MENU_PANEL,
-} from '@/components/plc/redesignMockup/ui';
+import { EYEBROW } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 export interface NotesListEntry {
@@ -115,30 +112,23 @@ export const NotesDocsView: React.FC<NotesDocsViewProps> = ({
                   onClick={() => setMenuOpen((v) => !v)}
                 />
                 {menuOpen && (
-                  <div
-                    role="menu"
-                    className={`absolute right-0 top-full z-20 mt-1 w-56 ${MENU_PANEL}`}
-                  >
+                  <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">
                     {newMenu.map((item) => (
-                      <button
+                      <MenuRow
                         key={item.key}
-                        type="button"
-                        role="menuitem"
+                        label={item.label}
                         {...tourFieldAttr(
                           'teams.notes.new-menu-item',
                           'teams-notes',
                           item.key
                         )}
-                        className={MENU_ITEM}
                         onClick={() => {
                           setMenuOpen(false);
                           item.run();
                         }}
-                      >
-                        {item.label}
-                      </button>
+                      />
                     ))}
-                  </div>
+                  </MenuPanel>
                 )}
               </div>
             )}

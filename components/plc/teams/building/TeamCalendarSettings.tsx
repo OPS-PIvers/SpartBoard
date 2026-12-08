@@ -1,5 +1,7 @@
 // Team settings: the lead attaches a Google Calendar embed link (T28); everyone else sees nothing here.
 
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -9,9 +11,6 @@ import { logError } from '@/utils/logError';
 import { isPlcLeadOrCoLead } from '@/utils/plc';
 import { normalizeCalendarEmbedInput } from '@/utils/teamUpdates';
 import { tourAttr } from '@/config/tourAnchors';
-
-const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 
 const CalendarForm: React.FC<{ plc: Plc }> = ({ plc }) => {
   const { addToast } = useDashboard();
@@ -43,15 +42,14 @@ const CalendarForm: React.FC<{ plc: Plc }> = ({ plc }) => {
     >
       <label className="block text-xs font-semibold text-slate-600">
         Google Calendar
-        <input
-          type="text"
-          className={inputClass}
+        <TextField
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={setValue}
           placeholder="https://calendar.google.com/calendar/embed?src=…"
           aria-invalid={invalid}
-          {...tourAttr('teams.calendar-settings.url')}
+          anchor={tourAttr('teams.calendar-settings.url')}
           title="Google Calendar > Settings > Integrate calendar > Embed code"
+          className="mt-1"
         />
       </label>
       {invalid && (
@@ -60,24 +58,27 @@ const CalendarForm: React.FC<{ plc: Plc }> = ({ plc }) => {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="submit"
           {...tourAttr('teams.calendar-settings.save')}
           disabled={busy || !normalized || normalized === plc.calendarEmbedUrl}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+          textCase="sentence"
+          size="sm"
         >
           Save
-        </button>
+        </Button>
         {plc.calendarEmbedUrl && (
-          <button
+          <Button
             type="button"
             disabled={busy}
             {...tourAttr('teams.calendar-settings.remove')}
             onClick={() => void save(null)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             Remove
-          </button>
+          </Button>
         )}
       </div>
     </form>

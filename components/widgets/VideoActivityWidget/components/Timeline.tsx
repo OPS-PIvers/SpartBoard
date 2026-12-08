@@ -21,6 +21,7 @@
  * don't double-load the IFrame script when MusicWidget is also mounted.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useCallback,
@@ -36,6 +37,7 @@ import {
   type YTPlayer,
 } from '@/utils/youtube';
 import type { VideoActivityQuestion } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Lets the editor seek the player and read the playhead from outside the Timeline. */
 export interface TimelineHandle {
@@ -356,12 +358,17 @@ export const Timeline: React.FC<TimelineProps> = ({
 
       {/* Custom scrubber + question markers + add-at-playhead pill */}
       <div className="space-y-1.5 shrink-0">
-        <div className="flex items-center justify-between text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+        <SectionLabel
+          as="div"
+          tone="brandSoft"
+          block={false}
+          className="flex items-center justify-between"
+        >
           <span>Timeline</span>
           <span>
             {formatHms(playhead)} / {formatHms(duration)}
           </span>
-        </div>
+        </SectionLabel>
         <div
           ref={trackRef}
           role="slider"
@@ -540,16 +547,17 @@ export const Timeline: React.FC<TimelineProps> = ({
           </p>
           <div className="flex items-center gap-2">
             {actions}
-            <button
+            <Button
               {...tourAttr('video-activity.timeline-add')}
               type="button"
               disabled={!playerReady && !actions}
               onClick={() => onAddAtTime(Math.floor(playhead))}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary text-white font-bold px-3 py-1.5 text-xs hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-95 shadow-xs"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-3.5 h-3.5" />
               Add at {formatHms(playhead)}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

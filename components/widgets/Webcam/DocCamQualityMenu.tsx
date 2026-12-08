@@ -8,6 +8,7 @@ import {
   type DocCamResolution,
   RESOLUTION_OPTIONS,
 } from './docCamQuality';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   widgetId: string;
@@ -91,8 +92,13 @@ export const DocCamQualityMenu: React.FC<Props> = ({
             minWidth: 'min(170px, 42cqmin)',
           }}
         >
-          <div
-            className="text-white/60 font-semibold uppercase tracking-wider"
+          <SectionLabel
+            as="div"
+            size="inherit"
+            weight="semibold"
+            tracking="wider"
+            tone="onDark"
+            space="none"
             style={{
               fontSize:
                 'calc(min(11px, 2.75cqmin) * var(--widget-text-scale, 1))',
@@ -100,7 +106,7 @@ export const DocCamQualityMenu: React.FC<Props> = ({
             }}
           >
             Resolution
-          </div>
+          </SectionLabel>
           {RESOLUTION_OPTIONS.map((opt) => (
             // no-tour-anchor: one row per resolution; tours point at the Camera quality button
             <button

@@ -10,6 +10,7 @@
  *  5. Submit responses and show completion screen
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, {
   useState,
@@ -666,18 +667,22 @@ const StudentExperience: React.FC<{
               {t('glStudent.submitFailed')}
             </p>
           )}
-          <button
+          <Button
             {...tourAttr('student.guided-learning.done')}
             onClick={() => void handleDone()}
             disabled={submitting}
-            className="px-4 py-2 bg-emerald-600/95 hover:bg-emerald-500 disabled:opacity-70 text-white text-sm rounded-xl transition-colors font-medium shadow-xl border border-emerald-400/30 backdrop-blur-xs"
+            type="button"
+            variant="success"
+            textCase="sentence"
+            shape="xl"
+            className="backdrop-blur-xs"
           >
             {submitting
               ? t('glStudent.submitting')
               : submitFailed
                 ? t('glStudent.retry')
                 : t('glStudent.done')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -716,13 +721,16 @@ const FinishedCard: React.FC<{
           {t('glStudent.finished.body')}
         </p>
         <div className="mt-5 flex flex-col gap-2">
-          <button
+          <Button
             {...tourAttr('student.guided-learning.finished-submit')}
             ref={submitRef}
             type="button"
             onClick={onSubmit}
             disabled={submitting}
-            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/90"
+            variant="success"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
           >
             {submitting
               ? t('glStudent.submitting')
@@ -730,7 +738,7 @@ const FinishedCard: React.FC<{
             {!submitting && (
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             )}
-          </button>
+          </Button>
           <button
             {...tourAttr('student.guided-learning.finished-back')}
             type="button"

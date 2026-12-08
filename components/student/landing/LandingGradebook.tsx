@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -97,29 +98,14 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   return (
     <div className="flex flex-col gap-3">
       {hasTargets && (
-        <div
-          role="tablist"
-          aria-label="Gradebook view"
-          {...tourAttr('gradebook.student-view.tab')}
-          className="inline-flex self-end rounded-lg bg-slate-200/70 p-0.5 text-xs font-semibold"
-        >
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              role="tab"
-              aria-selected={view === v.id}
-              onClick={() => setView(v.id)}
-              className={`rounded-md px-2.5 py-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-                view === v.id
-                  ? 'bg-white text-slate-800 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="self-end"
+          ariaLabel="Gradebook view"
+          anchor={tourAttr('gradebook.student-view.tab')}
+          value={view}
+          onChange={setView}
+          options={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+        />
       )}
       {hasTargets && view === 'targets' ? (
         <StudentTargetsView data={grades.data} />

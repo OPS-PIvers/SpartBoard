@@ -1,4 +1,6 @@
 // Video Activity editor panes on the Quiz editor layout (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 2).
+import { Button } from '@/components/common/Button';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -16,7 +18,6 @@ import {
   Plus,
   Tag,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import type { QuizQuestion, QuizQuestionType } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -53,6 +54,8 @@ import { Timeline, type TimelineHandle } from './Timeline';
 import { type VideoActivityEditorController } from './useVideoActivityEditorState';
 import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface PaneProps {
   state: VideoActivityEditorController;
   timelineRef: React.RefObject<TimelineHandle | null>;
@@ -140,32 +143,29 @@ export const VideoActivityQuizContextPane = React.memo(
     const actions = (
       <>
         {questions.length > 1 && (
-          <button
+          <Button
             type="button"
             onClick={() => setTagAllOpen(true)}
             {...tourAttr('video-activity.editor-bulk-tag')}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             <Tag className="w-3.5 h-3.5 text-slate-500" />
             Tag all
-          </button>
+          </Button>
         )}
         {aiEnabled && (
-          <button
-            type="button"
+          <AiActionButton
             onClick={() => setShowAiPrompt(true)}
             disabled={!hasUrl}
-            {...tourAttr('video-activity.editor-draft-ai')}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            anchor={tourAttr('video-activity.editor-draft-ai')}
             title={
               hasUrl
                 ? 'Generate questions with AI'
                 : 'Paste a YouTube URL first'
             }
-          >
-            <Wand2 className="w-3.5 h-3.5 text-slate-500" />
-            Draft with AI
-          </button>
+          />
         )}
       </>
     );
@@ -229,15 +229,16 @@ export const VideoActivityQuizContextPane = React.memo(
               </div>
               <div className="flex shrink-0 items-center justify-end gap-2">
                 {actions}
-                <button
+                <Button
                   type="button"
                   onClick={handleAdd}
                   {...tourAttr('video-activity.editor-add-question')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xs font-bold transition-colors"
+                  textCase="sentence"
+                  size="sm"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -360,11 +361,17 @@ export const VideoActivityQuizDetailPane = React.memo(
       <div className="flex flex-col h-full">
         <div className="px-5 py-3 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-2">
           <div>
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-bold truncate">
+            <SectionLabel
+              as="div"
+              size="xs"
+              tracking="wider"
+              space="none"
+              className="truncate"
+            >
               Question {selectedIndex + 1} of {questions.length}
               <span className="mx-1.5">·</span>
               {VA_TYPE_LABELS[q.type] ?? typeMeta?.label ?? q.type}
-            </div>
+            </SectionLabel>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -510,17 +517,20 @@ export const VideoActivityQuizDetailPane = React.memo(
                 className={`${inputClass} font-mono`}
                 {...tourAttr('video-activity.editor-question-timestamp')}
               />
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => {
                   const now = timelineRef.current?.getCurrentTime();
                   if (now != null) setTime(now);
                 }}
-                className="mt-1 text-xs font-semibold text-brand-blue-primary hover:underline"
-                {...tourAttr('video-activity.editor-question-use-current-time')}
+                anchor={tourAttr(
+                  'video-activity.editor-question-use-current-time'
+                )}
+                tone="brand"
+                underline
+                className="mt-1"
               >
                 Use current time
-              </button>
+              </TextLinkButton>
             </div>
             <div>
               <label className={labelClass}>Points</label>

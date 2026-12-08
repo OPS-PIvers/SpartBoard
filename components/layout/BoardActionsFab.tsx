@@ -20,6 +20,7 @@ import {
   zoomToSlider,
 } from '@/utils/zoomMapping';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface BoardActionsFabProps {
   onOpenHelp: () => void;
@@ -138,12 +139,15 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
           className="absolute bottom-full right-0 mb-2 w-64 rounded-2xl border border-white/20 bg-slate-900/80 backdrop-blur-xl shadow-2xl px-3.5 py-3 animate-in fade-in slide-in-from-bottom-2 duration-150"
         >
           <div className="flex items-center justify-between mb-2">
-            <span
+            <SectionLabel
+              as="span"
+              tracking="wider"
+              tone="onDarkFaint"
+              block={false}
               id={headerId}
-              className="text-xxs font-bold uppercase tracking-wider text-white/40"
             >
               {t('boardZoom.zoomLevel', { defaultValue: 'Zoom' })}
-            </span>
+            </SectionLabel>
             <span className="text-xs font-black text-white tabular-nums">
               {percentage}%
             </span>

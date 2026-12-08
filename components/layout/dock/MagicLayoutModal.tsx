@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { isImeComposing } from '@/utils/imeComposing';
 import React, { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { useAuth } from '@/context/useAuth';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MagicLayoutModalProps {
   onClose: () => void;
@@ -75,9 +77,9 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
       zIndex="z-critical"
     >
       <GlassCard className="w-full max-w-lg p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-        <h3 className="text-sm font-black uppercase tracking-widest text-slate-800 mb-4">
+        <SectionLabel as="h3" size="sm" weight="black" tone="ink" space="xl">
           Layout Generator
-        </h3>
+        </SectionLabel>
 
         <textarea
           {...tourAttr('dock.magic-layout-input')}
@@ -145,12 +147,15 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             onClick={handleGenerate}
             {...tourAttr('dock.magic-layout-apply')}
             disabled={isGenerating || !description.trim() || outward.locked}
             title={outward.lockedTitle}
-            className="flex-2 py-3 text-xs font-black uppercase tracking-widest text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+            size="lg"
+            shape="xl"
+            className="flex-2"
           >
             {isGenerating ? (
               <>
@@ -160,7 +165,7 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
             ) : (
               <span>Draft with AI</span>
             )}
-          </button>
+          </Button>
         </div>
       </GlassCard>
     </Modal>

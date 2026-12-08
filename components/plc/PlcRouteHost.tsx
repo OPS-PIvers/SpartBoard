@@ -15,6 +15,7 @@
  * owns the plcId-level resolution + the index hub.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Users2, ArrowLeft } from 'lucide-react';
@@ -103,17 +104,19 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
                 "This PLC doesn't exist or you're no longer a member of it.",
             })}
           </p>
-          <button
+          <Button
             {...tourAttr('plc-dashboard.home')}
             type="button"
             onClick={goHome}
-            className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+            size="sm"
+            shape="xl"
+            className="mt-6"
           >
             <ArrowLeft className="w-4 h-4" />
             {t('plcRoute.backToBoard', {
               defaultValue: 'Back to my board',
             })}
-          </button>
+          </Button>
         </div>
       </FullScreenSurface>
     );

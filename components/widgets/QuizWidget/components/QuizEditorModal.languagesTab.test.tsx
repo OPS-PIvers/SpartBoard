@@ -158,7 +158,7 @@ const bankQuiz: QuizData = {
 };
 
 const openTab = (label: string) =>
-  fireEvent.click(screen.getByRole('button', { name: label }));
+  fireEvent.click(screen.getByRole('tab', { name: label }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -221,7 +221,7 @@ describe('QuizEditorModal Languages tab', () => {
     render(
       <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
     );
-    expect(screen.getByRole('button', { name: 'Languages' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Languages' })).toBeTruthy();
   });
 
   it('hides the tab when the feature is not granted', () => {
@@ -229,7 +229,7 @@ describe('QuizEditorModal Languages tab', () => {
     render(
       <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
     );
-    expect(screen.queryByRole('button', { name: 'Languages' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Languages' })).toBeNull();
   });
 
   it('renders its OWN context and detail panes, not the Settings ones', () => {
@@ -258,7 +258,7 @@ describe('QuizEditorModal Languages tab', () => {
         onSave={vi.fn()}
       />
     );
-    const tab = screen.getByRole('button', { name: 'Languages' });
+    const tab = screen.getByRole('tab', { name: 'Languages' });
     expect(tab).toHaveProperty('disabled', true);
     openTab('Languages');
     expect(screen.getByTestId('detail-pane').textContent).not.toContain(

@@ -8,6 +8,7 @@
  * quick way to clear a "Needs answer" before the quiz is even created.
  */
 
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, FileWarning, X } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -46,6 +47,9 @@ import {
   type SuggestedTargetsSlots,
 } from './QuizImportSuggestedTargets';
 import { WithKeyStandards } from './QuizImportKeyStandards';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   data: QuizData;
@@ -320,12 +324,10 @@ const ReviewTable: React.FC<
 
       {flaggedCount > 0 && (
         <label className="flex items-center gap-1.5 text-xs text-slate-600">
-          <input
-            type="checkbox"
-            {...tourTypeAttr('quiz-import.review-only-flagged', 'quiz')}
+          <Checkbox
+            anchor={tourTypeAttr('quiz-import.review-only-flagged', 'quiz')}
             checked={onlyFlagged}
-            onChange={(e) => setOnlyFlagged(e.target.checked)}
-            className="accent-brand-blue-primary"
+            onChange={(checked) => setOnlyFlagged(checked)}
           />
           Show only flagged rows ({flaggedCount})
         </label>
@@ -370,17 +372,16 @@ const ReviewTable: React.FC<
                 }`}
               >
                 <div className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    {...tourFieldAttr(
+                  <Checkbox
+                    anchor={tourFieldAttr(
                       'quiz-import.review-include',
                       'quiz',
                       q.id
                     )}
                     checked={included}
-                    onChange={(e) => toggle(q.id, e.target.checked)}
-                    className="mt-1 shrink-0 accent-brand-blue-primary"
-                    aria-label={`Create question ${index + 1}`}
+                    onChange={(checked) => toggle(q.id, checked)}
+                    ariaLabel={`Create question ${index + 1}`}
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-2">
@@ -392,24 +393,23 @@ const ReviewTable: React.FC<
                           printed {q.sourceLabel}
                         </span>
                       )}
-                      <span className="rounded-sm bg-slate-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-600">
+                      <StatusBadge tone="neutral" shape="tag">
                         {TYPE_LABEL[q.type]}
-                      </span>
+                      </StatusBadge>
                       {questionNeedsKey(q) && (
-                        <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
+                        <StatusBadge tone="warn" shape="tag">
                           Needs answer
-                        </span>
+                        </StatusBadge>
                       )}
                       {rowNotes.length > 0 && rowSpills.length === 0 && (
-                        <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
+                        <StatusBadge tone="warn" shape="tag">
                           Check
-                        </span>
+                        </StatusBadge>
                       )}
                       {rowSpills.length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
-                          <AlertCircle className="h-3 w-3" aria-hidden />
+                        <StatusBadge tone="warn" shape="tag" icon={AlertCircle}>
                           Check text
-                        </span>
+                        </StatusBadge>
                       )}
                     </div>
 
@@ -446,22 +446,21 @@ const ReviewTable: React.FC<
                         );
                       })}
 
-                    <textarea
-                      {...tourFieldAttr(
+                    <TextAreaField
+                      anchor={tourFieldAttr(
                         'quiz-import.review-question-text',
                         'quiz',
                         q.id
                       )}
                       value={q.text}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         updateQuestion(q.id, (prev) => ({
                           ...prev,
-                          text: e.target.value,
+                          text: v,
                         }))
                       }
                       rows={2}
                       aria-label={`Question ${index + 1} text`}
-                      className="w-full resize-y rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
                     />
                     {hasPromptMath(q.text) && (
                       <p className="text-sm text-slate-800 whitespace-pre-line wrap-break-word">
@@ -479,9 +478,9 @@ const ReviewTable: React.FC<
 
                     {choices.length > 0 && q.type === 'MA' && (
                       <fieldset className="space-y-1">
-                        <legend className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="legend" tracking="wider" space="none">
                           Correct answers
-                        </legend>
+                        </SectionLabel>
                         {choices.map((choice, choiceIndex) => {
                           const right = multiAnswerCorrectOptions(
                             q.correctAnswer
@@ -491,15 +490,14 @@ const ReviewTable: React.FC<
                               key={`${q.id}-${choiceIndex}`}
                               className="flex items-center gap-2 text-sm text-slate-700"
                             >
-                              <input
-                                type="checkbox"
-                                {...tourFieldAttr(
+                              <Checkbox
+                                anchor={tourFieldAttr(
                                   'quiz-import.review-choice-correct',
                                   'quiz',
                                   `${q.id}-${choiceIndex}`
                                 )}
                                 checked={right.includes(choice)}
-                                onChange={(e) =>
+                                onChange={(checked) =>
                                   updateQuestion(q.id, (prev) => {
                                     const all =
                                       choiceOrder.get(q.id) ?? choicesOf(prev);
@@ -508,7 +506,7 @@ const ReviewTable: React.FC<
                                         prev.correctAnswer
                                       )
                                     );
-                                    if (e.target.checked) picked.add(choice);
+                                    if (checked) picked.add(choice);
                                     else picked.delete(choice);
                                     return {
                                       ...prev,
@@ -522,8 +520,7 @@ const ReviewTable: React.FC<
                                     };
                                   })
                                 }
-                                className="shrink-0 accent-brand-blue-primary"
-                                aria-label={`Question ${index + 1}, correct answer: ${plainMathText(choice)}`}
+                                ariaLabel={`Question ${index + 1}, correct answer: ${plainMathText(choice)}`}
                               />
                               <span
                                 className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
@@ -544,9 +541,9 @@ const ReviewTable: React.FC<
 
                     {choices.length > 0 && q.type !== 'MA' && (
                       <fieldset className="space-y-1">
-                        <legend className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="legend" tracking="wider" space="none">
                           Correct answer
-                        </legend>
+                        </SectionLabel>
                         {choices.map((choice, choiceIndex) => (
                           <label
                             key={`${q.id}-${choiceIndex}`}
@@ -611,9 +608,9 @@ const ReviewTable: React.FC<
 
                     {images.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="p" tracking="wider" space="none">
                           Pictures
-                        </p>
+                        </SectionLabel>
                         <div className="flex flex-wrap items-start gap-2">
                           {linked.map((imageId) => {
                             const alsoOn = sharedWith(imageId, q.id);

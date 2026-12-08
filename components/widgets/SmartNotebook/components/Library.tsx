@@ -15,6 +15,7 @@ import { getButtonAccessibilityProps } from '@/utils/accessibility';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { PAGE_SOURCE_ACCEPT } from '@/utils/import/pageImages';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface LibraryProps {
   notebooks: NotebookItem[];
@@ -52,8 +53,13 @@ export const Library: React.FC<LibraryProps> = ({
           className="flex items-center justify-between shrink-0"
           style={{ padding: 'min(20px, 4cqmin)' }}
         >
-          <h2
-            className="font-black text-slate-700 uppercase tracking-widest flex items-center"
+          <SectionLabel
+            as="h2"
+            size="inherit"
+            weight="black"
+            tone="strong"
+            block={false}
+            className="flex items-center"
             style={{
               fontSize:
                 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -68,7 +74,7 @@ export const Library: React.FC<LibraryProps> = ({
               }}
             />{' '}
             Notebooks
-          </h2>
+          </SectionLabel>
           <div
             className="flex items-center"
             style={{ gap: 'min(8px, 2cqmin)' }}
@@ -205,8 +211,12 @@ export const Library: React.FC<LibraryProps> = ({
                 />
               </div>
               <div className="text-center">
-                <p
-                  className="font-black uppercase tracking-widest"
+                <SectionLabel
+                  as="p"
+                  size="inherit"
+                  weight="black"
+                  tone="inherit"
+                  space="none"
                   style={{
                     fontSize:
                       'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -214,7 +224,7 @@ export const Library: React.FC<LibraryProps> = ({
                   }}
                 >
                   Library is empty
-                </p>
+                </SectionLabel>
                 <p
                   className="font-bold uppercase tracking-tighter opacity-60"
                   style={{
@@ -280,15 +290,18 @@ export const Library: React.FC<LibraryProps> = ({
                       >
                         {notebook.title}
                       </p>
-                      <p
-                        className="font-bold text-slate-400 uppercase tracking-widest"
+                      <SectionLabel
+                        as="p"
+                        size="inherit"
+                        tone="faint"
+                        space="none"
                         style={{
                           fontSize:
                             'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                         }}
                       >
                         {notebook.pageUrls.length} pages
-                      </p>
+                      </SectionLabel>
                     </div>
                     <div
                       className="flex items-center shrink-0"
@@ -403,8 +416,11 @@ export const Library: React.FC<LibraryProps> = ({
                       >
                         {notebook.title}
                       </p>
-                      <p
-                        className="text-white/60 font-bold uppercase tracking-widest"
+                      <SectionLabel
+                        as="p"
+                        size="inherit"
+                        tone="onDark"
+                        space="none"
                         style={{
                           fontSize:
                             'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -412,7 +428,7 @@ export const Library: React.FC<LibraryProps> = ({
                         }}
                       >
                         {notebook.pageUrls.length} pages
-                      </p>
+                      </SectionLabel>
                     </div>
                     <div
                       className="absolute flex items-center opacity-0 group-hover:opacity-100 transition-all scale-75 group-hover:scale-100"

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { First5GlobalConfig } from '@/types';
@@ -72,7 +73,7 @@ export const First5ConfigurationPanel: React.FC<
             className="w-32 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-blue-primary outline-hidden text-sm"
           />
           {referenceDate && referenceDate !== localTodayISO && (
-            <button
+            <Button
               type="button"
               onClick={handleResetToToday}
               {...tourFieldAttr(
@@ -80,10 +81,12 @@ export const First5ConfigurationPanel: React.FC<
                 'first-5',
                 'syncToToday'
               )}
-              className="px-3 py-2 text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition-colors"
+              variant="secondary"
+              textCase="sentence"
+              size="sm"
             >
               Sync to Today
-            </button>
+            </Button>
           )}
         </div>
         <p className="text-xxs text-slate-400 mt-1">

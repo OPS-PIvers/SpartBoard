@@ -1,5 +1,6 @@
 // AssignmentsHubModal — central Assignments hub (spec §5 D1, Decision 13); LIST (left, filterable) + DETAIL (right, placeholder — filled in by D2).
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ClipboardList, X } from 'lucide-react';
@@ -27,7 +28,9 @@ import {
   type UnifiedAssignmentStatus,
 } from './useUnifiedAssignments';
 import { SearchField } from '@/components/common/SearchField';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface AssignmentsHubModalProps {
   onClose: () => void;
 }
@@ -106,7 +109,7 @@ const AssignmentRow: React.FC<{
       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-6 text-xs text-slate-500">
         <span>{t(meta.labelKey, { defaultValue: meta.fallback })}</span>
         {row.flashcardKind && (
-          <span className="rounded-full bg-slate-100 px-1.5 py-px text-xxs font-bold text-slate-600">
+          <StatusBadge tone="neutral" uppercase={false}>
             {row.flashcardKind === 'check'
               ? t('assignmentsHub.flashcardKind.check', {
                   defaultValue: 'Check',
@@ -114,7 +117,7 @@ const AssignmentRow: React.FC<{
               : t('assignmentsHub.flashcardKind.study', {
                   defaultValue: 'Study',
                 })}
-          </span>
+          </StatusBadge>
         )}
         <span aria-hidden="true">·</span>
         <span className="truncate">{row.className}</span>
@@ -175,14 +178,15 @@ const EmptyState: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             'No assignments yet. Assign a quiz or activity from its editor to see it here.',
         })}
       </p>
-      <button
+      <Button
         type="button"
         onClick={onClose}
         {...tourAttr('assignments-hub.go-create')}
-        className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
+        textCase="sentence"
+        size="sm"
       >
         {t('assignmentsHub.emptyAction', { defaultValue: 'Go create one' })}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -463,16 +467,15 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
                 )}
               </div>
               {hasActiveFilter && (
-                <button
-                  type="button"
+                <TextLinkButton
                   onClick={clearFilters}
-                  {...tourAttr('assignments-hub.clear-filters')}
-                  className="self-start text-xs font-semibold text-slate-500 hover:text-brand-blue-primary transition-colors"
+                  anchor={tourAttr('assignments-hub.clear-filters')}
+                  className="self-start"
                 >
                   {t('assignmentsHub.filterClear', {
                     defaultValue: 'Clear filters',
                   })}
-                </button>
+                </TextLinkButton>
               )}
             </div>
 

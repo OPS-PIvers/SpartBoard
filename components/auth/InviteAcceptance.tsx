@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import {
   Loader2,
@@ -196,10 +197,15 @@ const SignInPromptCard: React.FC = () => {
         <p className="text-slate-600 mb-7 text-sm sm:text-base leading-relaxed">
           Sign in to accept your invitation to {APP_NAME}.
         </p>
-        <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+        <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
           onClick={handleSignIn}
           disabled={signingIn}
-          className="group relative w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 overflow-hidden shadow-lg shadow-brand-blue-primary/25 hover:shadow-brand-blue-primary/40 hover:bg-brand-blue-dark transition-all duration-200 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
+          type="button"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
+          className="group relative overflow-hidden"
         >
           {signingIn ? (
             <Loader2 className="w-5 h-5 animate-spin relative z-10" />
@@ -209,7 +215,7 @@ const SignInPromptCard: React.FC = () => {
               Sign in with Google
             </span>
           )}
-        </button>
+        </Button>
       </div>
     </AuthShell>
   );
@@ -356,14 +362,18 @@ export const InviteAcceptance: React.FC = () => {
   // status.kind === 'error'
   const content = getErrorContent(status.code);
   const action = content.showSignOut ? (
-    <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+    <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
       onClick={() => {
         void signOut();
       }}
-      className="w-full bg-brand-blue-primary text-white py-3 rounded-2xl font-semibold hover:bg-brand-blue-dark transition-colors"
+      type="button"
+      textCase="sentence"
+      size="lg"
+      shape="xl"
+      fullWidth
     >
       Sign out
-    </button>
+    </Button>
   ) : undefined;
 
   return (

@@ -1,4 +1,5 @@
 import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { useTranslation } from 'react-i18next';
 import {
   Check,
@@ -473,30 +474,20 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <label
-          className={`flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg select-none ${
-            multi && !canTurnOffMulti
-              ? 'opacity-50 cursor-not-allowed'
-              : 'cursor-pointer'
-          }`}
+        <Checkbox
+          className="px-3 py-2 bg-white border border-slate-300 rounded-lg select-none"
+          labelClassName="block text-xs font-bold text-slate-700"
           title={
             multi && !canTurnOffMulti
               ? `Single-answer questions hold up to ${MAX_SINGLE_OPTIONS} options.`
               : undefined
           }
-        >
-          <input
-            type="checkbox"
-            checked={multi}
-            disabled={multi && !canTurnOffMulti}
-            onChange={(e) => setMulti(e.target.checked)}
-            {...tourTypeAttr('quiz-editor.multi-correct', 'quiz')}
-            className="w-4 h-4 accent-brand-blue-primary"
-          />
-          <span className="font-bold text-xs text-slate-700">
-            Multiple correct answers
-          </span>
-        </label>
+          checked={multi}
+          disabled={multi && !canTurnOffMulti}
+          onChange={setMulti}
+          anchor={tourTypeAttr('quiz-editor.multi-correct', 'quiz')}
+          label="Multiple correct answers"
+        />
         {multi && (
           <label
             className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
@@ -506,14 +497,10 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
                 : 'Each correct pick earns points and each wrong pick takes points away, so choosing everything earns nothing.'
             }
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={question.allowPartialCredit === true}
-              onChange={(e) =>
-                onChange({ allowPartialCredit: e.target.checked })
-              }
-              {...tourTypeAttr('quiz-editor.choice-partial-credit', 'quiz')}
-              className="w-4 h-4 accent-brand-blue-primary"
+              onChange={(checked) => onChange({ allowPartialCredit: checked })}
+              anchor={tourTypeAttr('quiz-editor.choice-partial-credit', 'quiz')}
             />
             <span className="font-bold text-xs text-slate-700">
               Partial credit
@@ -525,16 +512,14 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
             className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
             title="Turn off to keep these options in this order for every student."
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={question.keepOptionOrder !== true}
-              onChange={(e) =>
+              onChange={(checked) =>
                 onChange({
-                  keepOptionOrder: e.target.checked ? undefined : true,
+                  keepOptionOrder: checked ? undefined : true,
                 })
               }
-              {...tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
-              className="w-4 h-4 accent-brand-blue-primary"
+              anchor={tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
             />
             <span className="font-bold text-xs text-slate-700">
               Allow shuffled answer options

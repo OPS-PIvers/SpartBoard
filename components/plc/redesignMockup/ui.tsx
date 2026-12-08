@@ -16,10 +16,8 @@ export const EYEBROW =
 /** From GoalEditorModal. */
 export const INPUT =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
-/** From PlcAssessmentList. */
-export const MENU_ITEM =
-  'flex items-center gap-2 w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50';
-export const MENU_PANEL =
+/** The box of a popover that holds more than menu rows. */
+export const POPOVER_PANEL =
   'bg-white border border-slate-200 rounded-xl shadow-lg py-1';
 export const CHECKBOX =
   'h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40';
