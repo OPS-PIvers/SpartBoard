@@ -3697,6 +3697,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'settings.window-font': ['board.settings-drawer'],
     'settings.window-text-size': ['board.settings-drawer'],
     'settings.window-transparency': ['board.settings-drawer'],
+    'settings.roster-mode': ['board.settings-drawer'],
     'settings.partner-add': ['board.settings-drawer'],
     'share-link.mode-synced': ['board.share-link'],
     'share-link.mode-view-only': ['board.share-link'],

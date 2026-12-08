@@ -69596,6 +69596,13 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "settings.roster-mode",
+    "label": "Auto or Custom roster option in widget settings",
+    "scope": "field",
+    "panel": true,
+    "requires": "settings-open"
+  },
+  {
     "id": "settings.partner-add",
     "label": "Add partner widget button in widget settings",
     "scope": "field",
