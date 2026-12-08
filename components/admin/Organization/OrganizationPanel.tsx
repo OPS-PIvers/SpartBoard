@@ -447,8 +447,7 @@ export const OrganizationPanel: React.FC = () => {
     });
   };
   const handleViewAsSub = (email: string) => handleViewAs(email, 'subs');
-  const viewAsSubEnabled =
-    isSuperAdmin && canAccessFeature('view-as-sub-portal');
+  const viewAsSubEnabled = isSuperAdmin;
   const presetSubEmails = useAllPresetSubEmails(viewAsSubEnabled);
 
   // Step 1 of the full delete: preflight only. Opens the confirm dialog with

@@ -41,7 +41,7 @@ const ctx = (config: Partial<RandomConfig>): CustomRenderCtx => ({
   },
   widget: { id: 'random-1' } as WidgetData,
   isAdmin: false,
-  canAccessFeature: (id: string) => id !== 'group-maker-looks',
+  canAccessFeature: () => true,
   t: (key: string) => key,
   updateConfig: vi.fn(),
   id: 'field',
@@ -72,8 +72,12 @@ describe('RandomSendToProjectsField', () => {
           rosterId: 'roster-1',
           at: expect.any(Number) as number,
           groups: [
-            { name: 'The Otters', studentIds: ['s1', 's2'] },
-            { name: 'Group 2', studentIds: ['s3'] },
+            {
+              name: 'The Otters',
+              studentIds: ['s1', 's2'],
+              color: 'bg-blue-500',
+            },
+            { name: 'Red Raccoons', studentIds: ['s3'], color: 'bg-red-500' },
           ],
         },
       },
@@ -97,7 +101,7 @@ describe('RandomSendToProjectsField', () => {
       config: { pendingImport: { groups: { name: string }[] } };
     };
     expect(staged.config.pendingImport.groups).toEqual([
-      { name: 'Group 2', studentIds: ['s3'] },
+      { name: 'Red Raccoons', studentIds: ['s3'], color: 'bg-red-500' },
     ]);
   });
 

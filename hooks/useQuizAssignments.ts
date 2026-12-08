@@ -342,11 +342,8 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.('tab-away-timer') === true;
   const scoreOnSubmitOn =
     authContext?.canAccessFeature?.('quiz-score-on-submit') === true;
-  const previousAnswersOn =
-    authContext?.canAccessFeature?.('previous-attempt-answers') === true;
-  const submitPublishOn =
-    scoreOnSubmitOn &&
-    authContext?.canAccessFeature?.('submit-results-publish') === true;
+  // Score on submit shares Publish's levels and Protection.
+  const submitPublishOn = scoreOnSubmitOn;
   const extraPicksOn =
     authContext?.canAccessFeature?.('choose-all-extra-picks') === true;
   const timeLimitOn =
@@ -836,7 +833,7 @@ export const useQuizAssignments = (
             }
           : {}),
         ...previousAnswersSessionFields(
-          previousAnswersOn && mode === 'student',
+          mode === 'student',
           opts,
           settings.attemptLimit
         ),
@@ -1068,7 +1065,6 @@ export const useQuizAssignments = (
       resolveHandRaiseMode,
       tabAwayTimerOn,
       scoreOnSubmitOn,
-      previousAnswersOn,
       submitPublishOn,
       extraPicksOn,
       timeLimitOn,
@@ -1489,7 +1485,6 @@ export const useQuizAssignments = (
               scoreOnSubmitOn,
               stimulusQuotesOn,
               pageProtectionsOn,
-              previousAnswersOn,
               reviewGame: editedRow ? isReviewGame(editedRow) : true,
             },
             true
@@ -1563,7 +1558,6 @@ export const useQuizAssignments = (
       userId,
       timeLimitOn,
       scoreOnSubmitOn,
-      previousAnswersOn,
       submitPublishOn,
       stimulusQuotesOn,
       pageProtectionsOn,
@@ -2594,7 +2588,6 @@ export const useQuizAssignments = (
                 scoreOnSubmitOn,
                 stimulusQuotesOn,
                 pageProtectionsOn,
-                previousAnswersOn,
                 reviewGame: isReviewGame({
                   ...assignment,
                   sessionMode: behavior.sessionMode,
@@ -2714,7 +2707,6 @@ export const useQuizAssignments = (
       userId,
       projectPublicQuestionForMode,
       scoreOnSubmitOn,
-      previousAnswersOn,
       timeLimitOn,
       stimulusQuotesOn,
       pageProtectionsOn,

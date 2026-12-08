@@ -188,9 +188,8 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   allowSections = true,
   rescoredAssignmentCount = 0,
 }: PaneProps) {
-  const { canAccessQuizMediaResponse, canAccessFeature } = useAuth();
+  const { canAccessQuizMediaResponse } = useAuth();
   const mediaResponseAllowed = canAccessQuizMediaResponse();
-  const sectionOrderOn = canAccessFeature('quiz-section-order');
   const {
     questions,
     stimuli,
@@ -524,7 +523,6 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                     section={section}
                     questionCount={sectionCounts.get(section.id) ?? 0}
                     canStop={section.id !== lastSectionId}
-                    canKeepOrder={sectionOrderOn}
                     onUpdate={updateSection}
                     onRemove={removeSection}
                     dragHandleAttributes={handle.attributes}

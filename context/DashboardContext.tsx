@@ -7522,10 +7522,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             readSavedSettingsDefault(savedWidgetPresets, type)
           )
         : undefined;
-      const ndptRedesign =
-        withMyDefault &&
-        type === 'need-do-put-then' &&
-        !!canAccessFeature?.('need-do-put-then-redesign');
+      const ndptRedesign = withMyDefault && type === 'need-do-put-then';
       // Under the redesign, starting items replace any items an older saved default carried.
       const mine = ndptRedesign && saved ? withoutNdptItems(saved) : saved;
       const starter = ndptRedesign
@@ -7540,12 +7537,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ? fitTimeToolClock(withTimerStartSeconds(layer, timerStartSeconds))
         : layer;
     },
-    [
-      getAdminBuildingConfig,
-      timerStartSeconds,
-      savedWidgetPresets,
-      canAccessFeature,
-    ]
+    [getAdminBuildingConfig, timerStartSeconds, savedWidgetPresets]
   );
 
   // Board-level undo/redo of widget mutations, keyed by dashboard id.

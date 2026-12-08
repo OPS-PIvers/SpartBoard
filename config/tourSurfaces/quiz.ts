@@ -22,10 +22,6 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.tab:quiz#active',
         'quiz-library.archive-paper-menu:quiz',
       ],
-      'quiz-library.reprint-sheets': [
-        'library-shell.archive-menu:quiz#row-1',
-        'quiz-library.archive-paper-menu:quiz',
-      ],
       'quiz-library.import-written-answers': [
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
@@ -35,10 +31,6 @@ export const SURFACES: TourSurfaceMap = {
         'quiz-library.archive-paper-menu:quiz',
       ],
       'quiz-library.import-paper-copies': [
-        'library-shell.archive-menu:quiz#row-1',
-        'quiz-library.archive-paper-menu:quiz',
-      ],
-      'quiz-library.reprint-paper-copies': [
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
       ],
@@ -305,7 +297,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.paper-reprint': {
     label: 'Print response sheets again dialog',
     kind: 'modal',
-    opensWith: 'quiz-library.reprint-sheets:quiz',
+    opensWith: 'quiz-library.reprint-written-sheets:quiz',
     parent: 'quiz.face',
     needs: ['library-item'],
     files: [`${C}PaperReprintModal.tsx`],
@@ -313,7 +305,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.paper-copies-reprint': {
     label: 'Print paper copies again dialog',
     kind: 'modal',
-    opensWith: 'quiz-library.reprint-paper-copies:quiz',
+    opensWith: 'quiz-library.print-paper-copies:quiz',
     parent: 'quiz.face',
     needs: ['library-item'],
     files: [`${C}PaperGroupReprintModal.tsx`],

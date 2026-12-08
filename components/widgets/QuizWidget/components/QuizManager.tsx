@@ -664,17 +664,6 @@ const importCopiesAction = (
   onClick: () => onImport(a, { copies: true }),
 });
 
-const reprintCopiesAction = (
-  a: QuizAssignment,
-  onReprint: (a: QuizAssignment, opts?: PaperStackChoice) => void
-): LibraryMenuAction => ({
-  id: 'reprint-copies',
-  label: 'Print paper copies',
-  icon: Printer,
-  anchor: tourTypeAttr('quiz-library.reprint-paper-copies', 'quiz'),
-  onClick: () => onReprint(a, { copies: true }),
-});
-
 const printCopiesAction = (
   a: QuizAssignment,
   onPrint: (a: QuizAssignment) => void
@@ -1992,16 +1981,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             anchor: tourTypeAttr('quiz-library.import-responses', 'quiz'),
           }
         : null;
-      // One Print paper copies item replaces the reprint where it is on.
-      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
-        secondaries.push({
-          id: 'reprint-paper',
-          label: 'Print response sheets',
-          icon: Printer,
-          anchor: tourTypeAttr('quiz-library.reprint-sheets', 'quiz'),
-          onClick: () => onReprintPaperSheets(a),
-        });
-      }
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push({
@@ -2097,8 +2076,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length) {
         if (onImportPaperResponses && a.paperCopyBatchIds?.length)
           secondaries.push(importCopiesAction(a, onImportPaperResponses));
-        if (onReprintPaperSheets && !onPrintPaperCopies)
-          secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
       } else if (a.hasPaperResponses && !a.paper && onImportPaperResponses) {
         secondaries.push({
           id: 'import-paper',
@@ -2239,8 +2216,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     ) {
       if (onImportPaperResponses && a.paperCopyBatchIds?.length)
         secondaries.push(importCopiesAction(a, onImportPaperResponses));
-      if (onReprintPaperSheets && !onPrintPaperCopies)
-        secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
     }
     // More scans from the same stack (another class, make-ups) still import here.
     else if ((a.paper || a.hasPaperResponses) && onImportPaperResponses) {
@@ -2251,18 +2226,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         anchor: tourTypeAttr('quiz-library.import-responses', 'quiz'),
         onClick: () => onImportPaperResponses(a),
       });
-    }
-    if (a.paper) {
-      // One Print paper copies item replaces the reprint where it is on.
-      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
-        secondaries.push({
-          id: 'reprint-paper',
-          label: 'Print response sheets',
-          icon: Printer,
-          anchor: tourTypeAttr('quiz-library.reprint-sheets', 'quiz'),
-          onClick: () => onReprintPaperSheets(a),
-        });
-      }
     }
     if (onPrintPaperCopies)
       secondaries.push(printCopiesAction(a, onPrintPaperCopies));
@@ -2470,16 +2433,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       ...(assignOptions.plcMode ? { plcLibrary: assignPlcLibrary } : {}),
     };
     const bellWindow = periodAccess?.bellWindow;
-    const timedStudents =
-      !assignToStaff && canAccessFeature('student-times-assign')
-        ? studentsToTime(
-            {
-              classIds: validRosterIds,
-              studentsByClass: assignStudentsByClass,
-            },
-            validRosters
-          )
-        : undefined;
+    const timedStudents = !assignToStaff
+      ? studentsToTime(
+          {
+            classIds: validRosterIds,
+            studentsByClass: assignStudentsByClass,
+          },
+          validRosters
+        )
+      : undefined;
     const applied = applyWhen(
       {
         ...(assignToStaff

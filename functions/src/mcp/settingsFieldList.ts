@@ -1320,27 +1320,17 @@ export const SETTINGS_FIELD_LIST: Readonly<
     },
     {
       anchor: 'settings.field:need-do-put-then#needItems',
-      label: 'What you need',
-      kind: 'custom',
-    },
-    {
-      anchor: 'settings.field:need-do-put-then#doItems',
-      label: 'What you do',
-      kind: 'custom',
-    },
-    {
-      anchor: 'settings.field:need-do-put-then#putItems',
-      label: 'Where it goes',
-      kind: 'custom',
-    },
-    {
-      anchor: 'settings.field:need-do-put-then#thenItems',
-      label: "What's next",
+      label: 'Materials',
       kind: 'custom',
     },
     {
       anchor: 'settings.group:need-do-put-then#behavior',
       label: 'Behavior',
+    },
+    {
+      anchor: 'settings.field:need-do-put-then#doItems',
+      label: 'Starting items',
+      kind: 'custom',
     },
     {
       anchor: 'settings.group:need-do-put-then#display',

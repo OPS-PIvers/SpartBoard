@@ -268,7 +268,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       );
   }
   const auth = useContext(AuthContext);
-  const canPrint = !forStudent && !!auth?.canAccessFeature('rubric-print');
+  const canPrint = !forStudent;
   const canSetTotal = !!auth?.canAccessFeature('rubric-score-scaling');
   const editing = draft !== null;
   const shown = draft ?? rubric;

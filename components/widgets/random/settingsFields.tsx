@@ -261,7 +261,7 @@ export const RandomSendToStationsField: React.FC<{
       groups,
       activeDashboard?.sharedGroups,
       rosterNameToId,
-      ctx.canAccessFeature('group-maker-looks')
+      true
     );
     updateWidget(stationsWidget.id, {
       config: { ...stationsConfig, ...stationsClass, ...next },
@@ -356,17 +356,16 @@ export const RandomSendToProjectsField: React.FC<{
           at: Date.now(),
           groups: groups.map(({ group, index }) => {
             // D33 — a shared group's color travels with it to the project board.
-            const looks = ctx.canAccessFeature('group-maker-looks');
             const color =
               activeDashboard?.sharedGroups?.find(
                 (shared) => shared.id === group.id
-              )?.color ?? (looks ? defaultGroupLook(index).color : undefined);
+              )?.color ?? defaultGroupLook(index).color;
             return {
               name: resolveRandomGroupName(
                 group,
                 index,
                 activeDashboard?.sharedGroups,
-                looks
+                true
               ),
               studentIds: group.studentIds ?? [],
               ...(color ? { color } : {}),

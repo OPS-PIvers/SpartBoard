@@ -89,7 +89,7 @@ export interface ResponseGradingContext {
   bankDraw?: boolean;
   /** Student-paced, the only pace that shows the modified prompt. */
   modifiedWording?: boolean;
-  /** Write per-question points and choose-all marks (flag submit-results-publish). */
+  /** Write per-question points and choose-all marks. */
   answerPoints?: boolean;
 }
 

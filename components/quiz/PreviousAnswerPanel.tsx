@@ -1,4 +1,4 @@
-// A student's answer from their last attempt, hidden until they show it (flag previous-attempt-answers).
+// A student's answer from their last attempt, hidden until they show it.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, History, X as XIcon } from 'lucide-react';

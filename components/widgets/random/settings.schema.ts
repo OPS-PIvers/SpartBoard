@@ -131,7 +131,6 @@ export default defineSettings<RandomConfig>({
           key: 'nameFormat',
           type: 'select',
           label: 'nameFormat',
-          visibleWhen: (ctx) => ctx.canAccessFeature('group-maker-looks'),
           readValue: (ctx) => ctx.config.nameFormat ?? 'first-last',
           options: [
             { value: 'first-last', label: 'nameFirstLast' },

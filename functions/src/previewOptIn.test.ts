@@ -10,7 +10,7 @@ import {
 } from './previewOptIn';
 
 const open = (extra: Record<string, unknown> = {}) => ({
-  featureId: 'group-maker-looks',
+  featureId: 'scoreboard-custom-points',
   enabled: true,
   accessLevel: 'beta',
   userOptIn: true,

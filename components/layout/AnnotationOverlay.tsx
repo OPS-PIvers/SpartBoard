@@ -170,9 +170,7 @@ export const AnnotationOverlay: React.FC = () => {
   const interactive = annotationActive && !isReadOnly;
   const { canAccessFeature } = useAuth();
   // Select tool: the canvas lets clicks through and only exact ink is grabbed.
-  const clickThrough = canAccessFeature('annotation-click-through');
-  const cursorMode =
-    clickThrough && interactive && annotationState.activeTool === 'select';
+  const cursorMode = interactive && annotationState.activeTool === 'select';
   // Show overlay either when the local user opened it, OR when remote
   // strokes exist on the active dashboard (so viewers see incoming strokes
   // even without ever clicking the pencil).
@@ -477,7 +475,7 @@ export const AnnotationOverlay: React.FC = () => {
     onTransformCommit: handleTransformCommit,
     onRemoveObject: removeAnnotationObject,
     canvasRef,
-    exactInk: clickThrough,
+    exactInk: true,
   });
 
   useEffect(() => {
@@ -809,11 +807,7 @@ export const AnnotationOverlay: React.FC = () => {
       data-selected-id={selectedId ?? ''}
       data-inking-surface="true"
       className={`absolute ${
-        !drawing
-          ? 'pointer-events-none'
-          : activeTool === 'select'
-            ? 'pointer-events-auto cursor-default'
-            : 'pointer-events-auto cursor-crosshair'
+        drawing ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'
       }`}
       style={{
         left: worldRect.left,

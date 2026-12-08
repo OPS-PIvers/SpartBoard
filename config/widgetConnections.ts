@@ -339,9 +339,7 @@ export const isConnectable = (type: WidgetType): boolean =>
   !!WIDGET_CONNECTIONS[type];
 
 // Types that only connect while a preview flag is on for this teacher.
-const CONNECTION_FEATURE: Partial<Record<WidgetType, GlobalFeature>> = {
-  'need-do-put-then': 'need-do-put-then-redesign',
-};
+const CONNECTION_FEATURE: Partial<Record<WidgetType, GlobalFeature>> = {};
 
 /** `isConnectable`, minus types whose connection is still behind a flag this teacher lacks. */
 export const isConnectableFor = (

@@ -85,7 +85,6 @@ import {
 } from '@/hooks/useTourSandboxed';
 
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
-import { markPreviewUsed } from '@/utils/previewUsage';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 // --- MAIN WIDGET COMPONENT ---
@@ -107,7 +106,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
-  const submitCheckOn = canAccessFeature('mini-app-submit-check');
   const { showConfirm } = useDialog();
   const claudeReview = useClaudeReview('miniapps');
   const { saveSavedWidget } = useSavedWidgets();
@@ -498,7 +496,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   });
 
   const appDelete = miniApps.appDelete;
-  const shareOn = canAccessFeature('mini-app-share-link') && !inShare;
+  const shareOn = !inShare;
 
   // Archive / In Progress handlers ─────────────────────────────────────────
   const handleArchiveCopyUrl = useCallback(
@@ -1062,17 +1060,9 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 if (user) void appDuplicate.duplicate(app);
               }}
               isDuplicating={appDuplicate.isDuplicating}
-              onShare={
-                shareOn
-                  ? (app) => {
-                      markPreviewUsed('mini-app-share-link');
-                      void miniApps.share(app);
-                    }
-                  : undefined
-              }
+              onShare={shareOn ? (app) => void miniApps.share(app) : undefined}
               onRun={handleRun}
               onAssign={handleOpenAssign}
-              markNoResults={submitCheckOn}
               badgesFor={(app) => {
                 const review = claudeReview.badge(app, () => handleEdit(app));
                 return review ? [review] : [];

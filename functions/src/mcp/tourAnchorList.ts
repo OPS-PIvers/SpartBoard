@@ -659,10 +659,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "need-do-put-then#fontColor",
       "need-do-put-then#fontFamily",
       "need-do-put-then#needItems",
-      "need-do-put-then#putItems",
       "need-do-put-then#sections",
       "need-do-put-then#textSizePreset",
-      "need-do-put-then#thenItems",
       "nextUp#activeDriveFileId",
       "nextUp#autoStartTimer",
       "nextUp#displayCount",
@@ -16266,7 +16264,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-sheets:quiz"
+          "quiz-library.reprint-written-sheets:quiz"
         ],
         "needs": [
           "library-item",
@@ -16289,7 +16287,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-sheets:quiz"
+          "quiz-library.reprint-written-sheets:quiz"
         ],
         "needs": [
           "library-item",
@@ -16309,7 +16307,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-paper-copies:quiz"
+          "quiz-library.print-paper-copies:quiz"
         ],
         "needs": [
           "library-item",
@@ -16329,7 +16327,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-sheets:quiz"
+          "quiz-library.reprint-written-sheets:quiz"
         ],
         "needs": [
           "library-item",
@@ -71717,54 +71715,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "need-do-put-then.toggle-need",
-    "label": "Need panel toggle in Need Do Put Then",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.face",
-        "kind": "widget",
-        "widget_type": "need-do-put-then",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "need-do-put-then.toggle-then",
-    "label": "Then panel toggle in Need Do Put Then",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.face",
-        "kind": "widget",
-        "widget_type": "need-do-put-then",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "need-do-put-then.toggle-put",
-    "label": "Put panel toggle in Need Do Put Then",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.face",
-        "kind": "widget",
-        "widget_type": "need-do-put-then",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "need-do-put-then.column-title",
     "label": "Column title in Need Do Put Then",
     "scope": "widget",
@@ -73623,45 +73573,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.next-up.settings",
         "kind": "settings-drawer",
         "widget_type": "nextUp",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.need-do-put-then.restore-defaults",
-    "label": "Restore defaults button in Need Do Put Then settings",
-    "scope": "field",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.settings",
-        "kind": "settings-drawer",
-        "widget_type": "need-do-put-then",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.need-do-put-then.add-item",
-    "label": "Add item button in Need Do Put Then settings",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.settings",
-        "kind": "settings-drawer",
-        "widget_type": "need-do-put-then",
         "path": [
           "widget.settings-opener"
         ],
@@ -90120,60 +90031,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-library.reprint-sheets",
-    "label": "Print response sheets item in a paper assignment menu",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.archive-menu:quiz#row-1"
-        ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
-        "opened_by": [
-          "quiz-library.archive-paper-menu:quiz"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "quiz-library.import-paper-copies",
     "label": "Import paper responses item in a quiz assignment menu, for printed group copies",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.archive-menu:quiz#row-1"
-        ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
-        "opened_by": [
-          "quiz-library.archive-paper-menu:quiz"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-library.reprint-paper-copies",
-    "label": "Print paper copies item in a quiz assignment menu, for printed group copies",
     "scope": "widget type",
     "panel": true,
     "keys": [

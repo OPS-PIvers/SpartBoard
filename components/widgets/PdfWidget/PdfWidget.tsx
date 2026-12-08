@@ -38,7 +38,6 @@ import { tourAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { estimateFirestoreBytes } from '@/utils/firestoreDocSize';
-import { markPreviewUsed } from '@/utils/previewUsage';
 import { PdfPageViewer } from './PdfPageViewer';
 
 /** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
@@ -47,7 +46,7 @@ export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
 export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { uploadAndRegisterPdf, deleteFile, uploading } = useStorage();
   const config = widget.config as PdfConfig;
   // The library behind this widget is the substitute's own account, which has
@@ -58,7 +57,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const [libraryLoaded, setLibraryLoaded] = useState(false);
   // A file pdf.js can't read falls back to the browser's own viewer.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const pageDrawing = canAccessFeature('pdf-page-drawing');
   const strokeKey = config.activePdfId ?? config.activePdfUrl ?? '';
   // Drawing is saved on the teacher's own PDF so it outlives this widget; the board keeps a copy for shares.
   const ownsPdfDoc = !!user && !inShare && !!config.activePdfId;
@@ -108,7 +106,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       );
       return false;
     }
-    markPreviewUsed('pdf-page-drawing');
     saveStrokes(next);
     return true;
   };
@@ -331,7 +328,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       </>
     );
 
-    if (pageDrawing && failedUrl !== activeUrl) {
+    if (failedUrl !== activeUrl) {
       return (
         <WidgetLayout
           padding="p-0"

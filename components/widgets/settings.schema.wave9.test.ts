@@ -61,15 +61,7 @@ describe('wave 9 settings-drawer widget migrations', () => {
       countdown: ['startDate', 'eventDate'],
       'work-symbols': [],
       'blooms-taxonomy': [],
-      'need-do-put-then': [
-        'needItems',
-        'needItems',
-        'doItems',
-        'putItems',
-        'thenItems',
-        'doItems',
-        'sections',
-      ],
+      'need-do-put-then': ['needItems', 'doItems', 'sections'],
       stations: ['stations'],
     });
     expect(

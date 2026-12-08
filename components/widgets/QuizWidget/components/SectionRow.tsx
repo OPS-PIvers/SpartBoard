@@ -11,8 +11,6 @@ interface SectionRowProps {
   questionCount: number;
   /** Offer the "After this section" Stop menu (not on the last section). */
   canStop?: boolean;
-  /** Offer the "Question order" menu (feature flag). */
-  canKeepOrder?: boolean;
   onUpdate: (id: string, patch: Partial<QuizSection>) => void;
   onRemove: (id: string) => void;
   dragHandleAttributes: React.HTMLAttributes<HTMLElement>;
@@ -23,7 +21,6 @@ export const SectionRow: React.FC<SectionRowProps> = ({
   section,
   questionCount,
   canStop = false,
-  canKeepOrder = false,
   onUpdate,
   onRemove,
   dragHandleAttributes,
@@ -100,25 +97,23 @@ export const SectionRow: React.FC<SectionRowProps> = ({
           </select>
           {`of these ${questionCount} ${questionCount === 1 ? 'question' : 'questions'}`}
         </label>
-        {canKeepOrder && (
-          <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-            Question order
-            <select
-              value={section.keepOrder === true ? 'keep' : 'shuffle'}
-              onChange={(e) =>
-                onUpdate(section.id, {
-                  keepOrder: e.target.value === 'keep' ? true : undefined,
-                })
-              }
-              title="Shuffle applies when the assignment shuffles questions."
-              {...tourTypeAttr('quiz-editor.section-order', 'quiz')}
-              className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
-            >
-              <option value="shuffle">Shuffle</option>
-              <option value="keep">Keep in order</option>
-            </select>
-          </label>
-        )}
+        <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+          Question order
+          <select
+            value={section.keepOrder === true ? 'keep' : 'shuffle'}
+            onChange={(e) =>
+              onUpdate(section.id, {
+                keepOrder: e.target.value === 'keep' ? true : undefined,
+              })
+            }
+            title="Shuffle applies when the assignment shuffles questions."
+            {...tourTypeAttr('quiz-editor.section-order', 'quiz')}
+            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+          >
+            <option value="shuffle">Shuffle</option>
+            <option value="keep">Keep in order</option>
+          </select>
+        </label>
         {canStop && (
           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
             After this section

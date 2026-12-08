@@ -3307,49 +3307,42 @@
       "id": "need-do-put-then-redesign-2026-12-01",
       "widget": "need-do-put-then",
       "date": "2026-12-01",
-      "feature": "need-do-put-then-redesign",
       "text": "Turn each column on or off. Add and edit tiles right on the board. The Need column can also show the items selected in your Materials widget."
     },
     {
       "id": "miniApp-share-link-2026-12-01",
       "widget": "miniApp",
       "date": "2026-12-01",
-      "feature": "mini-app-share-link",
       "text": "Select Share on a mini app to send it to a colleague. They get their own copy in their library."
     },
     {
       "id": "quiz-student-times-2026-12-01",
       "widget": "quiz",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "writing-student-times-2026-12-01",
       "widget": "writing",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "flashcards-student-times-2026-12-01",
       "widget": "flashcards",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "guided-learning-student-times-2026-12-01",
       "widget": "guided-learning",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "miniApp-student-times-2026-12-01",
       "widget": "miniApp",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {

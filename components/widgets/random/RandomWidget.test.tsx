@@ -218,8 +218,8 @@ describe('RandomWidget', () => {
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.getByText('Charlie')).toBeInTheDocument();
     // Default group names
-    expect(screen.getByText('Group 1')).toBeInTheDocument();
-    expect(screen.getByText('Group 2')).toBeInTheDocument();
+    expect(screen.getByText('Blue Barracudas')).toBeInTheDocument();
+    expect(screen.getByText('Red Raccoons')).toBeInTheDocument();
   });
 
   describe('Jigsaw mode', () => {
@@ -539,8 +539,14 @@ describe('RandomWidget', () => {
       expect.objectContaining({
         config: expect.objectContaining({
           teams: expect.arrayContaining([
-            expect.objectContaining({ name: 'Group 1', linkedGroupId: 'g1' }),
-            expect.objectContaining({ name: 'Group 2', linkedGroupId: 'g2' }),
+            expect.objectContaining({
+              name: 'Blue Barracudas',
+              linkedGroupId: 'g1',
+            }),
+            expect.objectContaining({
+              name: 'Red Raccoons',
+              linkedGroupId: 'g2',
+            }),
           ]) as unknown,
         }) as unknown,
       })
@@ -1008,7 +1014,7 @@ describe('RandomWidget — class groups', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    canAccessFeatureMock.mockImplementation((id) => id !== 'group-maker-looks');
+    canAccessFeatureMock.mockImplementation(() => true);
     rosterGroupsRolloutMock.mockReturnValue({ enabled: true });
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
@@ -1395,8 +1401,8 @@ describe('RandomWidget — groups mode by group count', () => {
 
   it('shows one empty group card per requested group before any pick', () => {
     render(<RandomWidget widget={countWidget({ numGroups: 6 })} />);
-    expect(screen.getByText('Group 6')).toBeInTheDocument();
-    expect(screen.queryByText('Group 7')).not.toBeInTheDocument();
+    expect(screen.getByText('Teal Turtles')).toBeInTheDocument();
+    expect(screen.queryByText('Pink Pelicans')).not.toBeInTheDocument();
   });
 
   it('the stepper writes numGroups in count mode', () => {
