@@ -279,7 +279,7 @@ export function RunAssignedTab<A extends RunAssignment>(
       bells,
       viewOnly: viewOnly(a),
       published: scoresShown(a.scoreVisibility),
-      inProgress: a.status !== 'inactive',
+      inProgress: runStatus(a.status) !== 'inactive',
       counted: wants(a),
       picked,
       closes: closeText(

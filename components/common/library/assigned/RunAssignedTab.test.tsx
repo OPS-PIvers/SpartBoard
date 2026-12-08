@@ -432,6 +432,33 @@ describe('RunAssignedTab bulk select', () => {
     );
   });
 
+  it('keeps archived and ended rows publishable', async () => {
+    const publish = vi.fn();
+    renderTab(
+      [
+        ma({
+          id: 'g1',
+          assignmentName: 'Archived',
+          status: 'archived' as never,
+        }),
+        ma({ id: 'f1', assignmentName: 'Ended', status: 'ended' as never }),
+      ],
+      {},
+      vi.fn(() => Promise.resolve(0)),
+      publish
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^Finished/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Select' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Publish scores' })
+    );
+    expect(publish).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'g1' }),
+      expect.objectContaining({ id: 'f1' }),
+    ]);
+  });
+
   it('leaves already-published rows out of Publish scores', async () => {
     renderTab(
       [ma({ id: 'p1', status: 'inactive', scoreVisibility: 'score-only' })],
