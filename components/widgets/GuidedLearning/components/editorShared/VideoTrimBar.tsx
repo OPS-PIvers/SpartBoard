@@ -4,6 +4,7 @@ import { Loader2, Scissors } from 'lucide-react';
 import type { GuidedLearningVideoTrim } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 // ─── Video trim bar ──────────────────────────────────────────────────────────
 
 function formatTrimTime(totalSeconds: number): string {
@@ -228,18 +229,18 @@ export const VideoTrimBar: React.FC<{
         {formatTrimTime(start)} – {formatTrimTime(end)}
         <span className="text-slate-400"> / {formatTrimTime(duration)}</span>
       </span>
-      <button
-        type="button"
-        {...tourAttr('gl-editor.trim-reset')}
+      <TextLinkButton
         onClick={() => {
           onChange(null);
           scrubTo(0);
         }}
         disabled={!trim}
-        className="text-xs font-bold text-slate-500 hover:text-slate-700 disabled:opacity-40 disabled:cursor-default transition-colors shrink-0"
+        anchor={tourAttr('gl-editor.trim-reset')}
+        tone="quiet"
+        className="shrink-0"
       >
         {t('glStudio.trimReset')}
-      </button>
+      </TextLinkButton>
     </div>
   );
 };

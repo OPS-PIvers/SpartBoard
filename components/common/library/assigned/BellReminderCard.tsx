@@ -1,7 +1,9 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Z_INDEX } from '@/config/zIndex';
 import { bellCardText, type BellCard, type BellEntry } from './bellReminder';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface BellReminderCardProps {
   card: BellCard;
@@ -63,13 +65,10 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
                 </p>
               ) : (
                 <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={!unticked.has(e.dismissKey)}
                     onChange={() => toggle(e.dismissKey)}
                     disabled={busy}
-                    // no-tour-anchor: rows exist only for real assignments, so no tour can count on one
-                    className="h-4 w-4 accent-brand-blue-primary"
                   />
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     {text.entryLine(e)}
@@ -90,15 +89,16 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
         >
           {text.secondary}
         </button>
-        <button
+        <Button
           type="button"
           onClick={() => onPrimary(ticked)}
           disabled={(busy ?? false) || ticked.length === 0}
           {...tourAttr('bell-reminder.primary')}
-          className={`${BUTTON} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+          textCase="sentence"
+          shape="xl"
         >
           {text.primary}
-        </button>
+        </Button>
       </div>
     </div>
   );

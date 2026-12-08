@@ -73,6 +73,7 @@ import { getServerNow } from '@/utils/serverTime';
 import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
 import { LiveLogList } from './LiveLogList';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface LiveViewPanelProps {
   session: QuizSession;
@@ -738,9 +739,9 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
             </LiveViewControls>
             {entries.length > 0 && (
               <div className="mt-4 border-t border-slate-200 pt-4">
-                <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel as="h3" size="xs" tracking="wider" space="xs">
                   Live view log
-                </h3>
+                </SectionLabel>
                 <LiveLogList entries={entries} />
               </div>
             )}

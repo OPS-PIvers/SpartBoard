@@ -3023,10 +3023,10 @@
       "setDefault": "Set as default in this folder",
       "pin": "Pin",
       "unpin": "Unpin",
-      "move": "Move to…",
+      "move": "Move to",
       "color": "Set color",
-      "share": "Share…",
-      "saveAsTemplate": "Save as Template…",
+      "share": "Share",
+      "saveAsTemplate": "Save as Template",
       "delete": "Delete"
     }
   },
@@ -5614,8 +5614,8 @@
   },
   "subShare": {
     "menu": {
-      "share": "Share with a sub…",
-      "update": "Update sub share…",
+      "share": "Share with a sub",
+      "update": "Update sub share",
       "sharedUntil": "Shared with a sub until {{date}}"
     },
     "panel": {

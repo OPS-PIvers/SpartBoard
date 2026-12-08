@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Dices } from 'lucide-react';
 import { WidgetData, DiceConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteDiceControlProps {
   widget: WidgetData;
@@ -132,9 +133,9 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Dice
-      </div>
+      </SectionLabel>
 
       {/* Dice Display */}
       <div

@@ -1,6 +1,8 @@
 // The Playground's add panel: every category and the real component variants it offers, each one click or drag from the canvas.
 import {
   BarChart3,
+  BadgeCheck,
+  PanelTop,
   CheckSquare,
   icons,
   CircleDot,
@@ -18,7 +20,11 @@ import {
   Type,
   type LucideIcon,
 } from 'lucide-react';
-import { BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@/config/pieceManifest';
+import {
+  BUTTON_VARIANTS,
+  ICON_BUTTON_VARIANTS,
+  TEXT_LINK_TONES,
+} from '@/config/pieceManifest';
 import type { NewPiece } from './sketchOps';
 import type { SketchPiece } from '@/types/sketch';
 
@@ -47,7 +53,9 @@ export type GalleryCategoryId =
   | 'fields'
   | 'headers'
   | 'charts'
-  | 'shapes';
+  | 'shapes'
+  | 'tabs'
+  | 'badges';
 
 export interface GalleryCategory {
   id: GalleryCategoryId;
@@ -73,6 +81,14 @@ const LIBRARY_ACCENTS: { color: string; label: string; title: string }[] = [
   { color: '#0e7490', label: 'Writing', title: 'Assign writing' },
 ];
 
+const BADGE_TONES = [
+  ['success', 'Submitted'],
+  ['warn', 'In progress'],
+  ['info', 'Assigned'],
+  ['neutral', 'Not started'],
+  ['danger', 'Missing'],
+] as const;
+
 export const GALLERY: GalleryCategory[] = [
   {
     id: 'buttons',
@@ -85,9 +101,42 @@ export const GALLERY: GalleryCategory[] = [
         spec: {
           kind: 'component',
           component: 'Button',
-          props: { variant, children: variant === 'hero' ? 'Start' : 'Save' },
+          props: {
+            variant,
+            children:
+              variant === 'hero'
+                ? 'Start'
+                : variant === 'quiet'
+                  ? 'Cancel'
+                  : variant === 'danger-solid'
+                    ? 'Delete'
+                    : 'Save',
+          },
         },
       })),
+      {
+        id: 'button-sentence',
+        label: 'Sentence case',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { textCase: 'sentence', shape: 'xl', children: 'Save' },
+        },
+      },
+      {
+        id: 'button-sentence-outline',
+        label: 'Sentence outline',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: {
+            textCase: 'sentence',
+            shape: 'xl',
+            variant: 'outline',
+            children: 'Close',
+          },
+        },
+      },
       {
         id: 'button-icon',
         label: 'With icon',
@@ -143,6 +192,91 @@ export const GALLERY: GalleryCategory[] = [
           kind: 'component',
           component: 'Button',
           props: { disabled: true },
+        },
+      },
+      {
+        id: 'ai-button',
+        label: 'Draft with AI',
+        spec: { kind: 'component', component: 'AiActionButton' },
+      },
+      {
+        id: 'ai-button-footer',
+        label: 'AI, footer',
+        spec: {
+          kind: 'component',
+          component: 'AiActionButton',
+          props: { size: 'md' },
+          size: { w: 170, h: 38 },
+        },
+      },
+      {
+        id: 'ai-button-solid',
+        label: 'AI, solid',
+        spec: {
+          kind: 'component',
+          component: 'AiActionButton',
+          props: { variant: 'solid', size: 'md', children: 'Generate' },
+          size: { w: 130, h: 36 },
+        },
+      },
+      {
+        id: 'split-button',
+        label: 'Split button',
+        spec: { kind: 'component', component: 'SplitButton' },
+      },
+      {
+        id: 'split-button-open',
+        label: 'Split, menu open',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'SplitButton',
+          props: { open: true },
+          size: { w: 230, h: 120 },
+        },
+      },
+      {
+        id: 'session-button',
+        label: 'Session button',
+        spec: { kind: 'component', component: 'ActionButton' },
+      },
+      {
+        id: 'session-button-secondary',
+        label: 'Session, secondary',
+        spec: {
+          kind: 'component',
+          component: 'ActionButton',
+          props: { variant: 'secondary', label: 'Pause', icon: 'Pause' },
+        },
+      },
+      {
+        id: 'add-link',
+        label: 'Add link',
+        spec: { kind: 'component', component: 'AddLink' },
+      },
+      ...TEXT_LINK_TONES.filter((tone) => tone !== 'active').map(
+        (tone): GalleryTile => ({
+          id: `text-button-${tone}`,
+          label: `Text button, ${words(tone)}`,
+          spec: {
+            kind: 'component',
+            component: 'TextLinkButton',
+            props: { tone, children: words(tone) },
+          },
+        })
+      ),
+      {
+        id: 'tool-switch-off',
+        label: 'Tool switch',
+        spec: { kind: 'component', component: 'ToolToggleLink' },
+      },
+      {
+        id: 'tool-switch-on',
+        label: 'Tool switch, on',
+        spec: {
+          kind: 'component',
+          component: 'ToolToggleLink',
+          props: { on: true },
         },
       },
     ],
@@ -252,6 +386,28 @@ export const GALLERY: GalleryCategory[] = [
         wide: true,
         spec: { kind: 'component', component: 'StepSlider' },
       },
+      {
+        id: 'toggle-row',
+        label: 'Toggle row',
+        wide: true,
+        spec: { kind: 'component', component: 'ToggleRow' },
+      },
+      {
+        id: 'toggle-row-inline',
+        label: 'Toggle with label',
+        spec: {
+          kind: 'component',
+          component: 'ToggleRow',
+          props: { layout: 'inline', label: 'Auto-read', hint: '' },
+          size: { w: 150, h: 36 },
+        },
+      },
+      {
+        id: 'assign-setting-row',
+        label: 'Assign setting row',
+        wide: true,
+        spec: { kind: 'component', component: 'StepToggleRow' },
+      },
     ],
   },
   {
@@ -281,6 +437,38 @@ export const GALLERY: GalleryCategory[] = [
           component: 'Checkbox',
           props: { label: '' },
           size: { w: 16, h: 16 },
+        },
+      },
+      {
+        id: 'checkbox-description',
+        label: 'With description',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: {
+            label: 'Watermark',
+            description: 'Adds the name of the student to each page.',
+          },
+          size: { w: 280, h: 44 },
+        },
+      },
+      {
+        id: 'checkbox-mixed',
+        label: 'Mixed',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { label: 'Select all', indeterminate: true },
+        },
+      },
+      {
+        id: 'checkbox-small',
+        label: 'Small',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { size: 'sm' },
         },
       },
       {
@@ -399,6 +587,17 @@ export const GALLERY: GalleryCategory[] = [
           },
         },
       },
+      {
+        id: 'collapsible',
+        label: 'Collapsible section',
+        wide: true,
+        spec: { kind: 'component', component: 'CollapsibleSection' },
+      },
+      {
+        id: 'stat-tile',
+        label: 'Stat tile',
+        spec: { kind: 'component', component: 'StatTile' },
+      },
     ],
   },
   {
@@ -459,21 +658,9 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
-        id: 'text-eyebrow',
+        id: 'section-label',
         label: 'Section label',
-        wide: true,
-        spec: {
-          kind: 'text',
-          text: 'Settings',
-          style: {
-            textSize: 'text-xs',
-            weight: 'font-bold',
-            textColor: 'text-slate-500',
-            case: 'uppercase',
-            tracking: 'tracking-wider',
-          },
-          size: { w: 100, h: 16 },
-        },
+        spec: { kind: 'component', component: 'SectionLabel' },
       },
       {
         id: 'settings-label',
@@ -631,6 +818,20 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
+        id: 'menu-help',
+        label: 'Help menu',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'OverflowMenuPanel',
+          props: {
+            look: 'help',
+            rows: 'Footprints: Join a class\nFootprints: Start a quiz',
+          },
+          size: { w: 200, h: 74 },
+        },
+      },
+      {
         id: 'menu-kebab',
         label: 'More button',
         spec: {
@@ -668,6 +869,137 @@ export const GALLERY: GalleryCategory[] = [
           props: { size: 'sm' },
           size: { w: 200, h: 32 },
         },
+      },
+      {
+        id: 'text-field',
+        label: 'Text field',
+        wide: true,
+        spec: { kind: 'component', component: 'TextField' },
+      },
+      {
+        id: 'text-field-labeled',
+        label: 'Text field with label',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { label: 'Name', hint: 'Shown to your students.' },
+          size: { w: 240, h: 84 },
+        },
+      },
+      {
+        id: 'text-field-error',
+        label: 'Text field error',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { label: 'Name', value: 'Mr', error: 'Name is too short.' },
+          size: { w: 240, h: 84 },
+        },
+      },
+      {
+        id: 'text-field-small',
+        label: 'Small text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { size: 'sm' },
+          size: { w: 200, h: 32 },
+        },
+      },
+      {
+        id: 'text-field-tiny',
+        label: 'Tiny text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { size: 'xs', variant: 'mono', value: '#ffffff' },
+          size: { w: 160, h: 28 },
+        },
+      },
+      {
+        id: 'text-field-large',
+        label: 'Large text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { size: 'lg' },
+          size: { w: 240, h: 48 },
+        },
+      },
+      {
+        id: 'text-field-inline',
+        label: 'Inline text field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'TextField',
+          props: { variant: 'inline', value: 'Period 3' },
+          size: { w: 200, h: 40 },
+        },
+      },
+      {
+        id: 'text-area',
+        label: 'Text area',
+        wide: true,
+        spec: { kind: 'component', component: 'TextAreaField' },
+      },
+      {
+        id: 'folder-button',
+        label: 'Folder button',
+        spec: { kind: 'component', component: 'FolderSelectField' },
+      },
+      {
+        id: 'folder-field',
+        label: 'Folder field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'FolderSelectField',
+          props: { variant: 'field' },
+          size: { w: 220, h: 64 },
+        },
+      },
+      {
+        id: 'dropdown-value',
+        label: 'Dropdown value',
+        spec: { kind: 'component', component: 'MetaSelect' },
+      },
+      {
+        id: 'dropdown-value-row',
+        label: 'Dropdown value row',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'MetaSelect',
+          props: {
+            label: 'Learning targets',
+            options: 'None\n8P.3.1.1.3\n8P.1.1.1.2',
+            value: '8P.3.1.1.3',
+            inline: false,
+          },
+          size: { w: 320, h: 32 },
+        },
+      },
+      {
+        id: 'number-field',
+        label: 'Number field',
+        spec: { kind: 'component', component: 'StepNumberField' },
+      },
+      {
+        id: 'number-field-box',
+        label: 'Number box',
+        spec: { kind: 'component', component: 'NumberField' },
+      },
+      {
+        id: 'title-pencil',
+        label: 'Title with pencil',
+        wide: true,
+        spec: { kind: 'component', component: 'EditableHeaderTitle' },
       },
     ],
   },
@@ -808,6 +1140,174 @@ export const GALLERY: GalleryCategory[] = [
           },
           size: { w: 160, h: 64 },
         },
+      },
+    ],
+  },
+  {
+    id: 'tabs',
+    label: 'Tabs',
+    icon: PanelTop,
+    tiles: [
+      {
+        id: 'editor-tabs',
+        label: 'Editor tabs',
+        wide: true,
+        spec: { kind: 'component', component: 'EditorTabs' },
+      },
+      {
+        id: 'underline-tabs',
+        label: 'Page tabs',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'underline',
+            tabs: 'Overview\nStudents\nAccommodations',
+            value: 'Overview',
+          },
+          size: { w: 340, h: 48 },
+        },
+      },
+      {
+        id: 'underline-tabs-dark',
+        label: 'Page tabs on a header',
+        wide: true,
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'underline',
+            tone: 'onDark',
+            tabs: 'Student link\nGallery',
+            value: 'Student link',
+          },
+          size: { w: 340, h: 48 },
+        },
+      },
+      {
+        id: 'side-tabs',
+        label: 'Side nav',
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'side',
+            tabs: 'Profile\nAppearance\nDock\nLanguage',
+            value: 'Profile',
+          },
+          size: { w: 200, h: 176 },
+        },
+      },
+      {
+        id: 'side-tabs-dark',
+        label: 'Side nav on a rail',
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'side',
+            tone: 'onDark',
+            tabs: 'Widgets\nFeatures\nAnalytics\nAccess',
+            value: 'Widgets',
+          },
+          size: { w: 200, h: 176 },
+        },
+      },
+      {
+        id: 'library-tabs',
+        label: 'Library tabs',
+        wide: true,
+        spec: { kind: 'component', component: 'SegmentedTabs' },
+      },
+      {
+        id: 'library-tabs-dark',
+        label: 'On a header',
+        wide: true,
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'SegmentedTabs',
+          props: { onDark: true },
+        },
+      },
+    ],
+  },
+  {
+    id: 'badges',
+    label: 'Badges',
+    icon: BadgeCheck,
+    tiles: [
+      ...BADGE_TONES.map(([tone, label]): GalleryTile => ({
+        id: `badge-${tone}`,
+        label: words(tone),
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: { tone, children: label, dot: true },
+        },
+      })),
+      {
+        id: 'badge-tag',
+        label: 'Type tag',
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: { tone: 'warn', children: 'Fill in', shape: 'tag' },
+        },
+      },
+      {
+        id: 'badge-sentence',
+        label: 'Sentence case',
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: {
+            tone: 'neutral',
+            children: '12 questions',
+            size: 'xs',
+            uppercase: false,
+          },
+        },
+      },
+      {
+        id: 'badge-count',
+        label: 'Count',
+        spec: {
+          kind: 'component',
+          component: 'StatusBadge',
+          props: { tone: 'danger', children: '3', solid: true, count: true },
+        },
+      },
+      {
+        id: 'badge-scaled',
+        label: 'Scaled to widget',
+        spec: {
+          kind: 'component',
+          component: 'SessionBadge',
+          props: { tone: 'success', label: 'Submitted', dot: true },
+        },
+      },
+      {
+        id: 'score-pill',
+        label: 'Score',
+        spec: { kind: 'component', component: 'ScorePill' },
+      },
+      {
+        id: 'score-pill-count',
+        label: 'Score, count',
+        spec: {
+          kind: 'component',
+          component: 'ScorePill',
+          props: { display: 'count' },
+        },
+      },
+      {
+        id: 'view-count',
+        label: 'View count',
+        spec: { kind: 'component', component: 'ViewCountBadge' },
       },
     ],
   },

@@ -1,4 +1,6 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, Pencil } from 'lucide-react';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
@@ -52,41 +54,38 @@ export const StudioPlayMode: React.FC<StudioPlayModeProps> = ({
       data-testid="gl-studio-play"
     >
       <div className="flex shrink-0 items-center justify-center gap-2">
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.play-exit')}
           onClick={onExit}
-          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-700 shadow-md transition-colors hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          shape="pill"
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.backToEditing')}
-        </button>
-        <button
-          type="button"
-          {...tourAttr('studio.play-show-key')}
-          role="switch"
-          aria-checked={showKey}
-          onClick={() => {
+        </Button>
+        <ToggleRow
+          layout="inline"
+          pill
+          size="xs"
+          showLabels={false}
+          activeColor="bg-amber-500"
+          anchor={tourAttr('studio.play-show-key')}
+          labelClassName="flex items-center gap-2 text-sm font-bold text-slate-700"
+          label={
+            <>
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              {t('glStudio.showAnswerKey')}
+            </>
+          }
+          ariaLabel={t('glStudio.showAnswerKey')}
+          checked={showKey}
+          onChange={(on) => {
             setResumeStepId(currentStepRef.current);
-            setShowKey((v) => !v);
+            setShowKey(on);
           }}
-          className="flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-bold text-slate-700 shadow-lg transition-colors hover:bg-slate-100"
-        >
-          <KeyRound className="h-4 w-4" aria-hidden="true" />
-          {t('glStudio.showAnswerKey')}
-          <span
-            aria-hidden="true"
-            className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${
-              showKey ? 'bg-amber-500' : 'bg-slate-300'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${
-                showKey ? 'left-3.5' : 'left-0.5'
-              }`}
-            />
-          </span>
-        </button>
+        />
       </div>
       <div className="min-h-0 flex-1">
         <DeviceFrame preset={preset}>

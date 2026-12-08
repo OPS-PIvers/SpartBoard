@@ -61,6 +61,7 @@ import { useGlobalPermissionsEditor } from '@/components/admin/access/useGlobalP
 import { WidgetFeatureSwitches } from '@/components/admin/access/WidgetFeatureSwitches';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import type { GlobalFeature } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Widgets with their own config modal rather than the generic one. */
 const CUSTOM_MODAL_TYPES: readonly string[] = [
@@ -498,9 +499,15 @@ export const FeaturePermissionsManager: React.FC = () => {
             {...tourAttr('admin.features.filter-toggle')}
           >
             <Filter className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               Filters
-            </span>
+            </SectionLabel>
             <ChevronDown
               className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
@@ -510,9 +517,15 @@ export const FeaturePermissionsManager: React.FC = () => {
           <div className="hidden md:flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-slate-500">
               <Filter className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wide">
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+              >
                 Filter
-              </span>
+              </SectionLabel>
             </div>
             {renderEnabledFilter()}
             <div className="w-px h-5 bg-slate-200" />

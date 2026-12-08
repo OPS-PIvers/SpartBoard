@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -64,27 +65,30 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
       captureEscape
       footer={
         <div className="flex justify-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             disabled={busy}
             {...tourAttr('assigned-reopen.cancel')}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void confirm()}
             disabled={busy || (pickClass && !classKey)}
             {...tourAttr('assigned-reopen.confirm')}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
+            shape="xl"
           >
             {busy && (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             )}
             Reopen
-          </button>
+          </Button>
         </div>
       }
     >

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Plus, Trash2 } from 'lucide-react';
@@ -111,16 +112,18 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
               if (e.key === 'Enter' && addBetaUser(draft)) setDraft('');
             }}
           />
-          <button
+          <Button
             onClick={() => {
               if (addBetaUser(draft)) setDraft('');
             }}
-            className="px-3 py-2 bg-brand-blue-primary text-white rounded-lg hover:bg-brand-blue-dark transition-colors"
+            type="button"
+            textCase="sentence"
+            size="sm"
             aria-label={`Add ${text.noun}`}
             {...text.add}
           >
             <Plus className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

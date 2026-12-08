@@ -28,11 +28,13 @@
  * viewport center.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Music2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { setSpotifyPremiumNoticeDismissed } from '@/utils/spotifyPremiumNotice';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface Props {
   uid: string;
@@ -65,14 +67,15 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
 
   const footer = (
     <div className="flex items-center justify-end gap-2">
-      <button
+      <Button
         type="button"
         {...tourAttr('music.spotify-premium-cancel')}
         onClick={onCancel}
-        className="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
+        variant="quiet"
+        textCase="sentence"
       >
         Cancel
-      </button>
+      </Button>
       <button
         type="button"
         {...tourAttr('music.spotify-premium-continue')}
@@ -111,12 +114,11 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
       </div>
 
       <label className="flex items-center gap-2 px-6 py-3 border-t border-slate-100 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          {...tourAttr('music.spotify-premium-dont-show')}
+        <Checkbox
+          anchor={tourAttr('music.spotify-premium-dont-show')}
           checked={dontShow}
-          onChange={(e) => setDontShow(e.target.checked)}
-          className="w-4 h-4 rounded-sm border-slate-300 text-green-600 focus:ring-green-500"
+          onChange={(checked) => setDontShow(checked)}
+          className="text-green-600"
         />
         <span className="text-sm text-slate-700">
           Don&apos;t show this again

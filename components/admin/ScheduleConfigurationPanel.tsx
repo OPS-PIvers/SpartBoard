@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -17,7 +18,6 @@ import {
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import {
-  Plus,
   Trash2,
   Clock,
   Settings2,
@@ -47,8 +47,12 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/common/Card';
+import { AddLink } from '@/components/common/AddLink';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -129,19 +133,16 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
         </div>
         <div className="flex-1 grid grid-cols-12 gap-2">
           <div className="col-span-4">
-            <input
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 `task-${item.id}`
               )}
-              type="text"
               value={item.task}
-              onChange={(e) =>
-                item.id && onUpdate(item.id, { task: e.target.value })
-              }
+              onChange={(v) => item.id && onUpdate(item.id, { task: v })}
               placeholder="Task Name"
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden"
+              size="xs"
             />
           </div>
           <div className="col-span-2">
@@ -175,17 +176,16 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
             />
           </div>
           <div className="col-span-2">
-            <input
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 `periodId-${item.id}`
               )}
-              type="text"
               value={item.isClassPeriod ? (item.periodId ?? '') : ''}
-              onChange={(e) => {
+              onChange={(v) => {
                 if (!item.id) return;
-                const periodId = e.target.value.trim().slice(0, 20);
+                const periodId = v.trim().slice(0, 20);
                 onUpdate(
                   item.id,
                   periodId
@@ -196,7 +196,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
               placeholder="Class period"
               aria-label={`Class period id for ${item.task || 'this item'}`}
               title="Fill in to make this a class period (e.g. P3). Use the same id on every schedule."
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:border-brand-blue-primary outline-hidden"
+              size="xs"
             />
           </div>
           <div className="col-span-2 flex items-center justify-end">
@@ -241,9 +241,16 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
   return (
     <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-3">
       <div>
-        <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 mb-1">
+        <SectionLabel
+          as="h5"
+          size="xs"
+          tracking="wider"
+          tone="strong"
+          block={false}
+          className="flex items-center gap-2 mb-1"
+        >
           <CalendarDays className="w-3.5 h-3.5" /> Special days
-        </h5>
+        </SectionLabel>
         <p className="text-xxs text-slate-500 leading-tight">
           Overrides the weekday schedule on these dates.
         </p>
@@ -302,8 +309,8 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
           aria-label="Special day date"
           className="px-2 py-1.5 text-xs border border-slate-200 rounded-sm outline-hidden"
         />
-        <button
-          {...tourFieldAttr(
+        <AddLink
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'schedule',
             'addSpecialDay'
@@ -315,10 +322,11 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
             onChange({ ...dateOverrides, [newDate]: schedules[0].id });
             setNewDate('');
           }}
-          className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark disabled:opacity-40 flex items-center gap-1"
+          tone="brand"
+          size="xxs"
         >
-          <Plus className="w-3 h-3" /> Add special day
-        </button>
+          Add special day
+        </AddLink>
       </div>
     </Card>
   );
@@ -544,16 +552,24 @@ export const ScheduleConfigurationPanel: React.FC<
         {!activeScheduleId ? (
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5" /> Building Schedules
-              </h5>
-              <button
-                {...tourTypeAttr('admin.widget-config.add', 'schedule')}
-                onClick={handleAddSchedule}
-                className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark flex items-center gap-1"
+              <SectionLabel
+                as="h5"
+                size="xs"
+                tracking="wider"
+                tone="strong"
+                block={false}
+                className="flex items-center gap-2"
               >
-                <Plus className="w-3 h-3" /> Add Schedule
-              </button>
+                <Clock className="w-3.5 h-3.5" /> Building Schedules
+              </SectionLabel>
+              <AddLink
+                anchor={tourTypeAttr('admin.widget-config.add', 'schedule')}
+                onClick={handleAddSchedule}
+                tone="brand"
+                size="xxs"
+              >
+                Add Schedule
+              </AddLink>
             </div>
             <p className="text-xxs text-slate-500 mb-4 leading-tight">
               Users in{' '}
@@ -640,18 +656,21 @@ export const ScheduleConfigurationPanel: React.FC<
                         );
                       })}
                     </div>
-                    <button
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      onClick={() => setActiveScheduleId(s.id)}
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'schedule',
                         `openItems-${s.id}`
                       )}
-                      onClick={() => setActiveScheduleId(s.id)}
-                      className="text-xxs font-bold text-blue-500 hover:underline flex items-center gap-0.5"
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      block
                     >
                       {s.items.length} Items{' '}
                       <ChevronRight className="w-3 h-3" />
-                    </button>
+                    </TextLinkButton>
                   </div>
                 </div>
               ))}
@@ -705,17 +724,17 @@ export const ScheduleConfigurationPanel: React.FC<
                   >
                     <ArrowUpDown className="w-3 h-3" /> Sort
                   </button>
-                  <button
-                    {...tourFieldAttr(
+                  <AddLink
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'schedule',
                       'addItem'
                     )}
                     onClick={handleAddItem}
-                    className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-700 font-bold"
+                    tone="brand"
                   >
-                    <Plus className="w-3 h-3" /> Add Event
-                  </button>
+                    Add Event
+                  </AddLink>
                 </div>
               </div>
             </div>
@@ -766,9 +785,16 @@ export const ScheduleConfigurationPanel: React.FC<
           not while editing a specific schedule's items. */}
       {!activeScheduleId && (
         <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
-          <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            tracking="wider"
+            tone="strong"
+            block={false}
+            className="flex items-center gap-2"
+          >
             <LayoutGrid className="w-3.5 h-3.5" /> Appearance &amp; Behaviour
-          </h5>
+          </SectionLabel>
 
           {/* Default Font Family */}
           <div>
@@ -918,19 +944,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Check off items automatically when their time passes.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoprogress-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoProgress'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoProgress ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoProgress: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoProgress: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
 
@@ -947,19 +971,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Keep the active item centred as the day progresses.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoscroll-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoScroll'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoScroll ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoScroll: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoScroll: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
         </Card>

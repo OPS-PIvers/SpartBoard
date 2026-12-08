@@ -9,6 +9,7 @@ import { useAuth } from '@/context/useAuth';
 import { Toggle } from '@/components/common/Toggle';
 import { requestAndExchangeAuthCode } from '@/utils/googleOAuthRefresh';
 import { logError } from '@/utils/logError';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GOOGLE_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
 
@@ -93,11 +94,11 @@ export const GoogleTasksSettings: React.FC = () => {
 
   return (
     <div className="mt-6">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+      <SectionLabel as="h3" size="xs" tracking="wider" tone="faint" space="md">
         {t('settings.connectedApps.googleTasks.heading', {
           defaultValue: 'Google Tasks',
         })}
-      </h3>
+      </SectionLabel>
       <div className="border-t border-slate-200 pt-3">
         <div className="flex items-center gap-3 text-sm">
           <span className="flex-1 font-medium text-slate-800">

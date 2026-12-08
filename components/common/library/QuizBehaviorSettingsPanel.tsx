@@ -20,7 +20,7 @@ import { TabAwayLimitRow, TabWarningThresholdRow } from './TabWarningRows';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { AssignmentSettingsToggleGroup } from './AssignmentSettingsToggleGroup';
 import { CollapsibleSection } from './CollapsibleSection';
-import { ToggleRow } from './AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { QUIZ_STUDENT_MODE_LABEL } from '@/utils/quizBehavior';
 import { QuizTimeLimitRow } from './QuizTimeLimitRow';
 import { useQuizRuleGates } from './assignStepper/QuizRuleStepGates';

@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import {
   ArrowDown,
@@ -32,7 +34,11 @@ import { IconPicker } from '@/components/widgets/InstructionalRoutines/IconPicke
 import { QUICK_TOOLS } from '@/components/widgets/InstructionalRoutines/constants';
 import { RoutineIcon } from '@/components/widgets/RoutineGuide/RoutineIcon';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { AddLink } from '@/components/common/AddLink';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface RoutineGuideConfigurationPanelProps {
   config: RoutineGuideGlobalConfig;
   onChange: (newConfig: RoutineGuideGlobalConfig) => void;
@@ -152,15 +158,15 @@ const RoutineEditor: React.FC<{
 
   return (
     <div className="space-y-5">
-      <button
-        type="button"
-        {...tourTypeAttr('admin.widget-config.close', 'routineGuide')}
+      <TextLinkButton
         onClick={onDone}
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900"
+        anchor={tourTypeAttr('admin.widget-config.close', 'routineGuide')}
+        tone="quiet"
+        size="sm"
       >
         <ArrowLeft size={16} />
         All routines
-      </button>
+      </TextLinkButton>
 
       <div className="flex items-end gap-3">
         <div>
@@ -187,16 +193,14 @@ const RoutineEditor: React.FC<{
         </div>
         <label className="flex-1">
           <span className={fieldLabel}>Name</span>
-          <input
-            {...tourFieldAttr(
+          <TextField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'routineGuide',
               'routineName'
             )}
-            type="text"
             value={routine.name}
-            onChange={(e) => set({ name: e.target.value })}
-            className={inputClass}
+            onChange={(v) => set({ name: v })}
           />
         </label>
       </div>
@@ -209,13 +213,12 @@ const RoutineEditor: React.FC<{
               key={g}
               className="inline-flex items-center gap-1.5 text-sm text-slate-700"
             >
-              <input
-                {...tourFieldAttr(
+              <Checkbox
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'routineGuide',
                   `grade-${g}`
                 )}
-                type="checkbox"
                 checked={routine.gradeLevels.includes(g)}
                 onChange={() => toggleGrade(g)}
               />
@@ -234,13 +237,12 @@ const RoutineEditor: React.FC<{
                 key={c.id}
                 className="inline-flex items-center gap-1.5 text-sm text-slate-700"
               >
-                <input
-                  {...tourFieldAttr(
+                <Checkbox
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'routineGuide',
                     `category-${c.id}`
                   )}
-                  type="checkbox"
                   checked={routine.categoryIds.includes(c.id)}
                   onChange={() =>
                     set({
@@ -260,18 +262,15 @@ const RoutineEditor: React.FC<{
       {ROUTINE_GUIDE_INFO_FIELDS.map((f) => (
         <label key={f.key} className="block">
           <span className={fieldLabel}>{f.label}</span>
-          <textarea
-            {...tourFieldAttr(
+          <TextAreaField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'routineGuide',
               `info-${f.key}`
             )}
             rows={3}
             value={routine.info?.[f.key] ?? ''}
-            onChange={(e) =>
-              set({ info: { ...routine.info, [f.key]: e.target.value } })
-            }
-            className={inputClass}
+            onChange={(v) => set({ info: { ...routine.info, [f.key]: v } })}
           />
         </label>
       ))}
@@ -405,8 +404,8 @@ const RoutineEditor: React.FC<{
                   </button>
                 </div>
               </div>
-              <textarea
-                {...tourFieldAttr(
+              <TextAreaField
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'routineGuide',
                   `stepText-${step.id}`
@@ -414,25 +413,24 @@ const RoutineEditor: React.FC<{
                 aria-label={`Step ${i + 1} text`}
                 rows={2}
                 value={step.text}
-                onChange={(e) => setStep(i, { text: e.target.value })}
-                className={inputClass}
+                onChange={(v) => setStep(i, { text: v })}
               />
             </li>
           ))}
         </ol>
-        <button
-          type="button"
-          {...tourFieldAttr(
+        <AddLink
+          onClick={() => set({ steps: [...routine.steps, newStep()] })}
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'routineGuide',
             'addStep'
           )}
-          onClick={() => set({ steps: [...routine.steps, newStep()] })}
-          className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-900"
+          tone="brand"
+          size="sm"
+          className="mt-2"
         >
-          <Plus size={16} />
           Add step
-        </button>
+        </AddLink>
       </div>
     </div>
   );
@@ -494,48 +492,51 @@ export const RoutineGuideConfigurationPanel: React.FC<
     <div className="space-y-6">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Categories
-          </h5>
-          <button
-            type="button"
-            {...tourFieldAttr(
-              'admin.widget-config.field',
-              'routineGuide',
-              'addCategory'
-            )}
+          </SectionLabel>
+          <AddLink
             onClick={() =>
               saveCategories([
                 ...categories,
                 { id: crypto.randomUUID(), label: 'New category' },
               ])
             }
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-900"
+            anchor={tourFieldAttr(
+              'admin.widget-config.field',
+              'routineGuide',
+              'addCategory'
+            )}
+            tone="brand"
+            size="sm"
           >
-            <Plus size={16} />
             Add category
-          </button>
+          </AddLink>
         </div>
         <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg bg-white">
           {categories.map((c, i) => (
             <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
-              <input
-                {...tourFieldAttr(
+              <TextField
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'routineGuide',
                   `categoryName-${c.id}`
                 )}
-                type="text"
                 aria-label={`Category ${i + 1} name`}
                 value={c.label}
-                onChange={(e) =>
+                onChange={(v) =>
                   saveCategories(
                     categories.map((x) =>
-                      x.id === c.id ? { ...x, label: e.target.value } : x
+                      x.id === c.id ? { ...x, label: v } : x
                     )
                   )
                 }
-                className={inputClass}
               />
               <span className="shrink-0 text-xs text-slate-500 tabular-nums w-20 text-right">
                 {routines.filter((r) => r.categoryIds.includes(c.id)).length}{' '}
@@ -562,9 +563,15 @@ export const RoutineGuideConfigurationPanel: React.FC<
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Routines ({routines.length})
-          </h5>
+          </SectionLabel>
           <button
             type="button"
             {...tourTypeAttr('admin.widget-config.add', 'routineGuide')}
@@ -598,7 +605,7 @@ export const RoutineGuideConfigurationPanel: React.FC<
                 </span>
                 {confirmDeleteId === r.id ? (
                   <span className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -609,11 +616,13 @@ export const RoutineGuideConfigurationPanel: React.FC<
                         save(routines.filter((x) => x.id !== r.id));
                         setConfirmDeleteId(null);
                       }}
-                      className="px-2.5 py-1 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-md"
+                      variant="danger-solid"
+                      textCase="sentence"
+                      size="xs"
                     >
                       Delete
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -621,10 +630,12 @@ export const RoutineGuideConfigurationPanel: React.FC<
                         `cancelDelete-${r.id}`
                       )}
                       onClick={() => setConfirmDeleteId(null)}
-                      className="px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-md"
+                      variant="quiet"
+                      textCase="sentence"
+                      size="xs"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </span>
                 ) : (
                   <span className="flex items-center">

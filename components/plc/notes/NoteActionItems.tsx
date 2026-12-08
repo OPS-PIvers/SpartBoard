@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +33,8 @@ import {
 } from '@/utils/plcActionItemView';
 import { NoteActionItemsToolbar } from './NoteActionItemsToolbar';
 import { openFieldPicker } from '@/utils/datePicker';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -223,19 +227,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             <GripVertical className="w-3.5 h-3.5" />
           </button>
         )}
-        <input
-          {...tourFieldAttr('plc-notes.action-check', 'plc', item.id)}
-          type="checkbox"
+        <Checkbox
+          anchor={tourFieldAttr('plc-notes.action-check', 'plc', item.id)}
           checked={item.done}
           disabled={!canEdit}
-          onChange={(e) =>
+          onChange={(checked) =>
             updateItem(item.id, {
-              done: e.target.checked,
-              doneAt: e.target.checked ? Date.now() : null,
-              ...(e.target.checked ? {} : { clearedAt: null }),
+              done: checked,
+              doneAt: checked ? Date.now() : null,
+              ...(checked ? {} : { clearedAt: null }),
             })
           }
-          aria-label={
+          ariaLabel={
             item.done
               ? t('plcDashboard.notes.actionItems.markOpen', {
                   defaultValue: 'Mark open',
@@ -244,7 +247,6 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                   defaultValue: 'Mark done',
                 })
           }
-          className="shrink-0 h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
         />
         {panel ? (
           <textarea
@@ -427,11 +429,10 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
       <div
         className={`shrink-0 flex items-center gap-2 ${panel ? 'mb-2' : 'mt-2'}`}
       >
-        <input
-          {...tourAttr('plc-notes.action-text')}
-          type="text"
+        <TextField
+          anchor={tourAttr('plc-notes.action-text')}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={setDraft}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -441,9 +442,9 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
           placeholder={t('plcDashboard.notes.actionItems.addPlaceholder', {
             defaultValue: 'What needs to happen?',
           })}
-          className="flex-1 min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="flex-1 min-w-0"
         />
-        <button
+        <Button
           {...tourAttr('plc-notes.add-action')}
           type="button"
           onClick={addItem}
@@ -454,14 +455,15 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                 })
               : undefined
           }
-          className="shrink-0 inline-flex items-center gap-1 px-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-md transition-colors"
+          size="xs"
+          className="shrink-0"
         >
           <Plus className={panel ? 'w-4 h-4' : 'w-3 h-3'} />
           {!panel &&
             t('plcDashboard.notes.actionItems.add', {
               defaultValue: 'Add action item',
             })}
-        </button>
+        </Button>
       </div>
     ) : (
       <p className="shrink-0 text-xxs text-slate-400 mt-2">
@@ -492,11 +494,11 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
       }`}
     >
       {!panel && (
-        <h4 className="shrink-0 text-xxs font-bold uppercase tracking-widest text-slate-500 mb-2">
+        <SectionLabel as="h4" space="md" className="shrink-0">
           {t('plcDashboard.notes.actionItems.title', {
             defaultValue: 'Action items',
           })}
-        </h4>
+        </SectionLabel>
       )}
       {active.length > 0 && (
         <NoteActionItemsToolbar

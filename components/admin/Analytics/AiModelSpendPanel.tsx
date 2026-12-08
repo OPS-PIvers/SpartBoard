@@ -14,6 +14,7 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { aiModelLabel } from '@/config/aiModels';
 import { logError } from '@/utils/logError';
 import { fillSpendDays, formatUsd, summarizeModelSpend } from './aiModelSpend';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { DayRangeToggle, KpiCard } from './AnalyticsCards';
 import { ANALYTICS_DAY_RANGES, type AnalyticsDayRange } from './analyticsTheme';
 
@@ -105,12 +106,16 @@ export const AiModelSpendPanel: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3
-          className="text-sm font-bold text-slate-700 uppercase tracking-wider"
+        <SectionLabel
+          as="h3"
+          size="sm"
+          tracking="wider"
+          tone="strong"
+          space="none"
           title="Tokens times each model's list price. Your Google Cloud and Anthropic bills are the exact figures. Per-model logging began October 12, 2026."
         >
           Usage and estimated spend by model
-        </h3>
+        </SectionLabel>
         <DayRangeToggle value={range} onChange={setRange} />
       </div>
 
@@ -140,9 +145,15 @@ export const AiModelSpendPanel: React.FC = () => {
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              tracking="wider"
+              tone="strong"
+              space="xl"
+            >
               Daily estimated spend
-            </h3>
+            </SectionLabel>
             {rows === null ? (
               <p className="text-sm text-slate-500">Loading…</p>
             ) : (
@@ -174,9 +185,15 @@ export const AiModelSpendPanel: React.FC = () => {
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              tracking="wider"
+              tone="strong"
+              space="xl"
+            >
               By model
-            </h3>
+            </SectionLabel>
             {rows !== null && summary.models.length === 0 ? (
               <p className="text-sm text-slate-500">
                 No AI calls logged in this range.

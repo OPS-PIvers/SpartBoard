@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useState,
   useRef,
@@ -49,6 +50,7 @@ import {
   TRANSITION_OPTIONS,
 } from './editorShared/setOptions';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ─── Context pane ────────────────────────────────────────────────────────────
 
@@ -648,15 +650,17 @@ export const GuidedLearningEditorContextPane = React.memo(
                 tourFieldAttr('gl-capture.menu-item', 'guided-learning', m)
               }
             />
-            <button
+            <Button
               {...tourAttr('gl-editor.paste')}
               onClick={() => void uploadFromClipboard()}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-bold rounded-lg transition-colors text-sm"
+              type="button"
+              variant="outline"
+              textCase="sentence"
               title="Paste an image from your clipboard (or press Ctrl+V anywhere)"
             >
               <Clipboard className="w-4 h-4" />
               Paste
-            </button>
+            </Button>
             {imageUrls.length > 0 && (
               <>
                 <button
@@ -828,17 +832,19 @@ export const GuidedLearningEditorDetailPane = React.memo(
                 <p className="text-sm max-w-xs">No hotspots on this image.</p>
               )}
               {imageUrls.length > 0 && !addingStep && (
-                <button
+                <Button
                   {...tourAttr('gl-editor.add-step')}
                   onClick={() => {
                     setSelectedStepId(null);
                     setAddingStep(true);
                   }}
-                  className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg text-sm transition-colors"
+                  type="button"
+                  textCase="sentence"
+                  className="mt-4"
                 >
                   <Plus className="w-4 h-4" />
                   Add hotspot
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -944,9 +950,9 @@ const StepNavigator: React.FC<StepNavigatorProps> = ({
   return (
     <div className="px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" tracking="wider" block={false}>
           Step order
-        </span>
+        </SectionLabel>
       </div>
       <SortableList
         items={steps}

@@ -3,6 +3,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { UserMinus } from 'lucide-react';
 import { StudentChip } from './StudentChip';
 import { UNASSIGNED_ZONE_ID } from './randomEditHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface UnassignedTrayProps {
   names: string[];
@@ -44,8 +45,12 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
         overflowY: 'auto',
       }}
     >
-      <div
-        className="flex items-center text-slate-500 uppercase tracking-widest font-black"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        weight="black"
+        block={false}
+        className="flex items-center"
         style={{
           fontSize:
             'calc(clamp(9px, 2.6cqmin, 13px) * var(--widget-text-scale, 1))',
@@ -61,7 +66,7 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
           }}
         />
         <span>Unassigned{names.length > 0 ? ` (${names.length})` : ''}</span>
-      </div>
+      </SectionLabel>
       {names.length === 0 ? (
         <div
           className="italic text-slate-400"

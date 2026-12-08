@@ -10,8 +10,10 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
 
   'hooks/useQuizAssignments.ts': 3467,
 
+  // Shared components: +41 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   // PR 7587: +3 for the shared Absent screen while the join waits.
-  'components/quiz/QuizStudentApp.tsx': 8382,
+  'components/quiz/QuizStudentApp.tsx': 8423,
 
-  'components/widgets/QuizWidget/components/QuizResults.tsx': 5816,
+  // Shared components: +46 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
+  'components/widgets/QuizWidget/components/QuizResults.tsx': 5862,
 };

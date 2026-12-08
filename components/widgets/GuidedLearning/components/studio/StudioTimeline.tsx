@@ -18,6 +18,7 @@ import { stepsInIdOrder } from './timelineOrder';
 import { StudioMenu } from './StudioMenu';
 import { modShortcutLabel } from './useStudioShortcuts';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StepChip {
   id: string;
@@ -102,9 +103,14 @@ const TimelineBody = React.memo(function TimelineBody({
       aria-label={t('glStudio.playOrder')}
       className="flex shrink-0 items-center gap-3 border-t border-slate-200 bg-white px-4 py-2.5"
     >
-      <span className="shrink-0 text-xxs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel
+        as="span"
+        tracking="wider"
+        block={false}
+        className="shrink-0"
+      >
         {t('glStudio.playOrder')}
-      </span>
+      </SectionLabel>
       <div className="min-w-0 flex-1 overflow-x-auto custom-scrollbar">
         {chips.length === 0 ? (
           <p className="text-xs text-slate-500">{t('glStudio.noStepsYet')}</p>

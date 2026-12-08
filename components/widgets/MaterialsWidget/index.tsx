@@ -16,6 +16,7 @@ import { useAuth } from '@/context/useAuth';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const { updateWidget } = useDashboardActions();
@@ -181,15 +182,21 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                       }}
                       strokeWidth={2.5}
                     />
-                    <span
-                      className="uppercase tracking-wide text-center font-black leading-tight truncate w-full"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="inherit"
+                      block={false}
+                      className="text-center leading-tight truncate w-full"
                       style={{
                         // Width cap keeps a long label whole at large text sizes.
                         fontSize: `calc(min(18px, 14cqmin, ${(110 / Math.max(item.label.length, 1)).toFixed(2)}cqw) * var(--widget-text-scale, 1))`,
                       }}
                     >
                       {item.label}
-                    </span>
+                    </SectionLabel>
                   </div>
                 ))}
               </div>

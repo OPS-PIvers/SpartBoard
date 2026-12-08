@@ -7,6 +7,7 @@ import {
 } from '@/config/buildings';
 import { Toggle } from '@/components/common/Toggle';
 import { Layout } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface DockDefaultsPanelProps {
   config: { dockDefaults: Record<string, boolean> };
@@ -36,9 +37,9 @@ export const DockDefaultsPanel: React.FC<DockDefaultsPanelProps> = ({
     <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4 mb-6">
       <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
         <Layout className="w-4 h-4 text-brand-blue-primary" />
-        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+        <SectionLabel as="h4" size="xs" tone="ink" space="none">
           Dock Defaults
-        </h4>
+        </SectionLabel>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

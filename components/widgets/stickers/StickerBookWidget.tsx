@@ -55,6 +55,7 @@ const DEFAULT_STICKERS = [
 ];
 
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Stickers never had a size limit; this only stops runaway files.
 const STICKER_MAX_BYTES = 50 * 1024 * 1024;
@@ -553,15 +554,18 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
             >
               {t('widgets.stickers.dropOrPaste')}
             </span>
-            <span
-              className="block font-bold text-slate-400 uppercase tracking-widest"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              tone="faint"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {t('widgets.stickers.toAddCustom')}
-            </span>
+            </SectionLabel>
           </span>
         </span>
       )}
@@ -576,14 +580,18 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           className="flex items-center justify-between sticky top-0 z-10 shrink-0"
           style={{ padding: 'min(16px, 3.5cqmin)' }}
         >
-          <span
-            className="text-slate-700 font-black uppercase tracking-widest"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="black"
+            tone="strong"
+            block={false}
             style={{
               fontSize: 'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('widgets.stickers.collectionTitle')}
-          </span>
+          </SectionLabel>
           <div className="flex" style={{ gap: 'min(8px, 2cqmin)' }}>
             <button
               onClick={clearAllStickers}
@@ -743,15 +751,20 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               height: 'min(12px, 3cqmin)',
             }}
           />
-          <span
-            className="font-black text-slate-400 uppercase tracking-widest text-center flex-1"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="black"
+            tone="faint"
+            block={false}
+            className="text-center flex-1"
             style={{
               fontSize:
                 'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('widgets.stickers.dragFromLibrary')}
-          </span>
+          </SectionLabel>
         </div>
       }
     />

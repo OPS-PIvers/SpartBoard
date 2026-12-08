@@ -5,6 +5,7 @@ import {
   AlgebraTileStyle,
   ALGEBRA_TILE_META,
 } from './mathToolUtils';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Tile {
   id: string;
@@ -130,14 +131,18 @@ export const AlgebraTilesTool: React.FC = () => {
     >
       {/* Expression display */}
       <div className="flex items-center justify-center gap-2 p-2 bg-slate-50/80 rounded-xl border border-slate-100 shrink-0">
-        <span
-          className="font-black text-slate-400 uppercase tracking-widest"
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="black"
+          tone="faint"
+          block={false}
           style={{
             fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Expression:
-        </span>
+        </SectionLabel>
         <span
           className="font-mono font-bold text-brand-blue-dark tabular-nums"
           style={{

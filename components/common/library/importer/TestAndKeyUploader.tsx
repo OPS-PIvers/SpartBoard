@@ -4,6 +4,7 @@
  * R30–R32). A zone holds one document or several photos of its pages.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloudDownload, FilePlus, FileText, Loader2, X } from 'lucide-react';
@@ -350,11 +351,13 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
   };
 
   const submitButton = (
-    <button
+    <Button
       type="button"
       onClick={submit}
       disabled={!canSubmit}
-      className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-blue-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-40"
+      textCase="sentence"
+      shape="xl"
+      fullWidth
     >
       {busy && <Loader2 className="h-4 w-4 animate-spin" />}
       {busy && busyLabel
@@ -362,7 +365,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
         : keyAloneLabel && showTest && !content.test && content.key
           ? keyAloneLabel
           : submitLabel}
-    </button>
+    </Button>
   );
 
   return (
@@ -623,24 +626,28 @@ const DropZone: React.FC<DropZoneProps> = ({
             </>
           )}
           <div className="flex flex-wrap justify-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={disabled}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-40"
+              variant="outline"
+              textCase="sentence"
+              size="sm"
             >
               {content?.kind === 'photos' ? 'Add photos' : 'Choose file'}
-            </button>
+            </Button>
             {canPickFromDrive && !content && (
-              <button
+              <Button
                 type="button"
                 onClick={onPickDrive}
                 disabled={disabled}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-40"
+                variant="outline"
+                textCase="sentence"
+                size="sm"
               >
                 <CloudDownload className="h-3.5 w-3.5" />
                 Choose from Drive
-              </button>
+              </Button>
             )}
           </div>
         </div>

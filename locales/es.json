@@ -1702,10 +1702,10 @@
       "setDefault": "Establecer como predeterminado en esta carpeta",
       "pin": "Anclar",
       "unpin": "Desanclar",
-      "move": "Mover a…",
+      "move": "Mover a",
       "color": "Establecer color",
-      "share": "Compartir…",
-      "saveAsTemplate": "Guardar como Plantilla…",
+      "share": "Compartir",
+      "saveAsTemplate": "Guardar como Plantilla",
       "delete": "Eliminar"
     }
   },

@@ -16,6 +16,7 @@
  * resetKey bump on every widget mount).
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { SubProfileToolbar } from './SubProfileToolbar';
@@ -194,15 +195,18 @@ export const ExpiredOrErrorPanel: React.FC<{
       <p className="mt-2 text-sm text-slate-600">
         {hint ?? 'Returning you to the teacher directory.'}
       </p>
-      <button
+      <Button
         type="button"
         onClick={onBack}
         {...tourAttr('subs.error-back')}
-        className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+        variant="outline"
+        textCase="sentence"
+        size="sm"
+        className="mt-6"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         {actionLabel ?? 'Back to directory'}
-      </button>
+      </Button>
     </div>
   </main>
 );

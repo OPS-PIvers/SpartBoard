@@ -49,6 +49,7 @@ import {
 } from './folderView';
 import { SOURCE_LABELS, SOURCE_ORDER, isSourceFolderId } from './sourceFolders';
 import type { PlacedItem } from './useSourceFolders';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type FolderDeleteMode = 'move-to-parent' | 'delete-all';
 
@@ -411,15 +412,18 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
             paddingBottom: 'min(8px, 2cqmin)',
           }}
         >
-          <span
-            className="font-bold text-brand-blue-dark uppercase tracking-widest"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            tone="brandDark"
+            block={false}
             style={{
               fontSize:
                 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Folders
-          </span>
+          </SectionLabel>
           {onCreateFolder && (
             <button
               {...anchors?.newFolder}

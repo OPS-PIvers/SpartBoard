@@ -46,7 +46,7 @@ test.describe('Board Sharing', () => {
 
     // Locate a Board card in the modal grid. BoardCard renders the board
     // name as bold text inside a `.group` card; we pick the first one and
-    // right-click to open its context menu (which contains "Share…").
+    // right-click to open its context menu (which contains "Share").
     const firstBoardCard = modal.locator('.group').first();
     await expect(firstBoardCard).toBeVisible({ timeout: 10000 });
 
@@ -64,7 +64,7 @@ test.describe('Board Sharing', () => {
     const contextMenu = page.getByRole('menu');
     await expect(contextMenu).toBeVisible({ timeout: 5000 });
     await contextMenu
-      .getByRole('menuitem', { name: 'Share…', exact: true })
+      .getByRole('menuitem', { name: 'Share', exact: true })
       .click();
 
     // ShareLinkCreatorModal opens. Default mode is "Synced" — just hit

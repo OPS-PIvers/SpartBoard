@@ -1,5 +1,6 @@
 // Rubric library + criteria/levels builder in the rubric modal (M12 spec §6.1).
 
+import { TextField } from '@/components/common/TextField';
 import { copyText } from '@/utils/copyText';
 import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,7 +14,6 @@ import {
   Loader2,
   Plus,
   Share2,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -32,6 +32,8 @@ import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
 import { rubricTotalPoints, withFittedScale } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
+import { Button } from '@/components/common/Button';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
 import { isScoringGuide } from '@/utils/rubricGuide';
 import { validateRubric } from '@/utils/rubricValidate';
@@ -44,6 +46,7 @@ import {
 } from '@/hooks/useRubricAiImport';
 import { RubricImportFlow } from '@/components/import/RubricImportFlow';
 import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface RubricBuilderPanelProps {
   questionId: string;
@@ -61,11 +64,6 @@ export interface RubricBuilderPanelProps {
   /** Replaces the live library, for the dev page. */
   source?: UseRubricsResult;
 }
-
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
-const inputClass =
-  'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
 // Order-stable projection of the meaningful fields, used to detect unsaved
 // edits without false-positiving on key insertion order.
@@ -373,31 +371,41 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     <>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <p className={labelClass}>Import from code or link</p>
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+          >
+            Import from code or link
+          </SectionLabel>
         </div>
         <div className="flex gap-2">
-          <input
-            type="text"
+          <TextField
             value={importCode}
-            onChange={(e) => setImportCode(e.target.value)}
+            onChange={setImportCode}
             placeholder="Paste a share code or link"
             aria-label="Rubric share code or link"
-            {...tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
-            className={`${inputClass} flex-1`}
+            anchor={tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
+            className="flex-1"
           />
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             onClick={() => void handleImport()}
             disabled={importing || !importCode.trim()}
             aria-label="Import shared rubric"
             {...tourTypeAttr('quiz-rubric.builder-import', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
           >
             {importing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               'Import'
             )}
-          </button>
+          </Button>
         </div>
         {importError && (
           <p className="text-xs text-rose-700" role="alert">
@@ -416,24 +424,26 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     <>
       <div className="flex gap-2">
         {!guide && (
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             onClick={() => setShowCsvHelp(true)}
             {...tourTypeAttr('quiz-rubric.csv-import', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
+            icon={<Upload className="w-3.5 h-3.5" aria-hidden />}
           >
-            <Upload className="w-3.5 h-3.5" />
             Import CSV
-          </button>
+          </Button>
         )}
         {rubricAi.available && (
-          <button
+          <AiActionButton
+            size="sm"
             onClick={() => aiFileRef.current?.click()}
-            {...tourTypeAttr('quiz-rubric.ai-import', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
+            anchor={tourTypeAttr('quiz-rubric.ai-import', 'quiz')}
           >
-            <Sparkles className="w-3.5 h-3.5" />
             Import with AI
-          </button>
+          </AiActionButton>
         )}
         {/* no-tour-anchor: hidden file input opened by the Import with AI button */}
         <input
@@ -467,20 +477,26 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
           }}
         />
         {!guide && (
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             onClick={handleExport}
             {...tourTypeAttr('quiz-rubric.csv-export', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
           onClick={() => void handleShare()}
           disabled={!canShare || sharing}
           {...tourTypeAttr('quiz-rubric.share', 'quiz')}
-          className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
         >
           {sharing ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -488,8 +504,12 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
             <Share2 className="w-3.5 h-3.5" />
           )}
           Share
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
           onClick={() => {
             if (!savedInLibrary) return;
             setDuplicateStatus(null);
@@ -501,11 +521,10 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
               rubricDuplicate.isDuplicating(savedInLibrary.id))
           }
           {...tourTypeAttr('quiz-rubric.duplicate', 'quiz')}
-          className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
         >
           <CopyPlus className="w-3.5 h-3.5" />
           Duplicate
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -641,14 +660,17 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                       Open template in Sheets
                     </a>
                   )}
-                  <button
+                  <Button
                     onClick={handleDownloadTemplate}
                     {...tourTypeAttr('quiz-rubric.csv-template', 'quiz')}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
+                    type="button"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download template CSV
-                  </button>
+                  </Button>
                 </div>
                 <button
                   onClick={() => {
@@ -750,24 +772,25 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                     Detach rubric
                   </button>
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={() => void handleSaveToLibrary()}
                   disabled={errors.length > 0}
                   {...tourTypeAttr('quiz-rubric.save-library', 'quiz')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  variant="outline"
+                  textCase="sentence"
                 >
                   Save to library
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void handleAttach()}
                   disabled={errors.length > 0 || totalMismatch || attaching}
                   {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+                  textCase="sentence"
                 >
                   {attachLabel}
-                </button>
+                </Button>
               </div>
             </div>
           ),

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useReopenedForAutoEnd } from '@/hooks/useReopenedForAutoEnd';
 import React, {
@@ -3873,7 +3874,7 @@ const TeacherQuizWidget: React.FC<{
           >
             Open counts are in the Shared archive.
           </p>
-          <button
+          <Button
             type="button"
             onClick={() =>
               updateWidget(widget.id, {
@@ -3884,7 +3885,8 @@ const TeacherQuizWidget: React.FC<{
                 },
               })
             }
-            className="inline-flex items-center rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors"
+            textCase="sentence"
+            size="sm"
             style={{
               marginTop: 'min(8px, 2cqmin)',
               gap: 'min(6px, 1.5cqmin)',
@@ -3894,7 +3896,7 @@ const TeacherQuizWidget: React.FC<{
             }}
           >
             Back to library
-          </button>
+          </Button>
         </div>
       );
     }

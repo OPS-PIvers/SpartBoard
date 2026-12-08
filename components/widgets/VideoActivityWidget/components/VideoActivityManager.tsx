@@ -11,6 +11,7 @@
  * teachers can copy URLs, pause/resume, and delete archived rows.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClassesModal';
 import {
@@ -978,18 +979,20 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       title="No Activities"
       subtitle="Create your first interactive video activity to get started."
       action={
-        <button
+        <Button
           {...tourAttr('video-activity.empty-create')}
           type="button"
           onClick={onNew}
-          className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary text-white font-bold shadow-xs hover:bg-brand-blue-dark transition-colors"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
             fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Create Activity
-        </button>
+        </Button>
       }
     />
   );

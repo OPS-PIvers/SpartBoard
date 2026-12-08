@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { ExternalLink, HelpCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
@@ -159,19 +160,18 @@ export const CalendarPersonalCalendarsField: React.FC<{
       ) : (
         <>
           <div className="flex gap-2">
-            <input
-              type="text"
+            <TextField
               value={input}
-              onChange={(event) => setInput(event.target.value)}
+              onChange={setInput}
               placeholder={ctx.t(
                 'widgetSettings.calendar.calendarIdPlaceholder'
               )}
-              className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-blue-500"
-              {...tourAttr(
+              anchor={tourAttr(
                 'widget-settings.calendar.calendar-id',
                 ctx.widget.id,
                 ctx.widget.type
               )}
+              className="min-w-0 flex-1"
             />
             <button
               type="button"

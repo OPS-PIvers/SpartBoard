@@ -148,9 +148,9 @@ describe('QuizEditorModal tabs and behavior (D10)', () => {
         onSave={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /^questions$/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^stimuli$/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^settings$/i })).toBeNull();
+    expect(screen.getByRole('tab', { name: /^questions$/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^stimuli$/i })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /^settings$/i })).toBeNull();
     expect(
       screen.getAllByText('What is photosynthesis?').length
     ).toBeGreaterThan(0);
@@ -238,9 +238,9 @@ describe('QuizEditorModal tabs and behavior (D10)', () => {
       />
     );
     expect(screen.queryByText('Language')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^stimuli$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
     expect(screen.queryByText('Language')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^languages$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^languages$/i }));
     expect(screen.getByText('Language')).toBeInTheDocument();
   });
 });

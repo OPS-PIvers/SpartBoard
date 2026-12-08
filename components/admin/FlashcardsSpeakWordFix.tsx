@@ -1,4 +1,6 @@
 // District fix for one Speak word: more pronunciations to accept, or skip it in Speak.
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Plus, Save, Trash2, Volume2 } from 'lucide-react';
@@ -9,6 +11,7 @@ import {
   MAX_ACCEPTED_PER_WORD,
   type SpeakWordAccepted,
 } from '@/utils/pronunciation/wordFixes';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface SpeakWordFixDraft {
   accepted: SpeakWordAccepted[];
@@ -19,9 +22,6 @@ export interface SpeakWordFixDraft {
 export type ReadSpelling = (
   spelling: string
 ) => Promise<FlashcardSpeakReference[] | null>;
-
-const smallButton =
-  'inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40';
 
 export const FlashcardsSpeakWordFix: React.FC<{
   dialect: string;
@@ -96,31 +96,33 @@ export const FlashcardsSpeakWordFix: React.FC<{
           {t('flashcards.speak.admin.wordsToCheck.soundsLike')}
         </label>
         <div className="mt-1 flex gap-2">
-          <input
+          <TextField
             id={inputId}
             value={spelling}
             maxLength={64}
             spellCheck={false}
             disabled={skip || full}
-            onChange={(e) => {
-              setSpelling(e.target.value);
+            onChange={(v) => {
+              setSpelling(v);
               setUnreadable(false);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') void add();
             }}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-40"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'flashcards',
               'speak-word-fix-sounds-like'
             )}
+            className="min-w-0 flex-1"
           />
-          <button
+          <Button
             type="button"
             disabled={skip || !spelling.trim()}
             onClick={() => hearIt(spelling, dialect)}
-            className={smallButton}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'flashcards',
@@ -129,12 +131,14 @@ export const FlashcardsSpeakWordFix: React.FC<{
           >
             <Volume2 className="h-3.5 w-3.5" aria-hidden />
             {t('flashcards.speak.player.hearIt')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={skip || full || adding || !spelling.trim()}
             onClick={() => void add()}
-            className={smallButton}
+            variant="outline"
+            textCase="sentence"
+            size="sm"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'flashcards',
@@ -147,7 +151,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
               <Plus className="h-3.5 w-3.5" aria-hidden />
             )}
             {t('flashcards.speak.admin.wordsToCheck.add')}
-          </button>
+          </Button>
         </div>
         {unreadable ? (
           <p className="mt-1 text-xs font-medium text-brand-red-primary">
@@ -186,12 +190,14 @@ export const FlashcardsSpeakWordFix: React.FC<{
                         }
                       )}
                 </span>
-                <button
+                <Button
                   type="button"
                   onClick={() =>
                     setAccepted((prev) => prev.filter((a) => a.id !== item.id))
                   }
-                  className={smallButton}
+                  variant="outline"
+                  textCase="sentence"
+                  size="sm"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'flashcards',
@@ -200,7 +206,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   {t('flashcards.speak.admin.wordsToCheck.remove')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -208,12 +214,10 @@ export const FlashcardsSpeakWordFix: React.FC<{
       )}
 
       <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={skip}
-          onChange={(e) => setSkip(e.target.checked)}
-          className="h-4 w-4 accent-brand-blue-primary"
-          {...tourFieldAttr(
+          onChange={(checked) => setSkip(checked)}
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'flashcards',
             'speak-word-fix-skip'
@@ -232,11 +236,12 @@ export const FlashcardsSpeakWordFix: React.FC<{
             {t('flashcards.speak.admin.saved')}
           </span>
         )}
-        <button
+        <Button
           type="button"
           disabled={saving}
           onClick={() => void save()}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+          textCase="sentence"
+          size="sm"
           {...tourFieldAttr(
             'admin.widget-config.field',
             'flashcards',
@@ -249,7 +254,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
             <Save className="h-3.5 w-3.5" aria-hidden />
           )}
           {t('flashcards.speak.admin.wordsToCheck.saveFix')}
-        </button>
+        </Button>
       </div>
     </div>
   );

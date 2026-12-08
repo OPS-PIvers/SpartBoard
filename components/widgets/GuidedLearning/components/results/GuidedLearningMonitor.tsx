@@ -10,6 +10,7 @@ import {
   type BucketKey,
 } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface GlMonitorRow {
   key: string;
@@ -213,15 +214,21 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                         style={{ gap: 'min(8px, 2cqmin)' }}
                       >
                         <div className="min-w-0">
-                          <p
-                            className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+                          <SectionLabel
+                            as="p"
+                            size="inherit"
+                            weight="semibold"
+                            tracking="wider"
+                            tone="brand"
+                            space="none"
+                            className="font-sans"
                             style={{
                               fontSize:
                                 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                             }}
                           >
                             Q{i + 1}
-                          </p>
+                          </SectionLabel>
                           <p
                             className="font-sans text-brand-gray-dark"
                             style={{

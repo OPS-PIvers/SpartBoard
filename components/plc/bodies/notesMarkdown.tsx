@@ -8,6 +8,7 @@ import {
   tokenizeInline,
   type InlineToken,
 } from './notesMarkdownGrammar';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Minimal, dependency-free, XSS-safe markdown renderer for PLC notes
@@ -222,12 +223,17 @@ export const NotesMarkdown: React.FC<NotesMarkdownProps> = ({ body }) => {
               );
             }
             return (
-              <h4
+              <SectionLabel
+                as="h4"
+                size="sm"
+                tracking="wide"
+                tone="secondary"
+                space="none"
+                className="mt-1"
                 key={key}
-                className="text-sm font-bold uppercase tracking-wide text-slate-600 mt-1"
               >
                 {renderInline(block.text, key)}
-              </h4>
+              </SectionLabel>
             );
           }
           case 'bullet':

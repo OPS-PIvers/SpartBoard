@@ -30,6 +30,7 @@ import {
 } from '@/utils/assignedStudents';
 import { PickedNames } from '../PickedStudentNames';
 import type { PeriodAccess } from '@/types';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface AssignedRowProps {
   title: string;
@@ -425,12 +426,15 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                     )}
                 </button>
                 {!focusKind && mainBadgeCount != null && mainBadgeCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white ring-1 ring-white"
+                  <StatusBadge
+                    tone="danger"
+                    solid
+                    count
+                    aria-hidden
+                    className="pointer-events-none absolute -right-1.5 -top-1.5 ring-1 ring-white"
                   >
                     {mainBadgeCount}
-                  </span>
+                  </StatusBadge>
                 )}
               </>
             )}

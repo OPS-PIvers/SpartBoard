@@ -25,6 +25,7 @@ import { useRolloutSwitch } from './useRolloutSwitch';
 import { useGraduatedSwitches } from './useGraduatedSwitches';
 import { useAccessSearch } from './accessSearchContext';
 import { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type SectionKey = FeatureCategory | 'other';
 
@@ -115,9 +116,9 @@ export const FeaturesPanel: React.FC = () => {
       )}
       {sections.map(({ key, ids }) => (
         <section key={key} className="space-y-2">
-          <h3 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" size="xs" space="none" className="pt-2">
             {SECTION_LABELS[key]}
-          </h3>
+          </SectionLabel>
           <div className="divide-y divide-slate-200 border-y border-slate-200">
             {ids.map((id) => (
               <AccessFeatureRow
@@ -142,9 +143,9 @@ export const FeaturesPanel: React.FC = () => {
       ))}
       {districtSwitches.length > 0 && (
         <section className="space-y-2">
-          <h3 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" size="xs" space="none" className="pt-2">
             District switches
-          </h3>
+          </SectionLabel>
           <div className="divide-y divide-slate-200 border-y border-slate-200">
             {districtSwitches.map((sw) => (
               <RolloutOnlyRow

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect } from 'react';
 import {
   useGlobalStyle,
@@ -254,7 +255,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
             subtitle="Add question and answer cards in settings, then tap a card to reveal its answer."
             action={
               widget.isLocked || isActiveBoardReadOnly ? undefined : (
-                <button
+                <Button
                   type="button"
                   {...tourAttr('reveal-grid.add-cards', widget.id, widget.type)}
                   onClick={(e) => {
@@ -262,7 +263,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                     markSettingsOpenedLocally(widget.id);
                     updateWidget(widget.id, { flipped: true });
                   }}
-                  className="flex items-center bg-brand-blue-primary text-white rounded-lg font-bold hover:bg-brand-blue-dark transition-colors"
+                  textCase="sentence"
+                  size="sm"
                   style={{
                     gap: 'min(8px, 2cqmin)',
                     padding:
@@ -279,7 +281,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                     }}
                   />
                   Add cards
-                </button>
+                </Button>
               )
             }
           />

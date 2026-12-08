@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
-import { Check, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { isEscapeFromWidgetInput, scrollMovesAnchor } from '@/utils/domHelpers';
 import { Z_INDEX } from '@/config/zIndex';
@@ -146,35 +147,20 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
     const OIcon = o.icon;
     const on = radio && !!o.selected;
     return (
-      <button
+      <MenuRow
         key={o.id}
-        type="button"
         role={radio ? 'menuitemradio' : 'menuitem'}
         aria-checked={radio ? on : undefined}
         onClick={() => pick(o)}
         {...o.anchor}
-        className={`flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors focus:outline-hidden focus-visible:bg-slate-100 ${
-          on
-            ? 'bg-brand-blue-lighter font-bold text-brand-blue-dark'
-            : 'font-medium text-slate-700 hover:bg-slate-100'
-        }`}
-      >
-        {OIcon ? (
-          <OIcon
-            aria-hidden="true"
-            className={`h-4 w-4 shrink-0 ${o.iconClass ?? ''}`}
-          />
-        ) : (
-          <span aria-hidden="true" className="h-4 w-4 shrink-0" />
-        )}
-        <span className="min-w-0 flex-1">{o.label}</span>
-        {on && (
-          <Check
-            aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-brand-blue-primary"
-          />
-        )}
-      </button>
+        icon={OIcon}
+        iconClassName={o.iconClass}
+        label={o.label}
+        checked={on}
+        className={
+          on ? 'bg-brand-blue-lighter font-bold text-brand-blue-dark' : ''
+        }
+      />
     );
   };
 
@@ -235,14 +221,13 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
         !disabled &&
         createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={menu}
-              role="menu"
               aria-label={ariaLabel}
               data-click-outside-ignore="true"
               onKeyDown={onMenuKey}
               onClick={(e) => e.stopPropagation()}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+              className="overflow-hidden"
               style={{
                 position: 'fixed',
                 top: pos.top,
@@ -261,7 +246,7 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
                   {row(footer, false)}
                 </>
               )}
-            </div>
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )}

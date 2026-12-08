@@ -4,6 +4,7 @@ import React from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { AIGeneratorOverlay } from '@/components/common/AIGeneratorOverlay';
 import type { VideoActivityEditorController } from './useVideoActivityEditorState';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ─── AI overlay ──────────────────────────────────────────────────────────────
 
@@ -61,10 +62,16 @@ export const VideoActivityAiOverlay: React.FC<AiOverlayProps> = ({ state }) => {
       generateAnchor={tourAttr('video-activity.editor-ai-generate')}
     >
       <div>
-        <div className="flex items-center justify-between text-xxs font-black text-slate-400 uppercase tracking-widest mb-1">
+        <SectionLabel
+          as="div"
+          weight="black"
+          tone="faint"
+          block={false}
+          className="flex items-center justify-between mb-1"
+        >
           <span>Question Mix</span>
           <span>Total: {aiTotalCount}</span>
-        </div>
+        </SectionLabel>
         <ul className="divide-y divide-slate-100 border-y border-slate-200">
           {VIDEO_TYPE_STEPPER_ROWS.map((row) => {
             const value = aiTypeCounts[row.type];

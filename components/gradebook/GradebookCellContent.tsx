@@ -7,6 +7,7 @@ import {
 import { useGradebook, type GradebookCell } from './GradebookContext';
 import { Private } from './Private';
 import { bandTint } from './cellFormat';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** What a grid cell shows: value, flag chip and comment mark (D19). */
 export const GradebookCellContent: React.FC<{
@@ -21,9 +22,9 @@ export const GradebookCellContent: React.FC<{
     inner = <span className="text-slate-700">✓</span>;
   } else if (final.status === 'awaiting') {
     inner = (
-      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xxs font-semibold text-amber-700">
+      <StatusBadge tone="warn" uppercase={false}>
         Ungraded
-      </span>
+      </StatusBadge>
     );
   } else if (final.status === 'scored') {
     const tone =

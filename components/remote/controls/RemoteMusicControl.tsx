@@ -3,6 +3,7 @@ import { Music, Radio, Loader2 } from 'lucide-react';
 import { WidgetData, MusicConfig } from '@/types';
 import { useMusicStations } from '@/hooks/useMusicStations';
 import { resolveActiveStation } from '@/components/widgets/MusicWidget/mySongs';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteMusicControlProps {
   widget: WidgetData;
@@ -26,9 +27,9 @@ export const RemoteMusicControl: React.FC<RemoteMusicControlProps> = ({
     <div className="flex flex-col h-full">
       {/* Current station */}
       <div className="px-4 py-4 border-b border-white/10 shrink-0">
-        <div className="text-white/60 text-xs uppercase tracking-widest font-bold mb-2">
+        <SectionLabel as="div" size="xs" tone="onDark" space="md">
           Music
-        </div>
+        </SectionLabel>
         {currentStation ? (
           <div className="flex items-center gap-3">
             <div

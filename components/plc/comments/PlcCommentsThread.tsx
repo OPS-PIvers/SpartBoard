@@ -16,6 +16,7 @@
  * comment.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare, Trash2 } from 'lucide-react';
@@ -38,6 +39,7 @@ import {
   type MentionCandidate,
 } from './mentionUtils';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcCommentsThreadProps {
   plcId: string;
@@ -333,12 +335,12 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
     >
       <div className="flex items-center gap-1.5">
         <MessageSquare className="w-3.5 h-3.5 text-slate-400" aria-hidden />
-        <h4 className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" tracking="wider" space="none">
           {heading}
           {comments.length > 0 && (
             <span className="ml-1 text-slate-400">({comments.length})</span>
           )}
-        </h4>
+        </SectionLabel>
       </div>
 
       {loading ? (
@@ -409,15 +411,16 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
             </div>
           )}
           <div className="mt-1.5 flex items-center justify-end">
-            <button
+            <Button
               {...tourAttr('plc-comments.post')}
               type="button"
               onClick={() => void handlePost()}
               disabled={posting || draft.trim().length === 0}
-              className="px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xxs font-semibold hover:bg-brand-blue-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+              textCase="sentence"
+              size="sm"
             >
               {t('plcDashboard.comments.post', { defaultValue: 'Post' })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

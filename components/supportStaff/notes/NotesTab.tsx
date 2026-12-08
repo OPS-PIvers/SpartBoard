@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -24,6 +25,7 @@ import {
   type SupportNoteThread,
   type SupportNotesSource,
 } from '@/utils/supportStaff/notes';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -34,8 +36,6 @@ const WHEN = new Intl.DateTimeFormat(undefined, {
 
 const FIELD =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-const PRIMARY =
-  'inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50';
 const LINK =
   'inline-flex min-h-[32px] items-center rounded-sm text-sm font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-50';
 const DANGER_LINK =
@@ -329,17 +329,18 @@ export const NotesTab: React.FC<{
               className={FIELD}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <Button
                 type="submit"
                 disabled={busy || editing.text.trim() === ''}
                 {...anchors.editSave}
-                className={PRIMARY}
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 {busy && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 )}
                 Save
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={() => {
@@ -420,18 +421,14 @@ export const NotesTab: React.FC<{
               {data.teacherUids.map((uid, i) => (
                 <li key={uid}>
                   <label className="flex min-h-[40px] items-center gap-2.5 px-3 text-sm text-slate-800">
-                    <input
-                      type="checkbox"
-                      {...anchors.reader(i)}
+                    <Checkbox
+                      anchor={anchors.reader(i)}
                       checked={picked.includes(uid)}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         setPicked((p) =>
-                          e.target.checked
-                            ? [...p, uid]
-                            : p.filter((x) => x !== uid)
+                          checked ? [...p, uid] : p.filter((x) => x !== uid)
                         )
                       }
-                      className="h-4 w-4 accent-brand-blue-primary"
                     />
                     <span className="min-w-0 break-words">{teacher(uid)}</span>
                   </label>
@@ -461,17 +458,18 @@ export const NotesTab: React.FC<{
                 To {teacher(data.teacherUids[0])}
               </p>
             )}
-            <button
+            <Button
               type="submit"
               disabled={!canSave}
               {...anchors.save}
-              className={`${PRIMARY} ml-auto`}
+              textCase="sentence"
+              className="min-h-[40px] ml-auto"
             >
               {busy && !replyTo && !editing && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               )}
               Save note
-            </button>
+            </Button>
           </div>
           {error && !replyTo && !editing && (
             <p role="alert" className="text-sm text-brand-red-primary">
@@ -492,16 +490,17 @@ export const NotesTab: React.FC<{
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={() => void connect()}
             {...anchors.connect}
-            className={PRIMARY}
+            textCase="sentence"
+            className="min-h-[40px]"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             Connect Google Drive
-          </button>
+          </Button>
           {error && (
             <p role="alert" className="text-sm text-brand-red-primary">
               {error}
@@ -599,11 +598,12 @@ export const NotesTab: React.FC<{
                           className={FIELD}
                         />
                         <div className="flex flex-wrap items-center gap-3">
-                          <button
+                          <Button
                             type="submit"
                             disabled={busy || reply.trim() === ''}
                             {...anchors.replySave}
-                            className={PRIMARY}
+                            textCase="sentence"
+                            className="min-h-[40px]"
                           >
                             {busy && (
                               <Loader2
@@ -612,7 +612,7 @@ export const NotesTab: React.FC<{
                               />
                             )}
                             Save reply
-                          </button>
+                          </Button>
                           <button
                             type="button"
                             onClick={() => {

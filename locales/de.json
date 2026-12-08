@@ -1701,10 +1701,10 @@
       "setDefault": "Als Standard in diesem Ordner festlegen",
       "pin": "Anheften",
       "unpin": "Lösen",
-      "move": "Verschieben nach…",
+      "move": "Verschieben nach",
       "color": "Farbe festlegen",
-      "share": "Teilen…",
-      "saveAsTemplate": "Als Vorlage speichern…",
+      "share": "Teilen",
+      "saveAsTemplate": "Als Vorlage speichern",
       "delete": "Löschen"
     }
   },

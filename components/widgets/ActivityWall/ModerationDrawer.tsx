@@ -1,5 +1,7 @@
 // Teacher moderation queue: approve/reject pending posts, pin/edit/delete approved ones.
 
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   Check,
@@ -20,6 +22,8 @@ import {
 import type { ActivityWallSubmission } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SubmissionEdit {
   content?: string;
@@ -44,12 +48,6 @@ const rowClass =
 
 const iconButtonClass =
   'shrink-0 rounded-lg p-1.5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
-const inputClass =
-  'w-full rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
-const chipClass =
-  'inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600';
 
 /** Short, human-readable stand-in for a post used in button labels. */
 const excerpt = (submission: ActivityWallSubmission): string => {
@@ -79,13 +77,13 @@ const SubmissionPreview: React.FC<{ submission: ActivityWallSubmission }> = ({
   if (type === 'photo') {
     if (isPrivate || failed || !url) {
       return (
-        <span className={chipClass}>
+        <StatusBadge tone="neutral" size="xs" uppercase={false}>
           {isPrivate
             ? 'Private photo'
             : failed
               ? 'Photo unavailable'
               : 'Photo…'}
-        </span>
+        </StatusBadge>
       );
     }
     return (
@@ -99,23 +97,33 @@ const SubmissionPreview: React.FC<{ submission: ActivityWallSubmission }> = ({
 
   if (type === 'video') {
     return (
-      <span className={`${chipClass} max-w-full`}>
+      <StatusBadge
+        tone="neutral"
+        size="xs"
+        uppercase={false}
+        className="max-w-full"
+      >
         <Film aria-hidden="true" className="h-3 w-3 shrink-0" />
         <span className="min-w-0 flex-1 truncate">
           {submission.fileName ?? 'Video'}
         </span>
-      </span>
+      </StatusBadge>
     );
   }
 
   if (type === 'file') {
     return (
-      <span className={`${chipClass} max-w-full`}>
+      <StatusBadge
+        tone="neutral"
+        size="xs"
+        uppercase={false}
+        className="max-w-full"
+      >
         <FileText aria-hidden="true" className="h-3 w-3 shrink-0" />
         <span className="min-w-0 flex-1 truncate">
           {submission.fileName ?? 'Attached file'}
         </span>
-      </span>
+      </StatusBadge>
     );
   }
 
@@ -177,40 +185,45 @@ const SubmissionRow: React.FC<RowProps> = ({
     <li className={rowClass}>
       <div className="min-w-0 flex-1">
         {submission.participantLabel && (
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="p"
+            size="mini"
+            tracking="wide"
+            space="none"
+            className="truncate"
+          >
             {submission.participantLabel}
-          </p>
+          </SectionLabel>
         )}
         {editing ? (
           <div className="space-y-1">
-            <input
+            <TextField
               value={titleDraft}
-              onChange={(event) => setTitleDraft(event.target.value)}
+              onChange={setTitleDraft}
               placeholder="Title"
               aria-label={`Title for ${who}'s post: ${label}`}
-              {...tourTypeAttr(
+              anchor={tourTypeAttr(
                 'activity-wall-moderation.edit-title',
                 'activity-wall'
               )}
-              className={inputClass}
             />
             {isText ? (
-              <input
+              <TextField
                 value={contentDraft}
-                onChange={(event) => setContentDraft(event.target.value)}
+                onChange={setContentDraft}
                 aria-label={`Text of ${who}'s post: ${label}`}
-                {...tourTypeAttr(
+                anchor={tourTypeAttr(
                   'activity-wall-moderation.edit-text',
                   'activity-wall'
                 )}
-                className={inputClass}
               />
             ) : (
               <SubmissionPreview submission={submission} />
             )}
-            <button
+            <Button
               type="button"
-              className="rounded-lg bg-brand-blue-primary px-2 py-1 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+              textCase="sentence"
+              size="xs"
               onClick={save}
               {...tourTypeAttr(
                 'activity-wall-moderation.edit-save',
@@ -218,7 +231,7 @@ const SubmissionRow: React.FC<RowProps> = ({
               )}
             >
               Save
-            </button>
+            </Button>
           </div>
         ) : (
           <button
@@ -280,9 +293,15 @@ export const ModerationDrawer: React.FC<ModerationDrawerProps> = ({
       contentClassName="px-5 pb-5"
     >
       <section className="space-y-2">
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="h3"
+          size="xs"
+          weight="black"
+          tracking="wider"
+          space="none"
+        >
           Pending ({pending.length})
-        </h3>
+        </SectionLabel>
         {pending.length === 0 ? (
           <p className="text-sm text-slate-500">Nothing waiting for review.</p>
         ) : (
@@ -328,9 +347,15 @@ export const ModerationDrawer: React.FC<ModerationDrawerProps> = ({
       </section>
 
       <section className="mt-5 space-y-2">
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="h3"
+          size="xs"
+          weight="black"
+          tracking="wider"
+          space="none"
+        >
           Approved ({approved.length})
-        </h3>
+        </SectionLabel>
         {approved.length === 0 ? (
           <p className="text-sm text-slate-500">No approved posts yet.</p>
         ) : (

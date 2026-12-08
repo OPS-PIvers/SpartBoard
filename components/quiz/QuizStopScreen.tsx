@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Octagon } from 'lucide-react';
@@ -48,16 +49,19 @@ export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
           : t('quizParts.stop', 'Stop.')}
       </h1>
       {ready ? (
-        <button
+        <Button
           {...tourAttr('student.quiz.part-start')}
           type="button"
           onClick={() => void start()}
           disabled={starting}
-          className="mt-2 mb-8 inline-flex items-center justify-center gap-2 px-8 py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-xl transition-colors"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          className="mt-2 mb-8"
         >
           {starting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden />}
           {t('quizParts.start', 'Start Part {{part}}', { part })}
-        </button>
+        </Button>
       ) : (
         <p className="text-slate-600 text-lg font-medium mb-8 max-w-sm">
           {t(

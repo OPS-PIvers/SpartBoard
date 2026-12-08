@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { History, Undo2, ChevronDown, ChevronRight } from 'lucide-react';
@@ -165,16 +166,18 @@ const LogRow: React.FC<{
             </span>
           )}
           {canRevert && revert.kind !== 'conflict' && (
-            <button
+            <Button
               {...tourAttr('admin.view-as-log.revert')}
               type="button"
               disabled={revert.kind === 'busy'}
               onClick={() => void run(false)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               <Undo2 className="h-3.5 w-3.5" />
               Revert
-            </button>
+            </Button>
           )}
           {hasChange && (
             <button
@@ -216,22 +219,25 @@ const LogRow: React.FC<{
                 ]}
               />
               <div className="flex justify-end gap-2">
-                <button
+                <Button
                   {...tourAttr('admin.view-as-log.keep-current')}
                   type="button"
                   onClick={() => setRevert({ kind: 'idle' })}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  variant="outline"
+                  textCase="sentence"
+                  size="sm"
                 >
                   Keep current
-                </button>
-                <button
+                </Button>
+                <Button
                   {...tourAttr('admin.view-as-log.revert-anyway')}
                   type="button"
                   onClick={() => void run(true)}
-                  className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark"
+                  textCase="sentence"
+                  size="sm"
                 >
                   Revert anyway
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -357,14 +363,16 @@ export const ViewAsLogPanel: React.FC = () => {
       )}
 
       {hasMore && !error && (
-        <button
+        <Button
           {...tourAttr('admin.view-as-log.load-more')}
           type="button"
           onClick={() => setPages((p) => p + 1)}
-          className="self-start rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          className="self-start"
         >
           Load more
-        </button>
+        </Button>
       )}
     </div>
   );

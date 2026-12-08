@@ -8,6 +8,7 @@ import {
 } from './useStudioFocusTrap';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ShortcutRow {
   id: string;
@@ -130,12 +131,14 @@ export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
               key={group.id}
               aria-labelledby={`gl-studio-shortcuts-${group.id}`}
             >
-              <h3
+              <SectionLabel
+                as="h3"
+                tracking="wider"
+                space="md"
                 id={`gl-studio-shortcuts-${group.id}`}
-                className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500"
               >
                 {t(`glStudio.shortcutGroup_${group.id}`)}
-              </h3>
+              </SectionLabel>
               <dl className="flex flex-col gap-1.5">
                 {group.rows.map((row) => (
                   <div

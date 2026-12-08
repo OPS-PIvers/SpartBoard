@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import { Card } from '@/components/common/Card';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -20,6 +21,7 @@ import {
   normalizeSoundboardAudioUrl,
   fetchDriveAudioBlobUrl,
 } from '@/utils/soundboardAudioUrl';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SoundboardConfigurationPanelProps {
   config: SoundboardGlobalConfig;
@@ -482,19 +484,18 @@ export const SoundboardConfigurationPanel: React.FC<
                         <label className="block text-xxs font-bold text-slate-500 uppercase mb-1">
                           Button Label
                         </label>
-                        <input
-                          type="text"
-                          {...tourFieldAttr(
+                        <TextField
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'soundboard',
                             `label-${sound.id}`
                           )}
                           value={sound.label}
-                          onChange={(e) =>
-                            updateCustomSound(index, { label: e.target.value })
+                          onChange={(v) =>
+                            updateCustomSound(index, { label: v })
                           }
-                          className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary outline-hidden"
                           placeholder="e.g., School Song"
+                          size="sm"
                         />
                       </div>
                       <div>
@@ -517,20 +518,20 @@ export const SoundboardConfigurationPanel: React.FC<
                             }
                             className="h-8 w-8 rounded-sm cursor-pointer border-0 p-0"
                           />
-                          <input
-                            type="text"
-                            {...tourFieldAttr(
+                          <TextField
+                            anchor={tourFieldAttr(
                               'admin.widget-config.field',
                               'soundboard',
                               `colorHex-${sound.id}`
                             )}
                             value={sound.color ?? '#6366f1'}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               updateCustomSound(index, {
-                                color: e.target.value,
+                                color: v,
                               })
                             }
-                            className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary outline-hidden"
+                            size="sm"
+                            className="flex-1"
                           />
                         </div>
                       </div>
@@ -580,9 +581,14 @@ export const SoundboardConfigurationPanel: React.FC<
                             size={14}
                             className={isPlaying ? 'animate-pulse' : ''}
                           />
-                          <span className="text-xxs font-bold uppercase tracking-wider">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            tone="inherit"
+                            block={false}
+                          >
                             {isPlaying ? 'Playing...' : 'Test'}
-                          </span>
+                          </SectionLabel>
                         </button>
                       </div>
 

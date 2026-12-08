@@ -50,6 +50,7 @@ import {
   useAnswerImagePicker,
   type UploadAnswerImage,
 } from './useAnswerImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -594,12 +595,24 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
         </label>
         <div className="grid grid-cols-[24px_1fr_1fr_32px] gap-2 items-center mb-1 px-1">
           <span></span>
-          <span className="text-xxs font-black uppercase tracking-wider text-brand-blue-primary/60">
+          <SectionLabel
+            as="span"
+            weight="black"
+            tracking="wider"
+            tone="brandSoft"
+            block={false}
+          >
             Term
-          </span>
-          <span className="text-xxs font-black uppercase tracking-wider text-brand-blue-primary/60">
+          </SectionLabel>
+          <SectionLabel
+            as="span"
+            weight="black"
+            tracking="wider"
+            tone="brandSoft"
+            block={false}
+          >
             Match
-          </span>
+          </SectionLabel>
           <span></span>
         </div>
         <DndContext

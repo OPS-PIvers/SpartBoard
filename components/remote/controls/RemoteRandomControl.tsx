@@ -3,6 +3,7 @@ import { Shuffle, RotateCcw } from 'lucide-react';
 import { WidgetData, RandomConfig } from '@/types';
 import { combineRosterNames } from '@/utils/rosterNameLists';
 import { getRandomInt } from '@/utils/randomHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteRandomControlProps {
   widget: WidgetData;
@@ -91,9 +92,9 @@ export const RemoteRandomControl: React.FC<RemoteRandomControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Random Picker
-      </div>
+      </SectionLabel>
 
       {/* Result display — shows local animation frame during picking, final result otherwise */}
       <div className="w-full min-h-24 flex items-center justify-center rounded-2xl bg-white/5 border border-white/10 px-4 py-6">

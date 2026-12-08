@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { Check, Link2, Loader2 } from 'lucide-react';
 import { functions } from '@/config/firebase';
@@ -116,14 +118,14 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
         Paste a Schoology course link
       </label>
       <div className="flex items-center gap-2">
-        <input
-          {...tourAttr('schoology-link.paste-url')}
+        <TextField
+          anchor={tourAttr('schoology-link.paste-url')}
           id="schoology-course-link"
           type="url"
           inputMode="url"
           value={url}
-          onChange={(e) => {
-            setUrl(e.target.value);
+          onChange={(v) => {
+            setUrl(v);
             setPreview(null);
           }}
           onKeyDown={(e) => {
@@ -131,7 +133,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
           }}
           placeholder="https://orono.schoology.com/course/…"
           title="Open the course in Schoology and copy the address bar. For a linked section, choose it in the Gradebook first."
-          className="flex-1 min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="flex-1 min-w-0"
         />
         <button
           type="button"
@@ -185,16 +187,17 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
                 );
               })}
             </select>
-            <button
+            <Button
               type="button"
               {...tourAttr('schoology-link.paste-link')}
               onClick={() => void handleLink()}
               disabled={!rosterId || linking}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+              textCase="sentence"
+              className="shrink-0"
             >
               {linking && <Loader2 size={14} className="animate-spin" />}
               {preview.linkedRosterId ? 'Re-link' : 'Link'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

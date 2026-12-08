@@ -15,6 +15,7 @@
  * than a disabled CTA button.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, RefreshCw, Share2, X } from 'lucide-react';
@@ -24,6 +25,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { WidgetType } from '@/types';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface PlcSharePickerItem {
   id: string;
@@ -188,11 +190,11 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
                             {item.title}
                           </span>
                           {item.alreadyShared && (
-                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            <StatusBadge tone="success">
                               {t('plcDashboard.sharePicker.alreadyShared', {
                                 defaultValue: 'Already shared',
                               })}
-                            </span>
+                            </StatusBadge>
                           )}
                         </div>
                         {item.metaLine && (
@@ -201,7 +203,7 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
                           </p>
                         )}
                       </div>
-                      <button
+                      <Button
                         {...tourFieldAttr(
                           'plc-share.pick-item',
                           'plc',
@@ -212,7 +214,9 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
                         disabled={disabled}
                         title={outward.lockedTitle}
                         style={accent ? { backgroundColor: accent } : undefined}
-                        className="shrink-0 inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-bold transition-colors bg-brand-blue-primary text-white hover:bg-brand-blue-dark hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
+                        textCase="sentence"
+                        size="sm"
+                        className="shrink-0"
                       >
                         {rowBusy ? (
                           <Loader2
@@ -229,7 +233,7 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
                           : t('plcDashboard.sharePicker.shareAction', {
                               defaultValue: 'Share',
                             })}
-                      </button>
+                      </Button>
                     </div>
                   );
                 })

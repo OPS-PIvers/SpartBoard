@@ -20,6 +20,7 @@ import type {
   GradebookNotify,
   GradebookPopoverContext,
 } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface GradebookHeaderPopoverProps {
   anchor: HTMLElement;
@@ -369,9 +370,16 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
 
       {markOptions.length > 0 && (
         <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <SectionLabel
+            as="span"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="strong"
+            block={false}
+          >
             Mark all
-          </span>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             <label
               htmlFor={`${ids}-mark`}

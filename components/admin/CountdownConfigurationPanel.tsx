@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -9,6 +10,7 @@ import { BuildingSelector } from './BuildingSelector';
 import { CountdownGlobalConfig, BuildingCountdownDefaults } from '@/types';
 import { Toggle } from '@/components/common/Toggle';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CountdownConfigurationPanelProps {
   config: CountdownGlobalConfig;
@@ -120,28 +122,33 @@ export const CountdownConfigurationPanel: React.FC<
         </h3>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
             Event Title
-          </label>
-          <input
-            type="text"
-            {...tourFieldAttr(
+          </SectionLabel>
+          <TextField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'countdown',
               'title'
             )}
             value={currentBuildingConfig.title ?? ''}
-            onChange={(e) => handleUpdateBuilding({ title: e.target.value })}
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden font-bold"
+            onChange={(v) => handleUpdateBuilding({ title: v })}
             placeholder="e.g. Summer Break"
+            size="sm"
+            className="font-bold"
           />
         </div>
 
         <div className="flex space-x-4">
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Start Date
-            </label>
+            </SectionLabel>
             <input
               type="date"
               {...tourFieldAttr(
@@ -155,9 +162,14 @@ export const CountdownConfigurationPanel: React.FC<
             />
           </div>
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Event Date
-            </label>
+            </SectionLabel>
             <input
               type="date"
               {...tourFieldAttr(
@@ -173,9 +185,9 @@ export const CountdownConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="md">
             View Mode
-          </label>
+          </SectionLabel>
           <div className="flex bg-white p-1 rounded-xl border border-slate-200">
             <button
               {...tourFieldAttr(

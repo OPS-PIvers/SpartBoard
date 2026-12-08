@@ -165,7 +165,7 @@ describe('WritingEditorModal', () => {
 
   it('adds a passage on the Stimuli tab without quiz question controls', async () => {
     const onSave = renderEditor();
-    fireEvent.click(screen.getByRole('button', { name: 'Stimuli' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Stimuli' }));
     fireEvent.click(screen.getByRole('button', { name: /Add text/ }));
     expect(screen.queryByText('Shown on')).not.toBeInTheDocument();
     expect(screen.queryByText('unassigned')).not.toBeInTheDocument();

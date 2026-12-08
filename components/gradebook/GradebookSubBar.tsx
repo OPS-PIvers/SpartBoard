@@ -1,9 +1,9 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { ChevronDown, CircleHelp, Download, Eye } from 'lucide-react';
 import { CellPopover } from '@/components/admin/Organization/components/primitives';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { spaNavigate } from '@/utils/plcPath';
@@ -20,6 +20,7 @@ import { useGradebook } from './GradebookContext';
 import { GRADEBOOK_KIND_META } from './kindMeta';
 import { GradebookSettingsButton } from './settings/GradebookSettingsModal';
 import { GradebookExportMenu } from './export/GradebookExportMenu';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Menu = 'view' | 'filter' | 'help' | null;
 
@@ -55,33 +56,15 @@ const Label: React.FC<{ children: React.ReactNode; htmlFor?: string }> = ({
   children,
   htmlFor,
 }) => (
-  <label
+  <SectionLabel
+    size="xs"
+    weight="semibold"
+    tracking="wide"
+    tone="strong"
     htmlFor={htmlFor}
-    className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700"
   >
     {children}
-  </label>
-);
-
-const ToggleRow: React.FC<{
-  checked: boolean;
-  onChange: (on: boolean) => void;
-  label: string;
-  anchor?: TourAnchorAttrs;
-}> = ({ checked, onChange, label, anchor }) => (
-  <div className="flex items-center gap-2 text-[13px] text-slate-600">
-    <Toggle
-      size="xs"
-      showLabels={false}
-      checked={checked}
-      onChange={onChange}
-      label={label}
-      anchor={anchor}
-    />
-    <span onClick={() => onChange(!checked)} className="cursor-pointer">
-      {label}
-    </span>
-  </div>
+  </SectionLabel>
 );
 
 const sortValue = (s: GradebookSort): string =>
@@ -269,6 +252,12 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                 ]}
               />
               <ToggleRow
+                layout="inline"
+                flush
+                labelAfter
+                size="xs"
+                showLabels={false}
+                labelClassName="text-[13px] text-slate-600"
                 checked={view.tint}
                 onChange={(on) => setView({ tint: on })}
                 label="Proficiency colors"
@@ -391,6 +380,12 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
             </Sel>
           </div>
           <ToggleRow
+            layout="inline"
+            flush
+            labelAfter
+            size="xs"
+            showLabels={false}
+            labelClassName="text-[13px] text-slate-600"
             checked={filters.needsGrading}
             onChange={(on) => setFilters({ needsGrading: on })}
             label="Only columns with ungraded work"
@@ -404,10 +399,13 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                   <li key={c.sessionId}>{c.title}</li>
                 ))}
               </ul>
-              <button
+              <Button
                 type="button"
                 {...tourAttr('gradebook.filter.show-hidden')}
-                className="h-8 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                variant="quiet"
+                textCase="sentence"
+                size="sm"
+                className="h-8"
                 onClick={() => {
                   for (const c of hiddenColumns) {
                     void gb.updateColumn(c.sessionId, {
@@ -419,7 +417,7 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                 }}
               >
                 Show all
-              </button>
+              </Button>
             </div>
           )}
         </div>

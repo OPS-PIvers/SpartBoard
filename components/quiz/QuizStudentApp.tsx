@@ -19,6 +19,7 @@
  *     the period from the classId via the roster.
  */
 
+import { Button } from '@/components/common/Button';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
 import React, {
@@ -433,6 +434,7 @@ import {
   playStreakSound,
 } from '@/utils/quizAudio';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
@@ -5065,26 +5067,32 @@ export const ActiveQuiz: React.FC<{
                 {isStudentPaced &&
                   !quizDone &&
                   (currentIndex < effectiveTotalQuestions - 1 ? (
-                    <button
+                    <Button
                       {...tourAttr('student.quiz.next')}
                       type="button"
                       onClick={handleNext}
-                      className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                      textCase="sentence"
+                      size="lg"
+                      shape="xl"
+                      fullWidth
                     >
                       {t('quizSections.next', 'Next')}
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button
                       {...tourAttr('student.quiz.submit')}
                       type="button"
                       onClick={() => void handleSubmitAndAdvance('', true)}
                       disabled={submitting}
-                      className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                      textCase="sentence"
+                      size="lg"
+                      shape="xl"
+                      fullWidth
                     >
                       {reviewOn
                         ? t('quizReview.reviewLink', 'Review')
                         : t('quizSections.submit', 'Submit quiz')}
-                    </button>
+                    </Button>
                   ))}
               </div>
             ) : (
@@ -5184,7 +5192,7 @@ export const ActiveQuiz: React.FC<{
                           {handBesideNext && raiseHandButton && (
                             <div className="mr-auto">{raiseHandButton}</div>
                           )}
-                          <button
+                          <Button
                             {...tourAttr('student.quiz.next')}
                             type="button"
                             onClick={
@@ -5192,7 +5200,9 @@ export const ActiveQuiz: React.FC<{
                                 ? () => void handleRecordingSubmit()
                                 : handleNext
                             }
-                            className="inline-flex items-center gap-2 rounded-2xl bg-brand-blue-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+                            textCase="sentence"
+                            size="lg"
+                            shape="xl"
                           >
                             {currentIndex >= effectiveTotalQuestions - 1
                               ? saveError
@@ -5201,7 +5211,7 @@ export const ActiveQuiz: React.FC<{
                                   ? t('quizReview.reviewLink', 'Review')
                                   : t('quizMediaResponse.capture.submitQuiz')
                               : t('quizMediaResponse.capture.nextQuestion')}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -5474,22 +5484,26 @@ export const ActiveQuiz: React.FC<{
                               // answer; give the student a way to advance. Only fires for
                               // questions the timer actually ran out on, not back-nav
                               // revisits (which keep the editable NEXT button below).
-                              <button
+                              <Button
                                 {...tourAttr('student.quiz.next')}
                                 onClick={handleNext}
-                                className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                                type="button"
+                                textCase="sentence"
+                                size="lg"
+                                shape="xl"
+                                fullWidth
                               >
                                 {reviewOn && atLastStep
                                   ? reviewLabel
                                   : t('quizStudent.nav.nextQuestion')}{' '}
                                 <ArrowRight className="w-5 h-5" />
-                              </button>
+                              </Button>
                             ) : (
                               <>
                                 {saveError && (
                                   <SaveErrorBanner message={saveError} />
                                 )}
-                                <button
+                                <Button
                                   {...tourAttr('student.quiz.submit-answer')}
                                   onClick={() =>
                                     submittableAnswer &&
@@ -5498,7 +5512,11 @@ export const ActiveQuiz: React.FC<{
                                     )
                                   }
                                   disabled={!submittableAnswer || submitting}
-                                  className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                                  type="button"
+                                  textCase="sentence"
+                                  size="lg"
+                                  shape="xl"
+                                  fullWidth
                                 >
                                   {submitting ? (
                                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -5517,7 +5535,7 @@ export const ActiveQuiz: React.FC<{
                                       <ArrowRight className="w-5 h-5" />
                                     </>
                                   )}
-                                </button>
+                                </Button>
                               </>
                             )
                           ) : !submitted ? (
@@ -5691,22 +5709,26 @@ export const ActiveQuiz: React.FC<{
                         ) : submitted &&
                           (timeLocked ||
                             autoSubmitTriggeredFor === currentQuestion.id) ? (
-                          <button
+                          <Button
                             {...tourAttr('student.quiz.next')}
                             onClick={handleNext}
-                            className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                            type="button"
+                            textCase="sentence"
+                            size="lg"
+                            shape="xl"
+                            fullWidth
                           >
                             {reviewOn && atLastStep
                               ? reviewLabel
                               : t('quizStudent.nav.nextQuestion')}{' '}
                             <ArrowRight className="w-5 h-5" />
-                          </button>
+                          </Button>
                         ) : (
                           <>
                             {saveError && (
                               <SaveErrorBanner message={saveError} />
                             )}
-                            <button
+                            <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
                                 cleanBlankAnswer(submittableAnswer ?? '') &&
@@ -5718,7 +5740,11 @@ export const ActiveQuiz: React.FC<{
                                 !cleanBlankAnswer(submittableAnswer ?? '') ||
                                 submitting
                               }
-                              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                              type="button"
+                              textCase="sentence"
+                              size="lg"
+                              shape="xl"
+                              fullWidth
                             >
                               {submitting ? (
                                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -5737,7 +5763,7 @@ export const ActiveQuiz: React.FC<{
                                   <ArrowRight className="w-5 h-5" />
                                 </>
                               )}
-                            </button>
+                            </Button>
                           </>
                         )
                       ) : !submitted ? (
@@ -5976,7 +6002,7 @@ export const ActiveQuiz: React.FC<{
                       An enforced word limit blocks only the final SUBMIT;
                       mid-quiz NEXT advances without writing so the draft
                       (already autosaved) stays editable on return. */}
-                              <button
+                              <Button
                                 {...tourAttr('student.quiz.submit-answer')}
                                 onClick={() =>
                                   void handleSubmitAndAdvance(
@@ -5997,7 +6023,11 @@ export const ActiveQuiz: React.FC<{
                                     ? 'word-limit-status'
                                     : undefined
                                 }
-                                className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                                type="button"
+                                textCase="sentence"
+                                size="lg"
+                                shape="xl"
+                                fullWidth
                               >
                                 {submitting ? (
                                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -6016,7 +6046,7 @@ export const ActiveQuiz: React.FC<{
                                     <ArrowRight className="w-5 h-5" />
                                   </>
                                 )}
-                              </button>
+                              </Button>
                               {writtenLimit?.message &&
                                 currentIndex >= effectiveTotalQuestions - 1 && (
                                   <p
@@ -6313,16 +6343,20 @@ const StructuredQuestionInput: React.FC<{
           (reviewPending || !isLastQuestion) ? (
             // Timeout-auto-submit fallback for self-paced: timer expired
             // without an answer; give the student a way to advance.
-            <button
+            <Button
               {...tourAttr('student.quiz.next')}
               onClick={onNext}
-              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+              type="button"
+              textCase="sentence"
+              size="lg"
+              shape="xl"
+              fullWidth
             >
               {reviewPending && isLastQuestion
                 ? finishText
                 : t('quizStudent.nav.nextQuestion')}{' '}
               <ArrowRight className="w-5 h-5" />
-            </button>
+            </Button>
           ) : (
             <SuccessPill light={isStudentPaced}>
               {!isLastQuestion
@@ -7795,7 +7829,6 @@ const ScoredRubricDisplay: React.FC<{
   const { t } = useTranslation();
   const headingCls = light ? 'text-slate-900' : 'text-slate-100';
   const bodyCls = light ? 'text-slate-600' : 'text-slate-300';
-  const labelCls = light ? 'text-slate-500' : 'text-slate-300';
   if (!Array.isArray(rubric?.criteria) || rubric.criteria.length === 0) {
     return null;
   }
@@ -7805,11 +7838,15 @@ const ScoredRubricDisplay: React.FC<{
     scores.length > 0 && !scores.some((s) => criterionIds.has(s.criterionId));
   const heading = (
     <div className="flex items-center justify-between gap-2">
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      <SectionLabel
+        as="p"
+        size="micro"
+        tracking="wider"
+        tone={light ? 'muted' : 'onDarkSlate'}
+        space="none"
       >
         {t('quizStudent.rubric.label')}
-      </p>
+      </SectionLabel>
       <StudentRubricButton
         rubric={rubric}
         scores={staleSnapshot ? [] : scores}
@@ -8084,13 +8121,15 @@ export const WrittenAnswerReview: React.FC<{
             grade.rubricScores.length > 0 &&
             rubricConverts(rubricSnapshot) && (
               <div className="flex items-baseline justify-between gap-2">
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wider ${
-                    light ? 'text-slate-500' : 'text-slate-300'
-                  }`}
+                <SectionLabel
+                  as="span"
+                  size="micro"
+                  tracking="wider"
+                  tone={light ? 'muted' : 'onDarkSlate'}
+                  block={false}
                 >
                   {t('quizStudent.written.rubricScore')}
-                </span>
+                </SectionLabel>
                 <span
                   className={`font-mono text-sm font-bold ${
                     light ? 'text-slate-700' : 'text-slate-200'
@@ -8106,13 +8145,15 @@ export const WrittenAnswerReview: React.FC<{
               light ? 'border-slate-200' : 'border-slate-700/60'
             }`}
           >
-            <span
-              className={`text-[10px] font-bold uppercase tracking-wider ${
-                light ? 'text-slate-500' : 'text-slate-300'
-              }`}
+            <SectionLabel
+              as="span"
+              size="micro"
+              tracking="wider"
+              tone={light ? 'muted' : 'onDarkSlate'}
+              block={false}
             >
               {t('quizStudent.written.score')}
-            </span>
+            </SectionLabel>
             <span
               className={`font-mono text-base font-black ${
                 light ? 'text-slate-900' : 'text-slate-100'

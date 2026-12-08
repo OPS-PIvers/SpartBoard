@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Mail, Printer, Trash2 } from 'lucide-react';
 import {
@@ -133,51 +134,29 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
             // ignore clicks.
             const anyBusy = busyKey !== null;
             return (
-              <button
-                {...tourFieldAttr(
+              <ToggleRow
+                layout="card"
+                size="sm"
+                showLabels={false}
+                anchor={tourFieldAttr(
                   'plc-settings.feature-switch',
                   'plc',
                   row.key
                 )}
                 key={row.key}
-                type="button"
-                role="switch"
-                aria-checked={enabled}
-                onClick={() => void handleToggle(row.key)}
+                icon={<Icon className="w-4 h-4" />}
+                label={t(row.titleKey, { defaultValue: row.titleDefault })}
+                checked={enabled}
+                onChange={() => void handleToggle(row.key)}
                 disabled={anyBusy}
-                className={`flex items-center gap-3 p-3 bg-white border rounded-xl text-left transition-colors ${
-                  enabled
-                    ? 'border-brand-blue-light/60 hover:border-brand-blue-primary'
-                    : 'border-slate-200 hover:border-slate-300'
-                } ${isBusy ? 'opacity-60 cursor-wait' : anyBusy ? 'opacity-70' : ''}`}
-              >
-                <div
-                  className={`shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-                    enabled
-                      ? 'bg-brand-blue-lighter text-brand-blue-primary'
-                      : 'bg-slate-100 text-slate-400'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-slate-800">
-                    {t(row.titleKey, { defaultValue: row.titleDefault })}
-                  </div>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className={`shrink-0 relative w-10 h-5 rounded-full transition-colors ${
-                    enabled ? 'bg-brand-blue-primary' : 'bg-slate-300'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
-                      enabled ? 'left-[22px]' : 'left-0.5'
-                    }`}
-                  />
-                </div>
-              </button>
+                className={
+                  isBusy
+                    ? 'opacity-60 cursor-wait'
+                    : anyBusy
+                      ? 'opacity-70'
+                      : ''
+                }
+              />
             );
           })}
         </div>
@@ -211,54 +190,24 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
             defaultValue: 'Control how this team stays in the loop.',
           })}
         </p>
-        <button
-          {...tourAttr('plc-settings.digest')}
-          type="button"
-          onClick={() => void handleDigestToggle()}
+        <ToggleRow
+          layout="card"
+          size="sm"
+          showLabels={false}
+          anchor={tourAttr('plc-settings.digest')}
+          className={`mt-3 w-full ${digestBusy ? 'opacity-60 cursor-wait' : ''}`}
+          icon={<Mail className="w-4 h-4" aria-hidden="true" />}
+          label={t('plcDashboard.settings.digest.title', {
+            defaultValue: 'Weekly email digest',
+          })}
+          hint={t('plcDashboard.settings.digest.groupOptInDescription', {
+            defaultValue:
+              'Send every member one weekly email summarizing what happened in the team. Off by default; any member can change this.',
+          })}
+          checked={digestOptIn}
+          onChange={() => void handleDigestToggle()}
           disabled={digestBusy}
-          role="switch"
-          aria-checked={digestOptIn}
-          className={`mt-3 w-full flex items-start gap-3 p-3 bg-white border rounded-xl text-left transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-1 ${
-            digestOptIn
-              ? 'border-brand-blue-light/60 hover:border-brand-blue-primary'
-              : 'border-slate-200 hover:border-slate-300'
-          } ${digestBusy ? 'opacity-60 cursor-wait' : ''}`}
-        >
-          <div
-            className={`shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-              digestOptIn
-                ? 'bg-brand-blue-lighter text-brand-blue-primary'
-                : 'bg-slate-100 text-slate-400'
-            }`}
-          >
-            <Mail className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-bold text-slate-800">
-              {t('plcDashboard.settings.digest.title', {
-                defaultValue: 'Weekly email digest',
-              })}
-            </div>
-            <div className="text-xxs text-slate-500 leading-relaxed mt-0.5">
-              {t('plcDashboard.settings.digest.groupOptInDescription', {
-                defaultValue:
-                  'Send every member one weekly email summarizing what happened in the team. Off by default; any member can change this.',
-              })}
-            </div>
-          </div>
-          <div
-            aria-hidden="true"
-            className={`shrink-0 relative w-10 h-5 rounded-full transition-colors ${
-              digestOptIn ? 'bg-brand-blue-primary' : 'bg-slate-300'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
-                digestOptIn ? 'left-[22px]' : 'left-0.5'
-              }`}
-            />
-          </div>
-        </button>
+        />
       </div>
 
       {/* Trash (Decision §6.1) — collapsed by default; expanding mounts the

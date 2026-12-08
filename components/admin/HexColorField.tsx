@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 /**
  * Accepts the three CSS-valid hex forms an HTML color picker / Tailwind
  * palette may emit: 3-digit shortform, 6-digit standard, 8-digit alpha.
@@ -128,14 +129,13 @@ export const HexColorField: React.FC<HexColorFieldProps> = ({
         {...anchors?.input}
       />
       {value && (
-        <button
-          type="button"
+        <TextLinkButton
           onClick={() => onChange(undefined)}
-          {...anchors?.clear}
-          className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+          anchor={anchors?.clear}
+          tone="danger-hover"
         >
           Clear
-        </button>
+        </TextLinkButton>
       )}
     </div>
   );
