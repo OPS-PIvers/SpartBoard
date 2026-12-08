@@ -1,5 +1,6 @@
 /** View and edit one class's groups on a project: rename, add, delete, and move students between them. */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -537,13 +538,13 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
                     color={resolveGroupColor(group.color, index)}
                     onPick={(color) => recolorGroup(group.id, color)}
                   />
-                  <input
+                  <TextField
                     value={group.name}
-                    onChange={(e) => renameGroup(group.id, e.target.value)}
+                    onChange={(v) => renameGroup(group.id, v)}
                     aria-label={`Name of ${name}`}
-                    {...tourAttr('projects.group-name')}
+                    anchor={tourAttr('projects.group-name')}
                     maxLength={60}
-                    className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm font-bold text-slate-800 hover:border-slate-300 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                    className="min-w-0 flex-1 font-bold"
                   />
                   <span className="shrink-0 text-xs text-slate-500">
                     {group.members.length} student

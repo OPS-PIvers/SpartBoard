@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { Bookmark, X, Check, Loader2 } from 'lucide-react';
 import {
@@ -106,15 +107,13 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
             >
               Title
             </SectionLabel>
-            <input
+            <TextField
               id="save-as-widget-title"
-              {...tourTypeAttr('mini-app.save-as-widget-title', 'miniApp')}
-              type="text"
+              anchor={tourTypeAttr('mini-app.save-as-widget-title', 'miniApp')}
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={setTitle}
               placeholder="My Mini App"
               autoFocus
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 outline-hidden focus:border-brand-blue-primary"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && canSave) handleSubmit();
               }}

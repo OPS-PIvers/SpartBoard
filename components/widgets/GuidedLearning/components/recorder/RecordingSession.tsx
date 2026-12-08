@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { Modal } from '@/components/common/Modal';
 import React, { useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -367,12 +368,12 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
         </h2>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-700">
           {t('glRecorder.startWhat')}
-          <input
+          <TextField
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={setTitle}
             maxLength={120}
             placeholder={t('glRecorder.startWhatPlaceholder')}
-            className="rounded-lg border border-slate-300 px-3 py-2 font-normal text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+            className="font-normal"
           />
         </label>
         <ul className="flex flex-col gap-2.5 text-sm text-slate-700">

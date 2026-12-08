@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import { Loader2, Trash2, Upload } from 'lucide-react';
 import {
@@ -731,11 +732,10 @@ const MCEditor: React.FC<{
             {...tourAttr('gl-editor.question-correct')}
             aria-label={`Mark choice ${idx + 1} as correct`}
           />
-          <input
-            type="text"
+          <TextField
             value={choice}
-            onChange={(e) => {
-              const newVal = e.target.value;
+            onChange={(v) => {
+              const newVal = v;
               const wasCorrect = q.correctAnswer === choice;
               setChoice(idx, newVal);
               if (wasCorrect)
@@ -744,9 +744,9 @@ const MCEditor: React.FC<{
                   choices: choices.map((c, i) => (i === idx ? newVal : c)),
                 });
             }}
-            {...tourAttr('gl-editor.question-choice')}
+            anchor={tourAttr('gl-editor.question-choice')}
             placeholder={`Choice ${idx + 1}`}
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           {choices.length > 2 && (
             <button
@@ -797,22 +797,20 @@ const MatchingEditor: React.FC<{
       </SectionLabel>
       {pairs.map((pair, idx) => (
         <div key={idx} className="flex items-center gap-2">
-          <input
-            type="text"
+          <TextField
             value={pair.left}
-            onChange={(e) => setPair(idx, 'left', e.target.value)}
-            {...tourAttr('gl-editor.question-match-left')}
+            onChange={(v) => setPair(idx, 'left', v)}
+            anchor={tourAttr('gl-editor.question-match-left')}
             placeholder="Term"
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           <span className="text-slate-400 font-bold">→</span>
-          <input
-            type="text"
+          <TextField
             value={pair.right}
-            onChange={(e) => setPair(idx, 'right', e.target.value)}
-            {...tourAttr('gl-editor.question-match-right')}
+            onChange={(v) => setPair(idx, 'right', v)}
+            anchor={tourAttr('gl-editor.question-match-right')}
             placeholder="Definition"
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           {pairs.length > 2 && (
             <button
@@ -858,17 +856,16 @@ const SortingEditor: React.FC<{
           <span className="text-slate-400 font-mono font-bold text-center w-5 text-xs">
             {idx + 1}.
           </span>
-          <input
-            type="text"
+          <TextField
             value={item}
-            onChange={(e) => {
+            onChange={(v) => {
               const updated = [...items];
-              updated[idx] = e.target.value;
+              updated[idx] = v;
               updateQ({ sortingItems: updated });
             }}
-            {...tourAttr('gl-editor.question-sort-item')}
+            anchor={tourAttr('gl-editor.question-sort-item')}
             placeholder={`Item ${idx + 1}`}
-            className="flex-1 bg-white border border-slate-300 rounded-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           {items.length > 2 && (
             <button
