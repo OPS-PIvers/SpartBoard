@@ -24,6 +24,7 @@ export function EditorTabs<K extends string>({
 }): React.ReactElement {
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const open = tabs.filter((t) => !t.disabled);
     const at = open.findIndex((t) => t.key === value);
     if (open.length === 0) return;
@@ -35,6 +36,10 @@ export function EditorTabs<K extends string>({
       .querySelector<HTMLButtonElement>(`[data-tab-key="${next.key}"]`)
       ?.focus();
   };
+  // With no tab selected, the first open tab takes keyboard focus.
+  const focusKey = tabs.some((t) => t.key === value)
+    ? value
+    : tabs.find((t) => !t.disabled)?.key;
   return (
     <div
       role="tablist"
@@ -50,7 +55,7 @@ export function EditorTabs<K extends string>({
             type="button"
             role="tab"
             aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={key === focusKey ? 0 : -1}
             data-tab-key={key}
             disabled={disabled}
             title={title}
