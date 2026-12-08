@@ -5570,7 +5570,9 @@
     "attemptsLeft_other": "You have {{count}} attempts left.",
     "attemptsUnlimited": "You have unlimited attempts.",
     "newAttempt": "New attempt",
-    "tryAgainFailed": "Couldn't start a new attempt. Try again."
+    "tryAgainFailed": "Couldn't start a new attempt. Try again.",
+    "absentTitle": "You're marked absent today",
+    "absentBody": "Your teacher can let you in. This page opens on its own."
   },
   "shareWithSub": {
     "title": "Share with a sub",

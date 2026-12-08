@@ -4227,7 +4227,9 @@
     "attemptsLeft_other": "Du hast noch {{count}} Versuche.",
     "attemptsUnlimited": "Du hast unbegrenzt viele Versuche.",
     "newAttempt": "Neuer Versuch",
-    "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
+    "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut.",
+    "absentTitle": "Du bist heute als abwesend markiert",
+    "absentBody": "Deine Lehrkraft kann dich hereinlassen. Diese Seite öffnet sich von selbst."
   },
   "widgetSettings": {
     "random": {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Loader2, Lock, PauseCircle } from 'lucide-react';
+import { ArrowRight, Loader2, Lock, PauseCircle, UserX } from 'lucide-react';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import type { PeriodLockState } from './periodLockState';
 import {
@@ -79,6 +79,25 @@ export const StudentPeriodLockedScreen: React.FC<
         </p>
       )}
       {footer}
+    </StudentScreenShell>
+  );
+};
+
+/** Shown while the teacher has the student marked Absent; the assignment opens on its own once cleared. */
+export const StudentAbsentScreen: React.FC<{ title?: string }> = ({
+  title,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <StudentScreenShell>
+      <StudentScreenMark icon={UserX} />
+      {title ? <StudentScreenEyebrow>{title}</StudentScreenEyebrow> : null}
+      <StudentScreenTitle>
+        {t('studentAssignment.absentTitle')}
+      </StudentScreenTitle>
+      <p className="mt-3 text-sm text-slate-600">
+        {t('studentAssignment.absentBody')}
+      </p>
     </StudentScreenShell>
   );
 };

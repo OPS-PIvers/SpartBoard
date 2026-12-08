@@ -72,6 +72,7 @@ import {
   UserCheck,
   History,
   ListTodo,
+  UserX,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -2014,6 +2015,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: CalendarClock,
     description:
       'Scheduled assigning can close when the teacher ends the assignment. There is no set close time.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'absent-blocks-assignment': {
+    label: "Absent students can't open assignments",
+    icon: UserX,
+    description:
+      "A student marked Absent in a monitor can't open that assignment. Clearing Absent or Let in opens it again.",
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

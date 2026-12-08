@@ -133,6 +133,7 @@ import {
 } from '@/utils/quizTimeLimit';
 import { QuizTimeLimitClock } from './QuizTimeLimitClock';
 import {
+  StudentAbsentScreen,
   StudentPeriodLockedScreen,
   StudentPeriodPicker,
 } from '@/components/student/StudentPeriodScreens';
@@ -653,6 +654,7 @@ const QuizJoinFlow: React.FC<{
     periodKeys,
     contentPending,
     waitingForStart,
+    markedAbsent,
   } = useQuizSessionStudent();
   useQuizScoreOnSubmit(session, myResponse);
   // A response seen once and then gone means the teacher removed this student.
@@ -1481,6 +1483,7 @@ const QuizJoinFlow: React.FC<{
     // captures lookupSession failures the hook never sees).
     if (previewSessionId)
       return <FullPageLoader message={t('quizStudent.common.loading')} />;
+    if (markedAbsent) return <StudentAbsentScreen title={markedAbsent.title} />;
     if (waitingForStart)
       return (
         <StudentScreenShell>
