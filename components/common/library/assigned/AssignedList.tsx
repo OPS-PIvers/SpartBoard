@@ -397,6 +397,7 @@ export function AssignedList<T extends AssignedListItem>({
                       `${plural(openSkipped)} ${openSkipped === 1 ? 'was' : 'were'} skipped. ${openSkipped === 1 ? 'It is' : 'They are'} not closed yet.`,
                       'info'
                     );
+                  return undefined;
                 },
               },
             ]
