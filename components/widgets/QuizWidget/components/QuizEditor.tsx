@@ -116,6 +116,7 @@ import {
 } from '@/utils/quizNeedsKey';
 import type { QuizEditorController } from './useQuizEditorState';
 import type { QuizGenType } from '@/utils/ai';
+import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PaneProps {
@@ -644,23 +645,22 @@ const QuestionRow = React.memo(function QuestionRow({
       >
         <GripVertical className="w-4 h-4" />
       </button>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={isChecked}
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) =>
+        onChange={(_checked, e) =>
           onToggleChecked(
             question.id,
             (e.nativeEvent as MouseEvent).shiftKey === true
           )
         }
-        aria-label={`Select question ${index + 1}`}
-        {...tourFieldAttr(
+        ariaLabel={`Select question ${index + 1}`}
+        anchor={tourFieldAttr(
           'quiz-editor.question-select',
           'quiz',
           String(index + 1)
         )}
-        className={`shrink-0 accent-brand-blue-primary transition-opacity ${
+        className={`transition-opacity ${
           isChecked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
         }`}
       />
@@ -1257,16 +1257,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                     : 'Award partial points based on the longest correctly-ordered sequence.'
               }
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={q.allowPartialCredit === true}
-                onChange={(e) =>
+                onChange={(checked) =>
                   updateQuestion(q.id, {
-                    allowPartialCredit: e.target.checked,
+                    allowPartialCredit: checked,
                   })
                 }
-                className="w-4 h-4 accent-brand-blue-primary"
-                {...tourTypeAttr('quiz-editor.partial-credit', 'quiz')}
+                anchor={tourTypeAttr('quiz-editor.partial-credit', 'quiz')}
               />
               <span className="font-bold text-xs text-slate-700 whitespace-nowrap">
                 Partial credit
@@ -1350,16 +1348,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 />
                 <div className="flex items-center justify-between gap-3">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={q.noSpellCheck !== true}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         updateQuestion(q.id, {
-                          noSpellCheck: e.target.checked ? undefined : true,
+                          noSpellCheck: checked ? undefined : true,
                         })
                       }
-                      className="w-4 h-4 accent-brand-blue-primary"
-                      {...tourTypeAttr('quiz-editor.spell-check', 'quiz')}
+                      anchor={tourTypeAttr('quiz-editor.spell-check', 'quiz')}
                     />
                     <span className="font-bold text-xs text-slate-700">
                       Spell check
@@ -1409,18 +1405,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                     Detach
                   </button>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={q.rubricVisibleToStudents === true}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         updateQuestion(q.id, {
-                          rubricVisibleToStudents: e.target.checked
-                            ? true
-                            : undefined,
+                          rubricVisibleToStudents: checked ? true : undefined,
                         })
                       }
-                      className="w-4 h-4 accent-brand-blue-primary"
-                      {...tourTypeAttr(
+                      anchor={tourTypeAttr(
                         'quiz-editor.rubric-show-students',
                         'quiz'
                       )}

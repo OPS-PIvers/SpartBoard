@@ -7,6 +7,7 @@ import { combineDateAndTime } from '@/utils/localDate';
 import { StudentTimeRow } from '@/components/widgets/QuizWidget/components/monitor/StudentTimeRow';
 import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import type { MakeUpStudent } from './useMakeUpStudents';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type Fields = { day: string; time: string };
 export interface MakeUpTime {
@@ -208,13 +209,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
               return (
                 <li key={s.uid} className="py-1.5">
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={() => toggle(s.uid)}
-                      // no-tour-anchor: rows exist only for real students, so no tour can count on one
-                      className="h-4 w-4 accent-brand-blue-primary"
-                    />
+                    <Checkbox checked={on} onChange={() => toggle(s.uid)} />
                     <span className="font-medium text-slate-800">{s.name}</span>
                     {s.started && (
                       <span className="text-slate-500">Started</span>

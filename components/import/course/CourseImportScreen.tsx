@@ -35,6 +35,7 @@ import { runPool } from '@/utils/cartridgeBankImport';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
 import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -601,13 +602,12 @@ const Checklist: React.FC<ChecklistProps> = ({
 
       {pictureCount > 0 && (
         <label className="flex items-start gap-2 text-xs text-slate-700">
-          <input
-            type="checkbox"
-            {...tourAttr('import-course.share-pictures')}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+          <Checkbox
+            anchor={tourAttr('import-course.share-pictures')}
             checked={sharePictures}
             disabled={!canUploadPictures}
-            onChange={(e) => onSharePictures(e.target.checked)}
+            onChange={(checked) => onSharePictures(checked)}
+            className="mt-0.5"
           />
           <span>
             {canUploadPictures

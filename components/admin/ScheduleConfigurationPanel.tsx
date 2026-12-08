@@ -48,6 +48,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/common/Card';
 import { AddLink } from '@/components/common/AddLink';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface ScheduleConfigurationPanelProps {
@@ -924,19 +925,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Check off items automatically when their time passes.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoprogress-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoProgress'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoProgress ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoProgress: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoProgress: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
 
@@ -953,19 +952,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Keep the active item centred as the day progresses.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoscroll-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoScroll'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoScroll ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoScroll: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoScroll: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
         </Card>

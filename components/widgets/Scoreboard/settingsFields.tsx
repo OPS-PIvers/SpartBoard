@@ -36,6 +36,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { groupMakerGroups } from '@/utils/rosterGroups';
 import { appendScoreHistory } from './history';
 import { randomizerGroups } from './groupTeams';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const TeamNameInput: React.FC<
   {
@@ -504,12 +505,10 @@ export const ScoreboardSettings: React.FC<{
               </span>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={useGroupNames}
-                onChange={(e) => setUseGroupNames(e.target.checked)}
-                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                {...tourAttr(
+                onChange={(checked) => setUseGroupNames(checked)}
+                anchor={tourAttr(
                   'widget-settings.scoreboard.use-group-names',
                   widget.id,
                   widget.type
