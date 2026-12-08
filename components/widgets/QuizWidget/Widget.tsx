@@ -36,6 +36,7 @@ import {
 import { dueLockAt } from '@/utils/periodAccess';
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
+import { normalizeQuizView } from '@/utils/quizView';
 import { isGameSession } from '@/utils/reviewResults';
 import { useReviewLaunch } from './useReviewLaunch';
 import { useLiveSessionQuiz } from './useLiveSessionQuiz';
@@ -3038,7 +3039,7 @@ const TeacherQuizWidget: React.FC<{
 
   // ─── Views ─────────────────────────────────────────────────────────────────
 
-  const view = config.view ?? 'manager';
+  const view = normalizeQuizView(config.view);
   // A handed-over Source waits until no editor, import or live view is open.
   const importHandoff =
     pendingHandoff &&
