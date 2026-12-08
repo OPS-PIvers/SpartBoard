@@ -103,6 +103,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'activity-wall-assign',
   'scoreboard-custom-points',
   'assign-manual-close',
+  'checklist-face-edit',
   'support-staff',
   'support-notes',
   'support-staff-run',

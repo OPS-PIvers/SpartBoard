@@ -1212,6 +1212,10 @@ export const TOUR_ANCHORS = {
     label: 'Add tasks button on an empty Checklist',
     perWidget: true,
   },
+  'checklist.add-task': {
+    label: 'Add task button on the Checklist face',
+    perWidget: true,
+  },
   'checklist.class-chip': {
     label: 'Class picker chip in the Checklist roster list',
     perWidget: true,

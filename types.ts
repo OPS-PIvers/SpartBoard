@@ -2103,6 +2103,8 @@ export interface ChecklistConfig {
   cardColor?: string;
   cardOpacity?: number;
   rowStyle?: 'cards' | 'lines';
+  /** Rows grow to show every line of a long task. */
+  wrapRows?: boolean;
 }
 
 export type ArtsLettersAgendaPartId = string;
@@ -12486,6 +12488,8 @@ export type GlobalFeature =
   | 'scoreboard-custom-points'
   /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
   | 'assign-manual-close'
+  /** To-Dos widget: add and edit tasks right on the widget face. */
+  | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */

@@ -1998,6 +1998,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'checklist-face-edit': {
+    label: 'To-Dos add and edit on the widget',
+    icon: ListPlus,
+    description: 'Add and edit To-Dos tasks right on the widget.',
+    previewWidgets: ['checklist'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assign-manual-close': {
     label: 'Close assignments when ended',
     icon: CalendarClock,

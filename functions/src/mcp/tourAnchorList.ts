@@ -807,6 +807,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "requires": "settings-open",
     "keys": [
+      "checklist#wrapRows",
       "clock#format24",
       "clock#glow",
       "clock#showDate",
@@ -5064,6 +5065,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "checklist.open-settings",
     "label": "Add tasks button on an empty Checklist",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checklist.add-task",
+    "label": "Add task button on the Checklist face",
     "scope": "widget",
     "routes": [
       {
