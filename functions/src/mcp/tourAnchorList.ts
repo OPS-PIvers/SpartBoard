@@ -27277,6 +27277,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "roster-groups.student",
+    "label": "Student checkbox on a group page",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "roster-group-students",
+    "routes": [
+      {
+        "surface": "board.roster-groups",
+        "kind": "panel",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes",
+          "roster-editor.tab:roster-editor#groups",
+          "roster-groups.edit:roster-groups"
+        ],
+        "reveal": "roster-groups.edit:roster-groups",
+        "opened_by": [
+          "roster-groups.new"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "roster-groups.select-all",
     "label": "Select all students button on a group page",
     "scope": "board",

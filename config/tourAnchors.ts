@@ -6763,6 +6763,13 @@ export const TOUR_ANCHORS = {
     label: 'Search students box on a group page',
     panel: true,
   },
+  'roster-groups.student': {
+    label: 'Student checkbox on a group page',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'roster-group-students',
+  },
   'roster-groups.select-all': {
     label: 'Select all students button on a group page',
     panel: true,

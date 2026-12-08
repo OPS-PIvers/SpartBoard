@@ -705,14 +705,18 @@ const MemberChecklist: React.FC<{
         </p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-3 gap-y-px">
-          {shown.map((s) => (
+          {shown.map((s, index) => (
             <li key={s.id} className="border-b border-slate-200">
               <label
                 className={`flex items-center gap-2.5 min-h-10 px-2 text-sm cursor-pointer hover:bg-slate-50 ${chosen.has(s.id) ? 'bg-brand-blue-lighter/60 font-semibold text-brand-blue-dark' : 'text-slate-700'}`}
               >
-                {/* no-tour-anchor: one checkbox per student, generated */}
                 <input
                   type="checkbox"
+                  {...tourFieldAttr(
+                    'roster-groups.student',
+                    'roster-group-students',
+                    `row-${index + 1}`
+                  )}
                   checked={chosen.has(s.id)}
                   onChange={() => toggle(s.id)}
                   className="h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
