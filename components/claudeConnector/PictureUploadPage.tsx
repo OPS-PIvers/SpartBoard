@@ -8,6 +8,7 @@ import {
   shrinkPicture,
   uploadPicture,
 } from './pictureUploadApi';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Row = {
   id: string;
@@ -101,9 +102,15 @@ export const PictureUploadPage: React.FC = () => {
   return (
     <main className="h-screen h-dvh overflow-y-auto bg-slate-100 px-4 py-10 pb-16 sm:py-16">
       <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {APP_NAME}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">
           Add pictures for Claude
         </h1>

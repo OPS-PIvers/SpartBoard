@@ -702,6 +702,14 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const SectionLabelDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SectionLabelDevHarness').then((module) => ({
+        default: module.SectionLabelDevHarness,
+      }))
+    )
+  : null;
+
 const PlaygroundEditorDevHarness =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? lazy(() =>
@@ -2116,6 +2124,19 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  if (
+    import.meta.env.DEV &&
+    SectionLabelDevHarness &&
+    isAuthBypass &&
+    pathname === '/section-labels-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <SectionLabelDevHarness />
       </Suspense>
     );
   }

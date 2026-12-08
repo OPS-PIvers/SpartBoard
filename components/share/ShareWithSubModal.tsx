@@ -45,6 +45,7 @@ import {
   SUB_SHARE_GRACE_MS,
   type SubShareDatesError,
 } from '@/utils/subShareDates';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** What the teacher chose to hand over. */
 export type SubShareTarget =
@@ -579,12 +580,14 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           )}
 
           <div className="space-y-1">
-            <label
+            <SectionLabel
               htmlFor={`${headingId}-building`}
-              className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
+              size="xs"
+              tracking="wider"
+              space="none"
             >
               {t('shareWithSub.building', { defaultValue: 'Building' })}
-            </label>
+            </SectionLabel>
             <select
               id={`${headingId}-building`}
               value={buildingId}

@@ -558,21 +558,9 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
-        id: 'text-eyebrow',
+        id: 'section-label',
         label: 'Section label',
-        wide: true,
-        spec: {
-          kind: 'text',
-          text: 'Settings',
-          style: {
-            textSize: 'text-xs',
-            weight: 'font-bold',
-            textColor: 'text-slate-500',
-            case: 'uppercase',
-            tracking: 'tracking-wider',
-          },
-          size: { w: 100, h: 16 },
-        },
+        spec: { kind: 'component', component: 'SectionLabel' },
       },
       {
         id: 'settings-label',
