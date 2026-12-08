@@ -625,6 +625,7 @@ const TeacherVideoActivityWidget: React.FC<{
         );
       }
     } catch (err) {
+      unsubscribeFromSession();
       addToast(
         err instanceof Error
           ? err.message
@@ -715,9 +716,7 @@ const TeacherVideoActivityWidget: React.FC<{
   const rehydrateSession = useEffectEvent((sessionId: string) => {
     const match = assignments.find((a) => a.id === sessionId);
     if (!match) {
-      updateWidget(widget.id, {
-        config: { ...config, view: 'manager', resultsSessionId: null },
-      });
+      setRehydrateMissed(sessionId);
       return;
     }
     rehydratingSessionRef.current = sessionId;
@@ -725,13 +724,15 @@ const TeacherVideoActivityWidget: React.FC<{
       config.view === 'results' ? openArchiveResults : openArchiveMonitor;
     void open(match).finally(() => {
       rehydratingSessionRef.current = null;
-      // Only matters when the open failed; a success clears pendingSessionId.
+      // Only matters when the open failed; a success sets selectedSession.
       setRehydrateMissed(sessionId);
     });
   });
   const restoringSessionId =
     (config.view === 'monitor' || config.view === 'results') &&
     !selectedSession &&
+    !!uid &&
+    config.selectedActivityOwnerUid === uid &&
     config.resultsSessionId !== rehydrateMissed
       ? (config.resultsSessionId ?? null)
       : null;
