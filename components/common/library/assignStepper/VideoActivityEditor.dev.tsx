@@ -89,6 +89,18 @@ const ACTIVITY: VideoActivityData = {
       points: 1,
     },
   ],
+  notes: [
+    {
+      id: 'n1',
+      timestamp: 70,
+      text: 'Watch for the spindle fibers forming in the next part.',
+    },
+    {
+      id: 'n2',
+      timestamp: 200,
+      text: 'Pause here and sketch the four phases in your notebook.',
+    },
+  ],
 };
 
 const Preview: React.FC = () => (

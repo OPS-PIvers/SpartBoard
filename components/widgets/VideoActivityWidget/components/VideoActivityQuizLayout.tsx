@@ -1,5 +1,7 @@
 // Video Activity editor panes on the Quiz editor layout (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 2).
 import { AiActionButton } from '@/components/common/AiActionButton';
+import { SplitButton } from '@/components/common/SplitButton';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -15,10 +17,16 @@ import {
   MousePointerClick,
   PlayCircle,
   Plus,
+  StickyNote,
   Tag,
   Trash2,
 } from 'lucide-react';
-import type { QuizQuestion, QuizQuestionType } from '@/types';
+import type {
+  QuizQuestion,
+  QuizQuestionType,
+  VideoActivityNote,
+  VideoActivityQuestion,
+} from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { extractYouTubeId } from '@/utils/youtube';
 import { questionNeedsKey } from '@/utils/quizNeedsKey';
@@ -48,10 +56,13 @@ import {
   labelClass,
 } from '@/components/widgets/QuizWidget/components/quizEditorFieldStyles';
 import { VideoActivityClipFields } from './VideoActivityClipFields';
-import { VideoActivityNotesEditor } from './VideoActivityNotesEditor';
 import { Timeline, type TimelineHandle } from './Timeline';
 import { type VideoActivityEditorController } from './useVideoActivityEditorState';
-import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
+import {
+  formatHms,
+  mmSsToSeconds,
+  secondsToMmSs,
+} from '@/utils/videoTimestamp';
 
 interface PaneProps {
   state: VideoActivityEditorController;
@@ -65,6 +76,22 @@ interface ContextPaneProps extends PaneProps {
 const VA_TYPE_LABELS: Partial<Record<QuizQuestionType, string>> = {
   'free-response': 'Short Answer',
 };
+
+const VA_ACCENT = LIBRARY_HEADER_ACCENTS['video-activity'];
+
+/** One timeline stop, question or note, in time order. */
+type Stop =
+  | { kind: 'question'; item: VideoActivityQuestion }
+  | { kind: 'note'; item: VideoActivityNote };
+
+const stopsInOrder = (
+  questions: readonly VideoActivityQuestion[],
+  notes: readonly VideoActivityNote[]
+): Stop[] =>
+  [
+    ...questions.map((item): Stop => ({ kind: 'question', item })),
+    ...notes.map((item): Stop => ({ kind: 'note', item })),
+  ].sort((a, b) => a.item.timestamp - b.item.timestamp);
 
 // ─── Context pane ────────────────────────────────────────────────────────────
 
@@ -93,11 +120,12 @@ export const VideoActivityQuizContextPane = React.memo(
       clip,
       setClip,
       notes,
-      setNotes,
       questions,
       selectedId,
       setSelectedId,
       addQuestionAtTime,
+      addNoteAtTime,
+      updateNote,
       updateQuestion,
       setVideoDurationSeconds,
       applyTargets,
@@ -113,20 +141,22 @@ export const VideoActivityQuizContextPane = React.memo(
     const hasUrl = youtubeUrl.trim().length > 0;
 
     const questionsRef = useRef(questions);
+    const notesRef = useRef(notes);
     useLayoutEffect(() => {
       questionsRef.current = questions;
+      notesRef.current = notes;
     });
-    // A marker opens its question and moves the video there.
+    // A marker opens its question or note and moves the video there.
     const handleSelect = useCallback(
       (id: string) => {
         setSelectedId(id);
-        const q = questionsRef.current.find((x) => x.id === id);
-        if (q) timelineRef.current?.seekTo(q.timestamp);
+        const stop =
+          questionsRef.current.find((x) => x.id === id) ??
+          notesRef.current.find((x) => x.id === id);
+        if (stop) timelineRef.current?.seekTo(stop.timestamp);
       },
       [setSelectedId, timelineRef]
     );
-    const handleAdd = () =>
-      addQuestionAtTime(timelineRef.current?.getCurrentTime() ?? 0);
     const needsAnswerIds = useMemo(
       () =>
         new Set(
@@ -137,7 +167,8 @@ export const VideoActivityQuizContextPane = React.memo(
       [questions]
     );
 
-    const actions = (
+    // Without a video, "Add" puts the stop at 0:00.
+    const toolbar = (seconds: number | null) => (
       <>
         {questions.length > 1 && (
           <button
@@ -162,30 +193,52 @@ export const VideoActivityQuizContextPane = React.memo(
             }
           />
         )}
+        <SplitButton
+          label={seconds === null ? 'Add' : `Add at ${formatHms(seconds)}`}
+          icon={Plus}
+          accent={VA_ACCENT}
+          onClick={() => addQuestionAtTime(seconds ?? 0)}
+          anchor={tourAttr('video-activity.editor-add-question')}
+          menuLabel="More ways to add"
+          menuAnchor={tourAttr('video-activity.editor-add-menu')}
+          items={[
+            {
+              key: 'question',
+              label: 'Question',
+              icon: Plus,
+              onClick: () => addQuestionAtTime(seconds ?? 0),
+              anchor: tourAttr('video-activity.editor-add-menu-question'),
+            },
+            {
+              key: 'note',
+              label: 'Note',
+              icon: StickyNote,
+              onClick: () => addNoteAtTime(seconds ?? 0),
+              anchor: tourAttr('video-activity.editor-add-note'),
+            },
+          ]}
+        />
       </>
     );
 
     return (
       <div className="flex flex-col h-full">
-        <div className="px-5 py-4 border-b border-slate-200 space-y-3 bg-white shrink-0">
-          <div className="relative">
-            <PlayCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
-            <input
-              {...tourAttr('video-activity.editor-youtube-url')}
-              type="url"
-              value={youtubeUrl}
-              onChange={(e) => setYoutubeUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=..."
-              aria-label="YouTube URL"
-              className={`${inputClass} pl-9`}
-            />
+        <div className="px-5 py-3 border-b border-slate-200 space-y-2 bg-white shrink-0">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="relative min-w-[14rem] flex-1">
+              <PlayCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
+              <input
+                {...tourAttr('video-activity.editor-youtube-url')}
+                type="url"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                aria-label="YouTube URL"
+                className={`${inputClass} pl-9`}
+              />
+            </div>
+            <VideoActivityClipFields clip={clip} onChange={setClip} />
           </div>
-          <VideoActivityClipFields clip={clip} onChange={setClip} />
-          <VideoActivityNotesEditor
-            notes={notes}
-            onChange={setNotes}
-            getCurrentTime={() => timelineRef.current?.getCurrentTime() ?? null}
-          />
           {error && (
             <div className="p-2.5 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-lg flex items-center gap-2 text-xs text-brand-red-dark font-bold">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -199,20 +252,25 @@ export const VideoActivityQuizContextPane = React.memo(
             <Timeline
               videoId={videoId}
               questions={questions}
-              onAddAtTime={addQuestionAtTime}
+              notes={notes}
               onSelectQuestion={handleSelect}
               onMarkerDrag={(id, seconds) => {
                 setTimestampInput(id, secondsToMmSs(seconds));
-                updateQuestion(id, { timestamp: seconds });
+                if (notesRef.current.some((n) => n.id === id))
+                  updateNote(id, { timestamp: seconds });
+                else updateQuestion(id, { timestamp: seconds });
               }}
               activeQuestionId={selectedId ?? undefined}
               onDurationChange={setVideoDurationSeconds}
               handleRef={timelineRef}
               needsAnswerIds={needsAnswerIds}
-              actions={actions}
+              renderToolbar={toolbar}
             />
           ) : (
             <div className="flex h-full flex-col gap-2">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                {toolbar(null)}
+              </div>
               <div className="flex-1 min-h-0 w-full rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-center text-slate-500 px-4">
                 <PlayCircle className="w-8 h-8 text-red-400 mb-2" />
                 <p className="text-sm font-bold text-slate-700">
@@ -221,18 +279,6 @@ export const VideoActivityQuizContextPane = React.memo(
                 <p className="text-xs">
                   The player and timeline will appear here.
                 </p>
-              </div>
-              <div className="flex shrink-0 items-center justify-end gap-2">
-                {actions}
-                <button
-                  type="button"
-                  onClick={handleAdd}
-                  {...tourAttr('video-activity.editor-add-question')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xs font-bold transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add
-                </button>
               </div>
             </div>
           )}
@@ -267,17 +313,133 @@ const detailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.timelineRef === next.timelineRef &&
   prev.state.selectedId === next.state.selectedId &&
   prev.state.questions === next.state.questions &&
+  prev.state.notes === next.state.notes &&
   prev.state.selectedQuestion === next.state.selectedQuestion &&
+  prev.state.selectedNote === next.state.selectedNote &&
   prev.state.selectedIndex === next.state.selectedIndex &&
   prev.state.timestampInputs === next.state.timestampInputs;
+
+const iconButtonClass =
+  'touch-target-expand relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors';
+
+/** Previous, jump and next across every question and note, in time order. */
+const StopNavRow: React.FC<{
+  stops: readonly Stop[];
+  currentId: string;
+  goTo: (id: string) => void;
+  children: React.ReactNode;
+}> = ({ stops, currentId, goTo, children }) => {
+  const at = stops.findIndex((x) => x.item.id === currentId);
+  const optionLabel = (x: Stop, i: number) => {
+    const time = secondsToMmSs(x.item.timestamp);
+    if (x.kind === 'note')
+      return `${i + 1}. ${time}  Note: ${x.item.text.trim() || 'Untitled note'}`;
+    return `${i + 1}. ${time}  ${x.item.text.trim() || 'Untitled question'}${questionNeedsKey(vaToQuizQuestion(x.item)) ? ' (needs answer)' : ''}`;
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={at <= 0}
+        onClick={() => goTo(stops[at - 1].item.id)}
+        aria-label="Previous question"
+        title="Previous question"
+        {...tourAttr('video-activity.editor-question-prev')}
+        className={`${iconButtonClass} shrink-0 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <select
+        value={currentId}
+        onChange={(e) => goTo(e.target.value)}
+        aria-label="Jump to question"
+        {...tourAttr('video-activity.editor-question-jump')}
+        className={`${inputClass} min-w-0 flex-1 truncate font-semibold`}
+      >
+        {stops.map((x, i) => (
+          <option key={x.item.id} value={x.item.id}>
+            {optionLabel(x, i)}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        disabled={at < 0 || at >= stops.length - 1}
+        onClick={() => goTo(stops[at + 1].item.id)}
+        aria-label="Next question"
+        title="Next question"
+        {...tourAttr('video-activity.editor-question-next')}
+        className={`${iconButtonClass} shrink-0 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+      <div className="flex shrink-0 items-center gap-2 border-l border-slate-200 pl-2">
+        {children}
+      </div>
+    </div>
+  );
+};
+
+/** "Time in video" with "Use current time", for a question or a note. */
+const TimeInVideoField: React.FC<{
+  id: string;
+  seconds: number;
+  raw: string | undefined;
+  setRaw: (id: string, raw: string) => void;
+  onCommit: (seconds: number) => void;
+  onUseCurrentTime: () => void;
+  inputAnchor: ReturnType<typeof tourAttr>;
+  buttonAnchor: ReturnType<typeof tourAttr>;
+}> = ({
+  id,
+  seconds,
+  raw,
+  setRaw,
+  onCommit,
+  onUseCurrentTime,
+  inputAnchor,
+  buttonAnchor,
+}) => (
+  <div>
+    <label className={labelClass} htmlFor={`va-time-${id}`}>
+      Time in video
+    </label>
+    <input
+      id={`va-time-${id}`}
+      type="text"
+      value={raw ?? secondsToMmSs(seconds)}
+      onChange={(e) => {
+        setRaw(id, e.target.value);
+        const secs = mmSsToSeconds(e.target.value);
+        if (!isNaN(secs)) onCommit(secs);
+      }}
+      onBlur={() => setRaw(id, secondsToMmSs(seconds))}
+      placeholder="01:30"
+      className={`${inputClass} font-mono`}
+      {...inputAnchor}
+    />
+    <button
+      type="button"
+      onClick={onUseCurrentTime}
+      className="mt-1 text-xs font-semibold text-brand-blue-primary hover:underline"
+      {...buttonAnchor}
+    >
+      Use current time
+    </button>
+  </div>
+);
 
 export const VideoActivityQuizDetailPane = React.memo(
   function VideoActivityQuizDetailPane({ state, timelineRef }: PaneProps) {
     const {
       selectedQuestion,
       selectedIndex,
+      selectedNote,
       questions,
+      notes,
       updateQuestion,
+      updateNote,
+      deleteNote,
       timestampInputs,
       setTimestampInput,
       setSelectedId,
@@ -308,12 +470,93 @@ export const VideoActivityQuizDetailPane = React.memo(
       () => (selectedQuestion ? vaToQuizQuestion(selectedQuestion) : null),
       [selectedQuestion]
     );
+    const stops = useMemo(
+      () => stopsInOrder(questions, notes),
+      [questions, notes]
+    );
 
-    const goTo = (qid: string) => {
-      setSelectedId(qid);
-      const target = questions.find((x) => x.id === qid);
-      if (target) timelineRef.current?.seekTo(target.timestamp);
+    const goTo = (stopId: string) => {
+      setSelectedId(stopId);
+      const target = stops.find((x) => x.item.id === stopId);
+      if (target) timelineRef.current?.seekTo(target.item.timestamp);
     };
+    // After a delete, open the stop beside the one removed.
+    const neighborOf = (stopId: string) => {
+      const at = stops.findIndex((x) => x.item.id === stopId);
+      return stops[at + 1] ?? stops[at - 1];
+    };
+
+    if (selectedNote) {
+      const noteId = selectedNote.id;
+      const noteIndex = notes.findIndex((n) => n.id === noteId);
+      return (
+        <div className="flex flex-col h-full">
+          <div className="px-5 py-3 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-2">
+            <div className="text-xs uppercase tracking-wider text-slate-500 font-bold truncate">
+              Note {noteIndex + 1} of {notes.length}
+            </div>
+            <StopNavRow stops={stops} currentId={noteId} goTo={goTo}>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = neighborOf(noteId);
+                  deleteNote(noteId);
+                  if (next) goTo(next.item.id);
+                }}
+                aria-label="Delete note"
+                title="Delete note"
+                {...tourAttr('video-activity.editor-note-delete')}
+                className={`${iconButtonClass} text-slate-400 hover:bg-red-50 hover:text-red-600`}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </StopNavRow>
+          </div>
+
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+            <div>
+              <label className={labelClass} htmlFor={`va-note-${noteId}`}>
+                Note
+              </label>
+              <textarea
+                id={`va-note-${noteId}`}
+                value={selectedNote.text}
+                onChange={(e) => updateNote(noteId, { text: e.target.value })}
+                rows={5}
+                placeholder="What students read here"
+                className={`${inputClass} resize-y`}
+                {...tourAttr('video-activity.editor-note-text')}
+              />
+            </div>
+            <VideoActivityPictureField
+              fileId={selectedNote.imageDriveFileId}
+              onRemove={() =>
+                updateNote(noteId, { imageDriveFileId: undefined })
+              }
+            />
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3">
+              <TimeInVideoField
+                id={noteId}
+                seconds={selectedNote.timestamp}
+                raw={timestampInputs[noteId]}
+                setRaw={setTimestampInput}
+                onCommit={(timestamp) => updateNote(noteId, { timestamp })}
+                onUseCurrentTime={() => {
+                  const now = timelineRef.current?.getCurrentTime();
+                  if (now == null) return;
+                  setTimestampInput(noteId, secondsToMmSs(now));
+                  updateNote(noteId, { timestamp: now });
+                }}
+                inputAnchor={tourAttr('video-activity.editor-note-timestamp')}
+                buttonAnchor={tourAttr(
+                  'video-activity.editor-note-use-current-time'
+                )}
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     if (!selectedQuestion || !q) {
       return (
@@ -348,8 +591,6 @@ export const VideoActivityQuizDetailPane = React.memo(
     };
     const typeMeta = QUESTION_TYPES.find((t) => t.value === q.type);
     const isShortAnswer = selectedQuestion.type === 'SA';
-    const timeValue =
-      timestampInputs[id] ?? secondsToMmSs(selectedQuestion.timestamp);
 
     return (
       <div className="flex flex-col h-full">
@@ -361,79 +602,40 @@ export const VideoActivityQuizDetailPane = React.memo(
               {VA_TYPE_LABELS[q.type] ?? typeMeta?.label ?? q.type}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <StopNavRow stops={stops} currentId={id} goTo={goTo}>
             <button
               type="button"
-              disabled={selectedIndex <= 0}
-              onClick={() => goTo(questions[selectedIndex - 1].id)}
-              aria-label="Previous question"
-              title="Previous question"
-              {...tourAttr('video-activity.editor-question-prev')}
-              className="shrink-0 touch-target-expand relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              onClick={() => duplicateQuestion(id)}
+              aria-label="Duplicate question"
+              title="Duplicate question"
+              {...tourFieldAttr(
+                'video-activity.editor-question-duplicate',
+                'video-activity',
+                String(selectedIndex + 1)
+              )}
+              className={`${iconButtonClass} text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary`}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <Copy className="w-4 h-4" />
             </button>
-            <select
-              value={id}
-              onChange={(e) => goTo(e.target.value)}
-              aria-label="Jump to question"
-              {...tourAttr('video-activity.editor-question-jump')}
-              className={`${inputClass} min-w-0 flex-1 truncate font-semibold`}
-            >
-              {questions.map((x, i) => (
-                <option key={x.id} value={x.id}>
-                  {`${i + 1}. ${secondsToMmSs(x.timestamp)}  ${x.text.trim() || 'Untitled question'}${questionNeedsKey(vaToQuizQuestion(x)) ? ' (needs answer)' : ''}`}
-                </option>
-              ))}
-            </select>
             <button
               type="button"
-              disabled={selectedIndex >= questions.length - 1}
-              onClick={() => goTo(questions[selectedIndex + 1].id)}
-              aria-label="Next question"
-              title="Next question"
-              {...tourAttr('video-activity.editor-question-next')}
-              className="shrink-0 touch-target-expand relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              onClick={() => {
+                const next = neighborOf(id);
+                deleteQuestion(id);
+                if (next) goTo(next.item.id);
+              }}
+              aria-label="Delete question"
+              title="Delete question"
+              {...tourFieldAttr(
+                'video-activity.editor-question-delete',
+                'video-activity',
+                id
+              )}
+              className={`${iconButtonClass} text-slate-400 hover:bg-red-50 hover:text-red-600`}
             >
-              <ChevronRight className="w-4 h-4" />
+              <Trash2 className="w-4 h-4" />
             </button>
-            <div className="flex shrink-0 items-center gap-2 border-l border-slate-200 pl-2">
-              <button
-                type="button"
-                onClick={() => duplicateQuestion(id)}
-                aria-label="Duplicate question"
-                title="Duplicate question"
-                {...tourFieldAttr(
-                  'video-activity.editor-question-duplicate',
-                  'video-activity',
-                  String(selectedIndex + 1)
-                )}
-                className="touch-target-expand relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary transition-colors"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next =
-                    questions[selectedIndex + 1] ??
-                    questions[selectedIndex - 1];
-                  deleteQuestion(id);
-                  if (next) goTo(next.id);
-                }}
-                aria-label="Delete question"
-                title="Delete question"
-                {...tourFieldAttr(
-                  'video-activity.editor-question-delete',
-                  'video-activity',
-                  id
-                )}
-                className="touch-target-expand relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          </StopNavRow>
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
@@ -481,42 +683,21 @@ export const VideoActivityQuizDetailPane = React.memo(
                 anchor={tourAttr('video-activity.editor-type-select')}
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="va-question-time">
-                Time in video
-              </label>
-              <input
-                id="va-question-time"
-                type="text"
-                value={timeValue}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  setTimestampInput(id, raw);
-                  const secs = mmSsToSeconds(raw);
-                  if (!isNaN(secs)) updateQuestion(id, { timestamp: secs });
-                }}
-                onBlur={() =>
-                  setTimestampInput(
-                    id,
-                    secondsToMmSs(selectedQuestion.timestamp)
-                  )
-                }
-                placeholder="01:30"
-                className={`${inputClass} font-mono`}
-                {...tourAttr('video-activity.editor-question-timestamp')}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const now = timelineRef.current?.getCurrentTime();
-                  if (now != null) setTime(now);
-                }}
-                className="mt-1 text-xs font-semibold text-brand-blue-primary hover:underline"
-                {...tourAttr('video-activity.editor-question-use-current-time')}
-              >
-                Use current time
-              </button>
-            </div>
+            <TimeInVideoField
+              id={id}
+              seconds={selectedQuestion.timestamp}
+              raw={timestampInputs[id]}
+              setRaw={setTimestampInput}
+              onCommit={(timestamp) => updateQuestion(id, { timestamp })}
+              onUseCurrentTime={() => {
+                const now = timelineRef.current?.getCurrentTime();
+                if (now != null) setTime(now);
+              }}
+              inputAnchor={tourAttr('video-activity.editor-question-timestamp')}
+              buttonAnchor={tourAttr(
+                'video-activity.editor-question-use-current-time'
+              )}
+            />
             <div>
               <label className={labelClass}>Points</label>
               <DraftNumberInput

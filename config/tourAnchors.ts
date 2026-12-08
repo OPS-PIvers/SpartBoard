@@ -14233,11 +14233,8 @@ export const TOUR_ANCHORS = {
     persists: true,
     sandboxed: true,
   },
-  'video-activity.editor-notes-toggle': {
-    label: 'Notes list toggle in the video activity editor',
-  },
   'video-activity.editor-add-note': {
-    label: 'Add note button in the video activity editor',
+    label: 'Note item in the video activity editor Add menu',
     persists: true,
     sandboxed: true,
   },
@@ -14435,8 +14432,37 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'video-activity-timeline-marker',
   },
-  'video-activity.timeline-add': {
-    label: 'Add question at playhead button under the editor timeline',
+  'video-activity.timeline-note-marker': {
+    label: 'Note marker on the editor video timeline',
+    perField: true,
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-add-menu': {
+    label: 'More ways to add menu beside Add in the video activity editor',
+  },
+  'video-activity.editor-add-menu-question': {
+    label: 'Question item in the video activity editor Add menu',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-text': {
+    label: 'Note text box in the video activity editor',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-timestamp': {
+    label: 'Note time box in the video activity editor',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-use-current-time': {
+    label: 'Use current time button for a video activity note',
+    persists: true,
+    sandboxed: true,
+  },
+  'video-activity.editor-note-delete': {
+    label: 'Delete note button in the video activity editor',
     persists: true,
     sandboxed: true,
   },
