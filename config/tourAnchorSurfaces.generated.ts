@@ -270,6 +270,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'calendar.connect-google': ['widgets.calendar.face'],
     'arts-letters-agenda.reset-checks': ['widgets.arts-letters-agenda.face'],
     'checklist.open-settings': ['widgets.checklist.face'],
+    'checklist.add-task': ['widgets.checklist.face'],
     'checklist.class-chip': ['widgets.checklist.face'],
     'checklist.select-class': ['widgets.checklist.face'],
     'checklist.remove-completed': ['widgets.checklist.face'],
