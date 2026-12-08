@@ -135,6 +135,8 @@ _2026-09-26 action: Item selection ran across today's reading list (the three da
 
 ## Open
 
+_2026-12-08 action: Tuesday action run. Nothing In Progress in any journal. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged). Remaining weekly Open items are multi-file design changes, not suited to an unattended run. Rebase onto `dev-paul` conflicts (unrelated histories, aborted); tree already synced via merge. No code change, no PR._
+
 _2026-12-04: Daily audit (Friday) after merging `origin/dev-paul` (rebase replays ~8.9k commits and conflicts). `WidgetType` 72; `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented); `WIDGET_SCALING_CONFIG` 72/72; `WIDGET_DEFAULTS` 72/72; `WIDGET_GRADE_LEVELS` 72 plus `magic`/`record`/`remote`; `config/tools.ts` gaps are the 7 documented exclusions, orphans only the 3 InternalToolTypes. All 69 multi-line-matched `lazyNamed()` calls resolve to real named exports. 0 new issues._
 
 _2026-12-04 action: Friday action run. Nothing In Progress in any journal. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged); weekly Open items (simplification hooks refactor, ai-integration union divergence) are multi-file design changes not suited to an unattended run. Rebase onto `dev-paul` replays ~8.9k commits and conflicts (aborted); tree already synced via merge. No code change, no PR._
