@@ -113,6 +113,10 @@ export function EditorTabs<K extends string>({
 }): React.ReactElement {
   const side = variant === 'side';
   const look = TAB_CLASS[variant][tone];
+  // With no tab selected, the first open tab takes keyboard focus.
+  const focusKey = tabs.some((t) => t.key === value)
+    ? value
+    : tabs.find((t) => !t.disabled)?.key;
   return (
     <div
       {...pieceMarker('EditorTabs', {
@@ -163,7 +167,7 @@ export function EditorTabs<K extends string>({
               id={tabId?.(key)}
               aria-selected={selected}
               aria-controls={panelId?.(key)}
-              tabIndex={selected ? 0 : -1}
+              tabIndex={key === focusKey ? 0 : -1}
               data-tab-key={key}
               disabled={disabled}
               title={side ? (title ?? label) : title}
