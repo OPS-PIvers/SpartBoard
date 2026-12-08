@@ -463,6 +463,8 @@ interface QuizResultsProps {
   studentResultsActions?: StudentResultsActions;
   /** Review results: points and ranking, with no grading, publishing or grade push (D27). */
   variant?: QuizWidgetKind;
+  /** A paper session names no classes; its stack's classes decide the Schoology push. */
+  paperRosterIds?: readonly string[];
 }
 
 /** Adds a typed answer to this assignment's fill-in-the-blank key. */
@@ -543,6 +545,7 @@ export const QuizResults: React.FC<QuizResultsProps> = (props) => {
 
 const QuizResultsContent: React.FC<QuizResultsProps> = ({
   paperCopyBatchIds,
+  paperRosterIds,
   quiz,
   responses: rawResponses,
   config,
@@ -2552,7 +2555,12 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     () => schoologyLinkedTargets(rosters),
     [rosters]
   );
-  const lmsLink = readLmsLink(session ?? null, schoologyTargets);
+  const lmsLink = readLmsLink(
+    session && !session.rosterIds?.length && paperRosterIds?.length
+      ? { ...session, rosterIds: [...paperRosterIds] }
+      : (session ?? null),
+    schoologyTargets
+  );
   // SpartBoard makes the Schoology column itself (SCHOOLOGY_TOOL_COLUMNS.md D9).
   const toolColumnMode =
     !isReview && lmsLink?.lms === 'schoology' && lmsLink.mode === 'tool-column';
