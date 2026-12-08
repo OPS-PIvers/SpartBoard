@@ -39,6 +39,7 @@ import {
   speechAvailable,
   subscribeVoices,
 } from '@/utils/pronunciation/hearIt';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface SpeakWordToCheck {
   key: string;
@@ -201,9 +202,15 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
     <section className="space-y-3" data-testid="speak-words-to-check">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-widest text-slate-700">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             {t('flashcards.speak.admin.wordsToCheck.title')}
-          </h3>
+          </SectionLabel>
           <p className="mt-1 text-sm text-slate-600">
             {t('flashcards.speak.admin.wordsToCheck.intro')}
           </p>

@@ -9,6 +9,7 @@ import { BuildingSelector } from './BuildingSelector';
 import { CountdownGlobalConfig, BuildingCountdownDefaults } from '@/types';
 import { Toggle } from '@/components/common/Toggle';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CountdownConfigurationPanelProps {
   config: CountdownGlobalConfig;
@@ -120,9 +121,9 @@ export const CountdownConfigurationPanel: React.FC<
         </h3>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
             Event Title
-          </label>
+          </SectionLabel>
           <input
             type="text"
             {...tourFieldAttr(
@@ -139,9 +140,14 @@ export const CountdownConfigurationPanel: React.FC<
 
         <div className="flex space-x-4">
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Start Date
-            </label>
+            </SectionLabel>
             <input
               type="date"
               {...tourFieldAttr(
@@ -155,9 +161,14 @@ export const CountdownConfigurationPanel: React.FC<
             />
           </div>
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Event Date
-            </label>
+            </SectionLabel>
             <input
               type="date"
               {...tourFieldAttr(
@@ -173,9 +184,9 @@ export const CountdownConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="md">
             View Mode
-          </label>
+          </SectionLabel>
           <div className="flex bg-white p-1 rounded-xl border border-slate-200">
             <button
               {...tourFieldAttr(

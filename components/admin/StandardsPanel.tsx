@@ -20,6 +20,7 @@ import {
   toBenchmarkDoc,
   type StandardSetEntry,
 } from '@/utils/standardsCatalog';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const BATCH_SIZE = 450;
 
@@ -142,9 +143,9 @@ export const StandardsPanel: React.FC = () => (
     <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
       <BookOpenCheck className="w-4 h-4 text-brand-blue-primary" />
       <div>
-        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+        <SectionLabel as="h4" size="xs" tone="ink" space="none">
           Standards
-        </h4>
+        </SectionLabel>
         <p className="text-xxs text-slate-500 mt-0.5">
           Re-seeding never deletes.
         </p>

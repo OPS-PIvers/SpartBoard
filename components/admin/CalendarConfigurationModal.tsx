@@ -45,6 +45,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
   { value: 'small', label: 'Small' },
@@ -346,10 +347,10 @@ export const CalendarConfigurationModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         {config.blockedDates.length} Blocked Dates •{' '}
         {currentBuildingConfig.events.length} Default Events
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'calendar')}
@@ -395,9 +396,9 @@ export const CalendarConfigurationModal: React.FC<
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="w-10 h-10 text-rose-500 animate-spin" />
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+            <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
-            </p>
+            </SectionLabel>
           </div>
         ) : loadFailed ? (
           <div
@@ -441,9 +442,9 @@ export const CalendarConfigurationModal: React.FC<
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200">
                     <Clock className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+                    <SectionLabel as="span" block={false}>
                       Every
-                    </span>
+                    </SectionLabel>
                     <DraftNumberField
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -466,9 +467,9 @@ export const CalendarConfigurationModal: React.FC<
                       }
                       className="w-10 text-xs font-black text-blue-700 text-center bg-transparent outline-hidden"
                     />
-                    <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+                    <SectionLabel as="span" block={false}>
                       Hours
-                    </span>
+                    </SectionLabel>
                   </div>
                   <Button
                     {...tourFieldAttr(
@@ -629,10 +630,17 @@ export const CalendarConfigurationModal: React.FC<
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                      <SectionLabel
+                        as="h4"
+                        size="sm"
+                        weight="black"
+                        tone="strong"
+                        block={false}
+                        className="flex items-center gap-2"
+                      >
                         <CalendarIcon className="w-4 h-4 text-rose-500" />{' '}
                         Default Building Events
-                      </h4>
+                      </SectionLabel>
                       <p className="text-xxs text-slate-500 font-medium mt-1 uppercase tracking-wider">
                         A/B schedule, block rotation, or fixed dates
                       </p>
@@ -735,10 +743,17 @@ export const CalendarConfigurationModal: React.FC<
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                      <SectionLabel
+                        as="h4"
+                        size="sm"
+                        weight="black"
+                        tone="strong"
+                        block={false}
+                        className="flex items-center gap-2"
+                      >
                         <Settings2 className="w-4 h-4 text-blue-500" /> Google
                         Calendar IDs
-                      </h4>
+                      </SectionLabel>
                       <p className="text-xxs text-slate-500 font-medium mt-1 uppercase tracking-wider">
                         District or building-wide synced calendars
                       </p>
@@ -855,10 +870,17 @@ export const CalendarConfigurationModal: React.FC<
                 {/* Widget Appearance Defaults */}
                 <div className="space-y-4">
                   <div>
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Palette className="w-4 h-4 text-rose-500" /> Widget
                       Appearance Defaults
-                    </h4>
+                    </SectionLabel>
                     <p className="text-xxs text-slate-500 font-medium mt-1 uppercase tracking-wider">
                       Pre-populates new Calendar widgets in this building —
                       teachers can still override per-instance

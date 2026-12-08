@@ -20,6 +20,7 @@ import {
 } from '@/config/pronunciationGroups';
 import { useFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardsSpeakAdminConfig';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const fieldClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -131,9 +132,15 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
           <Mic className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h3 className="text-sm font-black uppercase tracking-widest text-slate-700">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             {t('flashcards.speak.admin.title')}
-          </h3>
+          </SectionLabel>
           <p className="mt-1 text-sm text-slate-600">
             {t('flashcards.speak.admin.intro')}
           </p>

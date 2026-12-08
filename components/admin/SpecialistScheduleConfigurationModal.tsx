@@ -44,6 +44,7 @@ import {
   formatRotationDayLabel,
   countPreStartSchoolDays,
 } from '@/components/widgets/SpecialistSchedule/utils';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SpecialistScheduleConfigurationModalProps {
   isOpen: boolean;
@@ -379,9 +380,9 @@ export const SpecialistScheduleConfigurationModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           onClick={onClose}
@@ -429,9 +430,9 @@ export const SpecialistScheduleConfigurationModal: React.FC<
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="w-10 h-10 text-teal-500 animate-spin" />
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+            <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
-            </p>
+            </SectionLabel>
           </div>
         ) : loadFailed ? (
           <div
@@ -477,10 +478,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                 {/* Left: Rotation Settings */}
                 <div className="space-y-6">
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-6">
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Settings2 className="w-4 h-4 text-teal-500" /> Rotation
                       Settings
-                    </h4>
+                    </SectionLabel>
 
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-slate-700">
@@ -610,10 +618,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
 
                   {/* Custom Day Names */}
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Settings2 className="w-4 h-4 text-teal-500" /> Custom Day
                       Names
-                    </h4>
+                    </SectionLabel>
                     <div className="grid grid-cols-2 gap-2">
                       {Array.from(
                         { length: currentBuildingConfig.cycleLength },
@@ -649,10 +664,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                 {/* Middle: Specialist Options */}
                 <div className="space-y-6">
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4 h-full flex flex-col">
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Settings2 className="w-4 h-4 text-teal-500" /> Specialist
                       Classes
-                    </h4>
+                    </SectionLabel>
                     <p className="text-xxs text-slate-400 font-bold uppercase">
                       Predefined options for teachers
                     </p>
@@ -754,10 +776,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                       className="overflow-hidden flex flex-col h-full max-h-[500px]"
                     >
                       <div className="bg-slate-50 p-4 border-b border-slate-200">
-                        <h4 className="font-black text-slate-700 uppercase tracking-widest text-xs flex items-center gap-2">
+                        <SectionLabel
+                          as="h4"
+                          size="xs"
+                          weight="black"
+                          tone="strong"
+                          block={false}
+                          className="flex items-center gap-2"
+                        >
                           <CalendarDays className="w-4 h-4 text-teal-500" />{' '}
                           Block Date Ranges
-                        </h4>
+                        </SectionLabel>
                       </div>
                       <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
                         {Array.from(

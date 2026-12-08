@@ -53,6 +53,7 @@ import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
 import { isPexelsConfigured } from '@/utils/pexelsService';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const DEFAULT_PRESETS = [
   {
@@ -830,9 +831,15 @@ export const BackgroundManager: React.FC = () => {
             aria-controls="bg-mgr-mobile-filters"
           >
             <Filter className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               Filters
-            </span>
+            </SectionLabel>
             <ChevronDown
               className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
@@ -842,9 +849,15 @@ export const BackgroundManager: React.FC = () => {
           <div className="hidden md:flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-slate-500">
               <Filter className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wide">
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+              >
                 Filter
-              </span>
+              </SectionLabel>
             </div>
             {renderActiveFilter()}
             <div className="w-px h-5 bg-slate-200" />

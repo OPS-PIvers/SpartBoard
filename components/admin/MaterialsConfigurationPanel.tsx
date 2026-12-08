@@ -27,6 +27,7 @@ import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface MaterialsConfigurationPanelProps {
   config: MaterialsGlobalConfig;
   onChange: (newConfig: MaterialsGlobalConfig) => void;
@@ -250,9 +251,7 @@ export const MaterialsConfigurationPanel: React.FC<
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="space-y-2">
-                <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                  Material Name
-                </label>
+                <SectionLabel space="none">Material Name</SectionLabel>
                 <input
                   type="text"
                   value={draft.label}
@@ -273,9 +272,7 @@ export const MaterialsConfigurationPanel: React.FC<
               </div>
 
               <div className="space-y-2">
-                <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                  Icon
-                </label>
+                <SectionLabel space="none">Icon</SectionLabel>
                 <div className="flex items-center gap-2">
                   <IconPicker
                     anchor={tourFieldAttr(
@@ -297,9 +294,7 @@ export const MaterialsConfigurationPanel: React.FC<
             </div>
 
             <div className="space-y-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Suggested Icons
-              </label>
+              <SectionLabel space="none">Suggested Icons</SectionLabel>
               <div className="flex flex-wrap gap-2">
                 {MATERIAL_ICON_OPTIONS.map((iconName) => {
                   const Icon = resolveMaterialIcon(iconName);
@@ -331,9 +326,7 @@ export const MaterialsConfigurationPanel: React.FC<
             </div>
 
             <div className="space-y-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Search Full Lucide Set
-              </label>
+              <SectionLabel space="none">Search Full Lucide Set</SectionLabel>
               <SearchField
                 value={iconQuery}
                 onChange={setIconQuery}
@@ -379,9 +372,7 @@ export const MaterialsConfigurationPanel: React.FC<
             </div>
 
             <div className="space-y-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Color
-              </label>
+              <SectionLabel space="none">Color</SectionLabel>
               <div className="flex flex-wrap items-center gap-2">
                 {MATERIAL_COLOR_OPTIONS.map((color) => (
                   <button
@@ -440,9 +431,7 @@ export const MaterialsConfigurationPanel: React.FC<
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Admin-Created Materials
-              </label>
+              <SectionLabel space="none">Admin-Created Materials</SectionLabel>
               <span className="text-xxs text-slate-400">
                 {customMaterials.length} custom
               </span>

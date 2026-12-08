@@ -28,6 +28,7 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Discriminated target passed to `SaveAsTemplateModal`.
@@ -446,9 +447,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Template Name *
-            </label>
+            <SectionLabel block={false}>Template Name *</SectionLabel>
             <input
               {...tourAttr('admin.save-template.new-name')}
               type="text"
@@ -461,9 +460,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
 
           {BUILDINGS.length > 0 && (
             <div className="space-y-2">
-              <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-                Buildings (empty = all)
-              </label>
+              <SectionLabel block={false}>Buildings (empty = all)</SectionLabel>
               <div className="flex gap-2 flex-wrap">
                 {BUILDINGS.map((b) => (
                   <button

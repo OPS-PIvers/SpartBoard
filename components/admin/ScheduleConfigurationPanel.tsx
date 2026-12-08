@@ -51,6 +51,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -243,9 +244,16 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
   return (
     <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-3">
       <div>
-        <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 mb-1">
+        <SectionLabel
+          as="h5"
+          size="xs"
+          tracking="wider"
+          tone="strong"
+          block={false}
+          className="flex items-center gap-2 mb-1"
+        >
           <CalendarDays className="w-3.5 h-3.5" /> Special days
-        </h5>
+        </SectionLabel>
         <p className="text-xxs text-slate-500 leading-tight">
           Overrides the weekday schedule on these dates.
         </p>
@@ -547,9 +555,16 @@ export const ScheduleConfigurationPanel: React.FC<
         {!activeScheduleId ? (
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+              <SectionLabel
+                as="h5"
+                size="xs"
+                tracking="wider"
+                tone="strong"
+                block={false}
+                className="flex items-center gap-2"
+              >
                 <Clock className="w-3.5 h-3.5" /> Building Schedules
-              </h5>
+              </SectionLabel>
               <AddLink
                 anchor={tourTypeAttr('admin.widget-config.add', 'schedule')}
                 onClick={handleAddSchedule}
@@ -773,9 +788,16 @@ export const ScheduleConfigurationPanel: React.FC<
           not while editing a specific schedule's items. */}
       {!activeScheduleId && (
         <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
-          <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            tracking="wider"
+            tone="strong"
+            block={false}
+            className="flex items-center gap-2"
+          >
             <LayoutGrid className="w-3.5 h-3.5" /> Appearance &amp; Behaviour
-          </h5>
+          </SectionLabel>
 
           {/* Default Font Family */}
           <div>

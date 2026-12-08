@@ -35,6 +35,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -230,9 +231,9 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'blooms-taxonomy')}
@@ -290,10 +291,17 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             <div className="space-y-6">
               {/* Available Categories */}
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  block={false}
+                  className="flex items-center gap-2"
+                >
                   <Settings2 className="w-4 h-4 text-indigo-500" /> Available
                   Categories
-                </h4>
+                </SectionLabel>
                 <div className="space-y-2">
                   {(CONTENT_CATEGORIES as readonly ContentCategory[]).map(
                     (cat) => (
@@ -319,9 +327,15 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
 
               {/* Default Enabled Categories */}
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  space="none"
+                >
                   Default Enabled Categories
-                </h4>
+                </SectionLabel>
                 <div className="space-y-2">
                   {availableCategories.map((cat) => (
                     <label
@@ -347,10 +361,17 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             {/* Right: Content Editor */}
             <div className="space-y-4">
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  block={false}
+                  className="flex items-center gap-2"
+                >
                   <Settings2 className="w-4 h-4 text-indigo-500" /> Content
                   Editor
-                </h4>
+                </SectionLabel>
 
                 {/* Level tabs */}
                 <div className="flex flex-wrap gap-1">
@@ -396,9 +417,15 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                           className="bg-white p-3 rounded-xl border border-slate-200 space-y-2"
                         >
                           <div className="flex items-center justify-between">
-                            <h5 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                            <SectionLabel
+                              as="h5"
+                              size="xs"
+                              tracking="wider"
+                              tone="secondary"
+                              space="none"
+                            >
                               {CATEGORY_LABELS[cat]}
-                            </h5>
+                            </SectionLabel>
                             <button
                               {...tourFieldAttr(
                                 'admin.widget-config.field',

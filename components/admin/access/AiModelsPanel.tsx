@@ -29,6 +29,7 @@ import {
   type AiIntegrationUsage,
 } from './useAiUsageLog';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const GEMINI_IDS: string[] = KNOWN_GEMINI_MODELS.map((m) => m.value);
 
@@ -339,9 +340,9 @@ export const AiModelsPanel: React.FC = () => {
     fallback: string
   ) => (
     <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500">
+      <SectionLabel as="span" size="xs" space="xs">
         {label}
-      </span>
+      </SectionLabel>
       <select
         value={value}
         {...tourFieldAttr('admin.gemini.model', 'admin', field)}
@@ -394,9 +395,9 @@ export const AiModelsPanel: React.FC = () => {
 
       <section className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
         <div>
-          <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="span" size="xs" space="xs">
             Allowed models
-          </span>
+          </SectionLabel>
           <ChecklistSelect
             label="Allowed models"
             options={AI_MODEL_OPTIONS.map((m) => ({
@@ -428,9 +429,9 @@ export const AiModelsPanel: React.FC = () => {
 
       {groups.map((group) => (
         <section key={group} className="space-y-1">
-          <h4 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h4" size="xs" space="none" className="pt-2">
             {group}
-          </h4>
+          </SectionLabel>
           <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {AI_INTEGRATIONS.filter((i) => i.group === group).map((i) => (
               <IntegrationRow

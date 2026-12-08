@@ -8,6 +8,7 @@ import {
   tourFieldAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Capture-phase + stopImmediatePropagation to pre-empt AdminSettings' bubble-phase document listener; mirrors captureEscape in components/common/Modal.tsx.
 // Constraint: first-mounted wins, so nesting two of these would dismiss the outer one — no call site does today.
@@ -235,16 +236,27 @@ export const Field: React.FC<{
   return (
     <div className={`space-y-1.5 ${className}`}>
       {htmlFor ? (
-        <label
+        <SectionLabel
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="strong"
+          space="none"
           htmlFor={htmlFor}
-          className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
         >
           {labelContent}
-        </label>
+        </SectionLabel>
       ) : (
-        <div className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <SectionLabel
+          as="div"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="strong"
+          space="none"
+        >
           {labelContent}
-        </div>
+        </SectionLabel>
       )}
       {children}
       {error ? (
