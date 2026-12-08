@@ -109,7 +109,6 @@ const Preview: React.FC = () => (
     activity={ACTIVITY}
     onClose={() => undefined}
     onSave={() => Promise.resolve()}
-    autosave={false}
   />
 );
 
