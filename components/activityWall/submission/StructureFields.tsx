@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import type { ActivityWallSection, ActivityWallSession } from '@/types';
 import {
   EMPTY_DATE_FIELDS,
@@ -62,23 +63,22 @@ const DateRows: React.FC<{
           <label className={labelClass} htmlFor={`${idPrefix}-year`}>
             Year
           </label>
-          <input
+          <TextField
             id={`${idPrefix}-year`}
-            {...tour(
+            anchor={tour(
               tourFieldAttr(
                 'student.activity-wall.date-year',
                 'student-wall',
                 dateKey
               )
             )}
-            className={selectClass}
             value={date.year}
             inputMode="numeric"
             autoComplete="off"
             maxLength={7}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : undefined}
-            onChange={(event) => setDate({ year: event.target.value })}
+            onChange={(v) => setDate({ year: v })}
           />
         </div>
         <div>
@@ -395,14 +395,13 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
         <label className={labelClass} htmlFor="aw-label">
           When (label)
         </label>
-        <input
+        <TextField
           id="aw-label"
-          {...tour(tourAttr('student.activity-wall.when-label'))}
-          className={selectClass}
+          anchor={tour(tourAttr('student.activity-wall.when-label'))}
           value={value.label}
           maxLength={60}
           placeholder="e.g. Early 1800s"
-          onChange={(event) => onChange({ label: event.target.value })}
+          onChange={(v) => onChange({ label: v })}
         />
       </div>
     );

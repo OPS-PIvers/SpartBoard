@@ -81,7 +81,19 @@ export const UrlAddRow: React.FC<{
   busy: boolean;
   anchors?: { input?: TourAnchorAttrs; add?: TourAnchorAttrs };
   autoFocus?: boolean;
-}> = ({ onAdd, busy, anchors, autoFocus = false }) => {
+  placeholder?: string;
+  addLabel?: string;
+  /** Labels the field when no visible label names it. */
+  ariaLabel?: string;
+}> = ({
+  onAdd,
+  busy,
+  anchors,
+  autoFocus = false,
+  placeholder = 'Paste a link',
+  addLabel = 'Add',
+  ariaLabel,
+}) => {
   const [url, setUrl] = useState('');
   const submit = async () => {
     if (!url.trim()) return;
@@ -102,7 +114,8 @@ export const UrlAddRow: React.FC<{
             void submit();
           }
         }}
-        placeholder="Paste a link"
+        placeholder={placeholder}
+        aria-label={ariaLabel}
         className={fileAddInputClass}
         disabled={busy}
       />
@@ -120,7 +133,7 @@ export const UrlAddRow: React.FC<{
         ) : (
           <Link2 className="w-3.5 h-3.5" />
         )}
-        Add
+        {addLabel}
       </Button>
     </div>
   );

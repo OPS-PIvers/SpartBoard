@@ -5513,23 +5513,25 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.builder-import-code': {
-    label: 'Share code or link input on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
   'quiz-rubric.builder-import': {
-    label: 'Import shared rubric on the Quiz rubric builder',
+    label: 'Import button above the Quiz rubric builder table',
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.csv-import': {
-    label: 'Import CSV on the Quiz rubric builder',
+  'quiz-rubric.builder-share': {
+    label:
+      'Share menu (Export CSV, Get link, Share with PLC) on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },
-  'quiz-rubric.ai-import': {
-    label: 'Import with AI on the Quiz rubric builder',
+  'quiz-rubric.builder-settings': {
+    label:
+      'Settings menu (Print, Make a copy, Highest first) on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-actions': {
+    label: 'Rubric actions menu on the Quiz rubric builder on phones',
     perWidgetType: true,
     panel: true,
   },
@@ -5539,13 +5541,19 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-rubric.share': {
-    label: 'Share rubric on the Quiz rubric builder',
+    label: 'Get link in the Quiz rubric builder Share menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-rubric.share-plc': {
+    label: 'Share with PLC in the Quiz rubric builder Share menu',
     perWidgetType: true,
     persists: true,
     panel: true,
   },
   'quiz-rubric.duplicate': {
-    label: 'Duplicate rubric on the Quiz rubric builder',
+    label: 'Make a copy in the Quiz rubric builder Settings menu',
     perWidgetType: true,
     creates: true,
     panel: true,
@@ -5576,21 +5584,6 @@ export const TOUR_ANCHORS = {
     label: 'Detach rubric on the Quiz rubric builder',
     perWidgetType: true,
     destructive: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-help-close': {
-    label: 'Close button on the CSV import help in the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-template': {
-    label: 'Download template CSV on the Quiz rubric builder',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-rubric.csv-drop': {
-    label: 'CSV drop zone on the Quiz rubric builder',
-    perWidgetType: true,
     panel: true,
   },
   'quiz-monitor.back': {
@@ -20474,6 +20467,14 @@ export const TOUR_ANCHORS = {
   },
   'import-wizard.sheet-url-submit': {
     label: 'Import from Google Sheet URL button in the Import wizard',
+    panel: true,
+  },
+  'import-wizard.link': {
+    label: 'Share link box in the Import wizard',
+    panel: true,
+  },
+  'import-wizard.link-submit': {
+    label: 'Import button beside the share link box in the Import wizard',
     panel: true,
   },
   'import-wizard.paste-json': {

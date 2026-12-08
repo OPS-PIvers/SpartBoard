@@ -62,6 +62,11 @@ const open = () =>
     />
   );
 
+const duplicate = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Make a copy' }));
+};
+
 describe('RubricBuilderPanel — Duplicate', () => {
   beforeEach(() => {
     saveRubric.mockReset();
@@ -70,7 +75,7 @@ describe('RubricBuilderPanel — Duplicate', () => {
 
   it('saves a titled copy with a new id', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
+    duplicate();
 
     await waitFor(() => expect(saveRubric).toHaveBeenCalledTimes(1));
     const copy = saveRubric.mock.calls[0][0] as Rubric;
@@ -82,14 +87,16 @@ describe('RubricBuilderPanel — Duplicate', () => {
     ).toBeTruthy();
   });
 
-  it('disables Duplicate once the draft has unsaved edits', () => {
+  it('asks to save first once the draft has unsaved edits', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Rename rubric' }));
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Edited' },
     });
+    duplicate();
+    expect(saveRubric).not.toHaveBeenCalled();
     expect(
-      screen.getByRole('button', { name: 'Duplicate' }).hasAttribute('disabled')
-    ).toBe(true);
+      screen.getByText('Save to library before sharing or copying.')
+    ).toBeTruthy();
   });
 });

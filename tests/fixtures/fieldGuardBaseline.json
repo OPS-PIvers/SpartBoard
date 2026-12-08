@@ -1,10 +1,8 @@
 {
   "inputs": {
-    "components/activityWall/ActivityWallStudentApp.tsx": 2,
     "components/activityWall/engagement/CommentComposer.tsx": 3,
     "components/activityWall/submission/ContentFields.tsx": 5,
     "components/activityWall/submission/MapPinPicker.tsx": 2,
-    "components/activityWall/submission/StructureFields.tsx": 2,
     "components/admin/access/AccessFeatureRow.tsx": 2,
     "components/admin/access/AiModelsPanel.tsx": 1,
     "components/admin/access/ImportOffersSection.tsx": 1,
@@ -59,7 +57,6 @@
     "components/common/library/OverrideEditorRow.tsx": 2,
     "components/common/library/QuizTimeLimitRow.tsx": 1,
     "components/common/library/ResultsProtectionFieldset.tsx": 1,
-    "components/common/library/StudentVersionEditor.tsx": 2,
     "components/common/library/TabWarningRows.tsx": 1,
     "components/common/MagicInput.tsx": 1,
     "components/common/SearchField.tsx": 1,
@@ -73,9 +70,8 @@
     "components/gradebook/settings/GradebookSettingsModal.tsx": 1,
     "components/gradebook/settings/settingsFields.tsx": 1,
     "components/gradebook/student/StudentCards.tsx": 1,
-    "components/guidedLearning/GuidedLearningStudentScreens.tsx": 1,
     "components/import/course/CourseImportScreen.tsx": 1,
-    "components/landing/RequestRolloutPage.tsx": 5,
+    "components/landing/RequestRolloutPage.tsx": 1,
     "components/layout/boardNavMenuParts.tsx": 1,
     "components/layout/dock/MagicLayoutModal.tsx": 1,
     "components/layout/dock/RenameFolderModal.tsx": 1,
@@ -116,7 +112,6 @@
     "components/share/ShareLinkCreatorModal.tsx": 1,
     "components/share/ShareWithSubModal.tsx": 1,
     "components/student/NextUpStudentApp.tsx": 1,
-    "components/student/project/ProjectGroupWork.tsx": 2,
     "components/student/StudentPinJoinCard.tsx": 2,
     "components/student/writing/peerReview/PeerReviewPanels.tsx": 1,
     "components/supportStaff/caseload/AddTimeForm.tsx": 1,
@@ -222,7 +217,6 @@
     "components/widgets/VideoActivityWidget/components/VideoActivityQuizLayout.tsx": 2
   },
   "classConstants": {
-    "components/activityWall/ActivityWallStudentApp.tsx": 1,
     "components/activityWall/submission/ContentFields.tsx": 1,
     "components/activityWall/submission/MapPinPicker.tsx": 1,
     "components/admin/access/AiModelsPanel.tsx": 1,

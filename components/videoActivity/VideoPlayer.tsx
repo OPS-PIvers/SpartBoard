@@ -316,6 +316,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!videoId || !containerRef.current) return;
 
     let destroyed = false;
+    let pendingPlayer: YTPlayer | null = null;
     const readyTimer = window.setTimeout(() => {
       if (!destroyed) setFailed(true);
     }, PLAYER_READY_TIMEOUT_MS);
@@ -341,7 +342,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       const YT = hostWin.YT;
       if (!YT?.Player) return;
-      playerRef.current = new YT.Player(inPopup ? div : divId, {
+      // Methods like pauseVideo only exist once onReady fires, so playerRef is set there.
+      let readyBeforeCreated = false;
+      const onReady = () => {
+        if (destroyed || !pendingPlayer) return;
+        playerRef.current = pendingPlayer;
+        window.clearTimeout(readyTimer);
+        setFailed(false);
+        const pending = seekRequestRef.current;
+        if (pending && lastSeekNonceRef.current !== pending.nonce) {
+          lastSeekNonceRef.current = pending.nonce;
+          pendingPlayer.seekTo(Math.max(0, pending.time), true);
+        }
+        if (autoPlayRef.current && !pausedRef.current) {
+          pendingPlayer.playVideo();
+        }
+        startPolling();
+      };
+      pendingPlayer = new YT.Player(inPopup ? div : divId, {
         height: '100%',
         width: '100%',
         videoId,
@@ -361,21 +379,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         },
         events: {
           onReady: () => {
-            window.clearTimeout(readyTimer);
-            setFailed(false);
-            const pending = seekRequestRef.current;
-            if (
-              pending &&
-              playerRef.current &&
-              lastSeekNonceRef.current !== pending.nonce
-            ) {
-              lastSeekNonceRef.current = pending.nonce;
-              playerRef.current.seekTo(Math.max(0, pending.time), true);
-            }
-            if (autoPlayRef.current && !pausedRef.current) {
-              playerRef.current?.playVideo();
-            }
-            startPolling();
+            if (pendingPlayer) onReady();
+            else readyBeforeCreated = true;
           },
           onError: () => {
             window.clearTimeout(readyTimer);
@@ -395,6 +400,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           },
         },
       });
+      if (readyBeforeCreated) onReady();
     });
 
     const container = containerRef.current;
@@ -402,14 +408,15 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       destroyed = true;
       window.clearTimeout(readyTimer);
       stopPolling();
-      if (playerRef.current) {
+      const owned = playerRef.current ?? pendingPlayer;
+      if (owned) {
         try {
-          playerRef.current.destroy();
+          owned.destroy();
         } catch {
           // ignore
         }
-        playerRef.current = null;
       }
+      playerRef.current = null;
       if (container) {
         container.innerHTML = '';
       }

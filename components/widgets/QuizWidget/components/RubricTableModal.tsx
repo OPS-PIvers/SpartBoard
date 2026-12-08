@@ -9,7 +9,10 @@ import {
   Pencil,
   Plus,
   Printer,
+  Settings,
+  Share2,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
@@ -56,6 +59,7 @@ import {
 } from './RubricGuideFields';
 import { useRubricTemplateSwitch } from '@/hooks/useRubricTemplateSwitch';
 import { AuthContext } from '@/context/AuthContextValue';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { printRubric } from '@/utils/rubricPrint';
 
 interface RubricTableModalProps {
@@ -88,6 +92,12 @@ interface RubricTableModalProps {
     picker?: OverflowMenuItem[];
     /** Bumped when the host loads another rubric into the draft. */
     loadKey?: number;
+    /** Import in the action row above the table. */
+    onImport?: () => void;
+    /** Rows of the action row's Share menu. */
+    share?: OverflowMenuItem[];
+    /** Rows of the Settings menu between Print and the level order. */
+    settings?: OverflowMenuItem[];
   };
 }
 
@@ -269,7 +279,14 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       );
   }
   const auth = useContext(AuthContext);
+  const isMobile = useIsMobile();
   const canPrint = !forStudent;
+  // Import, Share and Settings sit in one row above the table; Print and the order move into Settings.
+  const actionRow =
+    !!controlled &&
+    (!!controlled.onImport ||
+      !!controlled.share?.length ||
+      !!controlled.settings?.length);
   const canSetTotal = !!auth?.canAccessFeature('rubric-score-scaling');
   const editing = draft !== null;
   const shown = draft ?? rubric;
@@ -493,6 +510,128 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       </button>
     );
 
+  const runPrint = () => {
+    setPrintError(null);
+    try {
+      printRubric(shown, order);
+    } catch (err) {
+      setPrintError(
+        err instanceof Error ? err.message : 'The rubric could not print.'
+      );
+    }
+  };
+  const orderLabel = order === 'high-first' ? 'Highest first' : 'Lowest first';
+  const printItem: OverflowMenuItem = {
+    id: 'print',
+    label: 'Print',
+    icon: Printer,
+    onClick: runPrint,
+    anchor: tourTypeAttr('quiz-grading.rubric-table-print', 'quiz'),
+  };
+  const orderItem: OverflowMenuItem = {
+    id: 'order',
+    label: 'Highest first',
+    icon: ArrowLeftRight,
+    checked: order === 'high-first',
+    keepOpen: true,
+    onClick: onOrderChange,
+    anchor: tourTypeAttr('quiz-grading.rubric-table-order', 'quiz'),
+  };
+  const settingsItems: OverflowMenuItem[] = [
+    ...(canPrint ? [printItem] : []),
+    ...(controlled?.settings ?? []),
+    ...(guideEditing ? [] : [orderItem]),
+  ];
+  const shareItems = controlled?.share ?? [];
+  const importItem: OverflowMenuItem | null = controlled?.onImport
+    ? {
+        id: 'import',
+        label: 'Import',
+        icon: Upload,
+        onClick: controlled.onImport,
+        anchor: tourTypeAttr('quiz-rubric.builder-import', 'quiz'),
+      }
+    : null;
+  const menuTrigger = (Icon: typeof Share2, label: string) => (
+    <span className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-700">
+      <Icon className="h-4 w-4" aria-hidden />
+      {label}
+      <ChevronDown className="h-3.5 w-3.5 text-slate-500" aria-hidden />
+    </span>
+  );
+  const menuTriggerClass =
+    'rounded-lg border border-slate-200 bg-white shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50';
+  // Phones get one Settings menu; Share opens as a side menu in it.
+  const narrowItems: OverflowMenuItem[] = [
+    ...(importItem ? [importItem] : []),
+    ...(shareItems.length
+      ? [
+          {
+            id: 'share',
+            label: 'Share',
+            icon: Share2,
+            onClick: () => undefined,
+            submenu: shareItems,
+            anchor: tourTypeAttr('quiz-rubric.builder-share', 'quiz'),
+          },
+        ]
+      : []),
+    ...settingsItems,
+  ];
+  const actions = actionRow ? (
+    <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+      {isMobile ? (
+        <OverflowMenu
+          items={narrowItems}
+          ariaLabel="Rubric actions"
+          triggerTitle="Rubric actions"
+          triggerIcon={Settings}
+          triggerClassName={`${menuTriggerClass} relative touch-target-expand p-2 text-slate-700`}
+          triggerAnchor={tourTypeAttr('quiz-rubric.builder-actions', 'quiz')}
+          destructiveLast={false}
+        />
+      ) : (
+        <>
+          {importItem && (
+            <Button
+              type="button"
+              variant="outline"
+              textCase="sentence"
+              onClick={importItem.onClick}
+              {...importItem.anchor}
+              icon={<Upload className="h-4 w-4" aria-hidden />}
+            >
+              Import
+            </Button>
+          )}
+          {shareItems.length > 0 && (
+            <OverflowMenu
+              items={shareItems}
+              ariaLabel="Share"
+              triggerContent={menuTrigger(Share2, 'Share')}
+              triggerClassName={menuTriggerClass}
+              triggerAnchor={tourTypeAttr('quiz-rubric.builder-share', 'quiz')}
+              destructiveLast={false}
+            />
+          )}
+          {settingsItems.length > 0 && (
+            <OverflowMenu
+              items={settingsItems}
+              ariaLabel="Settings"
+              triggerContent={menuTrigger(Settings, 'Settings')}
+              triggerClassName={menuTriggerClass}
+              triggerAnchor={tourTypeAttr(
+                'quiz-rubric.builder-settings',
+                'quiz'
+              )}
+              destructiveLast={false}
+            />
+          )}
+        </>
+      )}
+    </div>
+  ) : null;
+
   const headerButton =
     'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
 
@@ -593,7 +732,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             />
           )}
         </div>
-        {(levelEdits || canPrint || !guideEditing) && (
+        {(levelEdits || (!actionRow && (canPrint || !guideEditing))) && (
           <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-2">
             {levelEdits && (
               <div className="mr-2">
@@ -607,21 +746,10 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                 />
               </div>
             )}
-            {canPrint && (
+            {canPrint && !actionRow && (
               <button
                 type="button"
-                onClick={() => {
-                  setPrintError(null);
-                  try {
-                    printRubric(shown, order);
-                  } catch (err) {
-                    setPrintError(
-                      err instanceof Error
-                        ? err.message
-                        : 'The rubric could not print.'
-                    );
-                  }
-                }}
+                onClick={runPrint}
                 aria-label="Print"
                 title="Print"
                 {...tourTypeAttr('quiz-grading.rubric-table-print', 'quiz')}
@@ -631,21 +759,17 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                 <span className="hidden sm:inline">Print</span>
               </button>
             )}
-            {!guideEditing && (
+            {!guideEditing && !actionRow && (
               <button
                 type="button"
                 onClick={onOrderChange}
                 {...tourTypeAttr('quiz-grading.rubric-table-order', 'quiz')}
-                title={
-                  order === 'high-first' ? 'Highest first' : 'Lowest first'
-                }
+                title={orderLabel}
                 aria-label={`Level order: ${order === 'high-first' ? 'Highest' : 'Lowest'} first. Switch to ${order === 'high-first' ? 'lowest' : 'highest'} first`}
                 className={headerButton}
               >
                 <ArrowLeftRight className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">
-                  {order === 'high-first' ? 'Highest first' : 'Lowest first'}
-                </span>
+                <span className="hidden sm:inline">{orderLabel}</span>
               </button>
             )}
           </div>
@@ -787,6 +911,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           {printError}
         </p>
       )}
+      {actions}
       {controlled?.toolbar}
       {editing ? (
         <textarea

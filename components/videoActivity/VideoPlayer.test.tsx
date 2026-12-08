@@ -175,6 +175,40 @@ describe('VideoPlayer', () => {
     expect(player.seekTo).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves an unready player alone when pause or question state changes', () => {
+    autoReady = false;
+    // A real YT.Player has none of its methods until onReady.
+    const unready = { destroy: vi.fn() } as unknown as YTPlayer;
+    mockPlayerInstance = unready;
+    const { rerender } = render(
+      <VideoPlayer {...defaultProps} autoPlay teacherMode paused />
+    );
+    expect(() => {
+      rerender(<VideoPlayer {...defaultProps} autoPlay teacherMode />);
+      rerender(
+        <VideoPlayer
+          {...defaultProps}
+          autoPlay
+          teacherMode
+          paused
+          questionVisible
+        />
+      );
+    }).not.toThrow();
+
+    Object.assign(unready, createMockPlayer(), { destroy: unready.destroy });
+    rerender(<VideoPlayer {...defaultProps} autoPlay teacherMode />);
+    act(() => lastOptions?.events?.onReady?.());
+    expect(unready.playVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it('destroys a player that never became ready on unmount', () => {
+    autoReady = false;
+    const { unmount } = render(<VideoPlayer {...defaultProps} />);
+    unmount();
+    expect(player.destroy).toHaveBeenCalledTimes(1);
+  });
+
   describe('RAF generation guard', () => {
     /**
      * Controllable RAF mock: queued callbacks are stored so the test can flush

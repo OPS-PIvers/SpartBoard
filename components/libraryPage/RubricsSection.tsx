@@ -1,23 +1,19 @@
 // Library page > Rubrics: the teacher's rubric library; a rubric opens as a page.
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ClipboardCheck,
   Copy,
   FilePlus2,
-  FileSpreadsheet,
-  Link2,
   Loader2,
   Pencil,
   Printer,
   Share2,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
 import type { Rubric } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import { useDialog } from '@/context/useDialog';
 import { useRubrics, type UseRubricsResult } from '@/hooks/useRubrics';
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
@@ -32,13 +28,13 @@ import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import type { LibrarySortDir } from '@/components/common/library/types';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
 import { blankRubric } from '@/utils/rubricBlank';
-import { parseRubricCsv } from '@/utils/rubricCsv';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { validateRubric } from '@/utils/rubricValidate';
 import { printRubric } from '@/utils/rubricPrint';
 import { copyText } from '@/utils/copyText';
-import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
-import { RUBRIC_FILE_ACCEPT } from '@/utils/import/rubricRead';
+import { librarySharePath } from '@/utils/shareRoutes';
+import type { RubricFromSend } from '@/utils/import/rubricFromSend';
+import { RubricImportWizard } from '@/components/import/RubricImportWizard';
 import {
   FIXTURE_RUBRIC_AI,
   useRubricAiImport,
@@ -64,14 +60,6 @@ const rubricSubtitle = (r: Rubric) =>
     `Updated ${fmtDate(r.updatedAt)}`,
   ].join(' · ');
 
-const shareIdFrom = (input: string): string => {
-  const trimmed = input.trim();
-  const link = parseLibraryShareLink(trimmed);
-  if (link) return link.shareId;
-  const segments = trimmed.split(/[?#]/)[0].split('/').filter(Boolean);
-  return segments[segments.length - 1] ?? '';
-};
-
 type OpenRubric =
   { rubric: Rubric; editing: boolean } | { job: RubricImportJob; id: string };
 
@@ -81,26 +69,17 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
 }) => {
   const { user } = useAuth();
   const { addToast } = useDashboard();
-  const { showPrompt } = useDialog();
   const [order, switchOrder] = useRubricLevelOrder();
   const live = useRubrics(source ? undefined : user?.uid);
-  const {
-    rubrics,
-    loading,
-    error,
-    saveRubric,
-    deleteRubric,
-    shareRubric,
-    importSharedRubric,
-  } = source ?? live;
+  const { rubrics, loading, error, saveRubric, deleteRubric, shareRubric } =
+    source ?? live;
   const [open, setOpen] = useLibraryPageItem<OpenRubric>();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: string; dir: LibrarySortDir }>({
     key: 'updated',
     dir: 'desc',
   });
-  const fileRef = useRef<HTMLInputElement>(null);
-  const aiFileRef = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const liveAi = useRubricAiImport();
   // The dev page (fixture `source`) always offers it; its AI call is stubbed by the screenshot script.
   const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
@@ -150,42 +129,8 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     detail: () => 'Questions already using this rubric keep their copy.',
   });
 
-  const importLink = async () => {
-    const input = await showPrompt('Paste a rubric share link or code.', {
-      title: 'Import a shared rubric',
-      placeholder: 'Share link or code',
-      confirmLabel: 'Import',
-    });
-    if (!input?.trim()) return;
-    try {
-      const imported = await importSharedRubric(shareIdFrom(input));
-      addToast(`Imported "${imported.title}".`, 'success');
-    } catch {
-      addToast("Couldn't import that rubric. Check the link.", 'error');
-    }
-  };
-
-  const importCsv = async (file: File) => {
-    const result = parseRubricCsv(await file.text());
-    if (!result.rubric) {
-      const first = result.errors[0];
-      addToast(
-        first
-          ? `Line ${first.line}: ${first.reason}`
-          : "Couldn't read that file.",
-        'error'
-      );
-      return;
-    }
-    setOpen({
-      rubric: {
-        ...blankRubric(),
-        title: result.rubric.title?.trim() ?? '',
-        criteria: result.rubric.criteria,
-      },
-      editing: true,
-    });
-  };
+  const reviewImport = (read: RubricFromSend) =>
+    setOpen({ job: { ready: read }, id: crypto.randomUUID() });
 
   const importing =
     open && 'job' in open ? (
@@ -243,35 +188,11 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
 
   return (
     <div className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
-      {/* no-tour-anchor: hidden file input opened by the Import menu */}
-      <input
-        ref={fileRef}
-        type="file"
-        accept=".csv,text/csv"
-        className="hidden"
-        aria-label="Import rubric CSV"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void importCsv(file);
-          e.target.value = '';
-        }}
-      />
-      {/* no-tour-anchor: hidden file input opened by the Import menu */}
-      <input
-        ref={aiFileRef}
-        type="file"
-        accept={RUBRIC_FILE_ACCEPT}
-        className="hidden"
-        aria-label="Import a rubric file with AI"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          void rubricAi.confirm().then((ok) => {
-            if (ok)
-              setOpen({ job: { read: { file } }, id: crypto.randomUUID() });
-          });
-        }}
+      <RubricImportWizard
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        ai={rubricAi}
+        onRead={reviewImport}
       />
       {importing}
       <LibraryShell
@@ -283,31 +204,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
           {
             label: 'Import',
             icon: Upload,
-            onClick: () => undefined,
-            menuItems: [
-              ...(rubricAi.available
-                ? [
-                    {
-                      id: 'ai-file',
-                      label: 'PDF, Word or picture',
-                      icon: Sparkles,
-                      onClick: () => aiFileRef.current?.click(),
-                    },
-                  ]
-                : []),
-              {
-                id: 'csv',
-                label: 'CSV file',
-                icon: FileSpreadsheet,
-                onClick: () => fileRef.current?.click(),
-              },
-              {
-                id: 'link',
-                label: 'Share link',
-                icon: Link2,
-                onClick: () => void importLink(),
-              },
-            ],
+            onClick: () => setImportOpen(true),
           },
         ]}
         primaryAction={{

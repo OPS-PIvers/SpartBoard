@@ -22142,24 +22142,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-rubric.builder-import-code",
-    "label": "Share code or link input on the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "quiz-rubric.builder-import",
-    "label": "Import shared rubric on the Quiz rubric builder",
+    "label": "Import button above the Quiz rubric builder table",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22167,15 +22151,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
     ]
   },
   {
-    "id": "quiz-rubric.csv-import",
-    "label": "Import CSV on the Quiz rubric builder",
+    "id": "quiz-rubric.builder-share",
+    "label": "Share menu (Export CSV, Get link, Share with PLC) on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22183,15 +22167,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
     ]
   },
   {
-    "id": "quiz-rubric.ai-import",
-    "label": "Import with AI on the Quiz rubric builder",
+    "id": "quiz-rubric.builder-settings",
+    "label": "Settings menu (Print, Make a copy, Highest first) on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22199,7 +22183,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ],
     "routes": [
       {
-        "surface": "quiz.rubric-builder",
+        "surface": "quiz.rubric-scoring",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-rubric.builder-actions",
+    "label": "Rubric actions menu on the Quiz rubric builder on phones",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-scoring",
         "kind": "shared",
         "path": []
       }
@@ -22223,7 +22223,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.share",
-    "label": "Share rubric on the Quiz rubric builder",
+    "label": "Get link in the Quiz rubric builder Share menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-builder",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-rubric.share-plc",
+    "label": "Share with PLC in the Quiz rubric builder Share menu",
     "scope": "widget type",
     "panel": true,
     "persists": true,
@@ -22240,7 +22257,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.duplicate",
-    "label": "Duplicate rubric on the Quiz rubric builder",
+    "label": "Make a copy in the Quiz rubric builder Settings menu",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22326,54 +22343,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "destructive": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-rubric.csv-help-close",
-    "label": "Close button on the CSV import help in the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-rubric.csv-template",
-    "label": "Download template CSV on the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.rubric-builder",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-rubric.csv-drop",
-    "label": "CSV drop zone on the Quiz rubric builder",
-    "scope": "widget type",
-    "panel": true,
     "keys": [
       "quiz"
     ],
@@ -87695,6 +87664,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "import-wizard.sheet-url-submit",
     "label": "Import from Google Sheet URL button in the Import wizard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.import-wizard",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "import-wizard.link",
+    "label": "Share link box in the Import wizard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.import-wizard",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "import-wizard.link-submit",
+    "label": "Import button beside the share link box in the Import wizard",
     "scope": "board",
     "panel": true,
     "routes": [
