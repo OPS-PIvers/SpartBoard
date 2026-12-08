@@ -1,4 +1,5 @@
-import React, { useId, useState } from 'react';
+import React, { useContext, useId, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
 import { useTranslation } from 'react-i18next';
 import { CalendarClock, ChevronDown, Clock, X } from 'lucide-react';
 import type { ClassRoster } from '@/types';
@@ -462,6 +463,14 @@ export const AssignAvailabilitySection: React.FC<{
   const noEnd = resource && !!value.noEnd;
   const scoped = eachClassAllowed && rosters.length > 1;
   const eachClass = !!value.byRoster && scoped;
+  const auth = useContext(AuthContext);
+  // Submit work can stay open until the teacher ends it.
+  const endedOffered =
+    !resource &&
+    !eachClass &&
+    (auth?.canAccessFeature?.('assign-manual-close') === true ||
+      !!value.closesManually);
+  const closesEnded = endedOffered && !!value.closesManually;
   const usesBell = (spec: AvailabilitySpec) =>
     spec.opens.time === 'bell' || spec.closes.time === 'bell';
   const bellWindow = periodAccess?.bellWindow;
@@ -595,12 +604,28 @@ export const AssignAvailabilitySection: React.FC<{
         <SpecRows
           spec={value.all}
           bellAvailable={bellAvailable}
-          backwards={closesBeforeOpens(value.all, rosters, bellWindow)}
-          closed={closesInPast(value.all, rosters, bellWindow, openedAt)}
+          backwards={
+            !closesEnded && closesBeforeOpens(value.all, rosters, bellWindow)
+          }
+          closed={
+            !closesEnded &&
+            closesInPast(value.all, rosters, bellWindow, openedAt)
+          }
           onChange={(all) => onChange({ ...value, all })}
           cqScaled={cqScaled}
           resource={resource}
-          noEnd={noEnd}
+          noEnd={noEnd || closesEnded}
+          onOpenEnded={
+            endedOffered
+              ? (next) => onChange({ ...value, closesManually: next.noEnd })
+              : undefined
+          }
+          closesOnly={endedOffered}
+          endedLabel={
+            endedOffered
+              ? t('assignWhen.dueWhenEnded', { defaultValue: 'When ended' })
+              : undefined
+          }
         />
       )}
 
@@ -614,44 +639,46 @@ export const AssignAvailabilitySection: React.FC<{
           />
         ))}
 
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <span
-          className={`font-semibold text-slate-700 ${cqScaled ? '' : 'text-sm'}`}
-          style={scaledFont(cqScaled, 14, 5.5)}
-        >
-          {resource
-            ? t('assignAvailability.noEndDate', 'No end date')
-            : t(
+      {!closesEnded && (
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <span
+            className={`font-semibold text-slate-700 ${cqScaled ? '' : 'text-sm'}`}
+            style={scaledFont(cqScaled, 14, 5.5)}
+          >
+            {resource
+              ? t('assignAvailability.noEndDate', 'No end date')
+              : t(
+                  'assignAvailability.allowLate',
+                  'Allow submissions after close'
+                )}
+          </span>
+          {resource ? (
+            <Toggle
+              size="xs"
+              showLabels={false}
+              checked={noEnd}
+              onChange={(next) => {
+                const { noEnd: _noEnd, ...rest } = value;
+                onChange(next ? { ...rest, noEnd: true } : rest);
+              }}
+              label={t('assignAvailability.noEndDate', 'No end date')}
+              anchor={tourAttr('assign-availability.no-end')}
+            />
+          ) : (
+            <Toggle
+              size="xs"
+              showLabels={false}
+              checked={value.allowLate}
+              onChange={(allowLate) => onChange({ ...value, allowLate })}
+              label={t(
                 'assignAvailability.allowLate',
                 'Allow submissions after close'
               )}
-        </span>
-        {resource ? (
-          <Toggle
-            size="xs"
-            showLabels={false}
-            checked={noEnd}
-            onChange={(next) => {
-              const { noEnd: _noEnd, ...rest } = value;
-              onChange(next ? { ...rest, noEnd: true } : rest);
-            }}
-            label={t('assignAvailability.noEndDate', 'No end date')}
-            anchor={tourAttr('assign-availability.no-end')}
-          />
-        ) : (
-          <Toggle
-            size="xs"
-            showLabels={false}
-            checked={value.allowLate}
-            onChange={(allowLate) => onChange({ ...value, allowLate })}
-            label={t(
-              'assignAvailability.allowLate',
-              'Allow submissions after close'
-            )}
-            anchor={tourAttr('assign-availability.allow-late')}
-          />
-        )}
-      </div>
+              anchor={tourAttr('assign-availability.allow-late')}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };

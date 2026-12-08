@@ -696,7 +696,7 @@ export function applyWindowEdit(
   const { availability, ...rest } = value;
   if (!availability) return rest;
   const before = resolveAvailability(
-    storedResourceAvailability(stored, [], workKind),
+    storedWhenAvailability(stored, [], workKind),
     [],
     undefined,
     workKind

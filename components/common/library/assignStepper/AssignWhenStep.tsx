@@ -143,22 +143,24 @@ export const AssignWhenStep: React.FC<{
   const [openedAt] = useState(() => Date.now());
   const manualCloseOn =
     auth?.canAccessFeature?.('assign-manual-close') === true;
-  // A default end of class that already rang today for a picked class moves to 11:59 PM.
+  // A default end of class that already rang today for every picked class moves to 11:59 PM.
   const rosterKey = rosters.map((r) => r.id).join(',');
   const moveRungBell = useEffectEvent(() => {
     const { closes } = value.availability.all;
     if (variant !== 'when' || value.availability.byRoster) return;
     if (closes.time !== 'bell' || closes.day !== getLocalIsoDate(new Date()))
       return;
-    if (
-      !closesInPast(
+    const now = Date.now();
+    // Only when every picked class's bell rang, so no class loses its end-of-class close.
+    const allRang = rosters.every((roster) =>
+      closesInPast(
         value.availability.all,
-        rosters,
+        [roster],
         periodAccess?.bellWindow,
-        Date.now()
+        now
       )
-    )
-      return;
+    );
+    if (!allRang) return;
     onChange({
       ...value,
       availability: {

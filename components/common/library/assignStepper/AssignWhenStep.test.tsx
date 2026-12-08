@@ -719,3 +719,37 @@ describe('Default end of class that already rang', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('Default end of class with one bell still to ring', () => {
+  it('keeps End of class', () => {
+    const today = new Date();
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const ctx: AssignPeriodAccessContext = {
+      ...CTX,
+      bellWindow: (r) =>
+        r.id === 'r1'
+          ? { openAt: 0, closeAt: 1 }
+          : { openAt: 0, closeAt: Date.now() + 3_600_000 },
+    };
+    const onValue = vi.fn();
+    render(
+      <AssignWhenStep
+        value={{
+          mode: 'scheduled',
+          availability: {
+            all: {
+              opens: { day, time: 'bell' },
+              closes: { day, time: 'bell' },
+            },
+            allowLate: false,
+          },
+        }}
+        onChange={onValue}
+        variant="when"
+        rosters={[roster(1), roster(2)]}
+        periodAccess={ctx}
+      />
+    );
+    expect(onValue).not.toHaveBeenCalled();
+  });
+});

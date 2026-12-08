@@ -504,7 +504,7 @@ describe('editing a saved window', () => {
 
   it('leaves a window with no close untouched when only opens moves', () => {
     const stored = { openAt: at('2026-10-02', '09:00'), createdAt };
-    const availability = availabilityFromStored(stored, []);
+    const availability = storedWhenAvailability(stored, [], undefined);
     const next = applyWindowEdit(
       {
         ...EMPTY_ASSIGN_TARGETING_VALUE,
@@ -1083,5 +1083,30 @@ describe('closesManually', () => {
         bellWindow
       )
     ).toBe(false);
+  });
+});
+
+describe('closesManually in an edit', () => {
+  const createdAt = 0;
+  it('switches a saved window with no close to a set close', () => {
+    const stored = { openAt: at('2026-10-02', '09:00'), createdAt };
+    const availability = storedWhenAvailability(stored, [], undefined);
+    const next = applyWindowEdit(
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        availability: {
+          ...availability,
+          closesManually: false,
+          all: {
+            ...availability.all,
+            closes: { day: '2026-10-03', time: '15:00' },
+          },
+        },
+      },
+      stored,
+      true
+    );
+    expect(next.closeAt).toBe(at('2026-10-03', '15:00'));
+    expect(next.dueAt).toBe(at('2026-10-03', '15:00'));
   });
 });

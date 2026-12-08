@@ -98,7 +98,9 @@ export function withRememberedWhen(
   last: LastAssignWhen | null,
   now: Date = new Date(),
   /** Offers the Manual due date; off leaves it unset. */
-  manualDue = true
+  manualDue = true,
+  /** The Closes When ended preview is on. */
+  closesWhenEnded = false
 ): AssignWhenValue {
   const due = last?.due ?? 'ended';
   return {
@@ -111,7 +113,7 @@ export function withRememberedWhen(
           ? last.manualLate
           : last.allowLate,
       opensOnAssign: (last?.opens ?? 'now') === 'now',
-      closesManually: last?.closes === 'ended',
+      closesManually: closesWhenEnded && last?.closes === 'ended',
       manualDue: !manualDue
         ? undefined
         : due === 'date'
@@ -136,7 +138,7 @@ export function lastWhenFrom(
     opens: value.availability.opensOnAssign === false ? 'date' : 'now',
     closes: manual
       ? (previous?.closes ?? 'date')
-      : value.availability.closesManually
+      : value.availability.closesManually && !value.availability.byRoster
         ? 'ended'
         : 'date',
     due: due?.kind ?? previous?.due ?? 'ended',
@@ -173,7 +175,13 @@ export function useAssignWhen(
   // Until the teacher edits it, a last-used value that loads late still applies.
   const when =
     state.edited ??
-    withRememberedWhen(state.seed, last.lastUsed, new Date(), manualDue);
+    withRememberedWhen(
+      state.seed,
+      last.lastUsed,
+      new Date(),
+      manualDue,
+      auth?.canAccessFeature?.('assign-manual-close') === true
+    );
   return {
     when,
     setWhen: (next) => setState((s) => ({ ...s, edited: next })),

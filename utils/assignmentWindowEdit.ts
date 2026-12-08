@@ -9,6 +9,7 @@ import {
   periodAccessWindowEdits,
   resolveAvailability,
   specForRoster,
+  storedResourceAvailability,
   storedWhenAvailability,
   type AssignAvailability,
   type PeriodAccessWindowEdits,
@@ -27,9 +28,13 @@ export interface WindowBaseline {
 export function windowBaselineFor(
   stored: Parameters<typeof availabilityFromStored>[0],
   rosters: readonly ClassRoster[],
-  workKind?: WorkKind
+  workKind?: WorkKind,
+  /** False keeps work with no close on a dated close, for hosts without the When step. */
+  readsWhenEnded = true
 ): WindowBaseline {
-  const value = storedWhenAvailability(
+  const value = (
+    readsWhenEnded ? storedWhenAvailability : storedResourceAvailability
+  )(
     stored,
     rosters.map((r) => r.id),
     workKind
