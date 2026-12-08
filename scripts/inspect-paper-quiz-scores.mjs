@@ -77,7 +77,7 @@ const db = getFirestore();
 const users = await db
   .collection('users')
   .where('email', '>=', args.email)
-  .where('email', '<', `${args.email}`)
+  .where('email', '<', `${args.email}\uf8ff`)
   .get();
 if (users.empty) {
   console.log(`No user with an email starting ${args.email}.`);
