@@ -807,6 +807,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "requires": "settings-open",
     "keys": [
+      "checklist#wrapRows",
       "clock#format24",
       "clock#glow",
       "clock#showDate",
