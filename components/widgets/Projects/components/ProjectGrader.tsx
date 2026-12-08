@@ -35,6 +35,7 @@ import { clampPoints } from '@/utils/gradeDraft';
 import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** The editable half of a grade; everything else is derived on save. */
 interface GradeDraft {
@@ -238,13 +239,10 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
   const footerNav = (
     <div className="flex items-center gap-2">
       {allGraded && (
-        <span
-          role="status"
-          className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-emerald-700"
-        >
+        <StatusBadge tone="success" role="status">
           <CheckCircle2 aria-hidden className="h-3 w-3" />
           All graded
-        </span>
+        </StatusBadge>
       )}
       <button
         type="button"

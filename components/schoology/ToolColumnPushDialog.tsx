@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Loader2, Plus, X } from 'lucide-react';
+import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { functions } from '@/config/firebase';
@@ -12,6 +12,7 @@ import {
 } from '@/utils/schoologyToolColumns';
 import { shownCourseRows } from '@/utils/schoologyShownCourseRows';
 
+import { AddLink } from '@/components/common/AddLink';
 interface ToolColumnPushDialogProps {
   data: ToolColumnCategoriesData;
   sessionId: string;
@@ -307,8 +308,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                     </div>
                   ))}
                   <div className="flex items-center justify-between">
-                    <button
-                      type="button"
+                    <AddLink
                       onClick={() =>
                         patchEmpty(s.contextId, {
                           rows: [
@@ -318,15 +318,15 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                         })
                       }
                       disabled={e.rows.length >= 10}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'schoology-push.add-category',
                         'schoology-push',
                         courseKey
                       )}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue-primary disabled:opacity-50"
+                      tone="brand"
                     >
-                      <Plus size={13} /> Add category
-                    </button>
+                      Add category
+                    </AddLink>
                     <span
                       className={`text-xs font-bold ${total === 100 ? 'text-slate-500' : 'text-amber-700'}`}
                     >

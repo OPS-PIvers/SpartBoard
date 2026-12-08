@@ -11,6 +11,7 @@ import 'leaflet/dist/leaflet.css';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface MapPin {
   lat: number;
   lng: number;
@@ -73,15 +74,16 @@ const CoordinateEntry: React.FC<{ onPick: (pin: MapPin) => void }> = ({
 
   return (
     <div className="mt-2">
-      <button
-        type="button"
+      <TextLinkButton
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        {...tour(tourAttr('student.activity-wall.pin-coordinates'))}
-        className="text-sm font-semibold text-brand-blue-primary hover:underline"
+        anchor={tour(tourAttr('student.activity-wall.pin-coordinates'))}
+        tone="brand"
+        size="sm"
+        underline
       >
         Enter coordinates
-      </button>
+      </TextLinkButton>
       {open && (
         <div className="mt-2 grid grid-cols-2 gap-3">
           <div>

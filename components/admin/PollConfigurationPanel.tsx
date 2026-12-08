@@ -17,6 +17,7 @@ import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface PollConfigurationPanelProps {
   config: PollGlobalConfig;
   onChange: (newConfig: PollGlobalConfig) => void;
@@ -144,13 +145,14 @@ export const PollConfigurationPanel: React.FC<PollConfigurationPanelProps> = ({
             <label className="text-xxs font-bold text-slate-500 uppercase block">
               Default Options ({options.length})
             </label>
-            <button
-              {...tourTypeAttr('admin.widget-config.remove', 'poll')}
+            <TextLinkButton
               onClick={handleResetToDefault}
-              className="text-xxs text-slate-400 hover:text-slate-600 font-medium transition-colors"
+              anchor={tourTypeAttr('admin.widget-config.remove', 'poll')}
+              tone="muted"
+              size="xxs"
             >
               Reset to defaults
-            </button>
+            </TextLinkButton>
           </div>
 
           <div className="space-y-1.5 mb-3">

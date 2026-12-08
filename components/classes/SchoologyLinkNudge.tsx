@@ -17,6 +17,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useSchoologySeenSections } from '@/hooks/useSchoologySeenSections';
 import { LinkSchoologyModal } from './LinkSchoologyModal';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 // Scoped PER-UID: dismissed section ids are keyed by Schoology context_id, which
 // can collide across teachers who co-teach a section. On a shared classroom
 // browser an unscoped key would let one teacher's dismissals hide a co-taught
@@ -94,13 +95,15 @@ export const SchoologyLinkNudge: React.FC = () => {
                   ? '1 Schoology section to link'
                   : `${pending.length} Schoology sections to link`}
               </p>
-              <button
-                {...tourAttr('schoology-nudge.review')}
+              <TextLinkButton
                 onClick={() => setModalOpen(true)}
-                className="mt-2 text-xs font-bold text-brand-blue-primary hover:underline"
+                anchor={tourAttr('schoology-nudge.review')}
+                tone="brand"
+                underline
+                className="mt-2"
               >
                 Review &amp; link
-              </button>
+              </TextLinkButton>
             </div>
             <button
               {...tourAttr('schoology-nudge.dismiss')}

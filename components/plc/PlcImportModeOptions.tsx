@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cloud, Copy } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export type PlcImportMode = 'sync' | 'copy';
 
@@ -36,9 +37,7 @@ const ModeOption: React.FC<ModeOptionProps> = ({
         <div className="flex items-center gap-2">
           <h3 className="font-bold text-slate-900 text-sm">{title}</h3>
           {recommendedLabel && (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-              {recommendedLabel}
-            </span>
+            <StatusBadge tone="success">{recommendedLabel}</StatusBadge>
           )}
         </div>
         <p className="mt-1 text-xs text-slate-600 leading-relaxed">{body}</p>

@@ -25,6 +25,7 @@ import {
   type TimeToolClockStyle,
 } from '@/config/timeTool';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface TimeToolConfigurationPanelProps {
   config: TimeToolGlobalConfig;
   onChange: (newConfig: TimeToolGlobalConfig) => void;
@@ -422,17 +423,19 @@ export const TimeToolConfigurationPanel: React.FC<
               })}
             </div>
             {currentBuildingConfig.themeColor && (
-              <button
-                {...tourFieldAttr(
+              <TextLinkButton
+                onClick={() => handleUpdateBuilding({ themeColor: undefined })}
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'time-tool',
                   'clearThemeColor'
                 )}
-                onClick={() => handleUpdateBuilding({ themeColor: undefined })}
-                className="mt-1.5 text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                tone="danger-hover"
+                size="xxs"
+                className="mt-1.5"
               >
                 Clear accent color
-              </button>
+              </TextLinkButton>
             )}
           </div>
           <button

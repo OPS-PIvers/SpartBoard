@@ -1,4 +1,5 @@
 // The one image picker: upload, paste, drop, Google Drive or an image link, as a settings field or a small button.
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useImperativeHandle,
@@ -129,15 +130,17 @@ const LinkRow: React.FC<{
         className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
         disabled={src.busy || src.disabled}
       />
-      <button
+      <Button
         {...tag('linkAdd')}
         type="button"
         onClick={submit}
         disabled={src.busy || src.disabled || !url.trim()}
-        className="min-h-9 shrink-0 rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
+        size="sm"
+        className="min-h-9 shrink-0"
       >
         Add
-      </button>
+      </Button>
       {/* no-tour-anchor: closes the link field the Image link button opened */}
       <button
         type="button"

@@ -1,4 +1,5 @@
 // Modifications step body: groups of students, each with one set of shared rules.
+import { Button } from '@/components/common/Button';
 import React, {
   useContext,
   useId,
@@ -8,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Plus, Trash2, User, Users } from 'lucide-react';
+import { ChevronDown, Trash2, User, Users } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Toggle } from '@/components/common/Toggle';
@@ -47,6 +48,8 @@ import {
 } from './modificationGroups';
 import { SearchField } from '@/components/common/SearchField';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { AddLink } from '@/components/common/AddLink';
 export interface ModificationGroupsStepProps {
   groups: ModificationGroup[];
   onChange: (next: ModificationGroup[]) => void;
@@ -332,25 +335,28 @@ const StudentsMenu: React.FC<{
           </div>
           <div className="flex items-center justify-between border-t border-slate-100 px-2 pb-0.5 pt-1.5">
             {picked.length > 0 ? (
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => onChange([])}
-                {...tourAttr('assign-mods.students-clear')}
-                className="touch-target-expand text-xs font-bold text-slate-500 hover:underline"
+                anchor={tourAttr('assign-mods.students-clear')}
+                tone="quiet"
+                underline
+                className="touch-target-expand"
               >
                 Clear
-              </button>
+              </TextLinkButton>
             ) : (
               <span />
             )}
-            <button
+            <Button
               type="button"
               onClick={() => setOpen(false)}
               {...tourAttr('assign-mods.students-done')}
-              className="touch-target-expand rounded-md bg-brand-blue-primary px-3 py-1 text-xs font-bold text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
+              size="xs"
+              className="touch-target-expand"
             >
               Done
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -711,19 +717,19 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
           </div>
         );
       })}
-      <button
-        type="button"
+      <AddLink
         onClick={() => {
           const added = newModificationGroup();
           onChange([...list, added]);
           setOpenId(added.id);
         }}
-        {...tourAttr('assign-mods.add-group')}
-        className="touch-target-expand inline-flex items-center gap-1 text-left text-xs font-bold text-brand-blue-primary hover:underline"
+        anchor={tourAttr('assign-mods.add-group')}
+        tone="brand"
+        underline
+        className="touch-target-expand text-left"
       >
-        <Plus className="h-3.5 w-3.5" aria-hidden />
         Another group with different changes
-      </button>
+      </AddLink>
     </div>
   );
 };

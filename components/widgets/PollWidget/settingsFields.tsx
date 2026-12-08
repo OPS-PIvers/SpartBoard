@@ -85,6 +85,7 @@ import { SavedPollsPanel } from './components/SavedPollsPanel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export const PollSettings: React.FC<{
   widget: WidgetData;
   section?: 'all' | 'content' | 'behavior';
@@ -1188,17 +1189,18 @@ export const PollSettings: React.FC<{
                   {t('widgetSettings.poll.startFresh')}
                 </Button>
               </div>
-              <button
+              <TextLinkButton
                 onClick={() => setShowResumePopover(false)}
-                className="text-xxs text-slate-400 hover:text-slate-600 font-semibold"
-                {...tourAttr(
+                anchor={tourAttr(
                   'widget-settings.poll.resume-cancel',
                   widget.id,
                   widget.type
                 )}
+                tone="muted"
+                size="xxs"
               >
                 {t('widgetSettings.poll.cancel')}
-              </button>
+              </TextLinkButton>
             </div>
           ) : (
             <Button

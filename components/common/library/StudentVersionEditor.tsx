@@ -341,7 +341,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800"
                   />
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={() =>
                     setDraft((d) => ({
@@ -349,11 +349,14 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                       stimuli: d.stimuli.filter((x) => x.id !== s.id),
                     }))
                   }
-                  className="ml-auto flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
+                  shape="xl"
+                  className="ml-auto min-h-11"
                   {...tourAttr('student-version.remove-stimulus')}
                 >
                   Remove
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -402,7 +405,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
               </>
             )}
           />
-          <button
+          <Button
             type="button"
             disabled={!canAdd || busy !== null}
             onClick={() =>
@@ -414,12 +417,15 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                 ],
               }))
             }
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            variant="outline"
+            textCase="sentence"
+            shape="xl"
+            className="min-h-11"
             {...tourAttr('student-version.add-passage')}
           >
             <TextQuote className="w-4 h-4" aria-hidden="true" />
             Add passage
-          </button>
+          </Button>
         </div>
       </div>
 

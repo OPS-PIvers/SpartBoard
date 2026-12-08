@@ -49,6 +49,7 @@ import { Card } from '@/components/common/Card';
 import { AddLink } from '@/components/common/AddLink';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -642,18 +643,21 @@ export const ScheduleConfigurationPanel: React.FC<
                         );
                       })}
                     </div>
-                    <button
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      onClick={() => setActiveScheduleId(s.id)}
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'schedule',
                         `openItems-${s.id}`
                       )}
-                      onClick={() => setActiveScheduleId(s.id)}
-                      className="text-xxs font-bold text-blue-500 hover:underline flex items-center gap-0.5"
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      block
                     >
                       {s.items.length} Items{' '}
                       <ChevronRight className="w-3 h-3" />
-                    </button>
+                    </TextLinkButton>
                   </div>
                 </div>
               ))}

@@ -266,12 +266,6 @@
   "components/claudeConnector/ConnectPage.tsx": {
     "primary": 2
   },
-  "components/common/AIGeneratorOverlay.tsx": {
-    "primary": 1
-  },
-  "components/common/AnonymousJoinBlockedScreen.tsx": {
-    "primary": 1
-  },
   "components/common/ChecklistSelect.tsx": {
     "outline": 1
   },
@@ -281,124 +275,24 @@
   "components/common/dictate/TidyUpPreview.tsx": {
     "primary": 1
   },
-  "components/common/DraggableWindow.tsx": {
-    "solid": 1
-  },
-  "components/common/DriveDisconnectBanner.tsx": {
-    "primary": 1
-  },
-  "components/common/DriveOfflineGrantCard.tsx": {
-    "primary": 1
-  },
   "components/common/fileAdd/FileAddSources.tsx": {
-    "outline": 2,
-    "primary": 1
-  },
-  "components/common/imagePicker/ImagePicker.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assigned/AssignedClassRow.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assigned/AssignedReopenDialog.tsx": {
-    "outline": 1,
-    "primary": 1
+    "outline": 2
   },
   "components/common/library/assigned/BellReminderCard.tsx": {
     "primary": 1
   },
-  "components/common/library/assigned/HeldStudents.tsx": {
-    "primary": 1
-  },
   "components/common/library/assigned/MakeUpDialog.tsx": {
     "primary": 1
-  },
-  "components/common/library/AssignmentArchiveCard.tsx": {
-    "primary": 1
-  },
-  "components/common/library/AssignmentClassesModal.tsx": {
-    "outline": 1,
-    "primary": 1
-  },
-  "components/common/library/AssignModal.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
-  "components/common/library/assignStepper/AssignStep.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assignStepper/AssignStepper.tsx": {
-    "primary": 1,
-    "outline": 1
-  },
-  "components/common/library/assignStepper/ModificationGroupsStep.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assignStepper/ModificationsView.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assignStepper/QuestionsMenu.tsx": {
-    "outline": 1,
-    "primary": 1
-  },
-  "components/common/library/assignStepper/StudentPickMenu.tsx": {
-    "primary": 1
-  },
-  "components/common/library/assignStepper/SupportsEditor.tsx": {
-    "outline": 1,
-    "quiet": 2,
-    "primary": 1
-  },
-  "components/common/library/AssignStudentPicker.tsx": {
-    "quiet": 1,
-    "primary": 1,
-    "secondary": 4
-  },
-  "components/common/library/DeleteFolderDialog.tsx": {
-    "outline": 1
   },
   "components/common/library/importer/AiRetryLink.tsx": {
     "ai": 1
   },
   "components/common/library/importer/ImportWizard.tsx": {
     "outline": 3,
-    "primary": 5,
-    "ai": 1,
-    "quiet": 2
-  },
-  "components/common/library/importer/TestAndKeyUploader.tsx": {
-    "primary": 1,
-    "outline": 2
-  },
-  "components/common/library/PublishInProgressDialog.tsx": {
-    "primary": 1
-  },
-  "components/common/library/StudentVersionEditor.tsx": {
-    "quiet": 1,
-    "outline": 1
-  },
-  "components/common/library/ViewOnlyShareModal.tsx": {
-    "primary": 2
-  },
-  "components/common/MagicInput.tsx": {
-    "primary": 1
-  },
-  "components/common/PageProtectionGuards.tsx": {
-    "primary": 1
-  },
-  "components/common/SchoolProfileCard.tsx": {
-    "primary": 1
-  },
-  "components/common/WidgetAnnotateToolbar.tsx": {
-    "primary": 1
+    "ai": 1
   },
   "components/common/WidgetWhatsNewNotice.tsx": {
-    "ai": 1,
-    "primary": 1,
-    "quiet": 1
-  },
-  "components/common/WritingPlayback.tsx": {
-    "primary": 1
+    "ai": 1
   },
   "components/connections/ConnectionEditorModal.tsx": {
     "primary": 1
@@ -434,23 +328,11 @@
   "components/help/HelpResourceViewer.tsx": {
     "primary": 2
   },
-  "components/import/conversion/AiConversionWait.tsx": {
-    "quiet": 1
-  },
-  "components/import/conversion/BoardImportReview.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
   "components/import/course/CourseImportScreen.tsx": {
-    "quiet": 2,
-    "primary": 4
+    "primary": 2
   },
   "components/import/ImportScreen.tsx": {
     "ai": 1
-  },
-  "components/import/RubricImportReview.tsx": {
-    "outline": 1,
-    "primary": 1
   },
   "components/landing/RequestRolloutPage.tsx": {
     "primary": 2
@@ -697,31 +579,6 @@
   "components/settings/StyleDefaultsFooter.tsx": {
     "primary": 1,
     "secondary": 1
-  },
-  "components/share/ImportLinkedCollectionModal.tsx": {
-    "secondary": 1,
-    "primary": 1
-  },
-  "components/share/ImportSharedCollectionModal.tsx": {
-    "quiet": 1,
-    "primary": 1
-  },
-  "components/share/ImportShareModePicker.tsx": {
-    "secondary": 1,
-    "primary": 1
-  },
-  "components/share/ShareCollectionLinkCreatorModal.tsx": {
-    "quiet": 1,
-    "primary": 2,
-    "secondary": 1
-  },
-  "components/share/ShareLinkCreatorModal.tsx": {
-    "primary": 1
-  },
-  "components/share/ShareWithSubModal.tsx": {
-    "secondary": 2,
-    "quiet": 1,
-    "primary": 2
   },
   "components/sharedBoard/SharedBoardItemGate.tsx": {
     "primary": 1

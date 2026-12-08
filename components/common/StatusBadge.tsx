@@ -61,6 +61,8 @@ export interface StatusBadgeProps {
   scaled?: boolean;
   /** Layout only: margin, position, flex. Never colour or size. */
   className?: string;
+  title?: string;
+  role?: string;
   'aria-hidden'?: boolean;
   'data-testid'?: string;
 }
@@ -81,6 +83,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   fixedWidth = false,
   scaled = false,
   className = '',
+  title,
+  role,
   'aria-hidden': ariaHidden,
   'data-testid': testId = 'status-badge',
 }) => {
@@ -96,6 +100,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       <span
         data-testid={testId}
         aria-hidden={ariaHidden}
+        title={title}
+        role={role}
         className={`${base} ${round} ${caps} ${digits} ${className}`}
         style={{
           gap: 'min(4px, 1cqmin)',
@@ -133,6 +139,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     <span
       data-testid={testId}
       aria-hidden={ariaHidden}
+      title={title}
+      role={role}
       className={`${base} ${round} ${caps} ${digits} ${SIZE[size]} ${pad} ${fixedWidth ? 'min-w-15' : ''} ${className}`}
     >
       {dot && (

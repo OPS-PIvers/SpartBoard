@@ -7,6 +7,7 @@ import type {
   StandardNode,
   StrandNode,
 } from '@/utils/standardsTree';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface StandardsTreeProps {
   tree: FilteredTree;
@@ -123,9 +124,13 @@ export const StandardsTree: React.FC<StandardsTreeProps> = ({
                       </span>
                       {b.text}
                     </span>
-                    <span className="shrink-0 mt-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xxs font-bold text-slate-600">
+                    <StatusBadge
+                      tone="neutral"
+                      uppercase={false}
+                      className="shrink-0 mt-0.5"
+                    >
                       {b.grade}
-                    </span>
+                    </StatusBadge>
                   </label>
                 </li>
               );

@@ -16,6 +16,7 @@ import { useAuth } from '@/context/useAuth';
 import { GlobalStyleEditor } from '@/hooks/useGlobalStyleEditor';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { tourAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface DockSectionProps {
   editor: GlobalStyleEditor;
@@ -59,9 +60,7 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
           <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
             {t('sidebar.settings.dockPosition', { defaultValue: 'Position' })}
           </h3>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-            {accountTag}
-          </span>
+          <StatusBadge tone="neutral">{accountTag}</StatusBadge>
         </div>
         <div
           {...tourAttr('dock.position')}
@@ -105,9 +104,7 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
             <span className="text-xxs font-mono font-bold text-brand-blue-primary">
               {Math.round(editor.dockTransparency.value * 100)}%
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-              {boardTag}
-            </span>
+            <StatusBadge tone="neutral">{boardTag}</StatusBadge>
           </div>
         </div>
         <input
