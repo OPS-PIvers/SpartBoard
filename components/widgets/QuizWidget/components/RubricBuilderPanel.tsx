@@ -46,6 +46,7 @@ import {
 } from '@/hooks/useRubricAiImport';
 import { RubricImportFlow } from '@/components/import/RubricImportFlow';
 import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface RubricBuilderPanelProps {
   questionId: string;
@@ -63,9 +64,6 @@ export interface RubricBuilderPanelProps {
   /** Replaces the live library, for the dev page. */
   source?: UseRubricsResult;
 }
-
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 
 // Order-stable projection of the meaningful fields, used to detect unsaved
 // edits without false-positiving on key insertion order.
@@ -373,7 +371,15 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     <>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <p className={labelClass}>Import from code or link</p>
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+          >
+            Import from code or link
+          </SectionLabel>
         </div>
         <div className="flex gap-2">
           <TextField

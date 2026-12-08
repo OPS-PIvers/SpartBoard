@@ -18,9 +18,6 @@ export type GuideFieldAnchor = (
   key: string
 ) => AnchorAttrs;
 
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
-
 const autoGrow = (el: HTMLTextAreaElement | null) => {
   if (!el) return;
   el.style.height = 'auto';
@@ -51,7 +48,15 @@ export const GuideRowFields: React.FC<{
         className="overflow-hidden min-h-[60px]"
       />
       <div className="space-y-1.5">
-        <p className={labelClass}>Example responses</p>
+        <SectionLabel
+          as="p"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+        >
+          Example responses
+        </SectionLabel>
         {examples.map((example, ei) => (
           <React.Fragment key={ei}>
             {ei > 0 && (

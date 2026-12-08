@@ -10,6 +10,7 @@ import { StepSlider } from '@/components/common/StepSlider';
 import type { AppearanceKey, TranslateFn } from './types';
 import { contentTierOverrides } from './styleKeys';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type BaseTextSize = NonNullable<WidgetData['baseTextSize']>;
 
@@ -24,8 +25,6 @@ const WINDOW_TEXT_SIZES: ReadonlyArray<{ value: BaseTextSize; label: string }> =
 
 const cardClass =
   'flex flex-col gap-2 bg-slate-50/80 px-4 py-3 rounded-xl border border-slate-100';
-const headingClass =
-  'text-xxs font-bold text-slate-700 uppercase tracking-widest';
 const resetClass =
   'text-xxs font-black text-brand-blue-primary hover:text-brand-blue-dark uppercase';
 
@@ -38,9 +37,9 @@ const CardHeader: React.FC<{
   inheritedLabel: string;
 }> = ({ id, title, onReset, resetLabel, resetAriaLabel, inheritedLabel }) => (
   <div className="flex items-center justify-between">
-    <span id={id} className={headingClass}>
+    <SectionLabel as="span" tone="strong" block={false} id={id}>
       {title}
-    </span>
+    </SectionLabel>
     {onReset ? (
       <button // no-tour-anchor: section reset link, covered by the settings.group anchor
         type="button"

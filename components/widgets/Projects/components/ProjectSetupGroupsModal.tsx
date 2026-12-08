@@ -27,12 +27,10 @@ import {
 } from '../projectSteps';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -206,9 +204,15 @@ export const ProjectSetupGroupsModal: React.FC<
     >
       <div className="space-y-4 py-2">
         <div>
-          <label className={labelClass} htmlFor="project-setup-class">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-setup-class"
+          >
             Class
-          </label>
+          </SectionLabel>
           <select
             id="project-setup-class"
             {...tourAttr('projects.setup-class')}
@@ -285,9 +289,15 @@ export const ProjectSetupGroupsModal: React.FC<
           </div>
         ) : (
           <div className="space-y-2">
-            <label className={labelClass} htmlFor="project-setup-count">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-setup-count"
+            >
               How many groups?
-            </label>
+            </SectionLabel>
             <input
               id="project-setup-count"
               {...tourAttr('projects.setup-count')}

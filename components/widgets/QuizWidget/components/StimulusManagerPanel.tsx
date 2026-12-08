@@ -805,9 +805,15 @@ const StimulusCard: React.FC<{
         <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-3">
           {s.type === 'text' ? (
             <div>
-              <label className={labelClass} htmlFor={`passage-${s.id}`}>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+                htmlFor={`passage-${s.id}`}
+              >
                 Text
-              </label>
+              </SectionLabel>
               <textarea
                 id={`passage-${s.id}`}
                 {...tourFieldAttr(
@@ -824,9 +830,15 @@ const StimulusCard: React.FC<{
             </div>
           ) : s.type === 'word-bank' ? (
             <div>
-              <label className={labelClass} htmlFor={`wordbank-${s.id}`}>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+                htmlFor={`wordbank-${s.id}`}
+              >
                 Word bank
-              </label>
+              </SectionLabel>
               <textarea
                 id={`wordbank-${s.id}`}
                 {...tourFieldAttr(
@@ -901,7 +913,14 @@ const StimulusCard: React.FC<{
           )}
           {isPlayLimitedType(s.type) && (
             <div>
-              <label className={labelClass}>Play limit (per attempt)</label>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+              >
+                Play limit (per attempt)
+              </SectionLabel>
               <input
                 type="number"
                 min={0}

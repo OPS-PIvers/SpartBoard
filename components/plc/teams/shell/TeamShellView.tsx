@@ -138,9 +138,16 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
         >
           {name}
         </h2>
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-widest text-white/70 md:inline">
+        <SectionLabel
+          as="span"
+          size="xs"
+          weight="semibold"
+          tone="onDarkMid"
+          block={false}
+          className="hidden shrink-0 md:inline"
+        >
           {typeLabel}
-        </span>
+        </SectionLabel>
         <span className="flex-1" />
         <button
           type="button"

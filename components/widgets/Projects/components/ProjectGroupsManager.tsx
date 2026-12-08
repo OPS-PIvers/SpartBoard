@@ -46,13 +46,11 @@ import {
   type GroupDraftContext,
 } from '../groupDraft';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS and MAX_MEMBERS_PER_GROUP. */
 const MAX_GROUPS = 32;
 const MAX_MEMBERS = 40;
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -128,9 +126,15 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
             orgId={orgId}
             classPicker={(locked) => (
               <div>
-                <label className={labelClass} htmlFor="project-groups-class">
+                <SectionLabel
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="xs"
+                  htmlFor="project-groups-class"
+                >
                   Class
-                </label>
+                </SectionLabel>
                 <select
                   id="project-groups-class"
                   {...tourAttr('projects.groups-class')}
