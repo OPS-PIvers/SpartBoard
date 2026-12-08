@@ -135,8 +135,67 @@ describe('useLiveScoreboardSync', () => {
     updateWidget.mockClear();
 
     hook.rerender({ ...base, connectedScoreboardId: 'sb-2' });
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(499);
+    expect(updateWidget).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(updateWidget.mock.calls[0][0]).toBe('sb-2');
+  });
+
+  it('scores a non-game session as running accuracy', () => {
+    const question = (id: string) => ({
+      id,
+      type: 'MC',
+      text: id,
+      correctAnswer: '4',
+      incorrectAnswers: ['3'],
+      timeLimit: 0,
+    });
+    const answered = (questionId: string, answer: string) => ({
+      questionId,
+      answer,
+      answeredAt: 1,
+    });
+    const { updateWidget } = setup({
+      config: {} as QuizConfig,
+      widgets: [board('sb-1')],
+      liveSession: {
+        id: 's1',
+        status: 'active',
+      } as unknown as Args['liveSession'],
+      liveQuizData: {
+        questions: [question('q1'), question('q2')],
+      } as unknown as Args['liveQuizData'],
+      responses: [
+        {
+          studentUid: 'u1',
+          pin: '11',
+          status: 'in-progress',
+          answers: [answered('q1', '4'), answered('q2', '3')],
+        } as unknown as Args['responses'][number],
+      ],
+    });
+    vi.advanceTimersByTime(500);
+    const patch = updateWidget.mock.calls[0][1] as { config: ScoreboardConfig };
+    expect(patch.config.teams).toHaveLength(1);
+    expect(patch.config.teams?.[0].score).toBe(50);
+  });
+
+  it('clears the LIVE badge on a Scoreboard this quiz left', () => {
+    const { updateWidget } = setup({
+      connectionsOn: true,
+      connectedScoreboardId: 'sb-2',
+      widgets: [board('sb-1', { liveQuizWidgetId: 'quiz-1' }), board('sb-2')],
+    });
+    vi.advanceTimersByTime(500);
+    const oldBoard = updateWidget.mock.calls.find((c) => c[0] === 'sb-1');
+    expect(oldBoard).toBeDefined();
+    expect(
+      (oldBoard?.[1] as { config: ScoreboardConfig }).config.liveQuizWidgetId
+    ).toBeUndefined();
+    const newBoard = updateWidget.mock.calls.find((c) => c[0] === 'sb-2');
+    expect(
+      (newBoard?.[1] as { config: ScoreboardConfig }).config.liveQuizWidgetId
+    ).toBe('quiz-1');
   });
 
   it('cancels a pending sync on unmount', () => {

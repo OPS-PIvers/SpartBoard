@@ -97,10 +97,7 @@ export function useLiveScoreboardSync({
       return;
     }
 
-    // Compute a fingerprint including answer content to detect changes.
-    // First-run detection uses the empty-prev check below. Use studentUid
-    // as the row identity since SSO joiners have no `pin` — anonymous
-    // joiners' studentUid is their (stable) anon Firebase Auth uid.
+    // Fingerprint answer content, keyed by studentUid since SSO joiners have no pin.
     const fingerprint = responses
       .map(
         (r) =>
@@ -147,30 +144,20 @@ export function useLiveScoreboardSync({
           currentConfig.liveScoreboardMode ??
           (connectedId && Object.keys(pinToName).length > 0 ? 'name' : 'pin');
 
-        // Include ALL responses — joined students appear at 0 score, in-progress
-        // get a running score, completed get their final score.
+        // Every response counts, so joined students show at 0.
         const allResponses = responses;
 
         let newTeams: ScoreboardTeam[];
         // A Review game has no running accuracy; it always syncs its points.
         if (scoringMode === 'per-question' && !isGameSession(liveSession)) {
-          // Per-question mode: running accuracy — percentage of answered questions
-          // scored correctly (not total quiz points). This gives meaningful live
-          // feedback before quiz completion, unlike the final score which divides
-          // by total points and would show low percentages for students mid-quiz.
+          // Per-question mode: running accuracy over answered questions.
           const questions = liveQuizData.questions;
           const gamified = isGamificationActive(liveSession);
-          // SSO `studentRole` rows have no `pin` — fall back to studentUid
-          // for both the team id and the color hash, and pull names from
-          // the ClassLink lookup. `byStudentUidRef.current` is the latest
-          // map, captured here so we don't need to wire it as a debounce
-          // dependency.
+          // SSO rows have no pin: fall back to studentUid and the ClassLink names.
           const ssoNames = byStudentUidRef.current;
           newTeams = allResponses
             .map((r) => {
-              // Deduped the same way getEarnedPoints dedupes its numerator —
-              // see getMaxAnsweredPoints's doc for why an undeduped sum here
-              // deflates the running accuracy on an arrayUnion race.
+              // Deduped like getEarnedPoints, so an arrayUnion race cannot deflate accuracy.
               const maxAnsweredPoints = getMaxAnsweredPoints(r, questions);
               const earned = getEarnedPoints(
                 r,
@@ -207,9 +194,7 @@ export function useLiveScoreboardSync({
               };
             });
         } else {
-          // Completion mode: uses total quiz points as denominator, so
-          // in-progress students show partial scores proportional to
-          // what they've answered out of the entire quiz.
+          // Completion mode: scores are a share of total quiz points.
           newTeams = buildScoreboardTeams(
             allResponses,
             liveQuizData.questions,
@@ -278,8 +263,7 @@ export function useLiveScoreboardSync({
               liveQuizWidgetId: widgetId,
             },
           });
-          // Reset the lock after a tick so subsequent updates can find and update
-          // the newly created scoreboard.
+          // Reset the lock next frame so later syncs find the new Scoreboard.
           requestAnimationFrame(() => {
             creatingScoreboardRef.current = false;
           });
@@ -293,9 +277,7 @@ export function useLiveScoreboardSync({
         clearTimeout(liveScoreboardTimerRef.current);
       }
     };
-    // Only re-trigger on actual data changes (responses) and primitive config flags.
-    // config object and activeDashboard.widgets are read via refs to avoid
-    // infinite re-trigger cycles (this effect writes to both).
+    // Re-run on data and primitive flags only; config and widgets come from refs because this effect writes to them.
   }, [
     scoreboardSyncOn,
     config.liveScoreboardScoring,
