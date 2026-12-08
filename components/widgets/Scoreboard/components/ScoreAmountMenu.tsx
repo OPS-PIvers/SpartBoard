@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calculator, Ellipsis } from 'lucide-react';
 import { BadgePopover } from '@/components/common/BadgePopover';
@@ -6,7 +6,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { formatScoreDelta } from '../history';
 
 const MENU_AMOUNTS: readonly number[] = [5, 10];
-const PANEL_WIDTH = 220;
+const PANEL_WIDTH = 160;
 
 const AmountPanel: React.FC<{
   bgClass: string;
@@ -15,9 +15,11 @@ const AmountPanel: React.FC<{
   onCustom: () => void;
 }> = ({ bgClass, textClass, onAmount, onCustom }) => {
   const { t } = useTranslation();
-  const tile = `h-14 rounded-xl text-2xl font-black tabular-nums active:scale-95 transition bg-white ${textClass} hover:bg-slate-50 shadow-xs`;
+  const tile = `h-10 rounded-lg text-lg font-black tabular-nums active:scale-95 transition bg-white ${textClass} hover:bg-slate-50 shadow-xs`;
   return (
-    <div className={`grid grid-cols-2 gap-2 p-2 ${bgClass}`}>
+    <div
+      className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-xl border-2 border-white ${bgClass}`}
+    >
       {MENU_AMOUNTS.flatMap((amount) =>
         [-amount, amount].map((delta) => (
           <button
@@ -35,9 +37,9 @@ const AmountPanel: React.FC<{
         type="button"
         // no-tour-anchor: tours stop at the button that opens this panel
         onClick={onCustom}
-        className="col-span-2 h-12 rounded-xl flex items-center justify-center gap-2 text-base font-bold active:scale-[0.98] transition bg-white/15 text-white hover:bg-white/25"
+        className="col-span-2 h-9 rounded-lg flex items-center justify-center gap-1.5 text-sm font-bold active:scale-[0.98] transition border-2 border-white text-white hover:bg-white/15"
       >
-        <Calculator aria-hidden="true" className="w-5 h-5" />
+        <Calculator aria-hidden="true" className="w-4 h-4" />
         {t('widgets.scoreboard.customAmount')}
       </button>
     </div>
@@ -70,48 +72,53 @@ export const ScoreOptionsButton: React.FC<{
 }) => {
   const { t } = useTranslation();
   const label = t('widgets.scoreboard.moreAmounts');
+  const wrapRef = useRef<HTMLSpanElement>(null);
   return (
-    <BadgePopover
-      triggerLabel={label}
-      dialogLabel={label}
-      panelWidth={PANEL_WIDTH}
-      flush
-      triggerClassName={`rounded-lg! ${textClass}`}
-      triggerAttrs={{
-        ...tourFieldAttr('scoreboard.more-amounts', 'scoreboard', fieldKey),
-        'data-tour-widget': widgetId,
-      }}
-      panel={(close) => (
-        <AmountPanel
-          bgClass={bgClass}
-          textClass={textClass}
-          onAmount={(delta) => {
-            close();
-            onUpdateScore(teamId, delta);
-          }}
-          onCustom={() => {
-            close();
-            onOpenKeypad(teamId, 1);
-          }}
-        />
-      )}
-    >
-      <span
-        title={label}
-        className="flex items-center justify-center bg-current rounded-lg border-solid border-white hover:brightness-110 transition"
-        style={{
-          width: size,
-          height: size,
-          borderWidth: 'clamp(2px, 0.8cqmin, 3px)',
+    <span ref={wrapRef} className="inline-flex">
+      <BadgePopover
+        triggerLabel={label}
+        dialogLabel={label}
+        panelWidth={PANEL_WIDTH}
+        flush
+        triggerClassName={`rounded-lg! ${textClass}`}
+        triggerAttrs={{
+          ...tourFieldAttr('scoreboard.more-amounts', 'scoreboard', fieldKey),
+          'data-tour-widget': widgetId,
         }}
+        panel={(close) => (
+          <AmountPanel
+            bgClass={bgClass}
+            textClass={textClass}
+            onAmount={(delta) => {
+              close();
+              // Keeps focus in the widget so Ctrl+Z and Tab still work.
+              wrapRef.current?.querySelector('button')?.focus();
+              onUpdateScore(teamId, delta);
+            }}
+            onCustom={() => {
+              close();
+              onOpenKeypad(teamId, 1);
+            }}
+          />
+        )}
       >
-        <Ellipsis
-          aria-hidden="true"
-          className="text-white"
-          strokeWidth={3}
-          style={{ width: iconSize, height: iconSize }}
-        />
-      </span>
-    </BadgePopover>
+        <span
+          title={label}
+          className="flex items-center justify-center bg-current rounded-lg border-solid border-white hover:brightness-110 transition"
+          style={{
+            width: size,
+            height: size,
+            borderWidth: 'clamp(2px, 0.8cqmin, 3px)',
+          }}
+        >
+          <Ellipsis
+            aria-hidden="true"
+            className="text-white"
+            strokeWidth={3}
+            style={{ width: iconSize, height: iconSize }}
+          />
+        </span>
+      </BadgePopover>
+    </span>
   );
 };

@@ -6,8 +6,6 @@ import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
 import { ScoreOptionsButton } from './ScoreAmountMenu';
-
-export const OPTIONS_PLACEMENT: 'row' | 'corner' = 'corner';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -16,6 +14,9 @@ import {
   normalizeScoreboardColor,
 } from '@/config/scoreboard';
 import { tourFieldAttr } from '@/config/tourAnchors';
+
+// Temporary: Paul picks one placement, then this goes.
+const OPTIONS_PLACEMENT = 'row' as 'row' | 'corner';
 
 const COLOR_STYLES: Record<
   ScoreboardColor,
@@ -185,9 +186,19 @@ export const ScoreboardItem = React.memo(
         widgetId={widgetId}
         bgClass={colorClass}
         textClass={buttonIconColor}
-        size={inRow ? mainSize : 'clamp(20px, 9cqmin, 44px)'}
+        size={
+          inRow
+            ? multi
+              ? 'calc(2 * clamp(3px, 3cqmin, 16px) + clamp(9px, min(8cqmin, 6.5cqw), 40px))'
+              : mainSize
+            : 'clamp(20px, 9cqmin, 44px)'
+        }
         iconSize={
-          inRow ? 'clamp(12px, 10cqmin, 40px)' : 'clamp(12px, 6cqmin, 26px)'
+          inRow
+            ? multi
+              ? 'clamp(9px, min(8cqmin, 6.5cqw), 40px)'
+              : 'clamp(14px, 14cqmin, 56px)'
+            : 'clamp(12px, 6cqmin, 26px)'
         }
       />
     ) : null;
@@ -211,12 +222,8 @@ export const ScoreboardItem = React.memo(
             style={{
               fontSize: `calc(clamp(9px, min(10cqmin, ${(170 / nameLength).toFixed(1)}cqw), 48px) * var(--widget-text-scale, 1))`,
               marginBottom: 'clamp(2px, 2cqmin, 12px)',
-              paddingLeft: inCorner
-                ? 'clamp(2px, 2cqmin, 12px)'
-                : 'clamp(2px, 2cqmin, 12px)',
-              paddingRight: inCorner
-                ? 'clamp(2px, 2cqmin, 12px)'
-                : 'clamp(2px, 2cqmin, 12px)',
+              paddingLeft: 'clamp(2px, 2cqmin, 12px)',
+              paddingRight: 'clamp(2px, 2cqmin, 12px)',
             }}
           >
             {leader && (

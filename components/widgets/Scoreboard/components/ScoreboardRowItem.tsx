@@ -231,7 +231,7 @@ export const ScoreboardRowItem = React.memo(
             widgetId={widgetId}
             bgClass={colorClass}
             textClass={buttonIconColor}
-            size="calc(2 * min(4px, 1cqmin) + min(12px, 3.5cqmin) + 4px)"
+            size="calc(2 * min(4px, 1cqmin) + min(12px, 3.5cqmin))"
             iconSize="min(12px, 3.5cqmin)"
           />
         )}

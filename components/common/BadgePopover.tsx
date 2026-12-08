@@ -32,8 +32,6 @@ interface BadgePopoverProps {
   flush?: boolean;
   /** Lets the badge shrink and wrap, such as a name in a table cell. */
   shrink?: boolean;
-  /** Which badge edge the panel lines up with. */
-  align?: 'start' | 'end';
 }
 
 const DEFAULT_PANEL_WIDTH = 340;
@@ -61,7 +59,6 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
   panelWidth: PANEL_WIDTH = DEFAULT_PANEL_WIDTH,
   flush = false,
   shrink = false,
-  align = 'end',
 }) => {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<PanelPos | null>(null);
@@ -78,10 +75,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
     const rect = triggerRef.current.getBoundingClientRect();
     const left = Math.max(
       8,
-      Math.min(
-        align === 'start' ? rect.left : rect.right - PANEL_WIDTH,
-        window.innerWidth - PANEL_WIDTH - 8
-      )
+      Math.min(rect.right - PANEL_WIDTH, window.innerWidth - PANEL_WIDTH - 8)
     );
     setPos({
       left,
@@ -89,7 +83,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
       maxHeight: Math.max(0, window.innerHeight - rect.bottom - GAP - EDGE),
       checked: false,
     });
-  }, [open, PANEL_WIDTH, align]);
+  }, [open, PANEL_WIDTH]);
 
   // Flip above the badge when the panel overflows below and there is more room above.
   useLayoutEffect(() => {
