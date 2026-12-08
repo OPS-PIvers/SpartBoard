@@ -200,8 +200,14 @@ const RENDERERS: Record<
   Button: (p) => (
     <Button
       variant={oneOf(p.variant, BUTTON_VARIANT_OPTIONS, 'primary')}
-      size={oneOf(p.size, ['sm', 'md', 'lg', 'icon'] as const, 'md')}
-      shape={oneOf(p.shape, ['default', 'pill', 'square'] as const, 'default')}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg', 'icon'] as const, 'md')}
+      shape={oneOf(
+        p.shape,
+        ['default', 'pill', 'square', 'xl'] as const,
+        'default'
+      )}
+      textCase={oneOf(p.textCase, ['caps', 'sentence'] as const, 'caps')}
+      fullWidth={bool(p.fullWidth)}
       icon={iconNode(p.icon)}
       isLoading={bool(p.isLoading)}
       disabled={bool(p.disabled)}
@@ -436,7 +442,9 @@ const RENDERERS: Record<
     <AiActionButton
       onClick={noop}
       anchor={NO_ANCHOR}
-      size={oneOf(p.size, ['sm', 'md'] as const, 'sm')}
+      size={oneOf(p.size, ['xs', 'sm', 'md'] as const, 'xs')}
+      variant={oneOf(p.variant, ['outline', 'solid'] as const, 'outline')}
+      busy={bool(p.busy)}
       disabled={bool(p.disabled)}
     >
       {str(p.children, 'Draft with AI')}
