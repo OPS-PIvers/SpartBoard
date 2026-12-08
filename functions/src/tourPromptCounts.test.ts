@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { parseTourPromptReport, tourPromptDocId } from './tourPromptCounts';
+import {
+  parseTourPromptReport,
+  tourPromptDocId,
+  withinDailyCap,
+} from './tourPromptCounts';
 
 const row = (over: Record<string, unknown> = {}) => ({
   source: 'first-use',
   setId: 'set_1',
-  widget: 'timer',
+  widget: 'time-tool',
   shown: 1,
   played: 0,
   dismissed: 0,
@@ -17,7 +21,7 @@ describe('parseTourPromptReport', () => {
       {
         source: 'first-use',
         setId: 'set_1',
-        widget: 'timer',
+        widget: 'time-tool',
         shown: 1,
         played: 1,
         dismissed: 0,
@@ -32,6 +36,8 @@ describe('parseTourPromptReport', () => {
           row({ source: 'whats-new' }),
           row({ setId: '../x' }),
           row({ widget: 'a/b' }),
+          row({ widget: 'not-a-widget' }),
+          row({ setId: 'a__b' }),
           row({ shown: 0 }),
           row({ shown: -3 }),
           row({ shown: 1.5 }),
@@ -65,6 +71,16 @@ describe('parseTourPromptReport', () => {
     });
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({ shown: 1, dismissed: 1 });
+  });
+});
+
+describe('withinDailyCap', () => {
+  it('stops a caller after the daily cap and resets the next day', () => {
+    let ok = 0;
+    for (let i = 0; i < 400; i++) if (withinDailyCap('u1', '2026-12-08')) ok++;
+    expect(ok).toBe(300);
+    expect(withinDailyCap('u1', '2026-12-09')).toBe(true);
+    expect(withinDailyCap('u2', '2026-12-08')).toBe(true);
   });
 });
 

@@ -18,6 +18,16 @@ const pending = new Map<string, Row>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
+// Loaded on the first count, so a flush as the tab hides sends at once.
+let deps: Promise<
+  [typeof import('firebase/functions'), typeof import('@/config/firebase')]
+> | null = null;
+const loadDeps = () =>
+  (deps ??= Promise.all([
+    import('firebase/functions'),
+    import('@/config/firebase'),
+  ]));
+
 async function flush(): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
@@ -25,11 +35,7 @@ async function flush(): Promise<void> {
   pending.clear();
   if (rows.length === 0) return;
   try {
-    // Loaded here so the prompts don't pull Firebase into their tests.
-    const [{ httpsCallable }, { functions, isAuthBypass }] = await Promise.all([
-      import('firebase/functions'),
-      import('@/config/firebase'),
-    ]);
+    const [{ httpsCallable }, { functions, isAuthBypass }] = await loadDeps();
     if (isAuthBypass) return;
     await httpsCallable(functions, 'recordTourPromptsV1')({ rows });
   } catch {
@@ -39,6 +45,7 @@ async function flush(): Promise<void> {
 
 function schedule(): void {
   if (typeof window === 'undefined') return;
+  void loadDeps().catch(() => undefined);
   if (!listening) {
     listening = true;
     // Send before the tab goes away, since a prompt answer is often the last thing on a page.

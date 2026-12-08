@@ -7,13 +7,18 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isTeacherShapedToken } from './aiCallerGate';
 import { chicagoDateKey } from './adminAnalyticsHistory';
 import { GL_TOURS_COLLECTION } from './glTours';
+import { WIDGET_TYPE_LIST } from './mcp/widgetTypeList';
 
 export const TOUR_PROMPT_COLLECTION = 'tour_prompt_days';
 export const TOUR_PROMPT_SOURCES = ['first-use', 'widget-update'] as const;
 export type TourPromptSource = (typeof TOUR_PROMPT_SOURCES)[number];
 
-const SET_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const WIDGET_RE = /^[A-Za-z0-9_-]{1,64}$/;
+// No doubled underscore, so the parts of a doc id can't run together.
+const SET_ID_RE = /^(?!.*__)[A-Za-z0-9_-]{1,128}$/;
+const WIDGET_TYPES = new Set(WIDGET_TYPE_LIST);
+// Calls one signed-in user may make per instance per day; a page sends at most one every few seconds.
+const MAX_CALLS_PER_DAY = 300;
+const callsByUid = new Map<string, { day: string; calls: number }>();
 const MAX_ROWS = 20;
 // One page can't plausibly show the same prompt more often than this between flushes.
 const MAX_PER_ROW = 20;
@@ -42,7 +47,7 @@ export function parseTourPromptReport(data: unknown): TourPromptRow[] {
     const r = raw as Record<string, unknown>;
     if (!TOUR_PROMPT_SOURCES.includes(r.source as TourPromptSource)) continue;
     if (typeof r.setId !== 'string' || !SET_ID_RE.test(r.setId)) continue;
-    if (typeof r.widget !== 'string' || !WIDGET_RE.test(r.widget)) continue;
+    if (typeof r.widget !== 'string' || !WIDGET_TYPES.has(r.widget)) continue;
     const row: TourPromptRow = {
       source: r.source as TourPromptSource,
       setId: r.setId,
@@ -76,6 +81,15 @@ export const tourPromptDocId = (
   setId: string
 ) => `${day}__${source}__${widget}__${setId}`;
 
+/** Counts this call against the caller's daily cap; false once it is reached. */
+export function withinDailyCap(uid: string, day: string): boolean {
+  const entry = callsByUid.get(uid);
+  const calls = entry?.day === day ? entry.calls + 1 : 1;
+  if (callsByUid.size > 5000 && !entry) callsByUid.clear();
+  callsByUid.set(uid, { day, calls });
+  return calls <= MAX_CALLS_PER_DAY;
+}
+
 const inc = (n: number) => admin.firestore.FieldValue.increment(n);
 
 /** Adds a page's tour prompt counts to today's totals; no user is recorded. */
@@ -90,6 +104,8 @@ export const recordTourPromptsV1 = onCall(
     if (!isTeacherShapedToken(request.auth.token)) return { recorded: 0 };
     const rows = parseTourPromptReport(request.data);
     if (rows.length === 0) return { recorded: 0 };
+    const day = chicagoDateKey(Date.now());
+    if (!withinDailyCap(request.auth.uid, day)) return { recorded: 0 };
     const db = admin.firestore();
     const setIds = [...new Set(rows.map((r) => r.setId))];
     const snaps = await db.getAll(
@@ -97,7 +113,6 @@ export const recordTourPromptsV1 = onCall(
     );
     // Only real tours, so a report can't fill the collection with made-up ids.
     const real = new Set(snaps.filter((s) => s.exists).map((s) => s.id));
-    const day = chicagoDateKey(Date.now());
     const batch = db.batch();
     let recorded = 0;
     for (const r of rows) {
