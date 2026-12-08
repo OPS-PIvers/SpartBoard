@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 
 const args = {};
 const argv = process.argv.slice(2);
@@ -96,9 +96,15 @@ const responses = await sessionRef
   .collection('responses')
   .where('paperBatchId', '==', batchId)
   .get();
+// Responses already re-read by an earlier, interrupted run; never re-read twice.
+const done = new Set(Object.keys(batch.lettersRepaired ?? {}));
 let changedAnswers = 0;
 const writes = [];
 for (const r of responses.docs) {
+  if (done.has(r.id)) {
+    console.log(`response #${hash(r.id)} already re-read`);
+    continue;
+  }
   const data = r.data();
   let before = 0;
   let after = 0;
@@ -119,7 +125,7 @@ for (const r of responses.docs) {
     return { ...a, answer: text };
   });
   console.log(`response #${hash(r.id)} correct ${before} -> ${after}`);
-  if (changed) writes.push({ ref: r.ref, answers });
+  if (changed) writes.push({ id: r.id, ref: r.ref, answers });
 }
 console.log(
   `${responses.size} responses, ${writes.length} to update, ${changedAnswers} answers re-read.`
@@ -128,10 +134,16 @@ if (!args.apply) {
   console.log('Dry run. Nothing written. Add --apply to write.');
   process.exit(0);
 }
-for (let i = 0; i < writes.length; i += 400) {
+// Each chunk records its responses on the stack in the same commit, so a rerun skips them.
+for (let i = 0; i < writes.length; i += 200) {
   const wb = db.batch();
-  for (const w of writes.slice(i, i + 400))
-    wb.update(w.ref, { answers: w.answers, score: null });
+  const chunk = writes.slice(i, i + 200);
+  for (const w of chunk) wb.update(w.ref, { answers: w.answers });
+  const marks = chunk.flatMap((w) => [
+    new FieldPath('lettersRepaired', w.id),
+    true,
+  ]);
+  wb.update(batchRef, marks[0], marks[1], ...marks.slice(2));
   await wb.commit();
 }
 await batchRef.update({ choiceOrder: nextOrder, editorLetters: true });
