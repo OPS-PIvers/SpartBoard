@@ -1058,6 +1058,68 @@ export const GALLERY: GalleryCategory[] = [
         spec: { kind: 'component', component: 'EditorTabs' },
       },
       {
+        id: 'underline-tabs',
+        label: 'Page tabs',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'underline',
+            tabs: 'Overview\nStudents\nAccommodations',
+            value: 'Overview',
+          },
+          size: { w: 340, h: 48 },
+        },
+      },
+      {
+        id: 'underline-tabs-dark',
+        label: 'Page tabs on a header',
+        wide: true,
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'underline',
+            tone: 'onDark',
+            tabs: 'Student link\nGallery',
+            value: 'Student link',
+          },
+          size: { w: 340, h: 48 },
+        },
+      },
+      {
+        id: 'side-tabs',
+        label: 'Side nav',
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'side',
+            tabs: 'Profile\nAppearance\nDock\nLanguage',
+            value: 'Profile',
+          },
+          size: { w: 200, h: 176 },
+        },
+      },
+      {
+        id: 'side-tabs-dark',
+        label: 'Side nav on a rail',
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'side',
+            tone: 'onDark',
+            tabs: 'Widgets\nFeatures\nAnalytics\nAccess',
+            value: 'Widgets',
+          },
+          size: { w: 200, h: 176 },
+        },
+      },
+      {
         id: 'library-tabs',
         label: 'Library tabs',
         wide: true,
