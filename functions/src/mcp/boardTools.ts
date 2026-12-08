@@ -25,8 +25,12 @@ import {
 import { liveBoardView } from './boardShare';
 import { SETTINGS_FIELD_LIST } from './settingsFieldList';
 import { WIDGET_CATALOGUE } from './widgetCatalogue.gen';
-import { WIDGET_CONFIG_SCHEMAS } from './widgetConfigSchemas.gen';
-import { hasWidgetSchema, partialWidgetSchema } from './widgetConfigValidator';
+import {
+  hasWidgetSchema,
+  loadWidgetSchemas,
+  partialWidgetSchema,
+  widgetDefinitions,
+} from './widgetConfigValidator';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import {
@@ -155,7 +159,7 @@ function collectRefs(value: unknown, into: Set<string>): void {
       const name = decodeURIComponent(child.replace(/^#\/definitions\//, ''));
       if (!into.has(name)) {
         into.add(name);
-        collectRefs(WIDGET_CONFIG_SCHEMAS.definitions[name], into);
+        collectRefs(widgetDefinitions()[name], into);
       }
     } else collectRefs(child, into);
   }
@@ -193,7 +197,7 @@ function settingsSchema(type: string): Record<string, unknown> | null {
   return {
     ...schema,
     definitions: Object.fromEntries(
-      [...refs].map((name) => [name, WIDGET_CONFIG_SCHEMAS.definitions[name]])
+      [...refs].map((name) => [name, widgetDefinitions()[name]])
     ),
   };
 }
@@ -202,6 +206,7 @@ export async function buildBoardGuide(
   ctx: ToolContext,
   widgetTypes: readonly string[] = []
 ) {
+  await loadWidgetSchemas();
   const access = await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email);
   const types = WIDGET_TYPE_LIST.filter((t) => hasWidgetSchema(t));
   const allowed = await Promise.all(
@@ -531,6 +536,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
         const board = await liveBoardView(ctx, await readBoard(ctx, board_id));
         const shape = await resolveBoardScreen(ctx, screen);
         const collections = await loadCollections(db, uid);
+        await loadWidgetSchemas();
         const picture = describeBoard(board, shape);
         png = picture.wireframe.png;
         const inUse = inUseNote(board);

@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
+import { loadWidgetSchemas } from './widgetConfigValidator';
 import {
   inUseNote,
   summarizeSettings,
@@ -415,6 +416,10 @@ describe('get_board_guide', () => {
 });
 
 describe('board helpers', () => {
+  beforeAll(async () => {
+    await loadWidgetSchemas();
+  });
+
   it('summarizes settings without student or class state', () => {
     expect(
       summarizeSettings('random', {
