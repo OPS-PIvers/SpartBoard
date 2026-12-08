@@ -60,7 +60,22 @@ const key = (
     .get()
 ).data();
 const keyById = new Map((key?.questions ?? []).map((q) => [q.id, q]));
-const batchId = session.paperBatchId;
+// The session doesn't record its stack; its paper responses do.
+const all = await sessionRef.collection('responses').get();
+const batchIds = [
+  ...new Set(
+    all.docs
+      .map((r) => r.data().paperBatchId)
+      .filter((b) => typeof b === 'string')
+  ),
+];
+if (batchIds.length !== 1) {
+  console.log(
+    `Expected one paper stack on the session, found ${batchIds.length}.`
+  );
+  process.exit(1);
+}
+const batchId = batchIds[0];
 const batchRef = userRef.collection('paper_batches').doc(String(batchId));
 const batch = (await batchRef.get()).data();
 if (!batch || batch.answersOnly !== true) {
@@ -92,10 +107,10 @@ for (const [qid, recorded] of Object.entries(batch.choiceOrder ?? {})) {
 }
 
 const correct = (qid, text) => keyById.get(qid)?.correctAnswer === text;
-const responses = await sessionRef
-  .collection('responses')
-  .where('paperBatchId', '==', batchId)
-  .get();
+const responses = {
+  docs: all.docs.filter((r) => r.data().paperBatchId === batchId),
+};
+responses.size = responses.docs.length;
 // Responses already re-read by an earlier, interrupted run; never re-read twice.
 const done = new Set(Object.keys(batch.lettersRepaired ?? {}));
 let changedAnswers = 0;
