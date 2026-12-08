@@ -1,4 +1,5 @@
 // Video Activity editor panes on the Quiz editor layout (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 2).
+import { Button } from '@/components/common/Button';
 import { AiActionButton } from '@/components/common/AiActionButton';
 import React, {
   useCallback,
@@ -142,15 +143,17 @@ export const VideoActivityQuizContextPane = React.memo(
     const actions = (
       <>
         {questions.length > 1 && (
-          <button
+          <Button
             type="button"
             onClick={() => setTagAllOpen(true)}
             {...tourAttr('video-activity.editor-bulk-tag')}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             <Tag className="w-3.5 h-3.5 text-slate-500" />
             Tag all
-          </button>
+          </Button>
         )}
         {aiEnabled && (
           <AiActionButton
@@ -226,15 +229,16 @@ export const VideoActivityQuizContextPane = React.memo(
               </div>
               <div className="flex shrink-0 items-center justify-end gap-2">
                 {actions}
-                <button
+                <Button
                   type="button"
                   onClick={handleAdd}
                   {...tourAttr('video-activity.editor-add-question')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xs font-bold transition-colors"
+                  textCase="sentence"
+                  size="sm"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add
-                </button>
+                </Button>
               </div>
             </div>
           )}

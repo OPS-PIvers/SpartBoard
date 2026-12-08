@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Minus, RotateCcw } from 'lucide-react';
 import { WidgetData, ScoreboardConfig, ScoreboardTeam } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteScoreboardControlProps {
   widget: WidgetData;
@@ -46,9 +47,9 @@ export const RemoteScoreboardControl: React.FC<
 
   return (
     <div className="flex flex-col items-center gap-4 p-4 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Scoreboard
-      </div>
+      </SectionLabel>
 
       <div className="w-full flex flex-col gap-3">
         {teams.map((team) => (

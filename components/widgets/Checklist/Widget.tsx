@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useDashboard } from '@/context/useDashboard';
@@ -265,7 +266,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
             }
             action={
               widget.isLocked || isActiveBoardReadOnly ? undefined : (
-                <button
+                <Button
                   type="button"
                   {...tourAttr(
                     'checklist.open-settings',
@@ -277,7 +278,9 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                     markSettingsOpenedLocally(widget.id);
                     updateWidget(widget.id, { flipped: true });
                   }}
-                  className="flex items-center bg-brand-blue-primary text-white rounded-full font-bold hover:bg-brand-blue-dark transition-colors"
+                  textCase="sentence"
+                  size="sm"
+                  shape="pill"
                   style={{
                     gap: 'min(8px, 2cqmin)',
                     padding:
@@ -294,7 +297,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                     }}
                   />
                   {mode === 'manual' ? 'Add tasks' : 'Add students'}
-                </button>
+                </Button>
               )
             }
           />

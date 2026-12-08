@@ -7,6 +7,7 @@ import {
   timeToolClockPatch,
   type TimeToolClockEvent,
 } from '@/utils/timeToolClock';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteTimerControlProps {
   widget: WidgetData;
@@ -65,9 +66,9 @@ export const RemoteTimerControl: React.FC<RemoteTimerControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         {isTimer ? 'Timer' : 'Stopwatch'}
-      </div>
+      </SectionLabel>
 
       {/* Time Display */}
       <div className="relative flex items-center justify-center">

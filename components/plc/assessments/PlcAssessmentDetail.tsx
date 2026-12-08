@@ -58,6 +58,7 @@ import {
 import { AssessmentStatusBadge } from './PlcAssessmentList';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcAssessmentDetailProps {
   plc: Plc;
@@ -170,11 +171,11 @@ const QuestionRow: React.FC<{
           data-testid="choice-distribution"
           className="border-t border-slate-100 px-4 py-3"
         >
-          <h4 className="text-xxs font-bold uppercase tracking-wider text-slate-500 mb-2">
+          <SectionLabel as="h4" tracking="wider" space="md">
             {t('plcDashboard.assessmentDetail.choiceDistribution', {
               defaultValue: 'Answer distribution',
             })}
-          </h4>
+          </SectionLabel>
           <ul className="space-y-1.5">
             {distribution.map((choice) => {
               const pct =
@@ -499,8 +500,10 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
 
         <dl className="mt-4 grid grid-cols-3 gap-3">
           <div className="bg-slate-50 rounded-xl px-3 py-2.5">
-            <dt
-              className="text-xxs font-bold uppercase tracking-wider text-slate-500"
+            <SectionLabel
+              as="dt"
+              tracking="wider"
+              space="none"
               title={t('plcDashboard.assessmentDetail.studentsHint', {
                 defaultValue:
                   'Students are counted per teacher, so a student in two teachers’ classes counts twice.',
@@ -509,17 +512,17 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
               {t('plcDashboard.assessmentDetail.students', {
                 defaultValue: 'Students counted',
               })}
-            </dt>
+            </SectionLabel>
             <dd className="text-2xl font-extrabold text-slate-800 mt-0.5">
               {studentCount}
             </dd>
           </div>
           <div className="bg-slate-50 rounded-xl px-3 py-2.5">
-            <dt className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="dt" tracking="wider" space="none">
               {t('plcDashboard.assessmentDetail.teachers', {
                 defaultValue: 'Teachers',
               })}
-            </dt>
+            </SectionLabel>
             <dd className="text-2xl font-extrabold text-slate-800 mt-0.5">
               {t('plcDashboard.assessmentDetail.teachersOf', {
                 defaultValue: '{{count}} of {{total}}',
@@ -529,11 +532,11 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
             </dd>
           </div>
           <div className="bg-slate-50 rounded-xl px-3 py-2.5">
-            <dt className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="dt" tracking="wider" space="none">
               {t('plcDashboard.assessmentDetail.lastComputed', {
                 defaultValue: 'Last updated',
               })}
-            </dt>
+            </SectionLabel>
             <dd className="text-base font-bold text-slate-800 mt-1">
               {ranAt
                 ? formatShortDate(ranAt, i18n.language)
@@ -563,21 +566,23 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
         aria-labelledby="plc-results-summary-heading"
         className="bg-white border border-slate-200 rounded-2xl p-5"
       >
-        <h3
+        <SectionLabel
+          as="h3"
+          size="xs"
+          space="xl"
           id="plc-results-summary-heading"
-          className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4"
         >
           {t('plcDashboard.assessmentDetail.summaryHeading', {
             defaultValue: 'How the team did',
           })}
-        </h3>
+        </SectionLabel>
         <div className="grid gap-6 md:grid-cols-[11rem_1fr] md:items-center">
           <div>
-            <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="p" tracking="wider" space="none">
               {t('plcDashboard.assessmentDetail.teamAverage', {
                 defaultValue: 'Team average',
               })}
-            </p>
+            </SectionLabel>
             <p
               data-testid="team-average"
               className={`font-extrabold tabular-nums mt-1 ${scored ? `text-5xl ${scoreToneClass(teamAverage)}` : 'text-base text-slate-500'}`}
@@ -606,11 +611,16 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
             )}
           </div>
           <div>
-            <h4 className="text-xxs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            <SectionLabel
+              as="h4"
+              tracking="wider"
+              space="none"
+              className="mb-2.5"
+            >
               {t('plcDashboard.assessmentDetail.scoreDistribution', {
                 defaultValue: 'Score distribution',
               })}
-            </h4>
+            </SectionLabel>
             {scored && scoreBands ? (
               <ScoreDistributionChart bands={scoreBands} />
             ) : (
@@ -639,11 +649,11 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
 
       {(standards.length > 0 || targets.length > 0 || dokRows.length > 0) && (
         <section data-testid="target-mastery">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" size="xs" space="md">
             {t('plcDashboard.assessmentDetail.targetMasteryHeading', {
               defaultValue: 'Learning target mastery',
             })}
-          </h3>
+          </SectionLabel>
           {dokRows.length > 0 && targets.length > 0 && (
             <div
               role="group"
@@ -675,11 +685,11 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
           )}
           {!dokView && standards.length > 0 && (
             <div className="mb-4">
-              <h4 className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="h4" tracking="wider" space="md">
                 {t('plcDashboard.assessmentDetail.standardsHeading', {
                   defaultValue: 'Standards',
                 })}
-              </h4>
+              </SectionLabel>
               <ul className="space-y-2">
                 {standards.map((row) => (
                   <TargetAggregateRow
@@ -694,7 +704,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
           )}
           {(dokView || targets.length > 0) && (
             <div>
-              <h4 className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="h4" tracking="wider" space="md">
                 {dokView
                   ? t('plcDashboard.assessmentDetail.dokHeading', {
                       defaultValue: 'DOK levels',
@@ -702,7 +712,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
                   : t('plcDashboard.assessmentDetail.targetsHeading', {
                       defaultValue: 'Targets',
                     })}
-              </h4>
+              </SectionLabel>
               <ul className="space-y-2">
                 {(dokView ? dokRows : targets).map((row) => (
                   <TargetAggregateRow
@@ -721,7 +731,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
       {/* Per-question % correct */}
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" size="xs" space="none">
             {isCards
               ? t('plcDashboard.assessmentDetail.cardsHeading', {
                   defaultValue: 'Cards',
@@ -729,7 +739,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
               : t('plcDashboard.assessmentDetail.questionsHeading', {
                   defaultValue: 'Questions',
                 })}
-          </h3>
+          </SectionLabel>
           {questions.length > 1 && (
             <div
               role="group"

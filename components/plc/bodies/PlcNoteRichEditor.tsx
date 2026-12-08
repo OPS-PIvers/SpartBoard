@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -323,7 +324,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
   ];
   const styleMenu = (
     <div ref={styleMenuRef} className="relative mr-1">
-      <button
+      <Button
         {...tourAttr('plc-notes.text-style')}
         type="button"
         disabled={readOnly}
@@ -334,11 +335,14 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
         aria-label={t('plcDashboard.notes.rich.textSize', {
           defaultValue: 'Text size',
         })}
-        className="inline-flex w-24 items-center justify-between gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 transition-colors"
+        variant="quiet"
+        textCase="sentence"
+        size="xs"
+        className="w-24 justify-between"
       >
         {styleOptions.find((o) => o.value === style)?.label}
         <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden />
-      </button>
+      </Button>
       {styleOpen && (
         <div
           role="menu"

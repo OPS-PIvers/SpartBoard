@@ -751,11 +751,13 @@ export function ImportWizard<TData>({
               )}
               <div className="mt-auto flex flex-wrap justify-center gap-2">
                 {canPickSheet && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => void handlePickSheet()}
                     disabled={picking || loading}
-                    className={sourceButtonClass}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                     aria-label="Choose a Google Sheet from Google Drive"
                     {...tourAttr('import-wizard.pick-sheet')}
                   >
@@ -765,19 +767,21 @@ export function ImportWizard<TData>({
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                     )}
                     Choose Google Sheet
-                  </button>
+                  </Button>
                 )}
                 {supportsAnyUpload && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     {...tourAttr('import-wizard.choose-file')}
                     disabled={loading}
-                    className={sourceButtonClass}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <FileUp className="h-3.5 w-3.5" />
                     Choose file
-                  </button>
+                  </Button>
                 )}
               </div>
               {supportsAnyUpload && (
@@ -932,16 +936,18 @@ export function ImportWizard<TData>({
       )}
 
       {adapter.aiAssist && (
-        <button
+        <Button
           type="button"
           onClick={() => setAiOpen(true)}
-          className={sourceButtonClass}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
           aria-label={`AI-assist import for ${adapter.widgetLabel}`}
           {...tourAttr('import-wizard.ai-assist')}
         >
           <Wand2 className="h-3.5 w-3.5" />
           Draft with AI
-        </button>
+        </Button>
       )}
 
       {parseError && (

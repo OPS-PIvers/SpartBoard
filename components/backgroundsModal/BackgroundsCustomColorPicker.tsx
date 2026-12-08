@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
@@ -5,6 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { isCustomBackground } from '@/utils/backgrounds';
 import { tourAttr } from '@/config/tourAnchors';
 import { logError } from '@/utils/logError';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface BackgroundsCustomColorPickerProps {
   activeBackground?: string;
@@ -53,9 +55,9 @@ export const BackgroundsCustomColorPicker: React.FC<
 
   return (
     <div className="flex flex-col gap-2 p-3 rounded-lg border border-slate-200 bg-white">
-      <span className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" block={false}>
         {t('backgrounds.customColor', { defaultValue: 'Custom Color' })}
-      </span>
+      </SectionLabel>
       <div className="flex items-center gap-3">
         <input
           {...tourAttr('backgrounds.custom-color')}
@@ -65,17 +67,18 @@ export const BackgroundsCustomColorPicker: React.FC<
           className="w-10 h-10 rounded-md border border-slate-200 bg-white cursor-pointer"
         />
         <span className="font-mono text-xs text-slate-500">{customColor}</span>
-        <button
+        <Button
           {...tourAttr('backgrounds.custom-color-apply')}
           type="button"
           onClick={applyCustomColor}
           disabled={isActive}
-          className="ml-auto px-3 py-1.5 text-xxs font-bold uppercase tracking-wider bg-brand-blue-primary text-white rounded-md hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+          size="sm"
+          className="ml-auto"
         >
           {isActive
             ? t('backgrounds.applied', { defaultValue: 'Applied' })
             : t('backgrounds.apply', { defaultValue: 'Apply' })}
-        </button>
+        </Button>
       </div>
     </div>
   );

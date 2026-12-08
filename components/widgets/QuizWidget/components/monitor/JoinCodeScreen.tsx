@@ -5,6 +5,7 @@ import { Check, Copy, ExternalLink } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { QuizSession } from '@/types';
 import { withPreviewFlag } from '@/utils/urlHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
   session,
@@ -43,14 +44,20 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
       className="flex flex-col items-center text-center"
       style={{ gap: 'min(12px, 3cqmin)', padding: 'min(12px, 3cqmin) 0' }}
     >
-      <p
-        className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="semibold"
+        tracking="wider"
+        tone="gray"
+        space="none"
+        className="font-sans"
         style={{
           fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Join at {window.location.host}/quiz
-      </p>
+      </SectionLabel>
       <p
         className="font-sans font-bold text-brand-blue-dark tracking-[0.15em] tabular-nums"
         style={{

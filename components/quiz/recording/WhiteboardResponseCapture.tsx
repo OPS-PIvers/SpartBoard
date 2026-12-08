@@ -63,6 +63,7 @@ import {
 import type { CommitState } from './AudioResponseCapture';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface WhiteboardResponseCaptureProps {
   config: RecordingConfig;
@@ -517,16 +518,22 @@ export const WhiteboardResponseCapture: React.FC<
             aria-live="polite"
           >
             {showSubmitted && (
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700">
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone="success"
+                block={false}
+                className="flex items-center gap-1.5"
+              >
                 <Check aria-hidden className="h-3.5 w-3.5" />
                 {t('quizMediaResponse.capture.submittedLabel')}
-              </p>
+              </SectionLabel>
             )}
             {phase === 'prep' && (
               <p className="flex items-baseline gap-2 text-sm text-slate-600">
-                <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                <SectionLabel as="span" size="xs" block={false}>
                   {t('quizMediaResponse.capture.prepLabel')}
-                </span>
+                </SectionLabel>
                 <span className="font-mono text-2xl font-bold tabular-nums text-slate-900">
                   {formatClock(recorder.prepSecondsLeft ?? config.prepSeconds)}
                 </span>
@@ -548,9 +555,9 @@ export const WhiteboardResponseCapture: React.FC<
                   aria-hidden
                   className="inline-block h-3 w-3 rounded-full bg-red-600 ring-4 ring-red-600/20"
                 />
-                <span className="text-xs font-bold uppercase tracking-widest text-red-600">
+                <SectionLabel as="span" size="xs" tone="danger" block={false}>
                   {t('quizMediaResponse.capture.recordingLabel')}
-                </span>
+                </SectionLabel>
                 <span
                   className="font-mono text-2xl font-bold tabular-nums text-slate-900"
                   aria-live="off"

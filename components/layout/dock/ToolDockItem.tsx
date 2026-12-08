@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCcw, Trash2, Plus, X } from 'lucide-react';
@@ -14,6 +15,7 @@ import { getTitle } from '@/utils/widgetHelpers';
 import { Z_INDEX } from '@/config/zIndex';
 import { ToolMetadata, WidgetData, GlobalStyle, DockPosition } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const noop = () => undefined;
 
@@ -178,9 +180,15 @@ export const ToolDockItem = React.memo(
               className="w-56 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
             >
               <div className="bg-white/50 px-3 py-2 border-b border-white/30 flex justify-between items-center">
-                <span className="text-xxs font-black uppercase text-slate-600 tracking-wider">
+                <SectionLabel
+                  as="span"
+                  weight="black"
+                  tracking="wider"
+                  tone="secondary"
+                  block={false}
+                >
                   Restorable
-                </span>
+                </SectionLabel>
                 <span className="bg-white/60 text-slate-700 text-xxs font-bold px-1.5 py-0.5 rounded-full">
                   {minimizedWidgets.length}
                 </span>
@@ -220,17 +228,19 @@ export const ToolDockItem = React.memo(
                 ))}
               </div>
               <div className="p-1 border-t border-white/30 grid grid-cols-2 gap-1">
-                <button
+                <Button
                   {...tourTypeAttr('dock.minimized-create', tool.type)}
                   onClick={() => {
                     onAdd();
                     setShowPopover(false);
                   }}
-                  className="flex items-center justify-center gap-0.5 px-1 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold rounded-lg transition-colors"
+                  type="button"
+                  textCase="sentence"
+                  size="sm"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Create</span>
-                </button>
+                </Button>
                 <button
                   {...tourTypeAttr('dock.minimized-clear', tool.type)}
                   onClick={() => {

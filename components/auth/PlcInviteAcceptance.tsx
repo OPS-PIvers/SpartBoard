@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import {
   Loader2,
@@ -122,10 +123,15 @@ const SignInPromptCard: React.FC<{ plcName?: string }> = ({ plcName }) => {
             ? `Sign in to accept your invitation to "${plcName}" on ${APP_NAME}.`
             : `Sign in to accept your invitation to ${APP_NAME}.`}
         </p>
-        <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+        <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
           onClick={handleSignIn}
           disabled={signingIn}
-          className="group relative w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 overflow-hidden shadow-lg shadow-brand-blue-primary/25 hover:shadow-brand-blue-primary/40 hover:bg-brand-blue-dark transition-all duration-200 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
+          type="button"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
+          className="group relative overflow-hidden"
         >
           {signingIn ? (
             <Loader2 className="w-5 h-5 animate-spin relative z-10" />
@@ -135,7 +141,7 @@ const SignInPromptCard: React.FC<{ plcName?: string }> = ({ plcName }) => {
               Sign in with Google
             </span>
           )}
-        </button>
+        </Button>
       </div>
     </AuthShell>
   );
@@ -203,17 +209,22 @@ const AcceptPanel: React.FC<{
           .
         </p>
         <div className="w-full flex flex-col gap-3">
-          <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+          <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
             onClick={onAccept}
             disabled={busy}
-            className="group relative w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-brand-blue-primary/25 hover:shadow-brand-blue-primary/40 hover:bg-brand-blue-dark transition-all duration-200 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
+            className="group relative"
           >
             {action.kind === 'accepting' ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               'Accept invitation'
             )}
-          </button>
+          </Button>
           <button /* no-tour-anchor: sign-in and setup screen, never on the board */
             onClick={onDecline}
             disabled={busy}
@@ -432,14 +443,18 @@ export const PlcInviteAcceptance: React.FC = () => {
         title="Wrong account"
         message={`This invitation was sent${expected}. Sign out and sign in with the invited email.`}
         action={
-          <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+          <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
             onClick={() => {
               void signOut();
             }}
-            className="w-full bg-brand-blue-primary text-white py-3 rounded-2xl font-semibold hover:bg-brand-blue-dark transition-colors"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             Sign out
-          </button>
+          </Button>
         }
       />
     );

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mic, Wand2, Square, Trash2 } from 'lucide-react';
+import { Mic, Square, Trash2 } from 'lucide-react';
 import type { GuidedLearningNarration, GuidedLearningStep } from '@/types';
 import {
   useAudioRecording,
@@ -17,6 +17,7 @@ import type { GuidedLearningEditorController } from '../useGuidedLearningEditorS
 import { tourAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { AiActionButton } from '@/components/common/AiActionButton';
 
 /** Longest take the Studio records, in seconds. */
 const TAKE_LIMIT_SECONDS = 120;
@@ -279,21 +280,20 @@ export const StudioNarration: React.FC<StudioNarrationProps> = ({
         />
       ) : (
         <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            {...tourAttr('studio.narration-generate')}
+          <AiActionButton
+            anchor={tourAttr('studio.narration-generate')}
             onClick={() => void generate()}
-            disabled={generating || !sourceText}
+            size="sm"
+            busy={generating}
+            disabled={!sourceText}
             title={sourceText ? undefined : t('glStudio.narrationNoText')}
-            className={secondaryBtn}
           >
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
             {generating
               ? t('glStudio.narrationGenerating')
               : narration?.source === 'generated'
                 ? t('glStudio.narrationRegenerate')
                 : t('glStudio.narrationGenerate')}
-          </button>
+          </AiActionButton>
           <button
             type="button"
             {...tourAttr('studio.narration-open-recorder')}
@@ -380,18 +380,19 @@ export const StudioNarrationBatch: React.FC<{
       <span className="text-xs font-bold text-slate-600">
         {t('glStudio.narration')}
       </span>
-      <button
-        type="button"
-        {...tourAttr('studio.narration-batch-generate')}
-        onClick={() => void run()}
-        disabled={progress !== null || steps.length === 0}
-        className={`${secondaryBtn} self-start`}
-      >
-        <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-        {progress
-          ? t('glStudio.narrationAllProgress', progress)
-          : t('glStudio.narrationAll')}
-      </button>
+      <div className="self-start">
+        <AiActionButton
+          anchor={tourAttr('studio.narration-batch-generate')}
+          onClick={() => void run()}
+          size="sm"
+          busy={progress !== null}
+          disabled={steps.length === 0}
+        >
+          {progress
+            ? t('glStudio.narrationAllProgress', progress)
+            : t('glStudio.narrationAll')}
+        </AiActionButton>
+      </div>
       <p className="text-xs text-slate-500" aria-live="polite">
         {message || t('glStudio.narrationAllHint')}
       </p>

@@ -43,6 +43,7 @@ import {
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { reorderPreservingHidden } from './folderPermissions';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface FolderItemProps {
   folder: DockFolder;
@@ -228,9 +229,9 @@ export const FolderItem = React.memo(
               }`}
             >
               <div className="flex justify-between items-center mb-3">
-                <h4 className="text-xxs font-black uppercase text-slate-500 tracking-widest">
+                <SectionLabel as="h4" weight="black" space="none">
                   {folder.name}
-                </h4>
+                </SectionLabel>
                 <button
                   {...tourFieldAttr('dock.folder-rename', 'folders', folder.id)}
                   onClick={() => {

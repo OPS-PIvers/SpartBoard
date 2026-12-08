@@ -23,6 +23,7 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ASSESSMENTS, LEARNING_TARGETS } from './fixtures';
 import { EYEBROW, INPUT, META, TextLink } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PageRow {
   id: string;
@@ -219,10 +220,16 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
             lockedOn={p.id === landing}
             note={
               p.id === landing && (
-                <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="brand"
+                  block={false}
+                  className="inline-flex items-center gap-1"
+                >
                   <Home className="h-3 w-3" aria-hidden="true" />
                   Landing page
-                </span>
+                </SectionLabel>
               )
             }
             onMove={(d) => setPages((l) => move(l, i, d))}

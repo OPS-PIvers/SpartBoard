@@ -4,6 +4,7 @@ import { GlassCard } from '@/components/common/GlassCard';
 import { Modal } from '@/components/common/Modal';
 import { GlobalStyle } from '@/types';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PastePickerModalProps {
   subtitle?: string;
@@ -31,9 +32,15 @@ export const PastePickerModal: React.FC<PastePickerModalProps> = ({
     >
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-widest text-slate-800">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="ink"
+            space="none"
+          >
             How should this be pasted?
-          </h3>
+          </SectionLabel>
           {subtitle && (
             <p className="text-xs text-slate-500 mt-0.5 font-bold">
               {subtitle}

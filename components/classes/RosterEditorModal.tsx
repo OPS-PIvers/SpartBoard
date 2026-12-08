@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useContext,
   useLayoutEffect,
@@ -69,6 +70,7 @@ import {
   RestrictionsPicker,
   RestrictionsPickerCandidate,
 } from './RestrictionsPicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RosterEditorModalProps {
   isOpen: boolean;
@@ -926,16 +928,19 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                   ))}
                 </ul>
                 <div className="p-3 sticky bottom-0 bg-slate-50/80 backdrop-blur-xs border-t border-slate-200">
-                  <button
+                  <Button
                     onClick={addRow}
                     {...tourAttr('roster-editor.add-student')}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+                    type="button"
+                    variant="outline"
+                    textCase="sentence"
+                    fullWidth
                   >
                     <Plus size={16} />
                     {t('sidebar.classes.addStudent', {
                       defaultValue: 'Add Student',
                     })}
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -1304,18 +1309,20 @@ const RosterEmptyState: React.FC<RosterEmptyStateProps> = ({
       <Users size={32} />
     </div>
     <div className="flex flex-col gap-1">
-      <p className="font-black uppercase tracking-widest text-slate-500 text-sm">
+      <SectionLabel as="p" size="sm" weight="black" space="none">
         {title}
-      </p>
+      </SectionLabel>
       <p className="text-xs text-slate-400 max-w-xs">{subtitle}</p>
     </div>
-    <button
+    <Button
       onClick={onAdd}
       {...anchorProps}
-      className="mt-2 flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+      type="button"
+      textCase="sentence"
+      className="mt-2"
     >
       <Plus size={16} /> {addLabel}
-    </button>
+    </Button>
   </div>
 );
 

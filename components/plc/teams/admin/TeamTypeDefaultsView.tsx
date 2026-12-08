@@ -40,6 +40,7 @@ import {
   type RubricDraftRow,
 } from './teamTypeDefaultsModel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface TeamTypeDefaultsViewProps {
   defaults: TeamTypeDefaults;
@@ -195,9 +196,14 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
                 }}
                 note={
                   landing && (
-                    <span className="text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                    <SectionLabel
+                      as="span"
+                      tracking="wider"
+                      tone="brand"
+                      block={false}
+                    >
                       Landing page
-                    </span>
+                    </SectionLabel>
                   )
                 }
                 onMove={(d) => edit({ pages: move(draft.pages, i, d) })}

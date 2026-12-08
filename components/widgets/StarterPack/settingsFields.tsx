@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
 import { Globe, Save } from 'lucide-react';
@@ -113,11 +114,15 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
         {t('description')}
       </p>
       <div className="flex flex-col gap-2 pt-1">
-        <button
+        <Button
           type="button"
           onClick={() => void handleSavePersonal()}
           disabled={disabled}
-          className="flex w-full flex-col items-center gap-1.5 rounded-xl bg-brand-blue-primary px-4 py-3 font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
+          className="flex-col"
           {...tourAttr(
             'widget-settings.starter-pack.save-personal',
             ctx.widget.id,
@@ -129,13 +134,18 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
           <span className="text-xs font-medium text-white/70">
             {t('savePersonalHint')}
           </span>
-        </button>
+        </Button>
         {isAdmin && (
-          <button
+          <Button
             type="button"
             onClick={() => void handleSaveGlobal()}
             disabled={disabled}
-            className="flex w-full flex-col items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+            variant="success"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
+            className="flex-col"
             {...tourAttr(
               'widget-settings.starter-pack.save-global',
               ctx.widget.id,
@@ -147,7 +157,7 @@ export const StarterPackField: React.FC<{ ctx: CustomRenderCtx }> = ({
             <span className="text-xs font-medium text-white/70">
               {t('saveGlobalHint')}
             </span>
-          </button>
+          </Button>
         )}
       </div>
       {success === 'personal' && (

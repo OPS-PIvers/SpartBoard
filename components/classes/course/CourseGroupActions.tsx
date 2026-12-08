@@ -1,4 +1,5 @@
 // Link, unlink and rename: the Edit Course button on a linked Course and the inline editor it opens (D4, D5).
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil } from 'lucide-react';
@@ -14,6 +15,7 @@ import { courseEditRequests } from '@/utils/course/courseEditRequests';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseGroupProps, CourseRoster } from './types';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface CourseEditButtonProps {
   rowKey: string;
@@ -153,12 +155,9 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
       }
     >
       <div className="space-y-1">
-        <label
-          htmlFor={nameId}
-          className="block text-xxs font-bold text-slate-500 uppercase tracking-widest"
-        >
+        <SectionLabel space="none" htmlFor={nameId}>
           {t('course.linking.nameLabel', { defaultValue: 'Course name' })}
-        </label>
+        </SectionLabel>
         <input
           id={nameId}
           type="text"
@@ -170,9 +169,9 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
         />
       </div>
       <fieldset className="space-y-1">
-        <legend className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
+        <SectionLabel as="legend" space="none">
           {t('course.linking.classesLabel', { defaultValue: 'Classes' })}
-        </legend>
+        </SectionLabel>
         <ul className="max-h-64 overflow-y-auto divide-y divide-slate-200 border-y border-slate-200 bg-white">
           {rows.map(({ roster, otherCourse }, i) => {
             const id = `${nameId}-r-${roster.id}`;
@@ -212,26 +211,29 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
         </ul>
       </fieldset>
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           onClick={onDone}
           disabled={saving}
           {...tourAttr('classes.course-cancel')}
-          className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors disabled:opacity-50"
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
         >
           {t('common.cancel', { defaultValue: 'Cancel' })}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => void handleSave()}
           disabled={!canSave}
           {...tourAttr('classes.course-save')}
-          className="px-3 py-1.5 rounded-lg bg-brand-blue-primary text-xs font-bold text-white hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+          textCase="sentence"
+          size="sm"
         >
           {course
             ? t('common.save', { defaultValue: 'Save' })
             : t('course.linking.link', { defaultValue: 'Link' })}
-        </button>
+        </Button>
       </div>
     </div>
   );

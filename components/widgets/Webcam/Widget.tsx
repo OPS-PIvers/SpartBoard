@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import React, {
   useRef,
@@ -61,6 +62,7 @@ import {
   renderView,
   toOcrDataUrl,
 } from './docCamView';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NO_SIZE: Size = { width: 0, height: 0 };
 const videoSizeOf = (v: HTMLVideoElement): Size => ({
@@ -1154,15 +1156,18 @@ export const WebcamWidget: React.FC<{
                       height: 'min(16px, 4cqmin)',
                     }}
                   />
-                  <h3
-                    className="text-white uppercase tracking-widest font-bold"
+                  <SectionLabel
+                    as="h3"
+                    size="inherit"
+                    tone="white"
+                    space="none"
                     style={{
                       fontSize:
                         'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Extracted Text
-                  </h3>
+                  </SectionLabel>
                 </div>
                 <button
                   {...tourAttr('webcam.text-close', _widget.id, _widget.type)}
@@ -1203,14 +1208,18 @@ export const WebcamWidget: React.FC<{
                   gap: 'min(12px, 3cqmin)',
                 }}
               >
-                <button
+                <Button
                   {...tourAttr(
                     'webcam.send-to-notes',
                     _widget.id,
                     _widget.type
                   )}
                   onClick={handleSendToNotes}
-                  className="flex items-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all shadow-lg active:scale-95"
+                  type="button"
+                  variant="success"
+                  textCase="sentence"
+                  size="sm"
+                  shape="xl"
                   style={{
                     fontSize:
                       'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -1220,7 +1229,7 @@ export const WebcamWidget: React.FC<{
                 >
                   <FileText style={{ width: 'min(14px, 3.5cqmin)' }} />
                   Send to Notes
-                </button>
+                </Button>
                 <button
                   {...tourAttr('webcam.copy-text', _widget.id, _widget.type)}
                   onClick={handleCopy}

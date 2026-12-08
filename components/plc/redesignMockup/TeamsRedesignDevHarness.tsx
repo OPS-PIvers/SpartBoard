@@ -27,6 +27,7 @@ import { MeetingNoteMock } from './MeetingNoteMock';
 import { BLDG_TEAM, DEPT_TEAM, MENT_TEAM, PLC_TEAM } from './fixtures';
 import { SCREENS, type ScreenId } from './screens';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const PLC_PAGES: ShellPage[] = [
   { id: 'data', label: 'Data overview', icon: BarChart3 },
@@ -236,9 +237,9 @@ export const TeamsRedesignDevHarness: React.FC = () => {
       data-capture={initial.capture || undefined}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-        <span className="font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="inherit" block={false}>
           Mockup
-        </span>
+        </SectionLabel>
         <label className="flex items-center gap-2">
           Screen
           <select // no-tour-anchor: dev-only redesign mockup, never on the board

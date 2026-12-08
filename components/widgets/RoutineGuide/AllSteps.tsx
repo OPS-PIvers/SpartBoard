@@ -3,6 +3,7 @@ import { RoutineGuideStep } from '@/types';
 import { getRoutineGuideColor } from '@/config/routineGuide';
 import { RoutineIcon } from './RoutineIcon';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Keeps corner controls clear of DraggableWindow's 24px corner resize handles.
 const CORNER_CLEARANCE = 'max(26px, 3cqmin)';
@@ -114,8 +115,13 @@ export const AllSteps: React.FC<{
             >
               <span className="flex-1 min-w-0">
                 {step.label && (
-                  <span
-                    className="block font-black uppercase tracking-wider"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    weight="black"
+                    tracking="wider"
+                    tone="inherit"
+                    space="none"
                     style={{
                       fontSize:
                         'calc(min(13px, 3.75cqmin) * var(--widget-text-scale, 1))',
@@ -124,7 +130,7 @@ export const AllSteps: React.FC<{
                     }}
                   >
                     {step.label}
-                  </span>
+                  </SectionLabel>
                 )}
                 <span
                   className="block font-semibold text-slate-800 leading-snug"

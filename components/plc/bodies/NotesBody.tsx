@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -82,6 +83,7 @@ import { usePlcAssessments } from '@/hooks/usePlcAssessments';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface NotesBodyProps {
   plc: Plc;
@@ -985,9 +987,9 @@ const NotesBodyInner: React.FC<
   const notesList = (
     <aside className="flex flex-col overflow-hidden w-[260px] shrink-0 border-r border-slate-200">
       <div className="flex items-center justify-between px-3 border-b gap-1 h-14 shrink-0 border-slate-200">
-        <h3 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" space="none">
           {t('plcDashboard.notes.heading', { defaultValue: 'Notes' })}
-        </h3>
+        </SectionLabel>
         <button
           {...tourAttr('plc-notes.header-show-actions')}
           type="button"
@@ -1004,18 +1006,18 @@ const NotesBodyInner: React.FC<
         </button>
         {canEdit && (
           <div ref={newMenuRef} className="relative">
-            <button
+            <Button
               {...tourAttr('plc-notes.new-menu')}
               type="button"
               onClick={() => setNewMenuOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={newMenuOpen}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-md transition-colors"
+              size="xs"
             >
               <Plus className="w-3 h-3" />
               {t('plcDashboard.notes.newNote', { defaultValue: 'New' })}
               <ChevronDown className="w-3 h-3" />
-            </button>
+            </Button>
             {newMenuOpen && (
               <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-48">
                 {/* eslint-disable-next-line react-hooks/refs -- menu run() callbacks only fire on click */}
@@ -1337,7 +1339,7 @@ const NotesBodyInner: React.FC<
           </p>
           {canEdit ? (
             <div className="mt-3 flex items-center gap-2">
-              <button
+              <Button
                 {...tourFieldAttr(
                   'plc-notes.new-note',
                   'plc',
@@ -1345,24 +1347,25 @@ const NotesBodyInner: React.FC<
                 )}
                 type="button"
                 onClick={() => void handleCreate('freeform')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+                size="sm"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('plcDashboard.notes.newNote', {
                   defaultValue: 'New note',
                 })}
-              </button>
-              <button
+              </Button>
+              <Button
                 {...tourFieldAttr('plc-notes.new-note', 'plc', 'meeting-empty')}
                 type="button"
                 onClick={() => void handleCreate('meeting')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+                variant="secondary"
+                size="sm"
               >
                 <CalendarClock className="w-3.5 h-3.5" />
                 {t('plcDashboard.notes.meeting.newMeetingNote', {
                   defaultValue: 'New meeting note',
                 })}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="mt-3">

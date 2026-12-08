@@ -28,6 +28,7 @@ import {
   SECTION_COLORS,
   SECTION_TITLES,
 } from './constants';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const resolveIcon = (iconName?: string): React.ElementType =>
   getNamedLucideIcon(iconName, Package);
@@ -111,14 +112,20 @@ const TileGrid: React.FC<TileGridProps> = ({
                 height: 'min(52px, 38cqmin)',
               }}
             />
-            <span
-              className="font-black uppercase tracking-wide text-center leading-tight truncate w-full"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+              className="text-center leading-tight truncate w-full"
               style={{
                 fontSize: `calc(min(${16 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
               }}
             >
               {item.label}
-            </span>
+            </SectionLabel>
           </div>
         );
       })}

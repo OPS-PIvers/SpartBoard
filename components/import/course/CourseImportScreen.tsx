@@ -36,6 +36,7 @@ import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
 import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -451,9 +452,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       />
     );
   }
-
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
   const chosen = parser.length + ai.length;
   const footer = (
     <div className="flex items-center justify-center gap-3 px-6 py-3 bg-white">
@@ -469,26 +467,28 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
         {phase.kind === 'finished' ? 'Done' : 'Cancel'}
       </Button>
       {read.kind === 'ready' && phase.kind === 'checklist' && (
-        <button
+        <Button
           type="button"
           onClick={() => void start()}
           disabled={chosen === 0 || !courseName}
           {...tourAttr('import-course.import')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="h-4 w-4" />
           Import {plural(chosen, 'item')}
-        </button>
+        </Button>
       )}
       {phase.kind === 'finished' && failed.length > 0 && (
-        <button
+        <Button
           type="button"
           onClick={() => void runSave(failed)}
           {...tourAttr('import-course.retry')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -548,12 +548,13 @@ const Checklist: React.FC<ChecklistProps> = ({
   return (
     <div className="space-y-4">
       <div>
-        <label
+        <SectionLabel
+          size="xs"
+          weight="black"
           htmlFor="course-import-folder-name"
-          className="mb-1.5 block text-xs font-black uppercase tracking-widest text-slate-500"
         >
           Folder name
-        </label>
+        </SectionLabel>
         <input
           id="course-import-folder-name"
           type="text"
@@ -723,9 +724,9 @@ const FinishScreen: React.FC<{
     )}
     {links.length > 0 && (
       <section className="space-y-2 border-t border-slate-200 pt-4">
-        <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h4" size="xs" weight="black" space="none">
           Links
-        </h4>
+        </SectionLabel>
         <ul className="space-y-1">
           {links.map((r) => (
             <li key={r.id} className="flex items-center gap-2 text-sm">

@@ -18,6 +18,7 @@ import { PAPER_MARKUP_MAX_COMMENT_CHARS } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 import type { SavedMarkupComments } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const GAP = 8;
 const OFFSET = 6;
@@ -169,11 +170,14 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
       aria-label={tm('selectedMark')}
       className="flex w-max items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
     >
-      <button
+      <Button
         type="button"
         onClick={() => editor.openComment(item.id)}
         {...tourTypeAttr('quiz-grading.markup-add-comment', 'quiz')}
-        className={SMALL_BTN}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 [@media(pointer:coarse)]:h-11"
       >
         {hasComment ? (
           <MessageSquareText aria-hidden className="h-4 w-4 text-slate-500" />
@@ -181,7 +185,7 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
           <MessageSquarePlus aria-hidden className="h-4 w-4 text-slate-500" />
         )}
         {tm(hasComment ? 'editComment' : 'addComment')}
-      </button>
+      </Button>
       <span aria-hidden className="h-5 w-px bg-slate-200" />
       <button
         type="button"
@@ -270,12 +274,9 @@ export const MarkupCommentEditor: React.FC<{
       className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span
-          id={headingId}
-          className="text-xxs font-bold uppercase tracking-wider text-slate-500"
-        >
+        <SectionLabel as="span" tracking="wider" block={false} id={headingId}>
           {heading}
-        </span>
+        </SectionLabel>
         {showCounter && (
           <span
             id={counterId}

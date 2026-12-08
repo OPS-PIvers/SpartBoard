@@ -13,6 +13,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { Card } from '@/components/common/Card';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
 interface ClockConfigurationPanelProps {
@@ -173,21 +174,21 @@ export const ClockConfigurationPanel: React.FC<
               className="w-10 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white"
               title="Pick theme color"
             />
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'clock',
                 'themeColor'
               )}
+              aria-label="Theme color"
+              size="xs"
+              variant="mono"
               value={currentBuildingConfig.themeColor ?? ''}
-              onChange={(e) =>
-                handleUpdateBuilding({
-                  themeColor: e.target.value || undefined,
-                })
+              onChange={(v) =>
+                handleUpdateBuilding({ themeColor: v || undefined })
               }
               placeholder="#ffffff"
-              className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
+              className="flex-1"
             />
             {currentBuildingConfig.themeColor && (
               <TextLinkButton

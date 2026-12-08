@@ -3,7 +3,8 @@ import { LucideIcon } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
 
-export type SectionLabelSize = 'micro' | 'mini' | 'xxs' | 'xs' | 'sm';
+export type SectionLabelSize =
+  'inherit' | 'micro' | 'mini' | 'xxs' | 'xs' | 'sm';
 export type SectionLabelWeight = 'semibold' | 'bold' | 'black';
 export type SectionLabelTracking = 'wide' | 'wider' | 'widest';
 export type SectionLabelTone =
@@ -27,6 +28,7 @@ export type SectionLabelSpace = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 // Full class strings so Tailwind sees every one.
 const SIZE: Record<SectionLabelSize, string> = {
+  inherit: '',
   micro: 'text-[10px]',
   mini: 'text-[11px]',
   xxs: 'text-xxs',

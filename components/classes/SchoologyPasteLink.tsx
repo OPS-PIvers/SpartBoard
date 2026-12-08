@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Check, Link2, Loader2 } from 'lucide-react';
 import { functions } from '@/config/firebase';
@@ -185,16 +186,17 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
                 );
               })}
             </select>
-            <button
+            <Button
               type="button"
               {...tourAttr('schoology-link.paste-link')}
               onClick={() => void handleLink()}
               disabled={!rosterId || linking}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+              textCase="sentence"
+              className="shrink-0"
             >
               {linking && <Loader2 size={14} className="animate-spin" />}
               {preview.linkedRosterId ? 'Re-link' : 'Link'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

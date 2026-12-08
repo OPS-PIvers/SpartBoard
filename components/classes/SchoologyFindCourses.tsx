@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Check, Loader2, Search } from 'lucide-react';
 import { functions } from '@/config/firebase';
@@ -229,16 +230,16 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
             })}
           </ul>
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               onClick={() => void handleLinkSelected()}
               disabled={checked.size === 0 || linking}
               {...tourAttr('schoology-link.link-selected')}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
             >
               {linking && <Loader2 size={14} className="animate-spin" />}
               Link selected ({checked.size})
-            </button>
+            </Button>
           </div>
         </>
       )}

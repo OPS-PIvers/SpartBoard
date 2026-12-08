@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -143,17 +144,17 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
       >
         Cancel
       </button>
-      <button
+      <Button
         type="button"
         disabled={undecided}
         onClick={() =>
           onConfirm(picks, showDueDate && dueDate ? dueDate : null)
         }
         {...tourAttr('schoology-push.confirm')}
-        className="text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
       >
         Push
-      </button>
+      </Button>
     </div>
   );
 
@@ -337,7 +338,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                     <p className="text-xs text-brand-red-primary">{e.error}</p>
                   )}
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
                       disabled={!rowsValid || e.creating}
                       onClick={() => void handleCreate(s)}
@@ -346,13 +347,14 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                         'schoology-push',
                         courseKey
                       )}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                      textCase="sentence"
+                      size="sm"
                     >
                       {e.creating && (
                         <Loader2 size={12} className="animate-spin" />
                       )}
                       Create categories
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       disabled={e.creating}

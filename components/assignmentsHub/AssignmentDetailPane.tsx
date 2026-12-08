@@ -5,6 +5,7 @@
 // only (useAssignmentPseudonyms.ts contract) — mini-app doesn't need a name
 // map keyed by uid since its submissions ARE keyed by the resolved pseudonym.
 
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useLayoutEffect,
@@ -786,7 +787,7 @@ export const AssignmentDetailPane: React.FC<{
               >
                 {t('assignmentsHub.detail.cancel', { defaultValue: 'Cancel' })}
               </TextLinkButton>
-              <button
+              <Button
                 type="button"
                 onClick={handleSave}
                 {...tourAttr('assignments-hub.save')}
@@ -795,14 +796,15 @@ export const AssignmentDetailPane: React.FC<{
                   (!!draft.availability &&
                     closesBeforeOpens(draft.availability.all, [], undefined))
                 }
-                className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+                textCase="sentence"
+                size="sm"
               >
                 {saving
                   ? t('assignmentsHub.detail.saving', {
                       defaultValue: 'Saving…',
                     })
                   : t('assignmentsHub.detail.save', { defaultValue: 'Save' })}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -823,16 +825,17 @@ export const AssignmentDetailPane: React.FC<{
                       'No students are targeted by this assignment yet.',
                   })}
                 </p>
-                <button
+                <Button
                   type="button"
                   onClick={openEditor}
                   {...tourAttr('assignments-hub.add-students')}
-                  className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('assignmentsHub.detail.emptyRosterAddStudents', {
                     defaultValue: 'Add students',
                   })}
-                </button>
+                </Button>
               </div>
             )
           : rosterRows.map((r) => (

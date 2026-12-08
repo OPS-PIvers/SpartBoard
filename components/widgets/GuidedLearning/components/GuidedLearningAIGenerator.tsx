@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
@@ -33,6 +34,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   onClose: () => void;
@@ -455,15 +457,16 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         {images.length > 0 && (
           <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
             <div className="flex items-center justify-between">
-              <label
-                className="font-bold uppercase tracking-widest text-slate-500"
+              <SectionLabel
+                size="inherit"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {images.length} image{images.length === 1 ? '' : 's'}
-              </label>
+              </SectionLabel>
             </div>
             <DndContext
               sensors={sensors}
@@ -495,15 +498,16 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         )}
 
         <div>
-          <label
-            className="block font-bold uppercase tracking-widest text-slate-500"
+          <SectionLabel
+            size="inherit"
+            space="none"
             style={{
               fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               marginBottom: 'min(4px, 1cqmin)',
             }}
           >
             Additional instructions (optional)
-          </label>
+          </SectionLabel>
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -546,12 +550,15 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         className="flex justify-center"
         style={{ marginTop: 'min(16px, 3.5cqmin)' }}
       >
-        <button
+        <Button
           {...tourAttr('gl-ai.generate')}
           onClick={handleGenerate}
           disabled={images.length === 0 || busy || outward.locked}
           title={outward.lockedTitle}
-          className="bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(8px, 2cqmin) min(20px, 5cqmin)',
             fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
@@ -572,7 +579,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
           ) : (
             'Draft with AI'
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

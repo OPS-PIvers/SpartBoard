@@ -273,8 +273,13 @@ export const RandomClassContextButton: React.FC<
           style={iconStyle}
         />
       )}
-      <span
-        className="hidden @min-[280px]:inline font-black uppercase text-brand-blue-primary tracking-widest whitespace-nowrap"
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        block={false}
+        className="hidden @min-[280px]:inline whitespace-nowrap"
         style={{
           fontSize:
             'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
@@ -282,7 +287,7 @@ export const RandomClassContextButton: React.FC<
         aria-hidden="true"
       >
         {t('widgets.random.classContext.label', { defaultValue: 'Classes' })}
-      </span>
+      </SectionLabel>
       {canMarkAbsent && absentCount > 0 && (
         <span
           className="absolute font-black bg-red-500 text-white rounded-full leading-none tabular-nums shrink-0 pointer-events-none"

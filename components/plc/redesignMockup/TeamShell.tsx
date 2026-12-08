@@ -13,6 +13,7 @@ import {
 import { PlcDashboardRail } from '@/components/plc/PlcDashboardRail';
 import { HomeAvatarStack } from '@/components/plc/home/HomeAvatarCluster';
 import type { MockTeam } from './fixtures';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ShellPage {
   id: string;
@@ -137,15 +138,27 @@ export const TeamShell: React.FC<{
           expanded={overlay === 'members'}
           ariaLabel={`${team.memberCount} members. Open Members`}
         />
-        <span className="font-semibold uppercase tracking-widest">
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tone="inherit"
+          block={false}
+        >
           {team.memberCount} Members
-        </span>
+        </SectionLabel>
         {isLead && (
           <>
             <span className="text-slate-300">•</span>
-            <span className="font-semibold uppercase tracking-widest text-brand-blue-primary">
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="semibold"
+              tone="brand"
+              block={false}
+            >
               Lead
-            </span>
+            </SectionLabel>
           </>
         )}
         {subHeaderPopover}

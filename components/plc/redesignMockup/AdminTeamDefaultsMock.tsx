@@ -26,6 +26,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from './LayoutEditorModal';
 import { EYEBROW, INPUT, META, TextLink } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type TeamType = 'plc' | 'department' | 'building' | 'mentoring';
 
@@ -277,9 +278,14 @@ export const AdminTeamDefaultsMock: React.FC = () => {
                       switchLabel={`${label} on by default`}
                       note={
                         landing && (
-                          <span className="text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            tone="brand"
+                            block={false}
+                          >
                             Landing page
-                          </span>
+                          </SectionLabel>
                         )
                       }
                       onMove={() => undefined}

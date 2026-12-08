@@ -1,4 +1,5 @@
 // Admin "Words to check" across every Speak assignment, with Hear it and a practice run per word.
+import { Button } from '@/components/common/Button';
 import React, {
   Suspense,
   lazy,
@@ -80,9 +81,6 @@ const FlashcardPlayer = lazy(() =>
     default: m.FlashcardPlayer,
   }))
 );
-
-const smallButton =
-  'inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40';
 
 const voicesSnapshot = () =>
   speechAvailable() ? window.speechSynthesis.getVoices().length : 0;
@@ -218,7 +216,7 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
             {t('flashcards.speak.admin.wordsToCheck.rule')}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           {...tourFieldAttr(
             'admin.widget-config.field',
@@ -227,14 +225,16 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
           )}
           onClick={refresh}
           disabled={loading}
-          className={smallButton}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
             aria-hidden
           />
           {t('flashcards.speak.admin.wordsToCheck.refresh')}
-        </button>
+        </Button>
       </div>
 
       {failed && result && (
@@ -299,7 +299,7 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
                   })}
                 </span>
                 <span className="flex gap-2">
-                  <button
+                  <Button
                     type="button"
                     {...tourFieldAttr(
                       'admin.widget-config.field',
@@ -308,12 +308,14 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
                     )}
                     disabled={!canHear}
                     onClick={() => hearIt(word.term, dialect)}
-                    className={smallButton}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <Volume2 className="h-3.5 w-3.5" aria-hidden />
                     {t('flashcards.speak.player.hearIt')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     {...tourFieldAttr(
                       'admin.widget-config.field',
@@ -321,12 +323,14 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
                       'speak-words-to-check-say'
                     )}
                     onClick={() => setTrying(word)}
-                    className={smallButton}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <Mic className="h-3.5 w-3.5" aria-hidden />
                     {t('flashcards.speak.admin.wordsToCheck.sayIt')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     aria-expanded={fixing === word.key}
                     {...tourFieldAttr(
@@ -338,11 +342,13 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
                       setSavedKey(null);
                       setFixing((k) => (k === word.key ? null : word.key));
                     }}
-                    className={smallButton}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <Wrench className="h-3.5 w-3.5" aria-hidden />
                     {t('flashcards.speak.admin.wordsToCheck.fix')}
-                  </button>
+                  </Button>
                 </span>
                 {fixing === word.key && (
                   <FlashcardsSpeakWordFix

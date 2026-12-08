@@ -1,5 +1,6 @@
 // Question Banks tab of the PLC Assessments section: lists banks members shared with this PLC.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,6 +25,7 @@ import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
@@ -202,7 +204,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
   }
 
   const shareCta = canEdit ? (
-    <button
+    <Button
       {...tourAttr('plc-banks.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
@@ -214,23 +216,23 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
             })
           : undefined
       }
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      size="sm"
     >
       <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.bankLibrary.shareCta', {
         defaultValue: 'Share a bank',
       })}
-    </button>
+    </Button>
   ) : null;
 
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.bankLibrary.heading', {
             defaultValue: 'Shared Question Banks',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
             <span className="text-xxs text-slate-400">

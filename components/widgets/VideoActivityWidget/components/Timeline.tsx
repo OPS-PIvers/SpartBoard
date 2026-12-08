@@ -21,6 +21,7 @@
  * don't double-load the IFrame script when MusicWidget is also mounted.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useCallback,
@@ -546,16 +547,17 @@ export const Timeline: React.FC<TimelineProps> = ({
           </p>
           <div className="flex items-center gap-2">
             {actions}
-            <button
+            <Button
               {...tourAttr('video-activity.timeline-add')}
               type="button"
               disabled={!playerReady && !actions}
               onClick={() => onAddAtTime(Math.floor(playhead))}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary text-white font-bold px-3 py-1.5 text-xs hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-95 shadow-xs"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-3.5 h-3.5" />
               Add at {formatHms(playhead)}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

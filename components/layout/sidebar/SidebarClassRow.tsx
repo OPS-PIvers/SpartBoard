@@ -8,6 +8,7 @@ import { classActionItems, classNeedsBackfill } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface SidebarClassRowProps {
   roster: ClassRoster;
   classLinkEnabled: boolean;
@@ -71,7 +72,13 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
             })}
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+          <SectionLabel
+            as="div"
+            weight="semibold"
+            tone="faint"
+            block={false}
+            className="flex items-center gap-1.5"
+          >
             {t('sidebar.classes.studentCount', {
               count: r.students.length,
               defaultValue: '{{count}} Student',
@@ -92,7 +99,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
                 </span>
               </span>
             )}
-          </div>
+          </SectionLabel>
         )}
         {supportStaffNote && onSupportStaff && (
           <TextLinkButton

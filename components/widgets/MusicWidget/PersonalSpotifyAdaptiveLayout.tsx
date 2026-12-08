@@ -53,6 +53,7 @@ import {
 } from './PersonalSpotifyListState';
 import type { SpotifyPlayablePick } from './PersonalSpotifyLibraryTab';
 import type { MusicLayout } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Playback props for the player surfaces. The Now Playing card adds
@@ -342,8 +343,12 @@ const SearchView: React.FC<{
         <>
           {recents.length > 0 && (
             <>
-              <div
-                className="text-slate-500 uppercase tracking-wider font-semibold"
+              <SectionLabel
+                as="div"
+                size="inherit"
+                weight="semibold"
+                tracking="wider"
+                space="none"
                 style={{
                   padding:
                     'min(8px, 2cqmin) min(12px, 3cqmin) min(6px, 1.5cqmin)',
@@ -353,7 +358,7 @@ const SearchView: React.FC<{
                 }}
               >
                 Recently played
-              </div>
+              </SectionLabel>
               {recents.map((t) => (
                 <SpotifyResultRow
                   key={t.id}

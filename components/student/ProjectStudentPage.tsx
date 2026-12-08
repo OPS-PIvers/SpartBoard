@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -242,11 +243,12 @@ export const ProjectStudentPage: React.FC = () => {
           canSubmit && (
             <div className="flex justify-end">
               {/* no-tour-anchor: student screen; live tours walk teachers. */}
-              <button
+              <Button
                 type="button"
                 onClick={() => void submit()}
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-60"
+                textCase="sentence"
+                shape="xl"
               >
                 {submitting && (
                   <Loader2
@@ -255,7 +257,7 @@ export const ProjectStudentPage: React.FC = () => {
                   />
                 )}
                 Submit project
-              </button>
+              </Button>
             </div>
           )
         )}
@@ -286,14 +288,16 @@ export const ProjectStudentPage: React.FC = () => {
           )}
         </div>
         {run?.rubric && (
-          <button
+          <Button
             type="button"
             onClick={() => setRubricOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            shape="xl"
           >
             <ScrollText className="h-4 w-4" strokeWidth={2.25} />
             How this is scored
-          </button>
+          </Button>
         )}
       </div>
 

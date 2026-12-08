@@ -42,6 +42,7 @@ import { MarkupPopovers } from './markup/MarkupPopovers';
 import { MarkupCommentList } from './markup/MarkupCommentList';
 import { EarlierScanNotice } from './markup/EarlierScanNotice';
 import { handleMarkupKey } from './markup/markupKeys';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Widths relative to the panel; 1 is fit to width.
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
@@ -287,8 +288,6 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
 
   const chip =
     'inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider';
-  const button =
-    'inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50';
   const zoom = ZOOM_STEPS[zoomIdx];
   const markupReady = !!markupBox && !!shownUrl && !!imageSize;
 
@@ -313,14 +312,16 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
             {tp('unavailable')}
           </span>
           {!crop.permanent && (
-            <button /* no-tour-anchor: reloads the scan image */
+            <Button /* no-tour-anchor: reloads the scan image */
               type="button"
               onClick={() => setReloadNonce((n) => n + 1)}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               <RotateCw aria-hidden className="h-3.5 w-3.5" />
               {tp('reload')}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -376,9 +377,9 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" size="micro" tracking="wider" space="none">
           {tp('handwriting')}
-        </h4>
+        </SectionLabel>
         {status === 'pending' && (
           <span className={`${chip} bg-slate-100 text-slate-700`}>
             <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
@@ -521,14 +522,16 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
           <HardDrive aria-hidden className="h-3.5 w-3.5" />
           {tp('awaitingDrive')}
-          <button
+          <Button
             type="button"
             onClick={onConnectDrive}
             {...tourTypeAttr('quiz-grading.paper-connect-drive', 'quiz')}
-            className={button}
+            variant="outline"
+            textCase="sentence"
+            size="xs"
           >
             {tp('connectDrive')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -549,12 +552,14 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       {actions && !editing && (
         <div className="flex flex-wrap items-center gap-2">
           {(status === 'failed' || status === 'over-quota') && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={() => void run('retry', () => actions.retry(ref))}
               {...tourTypeAttr('quiz-grading.paper-retry', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'retry' ? (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
@@ -562,56 +567,62 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
                 <RotateCw aria-hidden className="h-3.5 w-3.5" />
               )}
               {tp('retry')}
-            </button>
+            </Button>
           )}
           {status === 'blank' && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               {...tourTypeAttr('quiz-grading.paper-transcribe-blank', 'quiz')}
               onClick={() =>
                 void run('transcribe', () => actions.transcribeBlank(ref))
               }
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'transcribe' && (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               )}
               {tp('transcribeBlank')}
-            </button>
+            </Button>
           )}
           {newerScan && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={() => void applyNewScan()}
               {...tourTypeAttr('quiz-grading.paper-use-new-scan', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'newScan' && (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               )}
               {tp('useNewScan')}
-            </button>
+            </Button>
           )}
           {status !== 'blank' && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={startEdit}
               {...tourTypeAttr('quiz-grading.paper-edit-transcript', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               <Pencil aria-hidden className="h-3.5 w-3.5" />
               {tp('edit')}
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {actions && editing && (
         <div className="flex flex-col gap-2">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel size="micro" tracking="wider" block={false}>
             {tp('transcriptLabel')}
             <textarea
               value={draft}
@@ -620,7 +631,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               rows={6}
               className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm font-normal normal-case tracking-normal text-slate-900 focus:border-brand-blue-primary focus:outline-hidden"
             />
-          </label>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -635,15 +646,17 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               )}
               {tp('save')}
             </Button>
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={() => setEditing(false)}
               {...tourTypeAttr('quiz-grading.paper-cancel', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {tp('cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

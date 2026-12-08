@@ -1,5 +1,6 @@
 // Flashcards tab of the PLC Assessments section: shared sets plus shared class results.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,6 +37,7 @@ import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcFlashcardsBodyProps {
   plc: Plc;
@@ -396,9 +398,9 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
 
   const heading = (label: string, count: number, cta?: React.ReactNode) => (
     <div className="flex items-baseline justify-between mb-1">
-      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+      <SectionLabel as="h3" size="xs" tone="faint" space="none">
         {label}
-      </h3>
+      </SectionLabel>
       <div className="flex items-center gap-3">
         <span className="text-xxs text-slate-400">{count}</span>
         {cta}
@@ -431,17 +433,17 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
         }),
         sets.length,
         canEdit ? (
-          <button
+          <Button
             {...tourAttr('plc-flashcards.share')}
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors"
+            size="sm"
           >
             <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
             {t('plcDashboard.flashcards.shareCta', {
               defaultValue: 'Share a set',
             })}
-          </button>
+          </Button>
         ) : undefined
       )}
 

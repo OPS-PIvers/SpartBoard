@@ -17,6 +17,11 @@ import { Toggle } from '@/components/common/Toggle';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Card } from '@/components/common/Card';
 import { SearchField } from '@/components/common/SearchField';
+import {
+  NumberField,
+  TextAreaField,
+  TextField,
+} from '@/components/common/TextField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -283,6 +288,47 @@ const RENDERERS: Record<
       size={oneOf(p.size, ['sm', 'md', 'scaled'] as const, 'md')}
       disabled={bool(p.disabled)}
       className="w-full"
+    />
+  ),
+  TextField: (p, set) => (
+    <TextField
+      label={str(p.label) || undefined}
+      aria-label={str(p.label) ? undefined : 'Text field'}
+      placeholder={str(p.placeholder)}
+      value={str(p.value)}
+      onChange={(v) => set('value', v)}
+      hint={str(p.hint) || undefined}
+      error={str(p.error) || undefined}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
+      variant={oneOf(p.variant, ['boxed', 'inline', 'mono'] as const, 'boxed')}
+      disabled={bool(p.disabled)}
+    />
+  ),
+  TextAreaField: (p, set) => (
+    <TextAreaField
+      label={str(p.label) || undefined}
+      aria-label={str(p.label) ? undefined : 'Text area'}
+      placeholder={str(p.placeholder)}
+      value={str(p.value)}
+      onChange={(v) => set('value', v)}
+      hint={str(p.hint) || undefined}
+      error={str(p.error) || undefined}
+      rows={num(p.rows, 3)}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
+      variant={oneOf(p.variant, ['boxed', 'inline', 'mono'] as const, 'boxed')}
+      disabled={bool(p.disabled)}
+    />
+  ),
+  NumberField: (p, set) => (
+    <NumberField
+      label={str(p.label) || undefined}
+      aria-label={str(p.label) ? undefined : 'Number field'}
+      value={num(p.value, 0)}
+      onChange={(v) => set('value', v)}
+      min={num(p.min, 0)}
+      max={num(p.max, 100)}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
+      disabled={bool(p.disabled)}
     />
   ),
   SettingsLabel: (p) => (

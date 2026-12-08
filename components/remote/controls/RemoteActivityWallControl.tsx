@@ -18,6 +18,7 @@ import {
   buildStudentWallLink,
 } from '@/utils/activityWallLinks';
 import { writeSessionMirror } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteActivityWallControlProps {
   widget: WidgetData;
@@ -182,9 +183,15 @@ export const RemoteActivityWallControl: React.FC<
 
   return (
     <div className="flex flex-col gap-5 p-6 h-full">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold text-center">
+      <SectionLabel
+        as="div"
+        size="xs"
+        tone="onDark"
+        space="none"
+        className="text-center"
+      >
         Activity Wall
-      </div>
+      </SectionLabel>
 
       <button /* no-tour-anchor: phone remote page, never on the board */
         onClick={toggleOpen}

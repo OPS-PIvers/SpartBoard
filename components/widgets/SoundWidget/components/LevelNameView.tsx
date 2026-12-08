@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { POSTER_LEVELS, getLevelData } from '../constants';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const splitLabel = (label: string) => {
   const [number, ...name] = label.split(' - ');
@@ -33,15 +34,20 @@ export const LevelNameView: React.FC<{
       >
         {number}
       </span>
-      <span
-        className="font-black uppercase tracking-wide leading-tight text-center"
-        // Sized by length so the longest name (Conversation) still fits the width.
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        tracking="wide"
+        tone="inherit"
+        block={false}
+        className="leading-tight text-center"
         style={{
           fontSize: `calc(${Math.min(13, 110 / name.length).toFixed(1)}cqmin * var(--widget-text-scale, 1))`,
         }}
       >
         {name}
-      </span>
+      </SectionLabel>
       {targetLevel !== null && (
         <span
           className="font-bold leading-tight"

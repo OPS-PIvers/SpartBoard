@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 
 /** Shown for the last minute before an idle sign-out; any tap or key press dismisses it. */
@@ -22,12 +23,15 @@ export const StudentIdleWarning: React.FC<{ visible: boolean }> = ({
           You will be signed out in 1 minute.
         </p>
         {/* no-tour-anchor: student screen; live tours walk teachers. */}
-        <button
+        <Button
           type="button"
-          className="mt-3 min-h-[44px] w-full rounded-xl bg-brand-blue-primary px-4 text-sm font-bold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="xl"
+          fullWidth
+          className="mt-3 min-h-[44px]"
         >
           Stay signed in
-        </button>
+        </Button>
       </div>
     </div>
   ) : null;

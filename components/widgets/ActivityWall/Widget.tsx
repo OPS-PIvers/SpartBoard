@@ -1,5 +1,6 @@
 // Activity Wall front face — a live preview of the active wall plus its toolbar.
 
+import { Button } from '@/components/common/Button';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -1020,7 +1021,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         title="Choose a wall"
         subtitle="Open the library to pick or create an Activity Wall."
         action={
-          <button
+          <Button
             type="button"
             {...tourAttr(
               'activity-wall.empty-open-library',
@@ -1028,7 +1029,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
               widget.type
             )}
             onClick={openLibrary}
-            className="rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+            textCase="sentence"
+            size="sm"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3.4cqmin)',
               fontSize:
@@ -1036,7 +1038,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }}
           >
             Open library
-          </button>
+          </Button>
         }
       />
     )
@@ -1065,11 +1067,12 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
       }
       action={
         pendingCount > 0 ? (
-          <button
+          <Button
             type="button"
             {...tourAttr('activity-wall.review-posts', widget.id, widget.type)}
             onClick={() => setModerationOpen(true)}
-            className="rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+            textCase="sentence"
+            size="sm"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3.4cqmin)',
               fontSize:
@@ -1077,7 +1080,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }}
           >
             Review posts
-          </button>
+          </Button>
         ) : undefined
       }
     />

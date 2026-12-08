@@ -7,6 +7,7 @@
  * paste survives as the list's bulk-add affordance.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
   GripVertical,
@@ -270,14 +271,17 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                   </option>
                 ))}
               </select>
-              <button
+              <Button
                 type="button"
                 onClick={() => setRubricBuilderOpen(true)}
                 {...tourAttr('projects-editor.rubric-edit')}
-                className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+                variant="outline"
+                textCase="sentence"
+                size="sm"
+                className="shrink-0"
               >
                 {draft.rubric ? 'Edit' : 'New'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -295,16 +299,18 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
           Steps ({draft.steps.length})
         </SectionLabel>
         <div className="flex items-center gap-1.5">
-          <button
+          <Button
             type="button"
             onClick={() => setBulkOpen((open) => !open)}
             aria-expanded={bulkOpen}
             {...tourAttr('projects-editor.paste-steps')}
-            className="rounded-lg px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
           >
             Paste steps
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={addStep}
             {...tourAttr('projects-editor.add-step')}
@@ -314,11 +320,12 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                 ? `A project holds up to ${MAX_STEPS} steps.`
                 : undefined
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-brand-blue-primary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-40"
+            textCase="sentence"
+            size="xs"
           >
             <Plus className="h-3 w-3" aria-hidden />
             Add step
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -343,26 +350,29 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             keeps that step&apos;s settings and its groups&apos; progress.
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={applyBulk}
               {...tourAttr('projects-editor.bulk-apply')}
               disabled={bulkText.trim().length === 0}
-              className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+              textCase="sentence"
+              size="sm"
             >
               Use these steps
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => {
                 setBulkOpen(false);
                 setBulkText('');
               }}
               {...tourAttr('projects-editor.bulk-cancel')}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
+              size="sm"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}

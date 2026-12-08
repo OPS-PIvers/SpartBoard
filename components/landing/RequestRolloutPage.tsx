@@ -10,6 +10,7 @@
  * that's everyone outside orono.k12.mn.us) get a prominent email fallback —
  * the form is the nicety, the mailto is the guarantee.
  */
+import { Button } from '@/components/common/Button';
 import { APP_NAME } from '@/config/constants';
 import React, { useState } from 'react';
 import { collection, doc, setDoc } from 'firebase/firestore';
@@ -147,10 +148,13 @@ export const RequestRolloutPage: React.FC = () => {
                 email us directly.
               </p>
               <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <button
+                <Button
                   onClick={handleSignIn}
                   disabled={signingIn}
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-6 py-3 font-bold text-white shadow-sm transition hover:bg-brand-blue-dark disabled:opacity-70"
+                  type="button"
+                  textCase="sentence"
+                  size="lg"
+                  shape="xl"
                 >
                   {signingIn ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -158,7 +162,7 @@ export const RequestRolloutPage: React.FC = () => {
                     <LogIn className="h-5 w-5" />
                   )}
                   Sign in with Google
-                </button>
+                </Button>
                 <a
                   href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
                     `${APP_NAME} pilot/district request`
@@ -266,10 +270,12 @@ export const RequestRolloutPage: React.FC = () => {
                 </p>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-8 py-3 font-bold text-white shadow-sm transition hover:bg-brand-blue-dark disabled:opacity-70"
+                textCase="sentence"
+                size="lg"
+                shape="xl"
               >
                 {submitting ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -277,7 +283,7 @@ export const RequestRolloutPage: React.FC = () => {
                   <Send className="h-5 w-5" />
                 )}
                 Send request
-              </button>
+              </Button>
             </form>
           )}
         </div>

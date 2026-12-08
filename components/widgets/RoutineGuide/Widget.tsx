@@ -39,6 +39,7 @@ import {
   useRoutineGuideGroups,
 } from './useRoutineGuideGroups';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Keeps corner controls clear of DraggableWindow's 24px corner resize handles.
 const CORNER_CLEARANCE = 'max(26px, 3cqmin)';
@@ -315,8 +316,13 @@ const StepView: React.FC<{
           size={step.imageUrl ? 'min(220px, 42cqmin)' : 'min(96px, 24cqmin)'}
         />
         {step.label && (
-          <span
-            className="font-black uppercase tracking-wider"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="black"
+            tracking="wider"
+            tone="inherit"
+            block={false}
             style={{
               fontSize:
                 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -324,7 +330,7 @@ const StepView: React.FC<{
             }}
           >
             {step.label}
-          </span>
+          </SectionLabel>
         )}
         <p
           className="font-bold text-slate-800 leading-snug"
