@@ -69,8 +69,8 @@ interface AssignedListProps<T extends AssignedListItem> {
   /** Turns on selecting several rows. `remove` deletes them and resolves to how many failed. */
   bulk?: {
     remove: (items: T[]) => Promise<number>;
-    /** Opens the publish dialog once for these closed rows. */
-    publish?: (items: T[]) => void;
+    /** Opens the publish dialog once for these closed rows; resolves true when confirmed, false when cancelled. */
+    publish?: (items: T[]) => void | Promise<boolean>;
     /** Rows that can never publish (no scores); they are left out silently. */
     canPublish?: (item: T) => boolean;
   };
@@ -288,8 +288,8 @@ export function AssignedList<T extends AssignedListItem>({
     }
     setBusy(true);
     try {
-      await action.run();
-      setPicked(new Set());
+      // A run that returns false (cancelled) keeps the selection.
+      if ((await action.run()) !== false) setPicked(new Set());
     } finally {
       setBusy(false);
     }
@@ -389,8 +389,9 @@ export function AssignedList<T extends AssignedListItem>({
                 id: 'publish',
                 label: 'Publish scores',
                 icon: Send,
-                run: () => {
-                  bulk.publish?.(publishable);
+                run: async () => {
+                  const confirmed = await bulk.publish?.(publishable);
+                  if (confirmed === false) return false;
                   if (openSkipped > 0)
                     addToast(
                       `${plural(openSkipped)} ${openSkipped === 1 ? 'was' : 'were'} skipped. ${openSkipped === 1 ? 'It is' : 'They are'} not closed yet.`,

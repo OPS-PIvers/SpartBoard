@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssignedStatus } from '@/utils/assignedStatus';
@@ -29,8 +29,7 @@ const item = (id: string, over: Partial<AssignedListItem> = {}) => ({
 describe('AssignedList bulk Publish scores', () => {
   beforeEach(() => addToast.mockClear());
 
-  it('skips a row whose classes are closed but whose assignment is still in progress', async () => {
-    const publish = vi.fn();
+  const setup = (publish: (items: AssignedListItem[]) => Promise<boolean>) => {
     render(
       <AssignedList
         items={[item('done'), item('live', { inProgress: true })]}
@@ -43,18 +42,44 @@ describe('AssignedList bulk Publish scores', () => {
         bulk={{ remove: () => Promise.resolve(0), publish }}
       />
     );
+  };
+  const publishAll = async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Select' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     await userEvent.click(
       screen.getByRole('button', { name: 'Publish scores' })
     );
+  };
+
+  it('skips an in-progress row and shows the notice only after confirm', async () => {
+    const publish = vi.fn(() => Promise.resolve(true));
+    setup(publish);
+    await publishAll();
     expect(publish).toHaveBeenCalledWith([
       expect.objectContaining({ id: 'done' }),
     ]);
-    expect(addToast).toHaveBeenCalledWith(
-      '1 assignment was skipped. It is not closed yet.',
-      'info'
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        '1 assignment was skipped. It is not closed yet.',
+        'info'
+      )
     );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: 'Select all' })
+      ).not.toBeChecked()
+    );
+  });
+
+  it('shows no notice and keeps the selection when the dialog is cancelled', async () => {
+    const publish = vi.fn(() => Promise.resolve(false));
+    setup(publish);
+    await publishAll();
+    await waitFor(() => expect(publish).toHaveBeenCalled());
+    expect(addToast).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('checkbox', { name: 'Clear selection' })
+    ).toBeChecked();
   });
 });
 

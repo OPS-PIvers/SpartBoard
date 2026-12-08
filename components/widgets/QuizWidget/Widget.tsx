@@ -113,6 +113,7 @@ import { useQuizReorder } from '@/hooks/useQuizReorder';
 import { useQuizDelete } from '@/hooks/useQuizDelete';
 import { useQuizPlcShare } from '@/hooks/useQuizPlcShare';
 import { useQuizPublish } from '@/hooks/useQuizPublish';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizAssign } from '@/hooks/useQuizAssign';
@@ -929,6 +930,7 @@ const TeacherQuizWidget: React.FC<{
   const [bulkPublishing, setBulkPublishing] = useState<QuizAssignment[] | null>(
     null
   );
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
   const requestPublishScores = (a: QuizAssignment) => {
     setPublishEndsAssignment(false);
     if (a.status === 'inactive') setPublishingAssignment(a);
@@ -2864,7 +2866,7 @@ const TeacherQuizWidget: React.FC<{
       publishingAssignment,
       setPublishingAssignment,
       bulkPublishing,
-      setBulkPublishing,
+      settleBulkPublish: bulkPublish.settle,
       publishEndsAssignment,
     });
   const linkShare = useQuizLinkShare({
@@ -4856,7 +4858,7 @@ const TeacherQuizWidget: React.FC<{
         }
         onArchiveShare={linkShare.onArchiveShare}
         onArchivePublishScores={requestPublishScores}
-        onArchivePublishMany={setBulkPublishing}
+        onArchivePublishMany={bulkPublish.request}
         onArchiveUnpublishScores={onUnpublishScores}
         onArchivePauseResume={async (a) => {
           try {

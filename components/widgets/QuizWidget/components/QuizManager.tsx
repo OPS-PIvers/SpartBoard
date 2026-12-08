@@ -589,7 +589,9 @@ interface QuizManagerProps {
   /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onArchiveDeleteMany?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: QuizAssignment[]) => void;
+  onArchivePublishMany?: (
+    assignments: QuizAssignment[]
+  ) => void | Promise<boolean>;
   /** Signed-in teacher's display name; default `teacherName` on new assignments. */
   defaultTeacherName?: string;
   /**

@@ -1,4 +1,5 @@
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
   useState,
   useCallback,
@@ -382,6 +383,7 @@ const TeacherGuidedLearningWidget: React.FC<{
   const [bulkPublishing, setBulkPublishing] = useState<
     GuidedLearningAssignment[] | null
   >(null);
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
   const [editingClasses, setEditingClasses] =
     useState<GuidedLearningAssignment | null>(null);
 
@@ -1180,7 +1182,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                   onAssignmentPublishScores={(a) => {
                     setPublishingAssignment(a);
                   }}
-                  onAssignmentPublishMany={setBulkPublishing}
+                  onAssignmentPublishMany={bulkPublish.request}
                   onAssignmentUnpublishScores={async (a) => {
                     // One-click unpublish — `unpublishAssignmentScores`
                     // is a cheap two-write batch (no set lookup, no
@@ -1444,7 +1446,7 @@ const TeacherGuidedLearningWidget: React.FC<{
           initialProtection={
             appSettings?.lastResultsProtection ?? RESULTS_PROTECTION_DEFAULTS
           }
-          onClose={() => setBulkPublishing(null)}
+          onClose={() => bulkPublish.settle(false)}
           onConfirm={async (visibility, protection) => {
             await runBulkPublish({
               targets: bulkPublishing,
@@ -1477,7 +1479,7 @@ const TeacherGuidedLearningWidget: React.FC<{
               addToast,
               logKey: 'GuidedLearningWidget.bulkPublishScores',
             });
-            setBulkPublishing(null);
+            bulkPublish.settle(true);
           }}
         />
       )}
