@@ -23,6 +23,7 @@ import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
@@ -322,15 +323,17 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
                   {targets.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {targets.map((tg) => (
-                        <span
+                        <StatusBadge
                           key={tg.id}
-                          className="inline-flex max-w-full items-center rounded-full bg-slate-100 px-2 py-0.5 text-xxs font-semibold text-slate-600"
+                          tone="neutral"
+                          uppercase={false}
+                          className="max-w-full"
                           title={tg.label}
                         >
                           <span className="truncate">
                             {tg.code ?? tg.label}
                           </span>
-                        </span>
+                        </StatusBadge>
                       ))}
                     </div>
                   )}

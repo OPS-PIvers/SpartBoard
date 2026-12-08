@@ -58,6 +58,7 @@ import type {
   QuizPlcActions,
   UnifiedAssignmentRow,
 } from './useUnifiedAssignments';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const SCHOOLOGY_PREFIX = 'schoology:';
 
@@ -103,11 +104,16 @@ const RosterRow: React.FC<{
           )}
       </div>
       {row.skipped ? (
-        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+        <StatusBadge
+          tone="warn"
+          size="xs"
+          uppercase={false}
+          className="shrink-0"
+        >
           {t('assignmentsHub.detail.skippedStatus', {
             defaultValue: 'Skipped',
           })}
-        </span>
+        </StatusBadge>
       ) : row.removed ? (
         <span className="shrink-0 text-xs font-medium text-slate-400">
           {t('assignmentsHub.detail.removedStatus', {

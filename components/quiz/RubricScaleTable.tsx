@@ -6,6 +6,7 @@ import {
   scaleRows,
 } from '@/utils/rubricPoints';
 import { formatScore } from '@/utils/formatScore';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface RubricScaleLabels {
   title: string;
@@ -91,9 +92,9 @@ export const RubricScaleTable: React.FC<{
                   />
                   %
                   {n >= edit.reviewFrom && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                    <StatusBadge tone="warn" size="xs" uppercase={false}>
                       New
-                    </span>
+                    </StatusBadge>
                   )}
                 </span>
               ) : (
