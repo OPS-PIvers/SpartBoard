@@ -887,6 +887,12 @@
 | 2026-12-07 | State & Data | `DashboardContext` `navigationWriteRef` was set before the `setDoc` ran, so a failed navigation write was deduped and never retried. The catch now clears it. [#7421](https://github.com/OPS-PIvers/SpartBoard/pull/7421) |
 | 2026-12-07 | Admin & Config | Discarded: `isTourConditionRef` used `in` on `TOUR_FACTS`, so `'toString'` passed, but the only client caller is its test and the server copy uses a Set; no user-visible effect, so no PR. |
 | 2026-12-07 | Build & Tooling | clean (`fetchOneRosterPages` and its callers, `started` budget paths, duplicate paginators). |
+| 2026-12-08 | Baseline | Not run up front; the merged-tree `validate` + `build:all` is the gate, green. `dev-paul` at `1f806bbd`, moved to `a10d03b5` (no overlap). |
+| 2026-12-08 | Widgets | `isVideoEmbed` code-mode regex matched `data-src=` and missed `m.youtube.com`. Now needs whitespace before `src` and accepts `m.`. [#7509](https://github.com/OPS-PIvers/SpartBoard/pull/7509) |
+| 2026-12-08 | Dashboard & Layout | `useCardMenu` ArrowUp with no focused item landed on item n-2. `-1` is handled explicitly. [#7510](https://github.com/OPS-PIvers/SpartBoard/pull/7510) |
+| 2026-12-08 | State & Data | `useStudentProjectRun` `myOverride` was an unchecked cast and survived the grade becoming unreleased. New `parseOverride`, merged only while released. [#7511](https://github.com/OPS-PIvers/SpartBoard/pull/7511) |
+| 2026-12-08 | Admin & Config | `combineDays` dropped `wau` on days present in both series. Now summed when both sides have it. [#7512](https://github.com/OPS-PIvers/SpartBoard/pull/7512) |
+| 2026-12-08 | Build & Tooling | Discarded: `fetchOneRosterPages` truncates if ClassLink caps `limit` below 200 (fix used `X-Total-Count`), but no evidence ClassLink caps and the fix leaves a header-less server truncated; test mocks ignore offsets. Left in backlog. |
 
 ## Backlog
 
@@ -1467,6 +1473,11 @@
 | Widgets | 2026-12-01: no test for the `useLunchCountModel` redesign hook's legacy-key case; Calendar event dedupe by title and date collapses events with unparseable times (unverified) | 2026-12-01 | open |
 | Admin & Config | 2026-12-01: `FeaturePermissionsManager.savePermission` in-flight counter still open; speech-to-text meter keeps the old month's value until the new snapshot arrives (harmless) | 2026-12-01 | open |
 | Build & Tooling | 2026-12-01: `quizFibMatch` typographic `’` still open; `lti/ags.ts`, `lineItems.ts` and ClassLink roster sync pagination audit still open | 2026-12-01 | open |
+| Widgets | GuidedLearning `loadDevicePreset`/`DevicePresetPicker` turn a missing w or h into 240; RevealGrid memory auto-flip timer restarts on any config change. (`isVideoEmbed` fixed #7509.) | 2026-12-08 | open |
+| Dashboard & Layout | `TabAwayClock` NaN `strokeDashoffset` if `limitMs` is 0 (line ~71, untested). `BellReminderHost` + `AssignmentsHubModal` double `useUnifiedAssignments` still unchecked. (ArrowUp fixed #7510.) | 2026-12-08 | open |
+| State & Data | `useStudentProjectRun` does not reset `myOverride` on `runId` change (only matters if runs share a group id); grade and override listener error callbacks swallow errors without `logError`. (#7511.) | 2026-12-08 | open |
+| Admin & Config | `useAiUsageLog` `summarizeCallLog` `out[id] ??=` on a plain object (unverified); es `lunchCount.left` plural keys. (`combineDays` fixed #7512.) | 2026-12-08 | open |
+| Build & Tooling | `fetchOneRosterPages` stops on a short page and offsets by `page*200`: wrong only if ClassLink caps `limit`; a fix needs "continue to an empty page" or `X-Total-Count` plus test mocks that honour the offset. `staffClassStudents` passes no `started` budget. | 2026-12-08 | open |
 
 ## Notes & Gotchas
 
@@ -2002,3 +2013,6 @@
 - 2026-12-07: two fixes (#7420, #7421), Dashboard, Build and Admin (discarded: no production caller) clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green, about 60 min; re-arm the 30 min Monitor). `dev-paul` did not move.
 
 - Run count: **145** | Last run: **2026-12-07**
+- 2026-12-08: four fixes (#7509-#7512), Build discarded (speculative cap, no evidence). Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green, about 35 min). In Vitest 5, `beforeEach(() => mock.mockReset())` returns the mock and Vitest calls it as a cleanup hook; use a braced body. The open `nightly/unifier-log-*` PR is the unifier's. `dev-paul` moved once (no overlap).
+
+- Run count: **146** | Last run: **2026-12-08**
