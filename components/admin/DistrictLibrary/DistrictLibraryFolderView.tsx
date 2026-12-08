@@ -523,7 +523,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => {
@@ -536,11 +536,14 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                 'admin',
                 item.id
               )}
-              className={iconButton}
+              variant="quiet"
+              textCase="sentence"
+              size="xs"
+              className="touch-target-expand relative"
             >
               <Users className="h-3.5 w-3.5" aria-hidden />
               Access
-            </button>
+            </Button>
             <OverflowMenu
               items={itemActions(item)}
               {...libraryMenuProps({
@@ -700,14 +703,17 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     return (
       <>
         {selecting && (
-          <button
+          <Button
             type="button"
             onClick={() => (all ? selection.clear() : selection.selectAll(ids))}
             {...tourAttr('admin.district-library.select-all')}
-            className={iconButton}
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
+            className="touch-target-expand relative"
           >
             {all ? 'Select none' : 'Select all'}
-          </button>
+          </Button>
         )}
         <button
           type="button"

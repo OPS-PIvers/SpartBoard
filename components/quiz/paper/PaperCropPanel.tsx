@@ -288,8 +288,6 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
 
   const chip =
     'inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider';
-  const button =
-    'inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50';
   const zoom = ZOOM_STEPS[zoomIdx];
   const markupReady = !!markupBox && !!shownUrl && !!imageSize;
 
@@ -314,14 +312,16 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
             {tp('unavailable')}
           </span>
           {!crop.permanent && (
-            <button /* no-tour-anchor: reloads the scan image */
+            <Button /* no-tour-anchor: reloads the scan image */
               type="button"
               onClick={() => setReloadNonce((n) => n + 1)}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               <RotateCw aria-hidden className="h-3.5 w-3.5" />
               {tp('reload')}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -522,14 +522,16 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
           <HardDrive aria-hidden className="h-3.5 w-3.5" />
           {tp('awaitingDrive')}
-          <button
+          <Button
             type="button"
             onClick={onConnectDrive}
             {...tourTypeAttr('quiz-grading.paper-connect-drive', 'quiz')}
-            className={button}
+            variant="outline"
+            textCase="sentence"
+            size="xs"
           >
             {tp('connectDrive')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -550,12 +552,14 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       {actions && !editing && (
         <div className="flex flex-wrap items-center gap-2">
           {(status === 'failed' || status === 'over-quota') && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={() => void run('retry', () => actions.retry(ref))}
               {...tourTypeAttr('quiz-grading.paper-retry', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'retry' ? (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
@@ -563,49 +567,55 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
                 <RotateCw aria-hidden className="h-3.5 w-3.5" />
               )}
               {tp('retry')}
-            </button>
+            </Button>
           )}
           {status === 'blank' && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               {...tourTypeAttr('quiz-grading.paper-transcribe-blank', 'quiz')}
               onClick={() =>
                 void run('transcribe', () => actions.transcribeBlank(ref))
               }
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'transcribe' && (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               )}
               {tp('transcribeBlank')}
-            </button>
+            </Button>
           )}
           {newerScan && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={() => void applyNewScan()}
               {...tourTypeAttr('quiz-grading.paper-use-new-scan', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {busy === 'newScan' && (
                 <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
               )}
               {tp('useNewScan')}
-            </button>
+            </Button>
           )}
           {status !== 'blank' && (
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={startEdit}
               {...tourTypeAttr('quiz-grading.paper-edit-transcript', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               <Pencil aria-hidden className="h-3.5 w-3.5" />
               {tp('edit')}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -636,15 +646,17 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               )}
               {tp('save')}
             </Button>
-            <button
+            <Button
               type="button"
               disabled={busy !== null}
               onClick={() => setEditing(false)}
               {...tourTypeAttr('quiz-grading.paper-cancel', 'quiz')}
-              className={button}
+              variant="outline"
+              textCase="sentence"
+              size="xs"
             >
               {tp('cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

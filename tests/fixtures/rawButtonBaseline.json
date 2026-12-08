@@ -1,28 +1,12 @@
 {
-  "components/admin/DistrictLibrary/DistrictLibraryFolderView.tsx": {
-    "quiet": 2
-  },
-  "components/admin/FlashcardsSpeakWordFix.tsx": {
-    "outline": 3
-  },
-  "components/admin/FlashcardsSpeakWordsToCheck.tsx": {
-    "outline": 4
-  },
   "components/classes/SupportStaffModal.tsx": {
-    "quiet": 3,
-    "primary": 1
+    "quiet": 1
   },
   "components/common/ChecklistSelect.tsx": {
     "outline": 1
   },
-  "components/common/dictate/TidyUpButton.tsx": {
-    "ai": 1
-  },
   "components/common/dictate/TidyUpPreview.tsx": {
     "primary": 1
-  },
-  "components/common/fileAdd/FileAddSources.tsx": {
-    "outline": 2
   },
   "components/common/library/assigned/BellReminderCard.tsx": {
     "primary": 1
@@ -34,46 +18,14 @@
     "ai": 1
   },
   "components/common/library/importer/ImportWizard.tsx": {
-    "outline": 3,
-    "ai": 1
-  },
-  "components/common/WidgetWhatsNewNotice.tsx": {
-    "ai": 1
-  },
-  "components/flashcards/TestMode.tsx": {
-    "ai": 1
-  },
-  "components/import/course/CourseImportScreen.tsx": {
-    "primary": 2
-  },
-  "components/import/ImportScreen.tsx": {
-    "ai": 1
-  },
-  "components/layout/sidebar/Sidebar.tsx": {
-    "ai": 1
-  },
-  "components/playground/FrameControls.tsx": {
-    "quiet": 1
+    "outline": 1
   },
   "components/playground/PlaygroundPhoneBar.tsx": {
     "primary": 1,
     "quiet": 2
   },
-  "components/plc/notes/meetingNotes/MeetingNotesReviewModal.tsx": {
-    "outline": 2
-  },
-  "components/plc/notes/meetingNotes/RecordingMeetingNotes.tsx": {
-    "outline": 2
-  },
-  "components/plc/settings/LearningTargetsManager.tsx": {
-    "outline": 1,
-    "primary": 4
-  },
   "components/quiz/paper/markup/MarkupPopovers.tsx": {
-    "quiet": 2
-  },
-  "components/quiz/paper/PaperCropPanel.tsx": {
-    "outline": 7
+    "quiet": 1
   },
   "components/quiz/QuizReviewScreen.tsx": {
     "primary": 1
@@ -100,19 +52,8 @@
   "components/student/writing/peerReview/PeerReviewPanels.tsx": {
     "quiet": 1
   },
-  "components/student/writing/WritingStudentShell.tsx": {
-    "outline": 4,
-    "primary": 3
-  },
   "components/supportStaff/notes/NotesTab.tsx": {
-    "primary": 4
-  },
-  "components/tours/web/WebTourHubPage.tsx": {
     "primary": 1
-  },
-  "components/widgets/Flashcards/FlashcardSetEditorModal.tsx": {
-    "quiet": 1,
-    "ai": 1
   },
   "components/widgets/GuidedLearning/components/GuidedLearningPlayer.tsx": {
     "primary": 1
@@ -122,14 +63,7 @@
   },
   "components/widgets/GuidedLearning/components/studio/StudioNarration.tsx": {
     "primary": 3,
-    "outline": 4,
-    "ai": 2
-  },
-  "components/widgets/Projects/components/ProjectGroupsManager.tsx": {
-    "outline": 2
-  },
-  "components/widgets/QuizWidget/components/CartridgeBankImportModal.tsx": {
-    "primary": 2
+    "outline": 4
   },
   "components/widgets/QuizWidget/components/monitor/MonitorShell.tsx": {
     "primary": 2
@@ -138,19 +72,10 @@
     "primary": 1
   },
   "components/widgets/QuizWidget/components/PromptAudioField.tsx": {
-    "quiet": 4
-  },
-  "components/widgets/QuizWidget/components/SchoologyInboxModal.tsx": {
-    "primary": 2
-  },
-  "components/widgets/QuizWidget/components/WhiteboardStartingPagePreviewModal.tsx": {
-    "outline": 3
+    "quiet": 2
   },
   "components/widgets/RevealGrid/settingsFields.tsx": {
     "ai": 1
-  },
-  "components/widgets/SpecialistSchedule/settingsFields.tsx": {
-    "outline": 7
   },
   "components/widgets/TimeTool/TimeToolWidget.tsx": {
     "primary": 1

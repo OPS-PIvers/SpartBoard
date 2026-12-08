@@ -825,15 +825,15 @@ const PlayControls: React.FC<{
       <div className="flex flex-wrap gap-2">
         {resumeAt !== null && (
           // no-tour-anchor: the tour page runs outside the board, where live tours can't run
-          <button
+          <Button
             type="button"
             disabled={!picturesReady}
             onClick={() => onStart(resumeAt, false)}
-            className={button}
+            textCase="sentence"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             {t('webTourHub.resume', { number: resumeAt + 1 })}
-          </button>
+          </Button>
         )}
         {/* no-tour-anchor: the tour page runs outside the board, where live tours can't run */}
         <button

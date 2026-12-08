@@ -170,11 +170,14 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
       aria-label={tm('selectedMark')}
       className="flex w-max items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
     >
-      <button
+      <Button
         type="button"
         onClick={() => editor.openComment(item.id)}
         {...tourTypeAttr('quiz-grading.markup-add-comment', 'quiz')}
-        className={SMALL_BTN}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 [@media(pointer:coarse)]:h-11"
       >
         {hasComment ? (
           <MessageSquareText aria-hidden className="h-4 w-4 text-slate-500" />
@@ -182,7 +185,7 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
           <MessageSquarePlus aria-hidden className="h-4 w-4 text-slate-500" />
         )}
         {tm(hasComment ? 'editComment' : 'addComment')}
-      </button>
+      </Button>
       <span aria-hidden className="h-5 w-px bg-slate-200" />
       <button
         type="button"

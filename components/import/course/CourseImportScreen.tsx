@@ -452,9 +452,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       />
     );
   }
-
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
   const chosen = parser.length + ai.length;
   const footer = (
     <div className="flex items-center justify-center gap-3 px-6 py-3 bg-white">
@@ -470,26 +467,28 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
         {phase.kind === 'finished' ? 'Done' : 'Cancel'}
       </Button>
       {read.kind === 'ready' && phase.kind === 'checklist' && (
-        <button
+        <Button
           type="button"
           onClick={() => void start()}
           disabled={chosen === 0 || !courseName}
           {...tourAttr('import-course.import')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="h-4 w-4" />
           Import {plural(chosen, 'item')}
-        </button>
+        </Button>
       )}
       {phase.kind === 'finished' && failed.length > 0 && (
-        <button
+        <Button
           type="button"
           onClick={() => void runSave(failed)}
           {...tourAttr('import-course.retry')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );

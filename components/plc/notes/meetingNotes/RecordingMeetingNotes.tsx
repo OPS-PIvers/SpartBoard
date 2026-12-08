@@ -32,9 +32,6 @@ interface RecordingMeetingNotesProps {
   ) => Promise<void>;
 }
 
-const outline =
-  'px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xxs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors';
-
 export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
   plcId,
   recording,
@@ -148,32 +145,36 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
     );
     if (canRequest) {
       action = (
-        <button
+        <Button
           {...tourAttr('plc-notes.request-notes')}
           type="button"
           disabled={requesting}
           onClick={() => void request()}
-          className={outline}
+          variant="outline"
+          textCase="sentence"
+          size="xs"
         >
           {t('plcDashboard.notes.meetingNotes.retry', {
             defaultValue: 'Retry',
           })}
-        </button>
+        </Button>
       );
     }
   } else if (state === 'generate' && canRequest) {
     action = (
-      <button
+      <Button
         {...tourAttr('plc-notes.request-notes')}
         type="button"
         disabled={requesting}
         onClick={() => void request()}
-        className={outline}
+        variant="outline"
+        textCase="sentence"
+        size="xs"
       >
         {t('plcDashboard.notes.meetingNotes.generate', {
           defaultValue: 'Generate notes',
         })}
-      </button>
+      </Button>
     );
   }
 

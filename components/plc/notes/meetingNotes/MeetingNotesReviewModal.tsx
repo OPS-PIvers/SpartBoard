@@ -25,9 +25,6 @@ interface MeetingNotesReviewModalProps {
   onClose: () => void;
 }
 
-const secondary =
-  'px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors';
-
 export const MeetingNotesReviewModal: React.FC<
   MeetingNotesReviewModalProps
 > = ({
@@ -83,29 +80,33 @@ export const MeetingNotesReviewModal: React.FC<
           defaultValue: 'Insert',
         })}
       </Button>
-      <button
+      <Button
         {...tourAttr('plc-notes.review-replace')}
         type="button"
         disabled={busy !== null}
         onClick={() => void run('replace', () => onApply('replace', owners))}
-        className={secondary}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         {t('plcDashboard.notes.meetingNotes.replace', {
           defaultValue: 'Replace',
         })}
-      </button>
+      </Button>
       {canRegenerate && (
-        <button
+        <Button
           {...tourAttr('plc-notes.review-regenerate')}
           type="button"
           disabled={busy !== null}
           onClick={() => void run('regenerate', onRegenerate)}
-          className={secondary}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           {t('plcDashboard.notes.meetingNotes.regenerate', {
             defaultValue: 'Regenerate',
           })}
-        </button>
+        </Button>
       )}
       <TextLinkButton
         disabled={busy !== null}

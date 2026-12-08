@@ -47,26 +47,30 @@ export const FileSourceButtons: React.FC<{
           if (files.length > 0) onFiles(files);
         }}
       />
-      <button
+      <Button
         {...anchors?.file}
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy}
-        className={fileAddButtonClass}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         <Monitor className="h-3.5 w-3.5" aria-hidden />
         Choose file
-      </button>
-      <button
+      </Button>
+      <Button
         {...anchors?.drive}
         type="button"
         onClick={onDrive}
         disabled={busy}
-        className={fileAddButtonClass}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         <CloudDownload className="h-3.5 w-3.5" aria-hidden />
         {compact ? 'Drive' : 'Choose from Drive'}
-      </button>
+      </Button>
     </>
   );
 };

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useContext,
   useEffect,
@@ -367,9 +368,6 @@ export const FlashcardSetEditorModal: React.FC<
     </div>
   );
 
-  const quietButton =
-    'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-brand-blue-primary disabled:opacity-50';
-
   const cardSources = (
     <div className="flex min-h-8 items-center gap-3">
       <SectionLabel
@@ -382,26 +380,30 @@ export const FlashcardSetEditorModal: React.FC<
         Cards
       </SectionLabel>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        <button
+        <Button
           type="button"
           onClick={() => setPasteOpen(true)}
-          className={quietButton}
+          variant="quiet"
+          textCase="sentence"
+          size="xs"
           {...tourTypeAttr('flashcards.editor-paste', 'flashcards')}
         >
           <ClipboardPaste className="h-3.5 w-3.5" aria-hidden />
           Paste cards
-        </button>
+        </Button>
         {aiEnabled && (
-          <button
+          <Button
             type="button"
             onClick={() => ai.setOpen(true)}
-            className={quietButton}
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
             title="Generate cards with AI"
             {...tourTypeAttr('flashcards-editor.draft-ai', 'flashcards')}
           >
             <Wand2 className="h-3.5 w-3.5" aria-hidden />
             Draft with AI
-          </button>
+          </Button>
         )}
       </div>
     </div>
