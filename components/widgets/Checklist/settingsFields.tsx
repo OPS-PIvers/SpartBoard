@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useId, useState } from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
@@ -116,13 +117,13 @@ export const ChecklistImportActionsField: React.FC<{
       >
         {ctx.t('widgetSettings.checklist.pasteTasks')}
       </label>
-      <textarea
+      <TextAreaField
         id={pasteId}
         value={pasted}
-        onChange={(e) => setPasted(e.target.value)}
+        onChange={setPasted}
         placeholder={ctx.t('widgetSettings.checklist.pasteTasksPlaceholder')}
         rows={4}
-        className="w-full text-xs border border-slate-200 bg-white rounded-lg px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+        size="sm"
       />
       <Button
         type="button"

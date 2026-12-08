@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useId, useMemo, useState } from 'react';
 import { Check, Trash2, X } from 'lucide-react';
 import { MaterialDefinition } from '@/types';
@@ -118,20 +119,18 @@ export const CustomMaterialForm: React.FC<CustomMaterialFormProps> = ({
           <SettingsLabel htmlFor={labelInputId} className="mb-1">
             {material ? t('editMaterialTitle') : t('newMaterial')}
           </SettingsLabel>
-          <input
+          <TextField
             id={labelInputId}
-            type="text"
             value={label}
-            onChange={(e) => setLabel(e.target.value)}
+            onChange={setLabel}
             maxLength={MAX_MATERIAL_LABEL_LENGTH}
             placeholder={t('materialPlaceholder')}
             autoFocus
-            {...tourAttr(
+            anchor={tourAttr(
               'widget-settings.materials.form-name',
               tourWidget?.id,
               tourWidget?.type
             )}
-            className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-hidden"
           />
         </div>
       </div>

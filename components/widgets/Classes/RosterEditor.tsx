@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { Student, ClassRoster } from '@/types';
 import { Save, AlertTriangle } from 'lucide-react';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
@@ -128,15 +129,18 @@ export const RosterEditor: React.FC<EditorProps> = ({
                 </div>
               </div>
               {/* no-tour-anchor: holds student names and PINs */}
-              <textarea
-                className="flex-1 border border-slate-200 focus:border-blue-400 p-3 rounded-xl resize-none text-xs font-mono focus:ring-2 focus:ring-blue-100 outline-hidden transition-all custom-scrollbar bg-slate-50/30 min-h-0"
+              <TextAreaField
                 value={firsts}
-                onChange={(e) => setFirsts(e.target.value)}
+                onChange={setFirsts}
                 placeholder={
                   showLastNames
                     ? 'Paste first names...'
                     : 'Paste full names or group names here...'
                 }
+                size="sm"
+                variant="mono"
+                resize="none"
+                className="flex-1 custom-scrollbar min-h-0"
               />
             </div>
             {showLastNames && (
@@ -157,11 +161,14 @@ export const RosterEditor: React.FC<EditorProps> = ({
                   </button>
                 </div>
                 {/* no-tour-anchor: holds student names and PINs */}
-                <textarea
-                  className="flex-1 border border-slate-200 focus:border-blue-400 p-3 rounded-xl resize-none text-xs font-mono focus:ring-2 focus:ring-blue-100 outline-hidden transition-all custom-scrollbar bg-slate-50/30 min-h-0"
+                <TextAreaField
                   value={lasts}
-                  onChange={(e) => setLasts(e.target.value)}
+                  onChange={setLasts}
                   placeholder="Paste last names..."
+                  size="sm"
+                  variant="mono"
+                  resize="none"
+                  className="flex-1 custom-scrollbar min-h-0"
                 />
               </div>
             )}
@@ -183,11 +190,14 @@ export const RosterEditor: React.FC<EditorProps> = ({
                   </button>
                 </div>
                 {/* no-tour-anchor: holds student names and PINs */}
-                <textarea
-                  className="flex-1 border border-slate-200 focus:border-violet-400 p-3 rounded-xl resize-none text-xs font-mono focus:ring-2 focus:ring-violet-100 outline-hidden transition-all custom-scrollbar bg-slate-50/30 min-h-0"
+                <TextAreaField
                   value={pins}
-                  onChange={(e) => setPins(e.target.value)}
+                  onChange={setPins}
                   placeholder={'01\n02\n03\n...'}
+                  size="sm"
+                  variant="mono"
+                  resize="none"
+                  className="flex-1 custom-scrollbar min-h-0"
                 />
               </div>
             )}

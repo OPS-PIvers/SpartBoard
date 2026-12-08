@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -47,9 +48,6 @@ interface WallEditorModalProps {
   /** Renders as a full page with a back arrow (the Library page) instead of a modal. */
   asPage?: { backLabel: string };
 }
-
-const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
 const CHANGE_LAYOUT_WARNING =
   'Changing the layout keeps every existing post and the fields it was submitted with. Posts may land in a default spot until you move them.';
@@ -391,12 +389,11 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
             >
               Title
             </label>
-            <input
+            <TextField
               id={titleId}
-              {...tourTypeAttr('editor.title', 'activity-wall')}
-              className={inputClass}
+              anchor={tourTypeAttr('editor.title', 'activity-wall')}
               value={draft.title}
-              onChange={(event) => patch({ title: event.target.value })}
+              onChange={(v) => patch({ title: v })}
             />
           </div>
 
@@ -407,13 +404,16 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
             >
               Prompt
             </label>
-            <textarea
+            <TextAreaField
               id={promptId}
-              {...tourAttr('activity-wall-editor.prompt', widgetId, widgetType)}
+              anchor={tourAttr(
+                'activity-wall-editor.prompt',
+                widgetId,
+                widgetType
+              )}
               rows={3}
-              className={inputClass}
               value={draft.prompt}
-              onChange={(event) => patch({ prompt: event.target.value })}
+              onChange={(v) => patch({ prompt: v })}
             />
           </div>
 

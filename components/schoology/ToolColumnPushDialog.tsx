@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -248,20 +249,18 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                   </p>
                   {e.rows.map((r, i) => (
                     <div key={r.key} className="flex items-center gap-2">
-                      <input
+                      <TextField
                         aria-label={`Category ${i + 1} name`}
                         value={r.title}
                         maxLength={60}
-                        onChange={(ev) =>
+                        onChange={(v) =>
                           patchEmpty(s.contextId, {
                             rows: e.rows.map((x) =>
-                              x.key === r.key
-                                ? { ...x, title: ev.target.value }
-                                : x
+                              x.key === r.key ? { ...x, title: v } : x
                             ),
                           })
                         }
-                        className="flex-1 min-w-0 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                        className="flex-1 min-w-0"
                       />
                       <input
                         aria-label={`Category ${i + 1} weight`}

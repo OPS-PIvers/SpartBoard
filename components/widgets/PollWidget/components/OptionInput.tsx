@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { isImeComposing } from '@/utils/imeComposing';
 
 interface OptionInputProps {
@@ -17,10 +18,9 @@ export const OptionInput: React.FC<OptionInputProps> = ({
 
   return (
     // no-tour-anchor: one box per answer option, generated from the option list
-    <input
-      type="text"
+    <TextField
       value={val}
-      onChange={(e) => setVal(e.target.value)}
+      onChange={setVal}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           cancelledRef.current = true;
@@ -37,8 +37,9 @@ export const OptionInput: React.FC<OptionInputProps> = ({
         }
         onSave(index, val);
       }}
-      className="flex-1 p-2 text-xs font-medium bg-white border border-slate-200 rounded-lg outline-hidden focus:border-indigo-500"
       placeholder={`Option ${index + 1}`}
+      size="sm"
+      className="flex-1"
     />
   );
 };

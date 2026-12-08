@@ -1,4 +1,5 @@
 import { useDialog } from '@/context/useDialog';
+import { TextField } from '@/components/common/TextField';
 import React, { useRef } from 'react';
 import { HelpCircle, Info, Search, Star, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -298,21 +299,18 @@ export const HotspotImagePinsField: React.FC<{ ctx: CustomRenderCtx }> = ({
             >
               {t('pinTitle').replace('{{count}}', String(index + 1))}
             </SectionLabel>
-            <input
+            <TextField
               id={`${ctx.id}-title-${hotspot.id}`}
-              type="text"
               value={hotspot.title}
-              onChange={(event) =>
-                updateHotspot(hotspot.id, { title: event.target.value })
-              }
-              {...tourFieldAttr(
+              onChange={(v) => updateHotspot(hotspot.id, { title: v })}
+              anchor={tourFieldAttr(
                 'widget-settings.hotspot-image.pin-title',
                 ctx.widget.type,
                 rowKey
               )}
               data-tour-widget={ctx.widget.id}
-              className={inputClass}
               placeholder={t('pinTitlePlaceholder')}
+              size="sm"
             />
             <SectionLabel
               weight="semibold"

@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
@@ -117,18 +118,17 @@ const SpecialistScheduleItemEditor: React.FC<{
         >
           {t('activity')}
         </label>
-        <input
+        <TextField
           id={`${ctx.id}-activity`}
-          type="text"
           value={draft.task}
-          onChange={(event) => onChange({ task: event.target.value })}
+          onChange={(v) => onChange({ task: v })}
           placeholder={t('activityPlaceholder')}
-          className={inputClass}
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.specialist-schedule.activity-input',
             ctx.widget.id,
             ctx.widget.type
           )}
+          size="sm"
         />
       </div>
 
@@ -690,22 +690,21 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             >
               {t('activity')}
             </label>
-            <input
+            <TextField
               id={`${ctx.id}-recurring-activity`}
-              type="text"
               value={draft?.task ?? ''}
-              onChange={(event) =>
+              onChange={(v) =>
                 setDraft((current) =>
-                  current ? { ...current, task: event.target.value } : current
+                  current ? { ...current, task: v } : current
                 )
               }
               placeholder={t('activityPlaceholder')}
-              className={inputClass}
-              {...tourAttr(
+              anchor={tourAttr(
                 'widget-settings.specialist-schedule.activity-input',
                 ctx.widget.id,
                 ctx.widget.type
               )}
+              size="sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">

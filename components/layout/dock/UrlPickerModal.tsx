@@ -1,4 +1,5 @@
 import { isImeComposing } from '@/utils/imeComposing';
+import { TextField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, QrCode, X, ArrowLeft, Check } from 'lucide-react';
 import { GlassCard } from '@/components/common/GlassCard';
@@ -259,17 +260,16 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
               <SectionLabel size="xs" weight="black" tone="strong">
                 Title (Optional)
               </SectionLabel>
-              <input
-                type="text"
+              <TextField
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={setTitle}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !isImeComposing(e)) handleConfirm();
                 }}
                 autoFocus
-                {...tourAttr('dock.url-picker-title')}
+                anchor={tourAttr('dock.url-picker-title')}
                 placeholder="e.g. Class Website"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
+                className="font-semibold"
               />
             </div>
 

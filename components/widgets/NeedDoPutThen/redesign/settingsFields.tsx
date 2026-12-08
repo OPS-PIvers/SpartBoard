@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type {
@@ -46,21 +47,18 @@ const SectionRow: React.FC<{
   return (
     <div className="flex flex-col gap-2 border-b border-slate-200 py-3 last:border-b-0">
       <div className="flex items-center gap-3">
-        <input
-          type="text"
-          {...tourFieldAttr(
+        <TextField
+          anchor={tourFieldAttr(
             'widget-settings.need-do-put-then.section-title',
             ctx.widget.type,
             id
           )}
           value={style.title ?? ''}
-          onChange={(event) =>
-            write({ title: event.target.value || undefined })
-          }
+          onChange={(v) => write({ title: v || undefined })}
           placeholder={name}
           maxLength={MAX_TITLE_LENGTH}
           aria-label={translate(ctx, 'sectionTitleLabel', { column: name })}
-          className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+          className="min-w-0 flex-1 font-semibold"
         />
         <span className="shrink-0 text-xs font-semibold text-slate-600">
           {translate(ctx, 'showTitle')}

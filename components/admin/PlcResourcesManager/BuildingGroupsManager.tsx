@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -282,12 +283,11 @@ export const BuildingGroupsManager: React.FC = () => {
             <SectionLabel tone="faint" htmlFor="bg-name">
               {t('admin.buildingGroups.name', { defaultValue: 'Name' })}
             </SectionLabel>
-            <input
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'name')}
+            <TextField
+              anchor={tourFieldAttr('admin-plc.group-field', 'plc', 'name')}
               id="bg-name"
-              className={inputClass}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={setName}
               placeholder={t('admin.buildingGroups.namePlaceholder', {
                 defaultValue: 'e.g. Intermediate Staff',
               })}
@@ -337,12 +337,11 @@ export const BuildingGroupsManager: React.FC = () => {
                 defaultValue: 'Co-lead emails',
               })}
             </SectionLabel>
-            <input
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'coleads')}
+            <TextField
+              anchor={tourFieldAttr('admin-plc.group-field', 'plc', 'coleads')}
               id="bg-coleads"
-              className={inputClass}
               value={coLeads}
-              onChange={(e) => setCoLeads(e.target.value)}
+              onChange={setCoLeads}
             />
           </div>
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">

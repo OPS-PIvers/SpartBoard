@@ -1,4 +1,5 @@
 // Blank type for fill in the blank: the Typed / Dropdown / Drag select, dropdown choices and the drag word bank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M9).
+import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import React from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
@@ -255,22 +256,18 @@ export const FibWordBankEditor: React.FC<{
       </div>
       {words.map((word, j) => (
         <div key={j} className="flex items-center gap-2">
-          <input
-            type="text"
+          <TextField
             value={word}
             aria-label={`Word ${j + 1}`}
             placeholder={`Word ${j + 1}`}
-            onChange={(e) =>
-              setWords(
-                words.map((w, k) => (k === j ? clean(e.target.value) : w))
-              )
+            onChange={(v) =>
+              setWords(words.map((w, k) => (k === j ? clean(v) : w)))
             }
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'quiz-editor.word-bank-word',
               'quiz',
               String(j + 1)
             )}
-            className={inputClass}
           />
           <button
             type="button"

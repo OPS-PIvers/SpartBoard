@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Station } from '@/types';
 import {
   ChevronDown,
@@ -135,37 +136,31 @@ export const StationEditor: React.FC<StationEditorProps> = ({
         <div className="p-3 space-y-3 border-t border-slate-100">
           <div>
             <SectionLabel space="xs">Title</SectionLabel>
-            <input
-              type="text"
+            <TextField
               value={station.title}
-              onChange={(e) => onChange({ title: e.target.value })}
+              onChange={(v) => onChange({ title: v })}
               placeholder="e.g. Reading Corner"
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'widget-settings.stations.title',
                 widgetType ?? 'stations',
                 fieldKey
               )}
               data-tour-widget={widgetId}
-              className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             />
           </div>
 
           <div>
             <SectionLabel space="xs">Description (optional)</SectionLabel>
-            <input
-              type="text"
+            <TextField
               value={station.description ?? ''}
-              onChange={(e) =>
-                onChange({ description: e.target.value || undefined })
-              }
+              onChange={(v) => onChange({ description: v || undefined })}
               placeholder="Short instruction for students"
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'widget-settings.stations.description',
                 widgetType ?? 'stations',
                 fieldKey
               )}
               data-tour-widget={widgetId}
-              className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             />
           </div>
 

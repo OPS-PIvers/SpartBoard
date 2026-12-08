@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -121,15 +122,13 @@ const TileEditor: React.FC<{
                 onSelect={(icon) => updateItem(index, { icon })}
               />
               {/* no-tour-anchor: per-item row, generated from the list */}
-              <input
-                type="text"
+              <TextField
                 value={item.label}
-                onChange={(event) =>
-                  updateItem(index, { label: event.target.value })
-                }
-                className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                onChange={(v) => updateItem(index, { label: v })}
                 placeholder={translate(ctx, 'itemLabel')}
                 maxLength={80}
+                size="sm"
+                className="min-w-0 flex-1 font-semibold"
               />
               <label
                 className="relative h-7 w-7 shrink-0 cursor-pointer rounded-lg border border-slate-200 shadow-xs focus-within:ring-2 focus-within:ring-brand-blue-primary"
@@ -235,12 +234,12 @@ const ListField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
               {index + 1}.
             </span>
             {/* no-tour-anchor: per-item row, generated from the list */}
-            <textarea
+            <TextAreaField
               value={item}
-              onChange={(event) =>
+              onChange={(v) =>
                 updateItems(
                   items.map((current, itemIndex) =>
-                    itemIndex === index ? event.target.value : current
+                    itemIndex === index ? v : current
                   )
                 )
               }
@@ -249,7 +248,9 @@ const ListField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
               placeholder={translate(ctx, 'stepPlaceholder', {
                 number: index + 1,
               })}
-              className="min-w-0 flex-1 resize-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+              size="sm"
+              resize="none"
+              className="min-w-0 flex-1"
             />
             {items.length > MIN_LIST_ITEMS && (
               // no-tour-anchor: per-item row, generated from the list

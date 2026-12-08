@@ -1,5 +1,6 @@
 // Create or edit one group goal from SMART frame pieces; save builds the sentence.
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -361,16 +362,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                 >
                   {t('plcGoals.students', { defaultValue: 'Students' })}
                 </SectionLabel>
-                <input
-                  {...tourFieldAttr('plc-goals.field', 'plc', 'students')}
+                <TextField
+                  anchor={tourFieldAttr('plc-goals.field', 'plc', 'students')}
                   id="goal-students"
                   value={students}
                   maxLength={200}
                   placeholder={t('plcGoals.studentsPlaceholder', {
                     defaultValue: 'our 7th graders',
                   })}
-                  onChange={(e) => setStudents(e.target.value)}
-                  className={inputClass}
+                  onChange={setStudents}
                 />
               </div>
             </div>
@@ -384,8 +384,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               >
                 {t('plcGoals.will', { defaultValue: 'Will' })}
               </SectionLabel>
-              <input
-                {...tourFieldAttr('plc-goals.field', 'plc', 'outcome')}
+              <TextField
+                anchor={tourFieldAttr('plc-goals.field', 'plc', 'outcome')}
                 id="goal-outcome"
                 value={outcome}
                 maxLength={300}
@@ -393,8 +393,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                   defaultValue:
                     'write a claim backed by two pieces of evidence',
                 })}
-                onChange={(e) => setOutcome(e.target.value)}
-                className={inputClass}
+                onChange={setOutcome}
               />
             </div>
             <div
@@ -438,16 +437,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               >
                 {t('plcGoals.measuredBy', { defaultValue: 'Measured by' })}
               </SectionLabel>
-              <input
-                {...tourFieldAttr('plc-goals.field', 'plc', 'measure')}
+              <TextField
+                anchor={tourFieldAttr('plc-goals.field', 'plc', 'measure')}
                 id="goal-measure"
                 value={measure}
                 maxLength={200}
                 placeholder={t('plcGoals.measurePlaceholder', {
                   defaultValue: 'the Unit 3 argument CFA',
                 })}
-                onChange={(e) => setMeasure(e.target.value)}
-                className={inputClass}
+                onChange={setMeasure}
               />
             </div>
             <div>
@@ -474,8 +472,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                           {routine?.name ?? p.text}
                         </span>
                       ) : (
-                        <input
-                          {...tourFieldAttr(
+                        <TextField
+                          anchor={tourFieldAttr(
                             'plc-goals.practice-text',
                             'plc',
                             p.id
@@ -494,8 +492,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                                 })
                               : undefined
                           }
-                          onChange={(e) => update(p.id, e.target.value)}
-                          className={inputClass}
+                          onChange={(v) => update(p.id, v)}
                         />
                       )}
                       <button

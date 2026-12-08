@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { lazy, Suspense, useId } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type {
@@ -19,9 +20,6 @@ interface SectionsEditorProps {
   value: WallStructure;
   onChange: (patch: WallStructure) => void;
 }
-
-const inputClass =
-  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
 const iconButtonClass =
   'rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-50 disabled:opacity-40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
@@ -73,22 +71,19 @@ const LabelledList: React.FC<LabelledListProps> = ({
             <label className="sr-only" htmlFor={`${fieldPrefix}-${item.id}`}>
               {`${itemNoun} ${index + 1} label`}
             </label>
-            <input
+            <TextField
               id={`${fieldPrefix}-${item.id}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'activity-wall-editor.section-label',
                 'activity-wall',
                 item.id
               )}
-              className={inputClass}
               value={item.label}
               placeholder={`${itemNoun} ${index + 1}`}
-              onChange={(event) =>
+              onChange={(v) =>
                 onChange(
                   items.map((entry) =>
-                    entry.id === item.id
-                      ? { ...entry, label: event.target.value }
-                      : entry
+                    entry.id === item.id ? { ...entry, label: v } : entry
                   )
                 )
               }
@@ -188,19 +183,16 @@ const TimePeriodsList: React.FC<{
                   >
                     Name
                   </label>
-                  <input
+                  <TextField
                     id={`${fieldPrefix}-${item.id}-name`}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'activity-wall-editor.period-name',
                       'activity-wall',
                       item.id
                     )}
-                    className={inputClass}
                     value={item.label}
                     placeholder={`Time period ${index + 1}`}
-                    onChange={(event) =>
-                      update(item.id, { label: event.target.value })
-                    }
+                    onChange={(v) => update(item.id, { label: v })}
                   />
                 </div>
                 <div className="w-28 shrink-0">
@@ -210,21 +202,18 @@ const TimePeriodsList: React.FC<{
                   >
                     From
                   </label>
-                  <input
+                  <TextField
                     id={`${fieldPrefix}-${item.id}-from`}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'activity-wall-editor.period-from',
                       'activity-wall',
                       item.id
                     )}
-                    className={inputClass}
                     value={item.from}
                     placeholder="1861"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
-                    onChange={(event) =>
-                      update(item.id, { from: event.target.value })
-                    }
+                    onChange={(v) => update(item.id, { from: v })}
                   />
                 </div>
                 <div className="w-28 shrink-0">
@@ -234,21 +223,18 @@ const TimePeriodsList: React.FC<{
                   >
                     To
                   </label>
-                  <input
+                  <TextField
                     id={`${fieldPrefix}-${item.id}-to`}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'activity-wall-editor.period-to',
                       'activity-wall',
                       item.id
                     )}
-                    className={inputClass}
                     value={item.to}
                     placeholder="1865"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
-                    onChange={(event) =>
-                      update(item.id, { to: event.target.value })
-                    }
+                    onChange={(v) => update(item.id, { to: v })}
                   />
                 </div>
                 <button

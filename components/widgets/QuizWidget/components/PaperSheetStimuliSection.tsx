@@ -7,6 +7,7 @@
  * the same sources back the preview here and the print itself.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
@@ -530,21 +531,19 @@ export const PaperSheetStimuliSection: React.FC<
                       </div>
                     )}
                     <div className="mt-1.5 flex items-center gap-2">
-                      <input
-                        type="text"
+                      <TextField
                         value={stimulus.caption ?? ''}
                         maxLength={CAPTION_MAX_LENGTH}
                         placeholder="Caption (optional)"
                         aria-label={`Caption for ${stimulus.label}`}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-print.sheet-stimulus-caption',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) =>
-                          update(stimulus.id, { caption: e.target.value })
-                        }
-                        className="min-w-0 flex-1 rounded-sm border border-slate-200 px-2 py-1 text-xs"
+                        onChange={(v) => update(stimulus.id, { caption: v })}
+                        size="xs"
+                        className="min-w-0 flex-1"
                       />
                       <select
                         value={stimulus.page ?? 0}

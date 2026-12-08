@@ -19,6 +19,7 @@
  * spinner themselves.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
 import { Loader2, Rocket } from 'lucide-react';
@@ -173,14 +174,12 @@ export function AssignModal<TOptions>({
           >
             Assignment Name
           </SectionLabel>
-          <input
+          <TextField
             id="assign-modal-assignment-name"
-            type="text"
             value={assignmentName ?? ''}
-            onChange={(e) => onAssignmentNameChange?.(e.target.value)}
-            {...tourAttr('assign-modal.name')}
+            onChange={(v) => onAssignmentNameChange?.(v)}
+            anchor={tourAttr('assign-modal.name')}
             placeholder="e.g. Period 2"
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
       )}
