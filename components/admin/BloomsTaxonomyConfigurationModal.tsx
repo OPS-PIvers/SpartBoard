@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { TextField } from '@/components/common/TextField';
 import {
   X,
   Triangle,
@@ -441,23 +442,18 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                           </div>
                           {items.map((item, idx) => (
                             <div key={idx} className="flex items-center gap-1">
-                              <input
-                                type="text"
-                                {...tourFieldAttr(
+                              <TextField
+                                anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'blooms-taxonomy',
                                   `item-${cat}-${idx}`
                                 )}
                                 value={item}
-                                onChange={(e) =>
-                                  updateItem(
-                                    selectedLevel,
-                                    cat,
-                                    idx,
-                                    e.target.value
-                                  )
+                                onChange={(v) =>
+                                  updateItem(selectedLevel, cat, idx, v)
                                 }
-                                className="flex-1 text-xs border border-slate-200 rounded-sm px-2 py-1 text-slate-700 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 outline-hidden"
+                                size="xs"
+                                className="flex-1"
                               />
                               <button
                                 {...tourFieldAttr(

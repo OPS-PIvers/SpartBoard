@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { CarRiderProGlobalConfig } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
@@ -19,18 +20,17 @@ export const CarRiderConfigurationPanel: React.FC<
         >
           District Portal URL
         </label>
-        <input
+        <TextField
           id="car-rider-pro-url"
-          {...tourFieldAttr(
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'car-rider-pro',
             'url'
           )}
           type="url"
           value={config.url ?? ''}
-          onChange={(e) => onChange({ ...config, url: e.target.value })}
+          onChange={(v) => onChange({ ...config, url: v })}
           placeholder="https://carriderpro.com/login/your-district"
-          className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-hidden text-sm"
         />
       </div>
     </div>

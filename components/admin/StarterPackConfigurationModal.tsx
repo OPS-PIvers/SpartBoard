@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
@@ -826,19 +827,15 @@ export const StarterPackConfigurationModal: React.FC<
                 <label className="text-sm font-semibold text-slate-600 block mb-1.5">
                   Name <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'starter-pack',
                     'name'
                   )}
                   value={formData.name}
-                  onChange={(e) =>
-                    setFormData((p) => ({ ...p, name: e.target.value }))
-                  }
+                  onChange={(v) => setFormData((p) => ({ ...p, name: v }))}
                   placeholder="e.g. Reading Workshop"
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
                 />
               </div>
 
@@ -846,22 +843,20 @@ export const StarterPackConfigurationModal: React.FC<
                 <label className="text-sm font-semibold text-slate-600 block mb-1.5">
                   Description
                 </label>
-                <input
-                  type="text"
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'starter-pack',
                     'description'
                   )}
                   value={formData.description}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setFormData((p) => ({
                       ...p,
-                      description: e.target.value,
+                      description: v,
                     }))
                   }
                   placeholder="Description"
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
                 />
               </div>
             </div>

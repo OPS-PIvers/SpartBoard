@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useMemo } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -150,14 +151,18 @@ export const EmbedConfigurationPanel: React.FC<
           </p>
 
           <div className="flex gap-2">
-            <input
-              type="text"
-              {...tourFieldAttr('admin.widget-config.field', 'embed', 'newUrl')}
+            <TextField
+              anchor={tourFieldAttr(
+                'admin.widget-config.field',
+                'embed',
+                'newUrl'
+              )}
               value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
+              onChange={setNewUrl}
               onKeyDown={(e) => e.key === 'Enter' && handleAddUrl()}
               placeholder="e.g. example.com"
-              className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-1 focus:ring-brand-blue-primary outline-hidden font-medium"
+              size="sm"
+              className="flex-1"
             />
             <Button
               {...tourTypeAttr('admin.widget-config.add', 'embed')}

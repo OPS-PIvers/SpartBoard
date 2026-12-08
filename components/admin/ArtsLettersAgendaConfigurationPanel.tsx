@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -148,9 +149,8 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
         })}
       </div>
       <div className="flex gap-2">
-        <input
-          type="text"
-          {...tourFieldAttr(
+        <TextField
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'arts-letters-agenda',
             `${listKey}-new`
@@ -159,7 +159,7 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
           value={newLabel}
           maxLength={PART_LABEL_MAX_LENGTH}
           disabled={atMax}
-          onChange={(e) => setNewLabel(e.target.value)}
+          onChange={setNewLabel}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -167,7 +167,8 @@ const PartsEditor: React.FC<PartsEditorProps> = ({
             }
           }}
           placeholder={atMax ? 'Box limit reached' : 'New box name...'}
-          className="flex-1 px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white disabled:opacity-50"
+          size="xs"
+          className="flex-1"
         />
         <Button
           type="button"

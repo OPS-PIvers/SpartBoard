@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { Plus, Trash2, MessageSquare } from 'lucide-react';
@@ -210,19 +211,17 @@ export const TalkingToolConfigurationPanel: React.FC<
               </SettingsLabel>
               {cat.stems.map((stem) => (
                 <div key={stem.id} className="flex items-center gap-2 group">
-                  <input
-                    type="text"
-                    {...tourFieldAttr(
+                  <TextField
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'talking-tool',
                       `stem-${stem.id}`
                     )}
                     value={stem.text}
-                    onChange={(e) =>
-                      updateStem(cat.id, stem.id, e.target.value)
-                    }
-                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-brand-blue-primary focus:bg-white outline-hidden transition-all"
+                    onChange={(v) => updateStem(cat.id, stem.id, v)}
                     placeholder="Enter sentence stem..."
+                    size="sm"
+                    className="flex-1"
                   />
                   <button
                     onClick={() => removeStem(cat.id, stem.id)}
