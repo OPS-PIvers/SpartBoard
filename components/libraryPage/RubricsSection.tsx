@@ -10,6 +10,7 @@ import {
   Pencil,
   Printer,
   Share2,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -37,6 +38,15 @@ import { validateRubric } from '@/utils/rubricValidate';
 import { printRubric } from '@/utils/rubricPrint';
 import { copyText } from '@/utils/copyText';
 import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
+import { RUBRIC_FILE_ACCEPT } from '@/utils/import/rubricRead';
+import {
+  FIXTURE_RUBRIC_AI,
+  useRubricAiImport,
+} from '@/hooks/useRubricAiImport';
+import {
+  RubricImportFlow,
+  type RubricImportJob,
+} from '@/components/import/RubricImportFlow';
 
 const plural = (n: number, one: string, other: string) =>
   `${n} ${n === 1 ? one : other}`;
@@ -62,7 +72,8 @@ const shareIdFrom = (input: string): string => {
   return segments[segments.length - 1] ?? '';
 };
 
-type OpenRubric = { rubric: Rubric; editing: boolean };
+type OpenRubric =
+  { rubric: Rubric; editing: boolean } | { job: RubricImportJob; id: string };
 
 /** `source` replaces the live library, for the dev page. */
 export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
@@ -90,6 +101,10 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     dir: 'desc',
   });
   const fileRef = useRef<HTMLInputElement>(null);
+  const aiFileRef = useRef<HTMLInputElement>(null);
+  const liveAi = useRubricAiImport();
+  // The dev page (fixture `source`) always offers it; its AI call is stubbed by the screenshot script.
+  const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
 
   const { duplicate } = useLibraryDuplicate<Rubric>({
     duplicate: async (rubric) => {
@@ -113,7 +128,8 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     if (problem) throw new Error(problem);
     await saveRubric(rubric);
     // A saved rubric reopens in its view, with the newest copy.
-    if (open && !open.editing) setOpen({ rubric, editing: false });
+    if (open && 'rubric' in open && !open.editing)
+      setOpen({ rubric, editing: false });
   };
 
   const share = async (rubric: Rubric) => {
@@ -172,7 +188,26 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
     });
   };
 
-  if (open) {
+  const importing =
+    open && 'job' in open ? (
+      <RubricImportFlow
+        key={open.id}
+        job={open.job}
+        onCancel={() => setOpen(null)}
+        onError={(message) => addToast(message, 'error')}
+        onSave={async (rubric) => {
+          await saveRubric(rubric);
+          setOpen(null);
+          addToast(
+            `“${rubric.title}” saved to your rubric library.`,
+            'success'
+          );
+        }}
+        asPage={{ backLabel: 'Back to Rubrics' }}
+      />
+    ) : null;
+
+  if (open && 'rubric' in open) {
     return (
       <div
         className="fixed inset-0 z-modal flex flex-col bg-white"
@@ -222,6 +257,24 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
           e.target.value = '';
         }}
       />
+      {/* no-tour-anchor: hidden file input opened by the Import menu */}
+      <input
+        ref={aiFileRef}
+        type="file"
+        accept={RUBRIC_FILE_ACCEPT}
+        className="hidden"
+        aria-label="Import a rubric file with AI"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          void rubricAi.confirm().then((ok) => {
+            if (ok)
+              setOpen({ job: { read: { file } }, id: crypto.randomUUID() });
+          });
+        }}
+      />
+      {importing}
       <LibraryShell
         widgetLabel="Rubrics"
         pageTitle="Rubrics"
@@ -233,6 +286,16 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
             icon: Upload,
             onClick: () => undefined,
             menuItems: [
+              ...(rubricAi.available
+                ? [
+                    {
+                      id: 'ai-file',
+                      label: 'PDF, Word or picture',
+                      icon: Sparkles,
+                      onClick: () => aiFileRef.current?.click(),
+                    },
+                  ]
+                : []),
               {
                 id: 'csv',
                 label: 'CSV file',
