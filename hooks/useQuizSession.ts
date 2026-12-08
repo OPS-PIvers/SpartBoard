@@ -67,7 +67,7 @@ import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
-import { untilNotAbsent } from '@/utils/absentHold';
+import { useAbsentHold } from '@/hooks/useAbsentHold';
 import {
   QuizSession,
   QuizReadAloudManifest,
@@ -137,7 +137,6 @@ import {
 } from '@/utils/quizSessionContent';
 import {
   hasPeriodAccess,
-  isMarkedAbsent,
   nextScheduledOpen,
   pickPeriodKey,
   studentPeriodKeys,
@@ -2006,11 +2005,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const [waitingForStart, setWaitingForStart] = useState(false);
   const stopStartWaitRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopStartWaitRef.current?.(), []);
-  const [markedAbsent, setMarkedAbsent] = useState<{ title: string } | null>(
-    null
+  const { markedAbsent, waitWhileAbsent } = useAbsentHold(
+    QUIZ_SESSIONS_COLLECTION
   );
-  const stopAbsentWaitRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopAbsentWaitRef.current?.(), []);
   const sessionIdRef = useRef<string | null>(null);
   // The Firestore doc key under /responses. For studentRole auth this equals
   // the auth uid; for PIN/anonymous auth it is derived from pin+classPeriod
@@ -2730,33 +2727,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             )
           );
 
-        // A student already in the quiz keeps going; Absent only holds a first join.
+        // A student already in the quiz keeps going; Absent holds only a first join, then rejoins fresh.
         if (
           !existingSnap?.exists() &&
-          isMarkedAbsent(sessionData, studentUid, getServerNow())
-        ) {
-          const wait = untilNotAbsent(
-            QUIZ_SESSIONS_COLLECTION,
+          (await waitWhileAbsent(
+            sessionData,
             sessionDoc.id,
-            studentUid
-          );
-          stopAbsentWaitRef.current = wait.stop;
-          setMarkedAbsent({ title: sessionData.quizTitle ?? '' });
-          try {
-            await wait.done;
-          } finally {
-            stopAbsentWaitRef.current = null;
-            setMarkedAbsent(null);
-          }
-          // The wait can be long, so start over on fresh session data.
-          if (joinAgainRef.current)
-            return await joinAgainRef.current(
-              code,
-              pin,
-              classPeriod,
-              teacherUid
-            );
-        }
+            studentUid,
+            sessionData.quizTitle ?? ''
+          )) &&
+          joinAgainRef.current
+        )
+          return await joinAgainRef.current(code, pin, classPeriod, teacherUid);
 
         sessionIdRef.current = sessionDoc.id;
         responseKeyRef.current = responseKey;
@@ -3353,7 +3335,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setLoading(false);
       }
     },
-    []
+    [waitWhileAbsent]
   );
   useLayoutEffect(() => {
     joinAgainRef.current = joinQuizSession;

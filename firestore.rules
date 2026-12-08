@@ -388,7 +388,7 @@ service cloud.firestore {
     // join may carry no answers.
     function periodJoinOk(s, d) {
       let pa = s.get('periodAccess', null);
-      return notAbsent(s, d.get('studentUid', request.auth.uid)) && (pa == null ||
+      return notAbsent(s, d.get('studentUid', authUid())) && (pa == null ||
              (d.get('classId', null) is string && d.classId in pa &&
               d.get('answers', []).size() == 0 &&
               (isStudentRoleUser()
