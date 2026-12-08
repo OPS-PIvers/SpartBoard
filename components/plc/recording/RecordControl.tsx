@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Mic, Pause, Square } from 'lucide-react';
+import { ChevronDown, Mic, Pause, Square } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { formatRecordingClock, recordingTimeLeftMs } from './recordingTime';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -209,10 +210,7 @@ export const RecordControl: React.FC<RecordControlProps> = ({
               </button>
             )}
             {menuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-1 z-20 w-56 bg-white border border-slate-200 rounded-lg shadow-lg py-1 text-xs"
-              >
+              <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">
                 <div className="px-3 py-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
                   {t('plcDashboard.notes.recording.microphone', {
                     defaultValue: 'Microphone',
@@ -221,34 +219,25 @@ export const RecordControl: React.FC<RecordControlProps> = ({
                 {devices.map((device) => {
                   const selected = device.deviceId === deviceId;
                   return (
-                    <button
+                    <MenuRow
                       {...tourFieldAttr(
                         'plc-recording.mic-device',
                         'plc',
                         device.deviceId
                       )}
                       key={device.deviceId}
-                      type="button"
                       role="menuitemradio"
                       aria-checked={selected}
+                      label={device.label}
+                      checked={selected}
                       onClick={() => {
                         onSelectDevice(device.deviceId);
                         setMenuOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-slate-50 ${
-                        selected
-                          ? 'font-semibold text-slate-800'
-                          : 'text-slate-700'
-                      }`}
-                    >
-                      <span className="truncate">{device.label}</span>
-                      {selected && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-brand-blue-primary" />
-                      )}
-                    </button>
+                    />
                   );
                 })}
-              </div>
+              </MenuPanel>
             )}
           </div>
         </>

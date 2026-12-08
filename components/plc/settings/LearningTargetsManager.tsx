@@ -33,6 +33,7 @@ import { useSubjects } from '@/hooks/useSubjects';
 import { ALL_GRADES } from '@/utils/gradeMatch';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface LearningTargetsManagerProps {
   list: LearningTargetList | null;
   onSave: (list: LearningTargetList) => Promise<void>;
@@ -417,12 +418,12 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
 
       {archived.length > 0 && (
         <div>
-          <button
-            {...tourAttr('plc-settings.target-archived-toggle')}
-            type="button"
+          <TextLinkButton
             onClick={() => setArchivedOpen((o) => !o)}
             aria-expanded={archivedOpen}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-800"
+            anchor={tourAttr('plc-settings.target-archived-toggle')}
+            tone="quiet"
+            block
           >
             <ChevronDown
               className={`h-3.5 w-3.5 transition-transform ${archivedOpen ? 'rotate-180' : ''}`}
@@ -432,7 +433,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
               defaultValue: 'Archived ({{count}})',
               count: archived.length,
             })}
-          </button>
+          </TextLinkButton>
           {archivedOpen && (
             <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-xs">
               {archived.map((target) => (
@@ -672,22 +673,22 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
 
           {panel === 'csv' && (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <button
-                {...tourAttr('plc-settings.target-csv-template')}
-                type="button"
+              <TextLinkButton
                 onClick={() =>
                   downloadTextFile(
                     'learning-targets-template.csv',
                     TARGETS_CSV_TEMPLATE
                   )
                 }
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-blue-primary hover:underline"
+                anchor={tourAttr('plc-settings.target-csv-template')}
+                tone="brand"
+                underline
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('learningTargets.downloadTemplate', {
                   defaultValue: 'Download CSV template',
                 })}
-              </button>
+              </TextLinkButton>
               <input
                 {...tourAttr('plc-settings.target-csv-file')}
                 ref={fileRef}

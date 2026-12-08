@@ -48,7 +48,10 @@ import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/common/Card';
 import { AddLink } from '@/components/common/AddLink';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -241,9 +244,16 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
   return (
     <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-3">
       <div>
-        <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 mb-1">
+        <SectionLabel
+          as="h5"
+          size="xs"
+          tracking="wider"
+          tone="strong"
+          block={false}
+          className="flex items-center gap-2 mb-1"
+        >
           <CalendarDays className="w-3.5 h-3.5" /> Special days
-        </h5>
+        </SectionLabel>
         <p className="text-xxs text-slate-500 leading-tight">
           Overrides the weekday schedule on these dates.
         </p>
@@ -545,9 +555,16 @@ export const ScheduleConfigurationPanel: React.FC<
         {!activeScheduleId ? (
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+              <SectionLabel
+                as="h5"
+                size="xs"
+                tracking="wider"
+                tone="strong"
+                block={false}
+                className="flex items-center gap-2"
+              >
                 <Clock className="w-3.5 h-3.5" /> Building Schedules
-              </h5>
+              </SectionLabel>
               <AddLink
                 anchor={tourTypeAttr('admin.widget-config.add', 'schedule')}
                 onClick={handleAddSchedule}
@@ -642,18 +659,21 @@ export const ScheduleConfigurationPanel: React.FC<
                         );
                       })}
                     </div>
-                    <button
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      onClick={() => setActiveScheduleId(s.id)}
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'schedule',
                         `openItems-${s.id}`
                       )}
-                      onClick={() => setActiveScheduleId(s.id)}
-                      className="text-xxs font-bold text-blue-500 hover:underline flex items-center gap-0.5"
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      block
                     >
                       {s.items.length} Items{' '}
                       <ChevronRight className="w-3 h-3" />
-                    </button>
+                    </TextLinkButton>
                   </div>
                 </div>
               ))}
@@ -768,9 +788,16 @@ export const ScheduleConfigurationPanel: React.FC<
           not while editing a specific schedule's items. */}
       {!activeScheduleId && (
         <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
-          <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            tracking="wider"
+            tone="strong"
+            block={false}
+            className="flex items-center gap-2"
+          >
             <LayoutGrid className="w-3.5 h-3.5" /> Appearance &amp; Behaviour
-          </h5>
+          </SectionLabel>
 
           {/* Default Font Family */}
           <div>
@@ -920,19 +947,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Check off items automatically when their time passes.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoprogress-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoProgress'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoProgress ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoProgress: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoProgress: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
 
@@ -949,19 +974,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Keep the active item centred as the day progresses.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoscroll-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoScroll'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoScroll ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoScroll: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoScroll: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
         </Card>

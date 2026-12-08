@@ -39,6 +39,7 @@ import {
   renderTemplateSvg,
   templateLabel,
 } from '@/utils/paperSheetTemplateSvg';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /** The five templates D9 specifies, with a starting point for each. */
 const TEMPLATE_CHOICES: readonly PaperSheetTemplate[] = [
@@ -150,17 +151,16 @@ function templateFields(
             { min: 0 }
           )}
           <label className="flex items-center gap-1 text-xs text-slate-600">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={template.showNumbers}
-              {...tourTypeAttr(
+              anchor={tourTypeAttr(
                 'quiz-print.sheet-stimulus-template-field',
                 'quiz'
               )}
-              onChange={(e) =>
-                onChange({ ...template, showNumbers: e.target.checked })
+              onChange={(checked) =>
+                onChange({ ...template, showNumbers: checked })
               }
-              className="h-3.5 w-3.5 rounded-sm border-slate-300"
             />
             Number the axes
           </label>

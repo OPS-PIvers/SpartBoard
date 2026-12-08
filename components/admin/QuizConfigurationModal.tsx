@@ -1,4 +1,5 @@
 // Admin config for the Quiz widget: the raise-hand gate plus the languages panel.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -218,13 +219,13 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         {tab === 'behavior'
           ? `${t('quizAdmin.building', 'Building')}: ${
               BUILDINGS.find((b) => b.id === selectedBuildingId)?.name ?? '—'
             }`
           : ''}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'quiz')}
@@ -234,11 +235,13 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
           {t('quizAdmin.cancel', 'Cancel')}
         </button>
         {showFooterSave && (
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.save', 'quiz')}
             onClick={() => void handleSave()}
             disabled={saving}
-            className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50"
+            type="button"
+            textCase="sentence"
+            shape="xl"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -246,7 +249,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
               <Save className="w-4 h-4" />
             )}
             {t('quizAdmin.save', 'Save Configuration')}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -390,10 +393,17 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
               </div>
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  block={false}
+                  className="flex items-center gap-2"
+                >
                   <Eye className="w-4 h-4 text-brand-blue-primary" />
                   {t('quizAdmin.liveView.heading', 'Live view')}
-                </h4>
+                </SectionLabel>
                 <label className="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
                   <span className="text-sm font-semibold text-slate-700">
                     {t(

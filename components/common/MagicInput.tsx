@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { isImeComposing } from '@/utils/imeComposing';
 import React, { useState } from 'react';
 import { Wand2, Loader2, AlertCircle } from 'lucide-react';
@@ -76,18 +77,21 @@ export const MagicInput = <T,>({
           disabled={isLoading}
           className="w-full pl-9 pr-24 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 focus:border-brand-blue-primary transition-[border-color,box-shadow] placeholder:text-slate-400 text-slate-700"
         />
-        <button
+        <Button
           onClick={handleGenerate}
           disabled={isLoading || !prompt.trim() || outward.locked}
           title={outward.lockedTitle}
-          className="absolute right-1.5 top-1.5 bottom-1.5 px-3 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-brand-blue-light text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          className="absolute right-1.5 top-1.5 bottom-1.5"
         >
           {isLoading ? (
             <Loader2 size={12} className="animate-spin" />
           ) : (
             <span>{buttonLabel}</span>
           )}
-        </button>
+        </Button>
       </div>
       {error && (
         <div className="flex items-center gap-1.5 text-xs text-red-500 animate-in slide-in-from-top-1">

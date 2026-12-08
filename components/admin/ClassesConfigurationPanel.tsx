@@ -9,6 +9,7 @@ import {
 import { BuildingSelector } from './BuildingSelector';
 import { Toggle } from '@/components/common/Toggle';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ClassesConfigurationPanelProps {
   config: ClassesGlobalConfig;
@@ -53,9 +54,15 @@ export const ClassesConfigurationPanel: React.FC<
 
       <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-6">
         <div>
-          <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h4"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             ClassLink Integration
-          </h4>
+          </SectionLabel>
           <div className="flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
             <div>
               <span className="text-sm font-bold text-slate-700 block">

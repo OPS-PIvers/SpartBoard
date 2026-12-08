@@ -13,6 +13,7 @@ import {
   URL_COLORS,
   DEFAULT_URL_COLOR,
 } from '@/components/widgets/UrlWidget/icons';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface UrlConfigurationPanelProps {
   config: UrlGlobalConfig | Record<string, unknown>;
@@ -137,9 +138,14 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Title (Optional)
-            </label>
+            </SectionLabel>
             <input
               type="text"
               {...tourFieldAttr('admin.widget-config.field', 'url', 'newTitle')}
@@ -151,9 +157,14 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="md"
+            >
               Button Color
-            </label>
+            </SectionLabel>
             <div className="flex flex-wrap gap-2">
               {URL_COLORS.map((c) => (
                 <button

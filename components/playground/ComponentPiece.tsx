@@ -72,6 +72,8 @@ import {
   BUTTON_VARIANTS,
   ICON_BUTTON_VARIANTS,
   PIECE_MANIFEST,
+  SECTION_LABEL_SIZES,
+  SECTION_LABEL_TONES,
   isPieceName,
   pieceHugs,
   type PieceName,
@@ -255,6 +257,8 @@ const RENDERERS: Record<
         onChange={(v) => set('value', v)}
         options={options}
         fullWidth={bool(p.fullWidth)}
+        size={oneOf(p.size, ['default', 'xxs', 'touch'] as const, 'default')}
+        tone={oneOf(p.tone, ['light', 'onDark', 'dark'] as const, 'light')}
       />
     );
   },
@@ -336,27 +340,14 @@ const RENDERERS: Record<
     <SectionLabel
       as="span"
       icon={lucideIconByName(p.icon) ?? undefined}
-      size={oneOf(p.size, ['xxs', 'xs', 'sm'] as const, 'xxs')}
+      size={oneOf(p.size, SECTION_LABEL_SIZES, 'xxs')}
       weight={oneOf(p.weight, ['semibold', 'bold', 'black'] as const, 'bold')}
       tracking={oneOf(
         p.tracking,
         ['wide', 'wider', 'widest'] as const,
         'widest'
       )}
-      tone={oneOf(
-        p.tone,
-        [
-          'muted',
-          'strong',
-          'faint',
-          'onDark',
-          'brand',
-          'success',
-          'warn',
-          'danger',
-        ] as const,
-        'muted'
-      )}
+      tone={oneOf(p.tone, SECTION_LABEL_TONES, 'muted')}
       space="none"
     >
       {str(p.children)}

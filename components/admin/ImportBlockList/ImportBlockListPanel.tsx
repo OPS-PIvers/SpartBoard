@@ -1,4 +1,5 @@
 // Admin card for `admin_settings/import_send_block_list` (plan D16) and the reader problem log (D18).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { Loader2, Plus, RotateCcw, ShieldBan, X } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
 } from '@/utils/import/contract';
 import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -213,15 +215,15 @@ export const ImportBlockListPanel: React.FC = () => {
               onChange={(e) => setNewPattern(e.target.value)}
               className={`${inputClass} flex-1 font-mono`}
             />
-            <button
+            <Button
               {...tourAttr('admin.import-block-list.add')}
               type="submit"
               disabled={saving || !normalized || duplicate || full}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
           <p className="mt-1.5 text-xs text-slate-500">
             A * matches anything. Anything after a ? is ignored.
@@ -257,16 +259,18 @@ export const ImportBlockListPanel: React.FC = () => {
           </div>
 
           {!usingDefaults && (
-            <button
-              {...tourAttr('admin.import-block-list.restore-defaults')}
-              type="button"
+            <TextLinkButton
               onClick={() => void persist(null)}
               disabled={saving}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:underline disabled:opacity-50"
+              anchor={tourAttr('admin.import-block-list.restore-defaults')}
+              tone="brand"
+              size="sm"
+              underline
+              className="mt-4"
             >
               <RotateCcw className="w-4 h-4" />
               Restore defaults
-            </button>
+            </TextLinkButton>
           )}
 
           {error && (

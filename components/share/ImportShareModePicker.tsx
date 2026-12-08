@@ -14,6 +14,7 @@
  * the context layer, so they always render in confirmation mode here.
  */
 
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Cloud, Copy, Eye, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -198,23 +199,24 @@ export const ImportShareModePicker: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button
+            <Button
               type="button"
               onClick={cancelPendingShareImport}
               {...tourAttr('share-import.cancel')}
-              className="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm px-4 py-2 transition-colors cursor-pointer"
+              variant="secondary"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => handlePick(intendedMode)}
               disabled={liveWaiting && intendedMode !== 'copy'}
               {...tourAttr('share-import.confirm')}
-              className="rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm px-4 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+              textCase="sentence"
             >
               {copy.primary}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>

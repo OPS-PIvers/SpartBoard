@@ -1,4 +1,5 @@
 // Review of an imported rubric (a Schoology send or an AI read) before it saves to the Rubric Library.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import type { Rubric } from '@/types';
@@ -102,24 +103,25 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
                 </p>
               )}
               <div className="flex flex-wrap justify-center gap-3">
-                <button
+                <Button
                   type="button"
                   onClick={onCancel}
                   disabled={saving}
                   {...tourAttr('import-rubric.cancel')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  variant="outline"
+                  textCase="sentence"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void save()}
                   disabled={saving || errors.length > 0}
                   {...tourAttr('import-rubric.save')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+                  textCase="sentence"
                 >
                   Save to library
-                </button>
+                </Button>
               </div>
             </div>
           ),

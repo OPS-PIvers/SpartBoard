@@ -43,6 +43,7 @@ import {
   type InputSignSetting,
   type InputSignSettings,
 } from '@/utils/inputSignalSettings';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const LEVELS: { level: AccessLevel; label: string; Icon: typeof Shield }[] = [
   { level: 'admin', label: 'Admin', Icon: Shield },
@@ -183,9 +184,9 @@ export const RolloutPicker: React.FC<{
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+        <SectionLabel as="span" size="xs" block={false}>
           Rollout
-        </span>
+        </SectionLabel>
         <div
           {...tourFieldAttr('admin.access.rollout', 'admin', featureId)}
           role="radiogroup"
@@ -247,9 +248,9 @@ export const DailyLimitEditor: React.FC<{
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" size="xs" block={false}>
         {extra?.title ?? 'Daily limit'}
-      </span>
+      </SectionLabel>
       <Toggle
         checked={enabled}
         onChange={(checked) =>
@@ -313,12 +314,9 @@ export const ModelTierEditor: React.FC<{
     DEFAULT_MODEL_TIER;
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <label
-        htmlFor={`${featureId}-model-tier`}
-        className="text-xs font-bold text-slate-500 uppercase tracking-widest"
-      >
+      <SectionLabel size="xs" block={false} htmlFor={`${featureId}-model-tier`}>
         Model
-      </label>
+      </SectionLabel>
       <select
         id={`${featureId}-model-tier`}
         {...tourFieldAttr('admin.features.model-tier', 'admin', featureId)}
@@ -359,9 +357,9 @@ export const MonthlyCapEditor: React.FC<{
   const used = usage ? Math.round(usage[cap.usageField] / cap.perUnit) : null;
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" size="xs" block={false}>
         Monthly limit
-      </span>
+      </SectionLabel>
       <input
         type="number"
         min={0}
@@ -413,12 +411,13 @@ export const TranscribeModeEditor: React.FC<{
       : 'verbatim';
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <label
+      <SectionLabel
+        size="xs"
+        block={false}
         htmlFor={`${featureId}-transcribe-mode`}
-        className="text-xs font-bold text-slate-500 uppercase tracking-widest"
       >
         Transcription mode
-      </label>
+      </SectionLabel>
       <select
         id={`${featureId}-transcribe-mode`}
         {...tourFieldAttr('admin.features.transcribe-mode', 'admin', featureId)}
@@ -467,15 +466,15 @@ export const InputSignsEditor: React.FC<{
   };
   return (
     <div className="space-y-3">
-      <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="p" size="xs" space="none">
         Signs
-      </p>
+      </SectionLabel>
 
       {SIGN_GROUPS.map((group) => (
         <div key={group} className="divide-y divide-slate-200">
-          <p className="pb-1 text-xxs font-bold text-slate-500 uppercase tracking-wider">
+          <SectionLabel as="p" tracking="wider" space="none" className="pb-1">
             {group}
-          </p>
+          </SectionLabel>
           {INPUT_SIGNS.filter((s) => s.group === group).map(({ id, label }) => {
             const s = settings[id] ?? {};
             const causes =
@@ -738,9 +737,9 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
           />
           {allowOptIn && permission.accessLevel === 'beta' && (
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+              <SectionLabel as="span" size="xs" block={false}>
                 Let teachers opt in
-              </span>
+              </SectionLabel>
               <Toggle
                 checked={permission.userOptIn === true}
                 onChange={(userOptIn) => onUpdate({ userOptIn })}

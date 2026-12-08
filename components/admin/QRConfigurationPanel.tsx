@@ -11,6 +11,8 @@ import { QrCode, Link, Palette } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface QRConfigurationPanelProps {
   config: QRGlobalConfig;
   onChange: (newConfig: QRGlobalConfig) => void;
@@ -85,9 +87,9 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
         <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
             <Palette className="w-4 h-4 text-brand-blue-primary" />
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+            <SectionLabel as="h4" size="xs" tone="ink" space="none">
               Locked colors
-            </h4>
+            </SectionLabel>
           </div>
           <p className="text-xxs text-slate-500 leading-relaxed">
             Teachers can&apos;t change these.
@@ -131,17 +133,18 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
                 />
                 {currentBuildingConfig.qrColor && (
-                  <button
-                    {...tourFieldAttr(
+                  <TextLinkButton
+                    onClick={() => handleUpdateBuilding({ qrColor: undefined })}
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'qr',
                       'clearQrColor'
                     )}
-                    onClick={() => handleUpdateBuilding({ qrColor: undefined })}
-                    className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                    tone="danger-hover"
+                    size="xxs"
                   >
                     Clear
-                  </button>
+                  </TextLinkButton>
                 )}
               </div>
             </div>
@@ -183,19 +186,20 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
                 />
                 {currentBuildingConfig.qrBgColor && (
-                  <button
-                    {...tourFieldAttr(
+                  <TextLinkButton
+                    onClick={() =>
+                      handleUpdateBuilding({ qrBgColor: undefined })
+                    }
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'qr',
                       'clearQrBgColor'
                     )}
-                    onClick={() =>
-                      handleUpdateBuilding({ qrBgColor: undefined })
-                    }
-                    className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                    tone="danger-hover"
+                    size="xxs"
                   >
                     Clear
-                  </button>
+                  </TextLinkButton>
                 )}
               </div>
             </div>

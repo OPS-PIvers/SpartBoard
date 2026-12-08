@@ -15,6 +15,7 @@ import {
   GROUP_OPTIONS,
   INTERACTION_OPTIONS,
 } from '@/config/expectationsData';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ExpectationsConfigurationPanelProps {
   config: ExpectationsGlobalConfig;
@@ -78,9 +79,15 @@ export const ExpectationsConfigurationPanel: React.FC<
     return (
       <div className="space-y-3 mb-8 last:mb-0">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             {title}
-          </h5>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             <span className="text-xxxs font-black text-slate-400 uppercase">
               Enable Category

@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarClock,
@@ -1016,28 +1017,21 @@ const NotesBodyInner: React.FC<
               <ChevronDown className="w-3 h-3" />
             </button>
             {newMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-1 z-20 w-48 py-1 bg-white border border-slate-200 rounded-xl shadow-lg"
-              >
+              <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-48">
                 {/* eslint-disable-next-line react-hooks/refs -- menu run() callbacks only fire on click */}
-                {newMenuItems.map(({ id, icon: Icon, label, run }) => (
-                  <button
+                {newMenuItems.map(({ id, icon, label, run }) => (
+                  <MenuRow
                     {...tourFieldAttr('plc-notes.new-menu-item', 'plc', id)}
                     key={id}
-                    type="button"
-                    role="menuitem"
+                    icon={icon}
+                    label={label}
                     onClick={() => {
                       setNewMenuOpen(false);
                       run();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors"
-                  >
-                    <Icon className="w-4 h-4 text-slate-400 shrink-0" />
-                    {label}
-                  </button>
+                  />
                 ))}
-              </div>
+              </MenuPanel>
             )}
           </div>
         )}

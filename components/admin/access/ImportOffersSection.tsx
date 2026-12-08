@@ -60,6 +60,7 @@ import { useAccessSearch } from './accessSearchContext';
 import { isReadyToGraduate } from './previewStatus';
 import { retireIssueUrl } from './retireIssue';
 import type { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Editor = ReturnType<typeof useGlobalPermissionsEditor>;
 
@@ -518,9 +519,9 @@ export const ImportOffersSection: React.FC<{
   return (
     <div className="space-y-4" data-testid="import-offers">
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="p" size="xs" space="none">
           Import options
-        </p>
+        </SectionLabel>
         <div className="divide-y divide-slate-200 border-y border-slate-200">
           {IMPORT_WAYS_IN.map((id) => (
             <div key={id} className="bg-white px-3">
@@ -536,9 +537,9 @@ export const ImportOffersSection: React.FC<{
         </div>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="p" size="xs" space="none">
           What each import offers
-        </p>
+        </SectionLabel>
         {error && (
           <p className="text-xs text-brand-red-primary" role="alert">
             {error}

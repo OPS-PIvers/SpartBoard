@@ -10,6 +10,7 @@ import { BuildingSelector } from './BuildingSelector';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const clampNodeSize = (n: number) => Math.max(5, Math.min(50, Math.round(n)));
 
@@ -61,9 +62,15 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
 
       <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-6">
         <div>
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             Default Node Dimensions
-          </h3>
+          </SectionLabel>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-2">
@@ -107,9 +114,15 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
         </div>
 
         <div>
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             Default Font Family
-          </h3>
+          </SectionLabel>
           <select
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -137,9 +150,15 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
         </div>
 
         <div className="border-t border-slate-200 pt-5">
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             Appearance Defaults
-          </h3>
+          </SectionLabel>
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-2">

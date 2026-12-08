@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { Plus, Trash2, MessageSquare } from 'lucide-react';
@@ -13,6 +14,7 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { HexColorField } from './HexColorField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface TalkingToolConfigurationPanelProps {
   config: Partial<TalkingToolGlobalConfig>;
@@ -120,16 +122,23 @@ export const TalkingToolConfigurationPanel: React.FC<
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">
+        <SectionLabel
+          as="h4"
+          size="xs"
+          weight="black"
+          tone="faint"
+          space="none"
+        >
           Categories & Sentence Stems
-        </h4>
-        <button
+        </SectionLabel>
+        <Button
           onClick={addCategory}
           {...tourTypeAttr('admin.widget-config.add', 'talking-tool')}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary text-white rounded-lg text-xxs font-black uppercase tracking-wider hover:bg-brand-blue-dark transition-all shadow-xs"
+          type="button"
+          size="sm"
         >
           <Plus className="w-3.5 h-3.5" /> Add Category
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-4">
@@ -248,9 +257,15 @@ export const TalkingToolConfigurationPanel: React.FC<
         {categories.length === 0 && (
           <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
             <MessageSquare className="w-12 h-12 mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="inherit"
+              space="none"
+            >
               No categories defined
-            </p>
+            </SectionLabel>
             <p className="text-xs mt-1">
               Add your first category to get started.
             </p>
@@ -259,9 +274,9 @@ export const TalkingToolConfigurationPanel: React.FC<
       </div>
 
       <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
+        <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="lg">
           Appearance Defaults
-        </h4>
+        </SectionLabel>
         <BuildingSelector
           selectedId={selectedBuildingId}
           onSelect={setSelectedBuildingId}

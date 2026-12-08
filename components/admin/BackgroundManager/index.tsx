@@ -53,6 +53,7 @@ import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
 import { isPexelsConfigured } from '@/utils/pexelsService';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const DEFAULT_PRESETS = [
   {
@@ -723,10 +724,13 @@ export const BackgroundManager: React.FC = () => {
             )}
           </div>
 
-          <button
+          <Button
             {...tourAttr('admin.backgrounds.manage-categories')}
             onClick={() => setShowCategoryManager((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-brand-blue-light text-xs font-semibold transition-all"
+            type="button"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             <Tag size={14} />
             Manage Categories
@@ -735,7 +739,7 @@ export const BackgroundManager: React.FC = () => {
             ) : (
               <ChevronDown size={12} />
             )}
-          </button>
+          </Button>
         </div>
 
         {/* Category Manager */}
@@ -790,7 +794,7 @@ export const BackgroundManager: React.FC = () => {
                 }}
                 className="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
               />
-              <button
+              <Button
                 {...tourAttr('admin.backgrounds.category-note')}
                 onClick={() => {
                   if (categoryManagerName.trim()) {
@@ -801,10 +805,12 @@ export const BackgroundManager: React.FC = () => {
                     setCategoryManagerName('');
                   }
                 }}
-                className="px-3 py-1.5 bg-brand-blue-primary text-white rounded-lg text-xs font-semibold hover:bg-brand-blue-dark transition-colors"
+                type="button"
+                textCase="sentence"
+                size="sm"
               >
                 Note
-              </button>
+              </Button>
             </div>
             <p className="text-xxs text-slate-400 mt-2">
               Name a background&apos;s category to add one.
@@ -825,9 +831,15 @@ export const BackgroundManager: React.FC = () => {
             aria-controls="bg-mgr-mobile-filters"
           >
             <Filter className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               Filters
-            </span>
+            </SectionLabel>
             <ChevronDown
               className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
@@ -837,9 +849,15 @@ export const BackgroundManager: React.FC = () => {
           <div className="hidden md:flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-slate-500">
               <Filter className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wide">
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+              >
                 Filter
-              </span>
+              </SectionLabel>
             </div>
             {renderActiveFilter()}
             <div className="w-px h-5 bg-slate-200" />

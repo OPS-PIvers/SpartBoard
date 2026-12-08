@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -37,6 +38,7 @@ import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PdfLibraryModalProps {
   onClose: () => void;
@@ -362,9 +364,15 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             <FileText className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-widest">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              weight="black"
+              tone="ink"
+              space="none"
+            >
               Global PDF Library
-            </h3>
+            </SectionLabel>
             <p className="text-xxs text-slate-400 font-medium">
               {view === 'list'
                 ? `${pdfs.length} PDF${pdfs.length !== 1 ? 's' : ''} published`
@@ -430,9 +438,15 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                 <FileText className="w-10 h-10 stroke-slate-300" />
               </div>
               <div className="text-center">
-                <p className="font-black text-sm uppercase tracking-widest mb-1">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="inherit"
+                  space="xs"
+                >
                   No PDFs yet
-                </p>
+                </SectionLabel>
                 <p className="text-xs">
                   Upload your first PDF to share it with teachers.
                 </p>
@@ -554,11 +568,15 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             }
           />
           <div className="pt-2">
-            <button
+            <Button
               {...tourAttr('admin.pdf-library.save-settings')}
               onClick={handleSaveSettings}
               disabled={isSavingSettings || configStatus !== 'ready'}
-              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-md shadow-red-100 transition-all active:scale-95"
+              type="button"
+              variant="danger-solid"
+              size="sm"
+              shape="xl"
+              fullWidth
             >
               {isSavingSettings ? (
                 'Saving Settings…'
@@ -568,7 +586,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                   Save Global Settings
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -585,14 +603,17 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                 aria-labelledby="pdf-file-label"
                 className="flex items-center gap-3"
               >
-                <button
+                <Button
                   {...tourAttr('admin.pdf-library.upload-pdf')}
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-wider transition-colors flex items-center gap-2"
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  shape="xl"
                 >
                   <Upload className="w-4 h-4" />
                   {editFile || editExistingUrl ? 'Change PDF' : 'Upload PDF'}
-                </button>
+                </Button>
                 <span className="text-xs font-medium text-slate-600 truncate">
                   {editFile
                     ? editFile.name
@@ -678,20 +699,27 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
 
           {/* Footer Actions */}
           <div className="shrink-0 border-t border-slate-100 px-5 py-3 flex gap-3">
-            <button
+            <Button
               {...tourAttr('admin.pdf-library.cancel')}
               onClick={cancelEditor}
-              className="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 border border-slate-200 transition-colors"
+              type="button"
+              variant="quiet"
+              size="sm"
+              shape="xl"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('admin.pdf-library.save')}
               onClick={handleSave}
               disabled={
                 saving || !editTitle.trim() || (!editFile && !editExistingUrl)
               }
-              className="flex-1 flex items-center justify-center gap-2 px-5 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-md shadow-red-200 transition-all"
+              type="button"
+              variant="danger-solid"
+              size="sm"
+              shape="xl"
+              className="flex-1"
             >
               {saving ? (
                 <>
@@ -704,7 +732,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                   {editingId ? 'Update PDF' : 'Publish PDF'}
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -712,13 +740,16 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       {/* Footer (list view only) */}
       {view === 'list' && (
         <div className="shrink-0 border-t border-slate-100 px-5 py-3 flex items-center justify-end">
-          <button
+          <Button
             {...tourAttr('admin.pdf-library.new-pdf')}
             onClick={() => openEditor()}
-            className="flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-md shadow-red-200 transition-all"
+            type="button"
+            variant="danger-solid"
+            size="sm"
+            shape="xl"
           >
             <Plus className="w-4 h-4" /> New PDF
-          </button>
+          </Button>
         </div>
       )}
     </Modal>

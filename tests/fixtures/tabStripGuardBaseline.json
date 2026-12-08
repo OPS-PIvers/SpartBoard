@@ -1,18 +1,4 @@
 {
-  "components/admin/Analytics/AnalyticsManager.tsx": 2,
-  "components/admin/BuildingSelector.tsx": 2,
-  "components/gradebook/GradebookPage.tsx": 2,
-  "components/plc/bodies/PlcVideoActivitiesTabsBody.tsx": 2,
-  "components/quiz/QuizSupportsParts.tsx": 2,
-  "components/quiz/StimulusTabsPanel.tsx": 2,
-  "components/settings/SettingsDrawer.tsx": 2,
-  "components/student/grades/GradebookViewTabs.tsx": 2,
-  "components/student/landing/LandingClassView.tsx": 2,
-  "components/student/landing/LandingGradebook.tsx": 2,
-  "components/tours/editor/TourEditorPanel.tsx": 2,
-  "components/tours/web/WebTourEditor.tsx": 2,
   "components/widgets/AiResponsibleUse/Widget.tsx": 2,
-  "components/widgets/QuizWidget/components/BankPickerModal.tsx": 2,
-  "components/widgets/QuizWidget/components/ResultsPrintModal.tsx": 2,
   "components/widgets/VideoActivityWidget/components/Creator.tsx": 2
 }

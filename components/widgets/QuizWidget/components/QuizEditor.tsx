@@ -116,7 +116,9 @@ import {
 } from '@/utils/quizNeedsKey';
 import type { QuizEditorController } from './useQuizEditorState';
 import type { QuizGenType } from '@/utils/ai';
+import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PaneProps {
   state: QuizEditorController;
@@ -343,7 +345,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
       {/* Question list */}
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-slate-50 px-5 pb-5 pt-4">
         <div className="flex items-center justify-between mb-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h4" size="xs" tracking="wider" space="none">
             Questions ({questions.length})
             {bankSlots.length > 0 && (
               <span className="ml-1.5 normal-case tracking-normal font-semibold text-indigo-600">
@@ -351,7 +353,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                 {bankSlots.length === 1 ? 'draw' : 'draws'}
               </span>
             )}
-          </h4>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             {checkedIds.size > 0 && (
               <>
@@ -644,23 +646,22 @@ const QuestionRow = React.memo(function QuestionRow({
       >
         <GripVertical className="w-4 h-4" />
       </button>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={isChecked}
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) =>
+        onChange={(_checked, e) =>
           onToggleChecked(
             question.id,
             (e.nativeEvent as MouseEvent).shiftKey === true
           )
         }
-        aria-label={`Select question ${index + 1}`}
-        {...tourFieldAttr(
+        ariaLabel={`Select question ${index + 1}`}
+        anchor={tourFieldAttr(
           'quiz-editor.question-select',
           'quiz',
           String(index + 1)
         )}
-        className={`shrink-0 accent-brand-blue-primary transition-opacity ${
+        className={`transition-opacity ${
           isChecked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
         }`}
       />
@@ -1257,16 +1258,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                     : 'Award partial points based on the longest correctly-ordered sequence.'
               }
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={q.allowPartialCredit === true}
-                onChange={(e) =>
+                onChange={(checked) =>
                   updateQuestion(q.id, {
-                    allowPartialCredit: e.target.checked,
+                    allowPartialCredit: checked,
                   })
                 }
-                className="w-4 h-4 accent-brand-blue-primary"
-                {...tourTypeAttr('quiz-editor.partial-credit', 'quiz')}
+                anchor={tourTypeAttr('quiz-editor.partial-credit', 'quiz')}
               />
               <span className="font-bold text-xs text-slate-700 whitespace-nowrap">
                 Partial credit
@@ -1350,16 +1349,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 />
                 <div className="flex items-center justify-between gap-3">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={q.noSpellCheck !== true}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         updateQuestion(q.id, {
-                          noSpellCheck: e.target.checked ? undefined : true,
+                          noSpellCheck: checked ? undefined : true,
                         })
                       }
-                      className="w-4 h-4 accent-brand-blue-primary"
-                      {...tourTypeAttr('quiz-editor.spell-check', 'quiz')}
+                      anchor={tourTypeAttr('quiz-editor.spell-check', 'quiz')}
                     />
                     <span className="font-bold text-xs text-slate-700">
                       Spell check
@@ -1409,18 +1406,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                     Detach
                   </button>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={q.rubricVisibleToStudents === true}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         updateQuestion(q.id, {
-                          rubricVisibleToStudents: e.target.checked
-                            ? true
-                            : undefined,
+                          rubricVisibleToStudents: checked ? true : undefined,
                         })
                       }
-                      className="w-4 h-4 accent-brand-blue-primary"
-                      {...tourTypeAttr(
+                      anchor={tourTypeAttr(
                         'quiz-editor.rubric-show-students',
                         'quiz'
                       )}
@@ -1632,10 +1625,16 @@ export const QuizAiOverlay: React.FC<AiOverlayProps> = ({ state }) => {
         {...tourTypeAttr('quiz-editor.ai-prompt', 'quiz')}
       />
       <div>
-        <div className="flex items-center justify-between text-xxs font-black text-slate-400 uppercase tracking-widest mb-1">
+        <SectionLabel
+          as="div"
+          weight="black"
+          tone="faint"
+          block={false}
+          className="flex items-center justify-between mb-1"
+        >
           <span>Question Mix</span>
           <span>Total: {aiTotalCount}</span>
-        </div>
+        </SectionLabel>
         <ul className="divide-y divide-slate-100 border-y border-slate-200">
           {QUIZ_TYPE_STEPPER_ROWS.map((row) => {
             const value = aiTypeCounts[row.type];

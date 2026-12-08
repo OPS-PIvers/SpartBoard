@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useState,
@@ -68,6 +69,7 @@ import {
 } from './dismissalDuration';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
@@ -995,19 +997,27 @@ export const AnnouncementsManager: React.FC = () => {
         <div className="flex items-center justify-between gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl mb-4">
           <div className="flex items-center gap-2 text-slate-500 pl-1">
             <Bell className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               {announcements.length} Announcement
               {announcements.length !== 1 ? 's' : ''}
-            </span>
+            </SectionLabel>
           </div>
-          <button
+          <Button
             {...tourAttr('admin.announcements.new')}
             onClick={openCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary text-white text-xs font-semibold rounded-lg hover:bg-brand-blue-dark transition-colors shadow-xs"
+            type="button"
+            textCase="sentence"
+            size="sm"
           >
             <Plus className="w-4 h-4" />
             New Announcement
-          </button>
+          </Button>
         </div>
 
         {loading && (
@@ -1165,28 +1175,34 @@ export const AnnouncementsManager: React.FC = () => {
                     </button>
                     {confirmDeleteId === a.id ? (
                       <div className="flex items-center gap-1">
-                        <button
+                        <Button
                           {...tourFieldAttr(
                             'admin.announcements.delete-confirm',
                             'admin',
                             a.id
                           )}
                           onClick={() => void handleDelete(a.id)}
-                          className="px-2 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+                          type="button"
+                          variant="danger-solid"
+                          textCase="sentence"
+                          size="xs"
                         >
                           Delete
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           {...tourFieldAttr(
                             'admin.announcements.remove-cancel',
                             'admin',
                             a.id
                           )}
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                          type="button"
+                          variant="quiet"
+                          textCase="sentence"
+                          size="xs"
                         >
                           Cancel
-                        </button>
+                        </Button>
                       </div>
                     ) : (
                       <button
@@ -1652,14 +1668,14 @@ export const AnnouncementsManager: React.FC = () => {
                   placeholder="teacher@example.com"
                   className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
                 />
-                <button
+                <Button
                   type="button"
                   {...tourAttr('admin.announcements.target-add')}
                   onClick={() => addTargetUser()}
-                  className="px-3 py-1.5 text-sm font-medium text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-lg transition-colors"
+                  textCase="sentence"
                 >
                   Add
-                </button>
+                </Button>
               </div>
               {form.targetUsers.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -1696,24 +1712,27 @@ export const AnnouncementsManager: React.FC = () => {
 
           {/* Footer */}
           <div className="sticky bottom-0 flex justify-end gap-3 px-5 py-4 bg-white border-t border-slate-200">
-            <button
+            <Button
               {...tourAttr('admin.announcements.form-cancel')}
               onClick={closeForm}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              type="button"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('admin.announcements.form-save')}
               onClick={() => void handleSave()}
               disabled={saving}
-              className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              type="button"
+              textCase="sentence"
             >
               {saving && (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               )}
               {editingId ? 'Save Changes' : 'Create Announcement'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

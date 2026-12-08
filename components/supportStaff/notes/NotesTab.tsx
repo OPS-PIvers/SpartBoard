@@ -24,6 +24,7 @@ import {
   type SupportNoteThread,
   type SupportNotesSource,
 } from '@/utils/supportStaff/notes';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -420,18 +421,14 @@ export const NotesTab: React.FC<{
               {data.teacherUids.map((uid, i) => (
                 <li key={uid}>
                   <label className="flex min-h-[40px] items-center gap-2.5 px-3 text-sm text-slate-800">
-                    <input
-                      type="checkbox"
-                      {...anchors.reader(i)}
+                    <Checkbox
+                      anchor={anchors.reader(i)}
                       checked={picked.includes(uid)}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         setPicked((p) =>
-                          e.target.checked
-                            ? [...p, uid]
-                            : p.filter((x) => x !== uid)
+                          checked ? [...p, uid] : p.filter((x) => x !== uid)
                         )
                       }
-                      className="h-4 w-4 accent-brand-blue-primary"
                     />
                     <span className="min-w-0 break-words">{teacher(uid)}</span>
                   </label>

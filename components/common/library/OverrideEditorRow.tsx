@@ -35,6 +35,8 @@ import {
 } from '@/utils/pageProtections';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface OverrideEditorQuestionOption {
   id: string;
@@ -422,9 +424,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
           )}
 
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
               {t('studentOverride.timeMultiplier', 'Extended time')}
-            </span>
+            </SectionLabel>
             <div className="mt-1">
               <SegmentedControl
                 anchor={tourAttr('override-row.extended-time')}
@@ -445,9 +447,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {pageProtectionsOn && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
                 {t('studentOverride.copyPastePrint', 'Copy, paste and print')}
-              </span>
+              </SectionLabel>
               <div className="mt-1">
                 <SegmentedControl
                   anchor={tourAttr('override-row.copy-paste-print')}
@@ -492,48 +494,60 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
           )}
 
           {schoolProfileOn && (
-            <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <input
-                type="checkbox"
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              block={false}
+              className="inline-flex items-center gap-2"
+            >
+              <Checkbox
                 checked={override.skipSchoolProfile === true}
-                {...tourAttr('override-row.any-browser')}
-                onChange={(e) =>
+                anchor={tourAttr('override-row.any-browser')}
+                onChange={(checked) =>
                   patch({
-                    skipSchoolProfile: e.target.checked ? true : undefined,
+                    skipSchoolProfile: checked ? true : undefined,
                   })
                 }
               />
               {t('studentOverride.anyBrowser', 'Allow any browser')}
-            </label>
+            </SectionLabel>
           )}
 
           {writingMode && (
-            <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <input
-                type="checkbox"
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              block={false}
+              className="inline-flex items-center gap-2"
+            >
+              <Checkbox
                 checked={override.spellingHelp === true}
-                {...tourAttr('override-row.spelling-help')}
-                onChange={(e) =>
-                  patch({ spellingHelp: e.target.checked ? true : undefined })
+                anchor={tourAttr('override-row.spelling-help')}
+                onChange={(checked) =>
+                  patch({ spellingHelp: checked ? true : undefined })
                 }
               />
               {t('studentOverride.spellingHelp', 'Spelling help')}
-            </label>
+            </SectionLabel>
           )}
 
           {quizMode && readAloudAvailable && (
             <div>
-              <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <input
-                  type="checkbox"
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                block={false}
+                className="inline-flex items-center gap-2"
+              >
+                <Checkbox
                   checked={override.readAloud === true}
-                  {...tourAttr('override-row.read-aloud')}
-                  onChange={(e) =>
-                    patch({ readAloud: e.target.checked ? true : undefined })
+                  anchor={tourAttr('override-row.read-aloud')}
+                  onChange={(checked) =>
+                    patch({ readAloud: checked ? true : undefined })
                   }
                 />
                 {t('quizReadAloud.label', 'Read aloud')}
-              </label>
+              </SectionLabel>
               <p className="mt-0.5 text-xs text-slate-500">
                 {t('quizReadAloud.help', 'Signed-in students only.')}
               </p>
@@ -542,17 +556,21 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {speechToTextAvailable && (
             <div>
-              <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <input
-                  type="checkbox"
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                block={false}
+                className="inline-flex items-center gap-2"
+              >
+                <Checkbox
                   checked={override.speechToText === true}
-                  {...tourAttr('override-row.speech-to-text')}
-                  onChange={(e) =>
-                    patch({ speechToText: e.target.checked ? true : undefined })
+                  anchor={tourAttr('override-row.speech-to-text')}
+                  onChange={(checked) =>
+                    patch({ speechToText: checked ? true : undefined })
                   }
                 />
                 {t('studentOverride.speechToText', 'Speech to text')}
-              </label>
+              </SectionLabel>
               {override.speechToText === true &&
                 override.language &&
                 !dictationLocaleFor(override.language) && (
@@ -569,9 +587,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {quizMode && translationAvailable && (
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel size="xs" tracking="wider" block={false}>
                 {t('studentOverride.language', 'Language')}
-              </label>
+              </SectionLabel>
               <select
                 value={override.language ?? ''}
                 {...tourAttr('override-row.language')}
@@ -602,15 +620,17 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {tabRules && (
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                block={false}
                 htmlFor={tabWarningInputId}
-                className="text-xs font-bold uppercase tracking-wider text-slate-500"
               >
                 {t(
                   'studentOverride.tabWarningThreshold',
                   'Tab-warning threshold'
                 )}
-              </label>
+              </SectionLabel>
               <div className="mt-1 flex items-center gap-2">
                 <input
                   id={tabWarningInputId}
@@ -637,15 +657,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                   className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
                 />
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={override.tabWarningThreshold === 'off'}
-                    {...tourAttr('override-row.tab-warning-off')}
-                    onChange={(e) =>
+                    anchor={tourAttr('override-row.tab-warning-off')}
+                    onChange={(checked) =>
                       patch({
-                        tabWarningThreshold: e.target.checked
-                          ? 'off'
-                          : undefined,
+                        tabWarningThreshold: checked ? 'off' : undefined,
                       })
                     }
                   />
@@ -657,15 +674,17 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {tabRules && tabAwayTimerOn && (
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                block={false}
                 htmlFor={tabAwayInputId}
-                className="text-xs font-bold uppercase tracking-wider text-slate-500"
               >
                 {t(
                   'studentOverride.tabAwayLimit',
                   'Time allowed away (seconds)'
                 )}
-              </label>
+              </SectionLabel>
               <div className="mt-1 flex items-center gap-2">
                 <input
                   id={tabAwayInputId}
@@ -699,13 +718,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                   className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
                 />
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={override.tabAwayLimit === 'off'}
-                    {...tourAttr('override-row.tab-away-off')}
-                    onChange={(e) =>
+                    anchor={tourAttr('override-row.tab-away-off')}
+                    onChange={(checked) =>
                       patch({
-                        tabAwayLimit: e.target.checked ? 'off' : undefined,
+                        tabAwayLimit: checked ? 'off' : undefined,
                       })
                     }
                   />
@@ -717,9 +735,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {allowWindowShift && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
                 {t('studentOverride.windowShift', 'Window shift')}
-              </span>
+              </SectionLabel>
               <div className="mt-1 grid grid-cols-2 gap-2">
                 <label className="text-xs text-slate-600">
                   {t('studentOverride.opensAt', 'Opens')}
@@ -751,9 +769,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {flashcardsMode && answerChoicesAvailable && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
                 {t('studentOverride.answerChoices', 'Answer choices')}
-              </span>
+              </SectionLabel>
               <div className="mt-1">
                 <SegmentedControl
                   anchor={tourAttr('override-row.answer-choices')}
@@ -779,21 +797,20 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {tabRules && questions.length > 0 && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
                 {flashcardsMode
                   ? t('studentOverride.cardSubset', 'Card subset')
                   : t('studentOverride.questionSubset', 'Question subset')}
-              </span>
+              </SectionLabel>
               <div className="mt-1 flex flex-col gap-1 max-h-40 overflow-y-auto">
                 {questions.map((q) => (
                   <label
                     key={q.id}
                     className="flex items-center gap-2 text-xs text-slate-700"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={isQuestionIncluded(q.id)}
-                      {...tourAttr('override-row.question')}
+                      anchor={tourAttr('override-row.question')}
                       onChange={() => toggleQuestion(q.id)}
                     />
                     <span className="truncate">{q.label}</span>
@@ -805,9 +822,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {quizMode && mcQuestions.length > 0 && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
                 {t('studentOverride.hideOptions', 'Hide answer options')}
-              </span>
+              </SectionLabel>
               <div className="mt-1 flex flex-col gap-2">
                 {mcQuestions.map((q) => (
                   <div key={q.id}>
@@ -828,11 +845,10 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                                 : 'text-slate-700'
                             }`}
                           >
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={hidden}
                               disabled={opt.isCorrect}
-                              {...tourAttr('override-row.hidden-option')}
+                              anchor={tourAttr('override-row.hidden-option')}
                               onChange={() => toggleHiddenOption(q, opt)}
                             />
                             <MathText text={opt.text} />
@@ -848,9 +864,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
 
           {quizMode && writtenQuestions.length > 0 && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
                 {t('studentOverride.rubricSwap', 'Rubric swap')}
-              </span>
+              </SectionLabel>
               <div className="mt-1 flex flex-col gap-1.5">
                 {writtenQuestions.map((q) => {
                   const overrideValue =

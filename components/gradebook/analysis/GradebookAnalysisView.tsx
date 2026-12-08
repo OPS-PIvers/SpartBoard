@@ -42,6 +42,7 @@ import { InsightList } from './InsightList';
 import { AnalysisCard, AnalysisSelect, Kpi } from './AnalysisCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface AnalysisCompare {
   /** The other class's short name ("Period 4"). */
   label: string;
@@ -190,14 +191,14 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
           <ChevronDown className="h-4 w-4" aria-hidden />
         </button>
         {activeCount > 0 && (
-          <button
-            type="button"
-            {...tourAttr('gradebook.analysis.clear-filters')}
+          <TextLinkButton
             onClick={() => setFilter(EMPTY_ANALYSIS_FILTER)}
-            className="text-xs font-semibold text-brand-blue-primary hover:underline"
+            anchor={tourAttr('gradebook.analysis.clear-filters')}
+            tone="brand"
+            underline
           >
             Clear
-          </button>
+          </TextLinkButton>
         )}
         {compare && (
           <>

@@ -12,6 +12,7 @@ import {
 import { BuildingSelector } from './BuildingSelector';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const clampStorageMb = (n: number) => Math.min(500, Math.max(0, n));
 
@@ -93,9 +94,15 @@ export const SmartNotebookConfigurationPanel: React.FC<Props> = ({
           {/* Storage Limit Section */}
           <section className="space-y-4">
             <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-              <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+              <SectionLabel
+                as="h4"
+                size="sm"
+                tracking="wider"
+                tone="strong"
+                space="none"
+              >
                 File Upload Limits
-              </h4>
+              </SectionLabel>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-4">

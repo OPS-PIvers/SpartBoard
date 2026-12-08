@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -19,6 +20,7 @@ import {
   type AdminMemberTarget,
 } from './PlcAdminMembersEditor';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const inputClass =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
@@ -256,18 +258,19 @@ export const BuildingGroupsManager: React.FC = () => {
           })}
         </h3>
         {!showForm && (
-          <button
+          <Button
             {...tourAttr('admin-plc.group-new')}
             type="button"
             onClick={() => setShowForm(true)}
             disabled={!orgId}
-            className="flex items-center gap-1.5 bg-brand-blue-primary text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+            textCase="sentence"
+            shape="xl"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             {t('admin.buildingGroups.new', {
               defaultValue: 'New building group',
             })}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -344,12 +347,14 @@ export const BuildingGroupsManager: React.FC = () => {
             />
           </div>
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">
-            <input
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'auto-roster')}
-              type="checkbox"
+            <Checkbox
+              anchor={tourFieldAttr(
+                'admin-plc.group-field',
+                'plc',
+                'auto-roster'
+              )}
               checked={autoRoster}
-              onChange={(e) => setAutoRoster(e.target.checked)}
-              className="h-4 w-4 accent-brand-blue-primary"
+              onChange={(checked) => setAutoRoster(checked)}
             />
             {t('admin.buildingGroups.autoRoster', {
               defaultValue: 'Add staff who sign in with this building',
@@ -364,16 +369,17 @@ export const BuildingGroupsManager: React.FC = () => {
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
             </button>
-            <button
+            <Button
               {...tourAttr('admin-plc.group-create')}
               type="submit"
               disabled={!canCreate || busyId === 'new'}
-              className="bg-brand-blue-primary text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+              textCase="sentence"
+              shape="xl"
             >
               {t('admin.buildingGroups.create', {
                 defaultValue: 'Create group',
               })}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -472,17 +478,15 @@ export const BuildingGroupsManager: React.FC = () => {
                     </p>
                   </div>
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                    <input
-                      {...tourFieldAttr(
+                    <Checkbox
+                      anchor={tourFieldAttr(
                         'admin-plc.group-auto-roster',
                         'plc',
                         g.id
                       )}
-                      type="checkbox"
                       checked={on}
                       disabled={busy}
                       onChange={() => void handleSync(g.id, !on)}
-                      className="h-4 w-4 accent-brand-blue-primary"
                     />
                     {t('admin.buildingGroups.autoRosterShort', {
                       defaultValue: 'Auto-add staff',

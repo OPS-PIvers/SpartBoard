@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { ChevronLeft, Shuffle, ListChecks, X } from 'lucide-react';
@@ -14,6 +15,8 @@ import { BankDokFilter } from './BankDokFilter';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface BankPickerModalProps {
   bankApi: QuizEditorBankApi;
@@ -205,24 +208,6 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
     </button>
   );
 
-  const modeTab = (value: Mode, label: string, Icon: typeof Shuffle) => (
-    <button
-      type="button"
-      {...tourFieldAttr('quiz-banks.picker-mode', 'quiz', value)}
-      role="tab"
-      aria-selected={mode === value}
-      onClick={() => setMode(value)}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-        mode === value
-          ? 'bg-brand-blue-primary text-white'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <Icon className="w-3.5 h-3.5" aria-hidden />
-      {label}
-    </button>
-  );
-
   return (
     <Modal
       isOpen
@@ -348,12 +333,34 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
           </>
         ) : (
           <>
-            <div
-              role="tablist"
-              className="flex items-center gap-1 px-4 py-2 border-b border-slate-200"
-            >
-              {modeTab('pick', 'Pick questions', ListChecks)}
-              {modeTab('random', 'Random draw', Shuffle)}
+            <div className="px-4 py-2 border-b border-slate-200">
+              <SegmentedControl
+                ariaLabel="Add from question bank"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  {
+                    value: 'pick' as const,
+                    label: 'Pick questions',
+                    icon: ListChecks,
+                    anchor: tourFieldAttr(
+                      'quiz-banks.picker-mode',
+                      'quiz',
+                      'pick'
+                    ),
+                  },
+                  {
+                    value: 'random' as const,
+                    label: 'Random draw',
+                    icon: Shuffle,
+                    anchor: tourFieldAttr(
+                      'quiz-banks.picker-mode',
+                      'quiz',
+                      'random'
+                    ),
+                  },
+                ]}
+              />
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3">
               {load.status === 'loading' && (
@@ -407,23 +414,27 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                         key={question.id}
                         className="flex items-start gap-2 px-2 py-1.5 rounded-sm hover:bg-slate-100 cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'quiz-banks.picker-question-check',
                             'quiz',
                             question.id
                           )}
-                          className="mt-1 accent-brand-blue-primary"
                           checked={picked.has(question.id)}
                           onChange={() => togglePicked(question.id)}
+                          className="mt-1"
                         />
                         <span className="min-w-0 flex-1 text-sm text-slate-800">
-                          <span className="mr-1.5 text-xxs font-bold uppercase tracking-wider text-slate-500">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            block={false}
+                            className="mr-1.5"
+                          >
                             {question.type === 'free-response'
                               ? 'FRQ'
                               : question.type}
-                          </span>
+                          </SectionLabel>
                           <span className="line-clamp-2">
                             {question.text || 'Untitled question'}
                           </span>

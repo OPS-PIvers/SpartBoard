@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -27,6 +28,7 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Discriminated target passed to `SaveAsTemplateModal`.
@@ -415,11 +417,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                   </option>
                 ))}
               </select>
-              <button
+              <Button
                 {...tourAttr('admin.save-template.update-existing')}
                 onClick={() => void handleUpdate()}
                 disabled={!selectedTemplateId || updating}
-                className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+                type="button"
+                textCase="sentence"
               >
                 {updating ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -427,7 +430,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                   <RefreshCw className="w-4 h-4" />
                 )}
                 Update
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -444,9 +447,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Template Name *
-            </label>
+            <SectionLabel block={false}>Template Name *</SectionLabel>
             <input
               {...tourAttr('admin.save-template.new-name')}
               type="text"
@@ -459,9 +460,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
 
           {BUILDINGS.length > 0 && (
             <div className="space-y-2">
-              <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-                Buildings (empty = all)
-              </label>
+              <SectionLabel block={false}>Buildings (empty = all)</SectionLabel>
               <div className="flex gap-2 flex-wrap">
                 {BUILDINGS.map((b) => (
                   <button
@@ -485,11 +484,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             </div>
           )}
 
-          <button
+          <Button
             {...tourAttr('admin.save-template.save-new')}
             onClick={() => void handleSaveNew()}
             disabled={!newName.trim() || saving}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+            type="button"
+            textCase="sentence"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -497,7 +497,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
               <Save className="w-4 h-4" />
             )}
             Save New Template
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

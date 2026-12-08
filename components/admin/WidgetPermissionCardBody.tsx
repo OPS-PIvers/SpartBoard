@@ -16,6 +16,7 @@ import {
   AccessLevelPicker,
   Chip,
 } from '@/components/admin/access/AccessFeatureRow';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TIER_CHIP: Record<string, string> = {
   free: 'Free tier',
@@ -183,9 +184,9 @@ export const WidgetPermissionCardBody: React.FC<
           className="border-t border-slate-100 bg-slate-50 p-4 space-y-4"
         >
           <label className="block max-w-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+            <SectionLabel as="span" size="xs" space="md">
               Display name
-            </span>
+            </SectionLabel>
             <input
               type="text"
               value={permission.displayName ?? ''}
@@ -202,9 +203,9 @@ export const WidgetPermissionCardBody: React.FC<
             />
           </label>
           <div>
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+            <SectionLabel as="span" size="xs" space="md">
               Grade levels
-            </span>
+            </SectionLabel>
             <div className="flex flex-wrap gap-1">
               {ALL_GRADE_LEVELS.map((level) => {
                 const isSelected = currentLevels.includes(level);
@@ -270,9 +271,9 @@ export const WidgetPermissionCardBody: React.FC<
           />
           {subFeatures && (
             <div>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block mb-2">
+              <SectionLabel as="span" size="xs" space="md">
                 Switches
-              </span>
+              </SectionLabel>
               <div className="divide-y divide-slate-200 border-y border-slate-200">
                 {subFeatures}
               </div>

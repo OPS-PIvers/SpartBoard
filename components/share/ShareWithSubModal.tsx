@@ -12,6 +12,7 @@
  * between.
  */
 
+import { Button } from '@/components/common/Button';
 import { type FC, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -45,6 +46,7 @@ import {
   SUB_SHARE_GRACE_MS,
   type SubShareDatesError,
 } from '@/utils/subShareDates';
+import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** What the teacher chose to hand over. */
@@ -668,14 +670,13 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
               )}
             </div>
             <label className="flex items-center gap-2 text-xs text-slate-700">
-              <input
-                type="checkbox"
-                {...tourAttr('sub-share.more-days')}
+              <Checkbox
+                anchor={tourAttr('sub-share.more-days')}
                 checked={multiDay}
-                onChange={(e) => {
-                  setMultiDay(e.target.checked);
+                onChange={(checked) => {
+                  setMultiDay(checked);
                   // Back to one day: the end follows that day again.
-                  if (!e.target.checked && lastDay !== firstDay) {
+                  if (!checked && lastDay !== firstDay) {
                     pickDays(firstDay, firstDay);
                   }
                 }}
@@ -727,14 +728,13 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                   key={roster.id}
                   className="flex items-center gap-2 text-xs text-slate-700"
                 >
-                  <input
-                    type="checkbox"
-                    {...tourAttr('sub-share.class')}
+                  <Checkbox
+                    anchor={tourAttr('sub-share.class')}
                     checked={!untickedClasses.includes(roster.id)}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setClassChoices((prev) => ({
                         ...prev,
-                        [roster.id]: e.target.checked,
+                        [roster.id]: checked,
                       }))
                     }
                   />
@@ -762,15 +762,12 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                   key={id}
                   className="flex items-center gap-2 text-xs text-slate-700"
                 >
-                  <input
-                    type="checkbox"
-                    {...tourAttr('sub-share.calendar')}
+                  <Checkbox
+                    anchor={tourAttr('sub-share.calendar')}
                     checked={calendarTicked.includes(id)}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setCalendarTicked((prev) =>
-                        e.target.checked
-                          ? [...prev, id]
-                          : prev.filter((x) => x !== id)
+                        checked ? [...prev, id] : prev.filter((x) => x !== id)
                       )
                     }
                   />
@@ -869,17 +866,20 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                 })}
                 className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700"
               />
-              <button
+              <Button
                 type="button"
                 onClick={addEmail}
                 {...tourAttr('sub-share.add-email')}
-                className="shrink-0 inline-flex items-center gap-1 rounded-md bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+                variant="secondary"
+                textCase="sentence"
+                size="sm"
+                className="shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('shareLinkCreatorModal.substitute.addEmail', {
                   defaultValue: 'Add',
                 })}
-              </button>
+              </Button>
             </div>
             {emailError && (
               <p className="text-[10px] text-red-600">{emailError}</p>
@@ -887,20 +887,21 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourAttr('sub-share.cancel')}
-              className="px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-sm"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => void handleSave()}
               {...tourAttr('sub-share.save')}
               disabled={busy}
-              className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               {busy
                 ? t('shareWithSub.saving', { defaultValue: 'Saving…' })
@@ -909,7 +910,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                       defaultValue: 'Update the share',
                     })
                   : t('shareWithSub.create', { defaultValue: 'Share' })}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -988,7 +989,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
               className="flex-1 px-2 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-sm select-all"
               onFocus={(e) => e.currentTarget.select()}
             />
-            <button
+            <Button
               type="button"
               onClick={() => {
                 void (async () => {
@@ -1002,20 +1003,22 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                 })();
               }}
               {...tourAttr('sub-share.copy-link')}
-              className="px-2 py-1.5 text-xs font-bold bg-slate-100 text-slate-700 rounded-sm hover:bg-slate-200"
+              variant="secondary"
+              textCase="sentence"
+              size="sm"
             >
               {t('shareCollection.copy', { defaultValue: 'Copy' })}
-            </button>
+            </Button>
           </div>
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourAttr('sub-share.done')}
-              className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark"
+              textCase="sentence"
             >
               {t('common.done', { defaultValue: 'Done' })}
-            </button>
+            </Button>
           </div>
         </div>
       )}

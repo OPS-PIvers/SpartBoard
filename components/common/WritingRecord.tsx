@@ -108,9 +108,9 @@ const InsertList: React.FC<{
 }> = ({ title, items, onPlay }) =>
   items.length === 0 ? null : (
     <section>
-      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel as="h4" size="xs" tracking="wider" space="none">
         {title}
-      </h4>
+      </SectionLabel>
       <ul className="mt-1 divide-y divide-slate-200 border-y border-slate-200">
         {items.map((item, i) => (
           <li key={`${item.at}-${i}`} className="py-2">

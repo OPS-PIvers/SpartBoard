@@ -3,6 +3,7 @@ import type { ClassLinkClass } from '@/types';
 import { formatClassLinkClassLabel } from '@/components/common/AssignClassPicker.helpers';
 import { tourAttr } from '@/config/tourAnchors';
 import { ToggleRow } from './ToggleRow';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface ModerationAndAccessProps {
   moderationEnabled: boolean;
@@ -109,8 +110,7 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
                 className="flex items-center gap-2 text-sm text-slate-700"
               >
                 {/* no-tour-anchor: one checkbox per class row */}
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={locked}
                   onChange={() =>
@@ -120,7 +120,6 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
                         : [...classIds, cls.sourcedId],
                     })
                   }
-                  className="h-4 w-4 accent-brand-blue-primary disabled:opacity-50"
                 />
                 {formatClassLinkClassLabel(cls)}
               </label>

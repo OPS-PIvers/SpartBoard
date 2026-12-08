@@ -12,6 +12,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { resolveBuildingConfig } from './utils';
 import { SpecialistWarningFields } from './WarningFields';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const DAYS_OF_WEEK = [
   'sunday',
   'monday',
@@ -66,18 +67,17 @@ const SpecialistScheduleItemEditor: React.FC<{
         <span className="text-xs font-bold text-slate-800">
           {t('editItem')}
         </span>
-        <button
-          type="button"
+        <TextLinkButton
           onClick={onCancel}
-          className="text-xs font-semibold text-slate-500 hover:text-slate-800"
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.specialist-schedule.cancel-edit',
             ctx.widget.id,
             ctx.widget.type
           )}
+          tone="quiet"
         >
           {t('cancel')}
-        </button>
+        </TextLinkButton>
       </div>
 
       {specialistOptions.length > 0 && (
@@ -627,21 +627,20 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             <span className="text-xs font-bold text-slate-800">
               {t('editRecurring')}
             </span>
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => {
                 setEditingIndex(null);
                 setDraft(null);
               }}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
-              {...tourAttr(
+              anchor={tourAttr(
                 'widget-settings.specialist-schedule.cancel-edit',
                 ctx.widget.id,
                 ctx.widget.type
               )}
+              tone="quiet"
             >
               {t('cancel')}
-            </button>
+            </TextLinkButton>
           </div>
           {draft?.type === 'weekly' && (
             <div>
