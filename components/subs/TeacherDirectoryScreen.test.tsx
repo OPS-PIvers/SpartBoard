@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { TeacherDirectoryScreen } from './TeacherDirectoryScreen';
 
 const state = vi.hoisted(() => ({
-  boards: { shares: [], loading: false, error: null, denied: false },
+  boards: {
+    shares: [],
+    loading: false,
+    error: null as string | null,
+    denied: false,
+  },
   collections: {
     collections: [],
     loading: false,
