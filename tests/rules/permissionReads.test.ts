@@ -171,20 +171,23 @@ describe('preview opt-in', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, 'global_permissions/group-maker-looks'), {
-        featureId: 'group-maker-looks',
+      await setDoc(doc(db, 'global_permissions/scoreboard-custom-points'), {
+        featureId: 'scoreboard-custom-points',
         enabled: true,
         accessLevel: 'beta',
         userOptIn: true,
         betaUsers: [],
       });
-      await setDoc(doc(db, 'global_permissions_public/group-maker-looks'), {
-        featureId: 'group-maker-looks',
-        enabled: true,
-        accessLevel: 'beta',
-        userOptIn: true,
-        betaUsers: [],
-      });
+      await setDoc(
+        doc(db, 'global_permissions_public/scoreboard-custom-points'),
+        {
+          featureId: 'scoreboard-custom-points',
+          enabled: true,
+          accessLevel: 'beta',
+          userOptIn: true,
+          betaUsers: [],
+        }
+      );
     });
   });
 
@@ -193,7 +196,7 @@ describe('preview opt-in', () => {
       getDoc(
         doc(
           asTeacher().firestore(),
-          'global_permissions_public/group-maker-looks'
+          'global_permissions_public/scoreboard-custom-points'
         )
       )
     );
@@ -202,17 +205,19 @@ describe('preview opt-in', () => {
 
   it('a teacher cannot read the Beta list or add themselves to it directly', async () => {
     const db = asTeacher().firestore();
-    await assertFails(getDoc(doc(db, 'global_permissions/group-maker-looks')));
+    await assertFails(
+      getDoc(doc(db, 'global_permissions/scoreboard-custom-points'))
+    );
     await assertFails(
       setDoc(
-        doc(db, 'global_permissions/group-maker-looks'),
+        doc(db, 'global_permissions/scoreboard-custom-points'),
         { betaUsers: [TEACHER] },
         { merge: true }
       )
     );
     await assertFails(
       setDoc(
-        doc(db, 'global_permissions_public/group-maker-looks'),
+        doc(db, 'global_permissions_public/scoreboard-custom-points'),
         { betaUsers: [TEACHER] },
         { merge: true }
       )
@@ -220,7 +225,7 @@ describe('preview opt-in', () => {
     await assertFails(
       setDoc(
         doc(db, `beta_grants/${TEACHER}`),
-        { global: ['group-maker-looks'] },
+        { global: ['scoreboard-custom-points'] },
         { merge: true }
       )
     );
@@ -230,7 +235,7 @@ describe('preview opt-in', () => {
     const db = asAdmin().firestore();
     await assertSucceeds(
       setDoc(
-        doc(db, 'global_permissions/group-maker-looks'),
+        doc(db, 'global_permissions/scoreboard-custom-points'),
         { userOptIn: false },
         { merge: true }
       )

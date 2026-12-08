@@ -664,9 +664,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       [...(finalOverlay?.attempts?.values() ?? [])].some((a) => a.length > 1),
     [finalOverlay]
   );
-  const finalScoreOn = canAccessFeature('results-final-score');
   const showFinalScoreRow =
-    finalScoreOn &&
     !!finalOverlay &&
     !!session &&
     !isReview &&
@@ -689,8 +687,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // The Final score percent for a student whose latest attempt doesn't count alone.
   const finalPctFor = useCallback(
     (r: QuizResponse): number | null => {
-      if (!finalScoreOn || !finalOverlay || !r.studentUid || isGame)
-        return null;
+      if (!finalOverlay || !r.studentUid || isGame) return null;
       if (!attemptPolicyApplies(finalOverlay, r.studentUid)) return null;
       const final = finalScoreFor(
         finalOverlay,
@@ -709,15 +706,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         ? Math.round(final.pct)
         : null;
     },
-    [
-      finalScoreOn,
-      finalOverlay,
-      isGame,
-      quiz.questions,
-      fibGrading,
-      session,
-      overlayNow,
-    ]
+    [finalOverlay, isGame, quiz.questions, fibGrading, session, overlayNow]
   );
   const withFinalScores = (
     entries: ClassroomGradeEntry[],

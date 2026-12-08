@@ -1,1 +1,1 @@
-| `docs/plans/IMPORT.md` | Wave 1 and the Edpuzzle, YouTube, Quizlet and Google Forms readers built behind `universal-import` and `import-*`; no Canvas or QTI reader; S8 PR2 built behind `import-rubric` (PT-345) | AB-53 |
+| `docs/plans/IMPORT.md` | Wave 1 and the Edpuzzle, YouTube, Quizlet and Google Forms readers built behind `universal-import` and `import-*`; no Canvas or QTI reader; S8 PR2 (rubric import) is live | AB-53 |

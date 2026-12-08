@@ -16266,7 +16266,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-sheets:quiz"
+          "quiz-library.reprint-written-sheets:quiz"
         ],
         "needs": [
           "library-item",
@@ -16289,7 +16289,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-sheets:quiz"
+          "quiz-library.reprint-written-sheets:quiz"
         ],
         "needs": [
           "library-item",
@@ -16309,7 +16309,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-paper-copies:quiz"
+          "quiz-library.print-paper-copies:quiz"
         ],
         "needs": [
           "library-item",
@@ -16329,7 +16329,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.reprint-sheets:quiz"
+          "quiz-library.reprint-written-sheets:quiz"
         ],
         "needs": [
           "library-item",
@@ -90102,60 +90102,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-library.reprint-sheets",
-    "label": "Print response sheets item in a paper assignment menu",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.archive-menu:quiz#row-1"
-        ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
-        "opened_by": [
-          "quiz-library.archive-paper-menu:quiz"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "quiz-library.import-paper-copies",
     "label": "Import paper responses item in a quiz assignment menu, for printed group copies",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [
-          "library-shell.archive-menu:quiz#row-1"
-        ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
-        "opened_by": [
-          "quiz-library.archive-paper-menu:quiz"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-library.reprint-paper-copies",
-    "label": "Print paper copies item in a quiz assignment menu, for printed group copies",
     "scope": "widget type",
     "panel": true,
     "keys": [

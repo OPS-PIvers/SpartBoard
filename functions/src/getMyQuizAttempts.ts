@@ -84,11 +84,7 @@ export interface MyAttemptsClaims {
 export interface MyAttemptsDeps {
   db: Firestore;
   now: () => number;
-  /** True when the session's teacher has the results-final-score preview. */
-  finalScoreOn: (teacherUid: string) => Promise<boolean>;
 }
-
-export const RESULTS_FINAL_SCORE_FEATURE = 'results-final-score';
 
 const isId = (v: unknown): v is string =>
   typeof v === 'string' &&
@@ -311,17 +307,16 @@ export async function handleGetMyQuizAttempts(
   const policyCounts =
     column?.ownerUid === session.teacherUid &&
     (column.attemptPolicy === 'highest' || column.attemptPolicy === 'average');
-  const finalScore =
-    policyCounts && (await deps.finalScoreOn(session.teacherUid))
-      ? await studentFinalScore(deps.db, {
-          sessionId: data.sessionId,
-          teacherUid: session.teacherUid,
-          studentUid: callerUid,
-          liveAttempt: num(response.completedAttempts) ?? 0,
-          column,
-          now: deps.now(),
-        })
-      : null;
+  const finalScore = policyCounts
+    ? await studentFinalScore(deps.db, {
+        sessionId: data.sessionId,
+        teacherUid: session.teacherUid,
+        studentUid: callerUid,
+        liveAttempt: num(response.completedAttempts) ?? 0,
+        column,
+        now: deps.now(),
+      })
+    : null;
 
   const attempts = copies.map((c): MyAttempt => {
     const n = Number(c.n);
@@ -411,20 +406,6 @@ export const getMyQuizAttemptsV1 = onCall(
       {
         db: admin.firestore(),
         now: () => Date.now(),
-        finalScoreOn: async (teacherUid) => {
-          const { isGlobalFeatureGranted } = await import('./featureGrant');
-          const email = await admin
-            .auth()
-            .getUser(teacherUid)
-            .then((u) => u.email ?? null)
-            .catch(() => null);
-          return isGlobalFeatureGranted(
-            admin.firestore(),
-            RESULTS_FINAL_SCORE_FEATURE,
-            email,
-            teacherUid
-          );
-        },
       },
       request.auth?.uid ?? null,
       request.data,

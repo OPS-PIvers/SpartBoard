@@ -1,1 +1,0 @@
-| PT-358 | Print rubrics (`rubric-print`, #7003) | Open a rubric from the grader's View rubric, press Print, and print it in black and white. Check the name, date and total lines and that a long rubric breaks cleanly across pages. | "Print rubrics is Public: retire `rubric-print` and add the changelog entry." |

@@ -191,7 +191,7 @@ export const IMPORT_TARGET_FEATURES: Partial<
   poll: 'import-google-forms',
   flashcards: 'import-flashcards',
   activityWall: 'import-activity-wall',
-  rubric: 'import-rubric',
+  rubric: null,
   board: 'import-new-board',
   guidedLearning: 'import-guided-learning',
   videoActivity: 'import-video-activity',

@@ -61,7 +61,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   const config = widget.config as ScoreboardConfig;
   const { t } = useTranslation();
   const { canAccessFeature } = useAuth();
-  const groupLooksOn = canAccessFeature('group-maker-looks');
   const customPointsOn = canAccessFeature('scoreboard-custom-points');
   const isLive = !!config.liveQuizWidgetId;
   const [showHistory, setShowHistory] = useState(false);
@@ -137,11 +136,8 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
       groups,
       shared,
       current,
-      (count) =>
-        groupLooksOn
-          ? defaultGroupLook(count - 1).name
-          : t('widgetSettings.scoreboard.groupName', { count }),
-      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
+      (count) => defaultGroupLook(count - 1).name,
+      (i) => defaultGroupLook(i).color
     );
     if (!sameTeams(next, current)) {
       // Not an undo step: Undo would only restore stale teams that this sync puts back.
@@ -157,8 +153,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     config.liveQuizWidgetId,
     updateWidget,
     widget.id,
-    t,
-    groupLooksOn,
   ]);
 
   const teams = Array.isArray(config.teams) ? config.teams : DEFAULT_TEAMS;

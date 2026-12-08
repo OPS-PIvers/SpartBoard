@@ -102,17 +102,16 @@ export const HelpCenterManager: React.FC = () => {
   const { user, orgId, roleId, isAdmin, canAccessFeature } = useAuth();
   const { showAlert, showConfirm } = useDialog();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
-  const subsTours = canAccessFeature('subs-live-tours');
   const studentTours = canAccessFeature('student-live-tours');
   const canLiveFreshservice = useCanLiveTourFreshservice();
   const aiDetails =
     canAccessFeature('gemini-functions') && canAccessFeature('help-center-ai');
   const audiences = useMemo(
     (): HelpAudience[] => [
-      ...(subsTours ? (['subs'] as const) : []),
+      'subs',
       ...(studentTours ? (['students'] as const) : []),
     ],
-    [subsTours, studentTours]
+    [studentTours]
   );
   const {
     items,
@@ -484,18 +483,14 @@ export const HelpCenterManager: React.FC = () => {
         requestRecordTour('help-center');
       },
     },
-    ...(subsTours
-      ? [
-          {
-            label: 'Record a Live tour for subs',
-            anchor: tourAttr('admin.help-center.new-record-subs-tour'),
-            onClick: () => {
-              setNewOpen(false);
-              window.open(subsRecordTourUrl(), '_blank', 'noopener');
-            },
-          },
-        ]
-      : []),
+    {
+      label: 'Record a Live tour for subs',
+      anchor: tourAttr('admin.help-center.new-record-subs-tour'),
+      onClick: () => {
+        setNewOpen(false);
+        window.open(subsRecordTourUrl(), '_blank', 'noopener');
+      },
+    },
     ...(studentTours
       ? [
           {

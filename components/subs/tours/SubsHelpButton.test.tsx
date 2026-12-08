@@ -5,7 +5,6 @@ import { SubsHelpButton } from './SubsHelpButton';
 
 const auth = vi.hoisted(() => ({
   isAdmin: false,
-  features: new Set<string>(['subs-live-tours']),
 }));
 const help = vi.hoisted(() => ({
   items: [] as HelpResourceItem[],
@@ -20,7 +19,6 @@ const tours = vi.hoisted(() => ({
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     isAdmin: auth.isAdmin,
-    canAccessFeature: (id: string) => auth.features.has(id),
   }),
 }));
 vi.mock('@/hooks/useHelpResources', () => ({
@@ -61,7 +59,6 @@ const item = (id: string, setId: string): HelpResourceItem => ({
 
 beforeEach(() => {
   auth.isAdmin = false;
-  auth.features = new Set(['subs-live-tours']);
   help.items = [item('a', 'set-a'), item('b', 'set-b')];
   help.runnable = new Set(['set-a']);
   tours.start.mockClear();
@@ -91,13 +88,6 @@ describe('SubsHelpButton', () => {
 
   it('shows nothing to a sub when there are no tours', () => {
     help.items = [];
-    const { container } = render(<SubsHelpButton variant="header" />);
-    expect(container.innerHTML).toBe('');
-  });
-
-  it('shows nothing while the flag is off, even to admins', () => {
-    auth.isAdmin = true;
-    auth.features = new Set();
     const { container } = render(<SubsHelpButton variant="header" />);
     expect(container.innerHTML).toBe('');
   });

@@ -344,9 +344,8 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.('quiz-score-on-submit') === true;
   const previousAnswersOn =
     authContext?.canAccessFeature?.('previous-attempt-answers') === true;
-  const submitPublishOn =
-    scoreOnSubmitOn &&
-    authContext?.canAccessFeature?.('submit-results-publish') === true;
+  // Score on submit shares Publish's levels and Protection.
+  const submitPublishOn = scoreOnSubmitOn;
   const extraPicksOn =
     authContext?.canAccessFeature?.('choose-all-extra-picks') === true;
   const timeLimitOn =

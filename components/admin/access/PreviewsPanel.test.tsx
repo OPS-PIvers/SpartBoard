@@ -514,7 +514,7 @@ describe('PreviewsPanel', () => {
   it('lets teachers opt in at the Beta level and keeps teachers who joined meanwhile', async () => {
     savedPermissions = [
       {
-        featureId: 'group-maker-looks',
+        featureId: 'scoreboard-custom-points',
         accessLevel: 'beta',
         enabled: true,
         betaUsers: ['a@x.org'],
@@ -522,16 +522,16 @@ describe('PreviewsPanel', () => {
     ];
     liveDoc = { betaUsers: ['a@x.org', 'joined@x.org'] };
     await renderPanel();
-    expandRow('group-maker-looks', 'Group Maker');
-    const row = screen.getByTestId('access-row-group-maker-looks');
+    expandRow('scoreboard-custom-points', 'Scoreboard custom points');
+    const row = screen.getByTestId('access-row-scoreboard-custom-points');
     fireEvent.click(
       within(row).getByRole('switch', {
-        name: 'Let teachers opt in to Group Maker: group colors and names',
+        name: 'Let teachers opt in to Scoreboard custom points',
       })
     );
     fireEvent.click(
       within(row).getByRole('button', {
-        name: 'Save Group Maker: group colors and names',
+        name: 'Save Scoreboard custom points',
       })
     );
     await waitFor(() => expect(setDocMock).toHaveBeenCalled());
@@ -545,14 +545,14 @@ describe('PreviewsPanel', () => {
   it('hides the opt-in switch below the Beta level', async () => {
     savedPermissions = [
       {
-        featureId: 'group-maker-looks',
+        featureId: 'scoreboard-custom-points',
         accessLevel: 'admin',
         enabled: true,
         betaUsers: [],
       },
     ];
     await renderPanel();
-    expandRow('group-maker-looks', 'Group Maker');
+    expandRow('scoreboard-custom-points', 'Scoreboard custom points');
     expect(
       screen.queryByRole('switch', { name: /Let teachers opt in/ })
     ).toBeNull();

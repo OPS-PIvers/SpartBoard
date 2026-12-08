@@ -280,7 +280,6 @@ import type {
 } from '@/utils/paperImportPlan';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import { PAPER_WRITTEN_HYBRID_FEATURE } from '@/utils/paperWrittenHybrid';
-import { PAPER_COPIES_MENU_FEATURE } from '@/utils/paperCopiesMenu';
 import {
   blankCopyPick,
   hasOwnPaperVersion,
@@ -1128,8 +1127,7 @@ const TeacherQuizWidget: React.FC<{
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
   const studentCopyOn = !!paperUid;
-  const paperCopiesMenuOn =
-    !!paperUid && canAccessFeature(PAPER_COPIES_MENU_FEATURE);
+  const paperCopiesMenuOn = !!paperUid;
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);
@@ -2285,8 +2283,7 @@ const TeacherQuizWidget: React.FC<{
   const syncedAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
-  const syncOn = canAccessFeature('published-score-sync');
-  const syncUid = syncOn ? user?.uid : undefined;
+  const syncUid = user?.uid;
   const syncedVisibility = syncedAssignment?.scoreVisibility;
   const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
   const syncedContentAt = quizzes.find(
@@ -2333,7 +2330,7 @@ const TeacherQuizWidget: React.FC<{
   // After an edit, every published assignment of the quiz regrades in the background.
   const syncPublishedAssignmentsOf = (quizId: string) => {
     const uid = user?.uid;
-    if (!uid || !syncOn) return;
+    if (!uid) return;
     const published = assignments.filter(
       (a) =>
         a.quizId === quizId &&
@@ -3111,9 +3108,7 @@ const TeacherQuizWidget: React.FC<{
   ) : null;
 
   // Publish opens on the assign-time on-submit level and Protection.
-  const submitResults = canAccessFeature('submit-results-publish')
-    ? sharedSubmitResults(publishTargets)
-    : {};
+  const submitResults = sharedSubmitResults(publishTargets);
   const publishScoresModal =
     publishTargets.length > 0 ? (
       <PublishScoresModal
@@ -3649,9 +3644,7 @@ const TeacherQuizWidget: React.FC<{
             );
           }}
           onAttachRubric={
-            canAccessFeature('rubric-attach-after-assign') &&
-            liveSession &&
-            user?.uid === liveSession.teacherUid
+            liveSession && user?.uid === liveSession.teacherUid
               ? async (questionId, picked) => {
                   const meta =
                     quizzes.find((m) => m.id === config.selectedQuizId) ??

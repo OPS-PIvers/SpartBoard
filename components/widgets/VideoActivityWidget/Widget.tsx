@@ -362,11 +362,7 @@ const TeacherVideoActivityWidget: React.FC<{
   );
   usePublishedScoreSync({
     assignmentId:
-      uid &&
-      !editingActivity &&
-      canAccessFeature('published-score-sync') &&
-      syncedVisibility &&
-      syncedVisibility !== 'none'
+      uid && !editingActivity && syncedVisibility && syncedVisibility !== 'none'
         ? syncedAssignment?.id
         : undefined,
     responses,

@@ -24,7 +24,7 @@ const ME = 'me@x.org';
 const perm = (
   extra: Partial<GlobalFeaturePermission> = {}
 ): GlobalFeaturePermission => ({
-  featureId: 'group-maker-looks',
+  featureId: 'scoreboard-custom-points',
   accessLevel: 'beta',
   enabled: true,
   betaUsers: [],
@@ -64,7 +64,7 @@ describe('usePreviewOptIns', () => {
   });
 
   it('lists only previews an admin opened to opt in at the Beta level', () => {
-    expect(ids([perm()])).toEqual(['group-maker-looks']);
+    expect(ids([perm()])).toEqual(['scoreboard-custom-points']);
     expect(ids([perm({ userOptIn: false })])).toEqual([]);
     expect(ids([perm({ accessLevel: 'admin' })])).toEqual([]);
     expect(ids([perm({ accessLevel: 'public' })])).toEqual([]);
@@ -81,7 +81,7 @@ describe('usePreviewOptIns', () => {
     expect(ids([p])).toEqual([]);
     expect(ids([p], undefined, { isAdmin: true })).toEqual([]);
     expect(ids([perm({ buildings: ['schumann'] })])).toEqual([
-      'group-maker-looks',
+      'scoreboard-custom-points',
     ]);
   });
 
@@ -110,9 +110,11 @@ describe('usePreviewOptIns', () => {
       wrapper: wrap([perm()]),
     });
     expect(result.current.items[0].joined).toBe(false);
-    await act(() => result.current.setOptIn('group-maker-looks', true, false));
+    await act(() =>
+      result.current.setOptIn('scoreboard-custom-points', true, false)
+    );
     expect(callMock).toHaveBeenCalledWith('setPreviewOptInV1', {
-      featureId: 'group-maker-looks',
+      featureId: 'scoreboard-custom-points',
       optIn: true,
     });
     expect(result.current.items[0].joined).toBe(true);
@@ -123,7 +125,9 @@ describe('usePreviewOptIns', () => {
     const { result } = renderHook(() => usePreviewOptIns(), {
       wrapper: wrap([perm()]),
     });
-    await act(() => result.current.setOptIn('group-maker-looks', true, false));
+    await act(() =>
+      result.current.setOptIn('scoreboard-custom-points', true, false)
+    );
     await waitFor(() => expect(result.current.items[0].failed).toBe(true));
     expect(result.current.items[0].joined).toBe(false);
   });
