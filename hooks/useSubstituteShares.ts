@@ -75,12 +75,15 @@ interface UseSubstituteSharesState {
   shares: SubstituteShareDoc[];
   loading: boolean;
   error: string | null;
+  /** The rules refused the list read. */
+  denied: boolean;
 }
 
 interface ShareSnapshot {
   buildingId: string;
   shares: SubstituteShareDoc[];
   error: string | null;
+  denied?: boolean;
 }
 
 const MAX_PERMISSION_DENIED_RETRIES = 3;
@@ -149,6 +152,7 @@ export function useSubstituteShares(
           buildingId: canonical,
           shares: [],
           error: friendlySubShareError(err),
+          denied: err.code === 'permission-denied',
         });
       }
     );
@@ -156,16 +160,17 @@ export function useSubstituteShares(
   }, [buildingId, retryToken]);
 
   if (!buildingId) {
-    return { shares: [], loading: false, error: null };
+    return { shares: [], loading: false, error: null, denied: false };
   }
   const canonical = canonicalBuildingId(buildingId);
   if (!snapshot || snapshot.buildingId !== canonical) {
-    return { shares: [], loading: true, error: null };
+    return { shares: [], loading: true, error: null, denied: false };
   }
   return {
     shares: snapshot.shares,
     loading: false,
     error: snapshot.error,
+    denied: snapshot.denied ?? false,
   };
 }
 

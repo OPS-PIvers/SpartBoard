@@ -8,6 +8,7 @@ import { useSubCollectionShares } from './useSubCollectionShares';
 import { buildDirectoryEntries } from './subDirectory';
 import { SubDirectoryCard } from './SubDirectoryCard';
 import { tourAttr } from '@/config/tourAnchors';
+import { PortalOffPanel } from './SubsAuthGate';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 
 interface TeacherDirectoryScreenProps {
@@ -36,11 +37,13 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
     shares,
     loading: boardsLoading,
     error,
+    denied: boardsDenied,
   } = useSubstituteShares(buildingId);
   const {
     collections,
     loading: collectionsLoading,
     errored: collectionsErrored,
+    denied: collectionsDenied,
   } = useSubCollectionShares(buildingId);
   const loading = boardsLoading || collectionsLoading;
   const entries = useMemo(
@@ -56,6 +59,10 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
   ]
     .filter(Boolean)
     .join(', ');
+
+  if (boardsDenied || collectionsDenied) {
+    return <PortalOffPanel />;
+  }
 
   const today = new Date().toLocaleDateString(undefined, {
     weekday: 'long',

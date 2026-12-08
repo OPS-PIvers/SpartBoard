@@ -132,35 +132,43 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
 
   // Admin kill switch: Admin Settings > Access > Features > Substitute sharing.
   if (!canAccessFeature('substitute-sharing')) {
-    return (
-      <PortalShell>
-        <div className="max-w-md w-full mx-auto text-center">
-          <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center">
-            <UserX className="w-6 h-6 text-slate-500" />
-          </div>
-          <h1 className="mt-4 text-xl font-bold tracking-tight">
-            The Substitute Portal is off
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Your district turned off the Substitute Portal.
-          </p>
-          <button /* no-tour-anchor: before sign-in, where no tour can run */
-            type="button"
-            onClick={() => void signOut()}
-            className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign out
-          </button>
-        </div>
-      </PortalShell>
-    );
+    return <PortalOffPanel />;
   }
 
   return <>{children}</>;
 };
 
-const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+/** The not-open screen, also shown when the rules refuse the sub directory read. */
+export const PortalOffPanel: React.FC = () => {
+  const { signOut } = useAuth();
+  return (
+    <PortalShell>
+      <div className="max-w-md w-full mx-auto text-center">
+        <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center">
+          <UserX className="w-6 h-6 text-slate-500" />
+        </div>
+        <h1 className="mt-4 text-xl font-bold tracking-tight">
+          The Substitute Portal is off
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          Your district turned off the Substitute Portal.
+        </p>
+        <button /* no-tour-anchor: before sign-in, where no tour can run */
+          type="button"
+          onClick={() => void signOut()}
+          className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Sign out
+        </button>
+      </div>
+    </PortalShell>
+  );
+};
+
+export const PortalShell: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-50 text-slate-900 flex flex-col">
     <header className="flex items-center gap-3 px-8 py-5">
       <div className="w-9 h-9 rounded-lg bg-brand-blue-primary flex items-center justify-center">
