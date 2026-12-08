@@ -18,6 +18,7 @@ import { SavedPresetsPanel } from './components/SavedPresetsPanel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { stationNamesForRandom } from './nexus';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const DEFAULT_STATION_COLORS = WIDGET_PALETTE;
 
@@ -261,9 +262,9 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
     <FieldRoot ctx={ctx}>
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-xxs font-black uppercase tracking-widest text-slate-400">
+          <SectionLabel as="span" weight="black" tone="faint" block={false}>
             {translate(ctx, 'stationList')}
-          </span>
+          </SectionLabel>
           <button
             type="button"
             onClick={handleAddStation}
@@ -307,10 +308,16 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
 
       {rosterGroupsEnabled && config.rosterMode !== 'custom' && (
         <div className="border-t border-slate-100 pt-4">
-          <div className="mb-2 flex items-center gap-2 text-xxs font-black uppercase tracking-widest text-slate-400">
+          <SectionLabel
+            as="div"
+            weight="black"
+            tone="faint"
+            block={false}
+            className="flex items-center gap-2 mb-2"
+          >
             <Users className="h-3.5 w-3.5" />
             {translate(ctx, 'classGroups')}
-          </div>
+          </SectionLabel>
           {rosterGroups.length === 0 ? (
             <p className="text-xs text-slate-500">
               {translate(ctx, 'noGroups')}
@@ -318,9 +325,9 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
           ) : (
             <div className="space-y-3">
               <div>
-                <p className="mb-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
+                <SectionLabel as="p" tone="faint" space="xs">
                   {translate(ctx, 'keepTogether')}
-                </p>
+                </SectionLabel>
                 <div className="flex flex-col gap-1">
                   {rosterGroups.map((group, groupIndex) => (
                     <label

@@ -36,6 +36,7 @@ import {
   type YTPlayer,
 } from '@/utils/youtube';
 import type { VideoActivityQuestion } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Lets the editor seek the player and read the playhead from outside the Timeline. */
 export interface TimelineHandle {
@@ -356,12 +357,17 @@ export const Timeline: React.FC<TimelineProps> = ({
 
       {/* Custom scrubber + question markers + add-at-playhead pill */}
       <div className="space-y-1.5 shrink-0">
-        <div className="flex items-center justify-between text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+        <SectionLabel
+          as="div"
+          tone="brandSoft"
+          block={false}
+          className="flex items-center justify-between"
+        >
           <span>Timeline</span>
           <span>
             {formatHms(playhead)} / {formatHms(duration)}
           </span>
-        </div>
+        </SectionLabel>
         <div
           ref={trackRef}
           role="slider"

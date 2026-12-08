@@ -34,6 +34,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { Card } from '@/components/common/Card';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const PROCESSING_TOAST = 'ir-library-processing';
 
@@ -322,9 +323,15 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
         >
           <ArrowLeft size={18} />
         </button>
-        <h3 className="font-black text-xs uppercase tracking-widest text-slate-500 flex-1">
+        <SectionLabel
+          as="h3"
+          size="xs"
+          weight="black"
+          space="none"
+          className="flex-1"
+        >
           {routine.id ? 'Edit Routine Template' : 'Add New Routine'}
-        </h3>
+        </SectionLabel>
         <AiActionButton
           size="sm"
           busy={isGenerating}

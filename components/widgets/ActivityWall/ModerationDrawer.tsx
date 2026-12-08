@@ -21,6 +21,7 @@ import type { ActivityWallSubmission } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SubmissionEdit {
   content?: string;
@@ -185,9 +186,15 @@ const SubmissionRow: React.FC<RowProps> = ({
     <li className={rowClass}>
       <div className="min-w-0 flex-1">
         {submission.participantLabel && (
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="p"
+            size="mini"
+            tracking="wide"
+            space="none"
+            className="truncate"
+          >
             {submission.participantLabel}
-          </p>
+          </SectionLabel>
         )}
         {editing ? (
           <div className="space-y-1">
@@ -288,9 +295,15 @@ export const ModerationDrawer: React.FC<ModerationDrawerProps> = ({
       contentClassName="px-5 pb-5"
     >
       <section className="space-y-2">
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="h3"
+          size="xs"
+          weight="black"
+          tracking="wider"
+          space="none"
+        >
           Pending ({pending.length})
-        </h3>
+        </SectionLabel>
         {pending.length === 0 ? (
           <p className="text-sm text-slate-500">Nothing waiting for review.</p>
         ) : (
@@ -336,9 +349,15 @@ export const ModerationDrawer: React.FC<ModerationDrawerProps> = ({
       </section>
 
       <section className="mt-5 space-y-2">
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="h3"
+          size="xs"
+          weight="black"
+          tracking="wider"
+          space="none"
+        >
           Approved ({approved.length})
-        </h3>
+        </SectionLabel>
         {approved.length === 0 ? (
           <p className="text-sm text-slate-500">No approved posts yet.</p>
         ) : (

@@ -6,6 +6,7 @@ import {
 } from '@/config/customWidgetIcons';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const COLOR_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: 'Blue', value: 'bg-blue-500' },
@@ -96,12 +97,14 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
           {/* Title */}
           <div className="space-y-1.5">
-            <label
+            <SectionLabel
+              size="xs"
+              weight="black"
+              space="none"
               htmlFor="save-as-widget-title"
-              className="block text-xs font-black uppercase tracking-widest text-slate-500"
             >
               Title
-            </label>
+            </SectionLabel>
             <input
               id="save-as-widget-title"
               {...tourTypeAttr('mini-app.save-as-widget-title', 'miniApp')}
@@ -119,9 +122,9 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
           {/* Icon */}
           <div className="space-y-2">
-            <label className="block text-xs font-black uppercase tracking-widest text-slate-500">
+            <SectionLabel size="xs" weight="black" space="none">
               Icon
-            </label>
+            </SectionLabel>
             <div className="grid grid-cols-6 gap-1.5">
               {CUSTOM_WIDGET_ICON_OPTIONS.map((option) => {
                 const Icon = option.icon;
@@ -154,9 +157,9 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
           {/* Color */}
           <div className="space-y-2">
-            <label className="block text-xs font-black uppercase tracking-widest text-slate-500">
+            <SectionLabel size="xs" weight="black" space="none">
               Color
-            </label>
+            </SectionLabel>
             <div className="flex flex-wrap gap-2">
               {COLOR_PRESETS.map((preset) => {
                 const active = preset.value === color;

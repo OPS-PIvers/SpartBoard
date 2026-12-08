@@ -49,6 +49,7 @@ import {
   TRANSITION_OPTIONS,
 } from './editorShared/setOptions';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // ─── Context pane ────────────────────────────────────────────────────────────
 
@@ -944,9 +945,9 @@ const StepNavigator: React.FC<StepNavigatorProps> = ({
   return (
     <div className="px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" tracking="wider" block={false}>
           Step order
-        </span>
+        </SectionLabel>
       </div>
       <SortableList
         items={steps}

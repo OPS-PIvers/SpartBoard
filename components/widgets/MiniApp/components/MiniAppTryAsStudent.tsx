@@ -29,6 +29,7 @@ import {
 } from '@/utils/miniAppGrading';
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Outcome =
   | { kind: 'graded'; attempt: number; grade: GradeOutcome; sent: unknown }
@@ -213,9 +214,16 @@ export const MiniAppTryAsStudent: React.FC<{
                     </p>
                   ) : (
                     <>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue-primary">
+                      <SectionLabel
+                        as="p"
+                        size="xs"
+                        weight="semibold"
+                        tracking="wider"
+                        tone="brand"
+                        space="none"
+                      >
                         Attempt {outcome.attempt}
-                      </p>
+                      </SectionLabel>
                       {outcome.kind === 'graded' &&
                         outcome.grade.score !== null && (
                           <p className="mt-1 text-2xl font-bold text-brand-blue-dark tabular-nums">

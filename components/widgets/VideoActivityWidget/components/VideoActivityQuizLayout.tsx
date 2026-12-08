@@ -54,6 +54,7 @@ import { type VideoActivityEditorController } from './useVideoActivityEditorStat
 import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface PaneProps {
   state: VideoActivityEditorController;
   timelineRef: React.RefObject<TimelineHandle | null>;
@@ -356,11 +357,17 @@ export const VideoActivityQuizDetailPane = React.memo(
       <div className="flex flex-col h-full">
         <div className="px-5 py-3 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-2">
           <div>
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-bold truncate">
+            <SectionLabel
+              as="div"
+              size="xs"
+              tracking="wider"
+              space="none"
+              className="truncate"
+            >
               Question {selectedIndex + 1} of {questions.length}
               <span className="mx-1.5">·</span>
               {VA_TYPE_LABELS[q.type] ?? typeMeta?.label ?? q.type}
-            </div>
+            </SectionLabel>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
