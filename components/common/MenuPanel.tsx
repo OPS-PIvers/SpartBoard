@@ -85,7 +85,7 @@ export const MenuRowContent: React.FC<
       Icon && (
         <Icon
           size={14}
-          className={`shrink-0 ${description ? 'mt-px' : ''} ${iconClassName ?? ''}`}
+          className={`shrink-0 ${description ? 'mt-[3px]' : ''} ${iconClassName ?? ''}`}
         />
       )
     )}
