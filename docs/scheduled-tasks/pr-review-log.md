@@ -5344,3 +5344,12 @@ rather than "no data") is also still open.
 - Reviews posted: 7
   - Ready: #7423, #7421, #7420, #7418, #7359
   - Ready with minor notes: #7422 (superseded 2026-12-06 backlog rows still listed), #7203 (run the mirror backfill at release)
+
+## 2026-12-08
+
+- PRs reviewed: #7513 Debugger log 2026-12-08, #7512 Analytics `combineDays` keeps wau, #7511 Projects malformed/stale override, #7510 Boards modal card menu ArrowUp, #7509 Embed `isVideoEmbed` data-src / m.youtube.com, #7506 Unifier run 170 log, #7497 Assigned case clash + Writing editor from New, #7496 / #7495 / #7494 Tour anchors, #7425 Deps branch-cleanup entry, #7359 AB-471 (part) Playground editor fixes, #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 11 bot summaries across 9 PRs, no open inline threads: 0 fixed, 0 replies. All said "no issues"; the #7359 double-serialize note was already answered and #7203's backfill note is a release step.
+- Fixes pushed: none
+- Reviews posted: 13
+  - Ready: #7513, #7512, #7511, #7510, #7509, #7506, #7425, #7359
+  - Ready with minor notes: #7497 and #7494 (identical Writing tour-surface change in both; merge one first), #7496 / #7495 / #7494 (each appends the last row of `docs/routines/tour-anchor-mapper.md`, so later merges conflict on that line), #7203 (run the mirror backfill at release)
