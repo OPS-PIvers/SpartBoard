@@ -12274,7 +12274,6 @@ export type GlobalFeature =
   | 'smart-poll'
   | 'screen-recording'
   | 'remote-control'
-  | 'embed-mini-app'
   /** Mini Apps library Share: a link a colleague opens to import a copy of the app. */
   | 'mini-app-share-link'
   | 'video-activity-audio-transcription'
