@@ -718,6 +718,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "schedule#textSizePreset",
       "scoreboard#layout",
       "scoreboard#pointValues",
+      "scoreboard#quickAmounts",
       "scoreboard#teams",
       "seating-chart#furniture",
       "seating-chart#names",
