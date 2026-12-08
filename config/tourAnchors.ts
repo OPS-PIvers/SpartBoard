@@ -16163,6 +16163,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     requires: 'settings-open',
   },
+  'settings.roster-mode': {
+    perField: true,
+    label: 'Auto or Custom roster option in widget settings',
+    panel: true,
+    requires: 'settings-open',
+  },
   'settings.partner-add': {
     perField: true,
     label: 'Add partner widget button in widget settings',
