@@ -1,4 +1,3 @@
-import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import {
@@ -63,18 +62,14 @@ export const SubProfileToolbar: React.FC<SubProfileToolbarProps> = ({
 
   return (
     <div ref={containerRef} className="fixed top-4 left-4 z-50">
-      <Button
+      <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         {...tourAttr('subs.board-menu')}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={`Board menu — ${teacherName}, ${boardName}`}
-        variant="outline"
-        textCase="sentence"
-        size="sm"
-        shape="pill"
-        className="backdrop-blur-xl"
+        className="flex items-center gap-3 rounded-full bg-white/85 hover:bg-white backdrop-blur-xl border border-slate-200/70 shadow-lg shadow-slate-900/15 px-3 py-2 transition-all cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
       >
         <div className="w-8 h-8 rounded-full bg-brand-blue-primary/10 flex items-center justify-center text-brand-blue-primary">
           <Menu className="w-4 h-4" />
@@ -97,7 +92,7 @@ export const SubProfileToolbar: React.FC<SubProfileToolbarProps> = ({
             open ? 'rotate-180' : ''
           }`}
         />
-      </Button>
+      </button>
 
       {open && (
         <MenuPanel look="help" className="mt-2 w-72 overflow-hidden">
