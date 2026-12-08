@@ -1958,7 +1958,7 @@ export const AnalyticsManager: React.FC = () => {
   // the analytics snapshot.
   const tabBar = (
     <div
-      className="@container sticky top-0 z-10 bg-slate-100 rounded-xl border border-slate-200 p-1.5"
+      className="[container-type:inline-size] sticky top-0 z-10 bg-slate-100 rounded-xl border border-slate-200 p-1.5"
       role="tablist"
     >
       <div className="flex gap-1">
