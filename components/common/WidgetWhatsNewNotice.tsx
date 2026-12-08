@@ -7,8 +7,10 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useWidgetWhatsNew } from '@/hooks/useWidgetWhatsNew';
 import { useHasLiveTour } from '@/components/tours/useTourOffers';
 import { requestStartTour } from '@/components/tours/tourState';
+import { countTourPrompt } from '@/utils/tourPromptCounts';
 
 const GAP = 8;
+const countedNotes = new Set<string>();
 const CARD_WIDTH = 288;
 
 interface WidgetWhatsNewButtonProps {
@@ -135,6 +137,18 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
   const [side, setSide] = useState<'left' | 'right' | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   if (!note) return null;
+  // The open card is the tour prompt; its Show me button is only there when the tour can run.
+  const tourSetId = hasTour ? note.tourSetId : undefined;
+  const count = (event: 'shown' | 'played' | 'dismissed') => {
+    if (!tourSetId) return;
+    // Shown once per note per page, however often the card is reopened.
+    if (!countedNotes.has(note.id)) {
+      countedNotes.add(note.id);
+      countTourPrompt('widget-update', widgetType, tourSetId, 'shown');
+    }
+    if (event !== 'shown')
+      countTourPrompt('widget-update', widgetType, tourSetId, event);
+  };
 
   const toggle = () => {
     if (side) {
@@ -145,6 +159,11 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
     const fitsRight =
       !rect || rect.right + GAP * 1.5 + CARD_WIDTH <= window.innerWidth;
     setSide(fitsRight || (rect?.left ?? 0) < CARD_WIDTH ? 'right' : 'left');
+    count('shown');
+  };
+  const dismissNote = () => {
+    if (side) count('dismissed');
+    dismiss();
   };
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -170,7 +189,7 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
         <WidgetWhatsNewButton
           expanded={side !== null}
           onExpand={toggle}
-          onDismiss={dismiss}
+          onDismiss={dismissNote}
         />
       </div>
       {side && (
@@ -184,13 +203,13 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
         >
           <WidgetWhatsNewCard
             text={note.text}
-            onDismiss={dismiss}
+            onDismiss={dismissNote}
             onShowMe={
-              hasTour && note.tourSetId
+              tourSetId
                 ? () => {
-                    const setId = note.tourSetId as string;
+                    count('played');
                     dismiss();
-                    requestStartTour({ setId });
+                    requestStartTour({ setId: tourSetId });
                   }
                 : undefined
             }

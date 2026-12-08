@@ -27,6 +27,7 @@
       "organizationMembersSync",
       "recomputeAdminAnalytics",
       "recordPreviewUseV1",
+      "recordTourPromptsV1",
       "resetOrganizationUserPassword",
       "resolveOrgForUser",
       "revertViewAsChangeV1",
