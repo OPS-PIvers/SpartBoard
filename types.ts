@@ -2103,6 +2103,8 @@ export interface ChecklistConfig {
   cardColor?: string;
   cardOpacity?: number;
   rowStyle?: 'cards' | 'lines';
+  /** Rows grow to show every line of a long task. */
+  wrapRows?: boolean;
 }
 
 export type ArtsLettersAgendaPartId = string;

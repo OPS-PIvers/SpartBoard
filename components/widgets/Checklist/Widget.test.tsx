@@ -789,6 +789,23 @@ describe('ChecklistWidget face editing', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  it('shows every line of a long task when Wrap long tasks is on', () => {
+    const long = 'Read chapter 3 and answer questions 1 to 4 in your notebook';
+    const { rerender } = render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: long, completed: false }])}
+      />
+    );
+    expect(screen.getByText(long).style.maxHeight).not.toBe('');
+    const wrapped = {
+      ...withItems([{ id: 'a', text: long, completed: false }]),
+    };
+    (wrapped.config as ChecklistConfig).wrapRows = true;
+    rerender(<ChecklistWidget widget={wrapped} />);
+    expect(screen.getByText(long).style.maxHeight).toBe('');
+    expect(screen.getByRole('listitem').style.containerType).toBe('');
+  });
+
   it('hides editing on a read-only board', () => {
     board.readOnly = true;
     render(

@@ -334,6 +334,15 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   // Rows stop shrinking at a 44px tap target and the list scrolls instead.
   const rowMinHeight = 'max(44px, 8cqmin)';
   const lines = config.rowStyle === 'lines';
+  // Wrapped rows grow to fit their text, so they size from the widget, not the row.
+  const wrap =
+    config.wrapRows === true && canAccessFeature('checklist-face-edit');
+  const wrapTextSize = `clamp(12px, ${(6.5 * sm).toFixed(1)}cqmin, ${Math.round(48 * sm)}px)`;
+  const wrapIconSize = `clamp(14px, ${(8 * sm).toFixed(1)}cqmin, ${Math.round(56 * sm)}px)`;
+  const wrapPadding = `clamp(8px, ${(3 * sm).toFixed(1)}cqmin, ${Math.round(22 * sm)}px) clamp(8px, ${(3 * sm).toFixed(1)}cqmin, ${Math.round(20 * sm)}px)`;
+  const rowItemStyle: React.CSSProperties = wrap
+    ? { flex: '1 0 auto', minHeight: rowMinHeight }
+    : { flex: 1, minHeight: rowMinHeight, containerType: 'size' };
   const addIconSize = `clamp(16px, ${(6 * sm).toFixed(1)}cqmin, ${Math.round(32 * sm)}px)`;
   const addTextSize = `clamp(12px, ${(5 * sm).toFixed(1)}cqmin, ${Math.round(24 * sm)}px)`;
   const footerButtonSize = {
@@ -494,20 +503,17 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                         ? 'rounded-xl ring-[3px] ring-brand-red-primary'
                         : undefined
                     }
-                    style={{
-                      flex: 1,
-                      minHeight: rowMinHeight,
-                      containerType: 'size',
-                    }}
+                    style={rowItemStyle}
                   >
                     <ChecklistCard
                       id={item.id}
                       label={item.text}
                       isCompleted={item.completed}
                       onToggle={toggleItem}
-                      textSize={textSize}
-                      iconSize={iconSize}
-                      cardPadding={cardPadding}
+                      textSize={wrap ? wrapTextSize : textSize}
+                      iconSize={wrap ? wrapIconSize : iconSize}
+                      cardPadding={wrap ? wrapPadding : cardPadding}
+                      wrap={wrap}
                       cardGap={cardGap}
                       cardColor={cardColor}
                       cardOpacity={cardOpacity}
@@ -532,20 +538,17 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                         ? 'rounded-xl ring-[3px] ring-brand-red-primary'
                         : undefined
                     }
-                    style={{
-                      flex: 1,
-                      minHeight: rowMinHeight,
-                      containerType: 'size',
-                    }}
+                    style={rowItemStyle}
                   >
                     <ChecklistCard
                       id={student.id}
                       label={student.label}
                       isCompleted={completedNames.includes(student.id)}
                       onToggle={toggleItem}
-                      textSize={textSize}
-                      iconSize={iconSize}
-                      cardPadding={cardPadding}
+                      textSize={wrap ? wrapTextSize : textSize}
+                      iconSize={wrap ? wrapIconSize : iconSize}
+                      cardPadding={wrap ? wrapPadding : cardPadding}
+                      wrap={wrap}
                       cardGap={cardGap}
                       cardColor={cardColor}
                       cardOpacity={cardOpacity}

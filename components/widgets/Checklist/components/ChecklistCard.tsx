@@ -16,6 +16,8 @@ interface ChecklistCardProps {
   fontColor: string;
   lines?: boolean;
   first?: boolean;
+  /** Shows every line of the label; the row grows to fit. */
+  wrap?: boolean;
   /** Shows the row's edit button; omitted when the face can't edit tasks. */
   onEdit?: (id: string) => void;
   editing?: boolean;
@@ -171,6 +173,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
     fontColor,
     lines = false,
     first = false,
+    wrap = false,
     onEdit,
     editing = false,
     onCommit,
@@ -265,7 +268,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                   fontSize,
                   color: isCompleted ? '#94a3b8' : fontColor,
                   textDecoration: isCompleted ? 'line-through' : 'none',
-                  ...lineClamp,
+                  ...(wrap ? { wordBreak: 'break-word' } : lineClamp),
                 }}
               >
                 {label}
