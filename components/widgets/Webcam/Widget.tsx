@@ -61,6 +61,7 @@ import {
   renderView,
   toOcrDataUrl,
 } from './docCamView';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NO_SIZE: Size = { width: 0, height: 0 };
 const videoSizeOf = (v: HTMLVideoElement): Size => ({
@@ -1154,15 +1155,18 @@ export const WebcamWidget: React.FC<{
                       height: 'min(16px, 4cqmin)',
                     }}
                   />
-                  <h3
-                    className="text-white uppercase tracking-widest font-bold"
+                  <SectionLabel
+                    as="h3"
+                    size="inherit"
+                    tone="white"
+                    space="none"
                     style={{
                       fontSize:
                         'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Extracted Text
-                  </h3>
+                  </SectionLabel>
                 </div>
                 <button
                   {...tourAttr('webcam.text-close', _widget.id, _widget.type)}

@@ -37,6 +37,7 @@ import {
 import { extractYouTubeId } from '@/utils/youtube';
 import { ImportWizard } from '@/components/common/library/importer';
 import { createVideoActivityImportAdapter } from '../adapters/videoActivityImportAdapter';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CreatorProps {
   onBack: () => void;
@@ -290,16 +291,18 @@ export const Creator: React.FC<CreatorProps> = ({
             <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
               <div className="space-y-4">
                 <div>
-                  <label
+                  <SectionLabel
+                    size="inherit"
+                    tone="faint"
+                    className="ml-1"
                     htmlFor={activityTitleFieldId}
-                    className="block font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Activity Title
-                  </label>
+                  </SectionLabel>
                   <input
                     {...tourAttr('video-activity.creator-title')}
                     id={activityTitleFieldId}
@@ -316,15 +319,17 @@ export const Creator: React.FC<CreatorProps> = ({
                 </div>
 
                 <div>
-                  <label
-                    className="block font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1"
+                  <SectionLabel
+                    size="inherit"
+                    tone="faint"
+                    className="ml-1"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     YouTube Video
-                  </label>
+                  </SectionLabel>
                   {/* Discover-tab selector */}
                   <div
                     role="tablist"
@@ -596,8 +601,13 @@ export const Creator: React.FC<CreatorProps> = ({
             <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <div
-                    className="flex justify-between items-center font-black text-slate-400 uppercase tracking-widest"
+                  <SectionLabel
+                    as="div"
+                    size="inherit"
+                    weight="black"
+                    tone="faint"
+                    block={false}
+                    className="flex justify-between items-center"
                     style={{
                       fontSize:
                         'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -605,7 +615,7 @@ export const Creator: React.FC<CreatorProps> = ({
                   >
                     <span>Questions</span>
                     <span>{questionCount}</span>
-                  </div>
+                  </SectionLabel>
                   <input
                     {...tourAttr('video-activity.creator-ai-count')}
                     type="range"

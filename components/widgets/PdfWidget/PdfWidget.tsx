@@ -39,6 +39,7 @@ import { useDialog } from '@/context/useDialog';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { estimateFirestoreBytes } from '@/utils/firestoreDocSize';
 import { PdfPageViewer } from './PdfPageViewer';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
 export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
@@ -300,15 +301,20 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   height: 'min(14px, 3.5cqmin)',
                 }}
               />
-              <span
-                className="font-black uppercase tracking-wider"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Library
-              </span>
+              </SectionLabel>
             </button>
             <div
               className="bg-slate-300"
@@ -411,8 +417,12 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             >
               PDF Library
             </h2>
-            <p
-              className="text-slate-400 font-bold uppercase tracking-wider"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              tracking="wider"
+              tone="faint"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -420,7 +430,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               }}
             >
               {library.length} document{library.length !== 1 ? 's' : ''}
-            </p>
+            </SectionLabel>
           </div>
 
           <button

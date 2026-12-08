@@ -47,6 +47,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { reportHandAction } from '@/utils/connectionSignals';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const UNASSIGNED_DROP_ID = 'stations:unassigned';
 const STATION_DROP_PREFIX = 'station:';
@@ -455,8 +456,13 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
               className="flex items-center min-w-0 flex-1"
               style={{ gap: 'min(8px, 2cqmin)' }}
             >
-              <h3
-                className="font-black uppercase tracking-widest truncate"
+              <SectionLabel
+                as="h3"
+                size="inherit"
+                weight="black"
+                tone="inherit"
+                space="none"
+                className="truncate"
                 style={{
                   fontSize:
                     'calc(min(13px, 4.2cqmin) * var(--widget-text-scale, 1))',
@@ -464,7 +470,7 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                 }}
               >
                 Stations
-              </h3>
+              </SectionLabel>
             </div>
 
             <div
@@ -522,8 +528,13 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                     height: 'clamp(14px, 4cqmin, 22px)',
                   }}
                 />
-                <span
-                  className="hidden [@container(min-width:480px)]:inline font-black uppercase tracking-widest"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tone="inherit"
+                  block={false}
+                  className="hidden [@container(min-width:480px)]:inline"
                   style={{
                     fontSize:
                       'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -531,7 +542,7 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   }}
                 >
                   Shuffle
-                </span>
+                </SectionLabel>
               </Button>
               <Button
                 {...tourAttr('stations.rotate', widget.id, widget.type)}
@@ -558,8 +569,13 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                     height: 'clamp(14px, 4cqmin, 22px)',
                   }}
                 />
-                <span
-                  className="hidden [@container(min-width:480px)]:inline font-black uppercase tracking-widest"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tone="inherit"
+                  block={false}
+                  className="hidden [@container(min-width:480px)]:inline"
                   style={{
                     fontSize:
                       'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -567,7 +583,7 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   }}
                 >
                   Rotate
-                </span>
+                </SectionLabel>
               </Button>
               <Button
                 {...tourAttr('stations.reset-all', widget.id, widget.type)}
@@ -671,15 +687,19 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                       }}
                       className="text-slate-300"
                     />
-                    <span
-                      className="font-black uppercase text-slate-400 tracking-widest"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="faint"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Unassigned ({grouped.unassigned.length})
-                    </span>
+                    </SectionLabel>
                   </div>
 
                   <div

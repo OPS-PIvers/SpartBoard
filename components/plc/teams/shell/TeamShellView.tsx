@@ -18,6 +18,7 @@ import {
   type HomeAvatarPerson,
 } from '@/components/plc/home/HomeAvatarCluster';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface TeamRailItem {
   id: string;
@@ -227,19 +228,31 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
             })}
           />
         </span>
-        <span className="font-semibold uppercase tracking-widest">
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tone="inherit"
+          block={false}
+        >
           {t('plcDashboard.meta.members', {
             count: memberCount,
             defaultValue: '{{count}} Member',
             defaultValue_other: '{{count}} Members',
           })}
-        </span>
+        </SectionLabel>
         {roleLabel && (
           <>
             <span className="text-slate-300">•</span>
-            <span className="font-semibold uppercase tracking-widest text-brand-blue-primary">
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="semibold"
+              tone="brand"
+              block={false}
+            >
               {roleLabel}
-            </span>
+            </SectionLabel>
           </>
         )}
         {!showMobileMenu && activeLabel && (

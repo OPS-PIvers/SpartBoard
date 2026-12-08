@@ -19,6 +19,7 @@ import {
   AnswerDistributionBars,
   type DistributionBarRow,
 } from '@/components/common/AnswerDistributionBars';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResultItem {
   id: string;
@@ -51,15 +52,21 @@ export const ItemResultsList: React.FC<{
         }}
       >
         <div className="min-w-0">
-          <p
-            className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+          <SectionLabel
+            as="p"
+            size="inherit"
+            weight="semibold"
+            tracking="wider"
+            tone="brand"
+            space="none"
+            className="font-sans"
             style={{
               fontSize:
                 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {item.label}
-          </p>
+          </SectionLabel>
           <p
             className="font-sans text-brand-gray-dark truncate"
             style={{
@@ -143,14 +150,20 @@ export const ItemDetailView: React.FC<{
 }) => (
   <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
     <div>
-      <p
-        className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="semibold"
+        tracking="wider"
+        tone="brand"
+        space="none"
+        className="font-sans"
         style={{
           fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {heading} · {totalAnswered} answered
-      </p>
+      </SectionLabel>
       <p
         className="font-sans font-semibold text-brand-blue-dark"
         style={{

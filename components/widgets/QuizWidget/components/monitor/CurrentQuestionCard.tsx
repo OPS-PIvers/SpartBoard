@@ -10,6 +10,7 @@ import { CollapsibleStimuli } from '@/components/quiz/QuizStimulusView';
 import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
 import { tourAttr } from '@/config/tourAnchors';
 import { sectionStartingAt } from '@/utils/reviewLaunch';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CurrentQuestionCardProps {
   session: QuizSession;
@@ -164,15 +165,21 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         className="flex items-baseline justify-between"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <span
-          className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tracking="wider"
+          tone="brand"
+          block={false}
+          className="font-sans"
           style={{
             fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Question {session.currentQuestionIndex + 1} of{' '}
           {session.totalQuestions}
-        </span>
+        </SectionLabel>
         <span
           className="text-brand-gray-primary tabular-nums"
           style={{

@@ -5,6 +5,7 @@ import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
 import { InlineIconMenu } from './InlineIconMenu';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface TileGridProps {
   widgetId: string;
@@ -158,12 +159,18 @@ export const TileGrid: React.FC<TileGridProps> = ({
                 style={{ fontSize, color: textColor, fieldSizing: 'content' }}
               />
             ) : (
-              <span
-                className="line-clamp-2 w-full text-center font-black uppercase leading-tight tracking-wide wrap-break-word"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+                className="line-clamp-2 w-full text-center leading-tight wrap-break-word"
                 style={{ fontSize }}
               >
                 {item.label}
-              </span>
+              </SectionLabel>
             )}
             {canEdit && (
               <button

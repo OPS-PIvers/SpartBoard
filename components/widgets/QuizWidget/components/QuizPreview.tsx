@@ -44,6 +44,7 @@ import {
 } from '@/utils/quizAnswerImages';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Unbiased Fisher-Yates in-place shuffle (returns new array) */
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -606,14 +607,18 @@ const MultiAnswerArea: React.FC<{
   const result = showAnswer ? gradeAnswer(question, selectedAnswer) : null;
   return (
     <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
-      <p
-        className="text-brand-blue-primary font-black uppercase tracking-widest"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Choose all that apply
-      </p>
+      </SectionLabel>
       {options.map((opt, optIndex) => {
         const isSelected = selected.has(opt);
         const isCorrect = correct.has(opt);
