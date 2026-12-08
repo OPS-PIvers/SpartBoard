@@ -1,0 +1,1 @@
+| PT-426 | Scoreboard custom points (`scoreboard-custom-points`, #7490, release #7515) | On prod, hold + and - on a Scoreboard team, type a number, and check the score changes by that amount. | "Scoreboard custom points is Public: retire `scoreboard-custom-points` and write the Scoreboard widget note." |
