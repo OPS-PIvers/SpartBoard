@@ -101,16 +101,23 @@ export const PlcNormingFlagControl: React.FC<PlcNormingFlagControlProps> = ({
         aria-expanded={open}
         aria-label={flagLabel}
         title={flagLabel}
-        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400 ${
+        className={`touch-target-expand relative inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400 ${
           shown
-            ? 'text-slate-700 hover:bg-slate-100'
-            : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+            ? 'text-slate-700 hover:bg-slate-200'
+            : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
         }`}
       >
         <Flag
           className={`w-3.5 h-3.5 ${shown ? 'fill-current' : ''}`}
           aria-hidden="true"
         />
+        {shown
+          ? t('plcNorming.flag.flaggedShort', {
+              defaultValue: 'Flagged for PLC',
+            })
+          : t('plcNorming.flag.buttonShort', {
+              defaultValue: 'Flag for PLC',
+            })}
         {shown && <NormingLevelSymbol level={shown} className="w-3 h-3" />}
       </button>
       {open && (

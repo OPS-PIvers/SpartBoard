@@ -2341,7 +2341,8 @@
       "rosterGroupsOff": "Class groups are switched off for your school right now.",
       "rowStyle": "Task style",
       "rowCards": "Cards",
-      "rowLines": "Lines"
+      "rowLines": "Lines",
+      "wrapRows": "Wrap long tasks"
     },
     "weather": {
       "weatherMode": "Weather mode",

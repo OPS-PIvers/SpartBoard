@@ -487,6 +487,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'segmented',
     },
     {
+      anchor: 'settings.toggle:checklist#wrapRows',
+      label: 'Wrap long tasks',
+      kind: 'toggle',
+    },
+    {
       anchor: 'settings.field:checklist#textSizePreset',
       label: 'Text size',
       kind: 'textSizePreset',

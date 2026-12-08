@@ -39,7 +39,7 @@ import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import {
   applyWindowEdit,
-  storedResourceAvailability,
+  storedWhenAvailability,
   closesBeforeOpens,
 } from '@/utils/assignAvailability';
 import { AssignmentStatusChip } from './AssignmentStatusChip';
@@ -189,7 +189,7 @@ export const AssignmentDetailPane: React.FC<{
   // changes, instead of an effect that would cause a redundant extra render.
   const toDraft = (r: UnifiedAssignmentRow): AssignTargetingValue => ({
     ...assignmentRowToTargetingValue(r),
-    availability: storedResourceAvailability(r, [], rowWorkKind(r)),
+    availability: storedWhenAvailability(r, [], rowWorkKind(r)),
   });
   const [prevRowId, setPrevRowId] = useState(row.id);
   const [editing, setEditing] = useState(false);
