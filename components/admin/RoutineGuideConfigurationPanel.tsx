@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
   ArrowDown,
@@ -599,7 +600,7 @@ export const RoutineGuideConfigurationPanel: React.FC<
                 </span>
                 {confirmDeleteId === r.id ? (
                   <span className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -610,11 +611,13 @@ export const RoutineGuideConfigurationPanel: React.FC<
                         save(routines.filter((x) => x.id !== r.id));
                         setConfirmDeleteId(null);
                       }}
-                      className="px-2.5 py-1 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-md"
+                      variant="danger-solid"
+                      textCase="sentence"
+                      size="xs"
                     >
                       Delete
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -622,10 +625,12 @@ export const RoutineGuideConfigurationPanel: React.FC<
                         `cancelDelete-${r.id}`
                       )}
                       onClick={() => setConfirmDeleteId(null)}
-                      className="px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-md"
+                      variant="quiet"
+                      textCase="sentence"
+                      size="xs"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </span>
                 ) : (
                   <span className="flex items-center">

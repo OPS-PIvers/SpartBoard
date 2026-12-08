@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useCallback, useId } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -452,13 +453,16 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
           {/* Footer Actions */}
           <div className="shrink-0 border-t border-slate-100 px-5 py-3 flex gap-3">
-            <button
+            <Button
               {...tourAttr('admin.mini-app-library.cancel')}
               onClick={cancelEditor}
-              className="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 border border-slate-200 transition-colors"
+              type="button"
+              variant="quiet"
+              size="sm"
+              shape="xl"
             >
               Cancel
-            </button>
+            </Button>
             <button
               {...tourAttr('admin.mini-app-library.save')}
               onClick={handleSave}

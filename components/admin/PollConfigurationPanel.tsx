@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -200,13 +201,16 @@ export const PollConfigurationPanel: React.FC<PollConfigurationPanelProps> = ({
           </div>
 
           {/* Add option button */}
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.add', 'poll')}
             onClick={handleAddOption}
-            className="flex items-center gap-1 px-3 py-1.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark transition-colors w-full justify-center"
+            type="button"
+            textCase="sentence"
+            size="sm"
+            fullWidth
           >
             <Plus className="w-3 h-3" /> Add Option
-          </button>
+          </Button>
         </div>
       </Card>
     </div>

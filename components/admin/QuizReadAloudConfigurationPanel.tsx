@@ -1,4 +1,5 @@
 // Admin card for quiz languages: read-aloud voices and translation (plan §7, D24).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { Loader2, Save, Volume2 } from 'lucide-react';
@@ -522,12 +523,12 @@ export const QuizReadAloudConfigurationPanel: React.FC<
           </div>
 
           <div className="flex items-center gap-3">
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('admin.widget-config.save', 'quiz')}
               onClick={handleSave}
               disabled={!dirty || saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
@@ -535,7 +536,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                 <Save className="w-4 h-4" aria-hidden />
               )}
               Save
-            </button>
+            </Button>
             {error && (
               <span className="text-xs font-medium text-brand-red-primary">
                 {error}

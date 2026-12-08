@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Link2, Loader2, Check } from 'lucide-react';
@@ -86,13 +87,15 @@ export const ShortenUrlButton: React.FC<ShortenUrlButtonProps> = ({
 
   return (
     <div className={className}>
-      <button
+      <Button
         {...tourAttr('admin.links.shorten-url')}
         type="button"
         onClick={() => void handleClick()}
         disabled={disabled}
         title="Create a short /r/ link for this URL"
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         {state === 'working' ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -102,7 +105,7 @@ export const ShortenUrlButton: React.FC<ShortenUrlButtonProps> = ({
           <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
         )}
         {state === 'done' ? 'Shortened' : 'Shorten URL'}
-      </button>
+      </Button>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
