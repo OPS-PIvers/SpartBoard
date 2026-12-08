@@ -103,7 +103,7 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
       anchor: tourAttr('boards-modal.board-menu-pin'),
     },
     {
-      label: t('boardsModal.menu.move', { defaultValue: 'Move to…' }),
+      label: t('boardsModal.menu.move', { defaultValue: 'Move to' }),
       icon: FolderInput,
       action: onMove,
       anchor: tourAttr('boards-modal.board-menu-move'),
@@ -112,15 +112,15 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
 
   if (canShare) {
     items.push({
-      label: t('boardsModal.menu.share', { defaultValue: 'Share…' }),
+      label: t('boardsModal.menu.share', { defaultValue: 'Share' }),
       icon: Share2,
       action: onShare,
     });
     if (onShareWithSub) {
       items.push({
         label: subShareEndsAt
-          ? t('subShare.menu.update', { defaultValue: 'Update sub share…' })
-          : t('subShare.menu.share', { defaultValue: 'Share with a sub…' }),
+          ? t('subShare.menu.update', { defaultValue: 'Update sub share' })
+          : t('subShare.menu.share', { defaultValue: 'Share with a sub' }),
         icon: UserCheck,
         action: onShareWithSub,
       });
@@ -130,7 +130,7 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
   if (isAdmin) {
     items.push({
       label: t('boardsModal.menu.saveAsTemplate', {
-        defaultValue: 'Save as Template…',
+        defaultValue: 'Save as Template',
       }),
       icon: LayoutTemplate,
       action: onSaveAsTemplate,
