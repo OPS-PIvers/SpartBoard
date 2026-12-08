@@ -491,9 +491,16 @@ export const PIECE_MANIFEST = {
     props: [
       // "Pencil: Edit" adds an icon; a row ending " *" is checked, " !" is red and " >" opens a side menu.
       { name: 'rows', label: 'Rows', kind: 'list' },
+      {
+        name: 'look',
+        label: 'Look',
+        kind: 'choice',
+        options: ['default', 'help'],
+      },
     ],
     defaults: {
       rows: 'Pencil: Edit\nCopy: Duplicate\nFolderInput: Move to folder >\nTrash: Delete !',
+      look: 'default',
     },
     size: { w: 200, h: 138 },
     hug: true,
@@ -992,6 +999,9 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   LocalProdBanner: 'Developer banner.',
   MagicInput: 'Calls AI generation.',
   Modal: 'A whole dialog.',
+  MenuPanel: 'The Menu piece draws it.',
+  MenuRow: 'The Menu piece draws it.',
+  MenuRowContent: 'The Menu piece draws it.',
   OverflowMenu: 'Its menu is a popover; Unpack keeps it as a box.',
   PageNavRail: 'Full-page left rail; its rows only make sense inside a page.',
   PageNavButton: 'A row of PageNavRail.',

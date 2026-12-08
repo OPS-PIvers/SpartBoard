@@ -20,11 +20,8 @@ import {
   type OverflowMenuItem,
 } from '@/components/common/OverflowMenu';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import {
-  MENU_ITEM,
-  MENU_PANEL,
-  TextLink,
-} from '@/components/plc/redesignMockup/ui';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
+import { TextLink } from '@/components/plc/redesignMockup/ui';
 import { NotesMarkdown } from '@/components/plc/bodies/notesMarkdown';
 import { PlcNoteRichEditor } from '@/components/plc/bodies/PlcNoteRichEditor';
 import type { UpdateNotePatch, UpdateNoteOptions } from '@/hooks/usePlcNotes';
@@ -253,30 +250,23 @@ export const AddBlockMenu: React.FC<{
         {t('teams.notes.addBlock', { defaultValue: 'Add block' })}
       </TextLink>
       {open && (
-        <div
-          role="menu"
-          className={`absolute left-0 top-full z-20 mt-1 w-44 ${MENU_PANEL}`}
-        >
+        <MenuPanel className="absolute left-0 top-full z-20 mt-1 w-44">
           {items.map((item) => (
-            <button
+            <MenuRow
               key={item.kind}
-              type="button"
-              role="menuitem"
+              label={item.label}
               {...tourFieldAttr(
                 'teams.notes.add-block-item',
                 'teams-notes',
                 item.kind
               )}
-              className={MENU_ITEM}
               onClick={() => {
                 setOpen(false);
                 onAdd(item.kind);
               }}
-            >
-              {item.label}
-            </button>
+            />
           ))}
-        </div>
+        </MenuPanel>
       )}
     </div>
   );

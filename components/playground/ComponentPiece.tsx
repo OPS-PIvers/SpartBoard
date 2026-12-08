@@ -400,7 +400,10 @@ const RENDERERS: Record<
   ),
   OverflowMenuPanel: (p) => (
     <div className="w-full self-start">
-      <OverflowMenuPanel rows={parseMenuRows(p.rows)} />
+      <OverflowMenuPanel
+        rows={parseMenuRows(p.rows)}
+        look={oneOf(p.look, ['default', 'help'] as const, 'default')}
+      />
     </div>
   ),
   EditableHeaderTitle: (p, set) => (

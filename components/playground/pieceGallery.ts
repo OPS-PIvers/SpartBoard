@@ -818,6 +818,20 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
+        id: 'menu-help',
+        label: 'Help menu',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'OverflowMenuPanel',
+          props: {
+            look: 'help',
+            rows: 'Footprints: Join a class\nFootprints: Start a quiz',
+          },
+          size: { w: 200, h: 74 },
+        },
+      },
+      {
         id: 'menu-kebab',
         label: 'More button',
         spec: {
