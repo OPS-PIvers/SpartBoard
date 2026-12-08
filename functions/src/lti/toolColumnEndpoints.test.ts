@@ -353,6 +353,39 @@ describe('ltiPushToolColumnV1', () => {
     expect(docs.get('quiz_sessions/S1')?.ltiToolColumn).toBe(true);
   });
 
+  it('targets a paper session through its printed stack’s classes', async () => {
+    docs.set('quiz_sessions/S1', {
+      teacherUid: 'teacher-1',
+      quizTitle: 'Cells quiz',
+      assignmentId: 'A1',
+    });
+    docs.set('users/teacher-1/quiz_assignments/A1', {
+      paper: true,
+      paperBatchId: 'b1',
+    });
+    docs.set('users/teacher-1/paper_batches/b1', { rosterIds: ['r-2'] });
+    await push({ auth: T, data: pushData });
+    expect(
+      pushSectionMock.mock.calls.map(
+        (c) =>
+          ((c[1] as Record<string, unknown>).section as { contextId: string })
+            .contextId
+      )
+    ).toEqual(['222']);
+  });
+
+  it('ignores a stack when the assignment is not paper', async () => {
+    docs.set('quiz_sessions/S1', {
+      teacherUid: 'teacher-1',
+      assignmentId: 'A1',
+    });
+    docs.set('users/teacher-1/quiz_assignments/A1', { paperBatchId: 'b1' });
+    docs.set('users/teacher-1/paper_batches/b1', { rosterIds: ['r-2'] });
+    await expect(push({ auth: T, data: pushData })).rejects.toThrow(
+      /Link this class to Schoology first/
+    );
+  });
+
   it("pushes to a co-teacher's own link of a section another teacher linked", async () => {
     docs.set('lti_course_links/555', {
       teacherUid: 'teacher-2',
