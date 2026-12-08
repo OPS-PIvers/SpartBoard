@@ -43,4 +43,26 @@ describe('matchTemperatureRanges', () => {
       )
     ).toHaveLength(2);
   });
+
+  it('gives a bound reading to the range that includes it, not the open "below" one', () => {
+    expect(
+      matchTemperatureRanges(
+        [
+          { id: 'cold', min: 0, max: 32, type: 'below' as const },
+          { id: 'cool', min: 32, max: 50 },
+          { id: 'warm', min: 50, max: 100, type: 'above' as const },
+        ],
+        32
+      ).map((r) => r.id)
+    ).toEqual(['cool']);
+    expect(
+      matchTemperatureRanges(
+        [
+          { id: 'cool', min: 32, max: 50 },
+          { id: 'warm', min: 50, max: 100, type: 'above' as const },
+        ],
+        50
+      ).map((r) => r.id)
+    ).toEqual(['cool']);
+  });
 });

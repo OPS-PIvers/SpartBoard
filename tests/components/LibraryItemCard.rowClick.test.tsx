@@ -68,4 +68,13 @@ describe('LibraryItemCard row click', () => {
     expect(onSelectionToggle).toHaveBeenCalledTimes(1);
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it('toggles selection on each click of a quick double-click in select mode', () => {
+    const onSelectionToggle = vi.fn();
+    renderCard({ onClick: vi.fn(), selectionMode: true, onSelectionToggle });
+    const title = screen.getByText('Test card');
+    fireEvent.click(title, { detail: 1 });
+    fireEvent.click(title, { detail: 2 });
+    expect(onSelectionToggle).toHaveBeenCalledTimes(2);
+  });
 });
