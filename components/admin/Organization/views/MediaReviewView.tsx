@@ -33,6 +33,7 @@ import {
   countDeletableFiles,
   countDeletableTakes,
 } from '@/components/admin/Organization/lib/mediaTakes';
+import { Checkbox } from '@/components/common/Checkbox';
 
 // The console lists whatever `artifactArchive` entries exist and deletes them
 // as a set (every take of one question for one student). It is compliance
@@ -362,14 +363,12 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th scope="col" className="px-4 py-3 w-10">
-                      <input
-                        {...tourAttr('admin.org.media-select-all')}
-                        type="checkbox"
-                        className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                      <Checkbox
+                        anchor={tourAttr('admin.org.media-select-all')}
                         checked={allSelected}
                         onChange={toggleAll}
                         disabled={selectableRows.length === 0}
-                        aria-label={t('admin.mediaReview.selectAll')}
+                        ariaLabel={t('admin.mediaReview.selectAll')}
                       />
                     </th>
                     <th scope="col" className="px-4 py-3">
@@ -402,14 +401,12 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                         className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors"
                       >
                         <td className="px-4 py-3 align-top">
-                          <input
-                            {...tourAttr('admin.org.media-select-row')}
-                            type="checkbox"
-                            className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                          <Checkbox
+                            anchor={tourAttr('admin.org.media-select-row')}
                             checked={selected.has(key)}
                             disabled={deletable === 0 || deleting}
                             onChange={() => toggleRow(key)}
-                            aria-label={t('admin.mediaReview.selectRow', {
+                            ariaLabel={t('admin.mediaReview.selectRow', {
                               student: row.studentLabel,
                               question: questionLabel(row),
                             })}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -205,14 +206,17 @@ export const ScoreboardConfigurationPanel: React.FC<
           </div>
 
           {/* Add team button */}
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.add', 'scoreboard')}
             onClick={handleAddTeam}
             disabled={teams.length >= 8}
-            className="flex items-center gap-1 px-3 py-1.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors w-full justify-center"
+            type="button"
+            textCase="sentence"
+            size="sm"
+            fullWidth
           >
             <Plus className="w-3 h-3" /> Add Team
-          </button>
+          </Button>
           {teams.length >= 8 && (
             <p className="text-xxs text-slate-400 text-center mt-1">
               Maximum 8 teams

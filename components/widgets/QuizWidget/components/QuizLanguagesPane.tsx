@@ -20,7 +20,9 @@ import type { UseQuizTranslations } from '@/hooks/useQuizTranslations';
 import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -126,9 +128,9 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
           ids={['stimulus-text']}
         />
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="md">
             {t('quizTranslation.editor.pickLanguage')}
-          </p>
+          </SectionLabel>
           <div className="flex flex-wrap gap-2">
             {languages.map((language) => {
               const active = selectedLocale === language.code;
@@ -262,23 +264,17 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                       </span>
                     </button>
                     <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xxs font-bold text-slate-600">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={reviewed && !blocker}
                         disabled={!!blocker}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-library.language-reviewed',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) =>
-                          api.setReviewed(
-                            selectedLocale,
-                            question.id,
-                            e.target.checked
-                          )
+                        onChange={(checked) =>
+                          api.setReviewed(selectedLocale, question.id, checked)
                         }
-                        className="h-4 w-4 accent-brand-blue-primary disabled:cursor-not-allowed"
                       />
                       {t('quizTranslation.editor.reviewed')}
                     </label>
@@ -417,9 +413,9 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   return (
     <div className="custom-scrollbar h-full overflow-y-auto bg-white px-6 py-5">
       <div className="mb-4 flex items-baseline justify-between">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" size="xs" tracking="wider" space="none">
           {languageDisplayLabel(selectedLocale)}
-        </h4>
+        </SectionLabel>
         {language && !isAppLocale(language.code) && (
           <p className="text-xxs text-slate-500">
             {t('quizTranslation.editor.chromeNote')}
@@ -471,9 +467,14 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
           })}
         {question.type === 'FIB' && (
           <>
-            <p className="text-xxs font-semibold uppercase tracking-wider text-slate-500">
+            <SectionLabel
+              as="p"
+              weight="semibold"
+              tracking="wider"
+              space="none"
+            >
               {t('quizTranslation.editor.answerKey')}
-            </p>
+            </SectionLabel>
             {isMultiBlank(question)
               ? splitBlanks(question.correctAnswer).map((english, i) => {
                   const parts = splitBlanks(entry?.answer ?? '');

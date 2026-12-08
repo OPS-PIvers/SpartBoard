@@ -115,6 +115,7 @@ import type {
   TourShellNotice,
   TourShellStep,
 } from './shell/types';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface TourEditorPanelProps {
   session: TourEditorSession;
@@ -979,13 +980,10 @@ const LiveStepCard: React.FC<{
     <>
       {tour?.action === 'click' && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={teacherMustClick(tour, 'destructive-only')}
-            onChange={(e) =>
-              bind({ ...tour, teacherMustClick: e.target.checked })
-            }
-            className="h-4 w-4 shrink-0 rounded-sm border-slate-300 accent-brand-blue-primary scheme-light"
+            onChange={(checked) => bind({ ...tour, teacherMustClick: checked })}
+            className="scheme-light"
           />
           {t('glStudio.tourTeacherMustClick')}
         </label>

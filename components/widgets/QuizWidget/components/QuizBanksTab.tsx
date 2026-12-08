@@ -43,6 +43,7 @@ import { visibleTeammateBanks } from './teammateBankRows';
 import { placementSourceKey } from '@/hooks/useLibraryPlacements';
 import { useBankMenuActions } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Banks filed in the Quiz library's folders, listed flat beside the Quiz sidebar. */
 export interface BankLibraryFolders {
@@ -692,9 +693,9 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
           aria-label="Banks shared with me"
           className="flex flex-col gap-2"
         >
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h4" size="xs" tracking="wider" space="none">
             Shared with me ({sharedBankSources.length})
-          </h4>
+          </SectionLabel>
           <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {sharedBankSources.map((source) => (
               <li

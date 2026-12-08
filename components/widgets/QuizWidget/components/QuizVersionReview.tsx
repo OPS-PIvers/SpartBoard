@@ -28,6 +28,7 @@ import {
   type PlanGroupKind,
   type VersionPlan,
 } from '@/utils/quizDocumentImport/versionPlan';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface Props {
   set: ImportedTestSet;
@@ -120,19 +121,17 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
               return (
                 <li key={g.id} className="space-y-1 py-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="checkbox"
-                      {...tourFieldAttr(
+                    <Checkbox
+                      anchor={tourFieldAttr(
                         'quiz-import.versions-quiz-create',
                         'quiz',
                         field
                       )}
                       checked={g.create}
-                      onChange={(e) =>
-                        onChange(setGroupCreate(plan, g.id, e.target.checked))
+                      onChange={(checked) =>
+                        onChange(setGroupCreate(plan, g.id, checked))
                       }
-                      aria-label={`Create ${g.name || 'this quiz'}`}
-                      className="shrink-0 accent-brand-blue-primary"
+                      ariaLabel={`Create ${g.name || 'this quiz'}`}
                     />
                     <input
                       type="text"

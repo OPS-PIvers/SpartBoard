@@ -1,4 +1,5 @@
 // District fix for one Speak word: more pronunciations to accept, or skip it in Speak.
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Plus, Save, Trash2, Volume2 } from 'lucide-react';
@@ -9,6 +10,7 @@ import {
   MAX_ACCEPTED_PER_WORD,
   type SpeakWordAccepted,
 } from '@/utils/pronunciation/wordFixes';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface SpeakWordFixDraft {
   accepted: SpeakWordAccepted[];
@@ -208,12 +210,10 @@ export const FlashcardsSpeakWordFix: React.FC<{
       )}
 
       <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={skip}
-          onChange={(e) => setSkip(e.target.checked)}
-          className="h-4 w-4 accent-brand-blue-primary"
-          {...tourFieldAttr(
+          onChange={(checked) => setSkip(checked)}
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'flashcards',
             'speak-word-fix-skip'
@@ -232,11 +232,12 @@ export const FlashcardsSpeakWordFix: React.FC<{
             {t('flashcards.speak.admin.saved')}
           </span>
         )}
-        <button
+        <Button
           type="button"
           disabled={saving}
           onClick={() => void save()}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+          textCase="sentence"
+          size="sm"
           {...tourFieldAttr(
             'admin.widget-config.field',
             'flashcards',
@@ -249,7 +250,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
             <Save className="h-3.5 w-3.5" aria-hidden />
           )}
           {t('flashcards.speak.admin.wordsToCheck.saveFix')}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -4,9 +4,9 @@ import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   Btn,
-  Checkbox,
   Select,
 } from '@/components/admin/Organization/components/primitives';
+import { Checkbox } from '@/components/common/Checkbox';
 import { useDialog } from '@/context/useDialog';
 import type { UseGuidedLearningResult } from '@/hooks/useGuidedLearning';
 import type { HelpItemKind, HelpResourceItem } from '@/types/helpCenter';
@@ -233,9 +233,9 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
                   <Checkbox
                     checked={picked.has(row.key)}
-                    onChange={(e) => toggle(row.key, e.target.checked)}
+                    onChange={(checked) => toggle(row.key, checked)}
                     disabled={moving}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.help-center.move-pick',
                       'help',
                       row.key

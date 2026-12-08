@@ -1,4 +1,5 @@
 // Admin Settings > District library with folders: folder tree, folder audience, and rows filed by folder.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
   CheckSquare,
@@ -56,6 +57,7 @@ import {
 } from '@/hooks/useDistrictLibraryFolders';
 import { saveDistrictLibraryTargeting } from '@/hooks/useDistrictLibraryAdmin';
 import { DistrictLibraryTargetingEditor } from './DistrictLibraryTargetingEditor';
+import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
@@ -485,17 +487,16 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
       >
         <div className="flex flex-wrap items-start gap-3">
           {selecting && (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selection.isSelected(item.id)}
               onChange={() => selection.toggle(item.id)}
-              aria-label={`Select ${item.title}`}
-              {...tourFieldAttr(
+              ariaLabel={`Select ${item.title}`}
+              anchor={tourFieldAttr(
                 'admin.district-library.select-row',
                 'admin',
                 item.id
               )}
-              className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
+              className="mt-1"
             />
           )}
           <KindIcon
@@ -605,7 +606,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                 <span className="text-sm text-slate-700">
                   {folderAudienceLabel(home)}
                 </span>
-                <button
+                <Button
                   type="button"
                   disabled={working}
                   onClick={() =>
@@ -619,11 +620,11 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                     'admin',
                     item.id
                   )}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+                  textCase="sentence"
                 >
                   Save
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => setEditing(null)}
                   {...tourFieldAttr(
@@ -631,10 +632,11 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                     'admin',
                     `${item.id}-folder`
                   )}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+                  variant="quiet"
+                  textCase="sentence"
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             ) : (
               <DistrictLibraryTargetingEditor

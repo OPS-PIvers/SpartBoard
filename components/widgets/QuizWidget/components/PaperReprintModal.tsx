@@ -62,6 +62,7 @@ import {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { lastFirst } from '@/utils/studentName';
 import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** One saved stack and the quiz version it printed from. */
 export interface ReprintStack {
@@ -584,9 +585,16 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
               {header?.({ picked, setPicked, keysOf })}
               {classes.map(({ roster, rows }) => (
                 <div key={roster.id} className="py-2">
-                  <p className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <SectionLabel
+                    as="p"
+                    size="xs"
+                    weight="semibold"
+                    tracking="wide"
+                    space="none"
+                    className="px-1"
+                  >
                     {roster.name}
-                  </p>
+                  </SectionLabel>
                   {rows.map(({ key, seat, student }) => (
                     <ReprintCheckRow
                       key={key}

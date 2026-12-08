@@ -4,6 +4,7 @@ import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useCustomWidgets } from '@/context/useCustomWidgets';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type SettingValue = string | number | boolean;
 
@@ -72,20 +73,18 @@ const CustomWidgetSettingsForm: React.FC<SettingsFormProps> = ({
                 </label>
                 {definition.type === 'boolean' ? (
                   <label className="flex cursor-pointer items-center gap-2">
-                    <input
+                    <Checkbox
                       id={`${ctx.id}-${definition.key}`}
-                      type="checkbox"
                       checked={Boolean(value)}
-                      onChange={(event) =>
-                        change(definition.key, event.target.checked)
-                      }
-                      {...tourFieldAttr(
-                        'widget-settings.custom-widget.definition-input',
-                        ctx.widget.type,
-                        definition.key
-                      )}
-                      data-tour-widget={ctx.widget.id}
-                      className="h-4 w-4 accent-brand-blue-primary"
+                      onChange={(checked) => change(definition.key, checked)}
+                      anchor={{
+                        ...tourFieldAttr(
+                          'widget-settings.custom-widget.definition-input',
+                          ctx.widget.type,
+                          definition.key
+                        ),
+                        'data-tour-widget': ctx.widget.id,
+                      }}
                     />
                     <span className="text-xs text-slate-600">
                       {label(value ? 'enabled' : 'disabled')}

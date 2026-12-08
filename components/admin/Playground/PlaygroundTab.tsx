@@ -1,4 +1,5 @@
 // Admin Settings > Tools > Playground (UI_PLAYGROUND.md D4): the list of Sketches.
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { Copy, Loader2, PencilRuler, Plus, Trash2 } from 'lucide-react';
@@ -124,12 +125,13 @@ export const PlaygroundTab: React.FC = () => {
         </div>
         <h2 className="text-lg font-bold text-slate-900">Playground</h2>
         {wide && (
-          <button
+          <Button
             {...tourAttr('admin.playground.new')}
             type="button"
             onClick={() => void create()}
             disabled={busy || !user}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-sm font-semibold text-white hover:bg-brand-blue-light disabled:opacity-50"
+            textCase="sentence"
+            className="ml-auto"
           >
             {busy ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
@@ -137,7 +139,7 @@ export const PlaygroundTab: React.FC = () => {
               <Plus className="w-4 h-4" aria-hidden />
             )}
             New sketch
-          </button>
+          </Button>
         )}
       </div>
 

@@ -34,6 +34,7 @@ import {
   type ModificationsScope,
 } from './ModificationsView.helpers';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 const StudentVersionDialog = lazy(() =>
@@ -181,14 +182,17 @@ const StudentModificationRow: React.FC<{
           }
           style={scaledFont(cqScaled, 12, 4.5)}
         >
-          <input
-            type="checkbox"
+          <Checkbox
             checked={skipped}
-            aria-label={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
+            ariaLabel={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
               name: row.name,
             })}
-            onChange={(e) => onSkipChange(e.target.checked)}
-            {...tourFieldAttr('assign-mods.skip-student', 'assign', row.key)}
+            onChange={(checked) => onSkipChange(checked)}
+            anchor={tourFieldAttr(
+              'assign-mods.skip-student',
+              'assign',
+              row.key
+            )}
           />
           {t('assignTargeting.skipStudent', 'Skip this student')}
         </label>

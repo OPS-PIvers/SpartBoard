@@ -5,6 +5,7 @@ import type {
   PrintTreeNode,
   PrintTreeSection,
 } from '@/utils/quizResultsPrintTree';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface PrintTreeStudent {
   key: string;
@@ -201,9 +202,9 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
   return (
     <div className={fill ? 'flex min-h-0 flex-1 flex-col' : ''}>
       <div className="flex items-center gap-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" size="xs" tracking="wider" block={false}>
           Students
-        </span>
+        </SectionLabel>
         <span className="text-xs text-slate-500">
           {picked} of {allKeys.length}
         </span>

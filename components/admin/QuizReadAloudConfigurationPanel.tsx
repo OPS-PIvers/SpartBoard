@@ -1,4 +1,5 @@
 // Admin card for quiz languages: read-aloud voices and translation (plan §7, D24).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { Loader2, Save, Volume2 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
 import { DraftNumberField } from './DraftNumberField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface TranslationUsage {
   units: number;
@@ -265,20 +267,19 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                       <td className="px-4 py-2">
                         {translationCode ? (
                           <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                            <input
-                              {...tourFieldAttr(
+                            <Checkbox
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'quiz',
                                 `translation-${translationCode}`
                               )}
-                              type="checkbox"
                               checked={translationDraft.enabledLanguages.includes(
                                 translationCode
                               )}
-                              onChange={(e) =>
+                              onChange={(checked) =>
                                 toggleTranslationLanguage(
                                   translationCode,
-                                  e.target.checked
+                                  checked
                                 )
                               }
                             />
@@ -359,18 +360,17 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                     </td>
                     <td className="px-4 py-2">
                       <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                        <input
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `translation-${code}`
                           )}
-                          type="checkbox"
                           checked={translationDraft.enabledLanguages.includes(
                             code
                           )}
-                          onChange={(e) =>
-                            toggleTranslationLanguage(code, e.target.checked)
+                          onChange={(checked) =>
+                            toggleTranslationLanguage(code, checked)
                           }
                         />
                         Enabled
@@ -522,12 +522,12 @@ export const QuizReadAloudConfigurationPanel: React.FC<
           </div>
 
           <div className="flex items-center gap-3">
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('admin.widget-config.save', 'quiz')}
               onClick={handleSave}
               disabled={!dirty || saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
@@ -535,7 +535,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                 <Save className="w-4 h-4" aria-hidden />
               )}
               Save
-            </button>
+            </Button>
             {error && (
               <span className="text-xs font-medium text-brand-red-primary">
                 {error}

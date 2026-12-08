@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useMemo } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -158,13 +159,15 @@ export const EmbedConfigurationPanel: React.FC<
               placeholder="e.g. example.com"
               className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-1 focus:ring-brand-blue-primary outline-hidden font-medium"
             />
-            <button
+            <Button
               {...tourTypeAttr('admin.widget-config.add', 'embed')}
               onClick={handleAddUrl}
-              className="px-3 py-1.5 bg-brand-blue-primary text-white rounded-lg text-xs font-bold hover:bg-brand-blue-dark transition-colors flex items-center gap-1"
+              type="button"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-3 h-3" /> Add Domain
-            </button>
+            </Button>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-lg max-h-48 overflow-y-auto custom-scrollbar">

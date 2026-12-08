@@ -36,6 +36,8 @@ import {
   type LibraryItemPlacement,
 } from '@/utils/cartridgeBankImport';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -367,12 +369,13 @@ export const CartridgeBankImportModal: React.FC<
     body = (
       <div className="space-y-4">
         <div>
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
             htmlFor="cartridge-bank-folder-name"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5"
           >
             Folder name
-          </label>
+          </SectionLabel>
           <input
             id="cartridge-bank-folder-name"
             {...tourTypeAttr('quiz-import.cartridge-folder-name', 'quiz')}
@@ -442,18 +445,17 @@ export const CartridgeBankImportModal: React.FC<
                 <div
                   className={`flex items-start gap-3 px-3 py-2 ${row.empty ? 'opacity-60' : ''}`}
                 >
-                  <input
-                    type="checkbox"
-                    {...tourFieldAttr(
+                  <Checkbox
+                    anchor={tourFieldAttr(
                       'quiz-import.cartridge-row-check',
                       'quiz',
                       id
                     )}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
                     checked={!row.empty && ticked.has(id)}
                     disabled={row.empty}
                     onChange={() => toggle(id)}
-                    aria-label={`Import ${row.bank.title}`}
+                    ariaLabel={`Import ${row.bank.title}`}
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -522,13 +524,15 @@ export const CartridgeBankImportModal: React.FC<
 
         {pictureCount > 0 && (
           <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              {...tourTypeAttr('quiz-import.cartridge-share-pictures', 'quiz')}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            <Checkbox
+              anchor={tourTypeAttr(
+                'quiz-import.cartridge-share-pictures',
+                'quiz'
+              )}
               checked={sharePictures && canUploadPictures}
               disabled={!canUploadPictures}
-              onChange={(e) => setSharePictures(e.target.checked)}
+              onChange={(checked) => setSharePictures(checked)}
+              className="mt-0.5"
             />
             <span>
               {canUploadPictures
