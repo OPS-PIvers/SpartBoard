@@ -1,4 +1,5 @@
 // Random-number questions in the quiz editor: the numbers under the prompt and the formula answer.
+import { TextField } from '@/components/common/TextField';
 import React from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import type { CalcSpec, CalcVariable, QuizQuestion } from '@/types';
@@ -16,7 +17,7 @@ import {
   calcFormulaProblem,
   calcModifiedProblem,
 } from '@/utils/quizCalcProblem';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -326,14 +327,12 @@ export const CalcAnswerField: React.FC<{
           <label htmlFor="calc-unit" className={labelClass}>
             Unit
           </label>
-          <input
+          <TextField
             id="calc-unit"
-            type="text"
             value={calc.unit ?? ''}
             maxLength={20}
-            onChange={(e) => set({ unit: e.target.value || undefined })}
-            className={inputClass}
-            {...tourTypeAttr('quiz-editor.calc-unit', 'quiz')}
+            onChange={(v) => set({ unit: v || undefined })}
+            anchor={tourTypeAttr('quiz-editor.calc-unit', 'quiz')}
           />
         </div>
       </div>

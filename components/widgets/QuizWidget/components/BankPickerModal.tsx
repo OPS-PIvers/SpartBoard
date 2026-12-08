@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { NumberField } from '@/components/common/TextField';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
@@ -10,7 +11,7 @@ import {
   eligibleBankQuestions,
   type BankContent,
 } from '@/utils/questionBanks';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { BankTargetFilter } from './BankTargetFilter';
 import { BankDokFilter } from './BankDokFilter';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -455,41 +456,31 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                       <label className={labelClass} htmlFor="bank-pick-count">
                         Questions per attempt
                       </label>
-                      <input
+                      <NumberField
                         id="bank-pick-count"
-                        {...tourTypeAttr('quiz-banks.picker-count', 'quiz')}
-                        type="number"
+                        anchor={tourTypeAttr('quiz-banks.picker-count', 'quiz')}
                         min={1}
                         max={eligible || undefined}
                         value={count}
-                        onChange={(e) =>
-                          setCount(
-                            Math.max(0, parseInt(e.target.value, 10) || 0)
-                          )
-                        }
-                        className={inputClass}
+                        normalize={(n) => Math.max(0, n)}
+                        onChange={setCount}
                       />
                     </div>
                     <div>
                       <label className={labelClass} htmlFor="bank-pick-points">
                         Points each
                       </label>
-                      <input
+                      <NumberField
                         id="bank-pick-points"
-                        {...tourTypeAttr('quiz-banks.picker-points', 'quiz')}
-                        type="number"
+                        anchor={tourTypeAttr(
+                          'quiz-banks.picker-points',
+                          'quiz'
+                        )}
                         min={1}
                         max={100}
                         value={points}
-                        onChange={(e) =>
-                          setPoints(
-                            Math.min(
-                              100,
-                              Math.max(1, parseInt(e.target.value, 10) || 1)
-                            )
-                          )
-                        }
-                        className={inputClass}
+                        normalize={(n) => Math.min(100, Math.max(1, n))}
+                        onChange={setPoints}
                       />
                     </div>
                   </div>

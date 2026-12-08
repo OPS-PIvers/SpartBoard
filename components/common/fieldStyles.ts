@@ -24,6 +24,8 @@ export interface FieldClassOptions {
   variant?: FieldVariant;
   align?: 'left' | 'center';
   invalid?: boolean;
+  /** Fills its row; off when the caller sets a width. */
+  fullWidth?: boolean;
 }
 
 /** Class string for a text-like input or textarea; layout classes (width, flex) are added by the caller. */
@@ -32,9 +34,10 @@ export const fieldClass = ({
   variant = 'boxed',
   align = 'left',
   invalid = false,
+  fullWidth = true,
 }: FieldClassOptions = {}): string =>
   [
-    'w-full',
+    fullWidth ? 'w-full' : '',
     FIELD_SIZES[size],
     FIELD_VARIANTS[variant],
     align === 'center' ? 'text-center tabular-nums' : '',
@@ -45,3 +48,7 @@ export const fieldClass = ({
 
 export const FIELD_HINT_CLASS = 'text-xs text-slate-500';
 export const FIELD_ERROR_CLASS = 'text-xs text-brand-red';
+
+/** True when a layout class already sets the width, so the field should not add w-full. */
+export const setsWidth = (className: string): boolean =>
+  /(^|\s)(w-\S+|flex-1)(\s|$)/.test(className);

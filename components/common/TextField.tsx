@@ -2,7 +2,12 @@ import React, { useId, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
 import { FieldShell } from './FieldShell';
-import { fieldClass, type FieldSize, type FieldVariant } from './fieldStyles';
+import {
+  fieldClass,
+  setsWidth,
+  type FieldSize,
+  type FieldVariant,
+} from './fieldStyles';
 
 interface FieldChromeProps {
   /** Shown above the field. Without one, pass aria-label. */
@@ -91,7 +96,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         onChangeEvent?.(e);
         onChange(e.target.value);
       }}
-      className={`${fieldClass({ size, variant, align, invalid: Boolean(error) })} ${chrome.visibleLabel ? '' : className}`}
+      className={`${fieldClass({ size, variant, align, invalid: Boolean(error), fullWidth: chrome.visibleLabel ? true : !setsWidth(className) })} ${chrome.visibleLabel ? '' : className}`}
     />
   );
   const marker = pieceMarker('TextField', {
@@ -183,7 +188,7 @@ export const TextAreaField: React.FC<TextAreaFieldProps> = ({
         onChangeEvent?.(e);
         onChange(e.target.value);
       }}
-      className={`${fieldClass({ size, variant, align, invalid: Boolean(error) })} ${resize === 'none' ? 'resize-none' : 'resize-y'} ${chrome.visibleLabel ? '' : className}`}
+      className={`${fieldClass({ size, variant, align, invalid: Boolean(error), fullWidth: chrome.visibleLabel ? true : !setsWidth(className) })} ${resize === 'none' ? 'resize-none' : 'resize-y'} ${chrome.visibleLabel ? '' : className}`}
     />
   );
   const marker = pieceMarker('TextAreaField', {
@@ -315,7 +320,7 @@ export const NumberField: React.FC<NumberFieldProps> = ({
         setDraft(committed);
         onBlur?.(e);
       }}
-      className={`${fieldClass({ size, variant, align, invalid: Boolean(error) })} ${chrome.visibleLabel ? '' : className}`}
+      className={`${fieldClass({ size, variant, align, invalid: Boolean(error), fullWidth: chrome.visibleLabel ? true : !setsWidth(className) })} ${chrome.visibleLabel ? '' : className}`}
     />
   );
   const marker = pieceMarker('NumberField', {
