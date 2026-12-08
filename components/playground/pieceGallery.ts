@@ -97,9 +97,42 @@ export const GALLERY: GalleryCategory[] = [
         spec: {
           kind: 'component',
           component: 'Button',
-          props: { variant, children: variant === 'hero' ? 'Start' : 'Save' },
+          props: {
+            variant,
+            children:
+              variant === 'hero'
+                ? 'Start'
+                : variant === 'quiet'
+                  ? 'Cancel'
+                  : variant === 'danger-solid'
+                    ? 'Delete'
+                    : 'Save',
+          },
         },
       })),
+      {
+        id: 'button-sentence',
+        label: 'Sentence case',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { textCase: 'sentence', shape: 'xl', children: 'Save' },
+        },
+      },
+      {
+        id: 'button-sentence-outline',
+        label: 'Sentence outline',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: {
+            textCase: 'sentence',
+            shape: 'xl',
+            variant: 'outline',
+            children: 'Close',
+          },
+        },
+      },
       {
         id: 'button-icon',
         label: 'With icon',
@@ -169,7 +202,17 @@ export const GALLERY: GalleryCategory[] = [
           kind: 'component',
           component: 'AiActionButton',
           props: { size: 'md' },
-          size: { w: 150, h: 36 },
+          size: { w: 170, h: 38 },
+        },
+      },
+      {
+        id: 'ai-button-solid',
+        label: 'AI, solid',
+        spec: {
+          kind: 'component',
+          component: 'AiActionButton',
+          props: { variant: 'solid', size: 'md', children: 'Generate' },
+          size: { w: 130, h: 36 },
         },
       },
       {
