@@ -6,6 +6,7 @@ import {
   isFlashcardLanguagePreset,
 } from './utils/flashcardLanguages';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const OTHER = '__other__';
 
@@ -81,16 +82,19 @@ export const FlashcardLanguageField: React.FC<FlashcardLanguageFieldProps> = ({
     <div className="min-w-0">
       {heading ? (
         <div className="flex min-w-0 items-center gap-2">
-          <label
+          <SectionLabel
+            size="inherit"
+            weight="black"
+            block={false}
+            className="shrink-0"
             htmlFor={selectId}
-            className="shrink-0 font-black uppercase tracking-widest text-slate-500"
             style={{
               fontSize:
                 'calc(min(11px, 3.4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {heading}
-          </label>
+          </SectionLabel>
           <span className="relative inline-flex min-w-0 items-center">
             {picker}
             <ChevronDown
@@ -105,16 +109,18 @@ export const FlashcardLanguageField: React.FC<FlashcardLanguageFieldProps> = ({
         </div>
       ) : (
         <>
-          <label
+          <SectionLabel
+            size="inherit"
+            weight="black"
+            block={false}
             htmlFor={selectId}
-            className="font-black uppercase tracking-widest text-slate-500"
             style={{
               fontSize:
                 'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {label}
-          </label>
+          </SectionLabel>
           {picker}
         </>
       )}

@@ -60,6 +60,7 @@ import { logError } from '@/utils/logError';
 import { VideoActivityLiveAggregate } from './VideoActivityLiveAggregate';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { StopPicture } from '@/components/videoActivity/StopPicture';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface VideoActivityLivePlayerProps {
   session: VideoActivitySession;
@@ -390,15 +391,18 @@ export const VideoActivityLivePlayer: React.FC<
                 }}
               />
               <div className="flex flex-col items-start text-left min-w-0">
-                <span
-                  className="font-bold uppercase tracking-wider text-slate-500"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  tracking="wider"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   Join at
-                </span>
+                </SectionLabel>
                 <code
                   data-testid="va-live-join-url"
                   className="font-bold text-brand-blue-primary break-all"
@@ -710,8 +714,12 @@ export const VideoActivityLivePlayer: React.FC<
             style={{ width: 'min(280px, 34cqw)' }}
             aria-label="Questions"
           >
-            <div
-              className="font-black uppercase tracking-widest text-slate-500 shrink-0"
+            <SectionLabel
+              as="div"
+              size="inherit"
+              weight="black"
+              space="none"
+              className="shrink-0"
               style={{
                 fontSize:
                   'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -719,7 +727,7 @@ export const VideoActivityLivePlayer: React.FC<
               }}
             >
               Questions · {questions.length}
-            </div>
+            </SectionLabel>
             <ol
               className="flex-1 min-h-0 overflow-y-auto flex flex-col"
               style={{
@@ -977,14 +985,17 @@ const NameGroup: React.FC<{ title: string; names: string[] }> = ({
   names,
 }) => (
   <div>
-    <p
-      className="font-bold uppercase tracking-wider text-slate-500"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      tracking="wider"
+      space="none"
       style={{
         fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {title} · {names.length}
-    </p>
+    </SectionLabel>
     {names.length === 0 ? (
       <p
         className="text-slate-500"

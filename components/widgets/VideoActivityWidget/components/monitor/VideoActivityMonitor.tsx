@@ -54,6 +54,7 @@ import {
   type VaMonitorStudent,
 } from './vaMonitorData';
 import { lastFirst } from '@/utils/studentName';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TYPE = 'video-activity';
 
@@ -493,15 +494,21 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                   }}
                 >
                   <div className="min-w-0">
-                    <p
-                      className="font-semibold text-brand-blue-primary uppercase tracking-wider tabular-nums"
+                    <SectionLabel
+                      as="p"
+                      size="inherit"
+                      weight="semibold"
+                      tracking="wider"
+                      tone="brand"
+                      space="none"
+                      className="tabular-nums"
                       style={{
                         fontSize:
                           'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Q{i + 1} · {formatTimestamp(q.timestamp)}
-                    </p>
+                    </SectionLabel>
                     <p
                       className="text-brand-gray-dark truncate"
                       style={{
@@ -648,15 +655,21 @@ const QuestionDetail: React.FC<{
   return (
     <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
       <div>
-        <p
-          className="font-semibold text-brand-blue-primary uppercase tracking-wider tabular-nums"
+        <SectionLabel
+          as="p"
+          size="inherit"
+          weight="semibold"
+          tracking="wider"
+          tone="brand"
+          space="none"
+          className="tabular-nums"
           style={{
             fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Question {index + 1} · {formatTimestamp(question.timestamp)} ·{' '}
           {totalAnswered} answered
-        </p>
+        </SectionLabel>
         <p
           className="font-semibold text-brand-blue-dark whitespace-pre-line wrap-break-word"
           style={{

@@ -18,6 +18,7 @@ import type {
 import { copyText } from '@/utils/copyText';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // --- M17 B3: setAssignmentTargetsV1 client caller ---
 // Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
@@ -274,8 +275,12 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 >
                   {appTitle}
                 </p>
-                <p
-                  className="text-brand-blue-primary/60 font-black uppercase tracking-widest"
+                <SectionLabel
+                  as="p"
+                  size="inherit"
+                  weight="black"
+                  tone="brandSoft"
+                  space="none"
                   style={{
                     marginTop: 'min(4px, 1cqmin)',
                     fontSize:
@@ -283,7 +288,7 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   }}
                 >
                   {isViewOnly ? 'Create Share Link' : 'Create Assignment Link'}
-                </p>
+                </SectionLabel>
               </div>
               <p
                 className="text-slate-600 text-center"

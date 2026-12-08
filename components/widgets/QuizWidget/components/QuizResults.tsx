@@ -298,6 +298,7 @@ import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Export-error banner state. Generic errors render as a plain message; a
@@ -3236,8 +3237,14 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   width: 'max(220px, 50cqw)',
                 }}
               >
-                <p
-                  className="font-black text-brand-blue-dark text-center uppercase tracking-wider"
+                <SectionLabel
+                  as="p"
+                  size="inherit"
+                  weight="black"
+                  tracking="wider"
+                  tone="brandDark"
+                  space="none"
+                  className="text-center"
                   style={{
                     fontSize:
                       'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -3245,7 +3252,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   }}
                 >
                   How should students appear?
-                </p>
+                </SectionLabel>
                 <div
                   className="flex flex-col"
                   style={{ gap: 'min(8px, 2cqmin)' }}
@@ -3432,14 +3439,20 @@ const ReviewRanking: React.FC<{
   resolveName: (response: QuizResponse) => string;
 }> = ({ rows, resolveName }) => (
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-    <p
-      className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="semibold"
+      tracking="wider"
+      tone="brand"
+      space="none"
+      className="font-sans"
       style={{
         fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       Final ranking
-    </p>
+    </SectionLabel>
     <ol className="flex flex-col" aria-label="Final ranking">
       {rows.map((row) => (
         <li
@@ -3907,15 +3920,20 @@ const QuestionDrilldownPanel: React.FC<{
 
         {explanation && (
           <div className="font-sans text-brand-gray-dark" style={SMALL_TEXT}>
-            <p
-              className="font-semibold uppercase tracking-wider text-brand-gray-primary"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              weight="semibold"
+              tracking="wider"
+              tone="gray"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {t('quizExplanations.heading', 'Explanation')}
-            </p>
+            </SectionLabel>
             {explanation.explanation && (
               <p className="whitespace-pre-wrap">{explanation.explanation}</p>
             )}
@@ -3931,15 +3949,21 @@ const QuestionDrilldownPanel: React.FC<{
           isOrdering &&
           (drilldown.orderingItems?.length ?? 0) > 0 && (
             <div>
-              <p
-                className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
+              <SectionLabel
+                as="p"
+                size="inherit"
+                weight="semibold"
+                tracking="wider"
+                tone="gray"
+                space="none"
+                className="font-sans"
                 style={{
                   fontSize:
                     'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Items in the correct order
-              </p>
+              </SectionLabel>
               <ol
                 className="flex flex-col"
                 style={{
@@ -3963,8 +3987,14 @@ const QuestionDrilldownPanel: React.FC<{
           distribution.kind !== 'none' &&
           distribution.rows.length > 0 && (
             <div>
-              <p
-                className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
+              <SectionLabel
+                as="p"
+                size="inherit"
+                weight="semibold"
+                tracking="wider"
+                tone="gray"
+                space="none"
+                className="font-sans"
                 style={{
                   fontSize:
                     'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -3975,7 +4005,7 @@ const QuestionDrilldownPanel: React.FC<{
                   : distribution.kind === 'orders'
                     ? 'Most common wrong orders'
                     : 'Answers'}
-              </p>
+              </SectionLabel>
               <ul
                 className="flex flex-col"
                 style={{
@@ -4243,8 +4273,14 @@ const QuestionsScreen: React.FC<{
                 className="flex items-center justify-between"
                 style={{ gap: 'min(8px, 2cqmin)' }}
               >
-                <span
-                  className="flex items-center font-sans font-semibold text-brand-blue-primary uppercase tracking-wider shrink-0"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="semibold"
+                  tracking="wider"
+                  tone="brand"
+                  block={false}
+                  className="flex items-center font-sans shrink-0"
                   style={{
                     fontSize:
                       'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -4257,7 +4293,7 @@ const QuestionsScreen: React.FC<{
                     style={SMALL_ICON}
                   />
                   Q{i + 1}
-                </span>
+                </SectionLabel>
                 {(q.stimulusIds?.length ?? 0) > 0 && (
                   <Paperclip
                     className="text-brand-gray-primary shrink-0"

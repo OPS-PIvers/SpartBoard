@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ScoreboardHistoryEntry, ScoreboardTeam } from '@/types';
 import { normalizeScoreboardColor } from '@/config/scoreboard';
 import { formatScoreDelta, teamScoreHistory } from '../history';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const PER_TEAM_LIMIT = 8;
 
@@ -21,8 +22,12 @@ export const ScoreboardHistoryPanel: React.FC<{
       className="h-full w-full overflow-y-auto custom-scrollbar bg-white text-slate-700"
       style={{ padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)' }}
     >
-      <div
-        className="font-black uppercase tracking-wider text-slate-500"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        weight="black"
+        tracking="wider"
+        space="none"
         style={{
           fontSize:
             'calc(max(10px, min(12px, 3cqmin)) * var(--widget-text-scale, 1))',
@@ -30,7 +35,7 @@ export const ScoreboardHistoryPanel: React.FC<{
         }}
       >
         {t('widgets.scoreboard.recentChanges')}
-      </div>
+      </SectionLabel>
       {!hasAny ? (
         <div
           className="text-slate-500"

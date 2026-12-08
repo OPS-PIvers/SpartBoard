@@ -474,9 +474,15 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                       {roleLabel(m.role)}
                     </span>
                     {isYou && (
-                      <span className="font-bold uppercase tracking-wider text-slate-600">
+                      <SectionLabel
+                        as="span"
+                        size="inherit"
+                        tracking="wider"
+                        tone="secondary"
+                        block={false}
+                      >
                         {t('plcDashboard.members.you', { defaultValue: 'You' })}
-                      </span>
+                      </SectionLabel>
                     )}
                   </div>
                 </div>

@@ -17,6 +17,7 @@ import {
   type QuizTargetStats,
   type TargetStat,
 } from '@/utils/quizTargetStats';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface QuizTargetResultsProps {
   quizTitle: string;
@@ -318,13 +319,17 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
       )}
       {standards.length > 0 && (
         <section aria-labelledby="quiz-standard-rollups-heading">
-          <h2
+          <SectionLabel
+            as="h2"
+            size="inherit"
+            tracking="wider"
+            tone="brand"
+            space="none"
             id="quiz-standard-rollups-heading"
-            className="font-bold uppercase tracking-wider text-brand-blue-primary"
             style={sectionHeadingStyle}
           >
             Standards
-          </h2>
+          </SectionLabel>
           <div className="flex flex-col" style={listStyle}>
             {standards.map((row) => (
               <MasteryRow key={row.target.id} row={row} />
@@ -334,13 +339,17 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
       )}
 
       <section aria-labelledby="quiz-target-mastery-heading">
-        <h2
+        <SectionLabel
+          as="h2"
+          size="inherit"
+          tracking="wider"
+          tone="brand"
+          space="none"
           id="quiz-target-mastery-heading"
-          className="font-bold uppercase tracking-wider text-brand-blue-primary"
           style={sectionHeadingStyle}
         >
           {dokView ? 'Class mastery by DOK' : 'Class mastery by target'}
-        </h2>
+        </SectionLabel>
         <div className="flex flex-col" style={listStyle}>
           {columns.map((row) => (
             <MasteryRow key={row.target.id} row={row} />
@@ -356,16 +365,20 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
             marginBottom: 'min(6px, 1.5cqmin)',
           }}
         >
-          <h2
+          <SectionLabel
+            as="h2"
+            size="inherit"
+            tracking="wider"
+            tone="brand"
+            space="none"
             id="quiz-student-target-grid-heading"
-            className="font-bold uppercase tracking-wider text-brand-blue-primary"
             style={{
               fontSize:
                 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {dokView ? 'Student × DOK' : 'Student × target'}
-          </h2>
+          </SectionLabel>
           <button
             type="button"
             onClick={exportCsv}

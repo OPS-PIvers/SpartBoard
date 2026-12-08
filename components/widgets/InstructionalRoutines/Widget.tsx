@@ -345,6 +345,7 @@ const RoutineStepItem: React.FC<RoutineStepItemProps> = ({
 };
 
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -524,18 +525,26 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
                   </div>
 
                   <div className="flex-1 min-w-0 text-left">
-                    <h4
-                      className="text-slate-700 font-black uppercase truncate tracking-wide"
+                    <SectionLabel
+                      as="h4"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="strong"
+                      space="none"
+                      className="truncate"
                       style={{ fontSize: '1.1em' }}
                     >
                       {r.name}
-                    </h4>
-                    <div
-                      className="text-slate-500 font-bold uppercase tracking-widest"
+                    </SectionLabel>
+                    <SectionLabel
+                      as="div"
+                      size="inherit"
+                      space="none"
                       style={{ fontSize: '0.7em' }}
                     >
                       {r.grades}
-                    </div>
+                    </SectionLabel>
                   </div>
 
                   <div className="flex items-center" style={{ gap: '0.5em' }}>
