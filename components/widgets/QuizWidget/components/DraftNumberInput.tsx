@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { inputClass } from './quizEditorFieldStyles';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface DraftNumberInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -89,9 +90,14 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
   return (
     <div className="relative">
       {input}
-      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-xxs uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        tracking="wider"
+        block={false}
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+      >
         {unit}
-      </span>
+      </SectionLabel>
     </div>
   );
 };

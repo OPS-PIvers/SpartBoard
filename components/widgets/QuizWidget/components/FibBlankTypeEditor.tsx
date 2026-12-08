@@ -12,6 +12,7 @@ import {
 } from '@/utils/quizBlankTypes';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Update = (updates: Partial<QuizQuestion>) => void;
 
@@ -106,9 +107,9 @@ export const FibDropdownEditor: React.FC<{
 
   return (
     <div className="space-y-3">
-      <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+      <SectionLabel size="xs" tracking="wider" tone="success" space="none">
         {many ? 'Choices for each blank' : 'Choices'}
-      </label>
+      </SectionLabel>
       {lists.map((choices, i) => (
         <div
           key={i}
@@ -236,9 +237,9 @@ export const FibWordBankEditor: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+        <SectionLabel size="xs" tracking="wider" tone="success" space="none">
           Word bank
-        </label>
+        </SectionLabel>
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <Checkbox
             checked={q.wordBankReuse === true}

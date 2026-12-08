@@ -37,6 +37,7 @@ import {
 } from '@/utils/cartridgeBankImport';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -368,12 +369,13 @@ export const CartridgeBankImportModal: React.FC<
     body = (
       <div className="space-y-4">
         <div>
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
             htmlFor="cartridge-bank-folder-name"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5"
           >
             Folder name
-          </label>
+          </SectionLabel>
           <input
             id="cartridge-bank-folder-name"
             {...tourTypeAttr('quiz-import.cartridge-folder-name', 'quiz')}

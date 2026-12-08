@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import type { QuizQuestion, QuizStimulus } from '@/types';
 import type { QuizAdvisoryId } from '@/utils/quizAuthoringAdvisory';
 import { buildQuizAuthoringAdvisory } from '@/utils/quizAuthoringAdvisory';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface QuizAuthoringAdvisoryProps {
   questions: readonly QuizQuestion[];
@@ -45,9 +46,9 @@ export const QuizAuthoringAdvisory: React.FC<QuizAuthoringAdvisoryProps> = ({
     >
       <div className="flex items-center gap-1.5 mb-1 text-slate-500">
         <Info className="w-3.5 h-3.5 shrink-0" aria-hidden />
-        <span className="font-bold uppercase tracking-wider text-xxs">
+        <SectionLabel as="span" tracking="wider" tone="inherit" block={false}>
           {t('quizMediaResponse.authoring.advisory.title')}
-        </span>
+        </SectionLabel>
       </div>
       <ul className="space-y-1 pl-5 list-disc marker:text-slate-400">
         {lines.map((line) => (

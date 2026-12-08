@@ -76,6 +76,7 @@ import {
   type SharedEditorTourType,
 } from './stimulusTourType';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** What the panel needs to list and edit stimuli; a quiz also attaches them to questions. */
 export type StimulusListState = Pick<
@@ -1392,9 +1393,15 @@ const AttachStimulusSection: React.FC<{
       >
         <ChevronRight className="w-4 h-4 text-slate-400" />
         <Paperclip className="w-3.5 h-3.5 text-slate-500" aria-hidden />
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          block={false}
+        >
           Stimuli
-        </span>
+        </SectionLabel>
         <span className="min-w-0 break-words text-xs text-slate-400 tabular-nums">
           {summary}
         </span>

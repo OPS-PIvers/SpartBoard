@@ -16,6 +16,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface BankPickerModalProps {
   bankApi: QuizEditorBankApi;
@@ -424,11 +425,16 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                           className="mt-1"
                         />
                         <span className="min-w-0 flex-1 text-sm text-slate-800">
-                          <span className="mr-1.5 text-xxs font-bold uppercase tracking-wider text-slate-500">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            block={false}
+                            className="mr-1.5"
+                          >
                             {question.type === 'free-response'
                               ? 'FRQ'
                               : question.type}
-                          </span>
+                          </SectionLabel>
                           <span className="line-clamp-2">
                             {question.text || 'Untitled question'}
                           </span>

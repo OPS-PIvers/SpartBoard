@@ -169,6 +169,7 @@ import {
 } from '@/components/quiz/paper/markup/markupGeometry';
 import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedMarkupComments';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // brand-blue-primary, as a value for the shell's inline header style.
 const BRAND_BLUE_HEADER = 'var(--spart-primary, #2d3f89)';
@@ -2585,14 +2586,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 >
                   <PanelLeftClose aria-hidden className="h-4 w-4" />
                 </button>
-                <p className="min-w-0 flex-1 truncate text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel
+                  as="p"
+                  size="micro"
+                  tracking="wider"
+                  space="none"
+                  className="min-w-0 flex-1 truncate"
+                >
                   <span title={gradedCountLabel}>
                     {tg('gradedCount', {
                       graded: gradedCount,
                       total: railRows.length,
                     })}
                   </span>
-                </p>
+                </SectionLabel>
               </div>
             </div>
             <ul>
@@ -2741,7 +2748,13 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         {/* Center — the response itself. */}
         <section className="overflow-y-auto bg-white">
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-sm">
-            <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel
+              as="div"
+              size="micro"
+              tracking="wider"
+              block={false}
+              className="flex items-center gap-1.5 mb-1"
+            >
               {labels?.questionLabel ?? tg('questionLabel')}
               {!question.recording &&
               !isFreeResponseType(question.type) ? null : (
@@ -2805,7 +2818,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   <ChevronRight aria-hidden className="h-4 w-4" />
                 </button>
               </span>
-            </div>
+            </SectionLabel>
             {question.promptAudio && (
               <QuestionAudioButton audio={question.promptAudio} size="small" />
             )}
@@ -2935,9 +2948,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   )}
                 {(studentAnswer || !isPaperAnswer) && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <SectionLabel
+                      as="h4"
+                      size="micro"
+                      tracking="wider"
+                      space="none"
+                    >
                       {tg('responseLabel')}
-                    </h4>
+                    </SectionLabel>
                     {!autoTarget && (
                       <span
                         className={`font-mono text-xs ${outsideWordRange ? 'text-amber-700' : 'text-slate-500'}`}
@@ -3398,14 +3416,16 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
 
           {target && (
             <div>
-              <label
+              <SectionLabel
+                size="sm"
+                tracking="wider"
+                space="md"
                 htmlFor="grade-comment"
-                className="mb-2 block text-sm font-bold uppercase tracking-wider text-slate-500"
               >
                 {isUnavailable && adjudication === 'substitute'
                   ? tg('substituteNote')
                   : tg('comment')}
-              </label>
+              </SectionLabel>
               <textarea
                 id="grade-comment"
                 value={comment}
@@ -3424,9 +3444,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
 
           {target && !isMedia && !autoTarget && (
             <div className="border-t border-slate-200 pt-3">
-              <h4 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="h4" size="sm" tracking="wider" space="md">
                 {tg('highlights', { count: draftAnnotations.length })}
-              </h4>
+              </SectionLabel>
               <AnnotationsList
                 annotations={draftAnnotations}
                 snapshot={snapshotForList}

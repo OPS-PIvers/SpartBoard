@@ -58,6 +58,7 @@ import {
   type PromptAudioState,
 } from './PromptAudioField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
@@ -830,9 +831,9 @@ export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
     {({ links, renderInput }) => (
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="success" space="none">
             Correct Answer
-          </label>
+          </SectionLabel>
           {links}
         </div>
         {renderInput ? (

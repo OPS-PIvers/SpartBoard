@@ -6,6 +6,7 @@ import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 export type ReopenStudentStatus =
   'not-started' | 'absent' | 'in-progress' | 'turned-in' | 'on-paper';
 
@@ -150,9 +151,9 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
           return (
             <section key={g.id} className="mt-2 first:mt-0">
               <div className="flex items-center justify-between py-2 border-b border-slate-100">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <SectionLabel as="h3" size="xs" tracking="wide" space="none">
                   {g.label} · {g.rows.length}
-                </h3>
+                </SectionLabel>
                 <TextLinkButton
                   onClick={() => toggle(keys, !all)}
                   anchor={tourAttr('quiz-reopen-students.select-group')}
