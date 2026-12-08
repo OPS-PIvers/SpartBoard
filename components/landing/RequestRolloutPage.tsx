@@ -10,6 +10,7 @@
  * that's everyone outside orono.k12.mn.us) get a prominent email fallback —
  * the form is the nicety, the mailto is the guarantee.
  */
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { APP_NAME } from '@/config/constants';
 import React, { useState } from 'react';
@@ -205,20 +206,18 @@ export const RequestRolloutPage: React.FC = () => {
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Your name" required>
-                  <input
-                    className={inputClass}
+                  <TextField
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={setName}
                     required
                     maxLength={200}
                     autoComplete="name"
                   />
                 </Field>
                 <Field label="Your role">
-                  <input
-                    className={inputClass}
+                  <TextField
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
+                    onChange={setRole}
                     placeholder="Teacher, tech director, principal…"
                     maxLength={200}
                   />
@@ -227,19 +226,17 @@ export const RequestRolloutPage: React.FC = () => {
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="School / district" required>
-                  <input
-                    className={inputClass}
+                  <TextField
                     value={organization}
-                    onChange={(e) => setOrganization(e.target.value)}
+                    onChange={setOrganization}
                     required
                     maxLength={300}
                   />
                 </Field>
                 <Field label="Approximate number of teachers">
-                  <input
-                    className={inputClass}
+                  <TextField
                     value={size}
-                    onChange={(e) => setSize(e.target.value)}
+                    onChange={setSize}
                     placeholder="e.g. 40"
                     maxLength={100}
                   />
