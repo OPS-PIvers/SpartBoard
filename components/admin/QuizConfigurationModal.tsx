@@ -33,6 +33,7 @@ import {
 } from '@/utils/quizHandRaise';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface QuizConfigurationModalProps {
   isOpen: boolean;
@@ -343,10 +344,17 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
               </div>
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
-                  <Hand className="w-4 h-4 text-brand-blue-primary" />
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  space="none"
+                  icon={Hand}
+                  iconClassName="text-brand-blue-primary"
+                >
                   {t('quizAdmin.handRaise.heading', 'Raise hand')}
-                </h4>
+                </SectionLabel>
                 <div className="space-y-2">
                   {QUIZ_HAND_RAISE_MODES.map((mode) => (
                     <label

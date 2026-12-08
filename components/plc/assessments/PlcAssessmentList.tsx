@@ -74,6 +74,7 @@ import {
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcAssessmentListProps {
   plc: Plc;
@@ -203,12 +204,12 @@ const STRETCH_OPEN =
 const InLibraryChip: React.FC = () => {
   const { t } = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-emerald-700">
+    <StatusBadge tone="success">
       <Cloud className="w-3 h-3" aria-hidden="true" />
       {t('plcDashboard.quizLibrary.inLibrary', {
         defaultValue: 'In your library',
       })}
-    </span>
+    </StatusBadge>
   );
 };
 

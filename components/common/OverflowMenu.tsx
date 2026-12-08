@@ -1,7 +1,13 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
-import { Check, ChevronRight, Loader2, MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { isEscapeFromWidgetInput, scrollMovesAnchor } from '@/utils/domHelpers';
@@ -9,6 +15,8 @@ import { Z_INDEX } from '@/config/zIndex';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useCloseOnHostResize } from './useCloseOnHostResize';
+import { MenuPanel, MenuRow } from './MenuPanel';
+import type { MenuPanelLook } from './menuPanelStyles';
 
 type MenuIcon = React.ComponentType<{
   size?: number;
@@ -68,6 +76,17 @@ export interface OverflowMenuProps {
   itemAnchor?: (path: string) => TourAnchorAttrs | undefined;
   /** Moves destructive rows to the bottom. */
   destructiveLast?: boolean;
+  /** Controlled open state, for a menu opened from elsewhere. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Opens at a point, e.g. a right-click, and draws no trigger. */
+  anchorPoint?: { x: number; y: number };
+  /** Where the menu opens from its trigger; it still flips when there is no room. */
+  placement?: 'bottom-end' | 'bottom-start' | 'top-end';
+  /** The panel look; `help` is the larger, rounder Help menu. */
+  look?: MenuPanelLook;
+  /** A plain note under the rows, e.g. when a board is shared. */
+  footer?: React.ReactNode;
 }
 
 const MENU_MIN_WIDTH = 176;
@@ -77,51 +96,6 @@ const MENU_GAP = 4;
 const ROW_HEIGHT = 32;
 const CHROME_HEIGHT = 10;
 const EDGE = 8;
-const PANEL_CLASS =
-  'overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg';
-const rowClass = (destructive?: boolean) =>
-  `flex w-full items-center gap-2 px-3 py-1.5 text-left font-medium transition-colors focus:outline-hidden aria-disabled:cursor-not-allowed aria-disabled:opacity-40 ${
-    destructive
-      ? 'text-brand-red-dark hover:bg-brand-red-lighter/30 focus-visible:bg-brand-red-lighter/30'
-      : 'text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100'
-  }`;
-
-/** One row's icon, label, shortcut, check and side-menu arrow; shared by the live menu and the Playground's still copy. */
-const MenuRowContent: React.FC<{
-  icon?: MenuIcon;
-  loading?: boolean;
-  label: string;
-  hint?: string;
-  checked?: boolean;
-  hasSub?: boolean;
-}> = ({ icon: Icon, loading, label, hint, checked, hasSub }) => (
-  <>
-    {loading ? (
-      <Loader2 size={14} className="shrink-0 animate-spin" />
-    ) : (
-      Icon && <Icon size={14} className="shrink-0" />
-    )}
-    <span className="min-w-0 flex-1 truncate">{label}</span>
-    {hint && (
-      <kbd className="shrink-0 font-sans text-xxs text-slate-400">{hint}</kbd>
-    )}
-    {checked && (
-      <Check
-        size={14}
-        className="shrink-0 text-brand-blue-primary"
-        aria-label="Selected"
-      />
-    )}
-    {hasSub && (
-      <ChevronRight
-        size={14}
-        className="shrink-0 text-slate-400"
-        aria-hidden="true"
-      />
-    )}
-  </>
-);
-
 export interface OverflowMenuPanelRow {
   label: string;
   icon?: MenuIcon;
@@ -132,31 +106,29 @@ export interface OverflowMenuPanelRow {
 }
 
 /** The open menu drawn in place with no trigger or behavior, for the Playground gallery. */
-export const OverflowMenuPanel: React.FC<{ rows: OverflowMenuPanelRow[] }> = ({
-  rows,
-}) => (
-  <div
-    role="menu"
-    className={`${PANEL_CLASS} w-full`}
+export const OverflowMenuPanel: React.FC<{
+  rows: OverflowMenuPanelRow[];
+  look?: MenuPanelLook;
+}> = ({ rows, look }) => (
+  <MenuPanel
+    look={look}
+    className="w-full"
     style={{ minWidth: MENU_MIN_WIDTH }}
   >
     {rows.map((row, i) => (
-      // no-tour-anchor: a still picture of a menu row in the admin Playground gallery
-      <div
+      <MenuRow
         key={`${i}-${row.label}`}
-        role="menuitem"
-        className={rowClass(row.destructive)}
-      >
-        <MenuRowContent
-          icon={row.icon}
-          label={row.label}
-          hint={row.hint}
-          checked={row.checked}
-          hasSub={row.hasSub}
-        />
-      </div>
+        tabIndex={-1}
+        label={row.label}
+        icon={row.icon}
+        destructive={row.destructive}
+        hint={row.hint}
+        checked={row.checked}
+        hasSub={row.hasSub}
+        // no-tour-anchor: a still picture of a menu row in the admin Playground gallery
+      />
     ))}
-  </div>
+  </MenuPanel>
 );
 
 const keyOf = (item: OverflowMenuItem) => item.id ?? item.label;
@@ -187,8 +159,21 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   tourScope,
   itemAnchor,
   destructiveLast = true,
+  open: openProp,
+  onOpenChange,
+  anchorPoint,
+  placement = 'bottom-end',
+  look,
+  footer,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
+    const value = typeof next === 'function' ? next(open) : next;
+    if (openProp === undefined) setOpenState(value);
+    onOpenChange?.(value);
+  };
+  const closeOpen = useEffectEvent(() => setOpen(false));
   const [pos, setPos] = useState<{
     top: number;
     left?: number;
@@ -245,7 +230,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         subParentRef.current?.focus();
         return;
       }
-      setOpen(false);
+      closeOpen();
       setConfirming(null);
       triggerRef.current?.focus();
     };
@@ -260,10 +245,17 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     : items;
 
   useLayoutEffect(() => {
-    if (!open || !triggerRef.current) return;
-    const rect = triggerRef.current.getBoundingClientRect();
+    if (!open) return;
+    const rect = anchorPoint
+      ? new DOMRect(anchorPoint.x, anchorPoint.y, 0, 0)
+      : triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
     // Right-aligned to the trigger, or left-aligned when that would run off the left edge.
-    const leftAlign = rect.right - EDGE < MENU_MAX_WIDTH;
+    const leftAlign =
+      placement === 'bottom-start' ||
+      (anchorPoint !== undefined &&
+        rect.left + MENU_MAX_WIDTH < window.innerWidth) ||
+      rect.right - EDGE < MENU_MAX_WIDTH;
     const right = Math.max(EDGE, window.innerWidth - rect.right);
     const left = Math.max(EDGE, rect.left);
     const room = leftAlign
@@ -274,7 +266,8 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     const below = rect.bottom + MENU_GAP;
     const spaceBelow = window.innerHeight - below - EDGE;
     const spaceAbove = rect.top - MENU_GAP - EDGE;
-    const flip = h > spaceBelow && spaceAbove > spaceBelow;
+    const flip =
+      placement === 'top-end' || (h > spaceBelow && spaceAbove > spaceBelow);
     const maxHeight = Math.max(ROW_HEIGHT * 3, flip ? spaceAbove : spaceBelow);
     const top = flip ? rect.top - MENU_GAP - Math.min(h, maxHeight) : below;
     setPos(
@@ -282,7 +275,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         ? { top, left, maxWidth, maxHeight }
         : { top, right, maxWidth, maxHeight }
     );
-  }, [open, ordered.length]);
+  }, [open, ordered.length, anchorPoint, placement]);
 
   // Focus enters the menu once it is placed.
   useEffect(() => {
@@ -292,21 +285,41 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   useEffect(() => {
     if (!open) return undefined;
     const closeNow = () => {
-      setOpen(false);
+      closeOpen();
       setSub(null);
       setConfirming(null);
     };
     // Only scrolls that move the trigger close it, so a live tour scrolling its own panels leaves it open.
     const onScroll = (e: Event) => {
+      const t = e.target;
+      if (
+        t instanceof Node &&
+        (menuRef.current?.contains(t) || subRef.current?.contains(t))
+      )
+        return;
       if (scrollMovesAnchor(e, triggerRef.current)) closeNow();
+    };
+    // A point menu has no trigger, so the click outside is ours to catch.
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target;
+      if (
+        !anchorPoint ||
+        !(t instanceof Node) ||
+        menuRef.current?.contains(t) ||
+        subRef.current?.contains(t)
+      )
+        return;
+      closeNow();
     };
     window.addEventListener('resize', closeNow);
     window.addEventListener('scroll', onScroll, true);
+    if (anchorPoint) document.addEventListener('pointerdown', onPointerDown);
     return () => {
       window.removeEventListener('resize', closeNow);
       window.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [open]);
+  }, [open, anchorPoint]);
 
   useCloseOnHostResize(open, wrapperRef, () => {
     setOpen(false);
@@ -315,8 +328,8 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   });
 
   // A menu whose rows all went away closes, so its Escape listener lets go.
-  if (open && items.length === 0) {
-    setOpen(false);
+  if (open && items.length === 0 && openProp === undefined) {
+    setOpenState(false);
     setSub(null);
     setConfirming(null);
   }
@@ -359,6 +372,16 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
 
   const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const panel = e.currentTarget;
+    // Stops here, ahead of document-level Escape handlers such as a modal's.
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (panel === subRef.current) {
+        setSub(null);
+        subParentRef.current?.focus();
+      } else close(true);
+      return;
+    }
     if (e.key === 'Tab') {
       // Portalled to <body>, so a native Tab would jump to the end of the page.
       e.preventDefault();
@@ -397,10 +420,8 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     const hasSub = !inSub && !!item.submenu && item.submenu.length > 0;
     const expanded = hasSub && activeSub?.key === key;
     return (
-      <button
+      <MenuRow
         key={key}
-        type="button"
-        role="menuitem"
         aria-disabled={blocked || undefined}
         aria-haspopup={hasSub ? 'menu' : undefined}
         aria-expanded={hasSub ? expanded : undefined}
@@ -430,19 +451,15 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           if (e.detail === 0)
             requestAnimationFrame(() => focusFirst(subRef.current));
         }}
-        className={`${rowClass(!!item.destructive || asking)} ${
-          expanded ? 'bg-slate-100' : ''
-        }`}
-      >
-        <MenuRowContent
-          icon={Icon}
-          loading={item.loading}
-          label={asking ? (item.confirmLabel ?? item.label) : item.label}
-          hint={item.hint}
-          checked={item.checked}
-          hasSub={hasSub}
-        />
-      </button>
+        className={expanded ? 'bg-slate-100' : ''}
+        destructive={!!item.destructive || asking}
+        icon={Icon}
+        loading={item.loading}
+        label={asking ? (item.confirmLabel ?? item.label) : item.label}
+        hint={item.hint}
+        checked={item.checked}
+        hasSub={hasSub}
+      />
     );
   };
 
@@ -450,13 +467,12 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     open && pos
       ? createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={menuRef}
-              role="menu"
+              look={look}
               aria-label={ariaLabel}
               data-click-outside-ignore="true"
               onKeyDown={onMenuKeyDown}
-              className={PANEL_CLASS}
               style={{
                 position: 'fixed',
                 top: pos.top,
@@ -470,7 +486,8 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
               }}
             >
               {ordered.map((item, i) => renderRow(item, `${i + 1}`, i, false))}
-            </div>
+              {footer}
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )
@@ -484,14 +501,13 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     activeSub && subParent?.submenu
       ? createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={subRef}
-              role="menu"
+              look={look}
               aria-label={subParent.label}
               data-click-outside-ignore="true"
               onPointerEnter={cancelSubClose}
               onKeyDown={onMenuKeyDown}
-              className={PANEL_CLASS}
               style={{
                 position: 'fixed',
                 top: activeSub.top,
@@ -507,11 +523,20 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
               {subParent.submenu.map((child, j) =>
                 renderRow(child, `${subParentIndex + 1}-${j + 1}`, j, true)
               )}
-            </div>
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )
       : null;
+
+  if (anchorPoint) {
+    return (
+      <>
+        {menu}
+        {submenu}
+      </>
+    );
+  }
 
   return (
     <div ref={wrapperRef} className={stretch ? 'relative flex' : 'relative'}>

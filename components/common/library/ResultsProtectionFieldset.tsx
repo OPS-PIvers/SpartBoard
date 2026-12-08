@@ -7,6 +7,7 @@ import {
   type ResultsProtection,
 } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const clampThreshold = (raw: string): number | null => {
   const parsed = Number.parseInt(raw, 10);
@@ -48,9 +49,15 @@ export const ResultsProtectionFieldset: React.FC<
 
   return (
     <fieldset className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 space-y-2">
-      <legend className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+      <SectionLabel
+        as="legend"
+        size="xs"
+        tracking="wide"
+        space="none"
+        className="px-1"
+      >
         Protection
-      </legend>
+      </SectionLabel>
       <Checkbox
         align="start"
         fullWidth

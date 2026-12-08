@@ -27,6 +27,7 @@ import {
   type UnifiedAssignmentStatus,
 } from './useUnifiedAssignments';
 import { SearchField } from '@/components/common/SearchField';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface AssignmentsHubModalProps {
@@ -107,7 +108,7 @@ const AssignmentRow: React.FC<{
       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-6 text-xs text-slate-500">
         <span>{t(meta.labelKey, { defaultValue: meta.fallback })}</span>
         {row.flashcardKind && (
-          <span className="rounded-full bg-slate-100 px-1.5 py-px text-xxs font-bold text-slate-600">
+          <StatusBadge tone="neutral" uppercase={false}>
             {row.flashcardKind === 'check'
               ? t('assignmentsHub.flashcardKind.check', {
                   defaultValue: 'Check',
@@ -115,7 +116,7 @@ const AssignmentRow: React.FC<{
               : t('assignmentsHub.flashcardKind.study', {
                   defaultValue: 'Study',
                 })}
-          </span>
+          </StatusBadge>
         )}
         <span aria-hidden="true">·</span>
         <span className="truncate">{row.className}</span>

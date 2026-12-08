@@ -25,6 +25,7 @@
  * mounted the modal is always open, so we pass `isOpen={true}`.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
   Loader2,
@@ -38,6 +39,7 @@ import {
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { copyText } from '@/utils/copyText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ViewOnlyShareModalProps {
   /** The thing being shared (quiz title, set title, activity title). */
@@ -145,11 +147,14 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
             {createdLink}
           </div>
           <div className="grid gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => void handleCopy()}
               {...tourAttr('view-only-share.copy')}
-              className="w-full flex items-center justify-center gap-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs py-3 text-sm"
+              textCase="sentence"
+              size="lg"
+              shape="xl"
+              fullWidth
             >
               {copied ? (
                 <>
@@ -162,7 +167,7 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
                   Copy Link
                 </>
               )}
-            </button>
+            </Button>
             {copyFailed && (
               <p
                 role="status"
@@ -191,9 +196,16 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
             <p className="font-bold text-brand-blue-dark text-base truncate px-2">
               {itemTitle}
             </p>
-            <p className="text-brand-blue-primary/60 font-black uppercase tracking-widest mt-1 text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="brandSoft"
+              space="none"
+              className="mt-1"
+            >
               Create Share Link
-            </p>
+            </SectionLabel>
           </div>
           <p className="text-slate-600 text-sm text-center">
             Anyone with the link can view it but can&apos;t submit anything.
@@ -203,12 +215,15 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
               {error}
             </p>
           )}
-          <button
+          <Button
             type="button"
             onClick={onConfirm}
             disabled={isCreating}
             {...tourAttr('view-only-share.confirm')}
-            className="w-full flex items-center justify-center gap-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs py-3 text-sm disabled:opacity-60"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             {isCreating ? (
               <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
@@ -216,7 +231,7 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
               <Link2 aria-hidden="true" className="w-4 h-4" />
             )}
             {isCreating ? 'Creating…' : 'Create Share Link'}
-          </button>
+          </Button>
         </>
       )}
     </Modal>

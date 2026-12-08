@@ -30,6 +30,7 @@ import {
   type TargetRow,
   type WorkHabits,
 } from './studentViewModel';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const METHOD_LABEL: Record<ProficiencyMethod, string> = {
   decaying: 'Decaying average',
@@ -423,9 +424,9 @@ export const AssignmentsCard: React.FC<{ studentUid: string }> = ({
                         '—'
                       )
                     ) : f.status === 'awaiting' ? (
-                      <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 ring-inset">
+                      <StatusBadge tone="warn" size="xs" uppercase={false}>
                         Needs grading
-                      </span>
+                      </StatusBadge>
                     ) : f.status === 'empty' ? (
                       '—'
                     ) : (

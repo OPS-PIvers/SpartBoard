@@ -30,6 +30,7 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
 import { extractYouTubeId } from '@/utils/youtube';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -512,9 +513,14 @@ export const MusicManager: React.FC = () => {
                         {station.title}
                       </p>
                       {station.genre && (
-                        <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full shrink-0">
+                        <StatusBadge
+                          tone="neutral"
+                          size="xs"
+                          uppercase={false}
+                          className="shrink-0"
+                        >
                           {station.genre}
-                        </span>
+                        </StatusBadge>
                       )}
                       {(() => {
                         const bids = station.buildingIds;
@@ -525,9 +531,14 @@ export const MusicManager: React.FC = () => {
                               '1 building')
                             : `${bids.length} buildings`;
                         return (
-                          <span className="text-xs bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full shrink-0">
+                          <StatusBadge
+                            tone="info"
+                            size="xs"
+                            uppercase={false}
+                            className="shrink-0"
+                          >
                             {label}
-                          </span>
+                          </StatusBadge>
                         );
                       })()}
                     </div>

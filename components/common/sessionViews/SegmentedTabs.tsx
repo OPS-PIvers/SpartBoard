@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { tourFieldAttr, type TourAnchorId } from '@/config/tourAnchors';
+import { handleRadioGroupKeyDown } from '../radioGroupKeyNav';
 
 export interface SegmentedTab<K extends string = string> {
   key: K;
@@ -54,47 +55,9 @@ export function SegmentedTabs<K extends string = string>({
   tourId,
   tourScope,
 }: SegmentedTabsProps<K>): React.ReactElement {
-  // WAI-ARIA 1.2 § 3.23 tablist keyboard pattern — select-follows-focus model:
-  // arrow keys move focus AND selection simultaneously so tabIndex=0 always
-  // tracks the active tab. Event delegation on <nav> avoids per-tab handlers.
   const onNavKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLElement>) => {
-      if (
-        e.key !== 'ArrowRight' &&
-        e.key !== 'ArrowLeft' &&
-        e.key !== 'Home' &&
-        e.key !== 'End'
-      )
-        return;
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const nodes = Array.from(
-        e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-      );
-      if (nodes.length === 0) return;
-      e.preventDefault();
-      const idx = nodes.indexOf(document.activeElement as HTMLButtonElement);
-      // Clamp -1 (focus outside list) to 0 so ArrowLeft wraps to last tab
-      // rather than second-to-last. Practically unreachable with roving tabIndex.
-      const safeIdx = idx < 0 ? 0 : idx;
-      let nextIdx: number;
-      if (e.key === 'Home') {
-        nextIdx = 0;
-      } else if (e.key === 'End') {
-        nextIdx = nodes.length - 1;
-      } else if (e.key === 'ArrowRight') {
-        nextIdx = (safeIdx + 1) % nodes.length;
-      } else {
-        nextIdx = (safeIdx - 1 + nodes.length) % nodes.length;
-      }
-      // Guard: `nodes` (live DOM role="tab" query) can contain more elements
-      // than `tabs` (stray tabs, or `tabs` changing between render and keydown),
-      // so nextIdx may be out of range for `tabs` — bail rather than crash on
-      // `.key` of undefined.
-      const nextTab = tabs[nextIdx];
-      if (!nextTab) return;
-      nodes[nextIdx].focus();
-      onChange(nextTab.key);
-    },
+    (e: React.KeyboardEvent<HTMLElement>) =>
+      handleRadioGroupKeyDown(e, tabs, (tab) => onChange(tab.key)),
     [onChange, tabs]
   );
 

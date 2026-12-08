@@ -40,6 +40,7 @@ import {
 } from '@/utils/gradebook/gradebookInsights';
 import { InsightList } from './InsightList';
 import { AnalysisCard, AnalysisSelect, Kpi } from './AnalysisCard';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface AnalysisCompare {
@@ -453,9 +454,9 @@ export const GradebookAnalysisView: React.FC<GradebookAnalysisViewProps> = ({
               value: null,
               detail: cols.map((c) => c.title).join(', '),
               text: (
-                <span className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+                <StatusBadge tone="danger" size="xs" uppercase={false}>
                   <Private>{cols.length}</Private>
-                </span>
+                </StatusBadge>
               ),
             }))}
             onSelect={onOpenStudent}

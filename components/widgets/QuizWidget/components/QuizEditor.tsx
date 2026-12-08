@@ -116,6 +116,7 @@ import {
 } from '@/utils/quizNeedsKey';
 import type { QuizEditorController } from './useQuizEditorState';
 import type { QuizGenType } from '@/utils/ai';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PaneProps {
   state: QuizEditorController;
@@ -683,10 +684,10 @@ const QuestionRow = React.memo(function QuestionRow({
         )}
       </span>
       {questionNeedsKey(question) && (
-        <span className="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
+        <StatusBadge tone="warn" shape="tag" className="shrink-0">
           <AlertCircle className="w-2.5 h-2.5" aria-hidden />
           Needs answer
-        </span>
+        </StatusBadge>
       )}
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-sm text-slate-700 truncate">

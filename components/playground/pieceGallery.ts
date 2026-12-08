@@ -101,9 +101,42 @@ export const GALLERY: GalleryCategory[] = [
         spec: {
           kind: 'component',
           component: 'Button',
-          props: { variant, children: variant === 'hero' ? 'Start' : 'Save' },
+          props: {
+            variant,
+            children:
+              variant === 'hero'
+                ? 'Start'
+                : variant === 'quiet'
+                  ? 'Cancel'
+                  : variant === 'danger-solid'
+                    ? 'Delete'
+                    : 'Save',
+          },
         },
       })),
+      {
+        id: 'button-sentence',
+        label: 'Sentence case',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { textCase: 'sentence', shape: 'xl', children: 'Save' },
+        },
+      },
+      {
+        id: 'button-sentence-outline',
+        label: 'Sentence outline',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: {
+            textCase: 'sentence',
+            shape: 'xl',
+            variant: 'outline',
+            children: 'Close',
+          },
+        },
+      },
       {
         id: 'button-icon',
         label: 'With icon',
@@ -173,7 +206,17 @@ export const GALLERY: GalleryCategory[] = [
           kind: 'component',
           component: 'AiActionButton',
           props: { size: 'md' },
-          size: { w: 150, h: 36 },
+          size: { w: 170, h: 38 },
+        },
+      },
+      {
+        id: 'ai-button-solid',
+        label: 'AI, solid',
+        spec: {
+          kind: 'component',
+          component: 'AiActionButton',
+          props: { variant: 'solid', size: 'md', children: 'Generate' },
+          size: { w: 130, h: 36 },
         },
       },
       {
@@ -615,21 +658,9 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
-        id: 'text-eyebrow',
+        id: 'section-label',
         label: 'Section label',
-        wide: true,
-        spec: {
-          kind: 'text',
-          text: 'Settings',
-          style: {
-            textSize: 'text-xs',
-            weight: 'font-bold',
-            textColor: 'text-slate-500',
-            case: 'uppercase',
-            tracking: 'tracking-wider',
-          },
-          size: { w: 100, h: 16 },
-        },
+        spec: { kind: 'component', component: 'SectionLabel' },
       },
       {
         id: 'settings-label',
@@ -784,6 +815,20 @@ export const GALLERY: GalleryCategory[] = [
             rows: 'Folder: My quizzes *\nFolder: Unit 3\nFolder: Unit 4',
           },
           size: { w: 200, h: 106 },
+        },
+      },
+      {
+        id: 'menu-help',
+        label: 'Help menu',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'OverflowMenuPanel',
+          props: {
+            look: 'help',
+            rows: 'Footprints: Join a class\nFootprints: Start a quiz',
+          },
+          size: { w: 200, h: 74 },
         },
       },
       {
@@ -1025,6 +1070,68 @@ export const GALLERY: GalleryCategory[] = [
         label: 'Editor tabs',
         wide: true,
         spec: { kind: 'component', component: 'EditorTabs' },
+      },
+      {
+        id: 'underline-tabs',
+        label: 'Page tabs',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'underline',
+            tabs: 'Overview\nStudents\nAccommodations',
+            value: 'Overview',
+          },
+          size: { w: 340, h: 48 },
+        },
+      },
+      {
+        id: 'underline-tabs-dark',
+        label: 'Page tabs on a header',
+        wide: true,
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'underline',
+            tone: 'onDark',
+            tabs: 'Student link\nGallery',
+            value: 'Student link',
+          },
+          size: { w: 340, h: 48 },
+        },
+      },
+      {
+        id: 'side-tabs',
+        label: 'Side nav',
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'side',
+            tabs: 'Profile\nAppearance\nDock\nLanguage',
+            value: 'Profile',
+          },
+          size: { w: 200, h: 176 },
+        },
+      },
+      {
+        id: 'side-tabs-dark',
+        label: 'Side nav on a rail',
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'EditorTabs',
+          props: {
+            variant: 'side',
+            tone: 'onDark',
+            tabs: 'Widgets\nFeatures\nAnalytics\nAccess',
+            value: 'Widgets',
+          },
+          size: { w: 200, h: 176 },
+        },
       },
       {
         id: 'library-tabs',

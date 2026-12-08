@@ -17,6 +17,7 @@
  * surface modal chrome) and `PeriodSelector.tsx` (checkbox-list pattern).
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import type { TranslationCoverageContext } from '@/utils/quizTranslationAdvisory';
@@ -300,23 +301,26 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
         })}
       </span>
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={onClose}
           {...tourAttr('assign-students-legacy.cancel')}
-          className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           {t('common.cancel', { defaultValue: 'Cancel' })}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={handleConfirm}
           disabled={draftSelected.length === 0}
           {...tourAttr('assign-students-legacy.confirm')}
-          className="px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+          textCase="sentence"
+          shape="xl"
         >
           {t('assignStudentPicker.confirm', { defaultValue: 'Add students' })}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -456,7 +460,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                     const hasSkipped = skippedMembers.length > 0;
                     return (
                       <div key={group.id} className="flex flex-col gap-0.5">
-                        <button
+                        <Button
                           type="button"
                           onClick={() => {
                             setActiveRosterId(roster.id);
@@ -485,12 +489,15 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                             'assign',
                             `row-${rowIndex + 1}-item-${groupIndex + 1}`
                           )}
-                          className="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xxs font-bold text-slate-600 transition-colors"
+                          variant="secondary"
+                          textCase="sentence"
+                          size="xs"
+                          shape="pill"
                         >
                           {group.name}
                           {hasSkipped &&
                             ` (${targetableMembers.length}/${members.length})`}
-                        </button>
+                        </Button>
                         {hasSkipped && (
                           <span className="text-xxs text-slate-400 pl-1 max-w-44">
                             {t('assignStudentPicker.groupSkippedNote', {
@@ -604,18 +611,20 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                     titleClassName="text-slate-700"
                     subtitleClassName="text-slate-500"
                     action={
-                      <button
+                      <Button
                         type="button"
                         onClick={switchToAnotherRoster}
                         {...tourAttr('assign-students-legacy.switch-roster')}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-colors"
+                        variant="secondary"
+                        textCase="sentence"
+                        size="sm"
                       >
                         {anotherRosterId
                           ? t('assignStudentPicker.chooseAnotherRoster', {
                               defaultValue: 'Choose another class',
                             })
                           : t('common.close', { defaultValue: 'Close' })}
-                      </button>
+                      </Button>
                     }
                   />
                 ) : search.trim() ? (
@@ -627,16 +636,18 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                     iconClassName="text-slate-300"
                     titleClassName="text-slate-700"
                     action={
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setSearch('')}
                         {...tourAttr('assign-students-legacy.clear-search')}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-colors"
+                        variant="secondary"
+                        textCase="sentence"
+                        size="sm"
                       >
                         {t('assignStudentPicker.clearSearch', {
                           defaultValue: 'Clear search',
                         })}
-                      </button>
+                      </Button>
                     }
                   />
                 ) : (
@@ -648,18 +659,20 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                     iconClassName="text-slate-300"
                     titleClassName="text-slate-700"
                     action={
-                      <button
+                      <Button
                         type="button"
                         onClick={switchToAnotherRoster}
                         {...tourAttr('assign-students-legacy.switch-roster')}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-colors"
+                        variant="secondary"
+                        textCase="sentence"
+                        size="sm"
                       >
                         {anotherRosterId
                           ? t('assignStudentPicker.chooseAnotherRoster', {
                               defaultValue: 'Choose another class',
                             })
                           : t('common.close', { defaultValue: 'Close' })}
-                      </button>
+                      </Button>
                     }
                   />
                 )}

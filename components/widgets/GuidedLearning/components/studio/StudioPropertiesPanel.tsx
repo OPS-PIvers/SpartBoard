@@ -28,6 +28,7 @@ import {
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { markReviewed } from './aiDraftReview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface StudioPropertiesPanelProps {
   state: GuidedLearningEditorController;
@@ -165,10 +166,9 @@ const StepSection: React.FC<{
       </header>
       {step.aiDraft && (
         <div className="-mt-3 flex flex-wrap items-center gap-2">
-          <p className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <StatusBadge tone="neutral" size="xs" uppercase={false} icon={Wand2}>
             {t('glRecorder.aiDraft')}
-          </p>
+          </StatusBadge>
           <button
             type="button"
             {...tourAttr('studio.props-mark-reviewed')}
