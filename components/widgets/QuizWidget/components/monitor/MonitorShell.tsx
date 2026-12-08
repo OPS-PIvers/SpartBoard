@@ -26,7 +26,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { doc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, FieldPath, updateDoc } from 'firebase/firestore';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { liftExpiredQuizClose } from '@/hooks/quizAssignments/liftExpiredClose';
 import {
@@ -81,7 +81,7 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { PresentSession } from '@/components/widgets/QuizWidget/components/present/PresentSession';
 import { boardRankRows, rankOrdinal } from '@/utils/reviewLaunch';
 import { useMonitorData } from './useMonitorData';
-import { endOfLocalDay, nextAbsentUntil } from './absentBlock';
+import { absentUntilChanges, endOfLocalDay } from './absentBlock';
 import type { MonitorRosterTargets, NotJoinedStudent } from './rosterNotJoined';
 import {
   usePaperCopySeats,
@@ -422,16 +422,26 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   useEffect(() => {
     if (!absentBlockOn) return;
     const now = Date.now();
-    const next = nextAbsentUntil(
+    const changes = absentUntilChanges(
       sessionAbsentUntil,
       absentRows,
       endOfLocalDay(now),
       now
     );
-    if (!next) return;
-    updateDoc(doc(db, 'quiz_sessions', session.id), {
-      absentUntil: next,
-    }).catch((err: unknown) => logError('QuizLiveMonitor.absentUntil', err));
+    if (!changes) return;
+    // Per-student fields, so two monitor tabs never overwrite each other's marks.
+    const fields: unknown[] = [];
+    for (const [uid, until] of Object.entries(changes.set))
+      fields.push(new FieldPath('absentUntil', uid), until);
+    for (const uid of changes.clear)
+      fields.push(new FieldPath('absentUntil', uid), deleteField());
+    const [first, firstValue, ...rest] = fields;
+    updateDoc(
+      doc(db, 'quiz_sessions', session.id),
+      first as FieldPath,
+      firstValue,
+      ...rest
+    ).catch((err: unknown) => logError('QuizLiveMonitor.absentUntil', err));
   }, [absentBlockOn, absentRows, sessionAbsentUntil, session.id]);
   const sharedSets = useTeacherSharedAccommodations(
     isOwner ? session.teacherUid : null

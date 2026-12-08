@@ -2748,6 +2748,14 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             stopAbsentWaitRef.current = null;
             setMarkedAbsent(null);
           }
+          // The wait can be long, so start over on fresh session data.
+          if (joinAgainRef.current)
+            return await joinAgainRef.current(
+              code,
+              pin,
+              classPeriod,
+              teacherUid
+            );
         }
 
         sessionIdRef.current = sessionDoc.id;

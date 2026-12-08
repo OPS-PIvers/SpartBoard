@@ -6,27 +6,23 @@ export function endOfLocalDay(nowMs: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
 }
 
-/** The session's `absentUntil` map matching the monitor's Absent rows, or null when it already does. */
-export function nextAbsentUntil(
+/** Per-student changes that make the session's `absentUntil` match the monitor's Absent rows, or null when it already does. */
+export function absentUntilChanges(
   current: Readonly<Record<string, number>> | undefined,
   notJoined: readonly NotJoinedStudent[],
   untilMs: number,
   nowMs: number
-): Record<string, number> | null {
-  const next: Record<string, number> = {};
-  for (const [uid, until] of Object.entries(current ?? {}))
-    if (typeof until === 'number' && until > nowMs) next[uid] = until;
-  let changed = false;
+): { set: Record<string, number>; clear: string[] } | null {
+  const set: Record<string, number> = {};
+  const clear: string[] = [];
   for (const s of notJoined) {
     if (!s.studentUid) continue;
-    const has = s.studentUid in next;
-    if (s.absent && !has) {
-      next[s.studentUid] = untilMs;
-      changed = true;
-    } else if (!s.absent && has) {
-      delete next[s.studentUid];
-      changed = true;
-    }
+    const until = current?.[s.studentUid];
+    const marked = typeof until === 'number' && until > nowMs;
+    if (s.absent && !marked) set[s.studentUid] = untilMs;
+    else if (!s.absent && marked) clear.push(s.studentUid);
   }
-  return changed ? next : null;
+  return Object.keys(set).length > 0 || clear.length > 0
+    ? { set, clear }
+    : null;
 }
