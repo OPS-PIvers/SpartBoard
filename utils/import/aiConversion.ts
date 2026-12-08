@@ -1,11 +1,13 @@
 // Client side of Import's AI Conversions (docs/plans/IMPORT.md D8, D10, D11); the server is functions/src/importConversion.ts.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { ImportBlock } from './contract';
+import type { ImportBlock, ImportRubric } from './contract';
+import type { AiRubricCriterion } from '@/utils/quizDocumentImport/types';
 import type { ImportSource } from './guessTargets';
 
 /** The targets an AI Conversion can produce in this slice. */
-export type AiConversionTarget = 'flashcards' | 'activityWall' | 'board';
+export type AiConversionTarget =
+  'flashcards' | 'activityWall' | 'board' | 'rubric';
 
 /** Plain text handed to the AI, with where it came from. */
 export interface ConversionInput {
@@ -44,10 +46,29 @@ export interface BoardConversionResult {
   truncated: boolean;
 }
 
+/** Mirrors functions/src/importConversionAi.ts RubricConversion: a levels grid or scoring-guide rows. */
+export interface RubricConversionResult {
+  target: 'rubric';
+  title: string;
+  description?: string;
+  layout: 'levels' | 'guide';
+  criteria: ImportRubric['criteria'];
+  rows: AiRubricCriterion[];
+  warnings: string[];
+  truncated: boolean;
+}
+
+/** A file the AI reads itself instead of page text (rubrics only). */
+export interface ConversionFile {
+  mimeType: string;
+  data: string;
+}
+
 export type ConversionResultFor<T extends AiConversionTarget> = Extract<
   | FlashcardsConversionResult
   | ActivityWallConversionResult
-  | BoardConversionResult,
+  | BoardConversionResult
+  | RubricConversionResult,
   { target: T }
 >;
 
@@ -129,13 +150,14 @@ interface ConvertRequest {
   source: ConversionInput;
   clipped: boolean;
   allowedWidgets?: string[];
+  file?: ConversionFile;
 }
 
 /** Runs one AI Conversion; `allowedWidgets` (board only) limits the widgets to the ones the teacher can use. */
 export async function convertWithAi<T extends AiConversionTarget>(
   target: T,
   source: ConversionInput,
-  options: { allowedWidgets?: string[] } = {}
+  options: { allowedWidgets?: string[]; file?: ConversionFile } = {}
 ): Promise<ConversionResultFor<T>> {
   const call = httpsCallable<ConvertRequest, ConversionResultFor<T>>(
     functions,
@@ -153,6 +175,7 @@ export async function convertWithAi<T extends AiConversionTarget>(
       ...(target === 'board' && options.allowedWidgets
         ? { allowedWidgets: options.allowedWidgets }
         : {}),
+      ...(target === 'rubric' && options.file ? { file: options.file } : {}),
     });
     return result.data;
   } catch (error) {

@@ -23,6 +23,14 @@ import { ANTHROPIC_API_KEY } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
+import {
+  asStringList,
+  normalizeRubricRows,
+  RUBRIC_ROW_SCHEMA,
+  type AiRubricCriterion,
+} from './rubricRows';
+
+export { MAX_CRITERIA, type AiRubricCriterion } from './rubricRows';
 
 export const QUIZ_DOCUMENT_IMPORT_FEATURE_ID = 'quiz-document-import';
 export const GEMINI_FEATURE_ID = 'gemini-functions';
@@ -540,18 +548,6 @@ export interface ExtractedVersion {
   warnings: string[];
 }
 
-export interface AiRubricCriterion {
-  /** The row's letter as printed, e.g. "A". */
-  letter: string;
-  prompt: string;
-  /** The row's maximum, from the points column. */
-  points: number;
-  /** "Credit received for" lines, verbatim (V3). */
-  credit: string[];
-  /** "NOT ACCEPTABLE" and "NO POINTS AWARDED IF" lines, verbatim (V3). */
-  notes: string[];
-}
-
 /** A rubric as printed; pairing it with a version is the client's job (V14). */
 export interface ExtractedRubric {
   label: string;
@@ -592,7 +588,6 @@ export const MAX_VERSIONED_DOCUMENT_PAGES = 40;
 export const VERSIONED_DEADLINE_MS = 230_000;
 export const MAX_VERSIONS = 12;
 export const MAX_RUBRICS = 12;
-export const MAX_CRITERIA = 26;
 export const MAX_SHARED_FIGURES = 24;
 
 export interface MappedSection {
@@ -743,20 +738,7 @@ export function buildRubricSchema(): Schema {
     properties: {
       title: { type: Type.STRING },
       printedTotal: { type: Type.NUMBER },
-      criteria: {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          required: ['letter', 'prompt', 'points', 'credit', 'notes'],
-          properties: {
-            letter: { type: Type.STRING },
-            prompt: { type: Type.STRING },
-            points: { type: Type.NUMBER },
-            credit: { type: Type.ARRAY, items: { type: Type.STRING } },
-            notes: { type: Type.ARRAY, items: { type: Type.STRING } },
-          },
-        },
-      },
+      criteria: { type: Type.ARRAY, items: RUBRIC_ROW_SCHEMA },
       warnings: { type: Type.ARRAY, items: { type: Type.STRING } },
     },
   };
@@ -800,15 +782,6 @@ function uniqueLabel(label: string, taken: Set<string>): string {
   for (let n = 2; taken.has(labelKey(out)); n++) out = `${label} (${n})`;
   taken.add(labelKey(out));
   return out;
-}
-
-function asStringList(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value
-        .map(asString)
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
 }
 
 /**
@@ -1005,29 +978,7 @@ export function normalizeAiRubric(
 ): Omit<ExtractedRubric, 'label' | 'pages'> {
   const root = (parsed ?? {}) as Record<string, unknown>;
   const warnings = asStringList(root.warnings);
-  const criteria: AiRubricCriterion[] = [];
-  const rows = Array.isArray(root.criteria) ? root.criteria : [];
-  for (const item of rows.slice(0, MAX_CRITERIA)) {
-    const c = (item ?? {}) as Record<string, unknown>;
-    const prompt = asString(c.prompt).trim();
-    const letter = asString(c.letter).trim().toUpperCase();
-    if (!prompt && !letter) continue;
-    const raw = Number(c.points);
-    const points = Number.isFinite(raw) && raw >= 0 ? raw : 0;
-    if (points !== raw)
-      warnings.push(
-        `Row ${letter || criteria.length + 1} has no readable points, so it was set to 0.`
-      );
-    criteria.push({
-      letter,
-      prompt,
-      points,
-      credit: asStringList(c.credit),
-      notes: asStringList(c.notes),
-    });
-  }
-  if (rows.length > MAX_CRITERIA)
-    warnings.push(`Only the first ${MAX_CRITERIA} rubric rows were read.`);
+  const criteria = normalizeRubricRows(root.criteria, warnings);
   const total = Number(root.printedTotal);
   return {
     title: asString(root.title).trim() || label,

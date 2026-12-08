@@ -29,6 +29,7 @@ import {
   parseBoardResponse,
   parseConversionRequest,
   parseFlashcardsResponse,
+  parseRubricResponse,
   type ConversionRequest,
   type ConversionResult,
 } from './importConversionAi';
@@ -45,6 +46,13 @@ type Token = {
 
 /** The preview flag that gates Import; AI Conversions are metered under it too. */
 export const UNIVERSAL_IMPORT_FEATURE_ID = 'universal-import';
+/** Rubric reading has its own preview flag, since it is also offered outside Import (the Library page). */
+export const RUBRIC_AI_IMPORT_FEATURE_ID = 'rubric-ai-import';
+/** The flag that grants and meters each target. */
+export const conversionFeatureId = (target: ConversionRequest['target']) =>
+  target === 'rubric'
+    ? RUBRIC_AI_IMPORT_FEATURE_ID
+    : UNIVERSAL_IMPORT_FEATURE_ID;
 /** Mirrors config/importConversion.ts: the org-wide AI Conversion kill switch. */
 export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';
 
@@ -55,9 +63,9 @@ export interface ConversionDeps {
     target: ConversionRequest['target'],
     token: Token
   ) => Promise<ImportAiAccess>;
-  isAdmin: (token: Token) => Promise<boolean>;
-  /** Neither `gemini-functions` nor `universal-import` is switched off. */
-  flagsOn: () => Promise<boolean>;
+  isAdmin: (token: Token, featureId: string) => Promise<boolean>;
+  /** Neither `gemini-functions` nor the target's flag is switched off. */
+  flagsOn: (featureId: string) => Promise<boolean>;
   /** Board only: the Magic Layout (`dashboard-layout`) flag lets this caller in. */
   layoutAllowed: (
     token: Token,
@@ -65,15 +73,21 @@ export interface ConversionDeps {
     isAdmin: boolean
   ) => Promise<boolean>;
   isStaff: (token: Token) => Promise<boolean>;
-  /** Non-admins: the universal-import flag grants this caller, by the same rules as Send. */
-  granted: (token: Token, uid: string) => Promise<boolean>;
+  /** Non-admins: the target's flag grants this caller, by the same rules as Send. */
+  granted: (token: Token, uid: string, featureId: string) => Promise<boolean>;
   charge: (
     token: Token,
     uid: string,
-    cap: AiExtraCap
+    cap: AiExtraCap,
+    featureId: string
   ) => Promise<AiUsageCharge>;
   refund: (charge: AiUsageCharge) => Promise<void>;
-  record: (token: Token, uid: string, key: string) => Promise<AiUsageCharge>;
+  record: (
+    token: Token,
+    uid: string,
+    key: string,
+    featureId: string
+  ) => Promise<AiUsageCharge>;
   maxInputChars: (integration: AiIntegrationId) => Promise<number>;
   generate: (
     integration: AiIntegrationId,
@@ -95,8 +109,9 @@ export async function runConversion(
       'AI conversion is turned off by an administrator.'
     );
   }
-  const isAdmin = await deps.isAdmin(token);
-  if (isAdmin && !(await deps.flagsOn())) {
+  const featureId = conversionFeatureId(req.target);
+  const isAdmin = await deps.isAdmin(token, featureId);
+  if (isAdmin && !(await deps.flagsOn(featureId))) {
     throw new HttpsError(
       'permission-denied',
       'Import with AI is turned off by an administrator.'
@@ -108,7 +123,7 @@ export async function runConversion(
       'Only district staff can import with AI.'
     );
   }
-  if (!isAdmin && !(await deps.granted(token, uid))) {
+  if (!isAdmin && !(await deps.granted(token, uid, featureId))) {
     throw new HttpsError(
       'permission-denied',
       'Import is not turned on for your account.'
@@ -128,12 +143,17 @@ export async function runConversion(
   }
   const integration = CONVERSION_INTEGRATION[req.target];
   const charge = isAdmin
-    ? await deps.record(token, uid, access.usageKey)
-    : await deps.charge(token, uid, {
-        key: access.usageKey,
-        limit: access.limit,
-        message: access.limitMessage,
-      });
+    ? await deps.record(token, uid, access.usageKey, featureId)
+    : await deps.charge(
+        token,
+        uid,
+        {
+          key: access.usageKey,
+          limit: access.limit,
+          message: access.limitMessage,
+        },
+        featureId
+      );
   let modelReplied = false;
   try {
     const fitted = fitSourceText(
@@ -166,6 +186,12 @@ export async function runConversion(
           ...parseBoardResponse(text, source, allowed),
           truncated,
         };
+      case 'rubric':
+        return {
+          target: 'rubric',
+          ...parseRubricResponse(text, source),
+          truncated,
+        };
     }
   } catch (error) {
     // A billed reply stays charged even when unusable; a failure before or in the call refunds.
@@ -183,9 +209,12 @@ export async function runConversion(
 }
 
 /** Admins skip the quota, but a flag switched off still stops them. */
-export async function importFlagsOn(db: Firestore): Promise<boolean> {
+export async function importFlagsOn(
+  db: Firestore,
+  featureId: string = UNIVERSAL_IMPORT_FEATURE_ID
+): Promise<boolean> {
   const flags = await Promise.all(
-    ['gemini-functions', UNIVERSAL_IMPORT_FEATURE_ID].map((id) =>
+    ['gemini-functions', featureId].map((id) =>
       db.collection('global_permissions').doc(id).get()
     )
   );
@@ -256,39 +285,22 @@ function defaultDeps(): ConversionDeps {
         dailyLimitEnabled: config?.dailyLimitEnabled,
       });
     },
-    isAdmin: (token) =>
-      resolveCallerIsAdminFor(db, token, [
-        'gemini-functions',
-        UNIVERSAL_IMPORT_FEATURE_ID,
-      ]),
-    flagsOn: () => importFlagsOn(db),
+    isAdmin: (token, featureId) =>
+      resolveCallerIsAdminFor(db, token, ['gemini-functions', featureId]),
+    flagsOn: (featureId) => importFlagsOn(db, featureId),
     layoutAllowed: (token, uid, isAdmin) =>
       layoutFlagAllows(db, token, uid, isAdmin),
     isStaff: (token) => isDistrictStaffToken(db, token),
-    granted: async (token, uid) => {
+    granted: async (token, uid, featureId) => {
       const { isGlobalFeatureGranted } = await import('./featureGrant');
-      return isGlobalFeatureGranted(
-        db,
-        UNIVERSAL_IMPORT_FEATURE_ID,
-        verifiedEmail(token),
-        uid
-      );
+      return isGlobalFeatureGranted(db, featureId, verifiedEmail(token), uid);
     },
     // Each widget's own limit replaces the old Import anything limit.
-    charge: (token, uid, cap) =>
-      enforceAiFeatureAccess(
-        db,
-        token,
-        uid,
-        UNIVERSAL_IMPORT_FEATURE_ID,
-        false,
-        cap,
-        true,
-        true
-      ),
+    charge: (token, uid, cap, featureId) =>
+      enforceAiFeatureAccess(db, token, uid, featureId, false, cap, true, true),
     refund: (charge) => refundAiUsage(db, charge),
-    record: (token, uid, key) =>
-      recordAiUsage(db, token, uid, UNIVERSAL_IMPORT_FEATURE_ID, key),
+    record: (token, uid, key, featureId) =>
+      recordAiUsage(db, token, uid, featureId, key),
     maxInputChars: async (integration) =>
       maxInputCharsFor(
         integration,
@@ -297,7 +309,10 @@ function defaultDeps(): ConversionDeps {
     generate: async (integration, prompt) => {
       const result = await generateAi(db, {
         integration,
-        parts: [{ text: prompt.userText }],
+        parts: [
+          { text: prompt.userText },
+          ...(prompt.file ? [{ inlineData: prompt.file }] : []),
+        ],
         systemInstruction: prompt.systemInstruction,
         responseMimeType: 'application/json',
         ...(prompt.responseSchema

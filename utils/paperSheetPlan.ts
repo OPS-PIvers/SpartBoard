@@ -697,9 +697,11 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
 
   const choiceOrder: Record<string, string[]> = {};
   for (const q of input.questions ?? []) {
+    // No options print on a responses-only sheet, so its letters must match the teacher's own copy.
+    const lettered = input.answersOnly ? { ...q, keepOptionOrder: true } : q;
     choiceOrder[q.id] = paperGroupShape(q)
-      ? paperGroupOrder(q)
-      : paperChoiceOrder(q);
+      ? paperGroupOrder(lettered)
+      : paperChoiceOrder(lettered);
   }
   for (const [id, options] of Object.entries(input.choiceOrder ?? {})) {
     choiceOrder[id] = [...options];
@@ -729,7 +731,9 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
     ...(input.pageMaps && Object.keys(input.stimulusMm ?? {}).length > 0
       ? { stimulusMm: { ...input.stimulusMm } }
       : {}),
-    ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.answersOnly
+      ? { answersOnly: true as const, editorLetters: true as const }
+      : {}),
     ...(input.blankChoices ? { blankChoices: true as const } : {}),
     ...(input.pageMaps?.some((m) =>
       m.items.some((item) => item.kind === 'written' && item.score)

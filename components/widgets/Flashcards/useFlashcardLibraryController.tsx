@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
@@ -257,6 +258,7 @@ export const useFlashcardLibraryController = ({
   const [bulkPublishing, setBulkPublishing] = useState<
     FlashcardAssignment[] | null
   >(null);
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
   const [settingsTarget, setSettingsTarget] =
     useState<FlashcardAssignment | null>(null);
 
@@ -702,7 +704,7 @@ export const useFlashcardLibraryController = ({
     classLifecycle: assignedOn ? classLifecycle : undefined,
     rosters,
     onAssignmentPublishScores: setPublishTarget,
-    onAssignmentPublishMany: setBulkPublishing,
+    onAssignmentPublishMany: bulkPublish.request,
     onAssignmentUnpublishScores: (a: FlashcardAssignment) =>
       void handleUnpublishScores(a),
     onAssignmentEnd: (a: FlashcardAssignment) => void handleAssignmentEnd(a),
@@ -795,7 +797,7 @@ export const useFlashcardLibraryController = ({
           initialProtection={
             appSettings?.lastResultsProtection ?? RESULTS_PROTECTION_DEFAULTS
           }
-          onClose={() => setBulkPublishing(null)}
+          onClose={() => bulkPublish.settle(false)}
           onConfirm={async (visibility, protection) => {
             const ok = await runBulkPublish({
               targets: bulkPublishing,
@@ -808,7 +810,7 @@ export const useFlashcardLibraryController = ({
               addToast,
               logKey: 'Flashcards.bulkPublishScores',
             });
-            setBulkPublishing(null);
+            bulkPublish.settle(true);
             if (ok > 0 && protection && visibility !== 'none') {
               try {
                 await updateAppSettings({ lastResultsProtection: protection });

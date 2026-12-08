@@ -72,10 +72,10 @@ describe('boardItemPickFromPatch', () => {
   it('ignores a spread config that keeps the current item, and patches without it', () => {
     const config = { selectedQuizId: 'planted', view: 'manager' };
     expect(
-      boardItemPickFromPatch('quiz', config, { ...config, view: 'editor' })
+      boardItemPickFromPatch('quiz', config, { ...config, view: 'preview' })
     ).toBeNull();
     expect(
-      boardItemPickFromPatch('quiz', config, { view: 'editor' })
+      boardItemPickFromPatch('quiz', config, { view: 'preview' })
     ).toBeNull();
     expect(
       boardItemPickFromPatch('quiz', config, { selectedQuizId: null })

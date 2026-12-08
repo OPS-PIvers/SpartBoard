@@ -3,6 +3,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ProjectDefinition, Rubric } from '@/types';
 import { ProjectEditorModal } from './ProjectEditorModal';
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm: vi.fn().mockResolvedValue(true),

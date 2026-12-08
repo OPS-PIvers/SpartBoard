@@ -5524,6 +5524,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-rubric.ai-import': {
+    label: 'Import with AI on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-rubric.csv-export': {
     label: 'Export CSV on the Quiz rubric builder',
     perWidgetType: true,
@@ -20313,13 +20318,15 @@ export const TOUR_ANCHORS = {
   },
   // A Schoology rubric sent from the extension, reviewed before it saves (IMPORT.md D22).
   'import-rubric.cancel': {
-    label:
-      'Cancel button on the review of a Schoology rubric sent to SpartBoard',
+    label: 'Cancel button on the review of an imported rubric',
     panel: true,
   },
   'import-rubric.save': {
-    label:
-      'Save to library button on the review of a Schoology rubric sent to SpartBoard',
+    label: 'Save to library button on the review of an imported rubric',
+    panel: true,
+  },
+  'import-rubric.reading-cancel': {
+    label: 'Cancel button while AI reads an imported rubric',
     panel: true,
   },
   // Whole-course import from a Schoology export (IMPORT.md D23, D24).

@@ -72,3 +72,4 @@ When the script lists nothing outside **Deferred**, say so in the final message 
 | 2026-12-01 | claude/tour-anchors-2026-12-01 | 2 | 0 | Prod only; dev queue empty. Previews list in Profile & Settings and the Previews section of widget settings. |
 | 2026-12-03 | claude/tour-anchors-2026-12-03 | 2 | 0 | Prod only; dev queue empty. Share and Share with PLC items in a quiz card menu got stable per-type anchors. |
 | 2026-12-08 | claude/tour-anchors-2026-12-08-wall | 1 | 0 | Prod only; dev queue had no open items. Activity Wall layout cards (one per layout) got a per-field anchor. |
+| 2026-12-08 | claude/tour-anchors-2026-12-08 | 2 | 0 | Prod only; dev queue empty. Both Writing editor controls (Prompt box, Rubric option) already had anchors; the editor surface now also opens from New writing assignment. |

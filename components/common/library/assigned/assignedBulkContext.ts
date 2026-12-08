@@ -9,7 +9,8 @@ export interface AssignedBulkAction {
   destructive?: boolean;
   /** Asked before running, e.g. for Delete. */
   confirm?: { title: string; message: string; confirmLabel: string };
-  run: () => Promise<void> | void;
+  /** Resolving false means the teacher cancelled, so the selection stays. */
+  run: () => Promise<void | boolean> | void | boolean;
 }
 
 export interface AssignedRowSelect {

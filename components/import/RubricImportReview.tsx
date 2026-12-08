@@ -1,4 +1,4 @@
-// Review of a Schoology rubric sent from the extension (IMPORT D3, D22); saves to the Rubric Library.
+// Review of an imported rubric (a Schoology send or an AI read) before it saves to the Rubric Library.
 import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import type { Rubric } from '@/types';
@@ -13,6 +13,8 @@ interface RubricImportReviewProps {
   warnings: string[];
   onCancel: () => void;
   onSave: (rubric: Rubric) => Promise<void>;
+  /** Renders as a page (the Library page) instead of a window. */
+  asPage?: { backLabel: string };
 }
 
 export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
@@ -20,6 +22,7 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
   warnings,
   onCancel,
   onSave,
+  asPage,
 }) => {
   const [draft, setDraft] = useState<Rubric>(() => {
     const now = Date.now();
@@ -49,7 +52,17 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
 
   return (
     // Keeps Escape in the rubric review from also closing the board behind it.
-    <div onKeyDown={(e) => e.stopPropagation()}>
+    <div
+      onKeyDown={(e) => e.stopPropagation()}
+      {...(asPage
+        ? {
+            className: 'fixed inset-0 z-modal flex flex-col bg-white',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': draft.title || 'Imported rubric',
+          }
+        : {})}
+    >
       <RubricTableModal
         rubric={draft}
         order={order}
@@ -57,6 +70,7 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
         scores={new Map()}
         onClose={onCancel}
         editStructure
+        {...(asPage ? { asPage } : {})}
         controlled={{
           draft,
           setDraft,

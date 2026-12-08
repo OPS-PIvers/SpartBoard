@@ -41,7 +41,6 @@ const CORE_VIEWS = [
 const QUIZ_SCREENS = {
   manager: 'library',
   import: 'import',
-  editor: 'editor',
   preview: 'preview',
   results: 'results',
   monitor: 'monitor',

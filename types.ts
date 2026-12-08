@@ -6838,9 +6838,7 @@ export interface QuizResponse extends StaffResponseFields {
    * (`short`, `essay`). Keyed by `QuizQuestion.id`. Lives outside the
    * `answers[]` array so teacher writes don't need to rewrite the
    * student's answer payload, and so Firestore rules can lock students
-   * out of grading via the existing `changedKeys().hasOnly([...])`
-   * whitelist — `grading` is simply not in the list, so any student
-   * write that includes it is rejected.
+   * out of grading: a student may only delete it, on a retake.
    *
    * Auto-graded question types (MC/FIB/Matching/Ordering) do not use
    * this map; their correctness is recomputed on the fly by `gradeAnswer`.
@@ -7149,6 +7147,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
   answersOnly?: true;
+  /** A responses-only stack whose letters follow the editor order (the teacher's own copy); older ones were shuffled. */
+  editorLetters?: true;
   /** Drop-down and drag fill in the blanks printed as bubble rows, or as lines with their choices, so reprints match. */
   blankChoices?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
@@ -7637,7 +7637,7 @@ export type ReviewConfig = QuizConfig & {
 
 /** Widget configuration for the quiz widget (teacher side) */
 export interface QuizConfig {
-  view: 'manager' | 'import' | 'editor' | 'preview' | 'results' | 'monitor';
+  view: 'manager' | 'import' | 'preview' | 'results' | 'monitor';
   /** Tab within the manager view: library of saved quizzes, in-progress assignments, or archived (inactive) assignments. */
   managerTab?: 'library' | 'banks' | 'active' | 'archive';
   selectedQuizId: string | null;
@@ -12355,6 +12355,8 @@ export type GlobalFeature =
   | 'rubric-attach-after-assign'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
+  /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
+  | 'rubric-ai-import'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
