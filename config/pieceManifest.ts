@@ -428,13 +428,32 @@ export const PIECE_MANIFEST = {
     size: { w: 240, h: 32 },
   },
   EditorTabs: {
-    label: 'Editor tabs',
+    label: 'Tabs',
     file: 'components/common/EditorTabs.tsx',
     props: [
       { name: 'tabs', label: 'Tabs', kind: 'list' },
       { name: 'value', label: 'Selected', kind: 'text' },
+      {
+        name: 'variant',
+        label: 'Style',
+        kind: 'choice',
+        options: ['filled', 'underline', 'side'],
+        optionLabels: ['Filled', 'Underline', 'Side nav'],
+      },
+      {
+        name: 'tone',
+        label: 'Surface',
+        kind: 'choice',
+        options: ['light', 'onDark'],
+        optionLabels: ['Light', 'Colored header'],
+      },
     ],
-    defaults: { tabs: 'Questions\nStimuli\nLanguages', value: 'Questions' },
+    defaults: {
+      tabs: 'Questions\nStimuli\nLanguages',
+      value: 'Questions',
+      variant: 'filled',
+      tone: 'light',
+    },
     size: { w: 340, h: 44 },
   },
   SegmentedTabs: {

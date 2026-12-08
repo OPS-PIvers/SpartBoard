@@ -366,13 +366,25 @@ const RENDERERS: Record<
   ),
   EditorTabs: (p, set) => {
     const tabs = tabList(p.tabs).map((t) => ({ ...t, anchor: NO_ANCHOR }));
+    const variant = oneOf(
+      p.variant,
+      ['filled', 'underline', 'side'] as const,
+      'filled'
+    );
+    const tone = oneOf(p.tone, ['light', 'onDark'] as const, 'light');
     return (
-      <div className="w-full self-end">
+      <div
+        className={`w-full ${variant === 'side' ? 'rounded-xl p-2' : 'self-end'} ${
+          tone === 'onDark' ? 'bg-brand-blue-dark' : ''
+        }`}
+      >
         <EditorTabs
           ariaLabel="Tabs"
           tabs={tabs}
           value={str(p.value, tabs[0]?.key ?? '')}
           onChange={(v) => set('value', v)}
+          variant={variant}
+          tone={tone}
         />
       </div>
     );
