@@ -11181,6 +11181,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'admin.analytics.tour-range': {
+    label: 'Time range buttons for tour prompts in Analytics',
+    perField: true,
+    panel: true,
+  },
   'admin.analytics.tab': {
     label: 'Analytics tabs',
     perField: true,

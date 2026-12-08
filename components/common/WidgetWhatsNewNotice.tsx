@@ -7,6 +7,7 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useWidgetWhatsNew } from '@/hooks/useWidgetWhatsNew';
 import { useHasLiveTour } from '@/components/tours/useTourOffers';
 import { requestStartTour } from '@/components/tours/tourState';
+import { countTourPrompt } from '@/utils/tourPromptCounts';
 
 const GAP = 8;
 const CARD_WIDTH = 288;
@@ -135,6 +136,8 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
   const [side, setSide] = useState<'left' | 'right' | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   if (!note) return null;
+  // The open card is the tour prompt; its Show me button is only there when the tour can run.
+  const tourSetId = hasTour ? note.tourSetId : undefined;
 
   const toggle = () => {
     if (side) {
@@ -145,6 +148,13 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
     const fitsRight =
       !rect || rect.right + GAP * 1.5 + CARD_WIDTH <= window.innerWidth;
     setSide(fitsRight || (rect?.left ?? 0) < CARD_WIDTH ? 'right' : 'left');
+    if (tourSetId)
+      countTourPrompt('widget-update', widgetType, tourSetId, 'shown');
+  };
+  const dismissNote = () => {
+    if (side && tourSetId)
+      countTourPrompt('widget-update', widgetType, tourSetId, 'dismissed');
+    dismiss();
   };
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -170,7 +180,7 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
         <WidgetWhatsNewButton
           expanded={side !== null}
           onExpand={toggle}
-          onDismiss={dismiss}
+          onDismiss={dismissNote}
         />
       </div>
       {side && (
@@ -184,13 +194,18 @@ const WidgetWhatsNewNotice: React.FC<WidgetWhatsNewProps> = ({
         >
           <WidgetWhatsNewCard
             text={note.text}
-            onDismiss={dismiss}
+            onDismiss={dismissNote}
             onShowMe={
-              hasTour && note.tourSetId
+              tourSetId
                 ? () => {
-                    const setId = note.tourSetId as string;
+                    countTourPrompt(
+                      'widget-update',
+                      widgetType,
+                      tourSetId,
+                      'played'
+                    );
                     dismiss();
-                    requestStartTour({ setId });
+                    requestStartTour({ setId: tourSetId });
                   }
                 : undefined
             }

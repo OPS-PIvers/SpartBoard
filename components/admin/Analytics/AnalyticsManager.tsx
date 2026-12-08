@@ -26,6 +26,7 @@ import {
   BarChart2,
   Bot,
   Clock,
+  Footprints,
   Info,
   LayoutGrid,
   Link2,
@@ -42,6 +43,9 @@ import {
   type Building,
 } from '@/config/buildings';
 import { LinksPanel } from './LinksPanel';
+import { CustomTooltip, KpiCard, PanelCard } from './AnalyticsCards';
+import { chartTheme } from './analyticsTheme';
+import { TourPromptsPanel } from './TourPromptsPanel';
 import { ActiveStudentsModal } from './ActiveStudentsModal';
 import { type StudentKpiCategory } from './activeStudents';
 import { AI_FEATURE_LABELS } from './aiFeatureLabels';
@@ -190,7 +194,7 @@ type AnalyticsErrorState =
   { kind: 'cold-start'; message: string } | { kind: 'fatal'; message: string };
 
 type AnalyticsTab =
-  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'links';
+  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'tours' | 'links';
 
 /**
  * "Updated 4h ago · Next update at 5:00 AM" badge that replaces the previous
@@ -337,36 +341,6 @@ const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
 const formatRate = (value: number) =>
   Number.isFinite(value) ? `${value.toFixed(1)}%` : '0.0%';
 
-const chartTheme = {
-  grid: '#e2e8f0',
-  axisText: '#64748b',
-};
-
-const CustomTooltip = ({
-  active,
-  label,
-  payload,
-}: {
-  active?: boolean;
-  label?: string | number;
-  payload?: Array<{ name?: string; value?: number | string }>;
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-
-  return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
-      {label != null && <p className="mb-1 text-slate-400">{label}</p>}
-      <div className="space-y-1">
-        {payload.map((entry, idx) => (
-          <p key={`${entry.name ?? 'item'}-${idx}`} className="font-medium">
-            {entry.name}: {formatNumber(Number(entry.value ?? 0))}
-          </p>
-        ))}
-      </div>
-    </div>
-  );
-};
-
 type RawKpiUser = Omit<KpiUser, 'isWeeklyActive'> & {
   isWeeklyActive?: boolean;
 };
@@ -442,49 +416,6 @@ function withWeekly(
     ])
   );
 }
-
-const KpiCard: React.FC<{
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  onClick?: () => void;
-}> = ({ title, value, subtitle, onClick }) => (
-  <div
-    {...tourFieldAttr('admin.analytics.kpi-card', 'admin', title)}
-    className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-sm${onClick ? ' cursor-pointer hover:border-slate-300 hover:shadow-md transition-all' : ''}`}
-    onClick={onClick}
-    onKeyDown={
-      onClick
-        ? (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick();
-            }
-          }
-        : undefined
-    }
-    role={onClick ? 'button' : undefined}
-    tabIndex={onClick ? 0 : undefined}
-  >
-    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-      {title}
-    </p>
-    <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
-    {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
-  </div>
-);
-
-const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
-  title,
-  children,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
-      {title}
-    </h3>
-    {children}
-  </div>
-);
 
 const OverviewPanel: React.FC<{
   data: AnalyticsData;
@@ -2017,6 +1948,7 @@ export const AnalyticsManager: React.FC = () => {
     { id: 'ai', label: 'AI Usage', icon: <WandSparkles className="w-4 h-4" /> },
     { id: 'claude', label: 'Claude', icon: <Bot className="w-4 h-4" /> },
     { id: 'users', label: 'Users', icon: <School className="w-4 h-4" /> },
+    { id: 'tours', label: 'Tours', icon: <Footprints className="w-4 h-4" /> },
     { id: 'links', label: 'Links', icon: <Link2 className="w-4 h-4" /> },
   ];
 
@@ -2026,7 +1958,7 @@ export const AnalyticsManager: React.FC = () => {
   // the analytics snapshot.
   const tabBar = (
     <div
-      className="sticky top-0 z-10 bg-slate-100 rounded-xl border border-slate-200 p-1.5"
+      className="@container sticky top-0 z-10 bg-slate-100 rounded-xl border border-slate-200 p-1.5"
       role="tablist"
     >
       <div className="flex gap-1">
@@ -2042,14 +1974,14 @@ export const AnalyticsManager: React.FC = () => {
             aria-controls={`panel-${tab.id}`}
             tabIndex={selectedTab === tab.id ? 0 : -1}
             onClick={() => setSelectedTab(tab.id)}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold border transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold border transition-colors ${
               selectedTab === tab.id
                 ? 'bg-white border-slate-300 text-slate-900 shadow-xs'
                 : 'bg-transparent border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/60'
             }`}
           >
             {tab.icon}
-            <span className="sr-only sm:not-sr-only sm:inline">
+            <span className="sr-only @2xl:not-sr-only @2xl:inline @2xl:whitespace-nowrap">
               {tab.label}
             </span>
           </button>
@@ -2068,6 +2000,18 @@ export const AnalyticsManager: React.FC = () => {
         {tabBar}
         <div role="tabpanel" id="panel-links" aria-labelledby="tab-links">
           <LinksPanel />
+        </div>
+      </div>
+    );
+  }
+
+  // Tour prompts read their own counts, so the tab works before the snapshot loads.
+  if (selectedTab === 'tours') {
+    return (
+      <div className="space-y-5 pb-12">
+        {tabBar}
+        <div role="tabpanel" id="panel-tours" aria-labelledby="tab-tours">
+          <TourPromptsPanel />
         </div>
       </div>
     );
