@@ -1,4 +1,5 @@
 // Mini App's assign dialog on the stepper: name, Students submit work / Study resource, Classes, When (docs/plans/shipped/ASSIGN_STEPPER.md D20).
+import { TextField } from '@/components/common/TextField';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -242,14 +243,12 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
         >
           Assignment Name
         </label>
-        <input
+        <TextField
           id="miniapp-assignment-name"
-          {...tourTypeAttr('mini-app.session-name', 'miniApp')}
-          type="text"
+          anchor={tourTypeAttr('mini-app.session-name', 'miniApp')}
           value={assignmentName}
-          onChange={(e) => onNameChange(e.target.value)}
+          onChange={onNameChange}
           placeholder="1st period"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 outline-hidden focus:border-brand-blue-primary"
         />
       </div>
       <AssignTopSwitch

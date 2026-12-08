@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
@@ -163,14 +164,13 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
             />
           </button>
         </div>
-        <textarea
+        <TextAreaField
           value={image.caption}
-          onChange={(e) => onCaptionChange(image.id, e.target.value)}
-          {...tourAttr('gl-ai.image-notes')}
+          onChange={(v) => onCaptionChange(image.id, v)}
+          anchor={tourAttr('gl-ai.image-notes')}
           placeholder="Optional notes for this image…"
           rows={2}
           disabled={disabled}
-          className="w-full bg-white border border-slate-200 rounded-md text-slate-700 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden resize-none disabled:opacity-50"
           style={{
             padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
             // Editable text a teacher types into, not display text — floor
@@ -179,6 +179,7 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
             fontSize:
               'calc(clamp(10px, 4cqmin, 11px) * var(--widget-text-scale, 1))',
           }}
+          resize="none"
         />
       </div>
     </div>
@@ -508,18 +509,18 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
           >
             Additional instructions (optional)
           </SectionLabel>
-          <textarea
+          <TextAreaField
             value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
+            onChange={setPrompt}
             rows={3}
-            {...tourAttr('gl-ai.prompt')}
+            anchor={tourAttr('gl-ai.prompt')}
             placeholder="e.g. Focus on vocabulary, include 3 questions, make it for 5th grade…"
-            className="w-full bg-white border border-slate-200 rounded-lg text-slate-800 resize-none focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 placeholder:text-slate-400"
             style={{
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               fontSize:
                 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
+            resize="none"
           />
         </div>
 

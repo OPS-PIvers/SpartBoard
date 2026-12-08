@@ -4,6 +4,7 @@
  * Modeled after VideoActivityWidget/components/Manager.tsx ResultsModal.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import React, { useState } from 'react';
@@ -146,16 +147,15 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
                       <div className="min-w-0 flex-1">
                         {isEditing ? (
                           <div className="flex items-center gap-2">
-                            <input
-                              type="text"
+                            <TextField
                               value={draftName}
-                              onChange={(e) => setDraftName(e.target.value)}
-                              {...tourFieldAttr(
+                              onChange={setDraftName}
+                              anchor={tourFieldAttr(
                                 'mini-app.session-rename-input',
                                 'miniApp',
                                 `row-${sessionIndex + 1}`
                               )}
-                              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 outline-hidden focus:border-brand-blue-primary"
+                              className="flex-1"
                             />
                             <Button
                               onClick={() => void handleSaveRename(session.id)}
