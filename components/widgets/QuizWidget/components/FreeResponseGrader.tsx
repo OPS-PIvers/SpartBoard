@@ -77,6 +77,11 @@ import {
 } from '@/utils/quizCountedChoices';
 import { CountedChoicesPicker } from './results/CountedChoicesPicker';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
+import {
+  WidgetAccentContext,
+  useWidgetAccent,
+} from '@/components/common/widgetAccentContext';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { sanitizeQuizResponse } from '@/utils/security';
@@ -167,9 +172,6 @@ import {
   markupItemsEqual,
 } from '@/components/quiz/paper/markup/markupGeometry';
 import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedMarkupComments';
-
-// brand-blue-primary, as a value for the shell's inline header style.
-const BRAND_BLUE_HEADER = 'var(--spart-primary, #2d3f89)';
 
 const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
   sensitivity: 'base',
@@ -305,7 +307,7 @@ export interface FreeResponseGraderProps {
   labels?: GraderLabels;
   scoreless?: boolean;
   allowExcuse?: boolean;
-  /** Header color; defaults to brand blue. */
+  /** Header and selection color; defaults to the opening widget's color, else Quiz's. */
   headerAccent?: string;
   /** Lists auto-scored answers too, so the teacher can change their score (D6). */
   overrideAutoScores?: boolean;
@@ -746,7 +748,21 @@ function initialIndexes(
   };
 }
 
-export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
+// Every dialog the grader opens takes one color: the caller's, the opening widget's, else Quiz's.
+export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = (
+  props
+) => {
+  const widgetAccent = useWidgetAccent();
+  const accent =
+    props.headerAccent ?? widgetAccent ?? LIBRARY_HEADER_ACCENTS.quiz;
+  return (
+    <WidgetAccentContext value={accent}>
+      <FreeResponseGraderBody {...props} headerAccent={accent} />
+    </WidgetAccentContext>
+  );
+};
+
+const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   quiz,
   responses: liveResponses,
   attemptsByResponseKey,
@@ -783,7 +799,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   labels,
   scoreless = false,
   allowExcuse = false,
-  headerAccent = BRAND_BLUE_HEADER,
+  headerAccent,
   overrideAutoScores: overrideAuto = false,
   fibGrading = null,
   renderFooterActions,
@@ -2499,6 +2515,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     total: railRows.length,
   });
 
+  const normingFlag =
+    renderNormingFlag &&
+    target &&
+    response &&
+    question &&
+    (isMedia ? !isUnavailable : !!studentAnswer)
+      ? renderNormingFlag({
+          responseKey: responseKeyOf(response),
+          questionId: question.id,
+          slot: targetSlot(target),
+          isAudio: isMedia,
+        })
+      : null;
+
   return (
     <EditorModalShell
       isOpen
@@ -2997,7 +3027,10 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   </div>
                 )}
                 {(studentAnswer || hasReplay) && (
-                  <div className="-mt-2 flex flex-wrap items-center justify-end gap-1">
+                  <div className="-mt-2 flex flex-wrap items-start justify-end gap-1">
+                    {!isMedia && normingFlag && (
+                      <div className="mr-auto">{normingFlag}</div>
+                    )}
                     {studentAnswer &&
                       !showPlayback &&
                       hasPassageQuotes(snapshotForList) && (
@@ -3206,17 +3239,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
               />
             )}
 
-            {renderNormingFlag &&
-              target &&
-              response &&
-              question &&
-              (isMedia ? !isUnavailable : !!studentAnswer) &&
-              renderNormingFlag({
-                responseKey: responseKeyOf(response),
-                questionId: question.id,
-                slot: targetSlot(target),
-                isAudio: isMedia,
-              })}
+            {isMedia && normingFlag}
 
             {renderAnswerNotes &&
               response &&

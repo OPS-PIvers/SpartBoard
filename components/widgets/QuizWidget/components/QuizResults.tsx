@@ -3323,6 +3323,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         <FreeResponseGrader
           quiz={quiz}
           responses={responses}
+          headerAccent={LIBRARY_HEADER_ACCENTS[session.widgetKind ?? 'quiz']}
           attemptsByResponseKey={graderAttempts}
           countedChoices={
             saveCountedChoicesFor && session?.sections
