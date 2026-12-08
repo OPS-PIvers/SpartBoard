@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
+import { ScoreSplitButton } from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -47,7 +48,8 @@ export const ScoreboardRowItem = React.memo(
     const shownScore = useCountUp(team.score);
     const fieldKey = `team-${position ?? rank}`;
     const multi = pointValues.length > 1;
-    const amountButtonClass = `bg-white ${getText(normalizeScoreboardColor(team.color))} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition font-black tabular-nums leading-none`;
+    const chip = onOpenKeypad ? '' : 'shadow-xs';
+    const amountButtonClass = `bg-white ${getText(normalizeScoreboardColor(team.color))} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition font-black tabular-nums leading-none`;
     const amountButtonStyle: React.CSSProperties = {
       fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
       padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
@@ -60,6 +62,16 @@ export const ScoreboardRowItem = React.memo(
     // value so stale-data regressions surface in dev console.
     const colorClass = normalizeScoreboardColor(team.color);
     const buttonIconColor = getText(colorClass);
+    const split = {
+      teamId: team.id,
+      onUpdateScore,
+      onOpenKeypad,
+      fieldKey,
+      widgetId,
+      textClass: buttonIconColor,
+      chevronWidth: 'min(18px, 5cqmin)',
+      chevronSize: 'min(12px, 3.5cqmin)',
+    };
 
     return (
       <div
@@ -129,95 +141,114 @@ export const ScoreboardRowItem = React.memo(
             className="flex items-center shrink-0"
             style={{ gap: 'min(4px, 1cqmin)' }}
           >
-            <ScoreHoldButton
-              onTap={() => onUpdateScore(team.id, -pointValues[0])}
-              onHold={holdFor(-1)}
-              aria-label={t('widgets.scoreboard.removePoints', {
-                count: pointValues[0],
-              })}
-              {...tourFieldAttr(
-                'scoreboard.remove-point',
-                'scoreboard',
-                fieldKey
-              )}
-              data-tour-widget={widgetId}
-              className={amountButtonClass}
-              style={amountButtonStyle}
-            >
-              {formatScoreDelta(-pointValues[0])}
-            </ScoreHoldButton>
-            {pointValues.map((value, i) => (
+            <ScoreSplitButton {...split} sign={-1}>
               <ScoreHoldButton
-                key={value}
-                onTap={() => onUpdateScore(team.id, value)}
-                onHold={holdFor(1)}
-                aria-label={t('widgets.scoreboard.addPoints', {
-                  count: value,
+                onTap={() => onUpdateScore(team.id, -pointValues[0])}
+                onHold={holdFor(-1)}
+                aria-label={t('widgets.scoreboard.removePoints', {
+                  count: pointValues[0],
                 })}
-                {...(i === 0
-                  ? tourFieldAttr(
-                      'scoreboard.add-point',
-                      'scoreboard',
-                      fieldKey
-                    )
-                  : tourFieldAttr(
-                      'scoreboard.add-point-amount',
-                      'scoreboard',
-                      `${fieldKey}-${i + 1}`
-                    ))}
+                {...tourFieldAttr(
+                  'scoreboard.remove-point',
+                  'scoreboard',
+                  fieldKey
+                )}
                 data-tour-widget={widgetId}
                 className={amountButtonClass}
                 style={amountButtonStyle}
               >
-                {formatScoreDelta(value)}
+                {formatScoreDelta(-pointValues[0])}
               </ScoreHoldButton>
-            ))}
+            </ScoreSplitButton>
+            {pointValues.map((value, i) => {
+              const button = (
+                <ScoreHoldButton
+                  key={value}
+                  onTap={() => onUpdateScore(team.id, value)}
+                  onHold={holdFor(1)}
+                  aria-label={t('widgets.scoreboard.addPoints', {
+                    count: value,
+                  })}
+                  {...(i === 0
+                    ? tourFieldAttr(
+                        'scoreboard.add-point',
+                        'scoreboard',
+                        fieldKey
+                      )
+                    : tourFieldAttr(
+                        'scoreboard.add-point-amount',
+                        'scoreboard',
+                        `${fieldKey}-${i + 1}`
+                      ))}
+                  data-tour-widget={widgetId}
+                  className={amountButtonClass}
+                  style={amountButtonStyle}
+                >
+                  {formatScoreDelta(value)}
+                </ScoreHoldButton>
+              );
+              return i === pointValues.length - 1 ? (
+                <ScoreSplitButton key={value} {...split} sign={1}>
+                  {button}
+                </ScoreSplitButton>
+              ) : (
+                button
+              );
+            })}
           </div>
         ) : (
           <div
             className="flex items-center shrink-0"
             style={{ gap: 'min(4px, 1cqmin)' }}
           >
-            <ScoreHoldButton
-              onTap={() => onUpdateScore(team.id, -1)}
-              onHold={holdFor(-1)}
-              aria-label="Decrease score"
-              {...tourFieldAttr(
-                'scoreboard.remove-point',
-                'scoreboard',
-                fieldKey
-              )}
-              data-tour-widget={widgetId}
-              className={`bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition`}
-              style={{
-                padding: 'min(4px, 1cqmin)',
-              }}
-            >
-              <Minus
+            <ScoreSplitButton {...split} sign={-1}>
+              <ScoreHoldButton
+                onTap={() => onUpdateScore(team.id, -1)}
+                onHold={holdFor(-1)}
+                aria-label="Decrease score"
+                {...tourFieldAttr(
+                  'scoreboard.remove-point',
+                  'scoreboard',
+                  fieldKey
+                )}
+                data-tour-widget={widgetId}
+                className={`bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition`}
                 style={{
-                  width: 'min(12px, 3.5cqmin)',
-                  height: 'min(12px, 3.5cqmin)',
+                  padding: 'min(4px, 1cqmin)',
                 }}
-              />
-            </ScoreHoldButton>
-            <ScoreHoldButton
-              onTap={() => onUpdateScore(team.id, 1)}
-              onHold={holdFor(1)}
-              aria-label="Increase score"
-              {...tourFieldAttr('scoreboard.add-point', 'scoreboard', fieldKey)}
-              data-tour-widget={widgetId}
-              className={`bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition`}
-              style={{
-                padding: 'min(4px, 1cqmin)',
-              }}
-            >
-              <Plus
+              >
+                <Minus
+                  style={{
+                    width: 'min(12px, 3.5cqmin)',
+                    height: 'min(12px, 3.5cqmin)',
+                  }}
+                />
+              </ScoreHoldButton>
+            </ScoreSplitButton>
+            <ScoreSplitButton {...split} sign={1}>
+              <ScoreHoldButton
+                onTap={() => onUpdateScore(team.id, 1)}
+                onHold={holdFor(1)}
+                aria-label="Increase score"
+                {...tourFieldAttr(
+                  'scoreboard.add-point',
+                  'scoreboard',
+                  fieldKey
+                )}
+                data-tour-widget={widgetId}
+                className={`bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition`}
                 style={{
-                  width: 'min(12px, 3.5cqmin)',
-                  height: 'min(12px, 3.5cqmin)',
+                  padding: 'min(4px, 1cqmin)',
                 }}
-              />
-            </ScoreHoldButton>
+              >
+                <Plus
+                  style={{
+                    width: 'min(12px, 3.5cqmin)',
+                    height: 'min(12px, 3.5cqmin)',
+                  }}
+                />
+              </ScoreHoldButton>
+            </ScoreSplitButton>
           </div>
         )}
       </div>

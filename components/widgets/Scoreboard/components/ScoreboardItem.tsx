@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
+import { ScoreSplitButton } from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -162,14 +163,25 @@ export const ScoreboardItem = React.memo(
       60,
       110 / digitCount
     ).toFixed(1)}cqw, 42cqh), 200px)`;
-    const amountButtonClass = `bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink min-w-0 font-black tabular-nums leading-none`;
+    const chip = onOpenKeypad ? '' : 'shadow-xs';
+    const split = {
+      teamId: team.id,
+      onUpdateScore,
+      onOpenKeypad,
+      fieldKey,
+      widgetId,
+      textClass: buttonIconColor,
+      chevronWidth: 'clamp(16px, 12cqmin, 64px)',
+      chevronSize: 'clamp(12px, 10cqmin, 40px)',
+    };
+    const amountButtonClass = `bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink min-w-0 font-black tabular-nums leading-none`;
     const amountButtonStyle: React.CSSProperties = {
       fontSize:
         'calc(clamp(9px, min(8cqmin, 6.5cqw), 40px) * var(--widget-text-scale, 1))',
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
-    const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh) / ${(
+    const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh - ${onOpenKeypad ? 26 : 0}cqmin) / ${(
       0.62 * digitCount
     ).toFixed(2)}), 50cqh), 220px)`;
 
@@ -246,49 +258,60 @@ export const ScoreboardItem = React.memo(
                 className="flex flex-wrap items-center justify-center w-full"
                 style={{ gap: 'clamp(2px, 2cqw, 14px)' }}
               >
-                <ScoreHoldButton
-                  onTap={() => onUpdateScore(team.id, -pointValues[0])}
-                  onHold={holdFor(-1)}
-                  aria-label={t('widgets.scoreboard.removePoints', {
-                    count: pointValues[0],
-                  })}
-                  {...tourFieldAttr(
-                    'scoreboard.remove-point',
-                    'scoreboard',
-                    fieldKey
-                  )}
-                  data-tour-widget={widgetId}
-                  className={amountButtonClass}
-                  style={amountButtonStyle}
-                >
-                  {formatScoreDelta(-pointValues[0])}
-                </ScoreHoldButton>
-                {pointValues.map((value, i) => (
+                <ScoreSplitButton {...split} sign={-1}>
                   <ScoreHoldButton
-                    key={value}
-                    onTap={() => onUpdateScore(team.id, value)}
-                    onHold={holdFor(1)}
-                    aria-label={t('widgets.scoreboard.addPoints', {
-                      count: value,
+                    onTap={() => onUpdateScore(team.id, -pointValues[0])}
+                    onHold={holdFor(-1)}
+                    aria-label={t('widgets.scoreboard.removePoints', {
+                      count: pointValues[0],
                     })}
-                    {...(i === 0
-                      ? tourFieldAttr(
-                          'scoreboard.add-point',
-                          'scoreboard',
-                          fieldKey
-                        )
-                      : tourFieldAttr(
-                          'scoreboard.add-point-amount',
-                          'scoreboard',
-                          `${fieldKey}-${i + 1}`
-                        ))}
+                    {...tourFieldAttr(
+                      'scoreboard.remove-point',
+                      'scoreboard',
+                      fieldKey
+                    )}
                     data-tour-widget={widgetId}
                     className={amountButtonClass}
                     style={amountButtonStyle}
                   >
-                    {formatScoreDelta(value)}
+                    {formatScoreDelta(-pointValues[0])}
                   </ScoreHoldButton>
-                ))}
+                </ScoreSplitButton>
+                {pointValues.map((value, i) => {
+                  const button = (
+                    <ScoreHoldButton
+                      key={value}
+                      onTap={() => onUpdateScore(team.id, value)}
+                      onHold={holdFor(1)}
+                      aria-label={t('widgets.scoreboard.addPoints', {
+                        count: value,
+                      })}
+                      {...(i === 0
+                        ? tourFieldAttr(
+                            'scoreboard.add-point',
+                            'scoreboard',
+                            fieldKey
+                          )
+                        : tourFieldAttr(
+                            'scoreboard.add-point-amount',
+                            'scoreboard',
+                            `${fieldKey}-${i + 1}`
+                          ))}
+                      data-tour-widget={widgetId}
+                      className={amountButtonClass}
+                      style={amountButtonStyle}
+                    >
+                      {formatScoreDelta(value)}
+                    </ScoreHoldButton>
+                  );
+                  return i === pointValues.length - 1 ? (
+                    <ScoreSplitButton key={value} {...split} sign={1}>
+                      {button}
+                    </ScoreSplitButton>
+                  ) : (
+                    button
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -297,26 +320,28 @@ export const ScoreboardItem = React.memo(
               className="flex flex-wrap content-center items-center justify-center w-full flex-1 min-h-0 [@container(min-aspect-ratio:1.4)]:flex-nowrap"
               style={{ gap: 'clamp(4px, 4cqmin, 24px)' }}
             >
-              <ScoreHoldButton
-                onTap={() => onUpdateScore(team.id, -1)}
-                onHold={holdFor(-1)}
-                aria-label="Decrease score"
-                {...tourFieldAttr(
-                  'scoreboard.remove-point',
-                  'scoreboard',
-                  fieldKey
-                )}
-                data-tour-widget={widgetId}
-                className={`bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
-                style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
-              >
-                <Minus
-                  style={{
-                    width: 'clamp(12px, 14cqmin, 56px)',
-                    height: 'clamp(12px, 14cqmin, 56px)',
-                  }}
-                />
-              </ScoreHoldButton>
+              <ScoreSplitButton {...split} sign={-1}>
+                <ScoreHoldButton
+                  onTap={() => onUpdateScore(team.id, -1)}
+                  onHold={holdFor(-1)}
+                  aria-label="Decrease score"
+                  {...tourFieldAttr(
+                    'scoreboard.remove-point',
+                    'scoreboard',
+                    fieldKey
+                  )}
+                  data-tour-widget={widgetId}
+                  className={`bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
+                  style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
+                >
+                  <Minus
+                    style={{
+                      width: 'clamp(12px, 14cqmin, 56px)',
+                      height: 'clamp(12px, 14cqmin, 56px)',
+                    }}
+                  />
+                </ScoreHoldButton>
+              </ScoreSplitButton>
               {/* --fs-pick is only set inside the container query, so the fallback picks the stacked size. */}
               <div
                 className="order-first basis-full font-black text-white tabular-nums drop-shadow-xs text-center min-w-0 leading-none [@container(min-aspect-ratio:1.4)]:order-0 [@container(min-aspect-ratio:1.4)]:basis-auto [@container(min-aspect-ratio:1.4)]:flex-1 [@container(min-aspect-ratio:1.4)]:[--fs-pick:var(--fs-side)]"
@@ -329,26 +354,28 @@ export const ScoreboardItem = React.memo(
               >
                 {shownScore}
               </div>
-              <ScoreHoldButton
-                onTap={() => onUpdateScore(team.id, 1)}
-                onHold={holdFor(1)}
-                aria-label="Increase score"
-                {...tourFieldAttr(
-                  'scoreboard.add-point',
-                  'scoreboard',
-                  fieldKey
-                )}
-                data-tour-widget={widgetId}
-                className={`bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
-                style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
-              >
-                <Plus
-                  style={{
-                    width: 'clamp(12px, 14cqmin, 56px)',
-                    height: 'clamp(12px, 14cqmin, 56px)',
-                  }}
-                />
-              </ScoreHoldButton>
+              <ScoreSplitButton {...split} sign={1}>
+                <ScoreHoldButton
+                  onTap={() => onUpdateScore(team.id, 1)}
+                  onHold={holdFor(1)}
+                  aria-label="Increase score"
+                  {...tourFieldAttr(
+                    'scoreboard.add-point',
+                    'scoreboard',
+                    fieldKey
+                  )}
+                  data-tour-widget={widgetId}
+                  className={`bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
+                  style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
+                >
+                  <Plus
+                    style={{
+                      width: 'clamp(12px, 14cqmin, 56px)',
+                      height: 'clamp(12px, 14cqmin, 56px)',
+                    }}
+                  />
+                </ScoreHoldButton>
+              </ScoreSplitButton>
             </div>
           )}
         </div>

@@ -2922,7 +2922,10 @@
       "addSign": "Add",
       "removeSign": "Remove",
       "clearAmount": "Clear",
-      "deleteDigit": "Delete last digit"
+      "deleteDigit": "Delete last digit",
+      "moreAddAmounts": "More amounts to add",
+      "moreRemoveAmounts": "More amounts to remove",
+      "customAmount": "Custom"
     },
     "sound": {
       "tooLoud": "Too loud",
