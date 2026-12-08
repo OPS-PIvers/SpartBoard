@@ -5078,6 +5078,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "checklist.add-task",
+    "label": "Add task button on the Checklist face",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "checklist.class-chip",
     "label": "Class picker chip in the Checklist roster list",
     "scope": "widget",
