@@ -1,7 +1,8 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ScoreboardKeypad } from './ScoreboardKeypad';
 import { ScoreboardItem } from './ScoreboardItem';
+import { ScoreboardRowItem } from './ScoreboardRowItem';
 import { SCOREBOARD_HOLD_MS } from '../useHoldButton';
 
 const team = { id: 't1', name: 'Team 1', score: 4, color: 'bg-blue-500' };
@@ -148,5 +149,69 @@ describe('ScoreboardItem hold to open the keypad', () => {
     expect(plus).not.toHaveAttribute('title');
     fireEvent.click(plus);
     expect(onUpdateScore).toHaveBeenCalledWith('t1', 1);
+  });
+});
+
+describe('Scoreboard tap-the-score amounts', () => {
+  const setup = (layout: 'cards' | 'list') => {
+    const onUpdateScore = vi.fn();
+    const onOpenKeypad = vi.fn();
+    const props = { team, onUpdateScore, onOpenKeypad };
+    render(
+      layout === 'cards' ? (
+        <ScoreboardItem {...props} />
+      ) : (
+        <ScoreboardRowItem {...props} rank={1} />
+      )
+    );
+    return { onUpdateScore, onOpenKeypad };
+  };
+  const pick = (item: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /More amounts/ }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'More amounts' })).getByRole(
+        'button',
+        { name: item }
+      )
+    );
+  };
+
+  it.each(['cards', 'list'] as const)(
+    '%s: adds or removes 5 or 10 and Custom opens the keypad',
+    (layout) => {
+      const { onUpdateScore, onOpenKeypad } = setup(layout);
+      for (const [item, delta] of [
+        ['+5', 5],
+        ['−5', -5],
+        ['+10', 10],
+        ['−10', -10],
+      ] as const) {
+        pick(item);
+        expect(onUpdateScore).toHaveBeenLastCalledWith('t1', delta);
+      }
+      pick('Custom');
+      expect(onOpenKeypad).toHaveBeenLastCalledWith('t1', 1);
+    }
+  );
+
+  it('uses the quick amounts from settings', () => {
+    const onUpdateScore = vi.fn();
+    render(
+      <ScoreboardItem
+        team={team}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={vi.fn()}
+        quickAmounts={[3]}
+      />
+    );
+    pick('−3');
+    expect(onUpdateScore).toHaveBeenLastCalledWith('t1', -3);
+    fireEvent.click(screen.getByRole('button', { name: /More amounts/ }));
+    expect(screen.queryByRole('button', { name: '+5' })).toBeNull();
+  });
+
+  it('keeps the score plain without the flag', () => {
+    render(<ScoreboardItem team={team} onUpdateScore={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /More amounts/ })).toBeNull();
   });
 });

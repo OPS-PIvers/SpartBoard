@@ -310,6 +310,7 @@ import {
   savePendingReview,
 } from '@/utils/paperBatchStore';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
+import { usePaperRosterIds } from './usePaperRosterIds';
 import {
   Loader2,
   AlertTriangle,
@@ -1127,6 +1128,7 @@ const TeacherQuizWidget: React.FC<{
     canAccessFeature(PAPER_WRITTEN_HYBRID_FEATURE);
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
+  const paperRosterIds = usePaperRosterIds(user?.uid, config, assignments);
   const studentCopyOn = !!paperUid;
   const paperCopiesMenuOn = !!paperUid;
   const [paperGroupReprint, setPaperGroupReprint] = useState<
@@ -3735,6 +3737,7 @@ const TeacherQuizWidget: React.FC<{
           pageViews={pageViews('results')}
           tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
           session={liveSession}
+          paperRosterIds={paperRosterIds}
           paperCopyBatchIds={
             printedVersionsOn ? activeAssignment?.paperCopyBatchIds : undefined
           }

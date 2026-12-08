@@ -679,7 +679,7 @@ export const StudentSupportsPage: React.FC<{
           'student-supports',
           `row-${i}`
         )}
-        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
+        triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full lg:mt-0 px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
         panelWidth={360}
         flush
         panel={(close) => (
@@ -891,7 +891,7 @@ export const StudentSupportsPage: React.FC<{
                     'student-supports',
                     `row-${i}`
                   )}
-                  className={`flex flex-col gap-3 border-b border-slate-200 py-3 lg:items-start ${COLUMNS}`}
+                  className={`flex flex-col gap-3 border-b border-slate-200 py-3 lg:items-center ${COLUMNS}`}
                 >
                   <div role="cell" className="min-w-0 py-1.5">
                     <p className="break-words text-sm font-semibold text-slate-900">

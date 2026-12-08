@@ -24,6 +24,8 @@ export interface LastAssignWhen {
   manualLate: boolean;
   /** Scheduled opens when assigned, or at a set date. */
   opens: 'now' | 'date';
+  /** Scheduled closes at a set date, or when the teacher ends it. */
+  closes: 'date' | 'ended';
   due: 'ended' | 'date';
   dueTime: string;
 }
@@ -39,6 +41,7 @@ export function parseLastAssignWhen(raw: unknown): LastAssignWhen | null {
     allowLate: r.allowLate === true,
     manualLate: r.manualLate === true,
     opens: r.opens === 'date' ? 'date' : 'now',
+    closes: r.closes === 'ended' ? 'ended' : 'date',
     due: r.due === 'date' ? 'date' : 'ended',
     dueTime:
       typeof r.dueTime === 'string' && TIME_RE.test(r.dueTime)
@@ -95,7 +98,9 @@ export function withRememberedWhen(
   last: LastAssignWhen | null,
   now: Date = new Date(),
   /** Offers the Manual due date; off leaves it unset. */
-  manualDue = true
+  manualDue = true,
+  /** The Closes When ended preview is on. */
+  closesWhenEnded = false
 ): AssignWhenValue {
   const due = last?.due ?? 'ended';
   return {
@@ -108,6 +113,7 @@ export function withRememberedWhen(
           ? last.manualLate
           : last.allowLate,
       opensOnAssign: (last?.opens ?? 'now') === 'now',
+      closesManually: closesWhenEnded && last?.closes === 'ended',
       manualDue: !manualDue
         ? undefined
         : due === 'date'
@@ -130,6 +136,11 @@ export function lastWhenFrom(
     allowLate: manual ? (previous?.allowLate ?? false) : late,
     manualLate: manual ? late : (previous?.manualLate ?? false),
     opens: value.availability.opensOnAssign === false ? 'date' : 'now',
+    closes: manual
+      ? (previous?.closes ?? 'date')
+      : value.availability.closesManually && !value.availability.byRoster
+        ? 'ended'
+        : 'date',
     due: due?.kind ?? previous?.due ?? 'ended',
     dueTime: due?.time ?? previous?.dueTime ?? DEFAULT_DUE_TIME,
   };
@@ -164,7 +175,13 @@ export function useAssignWhen(
   // Until the teacher edits it, a last-used value that loads late still applies.
   const when =
     state.edited ??
-    withRememberedWhen(state.seed, last.lastUsed, new Date(), manualDue);
+    withRememberedWhen(
+      state.seed,
+      last.lastUsed,
+      new Date(),
+      manualDue,
+      auth?.canAccessFeature?.('assign-manual-close') === true
+    );
   return {
     when,
     setWhen: (next) => setState((s) => ({ ...s, edited: next })),

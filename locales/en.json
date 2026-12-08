@@ -1296,6 +1296,10 @@
       "membersTitle": "Members from the class group",
       "sortByScore": "Sort by score",
       "pointButtons": "Point buttons",
+      "quickAmounts": "Quick amounts",
+      "quickAmountsHelp": "Tap a team's score to use these.",
+      "addQuickAmount": "Add amount",
+      "quickAmount": "Amount",
       "pointPreset": {
         "1": "+1",
         "1-2-3": "+1, +2, +3",
@@ -2337,7 +2341,8 @@
       "rosterGroupsOff": "Class groups are switched off for your school right now.",
       "rowStyle": "Task style",
       "rowCards": "Cards",
-      "rowLines": "Lines"
+      "rowLines": "Lines",
+      "wrapRows": "Wrap long tasks"
     },
     "weather": {
       "weatherMode": "Weather mode",
@@ -2922,7 +2927,10 @@
       "addSign": "Add",
       "removeSign": "Remove",
       "clearAmount": "Clear",
-      "deleteDigit": "Delete last digit"
+      "deleteDigit": "Delete last digit",
+      "moreAmounts": "More amounts",
+      "scoreMoreAmounts": "{{score}} points. More amounts",
+      "customAmount": "Custom"
     },
     "sound": {
       "tooLoud": "Too loud",

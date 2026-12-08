@@ -5,6 +5,7 @@ import { Star } from 'lucide-react';
 import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
 import { PieceView } from './PieceView';
+import { frameRadius } from './frameClip';
 import { shellZones } from './shells';
 import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
@@ -128,6 +129,7 @@ export const FrameView: React.FC<Props> = ({
     [pieces, frame.id]
   );
   const childrenOf = (id: string) => byParent.get(id) ?? [];
+  const frameBox = { w: frame.w, h: frame.h, radius: frameRadius(frame) };
   const labelScale = 1 / zoom;
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
   const widget = frame.content.kind === 'widget' ? frame.content : null;
@@ -236,29 +238,32 @@ export const FrameView: React.FC<Props> = ({
             ? { backgroundColor: tokenColor(frame.fill) }
             : undefined
         }
-        className={`absolute inset-0 overflow-hidden [container-type:size] ${bodyShape} ${
+        // Pieces may hang past the Frame, as a popover does; only the widget page and guides are clipped to it.
+        className={`absolute inset-0 [container-type:size] ${bodyShape} ${
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
       >
         {widget && win && !unpack && (
-          <WorkingWidgetFrame
-            widgetType={widget.widgetType}
-            fixture={widget.fixture}
-            w={win.w}
-            h={win.h}
-            showChrome={frame.showChrome}
-            showSettings={frame.showSettings}
-            showToolbar={widget.toolbar === true}
-            view={widget.view}
-            clicks={widget.clicks}
-            live
-            onPressInside={onPressWidget}
-            flags={widget.flags}
-            onFlagsAsked={(asked) =>
-              reportFrameFlags(frameFlagsKey(frame), asked)
-            }
-            windowColor={tokenHex(frame.fill)}
-          />
+          <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+            <WorkingWidgetFrame
+              widgetType={widget.widgetType}
+              fixture={widget.fixture}
+              w={win.w}
+              h={win.h}
+              showChrome={frame.showChrome}
+              showSettings={frame.showSettings}
+              showToolbar={widget.toolbar === true}
+              view={widget.view}
+              clicks={widget.clicks}
+              live
+              onPressInside={onPressWidget}
+              flags={widget.flags}
+              onFlagsAsked={(asked) =>
+                reportFrameFlags(frameFlagsKey(frame), asked)
+              }
+              windowColor={tokenHex(frame.fill)}
+            />
+          </div>
         )}
         {packedView}
         {!packedView &&
@@ -296,6 +301,7 @@ export const FrameView: React.FC<Props> = ({
                 piece={p}
                 childrenOf={childrenOf}
                 inFlow={false}
+                frameBox={frameBox}
                 onPointerDown={() => undefined}
                 onHover={() => undefined}
                 onDoubleClick={() => undefined}
@@ -309,6 +315,7 @@ export const FrameView: React.FC<Props> = ({
               piece={p}
               childrenOf={childrenOf}
               inFlow={false}
+              frameBox={frameBox}
               onPointerDown={onPiecePointerDown}
               onHover={onPieceHover}
               onDoubleClick={onPieceDoubleClick}

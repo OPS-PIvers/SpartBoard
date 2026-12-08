@@ -249,7 +249,12 @@ export const QuizAssignmentSettingsModal: React.FC<
     Object.keys(assignment.periodAccess ?? {}).length > 0;
   const selectedRostersForDue = resolveSelectedRosters(options.picker, rosters);
   const [availabilityBaseline] = useState(() =>
-    windowBaselineFor(assignment, selectedRostersForDue)
+    windowBaselineFor(
+      assignment,
+      selectedRostersForDue,
+      undefined,
+      getAssignmentWidgetKind(assignment) === 'quiz'
+    )
   );
   const [availability, setAvailability] = useState<AssignAvailability>(
     availabilityBaseline.value
