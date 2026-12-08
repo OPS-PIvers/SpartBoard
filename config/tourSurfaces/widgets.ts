@@ -849,6 +849,7 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'modal',
     files: ['components/widgets/Writing/components/WritingEditorModal.tsx'],
     opensWith: 'library-shell.card-open:writing#row-1',
+    alsoOpensWith: ['library-shell.new:writing'],
     parent: 'widgets.writing.face',
     widgetType: 'writing',
     needs: ['library-item'],
