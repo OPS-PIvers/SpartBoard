@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Printer, Shuffle } from 'lucide-react';
@@ -77,15 +78,15 @@ export const SplitClassFooter: React.FC<SplitClassFooterProps> = ({
               {...tourAttr('roster-groups.split-count')}
               className="w-16 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
             />
-            <input
+            <TextField
               aria-label={t('sidebar.classes.splitNameLabel', {
                 defaultValue: 'Group name',
               })}
               value={splitName}
-              onChange={(e) => setSplitName(e.target.value)}
+              onChange={setSplitName}
               onKeyDown={(e) => e.key === 'Enter' && runSplit()}
-              {...tourAttr('roster-groups.split-name')}
-              className="flex-1 min-w-0 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
+              anchor={tourAttr('roster-groups.split-name')}
+              className="flex-1 min-w-0"
             />
           </div>
           <div className="flex gap-2">

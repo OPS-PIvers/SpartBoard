@@ -8,6 +8,7 @@
  * follow-up (toast / navigation). Modal chrome — normal Tailwind sizing.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -139,13 +140,12 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
                 defaultValue: 'Title',
               })}
             </label>
-            <input
-              {...tourAttr('plc-docs.add-title')}
+            <TextField
+              anchor={tourAttr('plc-docs.add-title')}
               id={titleId}
-              type="text"
               autoFocus
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={setTitle}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSubmit();
               }}
@@ -153,7 +153,7 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               placeholder={t('plcDashboard.docs.titlePlaceholder', {
                 defaultValue: 'Doc title',
               })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-brand-blue-primary/50 focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary/50"
+              className="placeholder-slate-400"
             />
           </div>
           <div>
@@ -165,12 +165,12 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
                 defaultValue: 'Link',
               })}
             </label>
-            <input
-              {...tourAttr('plc-docs.add-url')}
+            <TextField
+              anchor={tourAttr('plc-docs.add-url')}
               id={urlId}
               type="url"
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={setUrl}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSubmit();
               }}
@@ -178,7 +178,7 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               placeholder={t('plcDashboard.docs.groupUrlPlaceholder', {
                 defaultValue: 'Paste a link',
               })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-brand-blue-primary/50 focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary/50"
+              className="placeholder-slate-400"
             />
           </div>
         </div>

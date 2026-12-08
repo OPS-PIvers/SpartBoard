@@ -1,4 +1,5 @@
 // Groups tab of Edit Class: a group list, then one page per group with its students and accommodations.
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -520,15 +521,15 @@ const GroupPage: React.FC<
           first
         >
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <TextField
               value={group.name}
               autoFocus={autoFocusName}
               aria-label={t('sidebar.classes.groupNameLabel', {
                 defaultValue: 'Group name',
               })}
-              onChange={(e) => onPatch({ name: e.target.value })}
-              {...tourAttr('roster-groups.name')}
-              className="flex-1 min-w-48 px-3 py-2 text-sm font-bold rounded-lg border border-slate-300 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
+              onChange={(v) => onPatch({ name: v })}
+              anchor={tourAttr('roster-groups.name')}
+              className="flex-1 min-w-48 font-bold"
             />
             <button
               onClick={onDelete}
