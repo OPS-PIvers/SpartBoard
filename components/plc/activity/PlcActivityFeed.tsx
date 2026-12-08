@@ -29,6 +29,7 @@ import {
   formatActivityRelativeTime,
   isMentionOfSelf,
 } from './activityDescriptions';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcActivityFeedProps {
   /** The PLC whose activity to render. Reserved for future per-PLC styling. */
@@ -123,11 +124,11 @@ export const PlcActivityFeed: React.FC<PlcActivityFeedProps> = ({
             aria-hidden="true"
           />
         </div>
-        <h3 className="flex-1 text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" size="xs" space="none" className="flex-1">
           {t('plcDashboard.activity.feedHeading', {
             defaultValue: 'Recent activity',
           })}
-        </h3>
+        </SectionLabel>
       </div>
 
       <div className="flex-1 px-4 pb-4">

@@ -52,6 +52,7 @@ import { courseGroups } from '@/utils/course/courseGroups';
 import { CourseClassList } from '@/components/classes/course/CourseClassList';
 import { CourseActionsMenu } from '@/components/classes/course/CourseActionsMenu';
 import { useCourses } from '@/hooks/useCourses';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Google Classroom OAuth scope for read-only course listing. */
 const CLASSROOM_COURSES_READONLY_SCOPE =
@@ -605,11 +606,16 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                 className="flex flex-col items-center justify-center gap-1.5 p-3 bg-brand-blue-primary text-white rounded-xl shadow-xs hover:bg-brand-blue-dark transition-all"
               >
                 <Plus className="w-4 h-4" />
-                <span className="text-xxs font-bold uppercase tracking-wider">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                >
                   {t('sidebar.classes.newClass', {
                     defaultValue: 'New Class',
                   })}
-                </span>
+                </SectionLabel>
               </button>
               {classLinkEnabled && (
                 <button
@@ -618,11 +624,16 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                   className="flex flex-col items-center justify-center gap-1.5 p-3 bg-white border border-slate-200 text-slate-600 rounded-xl hover:border-brand-blue-primary hover:text-brand-blue-primary transition-all"
                 >
                   <Download className="w-4 h-4" />
-                  <span className="text-xxs font-bold uppercase tracking-wider">
+                  <SectionLabel
+                    as="span"
+                    tracking="wider"
+                    tone="inherit"
+                    block={false}
+                  >
                     {t('sidebar.classes.importClassLink', {
                       defaultValue: 'ClassLink',
                     })}
-                  </span>
+                  </SectionLabel>
                 </button>
               )}
             </div>
@@ -637,7 +648,12 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                 className="w-full flex items-center justify-center gap-2 p-2.5 bg-white border border-brand-blue-primary/30 text-brand-blue-primary rounded-xl hover:border-brand-blue-primary hover:bg-brand-blue-lighter/30 transition-all"
               >
                 <GraduationCap className="w-4 h-4" />
-                <span className="text-xxs font-bold uppercase tracking-wider">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                >
                   {unlinkedSchoologyCount > 0
                     ? t('sidebar.classes.linkSchoology', {
                         defaultValue: 'Link {{count}} Schoology section',
@@ -647,7 +663,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     : t('sidebar.classes.linkSchoologyCourse', {
                         defaultValue: 'Link a Schoology course',
                       })}
-                </span>
+                </SectionLabel>
               </button>
             )}
 
@@ -682,11 +698,16 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest px-1">
+                <SectionLabel
+                  as="h3"
+                  tone="faint"
+                  space="none"
+                  className="px-1"
+                >
                   {t('sidebar.classes.myClasses', {
                     defaultValue: 'Your Classes',
                   })}
-                </h3>
+                </SectionLabel>
                 {coursesOn ? (
                   <CourseClassList
                     rosters={rosters}

@@ -4,6 +4,7 @@ import { ClipboardList, Loader2 } from 'lucide-react';
 import { usePlcAssignmentIndex } from '@/hooks/usePlcAssignmentIndex';
 import { Plc, PlcAssignmentIndexEntry } from '@/types';
 import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcAssignmentsCompletedSubTabProps {
   plc: Plc;
@@ -70,11 +71,11 @@ export const PlcAssignmentsCompletedSubTab: React.FC<
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.completedAssignments.heading', {
             defaultValue: 'Shared Results',
           })}
-        </h3>
+        </SectionLabel>
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.completedAssignments.count', {
             count: visible.length,

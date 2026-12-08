@@ -38,6 +38,7 @@ import {
   type MentionCandidate,
 } from './mentionUtils';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcCommentsThreadProps {
   plcId: string;
@@ -333,12 +334,12 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
     >
       <div className="flex items-center gap-1.5">
         <MessageSquare className="w-3.5 h-3.5 text-slate-400" aria-hidden />
-        <h4 className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" tracking="wider" space="none">
           {heading}
           {comments.length > 0 && (
             <span className="ml-1 text-slate-400">({comments.length})</span>
           )}
-        </h4>
+        </SectionLabel>
       </div>
 
       {loading ? (

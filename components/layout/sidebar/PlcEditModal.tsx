@@ -17,6 +17,7 @@ import { groupTypeLabel } from '@/components/plc/groupTypes';
 import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcEditModalProps {
   isOpen: boolean;
@@ -205,9 +206,9 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
       <div className="flex flex-col gap-5">
         {/* Name */}
         <div>
-          <label className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+          <SectionLabel tone="faint">
             {t('sidebar.groups.nameLabel', { defaultValue: 'Team name' })}
-          </label>
+          </SectionLabel>
           <input
             className="w-full px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold disabled:bg-slate-50 disabled:text-slate-500"
             placeholder={t('sidebar.plcs.namePlaceholder', {
@@ -223,9 +224,9 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
 
         {!isCreate && !typeEditable && (
           <div>
-            <span className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+            <SectionLabel as="span" tone="faint">
               {t('sidebar.groups.typeLabel', { defaultValue: 'Type' })}
-            </span>
+            </SectionLabel>
             <span className="text-sm font-bold text-slate-700">
               {groupTypeLabel(t, initialType)}
             </span>
@@ -234,12 +235,9 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
 
         {typeEditable && (
           <div>
-            <label
-              htmlFor="plc-edit-group-type"
-              className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5"
-            >
+            <SectionLabel tone="faint" htmlFor="plc-edit-group-type">
               {t('sidebar.groups.typeLabel', { defaultValue: 'Type' })}
-            </label>
+            </SectionLabel>
             <select
               {...tourAttr('plc-edit.group-type')}
               id="plc-edit-group-type"
@@ -260,9 +258,9 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
         {!isCreate && plc && (
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+              <SectionLabel tone="faint" block={false}>
                 {t('sidebar.plcs.membersLabel', { defaultValue: 'Members' })}
-              </label>
+              </SectionLabel>
               <span className="text-xxs font-bold text-slate-400">
                 {memberList.length}
               </span>
@@ -291,11 +289,17 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
                       <div className="text-sm text-slate-700 truncate">
                         {label}
                         {isMe && (
-                          <span className="ml-1.5 text-xxs font-bold text-slate-400 uppercase tracking-wider">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            tone="faint"
+                            block={false}
+                            className="ml-1.5"
+                          >
                             {t('sidebar.plcs.youSuffix', {
                               defaultValue: '(You)',
                             })}
-                          </span>
+                          </SectionLabel>
                         )}
                       </div>
                     </div>
@@ -328,11 +332,11 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
         {/* Invite (lead only) */}
         {isLead && plc && (
           <div>
-            <label className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+            <SectionLabel tone="faint">
               {t('sidebar.plcs.inviteLabel', {
                 defaultValue: 'Invite by Email',
               })}
-            </label>
+            </SectionLabel>
             <form onSubmit={handleSendInvite} className="flex gap-2">
               <StaffEmailInput
                 wrapperClassName="flex-1 relative"
@@ -371,11 +375,11 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
         {/* Outstanding invites (lead only) */}
         {isLead && outstanding.length > 0 && (
           <div>
-            <label className="block text-xxs font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+            <SectionLabel tone="faint">
               {t('sidebar.plcs.outstandingLabel', {
                 defaultValue: 'Pending Invitations',
               })}
-            </label>
+            </SectionLabel>
             <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
               {outstanding.map((inv, inviteIndex) => (
                 <div

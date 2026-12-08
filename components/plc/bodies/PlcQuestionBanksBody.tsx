@@ -24,6 +24,7 @@ import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
@@ -226,11 +227,11 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.bankLibrary.heading', {
             defaultValue: 'Shared Question Banks',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
             <span className="text-xxs text-slate-400">

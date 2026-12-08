@@ -4,6 +4,7 @@ import { Check, Copy, HandHeart } from 'lucide-react';
 import { BadgePopover } from '@/components/common/BadgePopover';
 import { copyText } from '@/utils/copyText';
 import type { SupportContact } from './useRosterSupportContacts';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SupportContactButtonProps {
   studentName: string;
@@ -29,9 +30,9 @@ export const SupportContactButton: React.FC<SupportContactButtonProps> = ({
       triggerClassName="touch-target-expand rounded-md!"
       panel={
         <div className="flex flex-col gap-1">
-          <p className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="p" space="none">
             {heading}
-          </p>
+          </SectionLabel>
           <ul className="divide-y divide-slate-200/70">
             {contacts.map((c) => (
               <ContactRow key={c.email} contact={c} />

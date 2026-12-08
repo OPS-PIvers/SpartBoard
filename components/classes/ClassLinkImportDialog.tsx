@@ -22,6 +22,7 @@ import { useTeacherBellPeriodOptions } from '@/hooks/useTeacherBellPeriods';
 import { matchBellPeriod } from '@/utils/bellSchedule';
 import { backfillRosters, readClassPeriods } from './classLinkPeriods';
 import { buildCleanClassNames } from './classLinkClassName';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TEST_PREFIX = 'test:';
 
@@ -426,11 +427,11 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
       {loading && (
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-slate-400">
           <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
-          <p className="text-xxs font-bold uppercase tracking-widest">
+          <SectionLabel as="p" tone="inherit" space="none">
             {t('sidebar.classes.classLinkConnecting', {
               defaultValue: 'Connecting to ClassLink…',
             })}
-          </p>
+          </SectionLabel>
         </div>
       )}
 
@@ -495,14 +496,20 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                         {cls.title}
                       </div>
                     )}
-                    <div className="mt-0.5 text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+                    <SectionLabel
+                      as="div"
+                      weight="semibold"
+                      tone="faint"
+                      space="none"
+                      className="mt-0.5"
+                    >
                       {t('sidebar.classes.studentCount', {
                         count,
                         defaultValue: '{{count}} Student',
                         defaultValue_other: '{{count}} Students',
                       })}
                       {cls.classCode ? ` · ${cls.classCode}` : ''}
-                    </div>
+                    </SectionLabel>
                   </div>
                   <button
                     onClick={() =>

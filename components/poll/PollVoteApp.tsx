@@ -23,6 +23,7 @@ import {
   initialPollPhoneState,
   pollPhoneReducer,
 } from './pollPhoneState';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-100">
@@ -283,9 +284,15 @@ export const PollVoteApp: React.FC = () => {
     return (
       <Shell>
         <div className="bg-brand-blue-primary text-white px-5 py-4">
-          <p className="text-xs uppercase tracking-widest font-bold opacity-90">
+          <SectionLabel
+            as="p"
+            size="xs"
+            tone="inherit"
+            space="none"
+            className="opacity-90"
+          >
             Poll {code}
-          </p>
+          </SectionLabel>
           <h1 className="text-xl font-black">You&apos;re in!</h1>
         </div>
         <div className="p-8 flex flex-col items-center gap-3 text-center">
@@ -333,11 +340,17 @@ export const PollVoteApp: React.FC = () => {
   return (
     <Shell>
       <div className="bg-brand-blue-primary text-white px-5 py-4">
-        <p className="text-xs uppercase tracking-widest font-bold opacity-90">
+        <SectionLabel
+          as="p"
+          size="xs"
+          tone="inherit"
+          space="none"
+          className="opacity-90"
+        >
           {questions.length > 1
             ? `Question ${questionIndex + 1} of ${questions.length}`
             : 'Poll'}
-        </p>
+        </SectionLabel>
         <h1 className="text-xl font-black">{question.question}</h1>
       </div>
 

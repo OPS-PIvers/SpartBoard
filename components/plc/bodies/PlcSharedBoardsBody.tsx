@@ -43,6 +43,7 @@ import {
 } from '@/hooks/usePlcSharedBoards';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
@@ -134,11 +135,11 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.sharedBoards.heading', {
             defaultValue: 'Shared Dashboards',
           })}
-        </h3>
+        </SectionLabel>
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.sharedBoards.count', {
             count: boards.length,

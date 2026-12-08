@@ -31,6 +31,7 @@ import { SchoologyPasteLink } from './SchoologyPasteLink';
 import { SchoologyLinkedCourses } from './SchoologyLinkedCourses';
 import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
@@ -245,9 +246,9 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
         <GraduationCap size={20} />
       </span>
       <div className="min-w-0">
-        <p className="text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel as="p" tone="onDarkStrong" space="none">
           Link to Schoology
-        </p>
+        </SectionLabel>
         <h3 className="font-black text-base text-white truncate">
           Link your Schoology sections to classes
         </h3>

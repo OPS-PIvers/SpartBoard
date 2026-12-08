@@ -14,6 +14,7 @@ import {
   publicPictures,
   type PublicTourView,
 } from './publicTourApi';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Load =
   | { kind: 'loading' }
@@ -29,9 +30,16 @@ const NotFound: React.FC = () => {
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-16 pb-16"
     >
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          space="none"
+        >
           {t('tourPublicLink.pageEyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">
           {t('tourPublicLink.notFoundTitle')}
         </h1>
@@ -51,9 +59,16 @@ const TryAgain: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-16 pb-16"
     >
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          space="none"
+        >
           {t('tourPublicLink.pageEyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">
           {t('tourPublicLink.retryTitle')}
         </h1>
@@ -156,9 +171,16 @@ export const PublicTourPage: React.FC = () => {
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-10 pb-16"
     >
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          space="none"
+        >
           {t('tourPublicLink.pageEyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900 wrap-break-word">
           {title}
         </h1>

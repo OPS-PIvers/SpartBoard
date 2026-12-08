@@ -15,6 +15,7 @@ import {
 } from '@/utils/notebookConverter';
 import { convertOlfToBundle, isOlfFile } from '@/utils/olfConverter';
 import { formatImportSummary, ImportSummary } from '@/utils/notebookImport';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Stage = 'idle' | 'converting' | 'done' | 'error';
 
@@ -298,9 +299,16 @@ const Stat: React.FC<{ label: string; value: string; small?: boolean }> = ({
     >
       {value}
     </p>
-    <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400 mt-1">
+    <SectionLabel
+      as="p"
+      size="mini"
+      tracking="wider"
+      tone="faint"
+      space="none"
+      className="mt-1"
+    >
       {label}
-    </p>
+    </SectionLabel>
   </div>
 );
 

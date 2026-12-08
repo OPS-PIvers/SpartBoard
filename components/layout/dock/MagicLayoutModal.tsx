@@ -14,6 +14,7 @@ import { useAuth } from '@/context/useAuth';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MagicLayoutModalProps {
   onClose: () => void;
@@ -75,9 +76,9 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
       zIndex="z-critical"
     >
       <GlassCard className="w-full max-w-lg p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-        <h3 className="text-sm font-black uppercase tracking-widest text-slate-800 mb-4">
+        <SectionLabel as="h3" size="sm" weight="black" tone="ink" space="xl">
           Layout Generator
-        </h3>
+        </SectionLabel>
 
         <textarea
           {...tourAttr('dock.magic-layout-input')}

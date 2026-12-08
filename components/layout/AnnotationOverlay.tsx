@@ -85,6 +85,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { getAnnotationWorldRect } from '@/utils/annotationSize';
 import { nextZ } from '@/utils/migrateDrawingConfig';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TOOL_BUTTONS: ReadonlyArray<{
   tool: ShapeTool;
@@ -848,9 +849,14 @@ export const AnnotationOverlay: React.FC = () => {
           >
             <div className="px-2 flex items-center gap-2 border-r border-slate-200 mr-1">
               <MousePointer2 className="w-4 h-4 text-indigo-600 motion-safe:animate-pulse" />
-              <span className="text-xxs font-black uppercase tracking-widest text-slate-700">
+              <SectionLabel
+                as="span"
+                weight="black"
+                tone="strong"
+                block={false}
+              >
                 Annotating
-              </span>
+              </SectionLabel>
             </div>
 
             {activeTool !== 'select' && (
@@ -1043,9 +1049,15 @@ export const AnnotationOverlay: React.FC = () => {
           className="absolute bottom-6 left-1/2 -translate-x-1/2 pointer-events-none bg-white/80 backdrop-blur-md rounded-full shadow-md border border-white/40 px-3 py-1 flex items-center gap-2"
         >
           <MousePointer2 className="w-3.5 h-3.5 text-indigo-600" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+          <SectionLabel
+            as="span"
+            size="mini"
+            tracking="wider"
+            tone="strong"
+            block={false}
+          >
             Host annotation
-          </span>
+          </SectionLabel>
         </div>
       )}
     </div>,

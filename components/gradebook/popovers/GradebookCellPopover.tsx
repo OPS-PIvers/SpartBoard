@@ -28,6 +28,7 @@ import type {
   GradebookNotify,
   GradebookPopoverContext,
 } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface GradebookCellPopoverProps {
   anchor: HTMLElement;
@@ -355,12 +356,16 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <label
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                tone="strong"
+                block={false}
                 htmlFor={`${ids}-comment`}
-                className="text-xs font-semibold uppercase tracking-wide text-slate-700"
               >
                 Comment
-              </label>
+              </SectionLabel>
               <Toggle
                 small
                 checked={shared}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { WidgetData, BreathingConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteBreathingControlProps {
   widget: WidgetData;
@@ -48,9 +49,9 @@ export const RemoteBreathingControl: React.FC<RemoteBreathingControlProps> = ({
 
   return (
     <div className="flex flex-col gap-6 p-6 h-full overflow-y-auto">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Breathing Exercise
-      </div>
+      </SectionLabel>
 
       {/* Pattern */}
       <div>

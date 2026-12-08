@@ -19,6 +19,7 @@ import { getPlcMembers, getPlcRole, isPlcLeadOrCoLead } from '@/utils/plc';
 import { logError } from '@/utils/logError';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MembersBodyProps {
   plc: Plc;
@@ -364,12 +365,12 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
           <div className="w-7 h-7 rounded-lg bg-brand-blue-lighter flex items-center justify-center">
             <Users2 className="w-3.5 h-3.5 text-brand-blue-primary" />
           </div>
-          <h4 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h4" space="none">
             {t('plcDashboard.overview.tiles.members.heading', {
               defaultValue: 'Members',
               count: members.length,
             })}
-          </h4>
+          </SectionLabel>
           <span className="ml-auto text-xs font-bold text-slate-700">
             {members.length}
           </span>
@@ -416,11 +417,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
             aria-hidden="true"
             className="w-4 h-4 text-brand-blue-primary"
           />
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+          <SectionLabel as="h3" size="xs" tone="strong" space="none">
             {t('plcDashboard.members.heading', {
               defaultValue: 'Members',
             })}
-          </h3>
+          </SectionLabel>
           <span className="text-xs text-slate-500">{members.length}</span>
         </header>
         <ul className="space-y-1">
@@ -572,11 +573,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
               aria-hidden="true"
               className="w-4 h-4 text-brand-blue-primary"
             />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+            <SectionLabel as="h3" size="xs" tone="strong" space="none">
               {t('plcDashboard.members.inviteHeading', {
                 defaultValue: 'Invite a teacher',
               })}
-            </h3>
+            </SectionLabel>
           </header>
           <div className="flex gap-2">
             <StaffEmailInput
@@ -657,11 +658,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
         <section>
           <header className="flex items-center gap-2 mb-3">
             <Mail aria-hidden="true" className="w-4 h-4 text-amber-600" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+            <SectionLabel as="h3" size="xs" tone="strong" space="none">
               {t('plcDashboard.members.pendingHeading', {
                 defaultValue: 'Pending invitations',
               })}
-            </h3>
+            </SectionLabel>
             <span className="text-xs text-slate-500">
               {pendingInvitesForThisPlc.length}
             </span>

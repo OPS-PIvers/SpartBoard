@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseRoster } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface CourseRowProps<R extends CourseRoster> {
   group: CourseGroup<R>;
@@ -46,13 +47,13 @@ export function CourseRow<R extends CourseRoster>({
             <span className="block text-sm font-bold leading-snug text-slate-800 wrap-anywhere">
               {group.course?.name}
             </span>
-            <span className="block text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+            <SectionLabel as="span" weight="semibold" tone="faint" space="none">
               {t('course.linking.sectionCount', {
                 count: group.rosters.length,
                 defaultValue: '{{count}} section',
                 defaultValue_other: '{{count}} sections',
               })}
-            </span>
+            </SectionLabel>
           </span>
         </button>
         {actions}

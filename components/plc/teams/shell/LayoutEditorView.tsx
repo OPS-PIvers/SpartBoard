@@ -35,6 +35,7 @@ import {
 } from './layoutDraft';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { teamTypeHubPage } from '@/config/teamTypePresets';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface HeroPinGroup {
   label: string;
@@ -250,12 +251,18 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               })}
               note={
                 tagLanding && (
-                  <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                  <SectionLabel
+                    as="span"
+                    tracking="wider"
+                    tone="brand"
+                    block={false}
+                    className="inline-flex items-center gap-1"
+                  >
                     <Home className="h-3 w-3" aria-hidden="true" />
                     {t('teams.layout.landingPage', {
                       defaultValue: 'Landing page',
                     })}
-                  </span>
+                  </SectionLabel>
                 )
               }
               onMove={(d) => update({ pages: moveRow(draft.pages, i, d) })}

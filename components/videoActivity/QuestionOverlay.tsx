@@ -23,6 +23,7 @@ import type {
 } from '@/types';
 import { questionOptions } from '@/utils/videoActivityOptions';
 import { StopPicture } from './StopPicture';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface QuestionOverlayProps {
   question: VideoActivityPublicQuestion;
@@ -431,9 +432,15 @@ export const QuestionOverlay: React.FC<QuestionOverlayProps> = ({
       <div className="bg-brand-blue-primary rounded-t-2xl px-5 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2 text-white">
           <Clock className="w-4 h-4" />
-          <span className="text-xs font-bold uppercase tracking-wider">
+          <SectionLabel
+            as="span"
+            size="xs"
+            tracking="wider"
+            tone="inherit"
+            block={false}
+          >
             {formatTimestamp(question.timestamp)}
-          </span>
+          </SectionLabel>
         </div>
         <span className="text-white/60 text-xs font-medium">
           Question {questionIndex} of {totalQuestions}

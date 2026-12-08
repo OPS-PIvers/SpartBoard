@@ -75,6 +75,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcAssessmentListProps {
   plc: Plc;
@@ -1297,11 +1298,11 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
       />
       {showSuggestions && (
         <div className="border border-slate-200 rounded-xl bg-slate-50/60 p-3">
-          <p className="text-xxs font-bold uppercase tracking-wider text-slate-500 mb-2">
+          <SectionLabel as="p" tracking="wider" space="md">
             {t('plcDashboard.assessmentList.folders.suggestedTitle', {
               defaultValue: 'Suggested from your unit labels',
             })}
-          </p>
+          </SectionLabel>
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((name) => (
               <button
