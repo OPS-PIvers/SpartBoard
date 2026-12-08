@@ -304,12 +304,12 @@ import type { PrintedGroupPick } from '@/components/common/library/assignStepper
 import {
   subscribePaperBatchIndex,
   savePaperBatch,
-  getPaperBatch,
   savePrintedCopyBatch,
   listPaperBatchesForQuiz,
   savePendingReview,
 } from '@/utils/paperBatchStore';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
+import { usePaperRosterIds } from './usePaperRosterIds';
 import {
   Loader2,
   AlertTriangle,
@@ -1127,36 +1127,7 @@ const TeacherQuizWidget: React.FC<{
     canAccessFeature(PAPER_WRITTEN_HYBRID_FEATURE);
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
-  // A paper assignment saves no classes, so Results reads them from its stack for the Schoology push.
-  const resultsPaperBatchId =
-    normalizeQuizView(config.view) === 'results'
-      ? assignments.find((a) => a.id === config.activeAssignmentId && a.paper)
-          ?.paperBatchId
-      : undefined;
-  const [paperRosters, setPaperRosters] = useState<{
-    batchId: string;
-    rosterIds: string[];
-  } | null>(null);
-  useEffect(() => {
-    if (!resultsPaperBatchId || !user?.uid) return;
-    let live = true;
-    getPaperBatch(user.uid, resultsPaperBatchId)
-      .then((batch) => {
-        if (live && batch)
-          setPaperRosters({
-            batchId: resultsPaperBatchId,
-            rosterIds: batch.rosterIds,
-          });
-      })
-      .catch((err: unknown) => logError('QuizWidget.paperRosters', err));
-    return () => {
-      live = false;
-    };
-  }, [resultsPaperBatchId, user?.uid]);
-  const paperRosterIds =
-    paperRosters && paperRosters.batchId === resultsPaperBatchId
-      ? paperRosters.rosterIds
-      : undefined;
+  const paperRosterIds = usePaperRosterIds(user?.uid, config, assignments);
   const studentCopyOn = !!paperUid;
   const paperCopiesMenuOn = !!paperUid;
   const [paperGroupReprint, setPaperGroupReprint] = useState<
