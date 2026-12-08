@@ -1908,6 +1908,46 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     const assignmentIsViewOnly = a.mode === 'view-only';
 
     const secondaries: LibraryMenuAction[] = [];
+    // Running cards, paper or online, share one Results, End and Delete.
+    const resultsAction = (x: QuizAssignment): LibraryMenuAction => ({
+      id: 'results',
+      label: 'Results',
+      icon: BarChart3,
+      anchor: tourTypeAttr('quiz-library.archive-results', 'quiz'),
+      onClick: () => void (onArchiveResults ?? noop)(x),
+    });
+    const endAction = (x: QuizAssignment): LibraryMenuAction => ({
+      id: 'deactivate',
+      label: 'End',
+      icon: PowerOff,
+      destructive: true,
+      anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
+      onClick: async () => {
+        const ok = await showConfirm(
+          'End this assignment? The join URL will stop working. Responses are preserved.',
+          { title: 'End Assignment', variant: 'warning', confirmLabel: 'End' }
+        );
+        if (ok) await (onArchiveDeactivate ?? noop)(x);
+      },
+    });
+    const deleteAction = (x: QuizAssignment): LibraryMenuAction => ({
+      id: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      destructive: true,
+      anchor: tourTypeAttr('quiz-library.archive-delete', 'quiz'),
+      onClick: async () => {
+        const ok = await showConfirm(
+          'Delete this assignment and all responses? This cannot be undone.',
+          {
+            title: 'Delete Assignment',
+            variant: 'danger',
+            confirmLabel: 'Delete',
+          }
+        );
+        if (ok) await (onArchiveDelete ?? noop)(x);
+      },
+    });
 
     if (assignmentIsViewOnly) {
       // For archived (urlLive === false) view-only shares we keep the
@@ -2004,24 +2044,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
-      secondaries.push({
-        id: 'delete',
-        label: 'Delete',
-        icon: Trash2,
-        destructive: true,
-        anchor: tourTypeAttr('quiz-library.archive-delete', 'quiz'),
-        onClick: async () => {
-          const ok = await showConfirm(
-            'Delete this assignment and all responses? This cannot be undone.',
-            {
-              title: 'Delete Assignment',
-              variant: 'danger',
-              confirmLabel: 'Delete',
-            }
-          );
-          if (ok) await (onArchiveDelete ?? noop)(a);
-        },
-      });
+      secondaries.push(resultsAction(a), endAction(a), deleteAction(a));
       return { primary, secondaries };
     }
 
@@ -2078,13 +2101,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => void onArchiveStudentView(a),
         });
       }
-      secondaries.push({
-        id: 'results',
-        label: 'Results',
-        icon: BarChart3,
-        anchor: tourTypeAttr('quiz-library.archive-results', 'quiz'),
-        onClick: () => void (onArchiveResults ?? noop)(a),
-      });
+      secondaries.push(resultsAction(a));
       if (a.writtenOnPaper && a.paperBatchId && onImportPaperResponses) {
         secondaries.push({
           id: 'import-written',
@@ -2172,42 +2189,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => void (onArchivePauseResume ?? noop)(a),
         });
       }
-      secondaries.push({
-        id: 'deactivate',
-        label: 'End',
-        icon: PowerOff,
-        destructive: true,
-        anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
-        onClick: async () => {
-          const ok = await showConfirm(
-            'End this assignment? The join URL will stop working. Responses are preserved.',
-            {
-              title: 'End Assignment',
-              variant: 'warning',
-              confirmLabel: 'End',
-            }
-          );
-          if (ok) await (onArchiveDeactivate ?? noop)(a);
-        },
-      });
-      secondaries.push({
-        id: 'delete',
-        label: 'Delete',
-        icon: Trash2,
-        destructive: true,
-        anchor: tourTypeAttr('quiz-library.archive-delete', 'quiz'),
-        onClick: async () => {
-          const ok = await showConfirm(
-            'Delete this assignment and all responses? This cannot be undone.',
-            {
-              title: 'Delete Assignment',
-              variant: 'danger',
-              confirmLabel: 'Delete',
-            }
-          );
-          if (ok) await (onArchiveDelete ?? noop)(a);
-        },
-      });
+      secondaries.push(endAction(a), deleteAction(a));
       pushPlcResultsActions(a, secondaries);
       // Filter any item matching the primary label to avoid duplication.
       return {
