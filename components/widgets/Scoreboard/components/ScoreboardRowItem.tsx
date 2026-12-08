@@ -70,7 +70,7 @@ export const ScoreboardRowItem = React.memo(
       widgetId,
       bgClass: colorClass,
       textClass: buttonIconColor,
-      chevronWidth: 'min(14px, 3.5cqmin)',
+      chevronWidth: 'min(16px, 4.5cqmin)',
       chevronSize: 'min(10px, 2.5cqmin)',
     };
 

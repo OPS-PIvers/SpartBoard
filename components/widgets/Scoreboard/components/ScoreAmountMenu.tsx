@@ -6,8 +6,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { formatScoreDelta } from '../history';
 
 const MENU_AMOUNTS: readonly number[] = [5, 10];
-export const SCORE_MENU_VARIANT: 'tiles' | 'stack' | 'team' = 'team';
-const PANEL_WIDTH = { tiles: 236, stack: 148, team: 236 } as const;
+const PANEL_WIDTH = 236;
 
 const AmountPanel: React.FC<{
   sign: 1 | -1;
@@ -17,52 +16,15 @@ const AmountPanel: React.FC<{
   onCustom: () => void;
 }> = ({ sign, bgClass, textClass, onAmount, onCustom }) => {
   const { t } = useTranslation();
-  const custom = t('widgets.scoreboard.customAmount');
-
-  if (SCORE_MENU_VARIANT === 'stack') {
-    return (
-      <div className="flex flex-col p-1.5">
-        {MENU_AMOUNTS.map((amount) => (
-          <button
-            key={amount}
-            type="button"
-            // no-tour-anchor: tours stop at the chevron that opens this panel
-            onClick={() => onAmount(sign * amount)}
-            className={`h-12 px-3 rounded-lg text-left text-2xl font-black tabular-nums ${textClass} hover:bg-slate-100 active:scale-[0.98] transition`}
-          >
-            {formatScoreDelta(sign * amount)}
-          </button>
-        ))}
-        <span aria-hidden="true" className="h-px bg-slate-200 mx-2 my-1" />
-        <button
-          type="button"
-          // no-tour-anchor: tours stop at the chevron that opens this panel
-          onClick={onCustom}
-          className="h-11 px-3 rounded-lg flex items-center gap-2 text-base font-bold text-slate-700 hover:bg-slate-100 transition"
-        >
-          <Calculator aria-hidden="true" className="w-5 h-5 text-slate-500" />
-          {custom}
-        </button>
-      </div>
-    );
-  }
-
-  const team = SCORE_MENU_VARIANT === 'team';
-  const amountClass = team
-    ? `bg-white ${textClass} hover:bg-slate-50 shadow-xs`
-    : `${bgClass} text-white hover:brightness-110`;
-  const customClass = team
-    ? 'bg-white/15 text-white hover:bg-white/25'
-    : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
   return (
-    <div className={`flex gap-2 p-2 ${team ? bgClass : ''}`}>
+    <div className={`flex gap-2 p-2 ${bgClass}`}>
       {MENU_AMOUNTS.map((amount) => (
         <button
           key={amount}
           type="button"
           // no-tour-anchor: tours stop at the chevron that opens this panel
           onClick={() => onAmount(sign * amount)}
-          className={`flex-1 h-16 rounded-xl text-2xl font-black tabular-nums active:scale-95 transition ${amountClass}`}
+          className={`flex-1 h-16 rounded-xl text-2xl font-black tabular-nums active:scale-95 transition bg-white ${textClass} hover:bg-slate-50 shadow-xs`}
         >
           {formatScoreDelta(sign * amount)}
         </button>
@@ -71,10 +33,10 @@ const AmountPanel: React.FC<{
         type="button"
         // no-tour-anchor: tours stop at the chevron that opens this panel
         onClick={onCustom}
-        className={`flex-1 h-16 rounded-xl flex flex-col items-center justify-center gap-1 text-xs font-bold active:scale-95 transition ${customClass}`}
+        className="flex-1 h-16 rounded-xl flex flex-col items-center justify-center gap-1 text-xs font-bold active:scale-95 transition bg-white/15 text-white hover:bg-white/25"
       >
         <Calculator aria-hidden="true" className="w-5 h-5" />
-        {custom}
+        {t('widgets.scoreboard.customAmount')}
       </button>
     </div>
   );
@@ -121,7 +83,7 @@ export const ScoreSplitButton: React.FC<{
       triggerLabel={label}
       dialogLabel={label}
       align={sign > 0 ? 'end' : 'start'}
-      panelWidth={PANEL_WIDTH[SCORE_MENU_VARIANT]}
+      panelWidth={PANEL_WIDTH}
       flush
       triggerClassName={`self-stretch rounded-none! ${textClass}`}
       triggerAttrs={{
@@ -148,11 +110,12 @@ export const ScoreSplitButton: React.FC<{
     >
       <span
         title={label}
-        className="flex items-center justify-center h-full hover:bg-slate-50 transition-colors"
+        className="flex items-center justify-center h-full bg-current border-2 border-white rounded-lg hover:brightness-110 transition"
         style={{ width: chevronWidth }}
       >
         <ChevronDown
           aria-hidden="true"
+          className="text-white"
           strokeWidth={2.5}
           style={{ width: chevronSize, height: chevronSize }}
         />
@@ -163,13 +126,7 @@ export const ScoreSplitButton: React.FC<{
   return (
     <div className="flex items-stretch shrink-0 bg-white rounded-lg shadow-xs overflow-hidden">
       {sign < 0 && menu}
-      {sign < 0 && (
-        <span aria-hidden="true" className="w-px self-stretch bg-slate-200" />
-      )}
       {children}
-      {sign > 0 && (
-        <span aria-hidden="true" className="w-px self-stretch bg-slate-200" />
-      )}
       {sign > 0 && menu}
     </div>
   );

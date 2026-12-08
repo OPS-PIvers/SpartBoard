@@ -172,7 +172,7 @@ export const ScoreboardItem = React.memo(
       widgetId,
       bgClass: colorClass,
       textClass: buttonIconColor,
-      chevronWidth: 'clamp(12px, 9cqmin, 44px)',
+      chevronWidth: 'clamp(16px, 10cqmin, 48px)',
       chevronSize: 'clamp(10px, 7cqmin, 32px)',
     };
     const amountButtonClass = `bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink min-w-0 font-black tabular-nums leading-none`;
