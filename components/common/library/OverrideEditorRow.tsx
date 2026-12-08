@@ -344,7 +344,8 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                     key={chip}
                     className={
                       card
-                        ? 'inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700'
+                        ? // allow-chip: brand tint outside cards
+                          'inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700'
                         : 'inline-flex items-center rounded-full bg-brand-blue-lighter/30 px-2 py-0.5 text-xs font-semibold text-brand-blue-dark'
                     }
                   >
