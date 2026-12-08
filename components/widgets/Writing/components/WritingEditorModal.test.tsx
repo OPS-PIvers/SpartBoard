@@ -3,6 +3,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { WritingAssignmentDefinition } from '@/types';
 import { WritingEditorModal } from './WritingEditorModal';
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm: vi.fn().mockResolvedValue(true),
@@ -115,7 +122,7 @@ describe('WritingEditorModal', () => {
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Essay rubric' },
     });
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Claim' },
     });
     fireEvent.change(screen.getByLabelText('Level 1 name'), {

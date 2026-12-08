@@ -29,6 +29,13 @@ const shareRubric = vi.fn();
 const importSharedRubric = vi.fn();
 const saveRubric = vi.fn();
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/hooks/useRubrics', () => ({
   useRubrics: () => ({
     rubrics: [LIBRARY_RUBRIC],
@@ -63,13 +70,21 @@ const open = (existingSnapshot?: Rubric) =>
     />
   );
 
-const titleInput = () =>
-  screen.getByLabelText<HTMLInputElement>('Rubric title');
+// A titled rubric shows its title as text; the pencil swaps in the field.
+const titleInput = () => {
+  const rename = screen.queryByRole('button', { name: 'Rename rubric' });
+  if (rename) fireEvent.click(rename);
+  return screen.getByLabelText<HTMLInputElement>('Rubric title');
+};
 
-const pickFromLibrary = () =>
-  fireEvent.change(screen.getByLabelText('Library'), {
-    target: { value: LIBRARY_RUBRIC.id },
-  });
+const pickRubric = (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+  fireEvent.click(
+    screen.getByRole('menuitem', { name: (n) => n.startsWith(label) })
+  );
+};
+
+const pickFromLibrary = () => pickRubric(LIBRARY_RUBRIC.title);
 
 const CSV =
   'Criterion,Level 1 Label,Level 1 Points,Level 2 Label,Level 2 Points\nVoice,Below,1,Meets,4\n';
@@ -132,11 +147,11 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
 
   it('offers no remove button for the last remaining criterion', () => {
     open();
-    expect(screen.queryByLabelText('Remove criterion 1')).toBeNull();
+    expect(screen.queryByLabelText('Remove category 1')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add criterion' }));
-    expect(screen.getByLabelText('Remove criterion 1')).toBeEnabled();
-    expect(screen.getByLabelText('Remove criterion 2')).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    expect(screen.getByLabelText('Remove category 1')).toBeEnabled();
+    expect(screen.getByLabelText('Remove category 2')).toBeEnabled();
   });
 
   it('keeps a teacher-typed title when importing criteria from CSV', async () => {
@@ -147,7 +162,7 @@ describe('RubricBuilderPanel — destructive-load guards', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByLabelText<HTMLInputElement>('Criterion 1 name').value
+        screen.getByLabelText<HTMLInputElement>('Category 1 name').value
       ).toBe('Voice')
     );
     expect(titleInput().value).toBe('My draft');
@@ -259,9 +274,7 @@ describe('RubricBuilderPanel — link sharing', () => {
       expect(screen.getByLabelText('Rubric share link')).toBeInTheDocument()
     );
 
-    fireEvent.change(screen.getByLabelText('Library'), {
-      target: { value: '' },
-    });
+    pickRubric('New rubric');
 
     await waitFor(() =>
       expect(screen.queryByLabelText('Rubric share link')).toBeNull()

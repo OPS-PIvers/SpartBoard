@@ -1,7 +1,7 @@
 // A student's answer from their last attempt, hidden until they show it (flag previous-attempt-answers).
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, History, X as XIcon } from 'lucide-react';
+import { Check, Copy, History, X as XIcon } from 'lucide-react';
 import { isFreeResponseType, type QuizPublicQuestion } from '@/types';
 import type { PreviousAnswer } from '@/hooks/useMyPreviousAnswers';
 import { toDisplayAnswer } from '@/utils/quizLocalizedAnswer';
@@ -26,6 +26,8 @@ export const PreviousAnswerPanel: React.FC<{
   light: boolean;
   /** Shown in the same centered row as the button, like Raise hand. */
   beside?: React.ReactNode;
+  /** The teacher lets students copy a typed last answer into the answer box. */
+  onCopy?: (answer: string) => void;
 }> = ({
   question,
   displayQuestion,
@@ -34,6 +36,7 @@ export const PreviousAnswerPanel: React.FC<{
   showMarks,
   light,
   beside,
+  onCopy,
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -154,6 +157,21 @@ export const PreviousAnswerPanel: React.FC<{
                 )}
               </span>
             </p>
+          )}
+          {onCopy && previous.answer && (
+            <button
+              type="button"
+              {...tourAttr('student.quiz.previous-answer-copy')}
+              onClick={() => onCopy(previous.answer)}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                light
+                  ? 'border-slate-200 bg-white text-brand-blue-primary hover:border-brand-blue-primary focus-visible:outline-brand-blue-primary'
+                  : 'border-white/15 text-sky-200 hover:bg-white/10 focus-visible:outline-sky-300'
+              }`}
+            >
+              <Copy className="h-4 w-4" aria-hidden />
+              {t('quizPreviousAnswers.copy', 'Copy to my answer')}
+            </button>
           )}
         </div>
       )}

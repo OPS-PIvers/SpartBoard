@@ -42,6 +42,8 @@ export type FrameContent =
       toolbar?: boolean;
       /** Page points clicked in order once the widget loads, to reach a view a button opens. */
       clicks?: SketchPoint[];
+      /** Preview or feature switches set for this Frame only, by feature id; absent ones keep their default. */
+      flags?: Record<string, boolean>;
     }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
 
@@ -164,6 +166,8 @@ export interface PieceOrigin {
   file?: string;
   /** Where the widget page drew this clickable part, so a Packed test can click the live widget there. */
   at?: SketchPoint;
+  /** Where Unpack read it on the widget page, so Preview can find it on the live widget. */
+  path?: string;
 }
 
 interface PieceBase {

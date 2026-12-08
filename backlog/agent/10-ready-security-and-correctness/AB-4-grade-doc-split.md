@@ -1,0 +1,1 @@
+- **AB-4 Grade doc split** (L, MED). Gradebook D37: move `score`, published `isCorrect` and quiz `grading` off quiz, VA and GL response docs into a teacher-gated `grades/{responseKey}` doc, so students can't read unpublished scores. A read rule alone can't do it. Plan: `docs/plans/shipped/GRADEBOOK.md` D37. Must tolerate open old-client tabs at release (CLAUDE.md, compatibility).

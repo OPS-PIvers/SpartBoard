@@ -55,6 +55,42 @@ const batch: PaperBatch = {
   createdAt: 0,
 };
 
+describe('printedOptionsFor on a responses-only stack', () => {
+  const q = {
+    ...mc('q1', 'hypotonic', ['isotonic', 'hypertonic']),
+    optionOrder: [1, 0, 2],
+  };
+  const shuffled = ['hypertonic', 'hypotonic', 'isotonic'];
+
+  it('reads an older stack through the editor order the students lettered from', () => {
+    const batch = { answersOnly: true as const, choiceOrder: { q1: shuffled } };
+    expect(printedOptionsFor(batch, q, 'q1')).toEqual([
+      'isotonic',
+      'hypotonic',
+      'hypertonic',
+    ]);
+    expect(answerTextFor(batch, q, 'q1', 0)).toBe('isotonic');
+  });
+
+  it('keeps the recorded order when an option was reworded after printing', () => {
+    const batch = { answersOnly: true as const, choiceOrder: { q1: shuffled } };
+    const reworded = { ...q, correctAnswer: 'hypotonic (less salt)' };
+    expect(printedOptionsFor(batch, reworded, 'q1')).toEqual(shuffled);
+  });
+
+  it('keeps the recorded order on a stack that printed editor letters or its options', () => {
+    const recorded = { choiceOrder: { q1: shuffled } };
+    expect(printedOptionsFor(recorded, q, 'q1')).toEqual(shuffled);
+    expect(
+      printedOptionsFor(
+        { ...recorded, answersOnly: true, editorLetters: true },
+        q,
+        'q1'
+      )
+    ).toEqual(shuffled);
+  });
+});
+
 describe('printedOptionsFor after a teacher rewords their own paper', () => {
   const ownTest = (correct: string, wrong: string[], order: number[]) =>
     ({

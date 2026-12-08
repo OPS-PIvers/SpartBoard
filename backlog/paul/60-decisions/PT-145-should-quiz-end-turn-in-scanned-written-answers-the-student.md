@@ -1,0 +1,1 @@
+- [ ] **PT-145 Should quiz End turn in scanned written answers the student never opened on a device?** Turning them in uses an attempt and marks the device questions blank; leaving them open keeps them In Progress and off the gradebook. Tell an agent your choice (AB-152).

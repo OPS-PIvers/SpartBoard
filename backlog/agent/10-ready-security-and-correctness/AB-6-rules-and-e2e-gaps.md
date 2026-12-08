@@ -1,0 +1,1 @@
+- **AB-6 Rules and E2E gaps** (L). T1-T5: rules tests for PIN-session collections, `short_links` and the quota collections, plus E2E for the PIN join and quiz session journeys. Files: `tests/rules/`, `tests/e2e/`. Done when: each collection has allow and deny cases.

@@ -5,7 +5,11 @@ import { canonicalizeBuildingIdsServer } from '../buildingIds';
 import { isExcludedFrom } from '../permissionExclusion';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
-import { checkWidgetSettings, hasWidgetSchema } from './widgetConfigValidator';
+import {
+  checkWidgetSettings,
+  hasWidgetSchema,
+  loadWidgetSchemas,
+} from './widgetConfigValidator';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -82,6 +86,7 @@ export async function canUseWidget(
   ctx: WidgetAccessContext,
   type: string
 ): Promise<WidgetAccess> {
+  await loadWidgetSchemas();
   if (!WIDGET_TYPE_LIST.includes(type) || !hasWidgetSchema(type))
     return {
       ok: false,

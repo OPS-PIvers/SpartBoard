@@ -11,8 +11,10 @@ import type { AssignStepDef } from './assignSteps';
 export interface AssignStepperProps {
   isOpen: boolean;
   onClose: () => void;
-  /** The item being assigned, shown under the "Assign" eyebrow. */
+  /** The item being assigned, shown under the eyebrow. */
   title: string;
+  /** Small line above the title; defaults to "Assign". */
+  eyebrow?: string;
   topSwitch?: React.ReactNode;
   steps: AssignStepDef[];
   submitLabel: string;
@@ -56,6 +58,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   isOpen,
   onClose,
   title,
+  eyebrow = 'Assign',
   topSwitch,
   steps: givenSteps,
   submitLabel: givenSubmitLabel,
@@ -168,7 +171,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
 
   const header = (
     <ModalHeader
-      eyebrow="Assign"
+      eyebrow={eyebrow}
       title={
         <h3
           id={titleId}

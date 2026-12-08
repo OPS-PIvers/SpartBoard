@@ -141,6 +141,7 @@ import {
 import type { SaveComponentResult } from './SaveComponentButton';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
+import { dropGroup, floatGroup, selectedAround } from './groupMove';
 import { pieceDropTarget } from './dropTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
@@ -153,6 +154,11 @@ import {
   topSelected,
   type GroupItem,
 } from './groupResize';
+import {
+  drawnTextSizes,
+  measureTextHeight,
+  rewrapTextStyle,
+} from './textBoxResize';
 import { framesSelection, selectedFrameIds, type Selection } from './selection';
 import {
   LONG_PRESS_MS,
@@ -233,6 +239,17 @@ type Gesture =
       started: boolean;
       floated: boolean;
       last: Rect | null;
+      /** The layer a click without a drag selects when the press landed inside the selection. */
+      clickPick: string | null;
+      /** Each top layer's parent and slot among the layers left behind, as the drag began. */
+      parent0: Map<
+        string,
+        { parentId: string | null; order: number; slot: number }
+      >;
+      /** Group layers lifted out of a row or column for the drag. */
+      lifted: string[];
+      /** How far the group has moved, in Frame units. */
+      delta: { x: number; y: number };
     }
   | {
       type: 'group-resize';
@@ -247,6 +264,7 @@ type Gesture =
             base: SketchPiece[];
             items: GroupItem[];
             fontPx: Map<string, number>;
+            linePx: Map<string, number>;
           }
         | { kind: 'frames'; frames0: SketchFrame[] };
     }
@@ -260,6 +278,13 @@ type Gesture =
       abs0: Rect;
       parentAbs: { x: number; y: number };
       others: GuideRect[];
+      /** A text Piece resizes like a slide text box: sides re-wrap, corners scale. */
+      text: {
+        el: HTMLElement | null;
+        base: SketchPiece[];
+        fontPx: Map<string, number>;
+        linePx: Map<string, number>;
+      } | null;
     }
   | {
       type: 'marquee';
@@ -724,12 +749,22 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       liveSelection?.kind === 'pieces' && liveSelection.frameId === hit.frameId
         ? liveSelection.ids
         : [];
-    const piece = cur.includes(hit.id)
+    const deep = e.metaKey || e.ctrlKey;
+    const framePieces = piecesByFrame.get(hit.frameId) ?? [];
+    const picked = cur.includes(hit.id)
       ? hit
-      : clickTarget(piecesByFrame.get(hit.frameId) ?? [], hit, {
+      : clickTarget(framePieces, hit, {
           onEmpty: e.target === e.currentTarget,
-          deep: e.metaKey || e.ctrlKey,
+          deep,
         });
+    // A press inside a selected layer picks up the whole selection; a click without a drag still selects the layer under it.
+    const aroundId = deep ? null : selectedAround(framePieces, hit, cur);
+    const around = aroundId
+      ? framePieces.find((p) => p.id === aroundId)
+      : undefined;
+    const holdsSelection =
+      !!around && !e.shiftKey && !(addMode && cur.length > 0);
+    const piece = holdsSelection && around ? around : picked;
     if (e.shiftKey || (addMode && cur.length > 0)) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
@@ -742,6 +777,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ids = cur.includes(piece.id) ? cur : [piece.id];
       setSelection({ kind: 'pieces', frameId: piece.frameId, ids });
     }
+    const clickPick =
+      holdsSelection && picked.id !== piece.id ? picked.id : null;
     const body = frameBodies.current.get(piece.frameId) ?? null;
     const abs0 = new Map<string, Rect>();
     const moving = new Set<string>();
@@ -781,6 +818,26 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       started: false,
       floated: false,
       last: null,
+      clickPick,
+      parent0: new Map(
+        sketch.pieces
+          .filter((p) => topmostIds(sketch, ids).includes(p.id))
+          .map((p) => [
+            p.id,
+            {
+              parentId: p.parentId,
+              order: p.order,
+              slot: sketch.pieces.filter(
+                (c) =>
+                  c.frameId === p.frameId &&
+                  c.parentId === p.parentId &&
+                  c.order < p.order
+              ).length,
+            },
+          ])
+      ),
+      lifted: [],
+      delta: { x: 0, y: 0 },
     };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
@@ -884,18 +941,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const box0 = unionRect(items.map((i) => i.abs0));
     if (!box0 || items.length === 0) return;
     // Text drawn at an inherited size scales from what is on screen now.
-    const fontPx = new Map<string, number>();
-    for (const item of items) {
-      for (const id of subtreeIds(sketch, item.id)) {
-        const p = sketch.pieces.find((q) => q.id === id);
-        const el =
-          p?.kind === 'text'
-            ? body?.querySelector(`[data-piece-id="${CSS.escape(id)}"]`)
-            : null;
-        const px = el ? parseFloat(getComputedStyle(el).fontSize) : NaN;
-        if (Number.isFinite(px) && px > 0) fontPx.set(id, px);
-      }
-    }
+    const { fontPx, linePx } = drawnTextSizes(
+      body,
+      items.flatMap((item) => [...subtreeIds(sketch, item.id)])
+    );
     beginGesture();
     gesture.current = {
       type: 'group-resize',
@@ -903,7 +952,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       sy: e.clientY,
       handle,
       box0,
-      target: { kind: 'pieces', base: sketch.pieces, items, fontPx },
+      target: { kind: 'pieces', base: sketch.pieces, items, fontPx, linePx },
     };
   };
 
@@ -932,6 +981,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const parentAbs = piece.parentId
       ? (measurePieceInner(body, piece.parentId, zoom) ?? { x: 0, y: 0 })
       : { x: 0, y: 0 };
+    const textEl =
+      piece.kind === 'text'
+        ? (body?.querySelector<HTMLElement>(
+            `[data-piece-id="${CSS.escape(id)}"]`
+          ) ?? null)
+        : null;
     beginGesture();
     gesture.current = {
       type: 'piece-resize',
@@ -943,6 +998,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       abs0,
       parentAbs: { x: parentAbs.x, y: parentAbs.y },
       others: snapTargetsFor(piece.frameId, subtreeIds(sketch, id)),
+      text:
+        piece.kind === 'text'
+          ? {
+              el: textEl,
+              base: sketch.pieces,
+              ...drawnTextSizes(body, [id]),
+            }
+          : null,
     };
   };
 
@@ -1353,6 +1416,17 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               g.floated = true;
               preview((s) => reparentPiece(s, p.id, null, abs));
             }
+          } else {
+            // Layers of the group that sit in a row or column float free too, so every one moves.
+            const lifted = floatGroup(sketch, g.ids, g.abs0).floated;
+            if (lifted.length) {
+              g.lifted = lifted;
+              for (const id of lifted) {
+                const abs = g.abs0.get(id);
+                if (abs) g.local0.set(id, { x: abs.x, y: abs.y });
+              }
+              preview((s) => floatGroup(s, g.ids, g.abs0).sketch);
+            }
           }
         }
         if (g.ids.length === 1) {
@@ -1403,6 +1477,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         }
         ddx = Math.round(ddx);
         ddy = Math.round(ddy);
+        g.delta = { x: ddx, y: ddy };
         preview((s) => {
           let next = s;
           for (const [id, p] of g.local0) {
@@ -1486,6 +1561,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         return;
       }
       case 'piece-resize': {
+        const text = g.text;
+        // A text box's corner scales the words with the box, as in Slides; Shift frees it.
+        if (text && isCornerHandle(g.handle) && !e.shiftKey) {
+          const box = groupBoxAfterDrag(g.abs0, g.handle, dx, dy, false, 8);
+          setGuides(null);
+          preview((s) =>
+            resizePieceGroup(
+              s,
+              text.base,
+              [{ id: g.id, abs0: g.abs0, parentAbs: g.parentAbs }],
+              g.abs0,
+              box,
+              {
+                proportional: true,
+                fontPx: text.fontPx,
+                linePx: text.linePx,
+              }
+            )
+          );
+          return;
+        }
         let r = resizeRect(g.abs0, g.handle, dx, dy);
         const edges = resizeEdges(g.handle);
         if (showGrid) {
@@ -1523,7 +1619,32 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           });
         }
         const w = Math.max(4, Math.round(r.w));
-        const h = Math.max(4, Math.round(r.h));
+        let h = Math.max(4, Math.round(r.h));
+        if (text) {
+          const base = text.base.find((q) => q.id === g.id);
+          // Width changes re-wrap the words; the box never gets shorter than its text.
+          const style =
+            edges.x !== null ? rewrapTextStyle(base?.style) : base?.style;
+          const fit = text.el ? measureTextHeight(text.el, w, style) : 0;
+          const grown = Math.max(h, fit);
+          const y = edges.y === 'start' ? r.y + r.h - grown : r.y;
+          h = grown;
+          // Firestore refuses undefined, so style is left off when there is none.
+          preview((s) =>
+            updatePiece(s, g.id, (q) => {
+              const { style: _style, ...rest } = q;
+              return {
+                ...rest,
+                ...(style ? { style } : {}),
+                x: Math.round(r.x - g.parentAbs.x),
+                y: Math.round(y - g.parentAbs.y),
+                w,
+                h,
+              };
+            })
+          );
+          return;
+        }
         preview((s) =>
           updatePiece(s, g.id, (q) => ({
             ...q,
@@ -1711,6 +1832,97 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       endGesture();
       return;
     }
+    // A click without a drag inside the selection selects the layer under the pointer.
+    if (
+      g.type === 'piece-move' &&
+      !g.started &&
+      g.clickPick &&
+      e.type === 'pointerup'
+    ) {
+      setSelection({ kind: 'pieces', frameId: g.frameId, ids: [g.clickPick] });
+      return;
+    }
+    if (g.type === 'piece-move' && g.started && g.ids.length > 1) {
+      const body = frameBodies.current.get(g.frameId);
+      const roots = [...g.local0.keys()];
+      const parents = new Set(
+        roots.map((id) => g.parent0.get(id)?.parentId ?? null)
+      );
+      const absAt = new Map<string, { x: number; y: number }>();
+      for (const id of roots) {
+        const a = g.abs0.get(id);
+        if (a) absAt.set(id, { x: a.x + g.delta.x, y: a.y + g.delta.y });
+      }
+      if (body && parents.size === 1) {
+        // A group from one parent drops into the box under the pointer, as one layer does.
+        const from = [...parents][0];
+        const b = body.getBoundingClientRect();
+        const pt = {
+          x: (e.clientX - b.left) / zoom,
+          y: (e.clientY - b.top) / zoom,
+        };
+        const hitIds = document
+          .elementsFromPoint(e.clientX, e.clientY)
+          .flatMap((el) =>
+            el instanceof HTMLElement && el.dataset.pieceId
+              ? [el.dataset.pieceId]
+              : []
+          );
+        const moving = new Set(
+          roots.flatMap((id) => [...subtreeIds(sketch, id)])
+        );
+        const box = unionRect(
+          [...absAt.keys()].flatMap((id) => {
+            const a = g.abs0.get(id);
+            const at = absAt.get(id);
+            return a && at ? [{ ...a, x: at.x, y: at.y }] : [];
+          })
+        );
+        const target = pieceDropTarget(
+          hitIds,
+          g.drops,
+          moving,
+          pt,
+          box ?? undefined
+        );
+        const to = target?.id ?? null;
+        // Lifted layers dropped back over their own row go back into it.
+        if (to !== from || (g.lifted.length > 0 && to !== null)) {
+          let index: number | undefined;
+          if (target && target.row !== null) {
+            index = sketch.pieces
+              .filter((c) => c.parentId === target.id && !moving.has(c.id))
+              .filter((c) => {
+                const r = measurePiece(body, c.id, zoom);
+                if (!r) return false;
+                return target.row ? r.x + r.w / 2 < pt.x : r.y + r.h / 2 < pt.y;
+              }).length;
+          }
+          preview((s) =>
+            dropGroup(s, roots, to, absAt, {
+              index,
+              row: target?.row ?? undefined,
+            })
+          );
+        }
+      } else if (g.lifted.length) {
+        // Layers from different parents never merge: lifted ones go back to their own row or column.
+        preview((s) =>
+          [...g.lifted]
+            .sort(
+              (a, b) =>
+                (g.parent0.get(a)?.order ?? 0) - (g.parent0.get(b)?.order ?? 0)
+            )
+            .reduce((next, id) => {
+              const p0 = g.parent0.get(id);
+              const at = absAt.get(id);
+              return p0 && at
+                ? reparentPiece(next, id, p0.parentId, at, p0.slot)
+                : next;
+            }, s)
+        );
+      }
+    }
     if (g.type === 'piece-move' && g.started && g.ids.length === 1) {
       const frame = sketch.frames.find((f) => f.id === g.frameId);
       const body = frameBodies.current.get(g.frameId);
@@ -1732,7 +1944,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           hitIds,
           g.drops,
           subtreeIds(sketch, id),
-          pt
+          pt,
+          g.last
         );
         const p = sketch.pieces.find((x) => x.id === id);
         if (p && (target?.id ?? null) !== p.parentId) {
@@ -3166,6 +3379,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     commit((s) => updateFrame(s, f.id, { name }))
                   }
                   labelRoom={labelRoom(sketch.frames, f, zoom)}
+                  onPressWidget={() => {
+                    if (!selectedFrameIds(liveSelection).includes(f.id))
+                      setSelection({ kind: 'frame', id: f.id });
+                  }}
                   floatingBar={
                     selectedFrame?.id === f.id ? (
                       <>
@@ -3177,6 +3394,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                             setSelection({ kind: 'frame', id })
                           }
                           onDelete={deleteSelection}
+                          live={packedNav[f.id]?.live === true}
                         />
                       </>
                     ) : undefined
@@ -3185,7 +3403,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     f.content.kind === 'widget' || showShellToggle(f) ? (
                       <>
                         {selectedFrame?.id !== f.id && (
-                          <FramePackToggle frame={f} commit={commit} compact />
+                          <FramePackToggle
+                            frame={f}
+                            commit={commit}
+                            compact
+                            live={packedNav[f.id]?.live === true}
+                          />
                         )}
                         {isPackedPreview(f) && (
                           <PackedCrumb

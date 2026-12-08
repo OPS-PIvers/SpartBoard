@@ -5,11 +5,15 @@ import {
   FEATURE_DEFAULTS,
   previewOptInWidgets,
 } from '@/config/featureDefaults';
-import { canonicalizeBuildingIds } from '@/config/buildings';
 import { AuthContext } from '@/context/AuthContextValue';
-import { isExcludedUser } from '@/utils/betaAccess';
+import {
+  isOnOwnSwitch,
+  isOpenToOptIn,
+  outrankedInChoiceGroup,
+  previewChoiceRivals,
+} from '@/utils/previewOptIn';
 import { meetsMinTier } from '@/utils/userTier';
-import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
+import type { GlobalFeature } from '@/types';
 
 export interface PreviewOptIn {
   featureId: GlobalFeature;
@@ -19,36 +23,6 @@ export interface PreviewOptIn {
   busy: boolean;
   failed: boolean;
 }
-
-/** A preview this person may join or leave themselves: admin allowed opt-in, Beta level, not excluded, in their buildings and tier. */
-export const isOpenToOptIn = (
-  p: GlobalFeaturePermission,
-  email: string | null | undefined,
-  selectedBuildings: readonly string[],
-  meetsTier: (minTier: GlobalFeaturePermission['minTier']) => boolean
-): boolean => {
-  if (
-    p.userOptIn !== true ||
-    !p.enabled ||
-    p.accessLevel !== 'beta' ||
-    p.graduated === true ||
-    FEATURE_DEFAULTS[p.featureId]?.stage !== 'preview'
-  )
-    return false;
-  if (isExcludedUser(p.excludedUsers, email)) return false;
-  // The server applies buildings and tier to admins too, so the switch only shows where it works.
-  if (!meetsTier(p.minTier)) return false;
-  if (p.buildings && p.buildings.length > 0) {
-    const allowed = new Set(canonicalizeBuildingIds(p.buildings));
-    if (!selectedBuildings.some((b) => allowed.has(b))) return false;
-  }
-  return true;
-};
-
-const onList = (list: readonly string[], email: string | null | undefined) => {
-  const lower = email?.toLowerCase();
-  return !!lower && list.some((e) => e.toLowerCase() === lower);
-};
 
 /** Previews the signed-in teacher can opt in to, optionally only one widget's, with a switch for each. */
 export const usePreviewOptIns = (widget?: string) => {
@@ -65,49 +39,63 @@ export const usePreviewOptIns = (widget?: string) => {
   const [busy, setBusy] = useState<Set<GlobalFeature>>(new Set());
   const [failed, setFailed] = useState<Set<GlobalFeature>>(new Set());
 
+  // Every row this person may switch, before narrowing to a widget, so one-choice groups see all members.
+  const allItems = useMemo<PreviewOptIn[]>(() => {
+    const rows = (globalPermissions ?? [])
+      .filter((p) =>
+        isOpenToOptIn(
+          p,
+          email,
+          selectedBuildings ?? [],
+          (minTier) => !!userTier && meetsMinTier(userTier, minTier)
+        )
+      )
+      .map((p) => {
+        const listed = isOnOwnSwitch(p.betaUsers, email);
+        const asked = pending.get(p.featureId);
+        return {
+          featureId: p.featureId,
+          joined: asked && asked.wasListed === listed ? asked.optIn : listed,
+          listed,
+          busy: busy.has(p.featureId),
+          failed: failed.has(p.featureId),
+        };
+      });
+    const joinedIds = new Set(
+      rows.filter((r) => r.joined).map((r) => r.featureId)
+    );
+    return rows.map((r) =>
+      r.joined && outrankedInChoiceGroup(r.featureId, (id) => joinedIds.has(id))
+        ? { ...r, joined: false }
+        : r
+    );
+  }, [
+    globalPermissions,
+    email,
+    selectedBuildings,
+    userTier,
+    pending,
+    busy,
+    failed,
+  ]);
+
   const items = useMemo<PreviewOptIn[]>(
     () =>
-      (globalPermissions ?? [])
+      allItems
         .filter(
-          (p) =>
-            (!widget ||
-              previewOptInWidgets(p.featureId).some((w) => w === widget)) &&
-            isOpenToOptIn(
-              p,
-              email,
-              selectedBuildings ?? [],
-              (minTier) => !!userTier && meetsMinTier(userTier, minTier)
-            )
+          (i) =>
+            !widget ||
+            previewOptInWidgets(i.featureId).some((w) => w === widget)
         )
-        .map((p) => {
-          const listed = onList(p.betaUsers ?? [], email);
-          const asked = pending.get(p.featureId);
-          return {
-            featureId: p.featureId,
-            joined: asked && asked.wasListed === listed ? asked.optIn : listed,
-            listed,
-            busy: busy.has(p.featureId),
-            failed: failed.has(p.featureId),
-          };
-        })
         .sort((a, b) =>
           FEATURE_DEFAULTS[a.featureId].label.localeCompare(
             FEATURE_DEFAULTS[b.featureId].label
           )
         ),
-    [
-      globalPermissions,
-      widget,
-      email,
-      selectedBuildings,
-      userTier,
-      pending,
-      busy,
-      failed,
-    ]
+    [allItems, widget]
   );
 
-  const setOptIn = useCallback(
+  const send = useCallback(
     async (featureId: GlobalFeature, optIn: boolean, wasListed: boolean) => {
       const edit = <T>(s: Set<T>, v: T, on: boolean) => {
         const next = new Set(s);
@@ -138,6 +126,23 @@ export const usePreviewOptIns = (widget?: string) => {
       }
     },
     []
+  );
+
+  // Turning one of a one-choice group on or off also leaves the others, so at most one stays on.
+  const setOptIn = useCallback(
+    async (featureId: GlobalFeature, optIn: boolean, wasListed: boolean) => {
+      const rivals = previewChoiceRivals(featureId);
+      const toLeave = allItems.filter(
+        (i) =>
+          rivals.includes(i.featureId) &&
+          (i.listed || pending.get(i.featureId)?.optIn === true)
+      );
+      await Promise.all([
+        send(featureId, optIn, wasListed),
+        ...toLeave.map((i) => send(i.featureId, false, i.listed)),
+      ]);
+    },
+    [allItems, pending, send]
   );
 
   return { items, setOptIn };

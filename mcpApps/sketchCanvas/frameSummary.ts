@@ -18,7 +18,7 @@ export function frameSummary(f: SketchFrame): string {
       : SHELL_LABELS[c.shell];
   const widget =
     TOOLS.find((t) => t.type === c.widgetType)?.label ?? c.widgetType;
-  if (c.kind === 'unpacked') return `${widget} · Unpacked`;
+  if (c.kind === 'unpacked') return `${widget} · Edit`;
   const view = findWidgetView(c.widgetType, c.view)?.label;
   return [widget, view, FIXTURE_LABELS[c.fixture]].filter(Boolean).join(' · ');
 }

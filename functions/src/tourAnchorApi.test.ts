@@ -348,6 +348,12 @@ describe('parseResolutions', () => {
     });
   });
 
+  it('accepts a PR url under the Orono-Public-Schools organization', () => {
+    const prUrl = 'https://github.com/Orono-Public-Schools/SpartBoard/pull/7';
+    const r = parseResolutions([{ ...pr, prUrl }]);
+    expect(r.ok && r.items[0].prUrl).toBe(prUrl);
+  });
+
   it('accepts full anchor refs with a widget type and field', () => {
     const ref = 'settings.toggle:schedule#autoProgress';
     const r = parseResolutions([{ ...pr, anchorId: ref }]);
@@ -366,6 +372,15 @@ describe('parseResolutions', () => {
     [
       'another repo',
       [{ ...pr, prUrl: 'https://github.com/someone/else/pull/1' }],
+    ],
+    [
+      'another repo in the organization',
+      [
+        {
+          ...pr,
+          prUrl: 'https://github.com/Orono-Public-Schools/other/pull/1',
+        },
+      ],
     ],
     ['pr-open without a url', [{ ...pr, prUrl: undefined }]],
     [

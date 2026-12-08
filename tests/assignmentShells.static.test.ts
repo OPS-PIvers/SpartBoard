@@ -32,6 +32,10 @@ const ASSIGNMENT_WIDGETS: Record<string, { dir: string; prefixes: string[] }> =
       prefixes: ['Flashcard'],
     },
     writing: { dir: 'components/widgets/Writing', prefixes: ['Writing'] },
+    'activity-wall': {
+      dir: 'components/widgets/ActivityWall',
+      prefixes: ['ActivityWall'],
+    },
   };
 
 // The shared pieces every assignment widget must import, and the extra ones for written answers or a Live view.
@@ -73,7 +77,7 @@ const SURFACES: { files: RegExp; pieces: Piece[]; writtenOnly?: Piece[] }[] = [
 // Kinds whose students write answers a teacher marks by hand.
 const WRITTEN_ANSWERS = new Set(['video-activity', 'writing']);
 // Kinds with one piece of work and no questions, so no per-question view.
-const NO_ITEMS = new Set(['writing']);
+const NO_ITEMS = new Set(['writing', 'activity-wall']);
 
 // Shared pieces a widget doesn't use yet. Only shrinks: delete the entry in the PR that adopts the piece.
 const NOT_YET_ADOPTED: Record<string, Piece[]> = {

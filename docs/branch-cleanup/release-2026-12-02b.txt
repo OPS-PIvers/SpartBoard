@@ -1,5 +1,0 @@
-claude/project-thread-42xh7s (release 2026.12.02b branch, #7151)
-claude/project-thread-42xh7s-schoology (release fix #7152)
-claude/project-thread-42xh7s-student (release fix #7153)
-claude/project-thread-42xh7s-calendar (release fix #7154)
-claude/project-thread-42xh7s-followups (release 2026.12.02b follow-ups)

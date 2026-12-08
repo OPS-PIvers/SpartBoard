@@ -122,6 +122,9 @@ import {
   studentPreviewBlocksWrite,
 } from '@/utils/viewAsTab';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
+import { quizAttemptsLeft } from '@/utils/studentAttempts';
+import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -614,6 +617,7 @@ const QuizJoinFlow: React.FC<{
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
+  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
 
   const {
     session,
@@ -1733,6 +1737,18 @@ const QuizJoinFlow: React.FC<{
       // so an async assignment no live teacher ends still reaches its score.
       case 'submitted': {
         const published = resolveResultsVisibility(session, screen.response);
+        const left =
+          attemptsLeftOn && autoJoin && !pin && screen.completed
+            ? quizAttemptsLeft(session, screen.response, getServerNow())
+            : null;
+        const attemptsNote =
+          left === null ? null : (
+            <AttemptsLeftNote
+              left={left}
+              dark={!isBrandSubmitScreen(session, pin)}
+              onTryAgain={embedded ? undefined : () => window.location.reload()}
+            />
+          );
         const marksCleanup = (
           <ReviewMarksCleanup
             sessionId={session.id}
@@ -1758,6 +1774,7 @@ const QuizJoinFlow: React.FC<{
                 watermarkNameOverride={watermarkNameOverride}
                 override={myOverride}
                 drawIds={drawIds}
+                attemptsNote={attemptsNote}
               />
             </>
           );
@@ -1766,6 +1783,7 @@ const QuizJoinFlow: React.FC<{
           <>
             {marksCleanup}
             <QuizSubmittedWaitScreen
+              attemptsNote={attemptsNote}
               session={session}
               myResponse={screen.response}
               pin={pin}
@@ -3720,6 +3738,8 @@ export const ActiveQuiz: React.FC<{
       ? `${previousAttempts}:${session.showPreviousVerdicts === true}`
       : null
   );
+  // Bumped by Copy to my answer so the math box, which reads its value once, remounts.
+  const [previousCopies, setPreviousCopies] = useState(0);
 
   if (!currentQuestion) {
     return (
@@ -4281,6 +4301,22 @@ export const ActiveQuiz: React.FC<{
   // paced affordances and the gamified AnswerFeedbackBanner stay dark.
   const light = isStudentPaced;
   const previousAnswer = previousAnswers?.get(currentQuestion.id);
+  // Only typed answers can be copied; a choice is picked again with one tap.
+  const copyPreviousAnswer =
+    session.allowPreviousAnswerCopy === true &&
+    !recordingConfig &&
+    !answerOnPaper &&
+    !answerLocked &&
+    (isFreeResponseType(currentQuestion.type) || currentQuestion.type === 'FIB')
+      ? (answer: string) => {
+          if (isFreeResponseType(currentQuestion.type)) {
+            quoteEditorRef.current?.appendResponse(answer);
+            return;
+          }
+          setCacheForCurrent(answer);
+          setPreviousCopies((n) => n + 1);
+        }
+      : undefined;
   const supports = override?.supports ?? [];
   const supportsPanelOpen = supportsOpen && supports.length > 0;
   const sectionAnswers = myResponse?.answers ?? [];
@@ -4384,7 +4420,7 @@ export const ActiveQuiz: React.FC<{
   const mathSeedKey = `${currentQuestion.id}:${
     // eslint-disable-next-line react-hooks/refs -- seeded set keys the math box remount
     seededQuestionsRef.current.has(currentQuestion.id) ? 'seeded' : 'init'
-  }`;
+  }:${previousCopies}`;
   const accentKeys = answerAccents(currentQuestion.answerKeyboard);
   const dictation: EditorDictation | undefined = speechToText
     ? {
@@ -6056,6 +6092,7 @@ export const ActiveQuiz: React.FC<{
                 previous={previousAnswer}
                 showMarks={session.showPreviousVerdicts === true}
                 light={light}
+                onCopy={copyPreviousAnswer}
                 beside={handBesideNext ? null : raiseHandButton}
               />
             )}
@@ -6762,6 +6799,8 @@ export const PublishedScoreReview: React.FC<{
   loadPaperCrop?: GetPaperWrittenCropCall;
   /** Test seam for the scanned page callable. */
   loadPaperPage?: GetPaperPageCall;
+  /** Attempts left and Try again, while the student can submit again. */
+  attemptsNote?: React.ReactNode;
 }> = ({
   session,
   myResponse: liveResponse,
@@ -6779,6 +6818,7 @@ export const PublishedScoreReview: React.FC<{
   drawIds: liveDrawIds,
   loadPaperCrop,
   loadPaperPage,
+  attemptsNote,
 }) => {
   const protection = protectionProp ?? session.protection;
   const { t } = useTranslation();
@@ -7313,6 +7353,8 @@ export const PublishedScoreReview: React.FC<{
             </p>
           )}
         </section>
+
+        {attemptsNote && <div className="mb-4">{attemptsNote}</div>}
 
         {showResponses && (
           <section>
@@ -8151,6 +8193,8 @@ export const QuizSubmittedWaitScreen: React.FC<{
   pointerTabWarningThreshold?: number | 'off';
   /** Teacher Student view has no assignments page to return to. */
   hideReturnButton?: boolean;
+  /** Attempts left and Try again, while the student can submit again. */
+  attemptsNote?: React.ReactNode;
 }> = ({
   session,
   myResponse,
@@ -8159,6 +8203,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
   totalQuestions,
   pointerTabWarningThreshold,
   hideReturnButton = false,
+  attemptsNote,
 }) => {
   const { t } = useTranslation();
   // Local variable name avoids shadowing `QuizResponse.autoSubmitted`
@@ -8241,12 +8286,16 @@ export const QuizSubmittedWaitScreen: React.FC<{
             </div>
           )}
 
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2
-            className={`w-4 h-4 animate-spin ${light ? 'text-brand-blue-primary' : ''}`}
-          />
-          {t('quizStudent.submitted.waitingFinal')}
-        </div>
+        {attemptsNote ? (
+          <div className="mb-2">{attemptsNote}</div>
+        ) : (
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <Loader2
+              className={`w-4 h-4 animate-spin ${light ? 'text-brand-blue-primary' : ''}`}
+            />
+            {t('quizStudent.submitted.waitingFinal')}
+          </div>
+        )}
 
         {/*
         Pseudonym students (no PIN) reached this from /my-assignments and

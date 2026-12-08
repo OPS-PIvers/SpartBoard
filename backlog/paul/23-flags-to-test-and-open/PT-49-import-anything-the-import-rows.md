@@ -1,0 +1,1 @@
+| PT-49 | Import anything + the "Import: ..." rows | Before opening: PT-56 and the "Import review minors" (AB-23) fixed. The "AI in Import" switch stays off until you want AI conversions. Each type opens only when Import anything, a way in, and its own row are all on, so Beta users can get one type at a time. | "Import X is Public: add the changelog entry." |

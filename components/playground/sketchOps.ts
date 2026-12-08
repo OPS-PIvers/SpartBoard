@@ -164,11 +164,54 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
     showSettings: false,
     showToolbar: f.content.kind === 'widget' && f.content.toolbar === true,
   });
+  const old = oldChromePage(f) ? OLD_CHROME : { w: 0, h: 0 };
   const drawer = f.showSettings ? DRAWER_DEFAULT_WIDTH : 0;
   return {
-    w: Math.max(80, f.w - l.pageW - drawer),
-    h: Math.max(80, f.h - l.pageH),
+    w: Math.max(80, f.w - l.pageW - old.w - drawer),
+    h: Math.max(80, f.h - l.pageH - old.h),
   };
+}
+
+// Frames saved before the Frame became the window kept a dark page around it: 24px each side, 56px above, 24px below.
+const OLD_CHROME = { x: 24, y: 56, w: 48, h: 80 };
+const oldChromePage = (f: SketchFrame): boolean =>
+  f.content.kind === 'widget' &&
+  !f.content.unpack &&
+  f.showChrome &&
+  f.content.toolbar !== true;
+
+/** A working widget's Frame sized to its page, so the Frame's edge is the window's edge. */
+export function fitWidgetFrame(f: SketchFrame): SketchFrame {
+  if (f.content.kind !== 'widget' || f.content.unpack) return f;
+  const win = widgetWindowSize(f);
+  const page = workingWidgetFrameSize({
+    ...win,
+    showChrome: f.showChrome,
+    showSettings: f.showSettings,
+    showToolbar: f.content.toolbar === true,
+  });
+  const sized = f.content.windowW === win.w && f.content.windowH === win.h;
+  if (sized && f.w === page.w && f.h === page.h) return f;
+  const drawer = f.showSettings ? DRAWER_DEFAULT_WIDTH : 0;
+  // The window stays where it was on the canvas.
+  const shift =
+    oldChromePage(f) &&
+    f.w === Math.max(page.w, win.w + OLD_CHROME.w + drawer) &&
+    f.h === Math.max(page.h, win.h + OLD_CHROME.h);
+  return {
+    ...f,
+    x: shift ? f.x + OLD_CHROME.x : f.x,
+    y: shift ? f.y + OLD_CHROME.y : f.y,
+    w: page.w,
+    h: page.h,
+    content: { ...f.content, windowW: win.w, windowH: win.h },
+  };
+}
+
+/** Every working widget's Frame fitted to its window; the same Sketch when none changed. */
+export function fitWidgetFrames(s: Sketch): Sketch {
+  const frames = s.frames.map(fitWidgetFrame);
+  return frames.every((f, i) => f === s.frames[i]) ? s : { ...s, frames };
 }
 
 /** The size a Frame's label and W/H fields show: a working widget's own window, else the Frame. */
@@ -222,6 +265,8 @@ export function setWidgetOptions(
     showToolbar?: boolean;
     /** Null goes back to the widget itself. */
     view?: string | null;
+    /** The Frame's own preview and feature switches; empty clears them. */
+    flags?: Record<string, boolean>;
   }
 ): Sketch {
   const before = s.frames.find((f) => f.id === frameId);
@@ -237,8 +282,14 @@ export function setWidgetOptions(
       showSettings,
       showToolbar,
     });
-    const { view: oldView, toolbar: _toolbar, ...content } = f.content;
+    const {
+      view: oldView,
+      toolbar: _toolbar,
+      flags: oldFlags,
+      ...content
+    } = f.content;
     const view = patch.view === undefined ? oldView : patch.view;
+    const flags = patch.flags ?? oldFlags;
     return {
       ...f,
       showChrome,
@@ -252,6 +303,7 @@ export function setWidgetOptions(
         windowH: win.h,
         ...(view ? { view } : {}),
         ...(showToolbar ? { toolbar: true } : {}),
+        ...(flags && Object.keys(flags).length ? { flags } : {}),
       },
     };
   });
@@ -415,11 +467,15 @@ const unpackRecord = (own: readonly SketchPiece[]): WidgetUnpack => {
 export function unpackInPlace(
   s: Sketch,
   frameId: string,
-  pieces: SketchPiece[]
+  pieces: SketchPiece[],
+  /** The live widget of an edited Frame was unpacked: its Pieces replace the edited ones. */
+  replaceEdited = false
 ): Sketch {
   const frame = s.frames.find((f) => f.id === frameId);
-  if (frame?.content.kind !== 'widget' || frame.content.unpack) return s;
+  if (frame?.content.kind !== 'widget') return s;
+  if (frame.content.unpack && !replaceEdited) return s;
   const own = pieces.map((p) => ({ ...p, frameId }));
+  const gone = new Set(framePieces(s, frameId).map((p) => p.id));
   // Keep the window size, so packing brings the widget back at the same size after a resize.
   const win = widgetWindowSize(frame);
   return {
@@ -437,6 +493,7 @@ export function unpackInPlace(
         : f
     ),
     pieces: [...s.pieces.filter((p) => p.frameId !== frameId), ...own],
+    instructions: s.instructions.map((i) => unlinkInstruction(i, gone)),
   };
 }
 

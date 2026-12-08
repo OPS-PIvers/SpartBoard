@@ -1,1 +1,0 @@
-claude/backlog-ab-306-20261203 (AB-306: cache Intl.DisplayNames per locale)

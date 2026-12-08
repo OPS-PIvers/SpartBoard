@@ -213,6 +213,8 @@ export const AssignmentDetailPane: React.FC<{
     editTokenRef.current += 1;
   }, [row.id]);
   const openEditor = () => {
+    // A wall's classes change through Assign; it has no student picks to edit.
+    if (row.kind === 'activity-wall') return;
     editTokenRef.current += 1;
     setEditing(true);
   };
@@ -717,7 +719,7 @@ export const AssignmentDetailPane: React.FC<{
             )}
           </div>
         )}
-        {editing && (
+        {editing && row.kind !== 'activity-wall' && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
             <AssignTargetingSection
               rosters={matchedRosters}

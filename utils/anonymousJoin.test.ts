@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { canShowJoinCode, isAnonymousJoinBlocked } from './anonymousJoin';
+import {
+  canShowJoinCode,
+  classBuildingIds,
+  isAnonymousJoinBlocked,
+} from './anonymousJoin';
 
 describe('isAnonymousJoinBlocked', () => {
   it('blocks only a session stamped false', () => {
@@ -47,5 +51,37 @@ describe('canShowJoinCode', () => {
     expect(canShowJoinCode({ ...auth, selectedBuildings: ['schumann'] })).toBe(
       true
     );
+  });
+
+  it("follows each class's own building over the selected ones", () => {
+    const auth = {
+      canAccessFeature: () => true,
+      globalPermissions: [perm(['schumann', 'intermediate'])],
+      selectedBuildings: ['high', 'schumann'],
+    };
+    expect(canShowJoinCode(auth)).toBe(true);
+    expect(canShowJoinCode(auth, ['high'])).toBe(false);
+    expect(canShowJoinCode(auth, ['high', 'schumann'])).toBe(true);
+    // A class with no bell building falls back to the selected buildings.
+    expect(canShowJoinCode(auth, [null])).toBe(true);
+    expect(
+      canShowJoinCode({ ...auth, selectedBuildings: ['high'] }, [null])
+    ).toBe(false);
+  });
+});
+
+describe('classBuildingIds', () => {
+  it('reads each targeted roster once, null without a bell building', () => {
+    const rosters = [
+      { id: 'r1', bellPeriod: { periodId: '1', buildingId: 'high' } },
+      { id: 'r2' },
+    ];
+    expect(
+      classBuildingIds(
+        { periodAccess: { k1: { rosterId: 'r1' } }, rosterIds: ['r1', 'r2'] },
+        rosters
+      )
+    ).toEqual(['high', null]);
+    expect(classBuildingIds({}, rosters)).toEqual([]);
   });
 });

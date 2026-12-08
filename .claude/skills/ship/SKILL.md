@@ -27,13 +27,14 @@ The body says: what changed and why, how it was checked (tests, `/show-me` scree
 
 - `gh pr checks <number> --watch` in the background. The required check is `summary`.
 - No checks a few minutes after a push, or a `merge-conflict` label: the branch conflicts with `dev-paul`, and GitHub runs no checks until it doesn't. Check with `gh pr view <number> --json mergeable` (`CONFLICTING`). Run `git fetch origin dev-paul && git merge origin/dev-paul`, resolve keeping both sides, run the related tests and push. Do it yourself; don't wait to be asked.
+- Don't update the branch because `dev-paul` moved. Updating restarts CI; the push run on `dev-paul` after the merge rechecks the merged tree. Update only on a conflict (above).
 - When the Claude PR Review finishes, read it: `gh pr view <number> --comments` and `gh api repos/OPS-PIvers/SpartBoard/pulls/<number>/comments`.
 - Every finding gets either a fix (new commit, push) or a one-line reply saying why it doesn't apply. Don't ignore any.
 - A check fails: read the log (`gh run view <run id> --log-failed`), fix the cause, push. Never skip or disable a check or a test.
 
 ## 4. Merge
 
-When `summary` is green and every review finding is answered:
+When `summary` is green and every review finding is answered, merge as it is, even if `dev-paul` has moved since:
 
 ```bash
 gh pr merge <number> --squash --delete-branch

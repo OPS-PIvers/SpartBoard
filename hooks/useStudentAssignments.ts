@@ -148,6 +148,8 @@ export interface AssignmentSummary {
   outsideClasses?: true;
   /** Per-period sessions: the gate fields plus this student's periods, for the card's lock. */
   periodGate?: PeriodAccessSessionFields & { periodKeys: string[] };
+  /** Work the student can submit more than once: the cap, null when unlimited; absent for other work. */
+  attemptLimit?: number | null;
 }
 
 export type LoadState = 'loading' | 'ready';
@@ -597,6 +599,7 @@ export function buildAssignmentSummary(
       intersected.length === 0
         ? true
         : undefined,
+    attemptLimit: attemptLimitOf(kind, record),
     periodGate: hasPeriodAccess(record)
       ? {
           accessMode: (record as PeriodAccessSessionFields).accessMode,
@@ -608,6 +611,40 @@ export function buildAssignmentSummary(
         }
       : undefined,
   };
+}
+
+/** The attempt cap a student retakes against, as each kind's join reads it; undefined when retakes don't apply. */
+export function attemptLimitOf(
+  kind: SessionKind,
+  record: Record<string, unknown>
+): number | null | undefined {
+  const cap = (v: unknown): number | null =>
+    typeof v === 'number' && v > 0 ? v : null;
+  switch (kind) {
+    case 'quiz':
+      return record.sessionMode === 'student'
+        ? cap(record.attemptLimit)
+        : undefined;
+    case 'video-activity': {
+      const options = record.sessionOptions as
+        Record<string, unknown> | undefined;
+      return cap(options?.attemptLimit);
+    }
+    case 'flashcards': {
+      if (record.kind !== 'check') return undefined;
+      const rules = record.rules as Record<string, unknown> | undefined;
+      // Older Checks without rules allow one attempt.
+      return rules ? cap(rules.attemptLimit) : 1;
+    }
+    case 'mini-app':
+      return record.resultsVersion === 2 &&
+        record.submissionsEnabled === true &&
+        record.mode !== 'view-only'
+        ? cap(record.attemptLimit)
+        : undefined;
+    default:
+      return undefined;
+  }
 }
 
 function heldState(

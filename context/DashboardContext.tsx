@@ -7274,6 +7274,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         };
         void setDoc(profileRef, updates, { merge: true }).catch(
           (err: unknown) => {
+            const last = navigationWriteRef.current;
+            // A failed write must not dedup the next visit to the same board.
+            if (last?.boardId === id && last.collectionKey === collectionKey)
+              navigationWriteRef.current = null;
             logError('DashboardContext.loadDashboard.persistLastActive', err, {
               uid,
               boardId: id,

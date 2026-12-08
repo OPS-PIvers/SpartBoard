@@ -13,6 +13,7 @@ import {
   setWidgetOptions,
   widgetWindowSize,
   frameShownSize,
+  fitWidgetFrames,
   moveFrames,
   removeFrames,
   addInstruction,
@@ -320,6 +321,53 @@ describe('working widget frames', () => {
   const frame = (s: Sketch, id: string) =>
     s.frames.find((f) => f.id === id) as Sketch['frames'][number];
 
+  it('makes the Frame the widget window, with no page around it', () => {
+    const { s, id } = widgetFrame();
+    const f = frame(s, id);
+    expect({ w: f.w, h: f.h }).toEqual(widgetWindowSize(f));
+    expect(fitWidgetFrames(s)).toBe(s);
+  });
+
+  it('fits a Frame saved with the old dark page around its window', () => {
+    const { s, id } = widgetFrame();
+    const f = frame(s, id);
+    const win = widgetWindowSize(f);
+    const old = {
+      ...s,
+      frames: [{ ...f, x: 100, y: 200, w: win.w + 48, h: win.h + 80 }],
+    };
+    expect(frame(fitWidgetFrames(old), id)).toMatchObject({
+      x: 124,
+      y: 256,
+      w: win.w,
+      h: win.h,
+    });
+    const noWindow = {
+      ...s,
+      frames: [
+        {
+          ...f,
+          x: 0,
+          y: 0,
+          w: 700,
+          h: 500,
+          content: {
+            kind: 'widget' as const,
+            widgetType: 'poll' as const,
+            fixture: 'typical' as const,
+          },
+        },
+      ],
+    };
+    expect(frame(fitWidgetFrames(noWindow), id)).toMatchObject({
+      x: 24,
+      y: 56,
+      w: 652,
+      h: 420,
+      content: { windowW: 652, windowH: 420 },
+    });
+  });
+
   it('keeps the window size when Settings turns on and off', () => {
     const { s, id } = widgetFrame();
     const before = widgetWindowSize(frame(s, id));
@@ -443,6 +491,32 @@ describe('working widget frames', () => {
     expect(packed.edited).toBe(false);
     expect(packed.sketch.pieces).toHaveLength(0);
     expect(frame(packed.sketch, id)).toEqual(before);
+  });
+
+  it('replaces edited Pieces with the live widget as it is now, only when asked', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const moved = {
+      ...open,
+      pieces: open.pieces.map((p) => (p.id === 'title' ? { ...p, x: 40 } : p)),
+    };
+    const locked = addInstruction(
+      packFrame(moved, id).sketch,
+      'note',
+      { x: 0, y: 0 },
+      { frameId: id, pieceId: 'title' }
+    ).sketch;
+    const rolled = [{ ...unpackedPieces(id)[0], id: 'rolled', x: 9 }];
+    expect(unpackInPlace(locked, id, rolled)).toBe(locked);
+    const again = unpackInPlace(locked, id, rolled, true);
+    expect(again.instructions[0]).not.toHaveProperty('pieceId');
+    expect(
+      again.pieces.filter((p) => p.frameId === id).map((p) => p.id)
+    ).toEqual(['rolled']);
+    expect(frame(again, id).content).toMatchObject({
+      unpack: { state: 'open' },
+    });
+    expect(packFrame(again, id).edited).toBe(false);
   });
 
   it('locks edited Pieces when packed, then reopens or resets them', () => {
@@ -572,7 +646,7 @@ describe('frame size label and groups', () => {
     const f = r.sketch.frames.find((x) => x.id === r.frameId);
     if (!f) throw new Error('no frame');
     expect(frameShownSize(f)).toEqual(widgetWindowSize(f));
-    expect(frameShownSize(f)).not.toEqual({ w: f.w, h: f.h });
+    expect(frameShownSize(f)).toEqual({ w: f.w, h: f.h });
     const on = setWidgetOptions(r.sketch, r.frameId, { showSettings: true });
     const f2 = on.frames.find((x) => x.id === r.frameId);
     if (!f2) throw new Error('no frame');

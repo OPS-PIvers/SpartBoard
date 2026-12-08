@@ -56,10 +56,11 @@ import {
   withShareContent,
 } from './boardShare';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
-import { WIDGET_CONFIG_SCHEMAS } from './widgetConfigSchemas.gen';
 import {
   checkWidgetSettings,
+  loadWidgetSchemas,
   partialWidgetSchema,
+  widgetDefinitions,
 } from './widgetConfigValidator';
 
 type Doc = Record<string, unknown>;
@@ -203,6 +204,7 @@ async function openSession(
   ctx: ToolContext,
   screen: ScreenShape
 ): Promise<WriteSession> {
+  await loadWidgetSchemas();
   return {
     ctx,
     access: await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email),
@@ -291,7 +293,7 @@ function resolveSchema(schema: unknown, depth = 0): Doc | null {
   if (!isObject(schema) || depth > 10) return null;
   if (typeof schema.$ref === 'string')
     return resolveSchema(
-      WIDGET_CONFIG_SCHEMAS.definitions[
+      widgetDefinitions()[
         decodeURIComponent(schema.$ref.replace(/^#\/definitions\//, ''))
       ],
       depth + 1
@@ -960,6 +962,7 @@ async function commitBoardChange(
   change: (before: Doc) => Promise<Change>
 ): Promise<EditResult> {
   const spend: BoardSpend = { reservedAt: null, maybeLanded: false };
+  await loadWidgetSchemas();
   try {
     return await commitBoardAttempts(
       ctx,

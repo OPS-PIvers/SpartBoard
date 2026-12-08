@@ -1,0 +1,1 @@
+- [ ] **PT-97 🤖 My groups open questions**: mentoring content owner, Danielson rubric details for evaluators (D9), whether department groups differ from PLCs.

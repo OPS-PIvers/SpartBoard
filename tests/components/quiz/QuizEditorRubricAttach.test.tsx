@@ -136,9 +136,12 @@ const selectQuestion = (text: string) => {
 
 const attachLibraryRubric = () => {
   fireEvent.click(detail().getByRole('button', { name: 'Attach Rubric' }));
-  fireEvent.change(screen.getByLabelText('Library'), {
-    target: { value: LIBRARY_RUBRIC.id },
-  });
+  fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+  fireEvent.click(
+    screen.getByRole('menuitem', {
+      name: (n) => n.startsWith(LIBRARY_RUBRIC.title),
+    })
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Attach to question' }));
 };
 

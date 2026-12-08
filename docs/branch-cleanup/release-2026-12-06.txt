@@ -1,2 +1,0 @@
-claude/project-thread-57j71i (Release 2026.12.06, #7389)
-claude/release-2026-12-06-followups (release 2026.12.06 follow-ups)

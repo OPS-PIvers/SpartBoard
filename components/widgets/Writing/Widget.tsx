@@ -1,4 +1,8 @@
-import React from 'react';
+import React, { use } from 'react';
+import {
+  AssignmentPageIntentContext,
+  useAssignmentPageIntent,
+} from '@/components/libraryPage/assignmentPageIntent';
 import type { WidgetData, WritingConfig } from '@/types';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { useAuth } from '@/context/useAuth';
@@ -95,6 +99,24 @@ export const WritingWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     config.view === 'monitor' ? config.monitorSessionId : undefined;
   const resultsId =
     config.view === 'results' ? config.resultsSessionId : undefined;
+  const { user } = useAuth();
+  const { updateWidget } = useDashboard();
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  const fromLibraryPage = use(AssignmentPageIntentContext) != null;
+  const sessions = useWritingAssignmentSessions(
+    fromLibraryPage ? user?.uid : undefined
+  );
+  useAssignmentPageIntent({
+    assignments: sessions.records,
+    loading: sessions.loading,
+    open: (r, results) =>
+      updateWidget(widget.id, {
+        config: results
+          ? { ...config, view: 'results', resultsSessionId: r.id }
+          : { ...config, view: 'monitor', monitorSessionId: r.id },
+      }),
+    onPage: !!monitorId || !!resultsId,
+  });
   return (
     <WidgetLayout
       padding="p-0"

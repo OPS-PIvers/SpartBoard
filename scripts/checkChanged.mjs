@@ -153,6 +153,11 @@ export function planChecks(
       name: 'tour anchors',
       cmd: pnpm('run', 'check:tour-anchors'),
     });
+  if (
+    any(/^(backlog\/|AGENT_BACKLOG\.md$|PAUL_TODO\.md$)/) ||
+    deleted.some((f) => f.startsWith('backlog/'))
+  )
+    steps.push({ name: 'backlog', cmd: pnpm('run', 'backlog', 'check') });
   if (any(SHARED_TYPES) || goneApp)
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
   if (fns.length || goneIn('functions/'))

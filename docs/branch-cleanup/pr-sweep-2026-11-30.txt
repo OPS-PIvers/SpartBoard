@@ -1,8 +1,0 @@
-nightly/build-2026-11-30 (#6949 SSRF guard site-local range)
-nightly/widgets-2026-11-30 (#6946 Calendar day rollover refetch)
-nightly/dashboard-2026-11-30 (#6947 Dock cancelled collapse offset)
-nightly/admin-2026-11-30 (#6948 poll CSV formula guard)
-claude/deps-safe-2026-11-30 (#6951 recharts 3.11.3)
-nightly/unifier-log-2026-11-30 (#6941 unifier run 162 log)
-nightly/debugger-log-2026-11-30 (#6950 debugger run 139 log)
-claude/project-thread-g0jn7c (this sweep's cleanup list)

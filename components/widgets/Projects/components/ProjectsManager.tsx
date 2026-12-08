@@ -28,10 +28,16 @@ import type {
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import { useProjectLibrary } from '@/hooks/useProjectLibrary';
-import { useProjectRuns } from '@/hooks/useProjectRuns';
+import {
+  useProjectLibrary,
+  type UseProjectLibraryResult,
+} from '@/hooks/useProjectLibrary';
+import {
+  useProjectRuns,
+  type UseProjectRunsResult,
+} from '@/hooks/useProjectRuns';
 import { useRubrics } from '@/hooks/useRubrics';
-import { useFolders } from '@/hooks/useFolders';
+import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import {
   BulkActionBar,
   FolderPickerPopover,
@@ -66,6 +72,8 @@ import {
   syncRunFromProject,
 } from '@/utils/projectRunWrites';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
+import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
+import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
 
 const formatDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
@@ -129,25 +137,47 @@ interface RunEntry {
   project: ProjectDefinition | undefined;
 }
 
-interface ProjectsManagerProps {
-  widget: WidgetData;
-  /** Switches the widget to the board view for this project. */
-  onOpenBoard: (projectId: string) => void;
-  onSetupGroups: (projectId: string) => void;
-  onGrade: (projectId: string) => void;
+export interface ProjectsLibrarySources {
+  library: UseProjectLibraryResult;
+  runs: UseProjectRunsResult;
+  folders: UseFoldersResult;
 }
+
+type ProjectsManagerProps =
+  | {
+      widget: WidgetData;
+      libraryPage?: undefined;
+      /** Switches the widget to the board view for this project. */
+      onOpenBoard: (projectId: string) => void;
+      onSetupGroups: (projectId: string) => void;
+      onGrade: (projectId: string) => void;
+    }
+  | {
+      /** On the Library page: library only, no board actions, the editor opens as a page. */
+      libraryPage: LibraryPageHost<ProjectsConfig, ProjectsLibrarySources>;
+      widget?: undefined;
+      onOpenBoard?: undefined;
+      onSetupGroups?: undefined;
+      onGrade?: undefined;
+    };
+
+const noop = (): void => undefined;
 
 export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   widget,
-  onOpenBoard,
-  onSetupGroups,
-  onGrade,
+  libraryPage,
+  onOpenBoard = noop,
+  onSetupGroups = noop,
+  onGrade = noop,
 }) => {
-  const config = widget.config as ProjectsConfig;
+  const config = (libraryPage?.config ?? widget?.config) as ProjectsConfig;
+  const widgetId = widget?.id;
+  const sources = libraryPage?.sources;
   const { updateWidget, addToast, rosters } = useDashboard();
   const { user } = useAuth();
   const userId = user?.uid;
 
+  const liveLibrary = useProjectLibrary(sources?.library ? undefined : userId);
   const {
     projects,
     loading,
@@ -157,26 +187,40 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     setArchived,
     duplicateProject,
     reorderProjects,
-  } = useProjectLibrary(userId);
+  } = sources?.library ?? liveLibrary;
   const libraryDuplicate = useLibraryDuplicate({
     duplicate: duplicateProject,
     addToast,
     errorMessage: 'That project could not be duplicated.',
   });
-  const { runs, loading: runsLoading } = useProjectRuns(userId);
-  const { rubrics } = useRubrics(userId);
-  const folderState = useFolders(userId, 'projects');
+  const liveRuns = useProjectRuns(sources?.runs ? undefined : userId);
+  const { runs, loading: runsLoading } = sources?.runs ?? liveRuns;
+  const { rubrics } = useRubrics(sources ? undefined : userId);
+  const liveFolders = useFolders(
+    sources?.folders ? undefined : userId,
+    'projects'
+  );
+  const folderState = sources?.folders ?? liveFolders;
 
-  const tab: LibraryTab = config.managerTab ?? 'library';
+  const tab: LibraryTab = libraryPage
+    ? 'library'
+    : (config.managerTab ?? 'library');
+  const pageUpdate = libraryPage?.update;
   const update = useCallback(
-    (updates: Partial<ProjectsConfig>) =>
-      updateWidget(widget.id, { config: { ...config, ...updates } }),
-    [config, updateWidget, widget.id]
+    (updates: Partial<ProjectsConfig>) => {
+      if (pageUpdate) pageUpdate(updates);
+      else if (widgetId)
+        updateWidget(widgetId, { config: { ...config, ...updates } });
+    },
+    [config, pageUpdate, updateWidget, widgetId]
   );
   const setTab = (next: LibraryTab): void =>
     update({ managerTab: next as ProjectsConfig['managerTab'] });
 
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [widgetEditingId, setWidgetEditingId] = useState<string | null>(null);
+  const [pageEditingId, setPageEditingId] = useLibraryPageItem<string>();
+  const editingId = libraryPage ? pageEditingId : widgetEditingId;
+  const setEditingId = libraryPage ? setPageEditingId : setWidgetEditingId;
   const [folderPickerTarget, setFolderPickerTarget] =
     useState<ProjectDefinition | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -453,7 +497,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         onClick: () => void projectDelete.deleteOne(project),
       },
     ];
-    if (run) {
+    if (run && !libraryPage) {
       secondary.splice(1, 0, {
         id: 'manage-groups',
         label: 'Manage groups',
@@ -487,19 +531,25 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
             : undefined
         }
         primaryAction={
-          run
+          libraryPage
             ? {
-                label: 'Open board',
-                icon: LayoutList,
-                onClick: () => onOpenBoard(project.id),
+                label: 'Edit',
+                icon: SquarePen,
+                onClick: () => setEditingId(project.id),
               }
-            : {
-                label: 'Set up groups',
-                icon: Users,
-                onClick: () => onSetupGroups(project.id),
-                disabled: project.steps.length === 0,
-                disabledReason: 'Add at least one step first.',
-              }
+            : run
+              ? {
+                  label: 'Open board',
+                  icon: LayoutList,
+                  onClick: () => onOpenBoard(project.id),
+                }
+              : {
+                  label: 'Set up groups',
+                  icon: Users,
+                  onClick: () => onSetupGroups(project.id),
+                  disabled: project.steps.length === 0,
+                  disabledReason: 'Add at least one step first.',
+                }
         }
         secondaryActions={secondary}
         viewMode={view.state.viewMode}
@@ -627,6 +677,21 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   /* ─── Shell ───────────────────────────────────────────────────────────── */
 
   const editingProject = editingId ? projectById.get(editingId) : undefined;
+  const renderEditor = (
+    project: ProjectDefinition,
+    asPage?: { backLabel: string }
+  ) => (
+    <ProjectEditorModal
+      isOpen
+      project={project}
+      rubrics={rubrics}
+      folders={folderState.folders}
+      teacherUid={userId ?? ''}
+      onSave={handleSaveProject}
+      onClose={() => setEditingId(null)}
+      asPage={asPage}
+    />
+  );
 
   const folderSidebarSlot =
     tab === 'library' && userId ? (
@@ -659,7 +724,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         active: activeRuns.length,
         archive: archiveEntries.length,
       }}
-      visibleTabs={['library', 'active', 'archive']}
+      visibleTabs={libraryPage ? [] : ['library', 'active', 'archive']}
       primaryAction={
         tab === 'library'
           ? {
@@ -685,11 +750,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               userId ? (
                 <button
                   type="button"
-                  {...tourAttr(
-                    'projects.selection-mode',
-                    widget.id,
-                    'projects'
-                  )}
+                  {...tourAttr('projects.selection-mode', widgetId, 'projects')}
                   onClick={() => {
                     if (selectionMode) {
                       selection.clear();
@@ -767,11 +828,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => update({ pendingImport: null })}
-                  {...tourAttr(
-                    'projects.discard-import',
-                    widget.id,
-                    'projects'
-                  )}
+                  {...tourAttr('projects.discard-import', widgetId, 'projects')}
                   className="rounded-lg px-2 py-1 font-semibold text-slate-600 hover:bg-white/70"
                   style={{
                     fontSize:
@@ -903,17 +960,19 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
         />
       )}
 
-      {editingProject && (
-        <ProjectEditorModal
-          isOpen
-          project={editingProject}
-          rubrics={rubrics}
-          folders={folderState.folders}
-          teacherUid={userId ?? ''}
-          onSave={handleSaveProject}
-          onClose={() => setEditingId(null)}
-        />
-      )}
+      {editingProject &&
+        (libraryPage ? (
+          <div
+            className="fixed inset-0 z-modal flex flex-col bg-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingProject.title}
+          >
+            {renderEditor(editingProject, { backLabel: 'Back to Projects' })}
+          </div>
+        ) : (
+          renderEditor(editingProject)
+        ))}
     </>
   );
 };

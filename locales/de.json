@@ -98,6 +98,7 @@
       "backgrounds": "Hintergründe",
       "assignments": "Aufgaben",
       "gradebook": "Notenbuch",
+      "library": "Bibliothek",
       "caseload": "Betreuungsliste",
       "studentSupports": "Schülerunterstützung",
       "classes": "Meine Klassen",
@@ -2126,7 +2127,8 @@
       "guidedLearning": "Geführtes Lernen",
       "miniApp": "Mini-App",
       "flashcards": "Karteikarten",
-      "writing": "Schreiben"
+      "writing": "Schreiben",
+      "activityWall": "Aktivitätswand"
     },
     "flashcardKind": {
       "check": "Überprüfung",
@@ -3957,8 +3959,7 @@
       "timeUpTitle": "Die Zeit ist um",
       "tabSubmitTitle": "Du hast die Seite zu oft verlassen",
       "submittingAnswers": "Deine Antworten werden abgegeben…",
-      "forcedTab": "Du hast die Seite zu oft verlassen. Deine Aufgabe wurde abgegeben. Sprich mit deiner Lehrkraft, wenn du denkst, dass das ein Fehler war.",
-      "tryAgainError": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
+      "forcedTab": "Du hast die Seite zu oft verlassen. Deine Aufgabe wurde abgegeben. Sprich mit deiner Lehrkraft, wenn du denkst, dass das ein Fehler war."
     },
     "speak": {
       "player": {
@@ -4221,7 +4222,12 @@
   },
   "studentAssignment": {
     "excludedTitle": "Diese Aufgabe ist nicht für dich",
-    "excludedBody": "Deine Lehrkraft hat dir diese Aufgabe nicht zugewiesen. Frage nach, wenn du glaubst, dass das ein Fehler ist."
+    "excludedBody": "Deine Lehrkraft hat dir diese Aufgabe nicht zugewiesen. Frage nach, wenn du glaubst, dass das ein Fehler ist.",
+    "attemptsLeft_one": "Du hast noch {{count}} Versuch.",
+    "attemptsLeft_other": "Du hast noch {{count}} Versuche.",
+    "attemptsUnlimited": "Du hast unbegrenzt viele Versuche.",
+    "newAttempt": "Neuer Versuch",
+    "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
   },
   "widgetSettings": {
     "random": {
@@ -5218,8 +5224,11 @@
     "hint": "Schüler können bei jeder Frage sehen, was sie im letzten Versuch geantwortet haben.",
     "marksLabel": "Richtig- oder Falsch-Markierungen anzeigen",
     "marksHint": "Schüler können sehen, ob ihre Antwort auf diese Frage richtig oder falsch war, wenn sie vorherige Versuche ansehen. Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
+    "copyLabel": "Schülern erlauben, ihre vorherigen Antworten zu kopieren",
+    "copyHint": "Schüler können ihre letzte Antwort kopieren, auch wenn Kopieren und Einfügen gesperrt ist.",
     "show": "Vorherige Versuche anzeigen",
     "hide": "Vorherige Versuche ausblenden",
-    "heading": "Deine letzte Antwort"
+    "heading": "Deine letzte Antwort",
+    "copy": "In meine Antwort kopieren"
   }
 }

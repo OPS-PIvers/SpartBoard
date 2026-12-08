@@ -17,13 +17,18 @@ export type AssignStepId =
   | 'sheets'
   | 'written'
   | 'writing'
+  | 'wall'
   | 'sharing';
 
 /** Steps of the class group editor, which reuses this stepper. */
 export type GroupStepId =
   'group-students' | 'group-symbol' | 'group-schedule' | 'group-settings';
 
-export type StepperStepId = AssignStepId | GroupStepId;
+/** Steps of a student's accommodations on Student supports, which reuses this stepper. */
+export type AccommodationStepId =
+  'acc-class' | 'acc-questions' | 'acc-time' | 'acc-help' | 'acc-focus';
+
+export type StepperStepId = AssignStepId | GroupStepId | AccommodationStepId;
 
 export type AssignActivity =
   'quiz' | 'video' | 'gl' | 'flashcards' | 'miniapp' | 'writing';
@@ -110,6 +115,7 @@ const TITLES: Record<AssignStepId, string> = {
   sheets: 'Response sheets',
   written: 'Written answers',
   writing: 'Writing rules',
+  wall: 'Wall rules',
   sharing: 'Sharing',
 };
 

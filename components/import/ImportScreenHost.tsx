@@ -8,12 +8,10 @@ import { useImportConversionSettingsState } from '@/hooks/useImportConversionSet
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import type { ConversionInput } from '@/utils/import/aiConversion';
 import { BoardImportFlow } from './conversion/BoardImportFlow';
-import { RubricImportReview } from './RubricImportReview';
+import { RubricImportFlow, type RubricImportJob } from './RubricImportFlow';
 import { saveRubricDoc } from '@/hooks/useRubrics';
-import {
-  rubricFromSend,
-  type RubricFromSend,
-} from '@/utils/import/rubricFromSend';
+import { rubricFromSend } from '@/utils/import/rubricFromSend';
+import { RUBRIC_AI_IMPORT_FEATURE } from '@/hooks/useRubricAiImport';
 import {
   IMPORT_INBOX_EVENT,
   IMPORT_INBOX_PARAM,
@@ -43,6 +41,7 @@ import {
   importSourceKind,
   importTypeOn,
   isForm,
+  isRubricFile,
   importRoute,
   usesAi,
 } from './importTargets';
@@ -97,10 +96,10 @@ interface ImportScreenHostProps {
   placeNotebook: (file: File, point?: ImportDropPoint) => void;
 }
 
-interface RubricJob extends RubricFromSend {
+type RubricJob = RubricImportJob & {
   id: string;
   sentId?: string;
-}
+};
 
 interface BoardJob {
   id: string;
@@ -184,11 +183,11 @@ export const ImportScreenHost: React.FC<ImportScreenHostProps> = (props) => {
         />
       )}
       {rubricJob && user && (
-        <RubricImportReview
+        <RubricImportFlow
           key={rubricJob.id}
-          draft={rubricJob.rubric}
-          warnings={rubricJob.warnings}
+          job={rubricJob}
           onCancel={() => setRubricJob(null)}
+          onError={(message) => addToast(message, 'error')}
           onSave={async (rubric) => {
             await saveRubricDoc(user.uid, rubric);
             setRubricJob(null);
@@ -243,7 +242,9 @@ const OpenImportScreen: React.FC<
   // AI Conversions: each widget's switch, the AI flag, and never from a read-only view-as tab (the server checks again).
   const aiReady = canAccessFeature('gemini-functions') && !outward.locked;
   const aiOn = (target: ImportTarget): boolean =>
-    aiReady && importAiOn(settings, target);
+    aiReady &&
+    importAiOn(settings, target) &&
+    (target !== 'rubric' || canAccessFeature(RUBRIC_AI_IMPORT_FEATURE));
   const {
     activeDashboard,
     addWidget,
@@ -399,11 +400,25 @@ const OpenImportScreen: React.FC<
   ): Promise<void> => {
     const r = importRoute(target);
     const input = conversionInputFor(source);
-    if (!r || !input) return;
+    // A rubric's PDF, Word file or picture is read by the AI itself.
+    const file =
+      r?.landing === 'library' && isRubricFile(source)
+        ? source.file
+        : undefined;
+    if (!r || (!input && !file)) return;
     // A declined confirm leaves the window open, so the teacher keeps their list.
     if (outward.active && !(await outward.confirm('Import with AI'))) return;
     closeImportScreen();
-    if (r.landing === 'board') {
+    if (r.landing === 'library') {
+      const sentId = sentIdOf(source);
+      onRubric({
+        id: crypto.randomUUID(),
+        read: file ? { file } : { ...(input ? { input } : {}) },
+        ...(sentId ? { sentId } : {}),
+      });
+      return;
+    }
+    if (r.landing === 'board' && input) {
       const sentId = sentIdOf(source);
       onStartBoard({
         id: crypto.randomUUID(),
@@ -412,7 +427,7 @@ const OpenImportScreen: React.FC<
       });
       return;
     }
-    review({ ...source, conversion: input }, target);
+    if (input) review({ ...source, conversion: input }, target);
   };
 
   const placePoll = (source: PendingSource): void => {
@@ -496,7 +511,10 @@ const OpenImportScreen: React.FC<
       const sentId = sentIdOf(source);
       onRubric({
         id: crypto.randomUUID(),
-        ...rubricFromSend(sent, source.title ?? source.inboxItem?.title ?? ''),
+        ready: rubricFromSend(
+          sent,
+          source.title ?? source.inboxItem?.title ?? ''
+        ),
         ...(sentId ? { sentId } : {}),
       });
       return;

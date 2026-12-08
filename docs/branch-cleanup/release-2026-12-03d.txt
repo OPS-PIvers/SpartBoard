@@ -1,2 +1,0 @@
-release-fix/lift-close-keeps-class-deadlines (release fix #7227 for release 2026.12.03d #7226)
-claude/project-thread-aaazsd (pinned release branch for 2026.12.03d #7226)

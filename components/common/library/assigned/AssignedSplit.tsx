@@ -12,7 +12,7 @@ import {
   splitRank,
   type SplitClass,
   type SplitView,
-} from './assignedSplit';
+} from './assignedSplitModel';
 
 export interface SplitItem {
   id: string;

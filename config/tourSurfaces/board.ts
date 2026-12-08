@@ -73,6 +73,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.boards': MENU,
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
+      'sidebar.library': MENU,
       'sidebar.caseload': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
@@ -210,6 +211,17 @@ export const SURFACES: TourSurfaceMap = {
     parent: 'board.assignments-hub',
     needs: ['class'],
   },
+  'board.library-page': {
+    label: 'Library page (sidebar Library; URL /library)',
+    kind: 'page',
+    opensWith: 'sidebar.library',
+    files: ['components/libraryPage/'],
+    inner: {
+      'library-page.folders-close': 'library-page.folders',
+      'library-page.assignment-back':
+        'assignments-hub.row:assignments-hub#row-1',
+    },
+  },
   'board.caseload': {
     label: 'Caseload page for support staff (sidebar Caseload; URL /caseload)',
     kind: 'page',
@@ -229,17 +241,28 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.note-reply-text': 'caseload.tab:caseload#notes',
       'caseload.note-reply-save': 'caseload.tab:caseload#notes',
       'caseload.note-reply-cancel': 'caseload.tab:caseload#notes',
-      'caseload.back': 'caseload.work-row:caseload#row-0',
-      'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
-      'caseload.result-row': 'caseload.work-row:caseload#row-0',
-      'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
-      'caseload.student-version': 'caseload.work-row:caseload#row-0',
-      'caseload.run-menu': 'caseload.work-row:caseload#row-0',
+      'caseload.note-thread': 'caseload.tab:caseload#notes',
+      'caseload.note-edit': 'caseload.tab:caseload#notes',
+      'caseload.note-delete': 'caseload.tab:caseload#notes',
+      'caseload.note-edit-text': 'caseload.tab:caseload#notes',
+      'caseload.note-edit-save': 'caseload.tab:caseload#notes',
+      'caseload.note-edit-cancel': 'caseload.tab:caseload#notes',
+      'caseload.back': 'caseload.tab:caseload#assignments',
+      'caseload.status-bucket': 'caseload.tab:caseload#assignments',
+      'caseload.result-row': 'caseload.tab:caseload#assignments',
+      'caseload.answers-toggle': 'caseload.tab:caseload#assignments',
+      'caseload.student-version': 'caseload.tab:caseload#assignments',
+      'caseload.run-menu': 'caseload.tab:caseload#assignments',
       'caseload.run-action': 'caseload.run-menu',
       'caseload.run-minutes': 'caseload.run-action:caseload#add-time',
       'caseload.run-add-time': 'caseload.run-action:caseload#add-time',
       'caseload.run-cancel': 'caseload.run-action:caseload#add-time',
-      'caseload.run-start': 'caseload.work-row:caseload#row-0',
+      'caseload.run-start': 'caseload.tab:caseload#assignments',
+      'caseload.tab': 'caseload.student-row:caseload#row-0',
+      'caseload.now-row': 'caseload.overview',
+      'caseload.now-status': 'caseload.overview',
+      'caseload.now-status-item': 'caseload.now-status:caseload#row-1',
+      'caseload.now-time': 'caseload.overview',
       'caseload.accommodations-start-hold':
         'caseload.tab:caseload#accommodations',
       'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
@@ -256,23 +279,52 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/supportStaff/studentSupports/'],
     inner: {
       'student-supports.note-connect':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-text':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-readers':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reader':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-save':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply-text':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply-save':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply-cancel':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-thread':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-delete':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit-text':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit-save':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit-cancel':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.notes-close':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.log-close':
+        'student-supports.log-cell:student-supports',
+      'student-supports.remove-staff':
+        'student-supports.staff-cell:student-supports',
+      'student-supports.edit-staff':
+        'student-supports.staff-cell:student-supports',
+      'student-supports.add-staff-class': 'student-supports.add-staff',
+      'student-supports.accommodations-edit':
+        'student-supports.accommodations-cell:student-supports',
+      'student-supports.accommodations-step':
+        'student-supports.accommodations-edit:student-supports',
+      'student-supports.accommodations-class':
+        'student-supports.accommodations-edit:student-supports',
+      'student-supports.accommodations-continue':
+        'student-supports.accommodations-edit:student-supports',
     },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.

@@ -83,6 +83,9 @@ jobs:
         run: |
           mapfile -t md < <(grep -E '\.(ts|tsx|js|jsx|json|css|md)$' changed-files.txt | while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
           (( ${#md[@]} == 0 )) || npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" --check "${md[@]}"
+      # Backlog items are one file each (AGENT_BACKLOG.md); this fails on an item added to a root file or a duplicate ID.
+      - name: Backlog check
+        run: node scripts/backlog.mjs check --changed changed-files.txt
       # Rules tests run only when the rules, their tests or app code those tests import changed.
       - id: rules
         run: |
