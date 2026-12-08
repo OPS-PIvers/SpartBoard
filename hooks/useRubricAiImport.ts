@@ -18,6 +18,8 @@ const RUBRIC_AI_KINDS = IMPORT_SOURCE_KINDS.filter(
 
 export interface RubricAiImport {
   available: boolean;
+  /** An admin has the preview but the Rubric with AI switch in Import anything is off. */
+  switchOff?: boolean;
   /** Asks first in a view-as tab, where the read runs as the viewed teacher. */
   confirm: () => Promise<boolean>;
 }
@@ -29,19 +31,20 @@ export const FIXTURE_RUBRIC_AI: RubricAiImport = {
 };
 
 export function useRubricAiImport(): RubricAiImport {
-  const { canAccessFeature } = useAuth();
+  const { canAccessFeature, isAdmin } = useAuth();
   const flagged =
     canAccessFeature(RUBRIC_AI_IMPORT_FEATURE) &&
     canAccessFeature('gemini-functions');
-  const { settings } = useImportConversionSettingsState(flagged);
+  const { settings, loaded } = useImportConversionSettingsState(flagged);
   const outward = useViewAsOutward();
-  const available =
-    flagged &&
-    !outward.locked &&
+  const switchedOn =
     importAiOn(settings, 'rubric') &&
     RUBRIC_AI_KINDS.some((k) => importSourceOffers(settings, k, 'rubric'));
+  const available = flagged && !outward.locked && switchedOn;
   return {
     available,
+    switchOff:
+      flagged && loaded && !outward.locked && !switchedOn && isAdmin === true,
     confirm: async () =>
       !outward.active || (await outward.confirm('Import with AI')),
   };

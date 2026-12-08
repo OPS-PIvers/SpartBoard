@@ -108,7 +108,7 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     expect(dialog.querySelector('[data-fullscreen]')).not.toBeNull();
   });
 
-  it('opens the CSV import dialog at the top level, above the host editor', () => {
+  it('opens the Import dialog at the top level, above the host editor', () => {
     render(
       <div data-testid="host" style={{ position: 'fixed', zIndex: 10000 }}>
         <AuthContext.Provider value={auth}>
@@ -122,9 +122,9 @@ describe('RubricBuilderPanel as the rubric modal', () => {
         </AuthContext.Provider>
       </div>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
-    const csvDialog = screen.getByRole('dialog', { name: 'CSV import format' });
-    expect(screen.getByTestId('host').contains(csvDialog)).toBe(false);
-    expect(csvDialog.parentElement?.parentElement).toBe(document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import Rubric' });
+    expect(screen.getByTestId('host').contains(dialog)).toBe(false);
+    expect(dialog.closest('.z-dialog')?.parentElement).toBe(document.body);
   });
 });

@@ -64,7 +64,9 @@ export type ImportSourceKind =
   /** A Google Form the extension sent; only ever handed over, never picked. */
   | 'form'
   /** A discussion prompt the extension sent (IMPORT.md D10); only ever handed over, never picked. */
-  | 'discussion';
+  | 'discussion'
+  /** A share link or code pasted into the adapter's `linkSource` field. */
+  | 'link';
 
 /* ─── Generic value objects ───────────────────────────────────────────────── */
 
@@ -571,7 +573,8 @@ export type ImportSourcePayload =
   | { kind: 'conversion'; input: ConversionInput }
   | { kind: 'cards'; set: ImportCardSet }
   | { kind: 'form'; form: ImportForm; title: string }
-  | { kind: 'discussion'; prompt: string; title: string };
+  | { kind: 'discussion'; prompt: string; title: string }
+  | { kind: 'link'; text: string };
 
 /** Parser result — `warnings` surface non-fatal issues in the preview. */
 export interface ImportParseResult<TData> {
@@ -631,6 +634,12 @@ export interface ImportAdapter<TData> {
    * the drop hint shows for them.
    */
   extraUpload?: { accept: string; hint: string };
+  /** A line under the file drop zone, e.g. that a read counts toward the daily AI limit. */
+  sourceNote?: string;
+  /** A paste-a-share-link field, read through `parse({ kind: 'link' })`. */
+  linkSource?: { label: string; placeholder: string };
+  /** Reviews the read in the widget's own editor: the wizard hands it over and closes, with no Preview or Confirm. */
+  handOff?: (data: TData, warnings: string[]) => void;
   /** True when this adapter can read a document with AI; the wizard offers a switch. */
   supportsAiReader?: boolean;
   /** A one-file import that saves many items; the wizard hands the file off and closes. */
