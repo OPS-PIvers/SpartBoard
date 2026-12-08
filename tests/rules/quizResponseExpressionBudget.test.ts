@@ -194,6 +194,8 @@ const writes: Record<
         revealedRubrics: { q1: { rubric: { id: 'r1' } } },
       },
       revealedRubrics: { q1: { rubric: { id: 'r1' } } },
+      grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
       ...(c.timed ? { timeUp: true } : {}),
     },
     {
@@ -209,6 +211,8 @@ const writes: Record<
       'resultsOverride.revealedExplanations': deleteField(),
       revealedRubrics: deleteField(),
       'resultsOverride.revealedRubrics': deleteField(),
+      grading: deleteField(),
+      countedChoices: deleteField(),
       ...(c.timed
         ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
         : {}),

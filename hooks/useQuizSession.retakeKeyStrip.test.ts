@@ -24,6 +24,15 @@ describe('retakeKeyStrip', () => {
     expect(patch.revealedAnswers.isEqual(deleteField())).toBe(true);
   });
 
+  it('deletes the previous attempt grades and picks', () => {
+    const patch = retakeKeyStrip({
+      grading: { q1: { pointsAwarded: 2, gradedBy: 't1', gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q2'] } },
+    });
+    expect(Object.keys(patch).sort()).toEqual(['countedChoices', 'grading']);
+    expect(patch.grading.isEqual(deleteField())).toBe(true);
+  });
+
   it('writes nothing when no key was published', () => {
     expect(
       retakeKeyStrip({ resultsOverride: { mode: 'hidden', publishedAt: 1 } })

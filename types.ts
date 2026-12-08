@@ -6838,9 +6838,7 @@ export interface QuizResponse extends StaffResponseFields {
    * (`short`, `essay`). Keyed by `QuizQuestion.id`. Lives outside the
    * `answers[]` array so teacher writes don't need to rewrite the
    * student's answer payload, and so Firestore rules can lock students
-   * out of grading via the existing `changedKeys().hasOnly([...])`
-   * whitelist — `grading` is simply not in the list, so any student
-   * write that includes it is rejected.
+   * out of grading: a student may only delete it, on a retake.
    *
    * Auto-graded question types (MC/FIB/Matching/Ordering) do not use
    * this map; their correctness is recomputed on the fly by `gradeAnswer`.
