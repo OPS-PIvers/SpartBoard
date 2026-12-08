@@ -115,6 +115,7 @@ export const Button: React.FC<ButtonProps> = ({
         },
         'children'
       )}
+      type="button"
       className={computedClass}
       disabled={(disabled ?? false) || isLoading}
       {...props}
