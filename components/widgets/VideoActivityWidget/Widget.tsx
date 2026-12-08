@@ -625,6 +625,7 @@ const TeacherVideoActivityWidget: React.FC<{
         );
       }
     } catch (err) {
+      unsubscribeFromSession();
       addToast(
         err instanceof Error
           ? err.message
@@ -709,6 +710,39 @@ const TeacherVideoActivityWidget: React.FC<{
     onPage: config.view === 'monitor' || config.view === 'results',
   });
 
+  // Maximize and Retry remount this widget, dropping selectedSession while config still names the session.
+  const rehydratingSessionRef = useRef<string | null>(null);
+  const [rehydrateMissed, setRehydrateMissed] = useState<string | null>(null);
+  const rehydrateSession = useEffectEvent((sessionId: string) => {
+    const match = assignments.find((a) => a.id === sessionId);
+    if (!match) {
+      setRehydrateMissed(sessionId);
+      return;
+    }
+    rehydratingSessionRef.current = sessionId;
+    const open =
+      config.view === 'results' ? openArchiveResults : openArchiveMonitor;
+    void open(match).finally(() => {
+      rehydratingSessionRef.current = null;
+      // Only matters when the open failed; a success sets selectedSession.
+      setRehydrateMissed(sessionId);
+    });
+  });
+  const restoringSessionId =
+    (config.view === 'monitor' || config.view === 'results') &&
+    !selectedSession &&
+    !!uid &&
+    config.selectedActivityOwnerUid === uid &&
+    config.resultsSessionId !== rehydrateMissed
+      ? (config.resultsSessionId ?? null)
+      : null;
+  const pendingSessionId = assignmentsLoading ? null : restoringSessionId;
+  useEffect(() => {
+    if (!pendingSessionId) return;
+    if (rehydratingSessionRef.current === pendingSessionId) return;
+    rehydrateSession(pendingSessionId);
+  }, [pendingSessionId]);
+
   // ─── Guards ────────────────────────────────────────────────────────────────
 
   if (!user) {
@@ -726,7 +760,7 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
-  if (loadingActivity) {
+  if (loadingActivity || restoringSessionId) {
     return (
       <div
         className="flex flex-col items-center justify-center h-full text-slate-400"

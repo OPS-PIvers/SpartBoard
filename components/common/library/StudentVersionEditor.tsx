@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { ImagePlus, Loader2, TextQuote, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
@@ -299,14 +300,13 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
         <span className="text-sm font-semibold text-slate-700">
           {mine ? 'Your version' : 'New version'}
         </span>
-        <textarea
+        <TextAreaField
           value={draft.text}
           maxLength={STUDENT_VERSION_MAX_TEXT}
-          onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
+          onChange={(v) => setDraft((d) => ({ ...d, text: v }))}
           rows={4}
           placeholder="Leave blank to keep the class wording."
-          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800"
-          {...tourAttr('student-version.text')}
+          anchor={tourAttr('student-version.text')}
         />
       </label>
 
@@ -325,20 +325,20 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     className="h-16 w-24 shrink-0 rounded-lg bg-slate-100 object-cover"
                   />
                 ) : (
-                  <textarea
+                  <TextAreaField
                     value={s.text ?? ''}
                     aria-label="Passage"
                     rows={3}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setDraft((d) => ({
                         ...d,
                         stimuli: d.stimuli.map((x) =>
-                          x.id === s.id ? { ...x, text: e.target.value } : x
+                          x.id === s.id ? { ...x, text: v } : x
                         ),
                       }))
                     }
                     placeholder="Passage"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800"
+                    className="min-w-0 flex-1"
                   />
                 )}
                 <Button

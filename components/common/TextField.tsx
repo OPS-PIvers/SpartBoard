@@ -90,7 +90,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       value={value}
       required={required}
       aria-label={ariaLabelProp ?? chrome.ariaLabel}
-      aria-invalid={error ? true : undefined}
+      aria-invalid={error ? true : rest['aria-invalid']}
       aria-describedby={chrome.describedBy(rest['aria-describedby'])}
       onChange={(e) => {
         onChangeEvent?.(e);
@@ -182,7 +182,7 @@ export const TextAreaField: React.FC<TextAreaFieldProps> = ({
       value={value}
       required={required}
       aria-label={ariaLabelProp ?? chrome.ariaLabel}
-      aria-invalid={error ? true : undefined}
+      aria-invalid={error ? true : rest['aria-invalid']}
       aria-describedby={chrome.describedBy(rest['aria-describedby'])}
       onChange={(e) => {
         onChangeEvent?.(e);
@@ -299,7 +299,7 @@ export const NumberField: React.FC<NumberFieldProps> = ({
       value={draft}
       required={required}
       aria-label={ariaLabelProp ?? chrome.ariaLabel}
-      aria-invalid={error ? true : undefined}
+      aria-invalid={error ? true : rest['aria-invalid']}
       aria-describedby={chrome.describedBy(rest['aria-describedby'])}
       onChange={(e) => {
         setDraft(e.target.value);
