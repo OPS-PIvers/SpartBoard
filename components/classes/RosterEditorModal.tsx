@@ -119,6 +119,8 @@ interface RosterEditorModalProps {
     staff: SupportStaffListEntry[];
     names: Record<string, string>;
   };
+  /** False skips the open animation, for a class switch or reload while the editor is already showing. */
+  animateIn?: boolean;
 }
 
 const rosterFingerprint = (students: Student[]): string =>
@@ -159,6 +161,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   supportStaffFixture,
   classActions,
   classExtras,
+  animateIn = true,
 }) => {
   const { t } = useTranslation();
   const isPage = variant === 'page';
@@ -947,6 +950,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       <Modal
         isOpen={isOpen}
         onClose={() => void requestClose()}
+        animateIn={animateIn}
         allowFullscreen
         maxWidth="max-w-5xl"
         className="h-[85vh]"
@@ -974,6 +978,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={() => void requestClose()}
+      animateIn={animateIn}
       fullscreen
       onFullscreenChange={(next) => {
         if (!next) void requestClose();
@@ -1363,10 +1368,21 @@ const classLabel = (r: ClassRoster, props: ClassNavProps) =>
 /** Option A: the teacher's classes down the left of the Edit Class page, styled like the team page rail. */
 const ClassRail: React.FC<ClassNavProps> = (props) => {
   const { listLabel, count } = useClassNavLabels();
+  const navRef = useRef<HTMLElement>(null);
+  // The page remounts on a class switch, so bring the open class back into view in a long rail.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !on) return;
+    // Layout offsets, not rects: the opening zoom scales rects. 24 keeps the rail's bottom padding.
+    const end = on.offsetTop + on.offsetHeight + 24 - nav.clientHeight;
+    if (end > nav.scrollTop) nav.scrollTop = end;
+  }, [props.currentId]);
   return (
     <nav
+      ref={navRef}
       aria-label={listLabel}
-      className="hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
+      className="relative hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
     >
       <p className="px-3 pt-2 pb-1.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
         {listLabel}

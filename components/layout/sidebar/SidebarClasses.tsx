@@ -28,6 +28,7 @@ import {
 import { useTeacherBellPeriodOptions } from '@/hooks/useTeacherBellPeriods';
 import { auth, functions } from '@/config/firebase';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
+import { useOpenEntrance } from '@/components/classes/useOpenEntrance';
 import { isDevProject } from './DevSyncFromProdButton';
 import { SupportStaffModal } from '@/components/classes/SupportStaffModal';
 import { useSupportStaffClassNotes } from '@/hooks/useSupportStaffClassNotes';
@@ -481,6 +482,9 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   // The open class's own actions, for the Edit Class page header.
   const editorKey = `${editingRosterId ?? ''}:${editorReloads}`;
   const reloadEditor = () => setEditorReloads((n) => n + 1);
+  const editorAnimateIn = useOpenEntrance(
+    editingRosterId === null ? null : editorKey
+  );
   const editorActions =
     classEditorPage && editingRoster
       ? classActionItems(t, {
@@ -720,6 +724,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         <RosterEditorModal
           key={editorKey}
           isOpen
+          animateIn={editorAnimateIn}
           roster={editingRoster}
           onClose={() => setEditingRosterId(null)}
           onSave={handleSaveRoster}
