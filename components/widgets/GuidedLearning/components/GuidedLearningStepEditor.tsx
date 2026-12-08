@@ -14,6 +14,7 @@ import { TargetsField } from '@/components/quiz/targets/TargetsField';
 import { tourAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface Props {
   step: GuidedLearningStep;
   /** 1-indexed position of this step among all steps. Shown in the header. */
@@ -509,12 +510,12 @@ const StepMediaUpload: React.FC<{
           e.target.value = '';
         }}
       />
-      <button
-        type="button"
-        {...tourAttr('gl-editor.step-upload')}
+      <TextLinkButton
         onClick={() => inputRef.current?.click()}
         disabled={progress !== null}
-        className="flex items-center gap-1.5 text-xs font-bold text-brand-blue-primary hover:text-brand-blue-dark disabled:opacity-60 transition-colors"
+        anchor={tourAttr('gl-editor.step-upload')}
+        tone="brand"
+        block
       >
         {progress !== null ? (
           <>
@@ -527,7 +528,7 @@ const StepMediaUpload: React.FC<{
             {buttonLabel}
           </>
         )}
-      </button>
+      </TextLinkButton>
       {error && (
         <p className="text-red-600 text-xs font-medium mt-1">{error}</p>
       )}

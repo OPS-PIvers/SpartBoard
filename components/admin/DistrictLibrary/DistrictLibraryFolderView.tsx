@@ -57,6 +57,7 @@ import {
 import { saveDistrictLibraryTargeting } from '@/hooks/useDistrictLibraryAdmin';
 import { DistrictLibraryTargetingEditor } from './DistrictLibraryTargetingEditor';
 import { Checkbox } from '@/components/common/Checkbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
 export type AdminPlace = string;
@@ -510,9 +511,9 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
                 {showPath ? item.title : shortTitle(item.title)}
               </span>
               {item.status === 'draft' && (
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-700">
+                <StatusBadge tone="neutral" shape="tag">
                   Draft
-                </span>
+                </StatusBadge>
               )}
             </div>
             <div className="text-xs text-slate-500">

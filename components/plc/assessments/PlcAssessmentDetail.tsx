@@ -57,6 +57,7 @@ import {
 } from './assessmentListSelectors';
 import { AssessmentStatusBadge } from './PlcAssessmentList';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcAssessmentDetailProps {
   plc: Plc;
@@ -252,13 +253,15 @@ const TargetAggregateRow: React.FC<{
           </span>
         </span>
         {row.lowSample && (
-          <span
+          <StatusBadge
+            tone="warn"
+            uppercase={false}
+            className="shrink-0"
             title="Fewer than 5 scored student-question pairs"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-xxs font-bold text-amber-800"
           >
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
             Low sample
-          </span>
+          </StatusBadge>
         )}
         <span className="w-10 shrink-0 text-right text-sm font-bold tabular-nums text-slate-700">
           {row.correctPercent}%

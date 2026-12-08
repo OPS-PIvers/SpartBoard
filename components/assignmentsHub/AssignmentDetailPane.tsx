@@ -58,7 +58,9 @@ import type {
   QuizPlcActions,
   UnifiedAssignmentRow,
 } from './useUnifiedAssignments';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const SCHOOLOGY_PREFIX = 'schoology:';
 
 const STATUS_ORDER = [
@@ -103,11 +105,16 @@ const RosterRow: React.FC<{
           )}
       </div>
       {row.skipped ? (
-        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+        <StatusBadge
+          tone="warn"
+          size="xs"
+          uppercase={false}
+          className="shrink-0"
+        >
           {t('assignmentsHub.detail.skippedStatus', {
             defaultValue: 'Skipped',
           })}
-        </span>
+        </StatusBadge>
       ) : row.removed ? (
         <span className="shrink-0 text-xs font-medium text-slate-400">
           {t('assignmentsHub.detail.removedStatus', {
@@ -579,14 +586,13 @@ export const AssignmentDetailPane: React.FC<{
                   defaultValue: 'Close now',
                 })}
               </button>
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={openEditor}
-                {...tourAttr('assignments-hub.edit')}
-                className="text-xs font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors"
+                anchor={tourAttr('assignments-hub.edit')}
+                tone="brand"
               >
                 {t('assignmentsHub.detail.edit', { defaultValue: 'Edit' })}
-              </button>
+              </TextLinkButton>
             </div>
           )}
         </div>
@@ -767,8 +773,7 @@ export const AssignmentDetailPane: React.FC<{
               </p>
             )}
             <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => {
                   editTokenRef.current += 1;
                   setEditing(false);
@@ -776,11 +781,11 @@ export const AssignmentDetailPane: React.FC<{
                   setSaveError(null);
                 }}
                 disabled={saving}
-                {...tourAttr('assignments-hub.edit-cancel')}
-                className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40"
+                anchor={tourAttr('assignments-hub.edit-cancel')}
+                tone="quiet"
               >
                 {t('assignmentsHub.detail.cancel', { defaultValue: 'Cancel' })}
-              </button>
+              </TextLinkButton>
               <button
                 type="button"
                 onClick={handleSave}

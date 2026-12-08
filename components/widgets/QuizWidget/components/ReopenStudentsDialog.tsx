@@ -5,6 +5,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export type ReopenStudentStatus =
   'not-started' | 'absent' | 'in-progress' | 'turned-in' | 'on-paper';
 
@@ -152,14 +153,14 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
                 <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
                   {g.label} · {g.rows.length}
                 </h3>
-                <button
-                  type="button"
+                <TextLinkButton
                   onClick={() => toggle(keys, !all)}
-                  {...tourAttr('quiz-reopen-students.select-group')}
-                  className="text-xs font-semibold text-brand-blue-primary hover:underline"
+                  anchor={tourAttr('quiz-reopen-students.select-group')}
+                  tone="brand"
+                  underline
                 >
                   {all ? 'Clear' : 'Select all'}
-                </button>
+                </TextLinkButton>
               </div>
               <ul>
                 {g.rows.map((s) => (

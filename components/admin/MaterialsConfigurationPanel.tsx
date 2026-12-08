@@ -26,6 +26,7 @@ import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface MaterialsConfigurationPanelProps {
   config: MaterialsGlobalConfig;
   onChange: (newConfig: MaterialsGlobalConfig) => void;
@@ -541,18 +542,18 @@ export const MaterialsConfigurationPanel: React.FC<
             Available Materials ({selectedItems.size}/{materialsCatalog.length}{' '}
             selected)
           </label>
-          <button
-            type="button"
+          <TextLinkButton
             onClick={toggleAll}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'materials',
               'toggleAll'
             )}
-            className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark transition-colors"
+            tone="brand"
+            size="xxs"
           >
             {isAllSelected ? 'Deselect All' : 'Select All'}
-          </button>
+          </TextLinkButton>
         </div>
 
         <div className="grid grid-cols-2 gap-2">

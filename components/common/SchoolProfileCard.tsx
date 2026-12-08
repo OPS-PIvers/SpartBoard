@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { ExternalLink, Globe } from 'lucide-react';
 import { browserName, type SchoolProfileState } from '@/utils/schoolProfile';
@@ -105,13 +106,15 @@ export const SchoolProfileCard: React.FC<SchoolProfileCardProps> = ({
       {!otherBrowser && onRecheck && (
         <>
           {/* no-tour-anchor: student page; live tours run in the teacher app */}
-          <button
+          <Button
             type="button"
             onClick={onRecheck}
-            className="mt-5 rounded-xl bg-brand-blue-primary px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-blue-primary/20 transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+            textCase="sentence"
+            shape="xl"
+            className="mt-5"
           >
             Check again
-          </button>
+          </Button>
         </>
       )}
       <p className="mt-4 text-[13px] text-slate-500">

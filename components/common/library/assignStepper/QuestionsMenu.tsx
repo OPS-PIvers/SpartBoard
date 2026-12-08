@@ -1,4 +1,5 @@
 // Questions rule for a modification group: which of the quiz's questions these students answer.
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { ChevronDown, ListChecks } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -88,15 +89,17 @@ const QuestionsDialog: React.FC<{
 
   const footer = (
     <div className="flex justify-center gap-2">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         {...tourAttr('assign-mods.questions-cancel')}
-        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => {
           onSave(
@@ -107,10 +110,11 @@ const QuestionsDialog: React.FC<{
           onClose();
         }}
         {...tourAttr('assign-mods.questions-done')}
-        className="rounded-xl bg-brand-blue-primary px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+        textCase="sentence"
+        shape="xl"
       >
         Done
-      </button>
+      </Button>
     </div>
   );
 

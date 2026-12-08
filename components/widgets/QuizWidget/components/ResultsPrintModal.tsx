@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { AlertTriangle, Printer, X } from 'lucide-react';
@@ -1118,34 +1119,23 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       className={`grid gap-5 px-5 pt-4 md:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] ${columnHeight}`}
     >
       <div className="flex min-h-0 flex-col">
-        <div
-          role="tablist"
-          aria-label="Print results"
-          className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200"
-        >
-          {(
+        <SegmentedControl
+          fullWidth
+          className="shrink-0"
+          ariaLabel="Print results"
+          value={tab}
+          onChange={setTab}
+          options={(
             [
               ['settings', 'Settings'],
               ['students', `Students (${chosen.length})`],
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              {...tourFieldAttr('quiz-print.results-tab', 'quiz', id)}
-              className={`flex-1 px-3 py-1.5 text-sm font-semibold transition-colors ${
-                tab === id
-                  ? 'bg-brand-blue-primary text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          ).map(([id, label]) => ({
+            value: id,
+            label,
+            anchor: tourFieldAttr('quiz-print.results-tab', 'quiz', id),
+          }))}
+        />
         {tab === 'settings' ? (
           <div className={`mt-4 flex-1 ${scrollCol}`}>{settings}</div>
         ) : (

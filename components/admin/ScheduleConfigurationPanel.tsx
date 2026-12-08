@@ -17,7 +17,6 @@ import {
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import {
-  Plus,
   Trash2,
   Clock,
   Settings2,
@@ -47,9 +46,11 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/common/Card';
+import { AddLink } from '@/components/common/AddLink';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -303,8 +304,8 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
           aria-label="Special day date"
           className="px-2 py-1.5 text-xs border border-slate-200 rounded-sm outline-hidden"
         />
-        <button
-          {...tourFieldAttr(
+        <AddLink
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'schedule',
             'addSpecialDay'
@@ -316,10 +317,11 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
             onChange({ ...dateOverrides, [newDate]: schedules[0].id });
             setNewDate('');
           }}
-          className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark disabled:opacity-40 flex items-center gap-1"
+          tone="brand"
+          size="xxs"
         >
-          <Plus className="w-3 h-3" /> Add special day
-        </button>
+          Add special day
+        </AddLink>
       </div>
     </Card>
   );
@@ -548,13 +550,14 @@ export const ScheduleConfigurationPanel: React.FC<
               <h5 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5" /> Building Schedules
               </h5>
-              <button
-                {...tourTypeAttr('admin.widget-config.add', 'schedule')}
+              <AddLink
+                anchor={tourTypeAttr('admin.widget-config.add', 'schedule')}
                 onClick={handleAddSchedule}
-                className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark flex items-center gap-1"
+                tone="brand"
+                size="xxs"
               >
-                <Plus className="w-3 h-3" /> Add Schedule
-              </button>
+                Add Schedule
+              </AddLink>
             </div>
             <p className="text-xxs text-slate-500 mb-4 leading-tight">
               Users in{' '}
@@ -641,18 +644,21 @@ export const ScheduleConfigurationPanel: React.FC<
                         );
                       })}
                     </div>
-                    <button
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      onClick={() => setActiveScheduleId(s.id)}
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'schedule',
                         `openItems-${s.id}`
                       )}
-                      onClick={() => setActiveScheduleId(s.id)}
-                      className="text-xxs font-bold text-blue-500 hover:underline flex items-center gap-0.5"
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      block
                     >
                       {s.items.length} Items{' '}
                       <ChevronRight className="w-3 h-3" />
-                    </button>
+                    </TextLinkButton>
                   </div>
                 </div>
               ))}
@@ -706,17 +712,17 @@ export const ScheduleConfigurationPanel: React.FC<
                   >
                     <ArrowUpDown className="w-3 h-3" /> Sort
                   </button>
-                  <button
-                    {...tourFieldAttr(
+                  <AddLink
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'schedule',
                       'addItem'
                     )}
                     onClick={handleAddItem}
-                    className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-700 font-bold"
+                    tone="brand"
                   >
-                    <Plus className="w-3 h-3" /> Add Event
-                  </button>
+                    Add Event
+                  </AddLink>
                 </div>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useCallback,
   useEffect,
@@ -31,6 +32,7 @@ import {
   Link2,
   School,
   WandSparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import { logError } from '@/utils/logError';
 import { Modal } from '@/components/common/Modal';
@@ -2003,21 +2005,13 @@ export const AnalyticsManager: React.FC = () => {
 
   const hasNoBuildingUsers = Boolean(data?.users.buildings.none);
 
-  const tabs: { id: AnalyticsTab; label: string; icon: React.ReactNode }[] = [
-    {
-      id: 'overview',
-      label: 'Overview',
-      icon: <LayoutGrid className="w-4 h-4" />,
-    },
-    {
-      id: 'widgets',
-      label: 'Widgets',
-      icon: <BarChart2 className="w-4 h-4" />,
-    },
-    { id: 'ai', label: 'AI Usage', icon: <WandSparkles className="w-4 h-4" /> },
-    { id: 'claude', label: 'Claude', icon: <Bot className="w-4 h-4" /> },
-    { id: 'users', label: 'Users', icon: <School className="w-4 h-4" /> },
-    { id: 'links', label: 'Links', icon: <Link2 className="w-4 h-4" /> },
+  const tabs: { id: AnalyticsTab; label: string; icon: LucideIcon }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutGrid },
+    { id: 'widgets', label: 'Widgets', icon: BarChart2 },
+    { id: 'ai', label: 'AI Usage', icon: WandSparkles },
+    { id: 'claude', label: 'Claude', icon: Bot },
+    { id: 'users', label: 'Users', icon: School },
+    { id: 'links', label: 'Links', icon: Link2 },
   ];
 
   // The tab bar is rendered both inside the data-backed view and in the
@@ -2025,36 +2019,21 @@ export const AnalyticsManager: React.FC = () => {
   // truth. It depends only on `tabs`/`selectedTab`/`setSelectedTab` — never on
   // the analytics snapshot.
   const tabBar = (
-    <div
-      className="sticky top-0 z-10 bg-slate-100 rounded-xl border border-slate-200 p-1.5"
-      role="tablist"
-    >
-      <div className="flex gap-1">
-        {tabs.map((tab) => (
-          <button
-            {...tourFieldAttr('admin.analytics.tab', 'admin', tab.id)}
-            key={tab.id}
-            role="tab"
-            type="button"
-            aria-label={tab.label}
-            aria-selected={selectedTab === tab.id}
-            id={`tab-${tab.id}`}
-            aria-controls={`panel-${tab.id}`}
-            tabIndex={selectedTab === tab.id ? 0 : -1}
-            onClick={() => setSelectedTab(tab.id)}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold border transition-colors ${
-              selectedTab === tab.id
-                ? 'bg-white border-slate-300 text-slate-900 shadow-xs'
-                : 'bg-transparent border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/60'
-            }`}
-          >
-            {tab.icon}
-            <span className="sr-only sm:not-sr-only sm:inline">
-              {tab.label}
-            </span>
-          </button>
-        ))}
-      </div>
+    <div className="sticky top-0 z-10">
+      <SegmentedControl
+        fullWidth
+        ariaLabel="Analytics sections"
+        value={selectedTab}
+        onChange={setSelectedTab}
+        tabId={(id) => `tab-${id}`}
+        panelId={(id) => `panel-${id}`}
+        options={tabs.map((tab) => ({
+          value: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+          anchor: tourFieldAttr('admin.analytics.tab', 'admin', tab.id),
+        }))}
+      />
     </div>
   );
 

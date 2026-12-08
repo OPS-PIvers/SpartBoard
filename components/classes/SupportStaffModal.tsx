@@ -34,6 +34,7 @@ import type {
 } from '@/utils/supportStaff/contract';
 import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface SupportStaffModalProps {
   roster: ClassRoster;
   onClose: () => void;
@@ -889,18 +890,17 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       <section className="mb-5">{stepsBody()}</section>
 
       <section>
-        <button
-          type="button"
+        <TextLinkButton
           onClick={() => setShowLog((v) => !v)}
           aria-expanded={showLog}
-          {...tourAttr('support-staff.history')}
-          className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+          anchor={tourAttr('support-staff.history')}
+          block
         >
           <History className="w-3.5 h-3.5" aria-hidden="true" />
           {showLog
             ? t('supportStaff.hideHistory', { defaultValue: 'Hide history' })
             : t('supportStaff.showHistory', { defaultValue: 'Show history' })}
-        </button>
+        </TextLinkButton>
         {showLog && (
           <div className="mt-2">
             {log === null ? (

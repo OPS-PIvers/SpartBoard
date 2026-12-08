@@ -82,6 +82,7 @@ import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast'
 import { assignFromCourse } from '@/hooks/quizAssign/assignFromCourse';
 import { getQuizAssignPrefill } from '@/utils/quizBehavior';
 import { useLastQuizAssignSettings } from '@/hooks/useLastQuizAssignSettings';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { InlineAssignStepBodies } from '@/components/common/library/assignStepper/InlineAssignStepBodies';
 import { useLastVideoAssignSettings } from '@/hooks/useLastVideoAssignSettings';
 import {
@@ -990,34 +991,19 @@ const LtiDeepLinkFlow: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {/* Segmented Quiz / Video Activity selector */}
-          <div
-            role="tablist"
-            aria-label="Activity type"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
-          >
-            {KIND_TABS.map((tab) => {
-              const active = kind === tab.value;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  disabled={busy}
-                  onClick={() => setKind(tab.value)}
-                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition disabled:opacity-50 ${
-                    active
-                      ? 'bg-linear-to-r from-brand-blue-primary to-brand-blue-light text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* no-tour-anchor: add-on page outside the tour surface */}
+          <SegmentedControl
+            fullWidth
+            ariaLabel="Activity type"
+            value={kind}
+            onChange={setKind}
+            options={KIND_TABS.map((tab) => ({
+              value: tab.value,
+              label: tab.label,
+              icon: tab.icon,
+              disabled: busy,
+            }))}
+          />
 
           {/* Library picker */}
           <AddonCard className="p-4">

@@ -14,7 +14,7 @@ import {
   TalkingToolGlobalConfig,
   ToolMetadata,
 } from '@/types';
-import { Plus, Trash2, AppWindow } from 'lucide-react';
+import { Trash2, AppWindow } from 'lucide-react';
 import { ExpectationsConfigurationPanel } from './ExpectationsConfigurationPanel';
 import { ScheduleConfigurationPanel } from './ScheduleConfigurationPanel';
 import { ClockConfigurationPanel } from './ClockConfigurationPanel';
@@ -61,6 +61,7 @@ import { FlashcardsConfigurationPanel } from './FlashcardsConfigurationPanel';
 import { RoutineGuideConfigurationPanel } from './RoutineGuideConfigurationPanel';
 import { Toggle } from '@/components/common/Toggle';
 
+import { AddLink } from '@/components/common/AddLink';
 // Shared prop shape for all "building-defaults" config panels
 type BuildingConfigPanel = React.ComponentType<{
   uploadWeatherImage?: (rangeId: string, file: File) => Promise<string>;
@@ -441,13 +442,18 @@ export const FeatureConfigurationPanel: React.FC<
                     <label className="text-xxs font-bold text-slate-500 uppercase block">
                       Temperature Ranges
                     </label>
-                    <button
+                    <AddLink
                       onClick={() => addWeatherRange(tool.type)}
-                      {...tourTypeAttr('admin.widget-config.add', 'weather')}
-                      className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark flex items-center gap-1"
+                      anchor={tourTypeAttr(
+                        'admin.widget-config.add',
+                        'weather'
+                      )}
+                      tone="brand"
+                      size="xxs"
+                      block
                     >
-                      <Plus className="w-3 h-3" /> Add Range
-                    </button>
+                      Add Range
+                    </AddLink>
                   </div>
 
                   <div className="space-y-2">

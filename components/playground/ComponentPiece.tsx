@@ -17,6 +17,7 @@ import { Toggle } from '@/components/common/Toggle';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Card } from '@/components/common/Card';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ModalHeader } from '@/components/common/ModalHeader';
@@ -43,6 +44,11 @@ import {
 } from '@/components/common/SplitButton';
 import { AddLink } from '@/components/common/AddLink';
 import { ToolToggleLink } from '@/components/common/ToolToggleLink';
+import {
+  TextLinkButton,
+  type TextLinkSize,
+  type TextLinkTone,
+} from '@/components/common/TextLinkButton';
 import { MetaItem, MetaSelect } from '@/components/common/MetaField';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
 import { ToggleRow } from '@/components/common/ToggleRow';
@@ -61,6 +67,8 @@ import {
   BUTTON_VARIANTS,
   ICON_BUTTON_VARIANTS,
   PIECE_MANIFEST,
+  SECTION_LABEL_SIZES,
+  SECTION_LABEL_TONES,
   isPieceName,
   pieceHugs,
   type PieceName,
@@ -194,8 +202,14 @@ const RENDERERS: Record<
   Button: (p) => (
     <Button
       variant={oneOf(p.variant, BUTTON_VARIANT_OPTIONS, 'primary')}
-      size={oneOf(p.size, ['sm', 'md', 'lg', 'icon'] as const, 'md')}
-      shape={oneOf(p.shape, ['default', 'pill', 'square'] as const, 'default')}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg', 'icon'] as const, 'md')}
+      shape={oneOf(
+        p.shape,
+        ['default', 'pill', 'square', 'xl'] as const,
+        'default'
+      )}
+      textCase={oneOf(p.textCase, ['caps', 'sentence'] as const, 'caps')}
+      fullWidth={bool(p.fullWidth)}
       icon={iconNode(p.icon)}
       isLoading={bool(p.isLoading)}
       disabled={bool(p.disabled)}
@@ -238,6 +252,8 @@ const RENDERERS: Record<
         onChange={(v) => set('value', v)}
         options={options}
         fullWidth={bool(p.fullWidth)}
+        size={oneOf(p.size, ['default', 'xxs'] as const, 'default')}
+        tone={oneOf(p.tone, ['light', 'onDark'] as const, 'light')}
       />
     );
   },
@@ -273,6 +289,23 @@ const RENDERERS: Record<
     <SettingsLabel icon={lucideIconByName(p.icon) ?? undefined} as="span">
       {str(p.children)}
     </SettingsLabel>
+  ),
+  SectionLabel: (p) => (
+    <SectionLabel
+      as="span"
+      icon={lucideIconByName(p.icon) ?? undefined}
+      size={oneOf(p.size, SECTION_LABEL_SIZES, 'xxs')}
+      weight={oneOf(p.weight, ['semibold', 'bold', 'black'] as const, 'bold')}
+      tracking={oneOf(
+        p.tracking,
+        ['wide', 'wider', 'widest'] as const,
+        'widest'
+      )}
+      tone={oneOf(p.tone, SECTION_LABEL_TONES, 'muted')}
+      space="none"
+    >
+      {str(p.children)}
+    </SectionLabel>
   ),
   ScaledEmptyState: (p) => (
     <div className="w-full h-full" style={{ containerType: 'size' }}>
@@ -358,7 +391,10 @@ const RENDERERS: Record<
   ),
   OverflowMenuPanel: (p) => (
     <div className="w-full self-start">
-      <OverflowMenuPanel rows={parseMenuRows(p.rows)} />
+      <OverflowMenuPanel
+        rows={parseMenuRows(p.rows)}
+        look={oneOf(p.look, ['default', 'help'] as const, 'default')}
+      />
     </div>
   ),
   EditableHeaderTitle: (p, set) => (
@@ -373,13 +409,25 @@ const RENDERERS: Record<
   ),
   EditorTabs: (p, set) => {
     const tabs = tabList(p.tabs).map((t) => ({ ...t, anchor: NO_ANCHOR }));
+    const variant = oneOf(
+      p.variant,
+      ['filled', 'underline', 'side'] as const,
+      'filled'
+    );
+    const tone = oneOf(p.tone, ['light', 'onDark'] as const, 'light');
     return (
-      <div className="w-full self-end">
+      <div
+        className={`w-full ${variant === 'side' ? 'rounded-xl p-2' : 'self-end'} ${
+          tone === 'onDark' ? 'bg-brand-blue-dark' : ''
+        }`}
+      >
         <EditorTabs
           ariaLabel="Tabs"
           tabs={tabs}
           value={str(p.value, tabs[0]?.key ?? '')}
           onChange={(v) => set('value', v)}
+          variant={variant}
+          tone={tone}
         />
       </div>
     );
@@ -400,7 +448,9 @@ const RENDERERS: Record<
     <AiActionButton
       onClick={noop}
       anchor={NO_ANCHOR}
-      size={oneOf(p.size, ['sm', 'md'] as const, 'sm')}
+      size={oneOf(p.size, ['xs', 'sm', 'md'] as const, 'xs')}
+      variant={oneOf(p.variant, ['outline', 'solid'] as const, 'outline')}
+      busy={bool(p.busy)}
       disabled={bool(p.disabled)}
     >
       {str(p.children, 'Draft with AI')}
@@ -422,6 +472,19 @@ const RENDERERS: Record<
     <AddLink onClick={noop} anchor={NO_ANCHOR} disabled={bool(p.disabled)}>
       {str(p.children)}
     </AddLink>
+  ),
+  TextLinkButton: (p) => (
+    <TextLinkButton
+      onClick={noop}
+      anchor={NO_ANCHOR}
+      tone={str(p.tone) as TextLinkTone}
+      size={str(p.size) as TextLinkSize}
+      icon={lucideIconByName(p.icon) ?? undefined}
+      underline={bool(p.underline)}
+      disabled={bool(p.disabled)}
+    >
+      {str(p.children)}
+    </TextLinkButton>
   ),
   ToolToggleLink: (p, set) => (
     <ToolToggleLink

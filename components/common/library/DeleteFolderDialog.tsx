@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { Folder, Loader2, Lock, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -143,15 +144,17 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
 
   const footer = (
     <div className="flex justify-end gap-2">
-      <button
+      <Button
         type="button"
         onClick={onCancel}
         disabled={busy}
         {...tourAttr('library-shell.folder-dialog-cancel')}
-        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
+      </Button>
       <button
         type="button"
         onClick={() => void confirm()}

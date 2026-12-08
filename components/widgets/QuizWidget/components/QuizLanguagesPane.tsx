@@ -21,6 +21,7 @@ import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
 import { Checkbox } from '@/components/common/Checkbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -277,9 +278,9 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                       {t('quizTranslation.editor.reviewed')}
                     </label>
                     {isStale && (
-                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-700">
+                      <StatusBadge tone="warn" className="shrink-0">
                         {t('quizTranslation.editor.stale')}
-                      </span>
+                      </StatusBadge>
                     )}
                   </div>
                   {blocker && (

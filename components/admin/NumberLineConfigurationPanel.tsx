@@ -21,6 +21,7 @@ import { WIDGET_PALETTE } from '@/config/colors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 /**
  * Hex color text input with debounced commit. Keeps user keystrokes in
  * local state and only writes the (validated, non-empty) value back to
@@ -651,18 +652,17 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 outline-hidden"
               />
               {currentBuildingConfig.fontColor && (
-                <button
-                  type="button"
-                  {...tourFieldAttr(
+                <TextLinkButton
+                  onClick={() => handleUpdateBuilding({ fontColor: undefined })}
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
                     'clearFontColor'
                   )}
-                  onClick={() => handleUpdateBuilding({ fontColor: undefined })}
-                  className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+                  tone="danger-hover"
                 >
                   Clear
-                </button>
+                </TextLinkButton>
               )}
             </div>
           </div>
@@ -698,18 +698,17 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 outline-hidden"
               />
               {currentBuildingConfig.cardColor && (
-                <button
-                  type="button"
-                  {...tourFieldAttr(
+                <TextLinkButton
+                  onClick={() => handleUpdateBuilding({ cardColor: undefined })}
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
                     'clearCardColor'
                   )}
-                  onClick={() => handleUpdateBuilding({ cardColor: undefined })}
-                  className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+                  tone="danger-hover"
                 >
                   Clear
-                </button>
+                </TextLinkButton>
               )}
             </div>
           </div>

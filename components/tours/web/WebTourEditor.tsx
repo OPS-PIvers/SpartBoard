@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useContext,
   useEffect,
@@ -1402,29 +1403,24 @@ const WebTourEditorBody: React.FC<{
                 {note}
               </p>
             ))}
-            <div
-              role="tablist"
-              className="flex gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
-            >
-              {(['steps', 'settings'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${focusRing} ${
-                    tab === id
-                      ? 'bg-white text-brand-blue-dark shadow-xs'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                  }`}
-                  {...(id === 'steps'
-                    ? tourAttr('web-tour-editor.tab-steps')
-                    : tourAttr('web-tour-editor.tab-settings'))}
-                >
-                  {id === 'steps' ? 'Steps' : 'Settings'}
-                </button>
-              ))}
+            <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+              <SegmentedControl
+                ariaLabel="Tour sections"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  {
+                    value: 'steps' as const,
+                    label: 'Steps',
+                    anchor: tourAttr('web-tour-editor.tab-steps'),
+                  },
+                  {
+                    value: 'settings' as const,
+                    label: 'Settings',
+                    anchor: tourAttr('web-tour-editor.tab-settings'),
+                  },
+                ]}
+              />
             </div>
             {tab === 'settings' ? (
               <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-4 pt-3">

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eraser, MoreHorizontal, Trash2, Undo2 } from 'lucide-react';
@@ -186,16 +187,20 @@ export const WidgetAnnotateToolbar: React.FC<WidgetAnnotateToolbarProps> = ({
         toolButtons
       )}
       {divider}
-      <button
+      <Button
         {...tourAttr('widget.annotate-toolbar.done', widgetId, widgetType)}
         onClick={(e) => {
           e.stopPropagation();
           onDone();
         }}
-        className="shrink-0 px-2 py-0.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-full hover:bg-brand-blue-dark transition-colors"
+        type="button"
+        textCase="sentence"
+        size="xs"
+        shape="pill"
+        className="shrink-0"
       >
         {t('widgetWindow.done')}
-      </button>
+      </Button>
     </div>
   );
 };

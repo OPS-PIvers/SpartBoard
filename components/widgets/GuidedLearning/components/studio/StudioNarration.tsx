@@ -15,6 +15,7 @@ import {
 } from '../../utils/narration';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { tourAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** Longest take the Studio records, in seconds. */
 const TAKE_LIMIT_SECONDS = 120;
@@ -242,14 +243,16 @@ export const StudioNarration: React.FC<StudioNarrationProps> = ({
               : t('glStudio.narrationGenerated', { duration })}
           </p>
           {stale && (
-            <p
+            <StatusBadge
               data-testid="gl-narration-stale"
-              className="rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900"
+              tone="warn"
+              size="xs"
+              uppercase={false}
             >
               {narration.source === 'recorded'
                 ? t('glStudio.narrationRecordedStale')
                 : t('glStudio.narrationStale')}
-            </p>
+            </StatusBadge>
           )}
           <TakeReviewPlayer
             key={narration.url}

@@ -6,6 +6,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { VideoActivityPictureField } from './VideoActivityPictureField';
 import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface VideoActivityNotesEditorProps {
   notes: VideoActivityNote[];
   onChange: (next: VideoActivityNote[]) => void;
@@ -71,12 +72,11 @@ export const VideoActivityNotesEditor: React.FC<
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <button
-          {...tourAttr('video-activity.editor-notes-toggle')}
-          type="button"
+        <TextLinkButton
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+          anchor={tourAttr('video-activity.editor-notes-toggle')}
+          block
         >
           <StickyNote className="w-4 h-4 text-amber-600" aria-hidden />
           Notes ({notes.length})
@@ -84,7 +84,7 @@ export const VideoActivityNotesEditor: React.FC<
             className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
             aria-hidden
           />
-        </button>
+        </TextLinkButton>
         <button
           {...tourAttr('video-activity.editor-add-note')}
           type="button"

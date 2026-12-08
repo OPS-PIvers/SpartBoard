@@ -5,6 +5,7 @@
  * through `ShareWithSubModal`.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -333,13 +334,14 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
               </select>
             </div>
           )}
-          <button
+          <Button
             type="button"
             onClick={() => void handleCreate()}
             disabled={!canShare || creating || outward.locked}
             title={outward.lockedTitle}
             {...tourAttr('share-link.create')}
-            className="w-full rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            textCase="sentence"
+            fullWidth
           >
             {creating
               ? t('shareLinkCreatorModal.creating', {
@@ -348,7 +350,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
               : t('shareLinkCreatorModal.create', {
                   defaultValue: 'Create link',
                 })}
-          </button>
+          </Button>
         </div>
       )}
     </Modal>

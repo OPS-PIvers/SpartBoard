@@ -49,6 +49,7 @@ import { getTodayStr } from './utils';
 import { SortableScheduleItem } from './components/SortableScheduleItem';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const DAYS = [
   { id: 0, label: 'Su', name: 'sunday' },
   { id: 1, label: 'M', name: 'monday' },
@@ -618,24 +619,25 @@ export const ScheduleListField: React.FC<{
                 )}
               </div>
               <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-                <button
-                  type="button"
+                <TextLinkButton
                   onClick={() =>
                     saveItems(
                       selectedSchedule.id,
                       sortByTime(getItems(selectedSchedule.id))
                     )
                   }
-                  className="flex items-center gap-1 text-xxs font-medium text-slate-500 hover:text-slate-700"
-                  {...tourAttr(
+                  anchor={tourAttr(
                     'widget-settings.schedule.sort-events',
                     ctx.widget.id,
                     ctx.widget.type
                   )}
+                  tone="quiet"
+                  size="xxs"
+                  block
                 >
                   <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   {translate(ctx, 'sort')}
-                </button>
+                </TextLinkButton>
               </div>
               <div className="flex flex-col gap-2">
                 <DndContext
@@ -682,18 +684,20 @@ export const ScheduleListField: React.FC<{
                 {selectedSchedule.items.length === 0 ? (
                   <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 py-6 text-center text-slate-400">
                     <p className="text-xs">{translate(ctx, 'noEvents')}</p>
-                    <button
-                      type="button"
+                    <TextLinkButton
                       onClick={() => handleAddItem(selectedSchedule.id)}
-                      className="mt-1 text-xxs text-blue-500 hover:underline"
-                      {...tourAttr(
+                      anchor={tourAttr(
                         'widget-settings.schedule.add-event',
                         ctx.widget.id,
                         ctx.widget.type
                       )}
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      className="mt-1"
                     >
                       {translate(ctx, 'addFirstEvent')}
-                    </button>
+                    </TextLinkButton>
                   </div>
                 ) : (
                   <div className="flex items-stretch gap-2 pt-0.5">

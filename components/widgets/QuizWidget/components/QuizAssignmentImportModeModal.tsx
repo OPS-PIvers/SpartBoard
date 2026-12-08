@@ -21,6 +21,7 @@ import React from 'react';
 import { Cloud, Copy, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface QuizAssignmentImportModeModalProps {
   /** Title of the shared quiz, displayed under the modal header. */
@@ -63,9 +64,7 @@ const ModeOption: React.FC<ModeOptionProps> = ({
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-slate-900 text-sm">{title}</h3>
             {recommended && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                Recommended for PLCs
-              </span>
+              <StatusBadge tone="success">Recommended for PLCs</StatusBadge>
             )}
           </div>
           <p className="mt-1 text-xs text-slate-600 leading-relaxed">{body}</p>
