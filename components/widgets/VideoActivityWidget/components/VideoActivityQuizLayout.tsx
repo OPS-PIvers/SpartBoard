@@ -330,6 +330,10 @@ const StopNavRow: React.FC<{
   children: React.ReactNode;
 }> = ({ stops, currentId, goTo, children }) => {
   const at = stops.findIndex((x) => x.item.id === currentId);
+  const prevLabel =
+    stops[at - 1]?.kind === 'note' ? 'Previous note' : 'Previous question';
+  const nextLabel =
+    stops[at + 1]?.kind === 'note' ? 'Next note' : 'Next question';
   const optionLabel = (x: Stop, i: number) => {
     const time = secondsToMmSs(x.item.timestamp);
     if (x.kind === 'note')
@@ -342,8 +346,8 @@ const StopNavRow: React.FC<{
         type="button"
         disabled={at <= 0}
         onClick={() => goTo(stops[at - 1].item.id)}
-        aria-label="Previous question"
-        title="Previous question"
+        aria-label={prevLabel}
+        title={prevLabel}
         {...tourAttr('video-activity.editor-question-prev')}
         className={`${iconButtonClass} shrink-0 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed`}
       >
@@ -366,8 +370,8 @@ const StopNavRow: React.FC<{
         type="button"
         disabled={at < 0 || at >= stops.length - 1}
         onClick={() => goTo(stops[at + 1].item.id)}
-        aria-label="Next question"
-        title="Next question"
+        aria-label={nextLabel}
+        title={nextLabel}
         {...tourAttr('video-activity.editor-question-next')}
         className={`${iconButtonClass} shrink-0 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed`}
       >

@@ -156,7 +156,7 @@ export function useVideoActivityEditorState({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(
-    originalQuestions[0]?.id ?? null
+    originalQuestions[0]?.id ?? originalNotes[0]?.id ?? null
   );
   const [timestampInputs, setTimestampInputs] = useState<
     Record<string, string>
@@ -192,7 +192,7 @@ export function useVideoActivityEditorState({
     setQuestions(originalQuestions);
     setError(null);
     setSaving(false);
-    setSelectedId(originalQuestions[0]?.id ?? null);
+    setSelectedId(originalQuestions[0]?.id ?? originalNotes[0]?.id ?? null);
     const init: Record<string, string> = {};
     originalQuestions.forEach((q) => {
       init[q.id] = secondsToMmSs(q.timestamp);
@@ -224,8 +224,9 @@ export function useVideoActivityEditorState({
     [notes, selectedId]
   );
   // There is no question list, so one question or note is always open while any exist.
-  if (!selectedQuestion && !selectedNote && questions.length > 0) {
-    setSelectedId(questions[0].id);
+  const firstStopId = questions[0]?.id ?? notes[0]?.id;
+  if (!selectedQuestion && !selectedNote && firstStopId) {
+    setSelectedId(firstStopId);
   }
 
   const updateQuestion = useCallback(

@@ -379,7 +379,23 @@ describe('Video Activity editor on the Quiz layout', () => {
         autosave={false}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next note' }));
+    expect(screen.getByText(/Note 1 of 1/)).toBeTruthy();
+  });
+
+  it('opens the first note when the activity has only notes', () => {
+    render(
+      <VideoActivityEditorModal
+        isOpen
+        activity={{
+          ...activity([]),
+          notes: [{ id: 'n1', timestamp: 30, text: 'Pause and sketch.' }],
+        }}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+        autosave={false}
+      />
+    );
     expect(screen.getByText(/Note 1 of 1/)).toBeTruthy();
   });
 });

@@ -516,6 +516,10 @@ export const Timeline: React.FC<TimelineProps> = ({
                   key={q.id}
                   type="button"
                   onPointerDown={handleMarkerPointerDown}
+                  onClick={(e) => {
+                    // Enter or Space; pointer clicks are handled on pointer-up.
+                    if (e.detail === 0) onSelectQuestion?.(q.id);
+                  }}
                   aria-label={label}
                   title={title}
                   className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center rounded-md border bg-white text-amber-600 transition-[width,height,box-shadow] touch-none ${
@@ -543,6 +547,10 @@ export const Timeline: React.FC<TimelineProps> = ({
                 key={q.id}
                 type="button"
                 onPointerDown={handleMarkerPointerDown}
+                onClick={(e) => {
+                  // Enter or Space; pointer clicks are handled on pointer-up.
+                  if (e.detail === 0) onSelectQuestion?.(q.id);
+                }}
                 aria-label={label}
                 title={title}
                 className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full transition-[width,height,box-shadow,background-color] touch-none ${dot} ${
