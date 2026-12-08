@@ -1,5 +1,5 @@
-import React from 'react';
-import { Circle, CheckCircle2 } from 'lucide-react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { Circle, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 import { hexToRgba } from '@/utils/styles';
 
 interface ChecklistCardProps {
@@ -16,7 +16,80 @@ interface ChecklistCardProps {
   fontColor: string;
   lines?: boolean;
   first?: boolean;
+  /** Shows the row's edit button; omitted when the face can't edit tasks. */
+  onEdit?: (id: string) => void;
+  editing?: boolean;
+  /** Ends editing with the typed text; empty text removes the task. */
+  onCommit?: (id: string, text: string) => void;
+  onCancel?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }
+
+const lineClamp: React.CSSProperties = {
+  display: '-webkit-box',
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: 'vertical',
+  // Whole lines only, and always one, so a short card never cuts or hides its label.
+  maxHeight: 'max(1.375em, round(down, 100%, 1.375em))',
+  overflow: 'hidden',
+  wordBreak: 'break-word',
+};
+
+const TaskEditor: React.FC<{
+  id: string;
+  initial: string;
+  fontSize: string;
+  color: string;
+  onCommit: (id: string, text: string) => void;
+  onCancel: (id: string) => void;
+}> = ({ id, initial, fontSize, color, onCommit, onCancel }) => {
+  const [draft, setDraft] = useState(initial);
+  const done = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  const finish = (cancel: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (cancel) onCancel(id);
+    else onCommit(id, draft);
+  };
+  return (
+    // no-tour-anchor: per-row task text; tours point at Add task
+    <textarea
+      ref={inputRef}
+      rows={1}
+      value={draft}
+      maxLength={200}
+      placeholder="Task"
+      aria-label="Task"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => finish(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          finish(false);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(true);
+        }
+      }}
+      className="min-w-0 flex-1 resize-none bg-transparent font-bold leading-snug outline-none placeholder:text-slate-400"
+      style={{
+        fontSize,
+        color,
+        fieldSizing: 'content',
+        maxHeight: '100%',
+        overflowY: 'auto',
+      }}
+    />
+  );
+};
 
 export const ChecklistCard = React.memo<ChecklistCardProps>(
   ({
@@ -33,6 +106,11 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
     fontColor,
     lines = false,
     first = false,
+    onEdit,
+    editing = false,
+    onCommit,
+    onCancel,
+    onDelete,
   }) => {
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === ' ') e.preventDefault();
@@ -47,27 +125,38 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
       : hexToRgba(cardColor, cardOpacity);
 
     const borderColor = hexToRgba('#e2e8f0', cardOpacity); // slate-200
+    const fontSize = `calc(${textSize} * var(--widget-text-scale, 1))`;
+    const actionSize = `calc(${iconSize} * 0.6)`;
+    const actionClass =
+      'touch-target-expand shrink-0 rounded-full transition-colors hover:bg-slate-900/5';
+    const actionStyle: React.CSSProperties = {
+      padding: 'min(6px, 1.5cqmin)',
+      marginRight: `calc(${cardGap} * 0.5)`,
+    };
+
+    const statusIcon = isCompleted ? (
+      <CheckCircle2
+        className="text-green-500"
+        style={{ width: iconSize, height: iconSize }}
+      />
+    ) : (
+      <Circle
+        className="text-indigo-300"
+        style={{ width: iconSize, height: iconSize }}
+      />
+    );
 
     return (
       <div
-        role="checkbox"
-        aria-checked={isCompleted}
-        tabIndex={0}
-        onClick={() => onToggle(id)}
-        onKeyDown={handleKeyDown}
-        className={`w-full h-full flex items-center cursor-pointer select-none transition-all overflow-hidden ${lines ? '' : 'rounded-2xl border shadow-xs active:scale-[0.98]'}`}
+        className={`w-full h-full flex items-center select-none transition-all overflow-hidden ${lines ? '' : 'rounded-2xl border shadow-xs'} ${editing ? 'rounded-2xl ring-2 ring-inset ring-brand-blue-primary' : ''}`}
         style={
           lines
             ? {
-                gap: cardGap,
-                padding: cardPadding,
                 borderTop: first
                   ? undefined
                   : `1px solid color-mix(in srgb, ${fontColor} 14%, transparent)`,
               }
             : {
-                gap: cardGap,
-                padding: cardPadding,
                 backgroundColor: bgColor,
                 borderColor: isCompleted
                   ? hexToRgba('#e2e8f0', cardOpacity * 0.5)
@@ -75,36 +164,81 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
               }
         }
       >
-        <div className="shrink-0 transition-transform active:scale-90">
-          {isCompleted ? (
-            <CheckCircle2
-              className="text-green-500"
-              style={{ width: iconSize, height: iconSize }}
-            />
-          ) : (
-            <Circle
-              className="text-indigo-300"
-              style={{ width: iconSize, height: iconSize }}
-            />
-          )}
-        </div>
-        <span
-          className={`font-bold leading-snug min-w-0 flex-1 text-left transition-all`}
-          style={{
-            fontSize: `calc(${textSize} * var(--widget-text-scale, 1))`,
-            color: isCompleted ? '#94a3b8' : fontColor,
-            textDecoration: isCompleted ? 'line-through' : 'none',
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            // Whole lines only, and always one, so a short card never cuts or hides its label.
-            maxHeight: 'max(1.375em, round(down, 100%, 1.375em))',
-            overflow: 'hidden',
-            wordBreak: 'break-word',
-          }}
-        >
-          {label}
-        </span>
+        {editing && onCommit && onCancel ? (
+          <>
+            <div
+              className="flex flex-1 min-w-0 h-full items-center"
+              style={{ gap: cardGap, padding: cardPadding }}
+            >
+              <div className="shrink-0">{statusIcon}</div>
+              <TaskEditor
+                id={id}
+                initial={label}
+                fontSize={fontSize}
+                color={fontColor}
+                onCommit={onCommit}
+                onCancel={onCancel}
+              />
+            </div>
+            {onDelete && (
+              <button
+                type="button"
+                // no-tour-anchor: per-row delete while editing; tours point at Add task
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => onDelete(id)}
+                aria-label="Delete task"
+                title="Delete task"
+                className={`${actionClass} text-slate-400 hover:text-red-600`}
+                style={actionStyle}
+              >
+                <Trash2 style={{ width: actionSize, height: actionSize }} />
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <div
+              role="checkbox"
+              aria-checked={isCompleted}
+              tabIndex={0}
+              onClick={() => onToggle(id)}
+              onKeyDown={handleKeyDown}
+              className={`flex flex-1 min-w-0 h-full items-center cursor-pointer ${lines ? '' : 'active:scale-[0.98]'}`}
+              style={{ gap: cardGap, padding: cardPadding }}
+            >
+              <div className="shrink-0 transition-transform active:scale-90">
+                {statusIcon}
+              </div>
+              <span
+                className="font-bold leading-snug min-w-0 flex-1 text-left transition-all"
+                style={{
+                  fontSize,
+                  color: isCompleted ? '#94a3b8' : fontColor,
+                  textDecoration: isCompleted ? 'line-through' : 'none',
+                  ...lineClamp,
+                }}
+              >
+                {label}
+              </span>
+            </div>
+            {onEdit && (
+              <button
+                type="button"
+                // no-tour-anchor: per-row edit; tours point at Add task
+                onClick={() => onEdit(id)}
+                aria-label={`Edit ${label || 'task'}`}
+                title="Edit task"
+                className={actionClass}
+                style={{
+                  ...actionStyle,
+                  color: `color-mix(in srgb, ${fontColor} 45%, transparent)`,
+                }}
+              >
+                <Pencil style={{ width: actionSize, height: actionSize }} />
+              </button>
+            )}
+          </>
+        )}
       </div>
     );
   }

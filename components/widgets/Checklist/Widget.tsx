@@ -1,10 +1,22 @@
-import React, { useCallback, useMemo, useRef, useLayoutEffect } from 'react';
+import React, {
+  useCallback,
+  useMemo,
+  useRef,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useDashboard } from '@/context/useDashboard';
+import { useAuth } from '@/context/useAuth';
 import { hexToRgba } from '@/utils/styles';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
-import { ChecklistConfig, WidgetData, DEFAULT_GLOBAL_STYLE } from '@/types';
+import {
+  ChecklistConfig,
+  ChecklistItem,
+  WidgetData,
+  DEFAULT_GLOBAL_STYLE,
+} from '@/types';
 import { ListPlus, Plus, Users } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SelectClassButton } from '@/components/common/SelectClassButton';
@@ -23,6 +35,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { updateWidget, rosters, activeDashboard } = useDashboard();
+  const { canAccessFeature } = useAuth();
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const globalStyle = activeDashboard?.globalStyle ?? DEFAULT_GLOBAL_STYLE;
   const config = widget.config as ChecklistConfig;
@@ -185,7 +198,95 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [updateWidget]);
 
-  const hasContent = mode === 'manual' ? items.length > 0 : students.length > 0;
+  // Face editing: the + row adds a task and each row's pencil edits it in place.
+  const faceEdit =
+    mode === 'manual' &&
+    canAccessFeature('checklist-face-edit') &&
+    !widget.isLocked &&
+    !isActiveBoardReadOnly;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [newRowId, setNewRowId] = useState<string | null>(null);
+  const editingRef = useRef<string | null>(null);
+
+  const writeItems = useCallback(
+    (next: ChecklistItem[]) => {
+      const { config, widgetId } = latestState.current;
+      const nextConfig = { ...config, items: next };
+      latestState.current = {
+        ...latestState.current,
+        items: next,
+        config: nextConfig,
+      };
+      updateWidget(widgetId, { config: nextConfig });
+    },
+    [updateWidget]
+  );
+
+  const startEditing = useCallback((id: string) => {
+    editingRef.current = id;
+    setEditingId(id);
+  }, []);
+
+  const addTask = () => {
+    const id = crypto.randomUUID();
+    editingRef.current = id;
+    setNewRowId(id);
+    setEditingId(id);
+  };
+
+  const commitTask = useCallback(
+    (id: string, text: string) => {
+      if (editingRef.current !== id) return;
+      const trimmed = text.trim();
+      const { items } = latestState.current;
+      const exists = items.some((i) => i.id === id);
+      if (!exists) {
+        if (trimmed)
+          writeItems([...items, { id, text: trimmed, completed: false }]);
+      } else if (!trimmed) {
+        writeItems(items.filter((i) => i.id !== id));
+      } else {
+        const current = items.find((i) => i.id === id);
+        if (current?.text !== trimmed) {
+          writeItems(
+            items.map((i) => (i.id === id ? { ...i, text: trimmed } : i))
+          );
+        }
+      }
+      editingRef.current = null;
+      setEditingId(null);
+      setNewRowId(null);
+    },
+    [writeItems]
+  );
+
+  const cancelTask = useCallback((id: string) => {
+    if (editingRef.current !== id) return;
+    editingRef.current = null;
+    setEditingId(null);
+    setNewRowId(null);
+  }, []);
+
+  const deleteTask = useCallback(
+    (id: string) => {
+      editingRef.current = null;
+      const { items } = latestState.current;
+      if (items.some((i) => i.id === id)) {
+        writeItems(items.filter((i) => i.id !== id));
+      }
+      setEditingId(null);
+      setNewRowId(null);
+    },
+    [writeItems]
+  );
+
+  const shownItems: ChecklistItem[] =
+    faceEdit && newRowId
+      ? [...items, { id: newRowId, text: '', completed: false }]
+      : items;
+
+  const hasContent =
+    mode === 'manual' ? items.length > 0 || faceEdit : students.length > 0;
 
   // Cards have container-type: size and fill equal fractions of the widget height.
   // Height is always the smaller dimension, so we scale relative to cqh (card height).
@@ -203,6 +304,8 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   // Rows stop shrinking at a 44px tap target and the list scrolls instead.
   const rowMinHeight = 'max(44px, 8cqmin)';
   const lines = config.rowStyle === 'lines';
+  const addIconSize = `clamp(16px, ${(6 * sm).toFixed(1)}cqmin, ${Math.round(32 * sm)}px)`;
+  const addTextSize = `clamp(12px, ${(5 * sm).toFixed(1)}cqmin, ${Math.round(24 * sm)}px)`;
   const footerButtonSize = {
     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
     fontSize:
@@ -335,7 +438,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
           )}
           <div
             role="list"
-            className={`flex-1 min-h-0 overflow-y-auto flex flex-col ${getFontClass()}`}
+            className={`${shownItems.length > 0 || mode !== 'manual' ? 'flex-1' : 'shrink-0'} min-h-0 overflow-y-auto flex flex-col ${getFontClass()}`}
             style={{
               padding: 'min(10px, 2.2cqmin) min(12px, 2.5cqmin)',
               gap: lines ? 0 : listGap,
@@ -350,7 +453,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
             }}
           >
             {mode === 'manual'
-              ? items.map((item, idx) => (
+              ? shownItems.map((item, idx) => (
                   <div
                     key={item.id}
                     role="listitem"
@@ -380,6 +483,11 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                       fontColor={fontColor}
                       lines={lines}
                       first={idx === 0}
+                      onEdit={faceEdit ? startEditing : undefined}
+                      editing={faceEdit && editingId === item.id}
+                      onCommit={commitTask}
+                      onCancel={cancelTask}
+                      onDelete={deleteTask}
                     />
                   </div>
                 ))
@@ -418,44 +526,77 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                 ))}
           </div>
 
-          {/* Action buttons: fixed footer outside the scroll area, hidden on small cards */}
-          <div
-            className="flex [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{
-              justifyContent: 'center',
-              gap: 'min(8px, 1.8cqmin)',
-              padding: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin)',
-            }}
-          >
+          {faceEdit && (
             <button
-              {...tourAttr('checklist.reset-checks', widget.id, widget.type)}
-              onClick={resetToday}
-              title="Reset Checks"
-              className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-indigo-600 uppercase tracking-wider hover:bg-indigo-50 transition-all active:scale-95 shadow-indigo-500/5"
+              type="button"
+              {...tourAttr('checklist.add-task', widget.id, widget.type)}
+              onClick={addTask}
+              aria-label="Add task"
+              title="Add task"
+              className={`flex shrink-0 items-center rounded-xl text-brand-blue-primary transition-colors hover:bg-slate-900/5 ${getFontClass()}`}
               style={{
-                ...footerButtonSize,
+                gap: 'min(10px, 2.5cqmin)',
+                margin: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin) 0',
+                padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
+                minHeight: 44,
               }}
             >
-              reset checked
+              <Plus
+                aria-hidden="true"
+                strokeWidth={2.5}
+                style={{ width: addIconSize, height: addIconSize }}
+              />
+              <span
+                className="font-bold"
+                style={{
+                  fontSize: `calc(${addTextSize} * var(--widget-text-scale, 1))`,
+                }}
+              >
+                Add task
+              </span>
             </button>
-            {mode === 'manual' && (
+          )}
+
+          {/* Action buttons: fixed footer outside the scroll area, hidden on small cards */}
+          {(mode !== 'manual' || items.length > 0) && (
+            <div
+              className="flex [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
+              style={{
+                justifyContent: 'center',
+                gap: 'min(8px, 1.8cqmin)',
+                padding: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin)',
+              }}
+            >
               <button
-                {...tourAttr(
-                  'checklist.remove-completed',
-                  widget.id,
-                  widget.type
-                )}
-                onClick={removeCompleted}
-                title="Remove Completed"
-                className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-rose-500 uppercase tracking-wider hover:bg-rose-50 transition-all active:scale-95"
+                {...tourAttr('checklist.reset-checks', widget.id, widget.type)}
+                onClick={resetToday}
+                title="Reset Checks"
+                className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-indigo-600 uppercase tracking-wider hover:bg-indigo-50 transition-all active:scale-95 shadow-indigo-500/5"
                 style={{
                   ...footerButtonSize,
                 }}
               >
-                delete checked
+                reset checked
               </button>
-            )}
-          </div>
+              {mode === 'manual' && (
+                <button
+                  {...tourAttr(
+                    'checklist.remove-completed',
+                    widget.id,
+                    widget.type
+                  )}
+                  onClick={removeCompleted}
+                  title="Remove Completed"
+                  className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-rose-500 uppercase tracking-wider hover:bg-rose-50 transition-all active:scale-95"
+                  style={{
+                    ...footerButtonSize,
+                  }}
+                >
+                  delete checked
+                </button>
+              )}
+            </div>
+          )}
         </div>
       }
     />
