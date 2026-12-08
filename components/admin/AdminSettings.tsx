@@ -479,7 +479,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                 Admin Settings
               </span>
             </div>
-            <div className="flex flex-col flex-1 overflow-y-auto px-2 py-2">
+            <div className="flex flex-col flex-1 overflow-y-auto px-2 pt-2 pb-3">
               <EditorTabs
                 variant="side"
                 tone="onDark"

@@ -78,7 +78,7 @@ const LIST_CLASS: Record<
   },
   underline: {
     light: 'flex gap-4 overflow-x-auto border-b border-slate-200 md:gap-6',
-    onDark: 'flex gap-4 overflow-x-auto md:gap-6',
+    onDark: 'flex gap-4 overflow-x-auto border-b border-transparent md:gap-6',
   },
   side: { light: 'flex flex-col gap-0.5', onDark: 'flex flex-col gap-0.5' },
 };
