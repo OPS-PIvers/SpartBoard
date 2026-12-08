@@ -8,7 +8,7 @@ import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { AssignedSplit } from './AssignedSplit.tsx';
-import { stillOpen, type SplitClass } from './assignedSplit';
+import { stillOpen, type SplitClass } from './assignedSplitModel';
 
 /** What the Quiz | Class tab needs from any kind's row. */
 export interface SplitRow {
