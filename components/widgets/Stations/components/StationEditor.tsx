@@ -66,10 +66,10 @@ export const StationEditor: React.FC<StationEditorProps> = ({
           >
             {station.title || 'Untitled station'}
           </div>
-          <div className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="div" tone="faint" space="none">
             Station {index + 1} of {total}
             {station.maxStudents != null && ` · max ${station.maxStudents}`}
-          </div>
+          </SectionLabel>
         </div>
         <button
           type="button"

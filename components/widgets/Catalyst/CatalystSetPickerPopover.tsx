@@ -12,6 +12,7 @@ import {
 import { Z_INDEX } from '@/config/zIndex';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   anchorRect: DOMRect;
@@ -67,17 +68,23 @@ export const CatalystSetPickerPopover: React.FC<Props> = ({
       className="overflow-hidden animate-in slide-in-from-bottom-2 duration-200"
     >
       <div className="px-3 py-2 border-b border-white/30">
-        <span className="text-xxs font-black uppercase text-slate-600 tracking-wider">
+        <SectionLabel
+          as="span"
+          weight="black"
+          tracking="wider"
+          tone="secondary"
+          block={false}
+        >
           Choose a Set
-        </span>
+        </SectionLabel>
       </div>
 
       <div className="p-2 overflow-x-auto">
         {selectedSet && selectedSet.routines.length > 0 && (
           <div className="mb-2 px-1">
-            <div className="mb-1 text-xxs font-black uppercase tracking-wider text-slate-500">
+            <SectionLabel as="div" weight="black" tracking="wider" space="xs">
               {selectedSet.title || 'Set'} Routines
-            </div>
+            </SectionLabel>
             <div className="flex items-center gap-1.5">
               {selectedSet.routines.map((routine) => (
                 <button
@@ -150,9 +157,16 @@ export const CatalystSetPickerPopover: React.FC<Props> = ({
                       'linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.4))',
                   }}
                 >
-                  <span className="font-black uppercase tracking-widest text-white drop-shadow-sm text-center leading-tight truncate text-xs">
+                  <SectionLabel
+                    as="span"
+                    size="xs"
+                    weight="black"
+                    tone="white"
+                    block={false}
+                    className="drop-shadow-sm text-center leading-tight truncate"
+                  >
                     {set.title || 'Empty Set'}
-                  </span>
+                  </SectionLabel>
                   <span className="text-indigo-200 font-bold text-center mt-0.5 text-xxs">
                     {set.routines.length} ROUTINE
                     {set.routines.length !== 1 ? 'S' : ''}

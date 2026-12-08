@@ -6,6 +6,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useStorage } from '@/hooks/useStorage';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SavedPresetsPanelProps {
   stations: Station[];
@@ -125,9 +126,15 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="p"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Saved Presets
-          </p>
+          </SectionLabel>
           <p className="text-xxs text-slate-400">
             Student placements aren&apos;t saved.
           </p>

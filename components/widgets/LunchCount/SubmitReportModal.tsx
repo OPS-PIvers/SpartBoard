@@ -190,9 +190,9 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
               <p className="text-sm font-bold text-slate-700">{data.date}</p>
             </div>
             <div className="space-y-1">
-              <span className="text-xxs font-black text-slate-400 uppercase tracking-widest">
+              <SectionLabel as="span" weight="black" tone="faint" block={false}>
                 Staff Name
-              </span>
+              </SectionLabel>
               <p className="text-sm font-bold text-slate-700">
                 {data.staffName}
               </p>
@@ -202,9 +202,9 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
           {/* Spreadsheet row preview (column B) */}
           {columnBLabel && (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl">
-              <span className="text-xxs font-black text-slate-400 uppercase tracking-widest block mb-1">
+              <SectionLabel as="span" weight="black" tone="faint" space="xs">
                 Submission Label
-              </span>
+              </SectionLabel>
               <p className="text-sm font-bold text-slate-700 font-mono">
                 {columnBLabel}
               </p>
