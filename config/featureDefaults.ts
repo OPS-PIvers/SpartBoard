@@ -1998,6 +1998,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'assign-manual-close': {
+    label: 'Close assignments when ended',
+    icon: CalendarClock,
+    description:
+      'Scheduled assigning can close when the teacher ends the assignment. There is no set close time.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,

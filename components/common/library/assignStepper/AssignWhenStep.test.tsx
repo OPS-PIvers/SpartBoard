@@ -5,6 +5,7 @@ import i18n from '@/i18n';
 import type { ClassRoster } from '@/types';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { AssignWhenStep } from './AssignWhenStep';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type { AvailabilityStudent } from '@/utils/assignAvailability';
 import {
   defaultWhenValue,
@@ -603,5 +604,118 @@ describe('Opens Now with a close already past', () => {
     };
     render(<Harness initial={value} noBells />);
     expect(screen.getByRole('alert')).toHaveTextContent('Already closed.');
+  });
+});
+
+describe('Closes when ended', () => {
+  const FLAG_ON = {
+    canAccessFeature: (id: string) => id === 'assign-manual-close',
+  } as unknown as AuthContextType;
+  const LATER: AssignWhenValue = {
+    mode: 'scheduled',
+    availability: {
+      all: {
+        opens: { day: '2099-01-01', time: '08:00' },
+        closes: { day: '2099-01-01', time: '15:00' },
+      },
+      allowLate: false,
+      opensOnAssign: true,
+      closesManually: false,
+    },
+  };
+
+  it('is not offered without the preview', () => {
+    render(<Harness initial={LATER} noBells />);
+    expect(
+      screen.queryByRole('button', { name: 'When ended' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('switches Closes to When ended and back to a date', () => {
+    const onValue = vi.fn();
+    render(
+      <AuthContext.Provider value={FLAG_ON}>
+        <Harness initial={LATER} noBells onValue={onValue} />
+      </AuthContext.Provider>
+    );
+    expect(screen.getByText('Allow submissions after close')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'When ended' }));
+    const ended = onValue.mock.lastCall?.[0] as AssignWhenValue;
+    expect(ended.availability.closesManually).toBe(true);
+    expect(ended.availability.opensOnAssign).toBe(true);
+    expect(screen.getByLabelText('Closes')).toHaveValue('open');
+    expect(
+      screen.queryByText('Allow submissions after close')
+    ).not.toBeInTheDocument();
+    expect(fmt(ended)).toBe('Open now until ended');
+    expect(whenBackwards(ended, [roster(1)], undefined)).toBe(false);
+    fireEvent.change(screen.getByLabelText('Closes'), {
+      target: { value: 'date' },
+    });
+    const dated = onValue.mock.lastCall?.[0] as AssignWhenValue;
+    expect(dated.availability.closesManually).toBe(false);
+  });
+
+  it('hides the past-close alert once Closes is When ended', () => {
+    const past: AssignWhenValue = {
+      ...LATER,
+      availability: {
+        ...LATER.availability,
+        all: {
+          opens: { day: '2020-01-01', time: '08:00' },
+          closes: { day: '2020-01-01', time: '09:00' },
+        },
+        closesManually: true,
+      },
+    };
+    render(<Harness initial={past} noBells />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      fmt({
+        ...past,
+        availability: { ...past.availability, opensOnAssign: false },
+      })
+    ).toBe('Open Jan 1, 8:00 AM until ended');
+  });
+});
+
+describe('Default end of class that already rang', () => {
+  it('moves Closes to 11:59 PM today', () => {
+    const today = new Date();
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const rang: AssignPeriodAccessContext = {
+      ...CTX,
+      bellWindow: () => ({ openAt: 0, closeAt: 1 }),
+    };
+    const onValue = vi.fn();
+    const Rung: React.FC = () => {
+      const [value, setValue] = useState<AssignWhenValue>({
+        mode: 'scheduled',
+        availability: {
+          all: {
+            opens: { day, time: 'bell' },
+            closes: { day, time: 'bell' },
+          },
+          allowLate: false,
+          opensOnAssign: true,
+        },
+      });
+      return (
+        <AssignWhenStep
+          value={value}
+          onChange={(next) => {
+            setValue(next);
+            onValue(next);
+          }}
+          variant="when"
+          rosters={[roster(1)]}
+          periodAccess={rang}
+        />
+      );
+    };
+    render(<Rung />);
+    const moved = onValue.mock.lastCall?.[0] as AssignWhenValue;
+    expect(moved.availability.all.closes).toEqual({ day, time: '23:59' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

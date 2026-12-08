@@ -250,6 +250,10 @@ export const SpecRows: React.FC<{
   onOpenEnded?: (next: { opensNow: boolean; noEnd: boolean }) => void;
   /** Only Opens offers Now; Closes keeps its date. */
   opensOnly?: boolean;
+  /** Only Closes offers its open-ended choice; Opens keeps its date. */
+  closesOnly?: boolean;
+  /** Closes' open-ended choice; defaults to "Manually ended". */
+  endedLabel?: string;
 }> = ({
   spec,
   bellAvailable,
@@ -263,10 +267,13 @@ export const SpecRows: React.FC<{
   opensNow,
   onOpenEnded,
   opensOnly,
+  closesOnly,
+  endedLabel,
 }) => {
   const { t } = useTranslation();
   const openEnded = !!onOpenEnded;
   const closesOpenEnded = openEnded && !opensOnly;
+  const opensOpenEnded = openEnded && !closesOnly;
   const setOpenEnded = (next: { opensNow?: boolean; noEnd?: boolean }) =>
     onOpenEnded?.({
       opensNow: next.opensNow ?? !!opensNow,
@@ -276,10 +283,11 @@ export const SpecRows: React.FC<{
     ? t('assignAvailability.availableUntil', 'Available until')
     : t('assignAvailability.closes', 'Closes');
   const nowLabel = t('assignAvailability.now', 'Now');
-  const endsLabel = t('assignAvailability.manuallyEnded', 'Manually ended');
+  const endsLabel =
+    endedLabel ?? t('assignAvailability.manuallyEnded', 'Manually ended');
   return (
     <div className="space-y-2">
-      {!hideOpens && openEnded && opensNow && (
+      {!hideOpens && opensOpenEnded && opensNow && (
         <OpenEndedField
           label={t('assignAvailability.opens', 'Opens')}
           side="opens"
@@ -288,7 +296,7 @@ export const SpecRows: React.FC<{
           wideLabel={resource}
         />
       )}
-      {!hideOpens && !(openEnded && opensNow) && (
+      {!hideOpens && !(opensOpenEnded && opensNow) && (
         <PointField
           label={t('assignAvailability.opens', 'Opens')}
           side="opens"
@@ -304,7 +312,7 @@ export const SpecRows: React.FC<{
           }}
           cqScaled={cqScaled}
           clear={
-            openEnded
+            opensOpenEnded
               ? {
                   label: nowLabel,
                   onClear: () => setOpenEnded({ opensNow: true }),

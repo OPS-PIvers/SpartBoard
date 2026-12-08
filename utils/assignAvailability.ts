@@ -36,6 +36,8 @@ export interface AssignAvailability {
   opensNow?: boolean;
   /** Submit work only: opens when assigned; ignored with a window per class. */
   opensOnAssign?: boolean;
+  /** Submit work only: no close or due date, open until the teacher ends it; ignored with a window per class or student. */
+  closesManually?: boolean;
   /** Manual only: due when the teacher ends it, or at a set time that closes it; absent saves no due date. */
   manualDue?: ManualDue;
   /** "Each student", keyed by student target key; counts only while the host offers the picked students. */
@@ -81,6 +83,19 @@ export function manualDueFromMs(ms: number): ManualDue {
 /** A Manual due date as epoch ms; null when it's due whenever the teacher ends it. */
 export function manualDueAt(due: ManualDue | undefined): number | null {
   return due?.kind === 'date' ? combineDateAndTime(due.day, due.time) : null;
+}
+
+/** True when a Scheduled window for submit work stays open until the teacher ends it. */
+export function closesWhenEnded(
+  availability: Pick<AssignAvailability, 'closesManually' | 'byRoster'>,
+  rosterCount: number,
+  workKind?: WorkKind
+): boolean {
+  return (
+    workKind !== 'resource' &&
+    !!availability.closesManually &&
+    !(rosterCount > 1 && availability.byRoster)
+  );
 }
 
 /** The kind's default, and whether the teacher may change it. */
@@ -225,6 +240,8 @@ export function availabilityBackwards(
       );
     });
   if (resource && availability.noEnd) return false;
+  if (closesWhenEnded(availability, rosters.length, value.workKind))
+    return false;
   const perClass = rosters.length > 1 && !!availability.byRoster;
   const opensNow = resource
     ? availability.opensNow
@@ -280,8 +297,14 @@ export function resolveAvailability(
   const opensNow = resource
     ? !!availability.opensNow
     : !!availability.opensOnAssign && !(eachClass && availability.byRoster);
+  // Open until the teacher ends it: no close and no due date.
+  const endedByTeacher = closesWhenEnded(
+    availability,
+    rosters.length,
+    workKind
+  );
   // A resource has no due date and no late work; its close is where it leaves the student view.
-  const keepsOpen = resource ? noEnd : availability.allowLate;
+  const keepsOpen = resource ? noEnd : endedByTeacher || availability.allowLate;
   // A resource keeps no due date to mark the cushion by, so it closes on the bell.
   const cushioned: BellWindowFn | undefined =
     bellWindow && !resource
@@ -311,10 +334,11 @@ export function resolveAvailability(
   const latestClose = closes.length > 0 ? Math.max(...closes) : undefined;
   const dues = windows.flatMap((w) => (w.dueAt == null ? [] : [w.dueAt]));
   const latestDue = dues.length > 0 ? Math.max(...dues) : undefined;
+  const noDue = resource || endedByTeacher;
   const out: ResolvedAvailability = {
     openAt: opens.length > 0 ? Math.min(...opens) : undefined,
     closeAt: keepsOpen ? undefined : latestClose,
-    dueAt: resource ? undefined : latestDue,
+    dueAt: noDue ? undefined : latestDue,
   };
   if (rosters.length > 1) {
     const rows: Record<string, PeriodPlanRow> = {};
@@ -326,14 +350,14 @@ export function resolveAvailability(
         openAt: w.openAt ?? undefined,
         closeAt: keepsOpen ? undefined : (w.closeAt ?? undefined),
       };
-      if (!resource && w.dueAt != null) dueAtByRosterId[w.roster.id] = w.dueAt;
+      if (!noDue && w.dueAt != null) dueAtByRosterId[w.roster.id] = w.dueAt;
     }
     out.periodPlan = {
       mode: 'assignment',
       rows,
       ...(availability.byRoster ? { eachClass: true } : {}),
     };
-    if (!resource) out.dueAtByRosterId = dueAtByRosterId;
+    if (!noDue) out.dueAtByRosterId = dueAtByRosterId;
   }
   return out;
 }
@@ -561,6 +585,29 @@ export function storedResourceAvailability(
   return rowOpens.size <= 1 || !byRoster
     ? { ...rest, noEnd: true }
     : { ...rest, byRoster, noEnd: true };
+}
+
+/** Like storedResourceAvailability, but submit work that nothing closes or makes due reads as closing when ended. */
+export function storedWhenAvailability(
+  stored: Parameters<typeof availabilityFromStored>[0],
+  rosterIds: readonly string[],
+  workKind: WorkKind | undefined
+): AssignAvailability {
+  const value = storedResourceAvailability(stored, rosterIds, workKind);
+  if (workKind === 'resource') return value;
+  const rows = Object.values(stored.periodAccess ?? {});
+  const openEnded =
+    stored.closeAt == null &&
+    stored.dueAt == null &&
+    Object.keys(stored.dueAtByRosterId ?? {}).length === 0 &&
+    rows.every((row) => row.closeAt == null);
+  if (!openEnded) return value;
+  const rowOpens = new Set(rows.map((row) => row.openAt ?? null));
+  const { byRoster, ...rest } = value;
+  // Classes that only differ by a close the work never had share one Opens.
+  return rowOpens.size <= 1 || !byRoster
+    ? { ...rest, closesManually: true }
+    : { ...rest, byRoster, closesManually: true };
 }
 
 const rowsByRosterId = (
