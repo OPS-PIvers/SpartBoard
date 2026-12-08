@@ -224,7 +224,8 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
               min={1}
               max={eligible ?? undefined}
               value={count}
-              onChange={(n) => onUpdate(slot.id, { count: Math.max(0, n) })}
+              normalize={(n) => Math.max(0, Math.trunc(n))}
+              onChange={(n) => onUpdate(slot.id, { count: n })}
             />
             <p
               className={`mt-1 text-xs ${overdrawn || count < 1 ? 'text-brand-red-dark font-semibold' : 'text-slate-600'}`}
@@ -246,7 +247,7 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
               min={1}
               max={100}
               value={slot.points ?? 1}
-              normalize={(n) => Math.min(100, Math.max(1, n))}
+              normalize={(n) => Math.min(100, Math.max(1, Math.trunc(n)))}
               onChange={(n) => onUpdate(slot.id, { points: n })}
             />
           </div>
