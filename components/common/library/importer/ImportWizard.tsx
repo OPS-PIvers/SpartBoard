@@ -43,6 +43,7 @@ import type {
   ImportWizardProps,
 } from '../types';
 import { copyText } from '@/utils/copyText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Step = 'source' | 'preview' | 'confirm';
 
@@ -664,9 +665,9 @@ export function ImportWizard<TData>({
     <div className="space-y-4">
       {supportsDocument && (
         <div className="space-y-2">
-          <p className="text-xs font-black uppercase tracking-widest text-slate-500">
+          <SectionLabel as="p" size="xs" weight="black" space="none">
             Import an existing assessment
-          </p>
+          </SectionLabel>
           <TestAndKeyUploader
             zones={supportsKeyFile ? 'both' : 'test'}
             allowCartridge
@@ -854,12 +855,14 @@ export function ImportWizard<TData>({
       {supportsSheet && !adapter.pickSheet && (
         // Fallback paste-URL path (requires the broad `spreadsheets` scope).
         <div className="space-y-2">
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
+            space="none"
             htmlFor="import-wizard-sheet-url"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500"
           >
             Google Sheet URL
-          </label>
+          </SectionLabel>
           <div className="flex gap-2">
             <input
               id="import-wizard-sheet-url"
@@ -895,12 +898,14 @@ export function ImportWizard<TData>({
 
       {supportsJsonPaste && (
         <div className="space-y-2">
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
+            space="none"
             htmlFor="import-wizard-paste-json"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500"
           >
             Or paste JSON
-          </label>
+          </SectionLabel>
           <textarea
             id="import-wizard-paste-json"
             {...tourAttr('import-wizard.paste-json')}
@@ -989,12 +994,13 @@ export function ImportWizard<TData>({
   const confirmStep = (
     <div className="space-y-4">
       <div>
-        <label
+        <SectionLabel
+          size="xs"
+          weight="black"
           htmlFor="import-wizard-title-input"
-          className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5"
         >
           Title
-        </label>
+        </SectionLabel>
         <input
           id="import-wizard-title-input"
           {...tourAttr('import-wizard.title')}

@@ -49,6 +49,32 @@ export const TEXT_LINK_TONES = [
   'active',
 ] as const;
 export const TEXT_LINK_SIZES = ['xxs', 'xs', 'sm'] as const;
+export const SECTION_LABEL_SIZES = [
+  'micro',
+  'mini',
+  'xxs',
+  'xs',
+  'sm',
+] as const;
+export const SECTION_LABEL_TONES = [
+  'muted',
+  'strong',
+  'faint',
+  'secondary',
+  'ink',
+  'inherit',
+  'onDark',
+  'onDarkStrong',
+  'white',
+  'brand',
+  'brandSoft',
+  'brandDark',
+  'gray',
+  'success',
+  'warn',
+  'danger',
+] as const;
+
 export const BUTTON_VARIANTS = [
   'primary',
   'secondary',
@@ -261,7 +287,7 @@ export const PIECE_MANIFEST = {
         name: 'size',
         label: 'Size',
         kind: 'choice',
-        options: ['xxs', 'xs', 'sm'],
+        options: SECTION_LABEL_SIZES,
       },
       {
         name: 'weight',
@@ -279,22 +305,21 @@ export const PIECE_MANIFEST = {
         name: 'tone',
         label: 'Color',
         kind: 'choice',
-        options: [
-          'muted',
-          'strong',
-          'faint',
-          'onDark',
-          'brand',
-          'success',
-          'warn',
-          'danger',
-        ],
+        options: SECTION_LABEL_TONES,
         optionLabels: [
           'Gray',
           'Dark gray',
           'Light gray',
+          'Mid gray',
+          'Darkest gray',
+          'Inherited',
           'On dark',
+          'On dark, strong',
+          'White',
           'Blue',
+          'Soft blue',
+          'Dark blue',
+          'Brand gray',
           'Green',
           'Amber',
           'Red',

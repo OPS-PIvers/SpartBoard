@@ -39,6 +39,7 @@ import {
   type WrittenReturnMode,
 } from '@/types';
 import { DEFAULT_WRITTEN_RETURN_MODE } from '@/utils/paperWritten';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Quiz-only: how handwritten paper answers return to students (D37). */
 export interface PublishWrittenReturnConfig {
@@ -248,9 +249,15 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
 
         {writtenReturn && (
           <fieldset className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 space-y-2">
-            <legend className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="legend"
+              size="xs"
+              tracking="wide"
+              space="none"
+              className="px-1"
+            >
               Written answers
-            </legend>
+            </SectionLabel>
             <div
               role="radiogroup"
               aria-label="Written answers"

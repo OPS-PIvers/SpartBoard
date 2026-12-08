@@ -18,6 +18,7 @@ import {
 } from '@/utils/writingLog';
 import { BadgePopover } from './BadgePopover';
 import { Modal } from './Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SPEEDS = [1, 2, 5, 10] as const;
 /** A pause this long gets a timeline marker and a Skip pause button. */
@@ -199,9 +200,9 @@ export const WritingPlayer: React.FC<{
             ['Full words replaced', summary.wordsReplaced.toLocaleString()],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="dt" size="xs" tracking="wider" space="none">
                 {label}
-              </dt>
+              </SectionLabel>
               <dd className="font-semibold text-slate-800">{value}</dd>
             </div>
           ))}
