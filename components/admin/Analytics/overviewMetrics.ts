@@ -165,6 +165,9 @@ export function combineDays(
         ? {
             date: d.date,
             dau: prev.dau + d.dau,
+            ...(prev.wau !== undefined && d.wau !== undefined
+              ? { wau: prev.wau + d.wau }
+              : {}),
             mau: prev.mau + d.mau,
             estimated: prev.estimated || d.estimated,
           }
