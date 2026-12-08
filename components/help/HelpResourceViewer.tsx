@@ -24,6 +24,7 @@ import {
 } from '@/components/tours/publishedTours';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { tourAttr } from '@/config/tourAnchors';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { liveTourStepsOf, tourStepsOf } from '@/components/tours/tourSession';
 import { LiveTourStepsView } from '@/components/tours/steps/LiveTourStepsView';
 import { TourStepList } from '@/components/tours/TourStepList';
@@ -254,28 +255,28 @@ export const HelpResourceViewer: React.FC<HelpResourceViewerProps> = ({
   return (
     <div className="flex flex-col gap-4 min-w-0">
       <div className="flex items-center gap-3">
-        <button
-          type="button"
+        <TextLinkButton
           ref={backRef}
           onClick={onBack}
-          className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-          {...tourAttr('help-center.viewer.back')}
+          icon={ArrowLeft}
+          tone="quiet"
+          size="sm"
+          anchor={tourAttr('help-center.viewer.back')}
         >
-          <ArrowLeft className="w-4 h-4" />
           {t('helpCenter.guides.back')}
-        </button>
+        </TextLinkButton>
         <span className="ml-auto" aria-hidden="true" />
         <HelpCopyLinkButton item={item} variant="text" />
         {canFullscreen && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={toggleFullscreen}
-            className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-            {...tourAttr('help-center.viewer.fullscreen')}
+            icon={Maximize2}
+            tone="quiet"
+            size="sm"
+            anchor={tourAttr('help-center.viewer.fullscreen')}
           >
-            <Maximize2 className="w-4 h-4" />
             {t('helpCenter.guides.fullscreen')}
-          </button>
+          </TextLinkButton>
         )}
       </div>
 

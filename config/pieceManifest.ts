@@ -40,6 +40,15 @@ export interface PieceManifestEntry {
   hug?: true;
 }
 
+export const TEXT_LINK_TONES = [
+  'neutral',
+  'brand',
+  'quiet',
+  'muted',
+  'danger-hover',
+  'active',
+] as const;
+export const TEXT_LINK_SIZES = ['xxs', 'xs', 'sm'] as const;
 export const BUTTON_VARIANTS = [
   'primary',
   'secondary',
@@ -494,6 +503,38 @@ export const PIECE_MANIFEST = {
     ],
     defaults: { children: 'Also accept', disabled: false },
     size: { w: 96, h: 18 },
+    hug: true,
+  },
+  TextLinkButton: {
+    label: 'Text button',
+    file: 'components/common/TextLinkButton.tsx',
+    props: [
+      { name: 'children', label: 'Label', kind: 'text' },
+      {
+        name: 'tone',
+        label: 'Tone',
+        kind: 'choice',
+        options: TEXT_LINK_TONES,
+      },
+      {
+        name: 'size',
+        label: 'Size',
+        kind: 'choice',
+        options: TEXT_LINK_SIZES,
+      },
+      { name: 'icon', label: 'Icon', kind: 'icon' },
+      { name: 'underline', label: 'Underline on hover', kind: 'boolean' },
+      { name: 'disabled', label: 'Disabled', kind: 'boolean' },
+    ],
+    defaults: {
+      children: 'Clear',
+      tone: 'danger-hover',
+      size: 'xs',
+      icon: null,
+      underline: false,
+      disabled: false,
+    },
+    size: { w: 36, h: 18 },
     hug: true,
   },
   ToolToggleLink: {

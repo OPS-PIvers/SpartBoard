@@ -43,6 +43,11 @@ import {
 } from '@/components/common/SplitButton';
 import { AddLink } from '@/components/common/AddLink';
 import { ToolToggleLink } from '@/components/common/ToolToggleLink';
+import {
+  TextLinkButton,
+  type TextLinkSize,
+  type TextLinkTone,
+} from '@/components/common/TextLinkButton';
 import { MetaItem, MetaSelect } from '@/components/common/MetaField';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
 import { ToggleRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
@@ -415,6 +420,19 @@ const RENDERERS: Record<
     <AddLink onClick={noop} anchor={NO_ANCHOR} disabled={bool(p.disabled)}>
       {str(p.children)}
     </AddLink>
+  ),
+  TextLinkButton: (p) => (
+    <TextLinkButton
+      onClick={noop}
+      anchor={NO_ANCHOR}
+      tone={str(p.tone) as TextLinkTone}
+      size={str(p.size) as TextLinkSize}
+      icon={lucideIconByName(p.icon) ?? undefined}
+      underline={bool(p.underline)}
+      disabled={bool(p.disabled)}
+    >
+      {str(p.children)}
+    </TextLinkButton>
   ),
   ToolToggleLink: (p, set) => (
     <ToolToggleLink
