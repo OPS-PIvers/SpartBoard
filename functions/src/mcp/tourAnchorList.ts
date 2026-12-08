@@ -50918,6 +50918,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.piece-edit-pieces",
+    "label": "Edit pieces button for a selected component on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.piece-style",
     "label": "Style button for the selected piece on the Playground page",
     "scope": "board",
