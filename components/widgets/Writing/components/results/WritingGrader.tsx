@@ -36,6 +36,7 @@ import type {
   SaveWritingFeedbackInput,
   WritingDraftWithId,
 } from '@/hooks/useWritingResults';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface WritingGraderProps {
   session: Pick<
@@ -214,12 +215,10 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={studentView}
-            onChange={(e) => setStudentView(e.target.checked)}
-            {...tourTypeAttr('writing-grading.student-record', 'writing')}
-            className="h-4 w-4 accent-brand-blue-primary"
+            onChange={(checked) => setStudentView(checked)}
+            anchor={tourTypeAttr('writing-grading.student-record', 'writing')}
           />
           Students can replay their own writing
         </label>

@@ -10,6 +10,7 @@ import type {
   DistrictLibraryItem,
   DistrictLibraryTargeting,
 } from '@/types/districtLibrary';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface Props {
   item: Pick<DistrictLibraryItem, 'id'> & DistrictLibraryTargeting;
@@ -58,11 +59,14 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
   return (
     <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4">
       <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={everyone}
-          onChange={(e) => setEveryone(e.target.checked)}
-          {...tourFieldAttr('admin.district-library.everyone', 'admin', key)}
+          onChange={(checked) => setEveryone(checked)}
+          anchor={tourFieldAttr(
+            'admin.district-library.everyone',
+            'admin',
+            key
+          )}
         />
         Every teacher in the district
       </label>
@@ -78,11 +82,10 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
                   key={b.id}
                   className="flex items-center gap-2 text-sm text-slate-700"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={picked.includes(b.id)}
                     onChange={() => setPicked((prev) => toggle(prev, b.id))}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.district-library.building',
                       'admin',
                       b.id
@@ -103,11 +106,10 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
                   key={g}
                   className="flex items-center gap-2 text-sm text-slate-700"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={grades.includes(g)}
                     onChange={() => setGrades((prev) => toggle(prev, g))}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.district-library.grade',
                       'admin',
                       g

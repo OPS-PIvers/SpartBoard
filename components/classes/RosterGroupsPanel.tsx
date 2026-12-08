@@ -32,6 +32,7 @@ import {
   groupTint,
 } from '@/utils/groupReminders';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /** Group reminders flag: symbol and schedule on each group, per-step gates. */
 export interface GroupRemindersOptions {
@@ -711,11 +712,9 @@ const MemberChecklist: React.FC<{
                 className={`flex items-center gap-2.5 min-h-10 px-2 text-sm cursor-pointer hover:bg-slate-50 ${chosen.has(s.id) ? 'bg-brand-blue-lighter/60 font-semibold text-brand-blue-dark' : 'text-slate-700'}`}
               >
                 {/* no-tour-anchor: one checkbox per student, generated */}
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={chosen.has(s.id)}
                   onChange={() => toggle(s.id)}
-                  className="h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
                 />
                 <span className="min-w-0 break-words">{lastFirst(s)}</span>
               </label>

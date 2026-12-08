@@ -18,6 +18,7 @@ import {
 } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 // Both defaults surfaces share one buildingDefaults[buildingId] record.
 type ActivityWallBuildingRecord = ActivityWallBuildingConfig &
@@ -140,18 +141,16 @@ export const ActivityWallConfigurationPanel: React.FC<
           <span className="text-sm font-semibold text-slate-700">
             Allow Guests by Default
           </span>
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultAllowGuests'
             )}
             checked={currentBuildingConfig.defaultAllowGuests ?? false}
-            onChange={(event) =>
-              handleUpdateBuilding({ defaultAllowGuests: event.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ defaultAllowGuests: checked })
             }
-            className="h-4 w-4 accent-brand-blue-primary"
           />
         </label>
 
@@ -159,18 +158,16 @@ export const ActivityWallConfigurationPanel: React.FC<
           <span className="text-sm font-semibold text-slate-700">
             Show Student Names by Default
           </span>
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultShowNames'
             )}
             checked={currentBuildingConfig.defaultShowNames ?? false}
-            onChange={(event) =>
-              handleUpdateBuilding({ defaultShowNames: event.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ defaultShowNames: checked })
             }
-            className="h-4 w-4 accent-brand-blue-primary"
           />
         </label>
 
@@ -242,20 +239,18 @@ export const ActivityWallConfigurationPanel: React.FC<
             <span className="text-sm font-semibold text-slate-700">
               Require Moderation by Default
             </span>
-            <input
-              type="checkbox"
-              {...tourFieldAttr(
+            <Checkbox
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'activity-wall',
                 'defaultModerationEnabled'
               )}
               checked={currentBuildingConfig.defaultModerationEnabled ?? false}
-              onChange={(event) =>
+              onChange={(checked) =>
                 handleUpdateBuilding({
-                  defaultModerationEnabled: event.target.checked,
+                  defaultModerationEnabled: checked,
                 })
               }
-              className="h-4 w-4 accent-brand-blue-primary"
             />
           </label>
         </div>

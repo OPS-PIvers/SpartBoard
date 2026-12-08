@@ -57,6 +57,7 @@ import {
 } from '@/hooks/useDistrictLibraryFolders';
 import { saveDistrictLibraryTargeting } from '@/hooks/useDistrictLibraryAdmin';
 import { DistrictLibraryTargetingEditor } from './DistrictLibraryTargetingEditor';
+import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 /** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
@@ -486,17 +487,16 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
       >
         <div className="flex flex-wrap items-start gap-3">
           {selecting && (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selection.isSelected(item.id)}
               onChange={() => selection.toggle(item.id)}
-              aria-label={`Select ${item.title}`}
-              {...tourFieldAttr(
+              ariaLabel={`Select ${item.title}`}
+              anchor={tourFieldAttr(
                 'admin.district-library.select-row',
                 'admin',
                 item.id
               )}
-              className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
+              className="mt-1"
             />
           )}
           <KindIcon

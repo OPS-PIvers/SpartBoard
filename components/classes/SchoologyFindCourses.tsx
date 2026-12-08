@@ -11,6 +11,7 @@ import {
 } from '@/utils/ltiCourseLinks';
 import { syncRosterMirrorsBatch } from '@/utils/ltiRosterMirrors';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface SchoologyFindCoursesProps {
   /** Every roster; ClassLink ones are looked up. */
@@ -172,18 +173,17 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
               const inputId = `schoology-found-${row.rosterId}`;
               return (
                 <li key={row.rosterId} className="flex items-start gap-2">
-                  <input
+                  <Checkbox
                     id={inputId}
-                    type="checkbox"
                     checked={ready && checked.has(row.rosterId)}
                     disabled={!ready || linking}
                     onChange={() => toggle(row.rosterId)}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'schoology-link.found-row',
                       'schoology-link',
                       `row-${i + 1}`
                     )}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary disabled:opacity-40"
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1 flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                     <label htmlFor={inputId} className="min-w-0 flex-1">

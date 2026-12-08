@@ -36,6 +36,7 @@ import {
 } from '@/components/common/library/importer/TestAndKeyUploader';
 import { rasterizeScan, type RasterizedPage } from '@/utils/paperScanRaster';
 import type { RasterPage } from '@/utils/paperSheetReader';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface PaperQuestionTextModalProps {
   quiz: QuizData;
@@ -437,19 +438,18 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
               key={row}
               className="flex items-start gap-2 rounded-lg bg-slate-50 p-2"
             >
-              <input
-                type="checkbox"
-                {...tourFieldAttr(
+              <Checkbox
+                anchor={tourFieldAttr(
                   'quiz-import.paper-text-apply',
                   'quiz',
                   String(row)
                 )}
-                aria-label={`Apply question ${row}`}
+                ariaLabel={`Apply question ${row}`}
                 checked={!!apply[row]}
-                onChange={(e) =>
-                  setApply((prev) => ({ ...prev, [row]: e.target.checked }))
+                onChange={(checked) =>
+                  setApply((prev) => ({ ...prev, [row]: checked }))
                 }
-                className="mt-1.5 h-4 w-4 rounded-sm border-slate-300"
+                className="mt-1.5"
               />
               <span className="mt-1 w-6 shrink-0 text-right text-sm font-semibold text-slate-700">
                 {row}.

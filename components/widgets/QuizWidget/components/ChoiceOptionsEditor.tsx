@@ -497,14 +497,10 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
                 : 'Each correct pick earns points and each wrong pick takes points away, so choosing everything earns nothing.'
             }
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={question.allowPartialCredit === true}
-              onChange={(e) =>
-                onChange({ allowPartialCredit: e.target.checked })
-              }
-              {...tourTypeAttr('quiz-editor.choice-partial-credit', 'quiz')}
-              className="w-4 h-4 accent-brand-blue-primary"
+              onChange={(checked) => onChange({ allowPartialCredit: checked })}
+              anchor={tourTypeAttr('quiz-editor.choice-partial-credit', 'quiz')}
             />
             <span className="font-bold text-xs text-slate-700">
               Partial credit
@@ -516,16 +512,14 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
             className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
             title="Turn off to keep these options in this order for every student."
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={question.keepOptionOrder !== true}
-              onChange={(e) =>
+              onChange={(checked) =>
                 onChange({
-                  keepOptionOrder: e.target.checked ? undefined : true,
+                  keepOptionOrder: checked ? undefined : true,
                 })
               }
-              {...tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
-              className="w-4 h-4 accent-brand-blue-primary"
+              anchor={tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
             />
             <span className="font-bold text-xs text-slate-700">
               Allow shuffled answer options

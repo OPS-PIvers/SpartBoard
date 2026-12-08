@@ -26,6 +26,7 @@ import {
   type SupportStaffTeacherNotice,
 } from '@/utils/supportStaff/contract';
 import { compareNameText } from '@/utils/studentName';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -540,13 +541,13 @@ export const SupportStaffAdminPanel: React.FC = () => {
                         {pickable.length > 0 && (
                           <div className="flex justify-end px-3 py-2 border-b border-slate-100">
                             <label className="flex items-center gap-1.5 text-xxs font-bold text-slate-500 whitespace-nowrap cursor-pointer">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 checked={allPicked}
                                 onChange={() => toggleAll(p)}
                                 disabled={busy}
-                                {...tourAttr('admin.support-staff.select-all')}
-                                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary"
+                                anchor={tourAttr(
+                                  'admin.support-staff.select-all'
+                                )}
                               />
                               Select all
                             </label>
@@ -564,8 +565,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
                                       : 'cursor-pointer hover:bg-slate-50'
                                   }`}
                                 >
-                                  <input
-                                    type="checkbox"
+                                  <Checkbox
                                     checked={
                                       saved || p.picked.has(st.sourcedId)
                                     }
@@ -573,12 +573,11 @@ export const SupportStaffAdminPanel: React.FC = () => {
                                     onChange={() =>
                                       toggle(p.email, st.sourcedId)
                                     }
-                                    {...tourFieldAttr(
+                                    anchor={tourFieldAttr(
                                       'admin.support-staff.pick',
                                       'admin',
                                       `row-${j + 1}`
                                     )}
-                                    className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
                                   />
                                   <span className="flex-1 min-w-0 text-sm text-slate-800 wrap-anywhere">
                                     {st.name}

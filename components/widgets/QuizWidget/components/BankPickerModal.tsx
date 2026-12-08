@@ -15,6 +15,7 @@ import { BankDokFilter } from './BankDokFilter';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface BankPickerModalProps {
@@ -413,16 +414,15 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                         key={question.id}
                         className="flex items-start gap-2 px-2 py-1.5 rounded-sm hover:bg-slate-100 cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'quiz-banks.picker-question-check',
                             'quiz',
                             question.id
                           )}
-                          className="mt-1 accent-brand-blue-primary"
                           checked={picked.has(question.id)}
                           onChange={() => togglePicked(question.id)}
+                          className="mt-1"
                         />
                         <span className="min-w-0 flex-1 text-sm text-slate-800">
                           <SectionLabel

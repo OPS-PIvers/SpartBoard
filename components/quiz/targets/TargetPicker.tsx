@@ -24,6 +24,7 @@ import {
 import { StandardsTree } from './StandardsTree';
 import { TargetChips } from './TargetChips';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const ALL_SUBJECTS = 'all';
 const ALL_GRADES_CHOICE = 'all';
@@ -183,12 +184,10 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
       key={tag.id}
       className="flex items-start gap-2 px-2 py-1.5 rounded-sm hover:bg-slate-100 cursor-pointer"
     >
-      <input
-        // no-tour-anchor: one checkbox per target row, generated from the catalog
-        type="checkbox"
-        className="mt-1 accent-brand-blue-primary"
+      <Checkbox
         checked={selected.has(tag.id)}
         onChange={() => toggle(tag)}
+        className="mt-1"
       />
       <span className="min-w-0 flex-1 line-clamp-2 text-sm text-slate-800">
         {tag.code && (

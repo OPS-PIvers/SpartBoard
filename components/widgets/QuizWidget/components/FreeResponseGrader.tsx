@@ -9,6 +9,7 @@
  * primary recording slot, so nothing already in `grading` changes meaning.
  */
 
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -2386,28 +2387,16 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   );
 
   const autoAdvanceSwitch = (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={autoAdvanceOn}
-      onClick={toggleAutoAdvance}
-      {...tourTypeAttr('quiz-grading.auto-advance', 'quiz')}
-      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
-    >
-      <span
-        aria-hidden
-        className={`relative inline-block h-4 w-7 rounded-full transition-colors ${
-          autoAdvanceOn ? 'bg-brand-blue-primary' : 'bg-slate-300'
-        }`}
-      >
-        <span
-          className={`absolute left-0 top-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform ${
-            autoAdvanceOn ? 'translate-x-3.5' : 'translate-x-0.5'
-          }`}
-        />
-      </span>
-      {tg('autoAdvance')}
-    </button>
+    <ToggleRow
+      layout="inline"
+      size="xs"
+      showLabels={false}
+      anchor={tourTypeAttr('quiz-grading.auto-advance', 'quiz')}
+      labelClassName="text-xs font-bold text-slate-700"
+      label={tg('autoAdvance')}
+      checked={autoAdvanceOn}
+      onChange={toggleAutoAdvance}
+    />
   );
 
   const footerNav = (

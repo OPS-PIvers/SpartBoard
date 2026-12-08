@@ -64,6 +64,10 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 - The exception is a short list the step is about, like a teacher's classes in the Assign dialog: an inline checklist that scrolls after about six rows, so no menu covers the buttons below it.
 - Never lay out options as a wrapping row of pills or chips, for picking or for showing active filters: it reads as clutter and misaligns the form. Pills are only for read-only status badges.
 
+## Checkboxes and switches
+
+- A checkbox is `Checkbox` and an on/off switch is `Toggle` or `ToggleRow` (all in `components/common`). `tests/checkboxSwitchGuard.static.test.ts` fails on a new native `type="checkbox"` or `role="switch"`; its baseline only shrinks. A custom-drawn box (`sr-only` peer) is the one allowed exception.
+
 ## Design Context
 
 ### Users

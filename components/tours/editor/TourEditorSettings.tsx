@@ -17,6 +17,7 @@ import { TourMaterialsSection } from './TourMaterialsSection';
 import type { TourEditorSession } from './useTourEditorSession';
 import { TourHelpVisibility } from './TourHelpVisibility';
 import { ClaudeNoteField } from './ClaudeNoteField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const INTERNAL_TOOLS: readonly string[] = [
   'record',
@@ -37,8 +38,6 @@ const STATUS_ICON: Record<
 };
 
 const sectionTitle = 'text-xs font-semibold text-slate-700';
-const checkbox =
-  'mt-0.5 h-4 w-4 shrink-0 rounded-sm border-slate-300 accent-brand-blue-primary scheme-light';
 
 /** The editor's Settings tab: publish state, Help visibility and how the tour starts. */
 export const TourEditorSettings: React.FC<{ session: TourEditorSession }> = ({
@@ -228,25 +227,21 @@ const StartOptions: React.FC<{
         className="flex items-start gap-2 text-sm text-slate-700"
         title={t('glStudio.tourUseTeacherBoardHint')}
       >
-        <input
-          type="checkbox"
+        <Checkbox
           checked={setup?.useTeacherBoard === true}
-          onChange={(e) =>
-            onChange({ useTeacherBoard: e.target.checked || undefined })
+          onChange={(checked) =>
+            onChange({ useTeacherBoard: checked || undefined })
           }
-          className={checkbox}
+          className="mt-0.5 scheme-light"
         />
         {t('glStudio.tourUseTeacherBoard')}
       </label>
       <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          data-testid="tour-editor-autopilot"
+        <Checkbox
+          testId="tour-editor-autopilot"
           checked={setup?.autopilot === true}
-          onChange={(e) =>
-            onChange({ autopilot: e.target.checked || undefined })
-          }
-          className={checkbox}
+          onChange={(checked) => onChange({ autopilot: checked || undefined })}
+          className="mt-0.5 scheme-light"
         />
         {t('tours.editor.startAutopilot')}
       </label>
