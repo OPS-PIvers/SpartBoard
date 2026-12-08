@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { useState, useEffect } from 'react';
 import {
   collection,
@@ -145,57 +146,48 @@ export const AdminStarterPackConfig = () => {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="text-sm font-medium text-slate-700">Name</label>
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
                 'name'
               )}
               value={formData.name ?? ''}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-hidden focus:border-brand-blue-primary"
+              onChange={(v) => setFormData({ ...formData, name: v })}
               placeholder="e.g. Reading Time"
+              className="mt-1"
             />
           </div>
           <div>
             <label className="text-sm font-medium text-slate-700">
               Icon (Lucide name)
             </label>
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
                 'icon'
               )}
               value={formData.icon ?? ''}
-              onChange={(e) =>
-                setFormData({ ...formData, icon: e.target.value })
-              }
-              className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-hidden focus:border-brand-blue-primary"
+              onChange={(v) => setFormData({ ...formData, icon: v })}
               placeholder="e.g. BookOpen"
+              className="mt-1"
             />
           </div>
           <div className="col-span-2">
             <label className="text-sm font-medium text-slate-700">
               Description
             </label>
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'starter-pack',
                 'description'
               )}
               value={formData.description ?? ''}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-hidden focus:border-brand-blue-primary"
+              onChange={(v) => setFormData({ ...formData, description: v })}
               placeholder="Description"
+              className="mt-1"
             />
           </div>
           <div className="col-span-2">

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ChevronDown, Globe, Save, Shield, Users } from 'lucide-react';
 import type {
@@ -504,18 +505,17 @@ export const InputSignsEditor: React.FC<{
                   {label}
                 </span>
                 {causes !== null && (
-                  <input
-                    type="text"
+                  <TextField
                     maxLength={OTHER_CAUSES_MAX}
                     aria-label={`${label}: could also be`}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.features.input-sign-text',
                       'admin',
                       id
                     )}
                     value={drafts[id] ?? s.otherCauses ?? causes}
-                    onChange={(e) => {
-                      const text = e.target.value;
+                    onChange={(v) => {
+                      const text = v;
                       setDrafts((d) => ({ ...d, [id]: text }));
                       const trimmed = text.trim();
                       update(id, {
@@ -533,7 +533,7 @@ export const InputSignsEditor: React.FC<{
                     title={
                       'The "Could also be" line teachers see under this sign'
                     }
-                    className="min-w-48 flex-1 px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                    className="min-w-48 flex-1"
                   />
                 )}
               </div>

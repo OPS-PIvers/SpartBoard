@@ -1,4 +1,5 @@
 // Admin Settings > District library with folders: folder tree, folder audience, and rows filed by folder.
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
@@ -236,22 +237,20 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
     >
       <span className="w-3.5 shrink-0" />
       <Folder className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-      <input
+      <TextField
         autoFocus
         value={naming?.value ?? ''}
         aria-label="Folder name"
-        onChange={(e) =>
-          setNaming((prev) =>
-            prev ? { ...prev, value: e.target.value } : prev
-          )
+        onChange={(v) =>
+          setNaming((prev) => (prev ? { ...prev, value: v } : prev))
         }
         onBlur={commitName}
         onKeyDown={(e) => {
           if (e.key === 'Enter') commitName();
           if (e.key === 'Escape') setNaming(null);
         }}
-        {...tourAttr('admin.district-library.folder-name')}
-        className="min-w-0 flex-1 rounded-md border border-brand-blue-primary/40 bg-white px-1.5 py-0.5 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
+        anchor={tourAttr('admin.district-library.folder-name')}
+        className="min-w-0 flex-1"
       />
     </div>
   );

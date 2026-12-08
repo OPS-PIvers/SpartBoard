@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -279,17 +280,13 @@ export const PlcResourcesManager: React.FC = () => {
                 defaultValue: 'Title',
               })}
             </SectionLabel>
-            <input
-              {...tourFieldAttr('admin-plc.resource-field', 'plc', 'title')}
-              type="text"
+            <TextField
+              anchor={tourFieldAttr('admin-plc.resource-field', 'plc', 'title')}
               value={form.title}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, title: e.target.value }))
-              }
+              onChange={(v) => setForm((f) => ({ ...f, title: v }))}
               placeholder={t('plcDashboard.resources.titlePlaceholder', {
                 defaultValue: 'e.g. Unit 3 Planning Doc',
               })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
             />
           </div>
 
@@ -339,21 +336,19 @@ export const PlcResourcesManager: React.FC = () => {
                 defaultValue: 'Notes for PLC members (optional)',
               })}
             </SectionLabel>
-            <textarea
-              {...tourFieldAttr(
+            <TextAreaField
+              anchor={tourFieldAttr(
                 'admin-plc.resource-field',
                 'plc',
                 'description'
               )}
               value={form.description}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, description: e.target.value }))
-              }
+              onChange={(v) => setForm((f) => ({ ...f, description: v }))}
               rows={2}
               placeholder={t('plcDashboard.resources.descriptionPlaceholder', {
                 defaultValue: 'Context or instructions…',
               })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 resize-none"
+              resize="none"
             />
           </div>
 

@@ -331,13 +331,12 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
           >
             Destination URL
           </SectionLabel>
-          <input
-            {...tourAttr('admin.links.edit-destination')}
+          <TextField
+            anchor={tourAttr('admin.links.edit-destination')}
             type="url"
             value={destination}
-            onChange={(event) => setDestination(event.target.value)}
+            onChange={setDestination}
             required
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
 
@@ -351,13 +350,11 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
           >
             Label
           </SectionLabel>
-          <input
-            {...tourAttr('admin.links.edit-label')}
-            type="text"
+          <TextField
+            anchor={tourAttr('admin.links.edit-label')}
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={setLabel}
             placeholder="Optional"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
 

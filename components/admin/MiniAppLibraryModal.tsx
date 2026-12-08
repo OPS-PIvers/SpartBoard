@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useId } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -384,14 +385,13 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             {/* Title */}
             <div>
               <SettingsLabel htmlFor={titleInputId}>App Title</SettingsLabel>
-              <input
-                {...tourAttr('admin.mini-app-library.title')}
+              <TextField
+                anchor={tourAttr('admin.mini-app-library.title')}
                 id={titleInputId}
-                type="text"
                 value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
+                onChange={setEditTitle}
                 placeholder="e.g. Vocabulary Flashcards"
-                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-violet-500 shadow-xs"
+                className="font-bold"
               />
             </div>
 

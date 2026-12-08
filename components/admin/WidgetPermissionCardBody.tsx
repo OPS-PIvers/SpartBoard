@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { FeaturePermission, GradeLevel, ToolMetadata } from '@/types';
 import { ALL_GRADE_LEVELS } from '@/config/widgetGradeLevels';
@@ -187,19 +188,17 @@ export const WidgetPermissionCardBody: React.FC<
             <SectionLabel as="span" size="xs" space="md">
               Display name
             </SectionLabel>
-            <input
-              type="text"
+            <TextField
               value={permission.displayName ?? ''}
-              onChange={(e) =>
-                updatePermission({ displayName: e.target.value || undefined })
+              onChange={(v) =>
+                updatePermission({ displayName: v || undefined })
               }
               placeholder={tool.label}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widgets.display-name',
                 'admin',
                 tool.type
               )}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             />
           </label>
           <div>

@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -635,14 +636,13 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             {/* Title */}
             <div>
               <SettingsLabel htmlFor={pdfNameId}>PDF Name</SettingsLabel>
-              <input
-                {...tourAttr('admin.pdf-library.title')}
+              <TextField
+                anchor={tourAttr('admin.pdf-library.title')}
                 id={pdfNameId}
-                type="text"
                 value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
+                onChange={setEditTitle}
                 placeholder="e.g. District Policy"
-                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-red-500 shadow-xs"
+                className="font-bold"
               />
             </div>
 

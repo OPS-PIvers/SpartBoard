@@ -1,4 +1,5 @@
 // District fix for one Speak word: more pronunciations to accept, or skip it in Speak.
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,25 +96,25 @@ export const FlashcardsSpeakWordFix: React.FC<{
           {t('flashcards.speak.admin.wordsToCheck.soundsLike')}
         </label>
         <div className="mt-1 flex gap-2">
-          <input
+          <TextField
             id={inputId}
             value={spelling}
             maxLength={64}
             spellCheck={false}
             disabled={skip || full}
-            onChange={(e) => {
-              setSpelling(e.target.value);
+            onChange={(v) => {
+              setSpelling(v);
               setUnreadable(false);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') void add();
             }}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-40"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'flashcards',
               'speak-word-fix-sounds-like'
             )}
+            className="min-w-0 flex-1"
           />
           <Button
             type="button"

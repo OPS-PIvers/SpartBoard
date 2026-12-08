@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -448,13 +449,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
 
           <div className="space-y-1">
             <SectionLabel block={false}>Template Name *</SectionLabel>
-            <input
-              {...tourAttr('admin.save-template.new-name')}
-              type="text"
+            <TextField
+              anchor={tourAttr('admin.save-template.new-name')}
               value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              onChange={setNewName}
               placeholder="e.g. Morning Routine"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 

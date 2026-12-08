@@ -11,6 +11,7 @@
  * cleanly without setState-in-effect.
  */
 
+import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -299,12 +300,12 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
       )}
 
       <div className="flex gap-2">
-        <input
-          {...tourAttr('admin.sub-presets.email')}
+        <TextField
+          anchor={tourAttr('admin.sub-presets.email')}
           type="email"
           value={emailInput}
-          onChange={(e) => {
-            setEmailInput(e.target.value);
+          onChange={(v) => {
+            setEmailInput(v);
             setError(null);
           }}
           onKeyDown={(e) => {
@@ -314,7 +315,7 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
             }
           }}
           placeholder="ohssub@orono.k12.mn.us"
-          className="flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="flex-1"
         />
         <Button
           {...tourAttr('admin.sub-presets.add-email')}
