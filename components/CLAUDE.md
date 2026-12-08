@@ -72,6 +72,10 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 
 - Page, editor and side-nav tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
 
+## Menus
+
+- An open menu is `OverflowMenu` (kebab, trigger, `anchorPoint` for right-click, controlled `open`, `placement`, `look`, `footer`), or `MenuPanel` with `MenuRow` rows where the caller positions it (all in `components/common`). Rows take `icon`, `iconClassName`, `description`, `hint`, `checked`, `hasSub`, `destructive` and `roomy`; pass your own `tourAttr` anchor. `tests/menuPanel.static.test.ts` fails on a new hand-rolled `role="menu"` or `role="menuitem"`; its baseline only shrinks.
+
 ## Design Context
 
 ### Users
