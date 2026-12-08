@@ -41,6 +41,7 @@ import { ConnectedAppsSection } from './sections/ConnectedAppsSection';
 import { PreviewsSection } from './sections/PreviewsSection';
 import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 import { Modal } from '@/components/common/Modal';
+import { EditorTabs } from '@/components/common/EditorTabs';
 import { tourAttr } from '@/config/tourAnchors';
 
 export type SettingsSectionId =
@@ -127,36 +128,6 @@ const SECTIONS: readonly SectionConfig[] = [
     icon: FlaskConical,
   },
 ];
-
-// One nav entry in the light vertical rail. Collapses to icon-only between md
-// and lg (label hidden, icon centered); `title` carries the accessible name.
-const RailTab: React.FC<{
-  id: SectionId;
-  isActive: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  tour: ReturnType<typeof tourAttr>;
-}> = ({ id, isActive, onClick, icon, label, tour }) => (
-  <button
-    {...tour}
-    id={`settings-tab-${id}`}
-    role="tab"
-    aria-selected={isActive}
-    aria-controls={`settings-panel-${id}`}
-    tabIndex={isActive ? 0 : -1}
-    onClick={onClick}
-    title={label}
-    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors justify-center lg:justify-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${
-      isActive
-        ? 'bg-brand-blue-primary text-white font-semibold shadow-xs'
-        : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-    }`}
-  >
-    {icon}
-    <span className="hidden lg:inline truncate">{label}</span>
-  </button>
-);
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
@@ -263,26 +234,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Body — light rail (md+) + content panel */}
         <div className="flex-1 flex overflow-hidden">
-          <nav
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label={t('settings.profileAndSettings', {
-              defaultValue: 'Profile & Settings',
-            })}
-            className="hidden md:flex flex-col md:w-[76px] lg:w-56 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto p-2 gap-0.5"
-          >
-            {sections.map((section) => (
-              <RailTab
-                key={section.id}
-                id={section.id}
-                isActive={activeSection === section.id}
-                onClick={() => setActiveSection(section.id)}
-                icon={<section.icon className="w-5 h-5 shrink-0" />}
-                label={label(section)}
-                tour={section.tour}
-              />
-            ))}
-          </nav>
+          <div className="hidden md:flex flex-col md:w-[76px] lg:w-56 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto p-2">
+            <EditorTabs
+              variant="side"
+              collapse
+              ariaLabel={t('settings.profileAndSettings', {
+                defaultValue: 'Profile & Settings',
+              })}
+              tabs={sections.map((section) => ({
+                key: section.id,
+                label: label(section),
+                icon: section.icon,
+                anchor: section.tour,
+              }))}
+              value={activeSection}
+              onChange={setActiveSection}
+              tabId={(id) => `settings-tab-${id}`}
+              panelId={(id) => `settings-panel-${id}`}
+            />
+          </div>
 
           {/* Content column */}
           <div className="flex-1 min-w-0 overflow-y-auto bg-white">

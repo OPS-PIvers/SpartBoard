@@ -854,6 +854,7 @@ export const AnnotationOverlay: React.FC = () => {
             </div>
 
             {activeTool !== 'select' && (
+              // allow-chip: a hint line, not a status
               <span className="text-xxs font-semibold text-slate-600 px-2 py-1 rounded-md bg-slate-100">
                 {t('annotation.chromeInertHint')}
               </span>

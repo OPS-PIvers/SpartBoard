@@ -24,6 +24,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { WidgetType } from '@/types';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface PlcSharePickerItem {
   id: string;
@@ -188,11 +189,11 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
                             {item.title}
                           </span>
                           {item.alreadyShared && (
-                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            <StatusBadge tone="success">
                               {t('plcDashboard.sharePicker.alreadyShared', {
                                 defaultValue: 'Already shared',
                               })}
-                            </span>
+                            </StatusBadge>
                           )}
                         </div>
                         {item.metaLine && (

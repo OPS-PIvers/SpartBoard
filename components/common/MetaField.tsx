@@ -3,9 +3,7 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { MetaInlineContext } from './metaInlineContext';
-
-export const metaLabelClass =
-  'shrink-0 text-xs font-bold uppercase tracking-wider text-slate-500';
+import { SectionLabel } from './SectionLabel';
 
 export const metaValueClass =
   'flex min-w-0 items-center gap-1 rounded-sm text-left text-sm text-slate-800 hover:text-brand-blue-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
@@ -15,6 +13,24 @@ export const MetaChevron: React.FC<{ open?: boolean }> = ({ open }) => (
     className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
     aria-hidden
   />
+);
+
+/** The small caps label of a metadata row; a span when it names no field. */
+const MetaLabel: React.FC<{
+  children: React.ReactNode;
+  htmlFor?: string;
+  className?: string;
+}> = ({ children, htmlFor, className }) => (
+  <SectionLabel
+    as={htmlFor ? 'label' : 'span'}
+    htmlFor={htmlFor}
+    size="xs"
+    tracking="wider"
+    block={false}
+    className={className}
+  >
+    {children}
+  </SectionLabel>
 );
 
 /** One metadata row: label, then its plain value. */
@@ -29,18 +45,18 @@ export const MetaItem: React.FC<{
   if (inline ?? contextInline) {
     return (
       <div className="flex min-h-8 min-w-0 items-center gap-2 [&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal [&_.truncate]:wrap-break-word">
-        <label htmlFor={htmlFor} className={metaLabelClass}>
+        <MetaLabel htmlFor={htmlFor} className="shrink-0">
           {label}
-        </label>
+        </MetaLabel>
         <div className="flex min-w-0">{children}</div>
       </div>
     );
   }
   return (
     <div className="flex min-h-8 items-center gap-3">
-      <label htmlFor={htmlFor} className={`${metaLabelClass} w-36 max-w-[50%]`}>
+      <MetaLabel htmlFor={htmlFor} className="shrink-0 w-36 max-w-[50%]">
         {label}
-      </label>
+      </MetaLabel>
       <div className="flex min-w-0 flex-1">{children}</div>
     </div>
   );

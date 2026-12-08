@@ -21,6 +21,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
 import type { AssignmentArchiveCardProps, LibraryBadgeTone } from './types';
+import { StatusBadge } from '../StatusBadge';
 
 /* ─── Tone → styling ──────────────────────────────────────────────────────── */
 
@@ -237,12 +238,15 @@ export function AssignmentArchiveCard<TAssignment>({
             </button>
             {typeof primaryAction.badgeCount === 'number' &&
               primaryAction.badgeCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-xs ring-1 ring-white"
+                <StatusBadge
+                  tone="danger"
+                  solid
+                  count
+                  aria-hidden
+                  className="pointer-events-none absolute -right-1.5 -top-1.5 shadow-xs ring-1 ring-white"
                 >
                   {primaryAction.badgeCount}
-                </span>
+                </StatusBadge>
               )}
           </div>
         )}

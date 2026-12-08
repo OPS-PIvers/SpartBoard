@@ -16,8 +16,8 @@
 import React, { useId, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Info, Lock } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import { CollapsibleSection } from './CollapsibleSection';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import type { BaseSessionOptions } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
@@ -136,69 +136,6 @@ export const SectionHeader: React.FC<{ label: string }> = ({ label }) => (
   <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest pt-1">
     {label}
   </p>
-);
-
-/* ─── ToggleRow ───────────────────────────────────────────────────────────── */
-
-export interface ToggleRowProps {
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  hint?: string;
-  disabled?: boolean;
-  /**
-   * When true, the label renders in the small uppercase brand-blue style
-   * used inside `CollapsibleSection` bodies. Top-level rows (e.g. Tab
-   * Switch Detection) use the default bold-dark label.
-   */
-  compact?: boolean;
-  anchor?: TourAnchorAttrs;
-}
-
-export const ToggleRow: React.FC<ToggleRowProps> = ({
-  label,
-  checked,
-  onChange,
-  hint,
-  disabled,
-  compact = false,
-  anchor,
-}) => (
-  <div className={disabled ? 'opacity-40' : ''}>
-    <div className="flex items-center justify-between">
-      <span
-        className={
-          compact
-            ? 'text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest'
-            : 'text-sm font-bold text-brand-blue-dark'
-        }
-      >
-        {label}
-      </span>
-      {/*
-        Forward `label` so the switch gets an accessible name (Toggle maps
-        `label` to `aria-label`). Without it, screen readers announce the
-        switch as just "switch, off". The visible "ON"/"OFF" text is driven
-        by `showLabels`, not `label`, so this does not double up the label.
-
-        Forward `disabled` to the switch itself (not just the wrapper). The
-        old `pointer-events-none` wrapper blocked the mouse but left the
-        button keyboard-focusable/activatable and gave assistive tech no
-        disabled state. The `disabled` attribute removes it from the tab
-        order and announces it correctly.
-      */}
-      <Toggle
-        checked={checked}
-        onChange={onChange}
-        size="sm"
-        showLabels
-        label={label}
-        disabled={disabled}
-        anchor={anchor}
-      />
-    </div>
-    {hint && <p className="text-xxs text-slate-500 mt-0.5">{hint}</p>}
-  </div>
 );
 
 /* ─── Toggle group ────────────────────────────────────────────────────────── */

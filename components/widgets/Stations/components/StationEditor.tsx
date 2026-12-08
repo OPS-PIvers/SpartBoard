@@ -11,6 +11,7 @@ import { WIDGET_PALETTE } from '@/config/colors';
 import { renderCatalystIcon } from '@/components/widgets/Catalyst/catalystHelpers';
 import { IconOrImageInput } from './IconOrImageInput';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StationEditorProps {
   station: Station;
@@ -133,9 +134,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
       {expanded && (
         <div className="p-3 space-y-3 border-t border-slate-100">
           <div>
-            <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-              Title
-            </label>
+            <SectionLabel space="xs">Title</SectionLabel>
             <input
               type="text"
               value={station.title}
@@ -152,9 +151,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
           </div>
 
           <div>
-            <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-              Description (optional)
-            </label>
+            <SectionLabel space="xs">Description (optional)</SectionLabel>
             <input
               type="text"
               value={station.description ?? ''}
@@ -174,9 +171,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                Max students
-              </label>
+              <SectionLabel space="xs">Max students</SectionLabel>
               <input
                 type="number"
                 min={1}
@@ -200,9 +195,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                Color
-              </label>
+              <SectionLabel space="xs">Color</SectionLabel>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {WIDGET_PALETTE.map((c) => (
                   // no-tour-anchor: one swatch per palette color, repeated
@@ -237,9 +230,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
           </div>
 
           <div>
-            <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-              Icon or image
-            </label>
+            <SectionLabel space="xs">Icon or image</SectionLabel>
             <IconOrImageInput
               iconName={station.iconName}
               imageUrl={station.imageUrl}

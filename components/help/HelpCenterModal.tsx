@@ -1,3 +1,4 @@
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { ExternalLink, Keyboard, LibraryBig, X } from 'lucide-react';
@@ -61,9 +62,6 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const showSparty = useShowSparty();
-  const tabRefs = useRef<Partial<Record<HelpTab, HTMLButtonElement | null>>>(
-    {}
-  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,30 +81,6 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
     setRecordedTab(tab);
     setLastHelpTab(tab);
   }
-
-  const onTabListKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    const keys = [
-      'ArrowLeft',
-      'ArrowRight',
-      'ArrowUp',
-      'ArrowDown',
-      'Home',
-      'End',
-    ];
-    if (!keys.includes(e.key)) return;
-    e.preventDefault();
-    const current = TABS.findIndex((x) => x.id === tab);
-    const last = TABS.length - 1;
-    let nextIndex: number;
-    if (e.key === 'Home') nextIndex = 0;
-    else if (e.key === 'End') nextIndex = last;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp')
-      nextIndex = (current + last) % TABS.length;
-    else nextIndex = (current + 1) % TABS.length;
-    const nextId = TABS[nextIndex].id;
-    onTabChange(nextId);
-    tabRefs.current[nextId]?.focus();
-  };
 
   const header = (
     // Marker lets the global Ctrl+/ handler toggle Help even though the search box has focus.
@@ -155,36 +129,21 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
         data-help-modal=""
         className="flex flex-1 min-h-0 min-w-0 flex-col md:flex-row"
       >
-        <nav
-          role="tablist"
-          aria-label={t('helpCenter.title')}
-          onKeyDown={onTabListKeyDown}
-          className="hidden md:flex md:w-[220px] shrink-0 flex-col gap-1 border-r border-slate-200 p-3"
-        >
-          {TABS.map(({ id, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`help-tab-${id}`}
-              aria-controls="help-tabpanel"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              ref={(el) => {
-                tabRefs.current[id] = el;
-              }}
-              onClick={() => onTabChange(id)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-left transition-colors ${
-                tab === id
-                  ? 'bg-brand-blue-primary/10 text-brand-blue-primary'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-              {...tourFieldAttr('help-center.tab', 'help', id)}
-            >
-              <Icon className="w-4 h-4" />
-              {t(`helpCenter.tabs.${id}`)}
-            </button>
-          ))}
+        <nav className="hidden md:flex md:w-[220px] shrink-0 flex-col gap-1 border-r border-slate-200 p-3">
+          <EditorTabs
+            variant="side"
+            ariaLabel={t('helpCenter.title')}
+            tabs={TABS.map(({ id, icon }) => ({
+              key: id,
+              label: t(`helpCenter.tabs.${id}`),
+              icon,
+              anchor: tourFieldAttr('help-center.tab', 'help', id),
+            }))}
+            value={tab}
+            onChange={onTabChange}
+            tabId={(id) => `help-tab-${id}`}
+            panelId={() => 'help-tabpanel'}
+          />
           {showSparty && (
             <div className="mt-auto flex justify-center pt-4">
               <Sparty

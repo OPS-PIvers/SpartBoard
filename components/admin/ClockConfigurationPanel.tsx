@@ -11,6 +11,7 @@ import { Toggle } from '@/components/common/Toggle';
 import { STANDARD_COLORS } from '@/config/colors';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { Card } from '@/components/common/Card';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -190,13 +191,14 @@ export const ClockConfigurationPanel: React.FC<
               className="flex-1"
             />
             {currentBuildingConfig.themeColor && (
-              <button
-                {...tourTypeAttr('admin.widget-config.remove', 'clock')}
+              <TextLinkButton
+                anchor={tourTypeAttr('admin.widget-config.remove', 'clock')}
                 onClick={() => handleUpdateBuilding({ themeColor: undefined })}
-                className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                tone="danger-hover"
+                size="xxs"
               >
                 Clear
-              </button>
+              </TextLinkButton>
             )}
           </div>
         </div>

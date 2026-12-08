@@ -13,6 +13,7 @@ import { BankTargetFilter } from './BankTargetFilter';
 import { BankDokFilter } from './BankDokFilter';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface BankSlotRowProps {
   slot: QuizBankSlot;
@@ -71,10 +72,10 @@ export const BankSlotRow = React.memo(function BankSlotRow({
       <span className="text-slate-400 font-mono font-bold text-xs w-5 shrink-0 text-center">
         ×{slot.count ?? 0}
       </span>
-      <span className="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700">
+      <StatusBadge tone="info" shape="tag" className="shrink-0">
         <Shuffle className="w-2.5 h-2.5" aria-hidden />
         Bank
-      </span>
+      </StatusBadge>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-sm text-slate-700 truncate">
           {slot.bankTitle}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Lock } from 'lucide-react';
+import { Checkbox } from '@/components/common/Checkbox';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
@@ -462,28 +463,30 @@ export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
       {groups.map((g, groupIndex) => {
         const size = countRosterGroupMembers(activeRoster, g.id) ?? 0;
         return (
-          <label
+          <Checkbox
             key={g.id}
-            className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              checked={locked.includes(g.id)}
-              onChange={() => toggle(g.id)}
-              {...tourFieldAttr(
+            fullWidth
+            labelClassName="flex items-center gap-2 font-normal text-slate-700"
+            checked={locked.includes(g.id)}
+            onChange={() => toggle(g.id)}
+            anchor={{
+              ...tourFieldAttr(
                 'widget-settings.random.locked-group',
                 ctx.widget.type,
                 `row-${groupIndex + 1}`
-              )}
-              data-tour-widget={ctx.widget.id}
-              className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-            />
-            <Lock size={14} className="text-slate-400 shrink-0" />
-            <span className="truncate">{g.name}</span>
-            <span className="ml-auto text-xs tabular-nums text-slate-400">
-              {size}
-            </span>
-          </label>
+              ),
+              'data-tour-widget': ctx.widget.id,
+            }}
+            label={
+              <>
+                <Lock size={14} className="text-slate-400 shrink-0" />
+                <span className="truncate">{g.name}</span>
+                <span className="ml-auto text-xs tabular-nums text-slate-400">
+                  {size}
+                </span>
+              </>
+            }
+          />
         );
       })}
     </div>

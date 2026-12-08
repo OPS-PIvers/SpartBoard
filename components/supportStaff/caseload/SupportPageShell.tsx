@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { EditorTabs } from '@/components/common/EditorTabs';
 import {
   PageNavButton,
   PageNavRail,
@@ -236,31 +237,19 @@ export function SupportPageShell<T extends string>({
                 </h2>
                 {subhead}
               </div>
-              <div
-                role="tablist"
-                aria-label={selected.name}
-                className="flex gap-4 overflow-x-auto border-b border-slate-200 md:gap-6"
-              >
-                {tabs.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    id={`support-tab-${t.id}`}
-                    aria-selected={tab === t.id}
-                    aria-controls="support-tab-panel"
-                    onClick={() => onTab(t.id)}
-                    {...anchors.tab(t.id)}
-                    className={`-mb-px min-h-[44px] shrink-0 whitespace-nowrap border-b-2 px-0.5 text-sm font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-                      tab === t.id
-                        ? 'border-brand-blue-primary text-brand-blue-dark'
-                        : 'border-transparent text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              <EditorTabs
+                variant="underline"
+                ariaLabel={selected.name}
+                tabs={tabs.map((t) => ({
+                  key: t.id,
+                  label: t.label,
+                  anchor: anchors.tab(t.id),
+                }))}
+                value={tab}
+                onChange={onTab}
+                tabId={(id) => `support-tab-${id}`}
+                panelId={() => 'support-tab-panel'}
+              />
               <div
                 id="support-tab-panel"
                 role="tabpanel"

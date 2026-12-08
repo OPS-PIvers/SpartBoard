@@ -13,6 +13,7 @@ import {
 } from '@/utils/gradebook/gradebookAnalysis';
 import type { ItemAnalysisRow } from '@/hooks/gradebook/useItemAnalysis';
 import { AnalysisCard, Kpi } from './AnalysisCard';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface GradebookAnalyzeViewProps {
   title: string;
@@ -41,9 +42,14 @@ export const GradebookAnalyzeView: React.FC<GradebookAnalyzeViewProps> = ({
         <h2 className="m-0 truncate text-lg font-bold text-slate-900">
           {title}
         </h2>
-        <span className="inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+        <StatusBadge
+          tone="neutral"
+          size="xs"
+          uppercase={false}
+          className="whitespace-nowrap"
+        >
           {kindLabel}
-        </span>
+        </StatusBadge>
         <span className="flex-1" />
         <button
           type="button"

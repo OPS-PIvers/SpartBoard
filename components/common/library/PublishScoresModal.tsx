@@ -23,6 +23,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, EyeOff, Gauge, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import {
@@ -84,6 +85,8 @@ interface PublishScoresModalProps {
   /** Shown only for quiz assignments with handwritten paper answers. */
   writtenReturn?: PublishWrittenReturnConfig;
 }
+
+const SPINNER = <Loader2 className="w-4 h-4 animate-spin" aria-hidden />;
 
 export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
   assignmentTitle,
@@ -314,63 +317,68 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
               You can republish anytime.
             </p>
             <div className="flex gap-2 justify-end">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                textCase="sentence"
                 onClick={() => setConfirmingUnpublish(false)}
                 disabled={submitting}
                 {...tourAttr('publish-scores.unpublish-cancel')}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="danger-solid"
+                textCase="sentence"
                 onClick={() => void handleConfirm('none')}
                 disabled={submitting}
                 {...tourAttr('publish-scores.unpublish-confirm')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-red-primary px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-brand-red-dark transition-colors disabled:opacity-60"
+                icon={submitting ? SPINNER : undefined}
               >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Unpublish
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <div className="pt-2 flex flex-col-reverse sm:flex-row gap-2 sm:justify-between">
             {isPublished ? (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                textCase="sentence"
+                size="sm"
                 onClick={() => setConfirmingUnpublish(true)}
                 disabled={submitting}
                 {...tourAttr('publish-scores.unpublish')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                icon={<EyeOff className="w-4 h-4" aria-hidden />}
               >
-                <EyeOff className="w-4 h-4" />
                 Unpublish
-              </button>
+              </Button>
             ) : (
               <span />
             )}
             <div className="flex gap-2 sm:justify-end">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                textCase="sentence"
                 onClick={onClose}
                 disabled={submitting}
                 {...tourAttr('publish-scores.cancel')}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                textCase="sentence"
                 onClick={() => void handleConfirm(selected)}
                 disabled={submitting}
                 {...tourAttr('publish-scores.confirm')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-brand-blue-dark transition-colors disabled:opacity-60"
+                icon={submitting ? SPINNER : undefined}
               >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {isPublished ? 'Update' : 'Publish'}
-              </button>
+              </Button>
             </div>
           </div>
         )}

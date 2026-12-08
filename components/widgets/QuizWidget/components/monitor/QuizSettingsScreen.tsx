@@ -3,6 +3,7 @@ import { Workflow } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { QuizSession, QuizConfig } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { Toggle } from '@/components/common/Toggle';
 
 export interface LiveScoreboardLink {
   name: string;
@@ -58,30 +59,13 @@ const SettingRow: React.FC<{
         </p>
       )}
     </div>
-    <button
-      {...anchor}
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onToggle}
-      className={`shrink-0 rounded-full transition-colors ${
-        on ? 'bg-brand-blue-primary' : 'bg-brand-gray-lighter'
-      }`}
-      style={{
-        width: 'min(36px, 12cqmin)',
-        height: 'min(20px, 7cqmin)',
-        padding: 'min(2px, 0.7cqmin)',
-      }}
-    >
-      <span
-        className="block bg-white rounded-full transition-transform"
-        style={{
-          width: 'min(16px, 5.6cqmin)',
-          height: 'min(16px, 5.6cqmin)',
-          transform: on ? 'translateX(min(16px, 5cqmin))' : 'translateX(0)',
-        }}
-      />
-    </button>
+    <Toggle
+      anchor={anchor}
+      size="scaled"
+      checked={on}
+      onChange={onToggle}
+      label={label}
+    />
   </div>
 );
 
