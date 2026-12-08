@@ -1199,6 +1199,15 @@ export const GALLERY: GalleryCategory[] = [
         },
       },
       {
+        id: 'badge-scaled',
+        label: 'Scaled to widget',
+        spec: {
+          kind: 'component',
+          component: 'SessionBadge',
+          props: { tone: 'success', label: 'Submitted', dot: true },
+        },
+      },
+      {
         id: 'score-pill',
         label: 'Score',
         spec: { kind: 'component', component: 'ScorePill' },
