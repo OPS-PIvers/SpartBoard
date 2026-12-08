@@ -5,8 +5,9 @@
  * editors (Quiz, Video Activity, Guided Learning).
  */
 
+import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Code2, Eye, FileText, Play, Undo2, Wand2 } from 'lucide-react';
+import { Code2, Eye, FileText, Play, Undo2 } from 'lucide-react';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { injectMiniAppHelper } from '@/utils/miniAppHelper';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -383,20 +384,19 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
             </button>
           )}
           {aiOn ? (
-            <button
+            <AiActionButton
+              size="md"
               onClick={() => {
                 setAiMode('edit');
                 setShowPromptInput(true);
               }}
-              className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2"
               title={
                 canEditWithAi ? 'Change this app with AI' : 'Generate with AI'
               }
-              {...tourTypeAttr('mini-app.draft-with-ai', 'miniApp')}
+              anchor={tourTypeAttr('mini-app.draft-with-ai', 'miniApp')}
             >
-              <Wand2 className="w-4 h-4" />
               {canEditWithAi ? 'Edit with AI' : 'Draft with AI'}
-            </button>
+            </AiActionButton>
           ) : null}
         </>
       }

@@ -6,8 +6,9 @@
  * for the currently-selected hotspot.
  */
 
+import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useMemo, useRef, useState } from 'react';
-import { Folder as FolderIcon, Inbox, Info, Wand2 } from 'lucide-react';
+import { Folder as FolderIcon, Inbox, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   GuidedLearningSet,
@@ -184,15 +185,12 @@ export const GuidedLearningEditorModal: React.FC<
   const footerExtras = useMemo(
     () =>
       canUseAi ? (
-        <button
-          {...tourAttr('gl-editor.draft-ai')}
+        <AiActionButton
+          size="md"
+          anchor={tourAttr('gl-editor.draft-ai')}
           onClick={() => setShowAiGen(true)}
-          className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2"
           title="Generate with AI (Admin)"
-        >
-          <Wand2 className="w-4 h-4" />
-          Draft with AI
-        </button>
+        />
       ) : null,
     [canUseAi]
   );

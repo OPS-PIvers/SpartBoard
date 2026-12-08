@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ArrowLeft, Wand2, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, X } from 'lucide-react';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import { EditableHeaderTitle } from '@/components/common/EditableHeaderTitle';
 import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import type { AutosaveStatus } from '@/hooks/useAutosave';
@@ -92,15 +93,13 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
       <AutosaveIndicator status={autosaveStatus} onRetry={onRetrySave} />
       {extras}
       {onDraftWithAi && (
-        <button
-          type="button"
-          {...tourAttr('gl-editor.draft-ai')}
+        <AiActionButton
+          size="md"
+          anchor={tourAttr('gl-editor.draft-ai')}
           onClick={onDraftWithAi}
-          className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold uppercase tracking-wider text-slate-700 shadow-xs transition-colors hover:border-brand-blue-light"
         >
-          <Wand2 className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.draftWithAi')}
-        </button>
+        </AiActionButton>
       )}
       {onOpenClassic && (
         <button

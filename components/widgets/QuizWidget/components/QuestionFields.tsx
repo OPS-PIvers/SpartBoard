@@ -3,17 +3,20 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
-  ChevronDown,
   Hash,
   Layers,
   Sigma,
   TextCursorInput,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { PromptFooterContext } from './questionFieldContexts';
 import {
-  MetaInlineContext,
-  PromptFooterContext,
-} from './questionFieldContexts';
+  MetaChevron,
+  MetaItem,
+  MetaSelect,
+  metaValueClass,
+} from '@/components/common/MetaField';
+import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import type {
   QuestionTargetTag,
   QuizQuestion,
@@ -31,7 +34,8 @@ import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { AlternateAnswersEditor } from './AlternateAnswersEditor';
 import { AnswerKeyKeyboard, type KeyboardSettings } from './AnswerKeyKeyboard';
 import { QUESTION_TYPES, fibPromptUpdate } from './questionFieldUpdates';
-import { AccentLanguageRow, KeyboardLink } from './AnswerKeyboardControls';
+import { AccentLanguageRow } from './AnswerKeyboardControls';
+import { ToolToggleLink } from '@/components/common/ToolToggleLink';
 import { AccentKeysArea } from '@/components/student/keyboards/AccentKeys';
 import type { AccentSetId } from '@/types';
 import {
@@ -216,7 +220,7 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
   };
   // Equation, Number, Accents and Blank: icon buttons in the formatted box, links over a plain one.
   const promptTools = (style: 'toolbar' | 'link'): React.ReactElement[] => {
-    const Btn = style === 'toolbar' ? PromptToolButton : KeyboardLink;
+    const Btn = style === 'toolbar' ? PromptToolButton : ToolToggleLink;
     const label = (text: string) =>
       style === 'toolbar' ? <span className="sr-only">{text}</span> : text;
     const tools: React.ReactElement[] = [];
@@ -395,45 +399,6 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
   );
 };
 
-export const metaLabelClass =
-  'shrink-0 text-xs font-bold uppercase tracking-wider text-slate-500';
-
-export const metaValueClass =
-  'flex min-w-0 items-center gap-1 rounded-sm text-left text-sm text-slate-800 hover:text-brand-blue-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
-
-/** One row of the light question metadata list: label column, plain value. */
-export const MetaItem: React.FC<{
-  label: string;
-  htmlFor: string;
-  children: React.ReactNode;
-}> = ({ label, htmlFor, children }) => {
-  if (React.useContext(MetaInlineContext)) {
-    return (
-      <div className="flex min-h-8 min-w-0 items-center gap-2 [&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal [&_.truncate]:wrap-break-word">
-        <label htmlFor={htmlFor} className={metaLabelClass}>
-          {label}
-        </label>
-        <div className="flex min-w-0">{children}</div>
-      </div>
-    );
-  }
-  return (
-    <div className="flex min-h-8 items-center gap-3">
-      <label htmlFor={htmlFor} className={`${metaLabelClass} w-36 max-w-[50%]`}>
-        {label}
-      </label>
-      <div className="flex min-w-0 flex-1">{children}</div>
-    </div>
-  );
-};
-
-export const MetaChevron: React.FC<{ open?: boolean }> = ({ open }) => (
-  <ChevronDown
-    className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
-    aria-hidden
-  />
-);
-
 const DokSelect: React.FC<{
   value: QuizQuestion['dok'];
   onChange: (dok: QuizQuestion['dok']) => void;
@@ -443,28 +408,22 @@ const DokSelect: React.FC<{
   const { t } = useTranslation();
   if (field) {
     return (
-      <span className="relative inline-flex min-w-0 items-center">
-        <select
-          id={field.id}
-          value={value ?? ''}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            onChange(n >= 1 && n <= 4 ? (n as 1 | 2 | 3 | 4) : undefined);
-          }}
-          className={`${metaValueClass} cursor-pointer appearance-none bg-transparent pr-5 field-sizing-content ${value ? '' : 'text-slate-400!'}`}
-          {...tourTypeAttr('quiz-editor.dok', 'quiz')}
-        >
-          <option value="">{t('quizDok.fieldNone', 'None')}</option>
-          {[1, 2, 3, 4].map((level) => (
-            <option key={level} value={level}>
-              {level}
-            </option>
-          ))}
-        </select>
-        <span className="pointer-events-none absolute right-0">
-          <MetaChevron />
-        </span>
-      </span>
+      <MetaSelect
+        id={field.id}
+        value={value ? String(value) : ''}
+        onChange={(v) => {
+          const n = Number(v);
+          onChange(n >= 1 && n <= 4 ? (n as 1 | 2 | 3 | 4) : undefined);
+        }}
+        options={[
+          { value: '', label: t('quizDok.fieldNone', 'None') },
+          ...[1, 2, 3, 4].map((level) => ({
+            value: String(level),
+            label: String(level),
+          })),
+        ]}
+        anchor={tourTypeAttr('quiz-editor.dok', 'quiz')}
+      />
     );
   }
   return (

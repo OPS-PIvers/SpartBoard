@@ -1,6 +1,7 @@
 // Blank type for fill in the blank: the Typed / Dropdown / Drag select, dropdown choices and the drag word bank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M9).
+import { AddLink } from '@/components/common/AddLink';
 import React from 'react';
-import { AlertCircle, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
 import type { FibBlankType, QuizQuestion } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
@@ -202,19 +203,17 @@ export const FibDropdownEditor: React.FC<{
             </div>
           ))}
           {choices.length < MAX_CHOICES && (
-            <button
-              type="button"
+            <AddLink
               onClick={() => write(i, [...choices, ''], answers[i])}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'quiz-editor.fib-choice-add',
                 'quiz',
                 String(i + 1)
               )}
-              className="ml-6 inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+              className="ml-6"
             >
-              <Plus className="w-3.5 h-3.5" />
               Add choice
-            </button>
+            </AddLink>
           )}
         </div>
       ))}
@@ -289,15 +288,12 @@ export const FibWordBankEditor: React.FC<{
         </div>
       ))}
       {words.length < MAX_WORDS && (
-        <button
-          type="button"
+        <AddLink
           onClick={() => setWords([...words, ''])}
-          {...tourTypeAttr('quiz-editor.word-bank-add', 'quiz')}
-          className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+          anchor={tourTypeAttr('quiz-editor.word-bank-add', 'quiz')}
         >
-          <Plus className="w-3.5 h-3.5" />
           Add word
-        </button>
+        </AddLink>
       )}
       <BlankTypeNotice question={q} />
     </div>

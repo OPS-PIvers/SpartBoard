@@ -1,4 +1,5 @@
 // Video Activity editor panes on the Quiz editor layout (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 2).
+import { AiActionButton } from '@/components/common/AiActionButton';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -16,7 +17,6 @@ import {
   Plus,
   Tag,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import type { QuizQuestion, QuizQuestionType } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -151,21 +151,16 @@ export const VideoActivityQuizContextPane = React.memo(
           </button>
         )}
         {aiEnabled && (
-          <button
-            type="button"
+          <AiActionButton
             onClick={() => setShowAiPrompt(true)}
             disabled={!hasUrl}
-            {...tourAttr('video-activity.editor-draft-ai')}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            anchor={tourAttr('video-activity.editor-draft-ai')}
             title={
               hasUrl
                 ? 'Generate questions with AI'
                 : 'Paste a YouTube URL first'
             }
-          >
-            <Wand2 className="w-3.5 h-3.5 text-slate-500" />
-            Draft with AI
-          </button>
+          />
         )}
       </>
     );

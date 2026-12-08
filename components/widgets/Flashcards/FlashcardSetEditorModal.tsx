@@ -38,7 +38,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { ImportAttributionLine } from '@/components/import/ImportAttributionLine';
 import { useDialog } from '@/context/useDialog';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { metaLabelClass } from '@/components/widgets/QuizWidget/components/QuestionFields';
+import { metaLabelClass } from '@/components/common/MetaField';
 import { FlashcardLanguageField } from './FlashcardLanguageField';
 import { FlashcardSetTargetsField } from './FlashcardSetTargetsField';
 import {

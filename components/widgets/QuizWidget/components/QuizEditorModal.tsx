@@ -9,6 +9,7 @@
  * through `onSave` untouched.
  */
 
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Target } from 'lucide-react';
 import {
@@ -634,40 +635,29 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       asPage={asPage}
       contextPane={
         <div className="flex flex-col h-full">
-          {/* Questions / Stimuli / Languages segmented tab toggle */}
-          <div className="px-4 pt-3 pb-0 border-b border-slate-200 bg-white shrink-0 flex gap-1">
-            {editorTabs.map((tab) => {
+          <EditorTabs
+            ariaLabel="Quiz editor sections"
+            value={activeTab}
+            onChange={setEditorTab}
+            tabs={editorTabs.map((tab) => {
               const disabled =
                 tab === 'languages' &&
                 translationBlockedByBank &&
                 !readAloudAvailable;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  disabled={disabled}
-                  title={
-                    disabled
-                      ? t('quizTranslation.editor.disabled.bankSlots')
-                      : undefined
-                  }
-                  onClick={() => setEditorTab(tab)}
-                  {...EDITOR_TAB_ANCHORS[tab]}
-                  className={`px-3 py-2 rounded-t-lg text-xs font-black uppercase tracking-wider transition-colors ${
-                    disabled
-                      ? 'text-slate-300 cursor-not-allowed'
-                      : activeTab === tab
-                        ? 'bg-brand-blue-primary text-white'
-                        : 'text-slate-500 hover:text-brand-blue-primary hover:bg-brand-blue-lighter/30'
-                  }`}
-                >
-                  {tab === 'languages'
+              return {
+                key: tab,
+                label:
+                  tab === 'languages'
                     ? t('quizTranslation.editor.tab')
-                    : tab.charAt(0).toUpperCase() + tab.slice(1)}
-                </button>
-              );
+                    : tab.charAt(0).toUpperCase() + tab.slice(1),
+                anchor: EDITOR_TAB_ANCHORS[tab],
+                disabled,
+                title: disabled
+                  ? t('quizTranslation.editor.disabled.bankSlots')
+                  : undefined,
+              };
             })}
-          </div>
+          />
 
           {activeTab === 'questions' ? (
             <QuizEditorContextPane

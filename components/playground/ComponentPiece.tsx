@@ -33,6 +33,29 @@ import {
   type OverflowMenuPanelRow,
 } from '@/components/common/OverflowMenu';
 import { tourAttr } from '@/config/tourAnchors';
+import { EditableHeaderTitle } from '@/components/common/EditableHeaderTitle';
+import { EditorTabs } from '@/components/common/EditorTabs';
+import { SegmentedTabs } from '@/components/common/sessionViews/SegmentedTabs';
+import { AiActionButton } from '@/components/common/AiActionButton';
+import {
+  SplitButton,
+  type SplitButtonItem,
+} from '@/components/common/SplitButton';
+import { AddLink } from '@/components/common/AddLink';
+import { ToolToggleLink } from '@/components/common/ToolToggleLink';
+import { MetaItem, MetaSelect } from '@/components/common/MetaField';
+import { FolderSelectField } from '@/components/common/library/FolderSelectField';
+import { ToggleRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { CollapsibleSection } from '@/components/common/library/CollapsibleSection';
+import { StatTile } from '@/components/common/sessionViews/StatTile';
+import { ScorePill } from '@/components/common/sessionViews/ScorePill';
+import { SessionBadge } from '@/components/common/sessionViews/SessionBadge';
+import { ViewCountBadge } from '@/components/common/library/ViewCountBadge';
+import { ActionButton } from '@/components/common/sessionViews/ActionButton';
+import {
+  StepNumberField,
+  StepToggleRow,
+} from '@/components/common/library/assignStepper/QuizStepRows';
 import {
   BUTTON_VARIANTS,
   ICON_BUTTON_VARIANTS,
@@ -117,6 +140,49 @@ const parseMenuRows = (v: PiecePropValue | undefined): OverflowMenuPanelRow[] =>
   });
 
 const noop = (): void => undefined;
+const num = (v: PiecePropValue | undefined, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+// A Piece's live controls carry no tour anchor; the real screens do.
+const NO_ANCHOR = {};
+
+// "Heading: Section" is a row with an icon; " !" disables it.
+const parseSplitRows = (v: PiecePropValue | undefined): SplitButtonItem[] =>
+  lines(v).map((line, i) => {
+    const disabled = line.endsWith(' !');
+    let label = disabled ? line.slice(0, -2).trimEnd() : line;
+    const at = label.indexOf(':');
+    const icon = at > 0 ? lucideIconByName(label.slice(0, at).trim()) : null;
+    if (icon) label = label.slice(at + 1).trim();
+    return {
+      key: `${i}`,
+      label,
+      icon: icon ?? icons.Plus,
+      onClick: noop,
+      anchor: NO_ANCHOR,
+      disabled,
+    };
+  });
+
+const tabList = (v: PiecePropValue | undefined) =>
+  lines(v).map((label) => ({ key: label, label }));
+
+const MetaSelectPiece: React.FC<{ p: Props; set: SetProp }> = ({ p, set }) => {
+  const id = useId();
+  const options = lines(p.options).map((label) => ({
+    value: label === 'None' ? '' : label,
+    label,
+  }));
+  return (
+    <MetaItem label={str(p.label)} htmlFor={id} inline={bool(p.inline)}>
+      <MetaSelect
+        id={id}
+        value={str(p.value)}
+        options={options}
+        onChange={(v) => set('value', v)}
+      />
+    </MetaItem>
+  );
+};
 
 /** One renderer per manifest entry; the type keeps the two in step. */
 const RENDERERS: Record<
@@ -287,6 +353,204 @@ const RENDERERS: Record<
     <div className="w-full self-start">
       <OverflowMenuPanel rows={parseMenuRows(p.rows)} />
     </div>
+  ),
+  EditableHeaderTitle: (p, set) => (
+    <EditableHeaderTitle
+      value={str(p.value)}
+      onChange={(v) => set('value', v)}
+      placeholder={str(p.placeholder, 'Title')}
+      ariaLabel="Title"
+      onAccent={bool(p.onAccent)}
+      readOnly={bool(p.readOnly)}
+    />
+  ),
+  EditorTabs: (p, set) => {
+    const tabs = tabList(p.tabs).map((t) => ({ ...t, anchor: NO_ANCHOR }));
+    return (
+      <div className="w-full self-end">
+        <EditorTabs
+          ariaLabel="Tabs"
+          tabs={tabs}
+          value={str(p.value, tabs[0]?.key ?? '')}
+          onChange={(v) => set('value', v)}
+        />
+      </div>
+    );
+  },
+  SegmentedTabs: (p, set) => {
+    const tabs = tabList(p.tabs);
+    return (
+      <SegmentedTabs
+        ariaLabel="Tabs"
+        tabs={tabs}
+        value={str(p.value, tabs[0]?.key ?? '')}
+        onChange={(v) => set('value', v)}
+        onDark={bool(p.onDark)}
+      />
+    );
+  },
+  AiActionButton: (p) => (
+    <AiActionButton
+      onClick={noop}
+      anchor={NO_ANCHOR}
+      size={oneOf(p.size, ['sm', 'md'] as const, 'sm')}
+      disabled={bool(p.disabled)}
+    >
+      {str(p.children, 'Draft with AI')}
+    </AiActionButton>
+  ),
+  SplitButton: (p) => (
+    <SplitButton
+      // Remounts when Menu open changes, so the canvas shows the picked state.
+      key={bool(p.open) ? 'open' : 'closed'}
+      label={str(p.label)}
+      icon={lucideIconByName(p.icon) ?? icons.Plus}
+      onClick={noop}
+      anchor={NO_ANCHOR}
+      items={parseSplitRows(p.items)}
+      defaultOpen={bool(p.open)}
+    />
+  ),
+  AddLink: (p) => (
+    <AddLink onClick={noop} anchor={NO_ANCHOR} disabled={bool(p.disabled)}>
+      {str(p.children)}
+    </AddLink>
+  ),
+  ToolToggleLink: (p, set) => (
+    <ToolToggleLink
+      on={bool(p.on)}
+      onClick={() => set('on', !bool(p.on))}
+      anchor={NO_ANCHOR}
+    >
+      <LucideByName name={p.icon} className="h-3.5 w-3.5" />
+      {str(p.children)}
+    </ToolToggleLink>
+  ),
+  MetaSelect: (p, set) => <MetaSelectPiece p={p} set={set} />,
+  FolderSelectField: (p) => (
+    <div className="w-full">
+      <FolderSelectField
+        folders={[
+          {
+            id: 'folder',
+            name: str(p.value, 'Folder'),
+            parentId: null,
+            order: 0,
+            createdAt: 0,
+          },
+        ]}
+        value={str(p.value) ? 'folder' : null}
+        onChange={noop}
+        label={str(p.label, 'Folder')}
+        variant={oneOf(p.variant, ['header', 'field'] as const, 'header')}
+        disabled={bool(p.disabled)}
+      />
+    </div>
+  ),
+  ToggleRow: (p, set) => (
+    <div className="w-full">
+      <ToggleRow
+        label={str(p.label)}
+        hint={str(p.hint) || undefined}
+        checked={bool(p.checked)}
+        onChange={(v) => set('checked', v)}
+        compact={bool(p.compact)}
+        disabled={bool(p.disabled)}
+      />
+    </div>
+  ),
+  CollapsibleSection: (p) => (
+    <div className="w-full self-start">
+      <CollapsibleSection
+        // Remounts when Open changes, since the section keeps its own state.
+        key={bool(p.defaultOpen) ? 'open' : 'closed'}
+        label={str(p.label)}
+        icon={lucideIconByName(p.icon) ?? undefined}
+        summary={str(p.summary) || undefined}
+        defaultOpen={bool(p.defaultOpen)}
+      >
+        <p className="text-sm text-slate-600">{str(p.children)}</p>
+      </CollapsibleSection>
+    </div>
+  ),
+  StatTile: (p) => (
+    <div className="w-full h-full" style={{ containerType: 'size' }}>
+      <StatTile
+        icon={<LucideByName name={p.icon} className="h-5 w-5" />}
+        value={str(p.value)}
+        label={str(p.label)}
+        tone={oneOf(
+          p.tone,
+          ['blue', 'amber', 'green', 'violet'] as const,
+          'blue'
+        )}
+        interactive={bool(p.selected)}
+        selected={bool(p.selected)}
+      />
+    </div>
+  ),
+  ScorePill: (p) => (
+    <ScorePill
+      score={num(p.score, 0)}
+      display={oneOf(
+        p.display,
+        ['percent', 'count', 'points'] as const,
+        'percent'
+      )}
+      count={num(p.count, 0)}
+      total={num(p.total, 1)}
+      points={num(p.count, 0)}
+    />
+  ),
+  SessionBadge: (p) => (
+    <SessionBadge
+      label={str(p.label)}
+      tone={oneOf(
+        p.tone,
+        ['success', 'warn', 'info', 'neutral', 'danger'] as const,
+        'neutral'
+      )}
+      icon={lucideIconByName(p.icon) ?? undefined}
+      dot={bool(p.dot)}
+    />
+  ),
+  ViewCountBadge: (p) => <ViewCountBadge count={num(p.count, 0)} />,
+  ActionButton: (p, set) => (
+    <ActionButton
+      label={str(p.label)}
+      icon={lucideIconByName(p.icon) ?? undefined}
+      variant={oneOf(
+        p.variant,
+        ['primary', 'secondary', 'danger'] as const,
+        'primary'
+      )}
+      active={bool(p.active) || undefined}
+      loading={bool(p.loading)}
+      disabled={bool(p.disabled)}
+      onClick={() => set('active', !bool(p.active))}
+    />
+  ),
+  StepToggleRow: (p, set) => (
+    <div className="w-full">
+      <StepToggleRow
+        label={str(p.label)}
+        hint={str(p.hint) || undefined}
+        checked={bool(p.checked)}
+        onChange={(v) => set('checked', v)}
+        sub={bool(p.sub)}
+        disabled={bool(p.disabled)}
+      />
+    </div>
+  ),
+  StepNumberField: (p, set) => (
+    <StepNumberField
+      value={num(p.value, 0)}
+      min={0}
+      max={999}
+      unit={str(p.unit) || undefined}
+      ariaLabel="Number"
+      onCommit={(v) => set('value', v)}
+    />
   ),
 };
 

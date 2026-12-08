@@ -6,7 +6,7 @@ import {
   MetaChevron,
   MetaItem,
   metaValueClass,
-} from '@/components/widgets/QuizWidget/components/QuestionFields';
+} from '@/components/common/MetaField';
 
 interface FlashcardSetTargetsFieldProps {
   targets: QuestionTargetTag[] | undefined;

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Loader2, Plus, Trash2, Upload } from 'lucide-react';
+import { AddLink } from '@/components/common/AddLink';
+import { Loader2, Trash2, Upload } from 'lucide-react';
 import {
   GuidedLearningStep,
   GuidedLearningInteractionType,
@@ -663,14 +664,12 @@ const MCEditor: React.FC<{
         </div>
       ))}
       {choices.length < 6 && (
-        <button
-          {...tourAttr('gl-editor.question-choice-add')}
+        <AddLink
+          anchor={tourAttr('gl-editor.question-choice-add')}
           onClick={addChoice}
-          className="flex items-center gap-1 text-slate-500 hover:text-slate-700 transition-colors font-bold text-xs"
         >
-          <Plus className="w-3 h-3" />
           Add choice
-        </button>
+        </AddLink>
       )}
       {!q.correctAnswer && (
         <p className="text-amber-600 font-bold text-xs">
@@ -731,16 +730,14 @@ const MatchingEditor: React.FC<{
         </div>
       ))}
       {pairs.length < 8 && (
-        <button
-          {...tourAttr('gl-editor.question-match-add')}
+        <AddLink
+          anchor={tourAttr('gl-editor.question-match-add')}
           onClick={() =>
             updateQ({ matchingPairs: [...pairs, { left: '', right: '' }] })
           }
-          className="flex items-center gap-1 text-slate-500 hover:text-slate-700 transition-colors font-bold text-xs"
         >
-          <Plus className="w-3 h-3" />
           Add pair
-        </button>
+        </AddLink>
       )}
     </div>
   );
@@ -787,14 +784,12 @@ const SortingEditor: React.FC<{
         </div>
       ))}
       {items.length < 10 && (
-        <button
-          {...tourAttr('gl-editor.question-sort-add')}
+        <AddLink
+          anchor={tourAttr('gl-editor.question-sort-add')}
           onClick={() => updateQ({ sortingItems: [...items, ''] })}
-          className="flex items-center gap-1 text-slate-500 hover:text-slate-700 transition-colors font-bold text-xs"
         >
-          <Plus className="w-3 h-3" />
           Add item
-        </button>
+        </AddLink>
       )}
     </div>
   );

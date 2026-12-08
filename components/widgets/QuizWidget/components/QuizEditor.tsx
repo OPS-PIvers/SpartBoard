@@ -6,6 +6,8 @@
  * through the controller object the modal hands them.
  */
 
+import { SplitButton } from '@/components/common/SplitButton';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import { AUDIO_QUESTION_LABEL } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { accentSetForLanguage, answerAccents } from '@/config/studentKeyboards';
@@ -22,7 +24,6 @@ import React, {
 } from 'react';
 import {
   AlertCircle,
-  ChevronDown,
   Copy,
   GripVertical,
   Heading,
@@ -32,7 +33,6 @@ import {
   MousePointerClick,
   Plus,
   Shuffle,
-  Wand2,
   Tag,
   Trash2,
 } from 'lucide-react';
@@ -44,7 +44,6 @@ import {
   Rubric,
   isFreeResponseType,
 } from '@/types';
-import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { BankSlotDetail, BankSlotRow } from './BankSlotRow';
 import { SectionRow } from './SectionRow';
@@ -108,7 +107,7 @@ import {
   QuestionTypeSelect,
 } from './QuestionFields';
 import { questionTypeChangeUpdates } from './questionFieldUpdates';
-import { MetaInlineContext } from './questionFieldContexts';
+import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
 import {
@@ -219,10 +218,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
   const [bankPickerOpen, setBankPickerOpen] = useState(false);
   const [saveToBankOpen, setSaveToBankOpen] = useState(false);
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [bankNotice, setBankNotice] = useState<string | null>(null);
-  const addMenuRef = useRef<HTMLDivElement>(null);
-  useClickOutside(addMenuRef, () => setAddMenuOpen(false));
 
   const questionsById = useMemo(
     () => new Map(questions.map((q) => [q.id, q])),
@@ -401,107 +397,65 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
               </>
             )}
             {aiEnabled && (
-              <button
+              <AiActionButton
                 onClick={() => setShowAiPrompt(true)}
-                {...tourTypeAttr('quiz-editor.draft-ai', 'quiz')}
-                className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                anchor={tourTypeAttr('quiz-editor.draft-ai', 'quiz')}
                 title="Generate questions with AI"
-              >
-                <Wand2 className="w-3.5 h-3.5 text-slate-500" />
-                Draft with AI
-              </button>
+              />
             )}
-            {bankApi || allowSections ? (
-              <div ref={addMenuRef} className="relative flex items-stretch">
-                <button
-                  type="button"
-                  onClick={addQuestion}
-                  className="flex items-center gap-1 pl-2.5 pr-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-l-lg text-xs font-bold transition-colors"
-                  {...tourTypeAttr('quiz-editor.add-question', 'quiz')}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAddMenuOpen((v) => !v)}
-                  aria-label="More ways to add"
-                  aria-haspopup="menu"
-                  aria-expanded={addMenuOpen}
-                  className="flex items-center px-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-r-lg border-l border-white/25 transition-colors"
-                  {...tourTypeAttr('quiz-editor.add-menu', 'quiz')}
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-                {addMenuOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-full mt-1 w-56 rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-20"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAddMenuOpen(false);
-                        addQuestion();
-                      }}
-                      {...tourTypeAttr('quiz-editor.add-blank', 'quiz')}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Blank question
-                    </button>
-                    {allowSections && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setAddMenuOpen(false);
-                          addSection();
-                        }}
-                        {...tourTypeAttr('quiz-editor.add-section', 'quiz')}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                      >
-                        <Heading className="w-3.5 h-3.5" />
-                        Section
-                      </button>
-                    )}
-                    {bankApi && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={!banksAvailable}
-                        {...tourTypeAttr('quiz-editor.add-from-bank', 'quiz')}
-                        onClick={() => {
-                          setAddMenuOpen(false);
-                          setBankPickerOpen(true);
-                        }}
-                        className="w-full flex items-start gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-white"
-                      >
-                        <Shuffle className="w-3.5 h-3.5 mt-px shrink-0" />
-                        <span>
-                          From question bank…
-                          {!banksAvailable && (
-                            <span className="block font-normal text-slate-500">
-                              Create a bank in the Banks tab first
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button
-                onClick={addQuestion}
-                className="flex items-center gap-1 px-2.5 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xs font-bold transition-colors"
-                {...tourTypeAttr('quiz-editor.add-question', 'quiz')}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add
-              </button>
-            )}
+            <SplitButton
+              label="Add"
+              icon={Plus}
+              onClick={addQuestion}
+              anchor={tourTypeAttr('quiz-editor.add-question', 'quiz')}
+              menuLabel="More ways to add"
+              menuAnchor={tourTypeAttr('quiz-editor.add-menu', 'quiz')}
+              items={
+                bankApi || allowSections
+                  ? [
+                      {
+                        key: 'blank',
+                        label: 'Blank question',
+                        icon: Plus,
+                        onClick: addQuestion,
+                        anchor: tourTypeAttr('quiz-editor.add-blank', 'quiz'),
+                      },
+                      ...(allowSections
+                        ? [
+                            {
+                              key: 'section',
+                              label: 'Section',
+                              icon: Heading,
+                              onClick: addSection,
+                              anchor: tourTypeAttr(
+                                'quiz-editor.add-section',
+                                'quiz'
+                              ),
+                            },
+                          ]
+                        : []),
+                      ...(bankApi
+                        ? [
+                            {
+                              key: 'bank',
+                              label: 'From question bank',
+                              icon: Shuffle,
+                              onClick: () => setBankPickerOpen(true),
+                              anchor: tourTypeAttr(
+                                'quiz-editor.add-from-bank',
+                                'quiz'
+                              ),
+                              disabled: !banksAvailable,
+                              hint: banksAvailable
+                                ? undefined
+                                : 'Create a bank in the Banks tab first',
+                            },
+                          ]
+                        : []),
+                    ]
+                  : undefined
+              }
+            />
           </div>
         </div>
 

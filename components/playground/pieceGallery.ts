@@ -1,6 +1,8 @@
 // The Playground's add panel: every category and the real component variants it offers, each one click or drag from the canvas.
 import {
   BarChart3,
+  BadgeCheck,
+  PanelTop,
   CheckSquare,
   icons,
   CircleDot,
@@ -47,7 +49,9 @@ export type GalleryCategoryId =
   | 'fields'
   | 'headers'
   | 'charts'
-  | 'shapes';
+  | 'shapes'
+  | 'tabs'
+  | 'badges';
 
 export interface GalleryCategory {
   id: GalleryCategoryId;
@@ -72,6 +76,14 @@ const LIBRARY_ACCENTS: { color: string; label: string; title: string }[] = [
   { color: '#0369a1', label: 'Projects', title: 'Set up groups' },
   { color: '#0e7490', label: 'Writing', title: 'Assign writing' },
 ];
+
+const BADGE_TONES = [
+  ['success', 'Submitted'],
+  ['warn', 'In progress'],
+  ['info', 'Assigned'],
+  ['neutral', 'Not started'],
+  ['danger', 'Missing'],
+] as const;
 
 export const GALLERY: GalleryCategory[] = [
   {
@@ -143,6 +155,70 @@ export const GALLERY: GalleryCategory[] = [
           kind: 'component',
           component: 'Button',
           props: { disabled: true },
+        },
+      },
+      {
+        id: 'ai-button',
+        label: 'Draft with AI',
+        spec: { kind: 'component', component: 'AiActionButton' },
+      },
+      {
+        id: 'ai-button-footer',
+        label: 'AI, footer',
+        spec: {
+          kind: 'component',
+          component: 'AiActionButton',
+          props: { size: 'md' },
+          size: { w: 150, h: 36 },
+        },
+      },
+      {
+        id: 'split-button',
+        label: 'Split button',
+        spec: { kind: 'component', component: 'SplitButton' },
+      },
+      {
+        id: 'split-button-open',
+        label: 'Split, menu open',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'SplitButton',
+          props: { open: true },
+          size: { w: 230, h: 120 },
+        },
+      },
+      {
+        id: 'session-button',
+        label: 'Session button',
+        spec: { kind: 'component', component: 'ActionButton' },
+      },
+      {
+        id: 'session-button-secondary',
+        label: 'Session, secondary',
+        spec: {
+          kind: 'component',
+          component: 'ActionButton',
+          props: { variant: 'secondary', label: 'Pause', icon: 'Pause' },
+        },
+      },
+      {
+        id: 'add-link',
+        label: 'Add link',
+        spec: { kind: 'component', component: 'AddLink' },
+      },
+      {
+        id: 'tool-switch-off',
+        label: 'Tool switch',
+        spec: { kind: 'component', component: 'ToolToggleLink' },
+      },
+      {
+        id: 'tool-switch-on',
+        label: 'Tool switch, on',
+        spec: {
+          kind: 'component',
+          component: 'ToolToggleLink',
+          props: { on: true },
         },
       },
     ],
@@ -251,6 +327,18 @@ export const GALLERY: GalleryCategory[] = [
         label: 'Step slider',
         wide: true,
         spec: { kind: 'component', component: 'StepSlider' },
+      },
+      {
+        id: 'toggle-row',
+        label: 'Toggle row',
+        wide: true,
+        spec: { kind: 'component', component: 'ToggleRow' },
+      },
+      {
+        id: 'assign-setting-row',
+        label: 'Assign setting row',
+        wide: true,
+        spec: { kind: 'component', component: 'StepToggleRow' },
       },
     ],
   },
@@ -398,6 +486,17 @@ export const GALLERY: GalleryCategory[] = [
             radius: 'rounded-2xl',
           },
         },
+      },
+      {
+        id: 'collapsible',
+        label: 'Collapsible section',
+        wide: true,
+        spec: { kind: 'component', component: 'CollapsibleSection' },
+      },
+      {
+        id: 'stat-tile',
+        label: 'Stat tile',
+        spec: { kind: 'component', component: 'StatTile' },
       },
     ],
   },
@@ -669,6 +768,54 @@ export const GALLERY: GalleryCategory[] = [
           size: { w: 200, h: 32 },
         },
       },
+      {
+        id: 'folder-button',
+        label: 'Folder button',
+        spec: { kind: 'component', component: 'FolderSelectField' },
+      },
+      {
+        id: 'folder-field',
+        label: 'Folder field',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'FolderSelectField',
+          props: { variant: 'field' },
+          size: { w: 220, h: 64 },
+        },
+      },
+      {
+        id: 'dropdown-value',
+        label: 'Dropdown value',
+        spec: { kind: 'component', component: 'MetaSelect' },
+      },
+      {
+        id: 'dropdown-value-row',
+        label: 'Dropdown value row',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'MetaSelect',
+          props: {
+            label: 'Learning targets',
+            options: 'None\n8P.3.1.1.3\n8P.1.1.1.2',
+            value: '8P.3.1.1.3',
+            inline: false,
+          },
+          size: { w: 320, h: 32 },
+        },
+      },
+      {
+        id: 'number-field',
+        label: 'Number field',
+        spec: { kind: 'component', component: 'StepNumberField' },
+      },
+      {
+        id: 'title-pencil',
+        label: 'Title with pencil',
+        wide: true,
+        spec: { kind: 'component', component: 'EditableHeaderTitle' },
+      },
     ],
   },
   {
@@ -808,6 +955,71 @@ export const GALLERY: GalleryCategory[] = [
           },
           size: { w: 160, h: 64 },
         },
+      },
+    ],
+  },
+  {
+    id: 'tabs',
+    label: 'Tabs',
+    icon: PanelTop,
+    tiles: [
+      {
+        id: 'editor-tabs',
+        label: 'Editor tabs',
+        wide: true,
+        spec: { kind: 'component', component: 'EditorTabs' },
+      },
+      {
+        id: 'library-tabs',
+        label: 'Library tabs',
+        wide: true,
+        spec: { kind: 'component', component: 'SegmentedTabs' },
+      },
+      {
+        id: 'library-tabs-dark',
+        label: 'On a header',
+        wide: true,
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'SegmentedTabs',
+          props: { onDark: true },
+        },
+      },
+    ],
+  },
+  {
+    id: 'badges',
+    label: 'Badges',
+    icon: BadgeCheck,
+    tiles: [
+      ...BADGE_TONES.map(([tone, label]): GalleryTile => ({
+        id: `badge-${tone}`,
+        label: words(tone),
+        spec: {
+          kind: 'component',
+          component: 'SessionBadge',
+          props: { tone, label },
+        },
+      })),
+      {
+        id: 'score-pill',
+        label: 'Score',
+        spec: { kind: 'component', component: 'ScorePill' },
+      },
+      {
+        id: 'score-pill-count',
+        label: 'Score, count',
+        spec: {
+          kind: 'component',
+          component: 'ScorePill',
+          props: { display: 'count' },
+        },
+      },
+      {
+        id: 'view-count',
+        label: 'View count',
+        spec: { kind: 'component', component: 'ViewCountBadge' },
       },
     ],
   },

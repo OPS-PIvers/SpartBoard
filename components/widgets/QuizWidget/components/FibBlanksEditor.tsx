@@ -1,5 +1,6 @@
 import React from 'react';
-import { Plus, X } from 'lucide-react';
+import { AddLink } from '@/components/common/AddLink';
+import { X } from 'lucide-react';
 import type { QuizQuestion } from '@/types';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -152,19 +153,17 @@ export const FibBlanksEditor: React.FC<{
             </div>
           ))}
           {alternates[i].length < MAX_ALTERNATES && (
-            <button
-              type="button"
+            <AddLink
               onClick={() => setAlternates(i, [...alternates[i], ''])}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'quiz-editor.fib-alternate-add',
                 'quiz',
                 String(i + 1)
               )}
-              className="ml-8 inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+              className="ml-8"
             >
-              <Plus className="w-3.5 h-3.5" />
               Also accept
-            </button>
+            </AddLink>
           )}
         </div>
       ))}
