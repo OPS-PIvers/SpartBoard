@@ -27,6 +27,15 @@ const groupsFrom = (docs: { id: string; data: () => unknown }[]): GroupDocs =>
     id: snapshotDoc.id,
   }));
 
+// Drops a malformed override doc so a non-numeric score never reaches the score card.
+const parseOverride = (
+  data: unknown
+): { points: number; note?: string } | null => {
+  const { points, note } = (data ?? {}) as { points?: unknown; note?: unknown };
+  if (typeof points !== 'number' || !Number.isFinite(points)) return null;
+  return typeof note === 'string' ? { points, note } : { points };
+};
+
 interface UseStudentProjectRunResult {
   run: ProjectRun | null;
   /** The caller's own group, the only one they may write to. */
@@ -143,9 +152,7 @@ export function useStudentProjectRun(
       doc(db, RUNS_COLLECTION, runId, 'grades', myGroupId, 'overrides', uid),
       (snapshot) =>
         setMyOverride(
-          snapshot.exists()
-            ? (snapshot.data() as { points: number; note?: string })
-            : null
+          snapshot.exists() ? parseOverride(snapshot.data()) : null
         ),
       () => setMyOverride(null)
     );
@@ -153,10 +160,10 @@ export function useStudentProjectRun(
 
   const gradeWithOwn = useMemo(
     () =>
-      grade && uid && myOverride
+      grade && uid && released && myOverride
         ? { ...grade, overridesByUid: { [uid]: myOverride } }
         : grade,
-    [grade, myOverride, uid]
+    [grade, myOverride, uid, released]
   );
 
   const actor = useMemo(
