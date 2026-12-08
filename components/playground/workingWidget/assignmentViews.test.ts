@@ -21,15 +21,10 @@ const KIND_WIDGETS = {
   'mini-app': 'miniApp',
   flashcards: 'flashcards',
   writing: 'writing',
+  'activity-wall': 'activity-wall',
 } as const satisfies Record<AssignmentKind, WidgetType>;
 
-/** Library widgets whose teachers assign or run work with a class, beyond the AssignmentKind list. */
-const OTHER_LIBRARY_WIDGETS = ['activity-wall'] as const;
-
-const ASSIGNMENT_WIDGETS: WidgetType[] = [
-  ...Object.values(KIND_WIDGETS),
-  ...OTHER_LIBRARY_WIDGETS,
-];
+const ASSIGNMENT_WIDGETS: WidgetType[] = Object.values(KIND_WIDGETS);
 
 /** What every assignment widget has: its library, the open work, writing it, assigning it, watching, results and the student's screen. */
 const CORE_VIEWS = [
@@ -46,7 +41,6 @@ const CORE_VIEWS = [
 const QUIZ_SCREENS = {
   manager: 'library',
   import: 'import',
-  editor: 'editor',
   preview: 'preview',
   results: 'results',
   monitor: 'monitor',

@@ -1,0 +1,1 @@
+- [ ] **PT-301 You: print a Google Doc stimulus on spartboard-dev** (#6551). Make a quiz whose stimulus is a Google Doc shared "Anyone with the link can view", then print its test paper: the doc's pages should print, not its link. Agents couldn't check that export from the cloud. If the link prints, tell an agent.

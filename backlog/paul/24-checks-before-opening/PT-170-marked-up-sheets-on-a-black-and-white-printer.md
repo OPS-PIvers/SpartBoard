@@ -1,0 +1,1 @@
+- [ ] **PT-170 You: marked-up sheets on a black-and-white printer** (release 2026.11.10 (5)). Handwriting markup now uses brighter pen colors. Before opening `paper-image-markup`, print a marked-up sheet with yellow and green boxes, circles and stamps on a mono school printer. If yellow or green is too faint to read, tell an agent to darken those inks.

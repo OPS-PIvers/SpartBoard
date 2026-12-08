@@ -1,0 +1,1 @@
+- **AB-201 Release 2026.11.12 review leftover (flag-on minor)** (S). Blocked on PT-183: if Paul says hide them, move `targetEmails`, `updatedBy` and `sourceName` off the `district_library` item doc that targeted teachers can read. Found in the #5630 slice reviews.

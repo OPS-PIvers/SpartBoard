@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { Lock, MessageSquareText } from 'lucide-react';
+import { Lock, MessageSquareText, RotateCcw } from 'lucide-react';
 import {
   KIND_CONFIG,
   type AssignmentSummary,
@@ -13,6 +13,7 @@ import {
   getWindowState,
 } from '@/utils/assignmentWindow';
 import { formatDueLabel } from '@/utils/studentTurnIn';
+import { attemptsLeftLabel } from '@/utils/studentAttempts';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   effectivePeriodState,
@@ -30,6 +31,7 @@ import {
   type StudentGradeRow,
 } from '@/utils/gradebook/studentGrades';
 import type { LandingClass } from './types';
+import { LandingRowExtrasContext } from './rowExtras';
 import {
   SchoolProfileBlockedContext,
   needsSchoolProfile,
@@ -80,7 +82,7 @@ const Title: React.FC<{ children: string; muted?: boolean }> = ({
   muted,
 }) => (
   <span
-    className={`block truncate text-sm font-semibold group-hover:text-brand-blue-primary ${
+    className={`line-clamp-2 break-words text-sm font-semibold group-hover:text-brand-blue-primary ${
       muted ? 'text-slate-500' : 'text-slate-800'
     }`}
   >
@@ -109,13 +111,37 @@ const LockMark: React.FC = () => (
 );
 
 /** The row's call to action; the whole row is the link, so this is not its own control. */
-const OpenLabel: React.FC = () => (
-  <span
-    aria-hidden="true"
-    className="shrink-0 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-brand-blue-dark"
-  >
-    Open
-  </span>
+const OpenLabel: React.FC<{ retake?: boolean }> = ({ retake = false }) =>
+  retake ? (
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-blue-primary bg-white px-3 py-1.5 text-xs font-semibold text-brand-blue-primary transition group-hover:bg-brand-blue-lighter"
+    >
+      <RotateCcw className="hidden h-3.5 w-3.5 sm:block" strokeWidth={2.5} />
+      New attempt
+    </span>
+  ) : (
+    <span
+      aria-hidden="true"
+      className="shrink-0 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-brand-blue-dark"
+    >
+      Open
+    </span>
+  );
+
+/** Submitted, with attempts left. */
+const RetakeLine: React.FC<{ left: number | 'unlimited' | undefined }> = ({
+  left,
+}) => (
+  <>
+    <span className="font-semibold text-emerald-700">Submitted</span>
+    {left !== undefined && (
+      <>
+        <RowDot />
+        <span className="text-slate-700">{attemptsLeftLabel(left)}</span>
+      </>
+    )}
+  </>
 );
 
 /** A row that can't open yet: its text says why, and it does nothing on click. */
@@ -140,8 +166,10 @@ const OpenRow: React.FC<{
   available?: boolean;
   /** Live mark beside the Open button. */
   live?: boolean;
+  /** New attempt in place of Open, for submitted work with attempts left. */
+  retake?: boolean;
   tour?: TourAnchorAttrs;
-}> = ({ href, children, available = true, live = false, tour }) => (
+}> = ({ href, children, available = true, live = false, retake, tour }) => (
   <a
     href={href}
     {...tour}
@@ -149,7 +177,7 @@ const OpenRow: React.FC<{
   >
     {children}
     {live && <LiveMark />}
-    {available ? <OpenLabel /> : <LockMark />}
+    {available ? <OpenLabel retake={retake} /> : <LockMark />}
   </a>
 );
 
@@ -161,7 +189,7 @@ const LiveMark: React.FC = () => (
 );
 
 const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
-  <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-600">
+  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-slate-600">
     <span
       aria-hidden="true"
       className="h-2 w-2 shrink-0 rounded-full"
@@ -283,6 +311,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           ? 'Requires your school-managed Chrome profile'
           : null;
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
+  const extras = useContext(LandingRowExtrasContext)?.(a.compositeId);
   const tour = tourFieldAttr(
     'student.assignments.work-row',
     'student-assignments',
@@ -302,7 +331,11 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           )}
           <span className="text-slate-500">{kindLabel(a)}</span>
           <RowDot />
-          {dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)}
+          {row.state === 'retake' ? (
+            <RetakeLine left={row.attemptsLeft} />
+          ) : (
+            dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)
+          )}
           {row.state === 'in-progress' && (
             <>
               <RowDot />
@@ -317,13 +350,19 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           )}
         </span>
       </span>
+      {extras}
     </>
   );
   if (row.state === 'upcoming' || locked) {
     return <LockedRow tour={tour}>{body}</LockedRow>;
   }
   return (
-    <OpenRow href={a.openHref} live={live} tour={tour}>
+    <OpenRow
+      href={a.openHref}
+      live={live}
+      retake={row.state === 'retake'}
+      tour={tour}
+    >
       {body}
     </OpenRow>
   );
@@ -542,6 +581,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
   const { showAlert } = useDialog();
   const a = item.row?.assignment;
   const comment = gradebook ? item.grade?.comment : null;
+  const extras = useContext(LandingRowExtrasContext)?.(item.key);
   const body = (
     <>
       <KindIcon kind={item.kind} />
@@ -566,6 +606,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
         {gradebook
           ? gradebookRight(item, isNew)
           : completedRight(item, check, nowMs)}
+        {extras}
       </span>
     </>
   );

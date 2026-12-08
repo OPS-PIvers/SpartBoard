@@ -1,0 +1,2 @@
+- [ ] **PT-399 🤖 Quiz import: fraction bars** (AB-180; decide before `quiz-document-import` opens). The PDF reader reads every page's drawing data, even when answer marks are off. Skipping that read speeds it up. It would also stop the reader from finding fraction bars. Skip the read, or keep it? Recommended: keep it.
+  > Ask me on a decision card. Write my answer into AB-180 and move it to Ready.

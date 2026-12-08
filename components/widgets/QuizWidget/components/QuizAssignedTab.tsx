@@ -23,7 +23,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import { useDashboard } from '@/context/useDashboard';
 import type {
   ClassRoster,
@@ -40,6 +40,8 @@ import {
   AssignedReopenDialog,
   AssignedRow,
   assignedMenu,
+  classBellText,
+  closeText,
   useAssignedBulkOps,
   type ClassActionKind,
   mainActionLabel,
@@ -64,7 +66,7 @@ import {
   type AssignedClass,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import { isResponseAwaitingGrade } from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
@@ -100,7 +102,7 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: QuizAssignment[]) => void;
+  onBulkPublish?: (assignments: QuizAssignment[]) => void | Promise<boolean>;
   /** ADR 0018 (`assignment-page`): one dated list whose rows open the assignment page. */
   page?: boolean;
   /** Notes after a page row's sentence, such as the sync pill. */
@@ -212,12 +214,6 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 export interface QuizAssignedRowModel {
   id: string;
   status: AssignedStatus;
@@ -231,6 +227,8 @@ export interface QuizAssignedRowModel {
   /** Responses so far; null where the row has no listener. */
   responseCount: number | null;
   picked: PickedStudents | null;
+  /** The footer's close phrase; null when classes close at different times. */
+  closes: string | null;
 }
 
 /** Quiz rows for any Assigned list: the widget tab and the Assignments hub (D18). */
@@ -319,6 +317,17 @@ export function useQuizAssignedRows(
           inProgress: a.status !== 'inactive',
           responseCount: wantsLiveData(a) ? (responses?.length ?? null) : null,
           picked,
+          closes: closeText(
+            a,
+            now,
+            (row, at) =>
+              todaysBell(
+                { rosterId: row.rosterId },
+                rosters,
+                featurePermissions,
+                at
+              )?.closeAt ?? null
+          ),
         };
       }),
     [
@@ -625,7 +634,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const { assignment: a, status, needsGrading, bells, picked } = row;
   const auth = useAuth();
   const { user } = auth;
-  const showJoinCode = canShowJoinCode(auth);
+  const showJoinCode = canShowJoinCode(auth, classBuildingIds(a, rosters));
   const { addToast } = useDashboard();
   const [heldNotice, setHeldNotice] = useState<{
     classLabel: string | null;
@@ -839,11 +848,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           : 'On paper'
         : undefined;
 
-  const endsAtBell = Object.values(a.periodAccess ?? {}).some(
-    (r) => r.bellPeriodId != null
-  );
   const footer = [
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
     ...(a.code && a.status !== 'inactive' && !a.paper && showJoinCode
       ? [a.code]
@@ -951,12 +957,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         onClassAction={onClassAction}
         classControls={!onPaper}
         mainTone={legacy ? 'monitor' : undefined}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(a, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

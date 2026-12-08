@@ -961,7 +961,7 @@ service cloud.firestore {
         allow read: if coll in ['claude_activity', 'claude_revisions', 'courses', 'mcp_grants', 'writing_assignment_records'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['district_links', 'gradebook_classes', 'gradebook_settings', 'group_email_alerts', 'import_inbox', 'music_stations', 'projects', 'rubrics', 'schoology_import_inbox', 'writing_assignments'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['plc_state', 'quiz_assignments'] && (ownsUser(userId));
-        allow read, write: if coll in ['dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
+        allow read, write: if coll in ['activity_wall_assignments', 'dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
         allow read, write: if coll in ['activity_wall_activities', 'collections', 'gl_media_tombstones', 'guided_learning', 'guided_learning_assignments', 'mini_app_keys', 'miniapp_assignments', 'miniapps', 'notebooks', 'pdfs', 'question_banks', 'quizzes', 'saved_widgets', 'video_activities', 'video_activity_assignments'] && (ownsUser(userId));
         allow read, write: if coll in ['activity_wall_folders', 'board_item_picks', 'flashcard_folders', 'guided_learning_folders', 'miniapp_folders', 'paper_batches', 'projects_folders', 'question_bank_folders', 'quiz_folders', 'video_activity_folders', 'writing_folders'] && (ownsUserTeacher(userId) && notAnon());
       }
@@ -3593,10 +3593,8 @@ service cloud.firestore {
            // to dodge future sync tagging, mirroring the create-time constraint above.
            (!k.hasAny(['preSyncVersion']) ||
             incoming().preSyncVersion == 0) &&
-           // NOTE: `grading` (and everything under it) is deliberately ABSENT from this
-           // whitelist. The teacher branch above is unrestricted, so teachers write
-           // `grading.<questionId>` via dotted field paths; any student write touching
-           // `grading.*` is rejected by this hasOnly([...]). See
+           // NOTE: a student may touch `grading` and `countedChoices` only to delete them on a
+           // retake (clause below); the teacher branch above writes `grading.<questionId>`. See
            // docs/plans/shipped/written-response-quiz-questions.md section 9.
            // `backTranslations` is excluded for the same reason: the teacher-owner
            // path writes machine back-translations of a student's own answer, and a
@@ -3622,15 +3620,17 @@ service cloud.firestore {
            (responseKey == request.auth.uid || !k.hasAny(['classPeriod']) ||
             responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')) &&
            // shorthands: on
-           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked']) &&
+           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices']) &&
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
            (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
-           // Only a retake (completed -> joined) strips the key, re-adds none, and the override keeps everything else.
-           (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride']) ||
+           // Only a retake (completed -> joined) strips the key, grades and picks, re-adds none, and the override keeps everything else.
+           (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices']) ||
             (existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined' && keyGone(incoming()) &&
+             // Grades and picks a retake touches are deleted, never written.
+             !k.intersection(['grading', 'countedChoices'].toSet()).hasAny(incoming().keys()) &&
+             // A missing or non-map override errors in diff(), which denies.
              (!k.hasAny(['resultsOverride']) ||
-              (existing().get('resultsOverride', null) is map && incoming().get('resultsOverride', null) is map &&
-               incoming().resultsOverride.diff(existing().resultsOverride).affectedKeys().hasOnly(keyFields()))))) &&
+              incoming().resultsOverride.diff(existing().resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
            tabExitsOk() &&
            // Stop checkpoints: a part count, and a held flag that is true or cleared.
            (!k.hasAny(['partsDone']) || incoming().get('partsDone', 0) is int) &&

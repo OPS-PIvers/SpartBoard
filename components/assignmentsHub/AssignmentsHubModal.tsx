@@ -2,17 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ChevronLeft,
-  ClipboardList,
-  FileQuestion,
-  Film,
-  Compass,
-  Blocks,
-  Layers3,
-  NotebookPen,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ClipboardList, X } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
@@ -20,6 +10,7 @@ import { useServerNow } from '@/hooks/useServerNow';
 import { summarizePeriods } from '@/utils/periodAccess';
 import { AssignmentDetailPane } from './AssignmentDetailPane';
 import { HubAssignedList } from './HubAssignedList';
+import { KIND_META } from './kindMeta';
 import {
   tourAttr,
   tourFieldAttr,
@@ -40,42 +31,6 @@ import { SearchField } from '@/components/common/SearchField';
 interface AssignmentsHubModalProps {
   onClose: () => void;
 }
-
-const KIND_META: Record<
-  AssignmentKind,
-  { icon: typeof FileQuestion; labelKey: string; fallback: string }
-> = {
-  quiz: {
-    icon: FileQuestion,
-    labelKey: 'assignmentsHub.kind.quiz',
-    fallback: 'Quiz',
-  },
-  'video-activity': {
-    icon: Film,
-    labelKey: 'assignmentsHub.kind.videoActivity',
-    fallback: 'Video Activity',
-  },
-  'guided-learning': {
-    icon: Compass,
-    labelKey: 'assignmentsHub.kind.guidedLearning',
-    fallback: 'Guided Learning',
-  },
-  'mini-app': {
-    icon: Blocks,
-    labelKey: 'assignmentsHub.kind.miniApp',
-    fallback: 'Mini App',
-  },
-  flashcards: {
-    icon: Layers3,
-    labelKey: 'assignmentsHub.kind.flashcards',
-    fallback: 'Flashcards',
-  },
-  writing: {
-    icon: NotebookPen,
-    labelKey: 'assignmentsHub.kind.writing',
-    fallback: 'Writing',
-  },
-};
 
 const KIND_ORDER: AssignmentKind[] = [
   'quiz',

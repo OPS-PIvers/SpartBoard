@@ -39,7 +39,7 @@ interface UseQuizPublishArgs {
   publishingAssignment: QuizAssignment | null;
   setPublishingAssignment: (a: QuizAssignment | null) => void;
   bulkPublishing: QuizAssignment[] | null;
-  setBulkPublishing: (a: QuizAssignment[] | null) => void;
+  settleBulkPublish: (confirmed: boolean) => void;
   publishEndsAssignment: boolean;
 }
 
@@ -58,7 +58,7 @@ export const useQuizPublish = ({
   publishingAssignment,
   setPublishingAssignment,
   bulkPublishing,
-  setBulkPublishing,
+  settleBulkPublish,
   publishEndsAssignment,
 }: UseQuizPublishArgs) => {
   // Publishes one assignment; throws on failure, false when the answer-key loader already said why.
@@ -198,7 +198,7 @@ export const useQuizPublish = ({
     : (bulkPublishing ?? []);
   const closePublish = () => {
     setPublishingAssignment(null);
-    setBulkPublishing(null);
+    settleBulkPublish(false);
   };
   const onConfirmPublish = async (
     visibility: PublishScoresVisibility,
@@ -261,7 +261,7 @@ export const useQuizPublish = ({
       addToast,
       logKey: 'QuizWidget.bulkPublishScores',
     });
-    closePublish();
+    settleBulkPublish(true);
     if (ok > 0) await saveLastProtection(protection);
   };
   const onUnpublishScores = async (a: QuizAssignment) => {

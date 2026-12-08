@@ -36,6 +36,12 @@ import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize
 import { clearWallSubmissions } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
 import { useSandboxedActivityWalls } from './useTourSandboxed';
 import { WallStillClosedError } from '@/utils/activityWallErrors';
+import {
+  deleteWallAssignments,
+  fetchWallAssignments,
+  mirrorClassWalls,
+} from '@/utils/activityWallAssign';
+import { isSandboxed } from '@/utils/tourSandbox';
 
 const COLLECTION = 'activity_wall_activities';
 
@@ -118,6 +124,14 @@ export const useActivityWallLibrary = (
         ...(classId ? { classId } : {}),
       };
       await setDoc(doc(db, 'users', userId, COLLECTION, entry.id), payload);
+      // Per-class walls copy the wall's settings; a failed copy leaves the wall itself saved.
+      if (isSandboxed(entry.id)) return;
+      await mirrorClassWalls(userId, payload).catch((err: unknown) => {
+        console.error(
+          '[useActivityWallLibrary] Class wall mirror failed:',
+          err
+        );
+      });
     },
     [userId]
   );
@@ -150,6 +164,11 @@ export const useActivityWallLibrary = (
           : Promise.resolve();
       try {
         await clearWallSubmissions(sessionId);
+        // Each class's own wall loses its posts too.
+        const assigned = await fetchWallAssignments(userId, activityId);
+        for (const a of assigned)
+          if (a.wallMode === 'per-class')
+            await clearWallSubmissions(a.sessionId);
         await after();
       } catch (err) {
         await reopen().catch(() => undefined);
@@ -168,7 +187,15 @@ export const useActivityWallLibrary = (
     (activityId: string) =>
       clearThenRun(
         activityId,
-        () => deleteDoc(doc(db, 'users', userId ?? '', COLLECTION, activityId)),
+        async () => {
+          await deleteWallAssignments(
+            userId ?? '',
+            await fetchWallAssignments(userId ?? '', activityId)
+          );
+          await deleteDoc(
+            doc(db, 'users', userId ?? '', COLLECTION, activityId)
+          );
+        },
         false
       ),
     [clearThenRun, userId]

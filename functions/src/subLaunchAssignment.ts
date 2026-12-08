@@ -941,7 +941,8 @@ export interface SubLaunchDeps {
   /** Server twin of the host's `canAccessFeature('anonymous-join') !== false`: a missing permission doc counts as allowed. */
   hostAllowsAnonymousJoin: (
     db: admin.firestore.Firestore,
-    hostUid: string
+    hostUid: string,
+    rosterIds: readonly string[]
   ) => Promise<boolean>;
 }
 
@@ -979,7 +980,8 @@ async function liveHostHasFeature(
 
 async function liveHostAllowsAnonymousJoin(
   db: admin.firestore.Firestore,
-  hostUid: string
+  hostUid: string,
+  rosterIds: readonly string[]
 ): Promise<boolean> {
   // The value is stamped once at create time, so a failed read asks the sub to retry instead of closing joins.
   const unavailable = () =>
@@ -993,11 +995,23 @@ async function liveHostAllowsAnonymousJoin(
     const host = await admin.auth().getUser(hostUid);
     const email = host.emailVerified ? (host.email ?? null) : null;
     const { isGlobalFeatureGranted } = await import('./featureGrant');
-    return await isGlobalFeatureGranted(
+    if (
+      !(await isGlobalFeatureGranted(
+        db,
+        ANONYMOUS_JOIN_FEATURE,
+        email,
+        hostUid
+      ))
+    )
+      return false;
+    // Each picked class's own building decides, as the teacher's join-code display does.
+    const { classBuildingsAllowJoinCodes } =
+      await import('./anonymousJoinBuildings');
+    return await classBuildingsAllowJoinCodes(
       db,
-      ANONYMOUS_JOIN_FEATURE,
-      email,
-      hostUid
+      hostUid,
+      rosterIds,
+      snap.data()?.buildings
     );
   } catch {
     throw unavailable();
@@ -1445,7 +1459,13 @@ export async function handleLaunchSubAssignment(
     subMonitorUntil: expiresAt,
     // Quiz and video sessions carry the value the host's own assign stamps, so PIN joins honor the sign-in rule.
     ...(kind === 'quiz' || kind === 'videoActivity'
-      ? { allowAnonymousJoin: await deps.hostAllowsAnonymousJoin(db, hostUid) }
+      ? {
+          allowAnonymousJoin: await deps.hostAllowsAnonymousJoin(
+            db,
+            hostUid,
+            pickedRosters
+          ),
+        }
       : {}),
   };
 

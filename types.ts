@@ -2831,6 +2831,30 @@ export interface ActivityWallLibraryEntry {
   order?: number;
 }
 
+/** Wall layout an assignment uses: one wall for every class, or a wall per class. */
+export type ActivityWallAssignMode = 'shared' | 'per-class';
+
+/** `users/{uid}/activity_wall_assignments/{id}`: one wall assigned to classes. */
+export interface ActivityWallAssignment {
+  id: string;
+  teacherUid: string;
+  activityId: string;
+  title: string;
+  wallMode: ActivityWallAssignMode;
+  /** The wall's own session for a shared wall; a per-class wall's own session otherwise. */
+  sessionId: string;
+  status: 'active' | 'inactive';
+  createdAt: number;
+  rosterIds: string[];
+  classIds: string[];
+  /** Class names at assign time, for the Assigned list. */
+  periodNames?: string[];
+  className?: string;
+  closedAt?: number | null;
+  doneAt?: number | null;
+  openedAt?: number | null;
+}
+
 export interface ActivityWallBuildingConfig {
   defaultMode?: ActivityWallMode;
   defaultIdentificationMode?: ActivityWallIdentificationMode;
@@ -2874,6 +2898,8 @@ export interface ActivityWallConfig {
   activeActivityOwnerUid?: string | null;
   /** The wall the library was opened over; the library shows while that wall stays open. */
   libraryOverWallId?: string | null;
+  /** The per-class assignment whose own wall is on show; null shows the wall itself. */
+  activeClassWallId?: string | null;
   libraryViewMode?: 'grid' | 'list';
   folderPanelMode?: 'auto' | 'full' | 'rail' | 'hidden';
   draftActivity?: ActivityWallActivity;
@@ -5493,6 +5519,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   showPreviousAnswers?: boolean;
   /** With `showPreviousAnswers`, those answers are marked right or wrong, and graded typed answers show a score. */
   showPreviousVerdicts?: boolean;
+  /** With `showPreviousAnswers`, students can copy their typed last answer into the answer box, even with copy and paste blocked. */
+  allowPreviousAnswerCopy?: boolean;
   /** Results protection set at assign; mirrored to the session's `protection` (flag submit-results-publish). */
   resultsProtection?: ResultsProtection | null;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
@@ -5766,7 +5794,8 @@ export type AssignmentKind =
   | 'guided-learning'
   | 'mini-app'
   | 'flashcards'
-  | 'writing';
+  | 'writing'
+  | 'activity-wall';
 
 /** Per-period gate state (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md). */
 export type PeriodAccessState = 'closed' | 'open' | 'paused';
@@ -5996,6 +6025,8 @@ export interface QuizSession
   showPreviousAnswers?: boolean;
   /** With `showPreviousAnswers`, the callable also returns marks and graded scores. */
   showPreviousVerdicts?: boolean;
+  /** With `showPreviousAnswers`, a Copy to my answer button on typed last answers. */
+  allowPreviousAnswerCopy?: boolean;
   /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
   answerPoints?: boolean;
   /** Choose-all extra picks cost a point and selecting every option scores 0 (flag choose-all-extra-picks). */
@@ -6807,9 +6838,7 @@ export interface QuizResponse extends StaffResponseFields {
    * (`short`, `essay`). Keyed by `QuizQuestion.id`. Lives outside the
    * `answers[]` array so teacher writes don't need to rewrite the
    * student's answer payload, and so Firestore rules can lock students
-   * out of grading via the existing `changedKeys().hasOnly([...])`
-   * whitelist — `grading` is simply not in the list, so any student
-   * write that includes it is rejected.
+   * out of grading: a student may only delete it, on a retake.
    *
    * Auto-graded question types (MC/FIB/Matching/Ordering) do not use
    * this map; their correctness is recomputed on the fly by `gradeAnswer`.
@@ -7118,6 +7147,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
   answersOnly?: true;
+  /** A responses-only stack whose letters follow the editor order (the teacher's own copy); older ones were shuffled. */
+  editorLetters?: true;
   /** Drop-down and drag fill in the blanks printed as bubble rows, or as lines with their choices, so reprints match. */
   blankChoices?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
@@ -7606,7 +7637,7 @@ export type ReviewConfig = QuizConfig & {
 
 /** Widget configuration for the quiz widget (teacher side) */
 export interface QuizConfig {
-  view: 'manager' | 'import' | 'editor' | 'preview' | 'results' | 'monitor';
+  view: 'manager' | 'import' | 'preview' | 'results' | 'monitor';
   /** Tab within the manager view: library of saved quizzes, in-progress assignments, or archived (inactive) assignments. */
   managerTab?: 'library' | 'banks' | 'active' | 'archive';
   selectedQuizId: string | null;
@@ -12324,6 +12355,8 @@ export type GlobalFeature =
   | 'rubric-attach-after-assign'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
+  /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
+  | 'rubric-ai-import'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
@@ -12472,6 +12505,11 @@ export type GlobalFeature =
   /** Super admins open the /subs portal signed in as a chosen sub (View as). */
   | 'view-as-sub-portal'
   | 'student-live-tours'
+  /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
+  | 'student-attempts-left'
+  | 'activity-wall-assign'
+  /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
+  | 'scoreboard-custom-points'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
@@ -12489,7 +12527,9 @@ export type GlobalFeature =
   /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
   | 'class-editor-page'
   /** Quiz and Video Activity: published scores follow later grades, edits and resubmits. */
-  | 'published-score-sync';
+  | 'published-score-sync'
+  /** Sidebar Library page; Rubrics first, then Assigned and every library. */
+  | 'library-page';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

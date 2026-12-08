@@ -4,34 +4,15 @@ import { Plus, Minus, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
+import { ScoreHoldButton } from './ScoreHoldButton';
 import { useCountUp } from '../useCountUp';
 
-import { ScoreboardColor, normalizeScoreboardColor } from '@/config/scoreboard';
+import {
+  SCOREBOARD_TEXT_COLORS as COLOR_TEXT,
+  ScoreboardColor,
+  normalizeScoreboardColor,
+} from '@/config/scoreboard';
 import { tourFieldAttr } from '@/config/tourAnchors';
-
-// Per-color text class used for the +/- button icons on white chips.
-// The row body itself now uses the solid team color as background with
-// white text, so we no longer need the /15 tinted-bg variants.
-const COLOR_TEXT: Record<ScoreboardColor, string> = {
-  'bg-sky-500': 'text-sky-700',
-  'bg-blue-500': 'text-blue-700',
-  'bg-indigo-500': 'text-indigo-700',
-  'bg-violet-500': 'text-violet-700',
-  'bg-purple-500': 'text-purple-700',
-  'bg-fuchsia-500': 'text-fuchsia-700',
-  'bg-pink-500': 'text-pink-700',
-  'bg-rose-500': 'text-rose-700',
-  'bg-red-500': 'text-red-700',
-  'bg-orange-500': 'text-orange-700',
-  'bg-amber-500': 'text-amber-700',
-  'bg-yellow-500': 'text-yellow-700',
-  'bg-lime-500': 'text-lime-700',
-  'bg-green-500': 'text-green-700',
-  'bg-emerald-500': 'text-emerald-700',
-  'bg-teal-600': 'text-teal-700',
-  'bg-cyan-500': 'text-cyan-700',
-  'bg-slate-600': 'text-slate-700',
-};
 
 const DEFAULT_POINTS: readonly number[] = [1];
 
@@ -47,6 +28,7 @@ export const ScoreboardRowItem = React.memo(
     position,
     pointValues = DEFAULT_POINTS,
     leader = null,
+    onOpenKeypad,
   }: {
     team: ScoreboardTeam;
     rank: number;
@@ -56,8 +38,12 @@ export const ScoreboardRowItem = React.memo(
     position?: number;
     pointValues?: readonly number[];
     leader?: LeaderMark;
+    /** Set when holding + or - opens the custom amount keypad. */
+    onOpenKeypad?: (teamId: string, sign: 1 | -1) => void;
   }) => {
     const { t } = useTranslation();
+    const holdFor = (sign: 1 | -1) =>
+      onOpenKeypad ? () => onOpenKeypad(team.id, sign) : undefined;
     const shownScore = useCountUp(team.score);
     const fieldKey = `team-${position ?? rank}`;
     const multi = pointValues.length > 1;
@@ -143,8 +129,9 @@ export const ScoreboardRowItem = React.memo(
             className="flex items-center shrink-0"
             style={{ gap: 'min(4px, 1cqmin)' }}
           >
-            <button
-              onClick={() => onUpdateScore(team.id, -pointValues[0])}
+            <ScoreHoldButton
+              onTap={() => onUpdateScore(team.id, -pointValues[0])}
+              onHold={holdFor(-1)}
               aria-label={t('widgets.scoreboard.removePoints', {
                 count: pointValues[0],
               })}
@@ -158,11 +145,12 @@ export const ScoreboardRowItem = React.memo(
               style={amountButtonStyle}
             >
               {formatScoreDelta(-pointValues[0])}
-            </button>
+            </ScoreHoldButton>
             {pointValues.map((value, i) => (
-              <button
+              <ScoreHoldButton
                 key={value}
-                onClick={() => onUpdateScore(team.id, value)}
+                onTap={() => onUpdateScore(team.id, value)}
+                onHold={holdFor(1)}
                 aria-label={t('widgets.scoreboard.addPoints', {
                   count: value,
                 })}
@@ -182,7 +170,7 @@ export const ScoreboardRowItem = React.memo(
                 style={amountButtonStyle}
               >
                 {formatScoreDelta(value)}
-              </button>
+              </ScoreHoldButton>
             ))}
           </div>
         ) : (
@@ -190,8 +178,9 @@ export const ScoreboardRowItem = React.memo(
             className="flex items-center shrink-0"
             style={{ gap: 'min(4px, 1cqmin)' }}
           >
-            <button
-              onClick={() => onUpdateScore(team.id, -1)}
+            <ScoreHoldButton
+              onTap={() => onUpdateScore(team.id, -1)}
+              onHold={holdFor(-1)}
               aria-label="Decrease score"
               {...tourFieldAttr(
                 'scoreboard.remove-point',
@@ -210,9 +199,10 @@ export const ScoreboardRowItem = React.memo(
                   height: 'min(12px, 3.5cqmin)',
                 }}
               />
-            </button>
-            <button
-              onClick={() => onUpdateScore(team.id, 1)}
+            </ScoreHoldButton>
+            <ScoreHoldButton
+              onTap={() => onUpdateScore(team.id, 1)}
+              onHold={holdFor(1)}
               aria-label="Increase score"
               {...tourFieldAttr('scoreboard.add-point', 'scoreboard', fieldKey)}
               data-tour-widget={widgetId}
@@ -227,7 +217,7 @@ export const ScoreboardRowItem = React.memo(
                   height: 'min(12px, 3.5cqmin)',
                 }}
               />
-            </button>
+            </ScoreHoldButton>
           </div>
         )}
       </div>
@@ -236,6 +226,7 @@ export const ScoreboardRowItem = React.memo(
   (prevProps, nextProps) => {
     return (
       prevProps.onUpdateScore === nextProps.onUpdateScore &&
+      prevProps.onOpenKeypad === nextProps.onOpenKeypad &&
       prevProps.rank === nextProps.rank &&
       prevProps.widgetId === nextProps.widgetId &&
       prevProps.team.id === nextProps.team.id &&

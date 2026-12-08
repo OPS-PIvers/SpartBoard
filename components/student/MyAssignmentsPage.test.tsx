@@ -44,6 +44,7 @@ vi.mock('@/hooks/useStudentAssignments', () => ({
 
 vi.mock('@/hooks/useStudentGrades', () => ({
   useStudentGradebookEnabled: () => false,
+  useStudentFeatureOpen: () => false,
   useStudentGrades: () => ({ status: 'loading' }),
 }));
 

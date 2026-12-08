@@ -1,0 +1,1 @@
+- **AB-5 Synced-board drawings `hostUid`** (L). LO9: Drawing canvases on synced boards don't carry the host's uid, so sync reads the wrong owner. Done when: a synced board shows the host's drawing to members, with a test.

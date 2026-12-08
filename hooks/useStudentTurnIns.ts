@@ -21,10 +21,50 @@ export interface TurnInCheck {
   returned?: boolean;
   lockedOut: boolean;
   resultsOverride: QuizResultsOverride | null;
+  /** Attempts submitted so far, for work the student can submit more than once. */
+  attemptsUsed?: number;
+  /** Another attempt waits on the teacher (a Check submitted for leaving the tab). */
+  retakeBlocked?: true;
 }
 
 /** compositeId to check; a missing key means not checked (yet, or never for kinds without a doc). */
 export type TurnInMap = Record<string, TurnInCheck>;
+
+const count = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : 0;
+
+/** Attempts used, counted the way each kind's join counts them against the cap. */
+function attemptFields(
+  a: AssignmentSummary,
+  data: Record<string, unknown> | null
+): Pick<TurnInCheck, 'attemptsUsed' | 'retakeBlocked'> {
+  if (a.attemptLimit === undefined || !data) return {};
+  switch (a.kind) {
+    case 'quiz':
+      return {
+        attemptsUsed: Math.max(
+          count(data.completedAttempts) + count(data.discardedAttempts),
+          data.status === 'completed' ? 1 : 0
+        ),
+      };
+    case 'video-activity':
+      return {
+        attemptsUsed: Math.max(
+          count(data.completedAttempts),
+          data.completedAt != null ? 1 : 0
+        ),
+      };
+    case 'flashcards':
+      return {
+        attemptsUsed: Math.max(count(data.completedAttempts), 1),
+        ...(data.forcedSubmit === 'tab' ? { retakeBlocked: true } : {}),
+      };
+    case 'mini-app':
+      return { attemptsUsed: Math.max(count(data.attemptCount), 1) };
+    default:
+      return {};
+  }
+}
 
 function toCheck(
   a: AssignmentSummary,
@@ -39,6 +79,7 @@ function toCheck(
       data.unlockKind === 'reopen' &&
       data.status !== 'completed',
     ...(a.kind === 'writing' ? { returned: data?.status === 'returned' } : {}),
+    ...attemptFields(a, data),
     lockedOut: overridable && data?.resultsLockedOut === true,
     resultsOverride: overridable
       ? ((data?.resultsOverride as QuizResultsOverride | undefined) ?? null)

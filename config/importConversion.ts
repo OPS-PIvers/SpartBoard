@@ -30,6 +30,7 @@ export const IMPORT_AI_TARGETS = [
   'flashcards',
   'activityWall',
   'board',
+  'rubric',
 ] as const;
 export type ImportAiTarget = (typeof IMPORT_AI_TARGETS)[number];
 
@@ -38,7 +39,7 @@ export const isImportAiTarget = (t: ImportTarget): t is ImportAiTarget =>
 
 /** Every widget each kind can become; the admin checklist lists these. */
 export const IMPORT_SOURCE_TARGETS: Record<ImportSourceKind, ImportTarget[]> = {
-  web: ['embed', 'links', 'flashcards', 'activityWall', 'board'],
+  web: ['embed', 'links', 'flashcards', 'activityWall', 'board', 'rubric'],
   youtube: ['videoActivity', 'embed', 'flashcards', 'activityWall', 'board'],
   spreadsheet: ['quiz', 'questionBank', 'flashcards'],
   document: [
@@ -49,8 +50,9 @@ export const IMPORT_SOURCE_TARGETS: Record<ImportSourceKind, ImportTarget[]> = {
     'flashcards',
     'activityWall',
     'board',
+    'rubric',
   ],
-  picture: ['sticker'],
+  picture: ['sticker', 'rubric'],
   form: ['quiz', 'poll'],
   schoology: ['rubric', 'activityWall'],
   slides: [
@@ -71,7 +73,7 @@ export const IMPORT_SOURCE_TARGETS: Record<ImportSourceKind, ImportTarget[]> = {
     'activityWall',
   ],
   notebook: ['notebook'],
-  text: ['flashcards', 'activityWall', 'board'],
+  text: ['flashcards', 'activityWall', 'board', 'rubric'],
 };
 
 export const DEFAULT_IMPORT_AI_DAILY_LIMIT = 20;
@@ -109,6 +111,7 @@ const noAi = (): Record<ImportAiTarget, ImportAiSetting> => ({
   flashcards: {},
   activityWall: {},
   board: {},
+  rubric: {},
 });
 
 export const DEFAULT_IMPORT_CONVERSION_SETTINGS: ImportConversionSettings = {
@@ -184,12 +187,18 @@ export const importSourceChecked = (
     (t) => !settings.sources[kind].off.includes(t)
   );
 
+/** Widgets added after the old single switch start off until an admin turns them on. */
+export const importAiFollowsLegacy = (target: ImportAiTarget): boolean =>
+  target !== 'rubric';
+
 /** AI is on for this widget: its own switch, or the old single switch when it has none. */
 export const importAiOn = (
   settings: ImportConversionSettings,
   target: ImportTarget
 ): boolean =>
-  isImportAiTarget(target) && (settings.ai[target].enabled ?? settings.enabled);
+  isImportAiTarget(target) &&
+  (settings.ai[target].enabled ??
+    (importAiFollowsLegacy(target) && settings.enabled));
 
 /** A widget's AI daily limit, falling back to the old Import anything limit. */
 export const importAiDailyLimit = (
@@ -203,4 +212,6 @@ export const importAiDailyLimit = (
 
 /** Mirrors the per-widget switches into the old single switch, so a tab on the previous build follows them. */
 export const legacyAiSwitch = (settings: ImportConversionSettings): boolean =>
-  IMPORT_AI_TARGETS.some((t) => importAiOn(settings, t));
+  IMPORT_AI_TARGETS.some(
+    (t) => importAiFollowsLegacy(t) && importAiOn(settings, t)
+  );

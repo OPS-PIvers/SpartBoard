@@ -24,6 +24,7 @@ import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   handlePaperCopy,
   handleRunAction,
+  handleSavePaperCopyBatch,
   handleRunLive,
   type RunDeps,
 } from './run';
@@ -108,6 +109,7 @@ function seed(extra: [string, StubData][] = []): Record<string, StubData> {
     ],
     response('s1'),
     response('s2'),
+    ['admin_settings/paper_answer_sheets', { enabled: true }],
     ...extra,
   ]);
 }
@@ -441,6 +443,7 @@ describe('live view and paper copy', () => {
     );
     const paperDeps = {
       ...deps(),
+      rosterRow: seatRow,
       sessionContent: (_r: unknown, session: StubData) =>
         Promise.resolve(session),
     };
@@ -454,8 +457,10 @@ describe('live view and paper copy', () => {
     expect(copy.questions).toEqual([
       { id: 'b', text: 'Two?', choices: ['1', '2'] },
     ]);
-    expect(copy.override).toEqual({});
-    expect(logs(stub).map((l) => l.action)).toEqual(['run-paper-copy']);
+    expect(copy.override).toEqual({ questionIds: ['b'] });
+    expect(copy.seat).toEqual(SEAT);
+    // Reading the copy changes nothing; the record entry comes with the save.
+    expect(stub.writes).toEqual([]);
     await expect(
       handlePaperCopy(
         stub.db as unknown as Firestore,
@@ -470,6 +475,125 @@ describe('live view and paper copy', () => {
         featureOn: () => Promise.resolve(false),
       })
     ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handlePaperCopy(stub.db as unknown as Firestore, caller, quiz('s1'), {
+        ...paperDeps,
+        rosterRow: () => Promise.resolve(null),
+      })
+    ).rejects.toMatchObject({
+      code: 'failed-precondition',
+      details: { reason: 'no-roster-row' },
+    });
+    stub.store.set('admin_settings/paper_answer_sheets', { enabled: false });
+    await expect(
+      handlePaperCopy(
+        stub.db as unknown as Firestore,
+        caller,
+        quiz('s1'),
+        paperDeps
+      )
+    ).rejects.toMatchObject({ details: { reason: 'paper-off' } });
+  });
+});
+
+const SEAT = {
+  rosterId: R,
+  studentId: 'row-7',
+  firstName: 'Ana',
+  lastName: 'Lopez',
+};
+const seatRow = (teacherUid: string, rosterId: string, sid: string) =>
+  Promise.resolve(
+    teacherUid === T && rosterId === R && sid === 's1' ? SEAT : null
+  );
+
+describe('saving a staff paper copy', () => {
+  const batch = (over: StubData = {}): StubData => ({
+    id: 'batch-1',
+    quizId: 'quiz-1',
+    rosterIds: [R],
+    questionCount: 2,
+    choiceCount: 2,
+    seats: { 1: { rosterId: R, studentId: 'row-7' } },
+    spareSeats: [],
+    pagesPerSheet: 1,
+    printedGroup: { number: 0, answerChoices: 'all', single: true },
+    createdAt: 1,
+    ...over,
+  });
+  const store = () =>
+    makeStubFirestore(
+      seed([[`users/${T}/quiz_assignments/q1`, { paperCopyBatchIds: ['old'] }]])
+    );
+  const save = (
+    stub: ReturnType<typeof makeStubFirestore>,
+    sid: string,
+    b: StubData
+  ) =>
+    handleSavePaperCopyBatch(
+      stub.db as unknown as Firestore,
+      caller,
+      quiz(sid, { batch: b }),
+      { ...deps(), rosterRow: seatRow }
+    );
+
+  it("saves the stack to the teacher's account and links it to the assignment", async () => {
+    const stub = store();
+    await save(stub, 's1', batch());
+    expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+      quizId: 'quiz-1',
+      seats: { 1: { rosterId: R, studentId: 'row-7' } },
+      createdAt: NOW,
+    });
+    expect(
+      stub.store.get(`users/${T}/quiz_assignments/q1`)?.paperCopyBatchIds
+    ).toEqual(['old', 'batch-1']);
+    expect(logs(stub).map((l) => l.action)).toEqual(['run-paper-copy']);
+  });
+
+  it.each([
+    ['another quiz', { quizId: 'quiz-2' }],
+    ['another student', { seats: { 1: { rosterId: R, studentId: 'row-8' } } }],
+    [
+      'a second seat',
+      {
+        seats: {
+          1: { rosterId: R, studentId: 'row-7' },
+          2: { rosterId: R, studentId: 'row-8' },
+        },
+      },
+    ],
+    [
+      'too many spare sheets',
+      { spareSeats: Array.from({ length: 21 }, (_, i) => i + 2) },
+    ],
+    ['an answer key', { keySheetSeat: 2 }],
+    ['a teammate stamp', { printedByName: 'Pat' }],
+    ['a group stack', { printedGroup: { number: 1, answerChoices: 'all' } }],
+    ['a path in the id', { id: 'a/b' }],
+  ])('refuses %s', async (_label, over) => {
+    const stub = store();
+    await expect(save(stub, 's1', batch(over))).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it("refuses a student the caller isn't attached to", async () => {
+    const stub = store();
+    await expect(save(stub, 's2', batch())).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it('never overwrites a saved stack', async () => {
+    const stub = store();
+    await save(stub, 's1', batch());
+    await expect(save(stub, 's1', batch())).rejects.toBeTruthy();
+    expect(
+      stub.store.get(`users/${T}/quiz_assignments/q1`)?.paperCopyBatchIds
+    ).toEqual(['old', 'batch-1']);
   });
 });
 

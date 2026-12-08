@@ -201,6 +201,15 @@ export const AI_INTEGRATIONS: readonly AiIntegration[] = [
     inputs: ['text'],
   },
   {
+    id: 'rubric-import',
+    label: 'Rubric import',
+    description:
+      'Reads a rubric from a PDF, Word file, picture or page. Word files always use Gemini.',
+    group: 'Import',
+    tier: 'standard',
+    inputs: ['text', 'pdf', 'docx', 'image'],
+  },
+  {
     id: 'mini-app',
     label: 'Mini apps',
     description: 'Writes the code for a mini app from a description.',

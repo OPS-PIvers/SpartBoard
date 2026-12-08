@@ -1,0 +1,1 @@
+- [ ] **PT-101 You: dev registrations for ClassLink, Spotify and LTI**, only when a feature needs them on spartboard-dev (they are placeholders there today).

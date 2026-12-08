@@ -1,0 +1,1 @@
+- **AB-27 Live tour benchmark fixes** (M). `docs/live-tours/BENCHMARK.md`: B1-B6 are fixed; only B10 is left (video activity tour 11 not green, YouTube blocked).

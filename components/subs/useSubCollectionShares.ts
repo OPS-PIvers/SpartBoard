@@ -12,12 +12,15 @@ interface CollectionsSnapshot {
   buildingId: string;
   collections: SharedCollection[];
   errored: boolean;
+  denied?: boolean;
 }
 
 export interface SubCollectionSharesState {
   collections: SharedCollection[];
   loading: boolean;
   errored: boolean;
+  /** The rules refused the list read. */
+  denied: boolean;
 }
 
 /**
@@ -91,7 +94,12 @@ export function useSubCollectionShares(
           return;
         }
         logError('useSubCollectionShares.subscribe', err, { buildingId });
-        setSnapshot({ buildingId: canonical, collections: [], errored: true });
+        setSnapshot({
+          buildingId: canonical,
+          collections: [],
+          errored: true,
+          denied: err.code === 'permission-denied',
+        });
       }
     );
     return unsub;
@@ -104,5 +112,6 @@ export function useSubCollectionShares(
     collections: settled?.collections ?? [],
     loading: settled === null,
     errored: settled?.errored ?? false,
+    denied: settled?.denied ?? false,
   };
 }

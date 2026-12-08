@@ -25,8 +25,8 @@ import { SCOREBOARD_COLORS as AVAILABLE_COLORS } from '@/config/scoreboard';
 import { Card } from '@/components/common/Card';
 
 const DEFAULT_TEAMS: ScoreboardDefaultTeam[] = [
-  { id: crypto.randomUUID(), name: 'Team A', color: 'bg-blue-500' },
-  { id: crypto.randomUUID(), name: 'Team B', color: 'bg-red-500' },
+  { id: crypto.randomUUID(), name: 'Team 1', color: 'bg-blue-500' },
+  { id: crypto.randomUUID(), name: 'Team 2', color: 'bg-red-500' },
 ];
 
 export const ScoreboardConfigurationPanel: React.FC<

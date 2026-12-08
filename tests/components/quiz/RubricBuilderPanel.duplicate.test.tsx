@@ -21,6 +21,13 @@ const LIBRARY_RUBRIC: Rubric = {
 
 const saveRubric = vi.fn();
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/hooks/useRubrics', () => ({
   useRubrics: () => ({
     rubrics: [LIBRARY_RUBRIC],
@@ -77,6 +84,7 @@ describe('RubricBuilderPanel — Duplicate', () => {
 
   it('disables Duplicate once the draft has unsaved edits', () => {
     open();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename rubric' }));
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Edited' },
     });

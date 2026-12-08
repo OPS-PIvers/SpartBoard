@@ -1,0 +1,1 @@
+- [ ] **PT-253 🤖 PIN join clock check and old PIN back-fill** (security #4, AB-287). Two OKs: (1) a PIN join must carry a join time within 5 minutes of server time, so a device whose clock is far off can't join until it reloads; (2) a prod script back-fills `retired_pins` for local rosters with linked students (dry run first, then apply after you say go).

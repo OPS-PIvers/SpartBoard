@@ -28,7 +28,7 @@ import {
   type AssignedResponse,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
@@ -43,6 +43,8 @@ import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
 import {
+  classBellText,
+  closeText,
   detailText,
   mainActionLabel,
   type ClassActionKind,
@@ -98,7 +100,7 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: A[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: A[]) => void;
+  onBulkPublish?: (assignments: A[]) => void | Promise<boolean>;
   /** The `assignment-page` tab: the item | Class split instead of the list. */
   split?: { kindLabel: string; searchPlaceholder: string };
   /** M1: Close in the split tab asks next about students who didn't submit. */
@@ -192,12 +194,6 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 interface RowModel<A> {
   id: string;
   status: AssignedStatus;
@@ -205,7 +201,13 @@ interface RowModel<A> {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
+  /** Still active or paused, so bulk publish skips it. */
+  inProgress: boolean;
+  /** False when the responses listener is skipped, so the counts would read zero. */
+  counted: boolean;
   picked: PickedStudents | null;
+  /** The footer's close phrase; null when classes close at different times. */
+  closes: string | null;
 }
 
 /** The Assigned tab for a kind driven by `useAssignmentClassActions` (ASSIGNED_TAB.md slice 5). */
@@ -277,7 +279,20 @@ export function RunAssignedTab<A extends RunAssignment>(
       bells,
       viewOnly: viewOnly(a),
       published: scoresShown(a.scoreVisibility),
+      inProgress: runStatus(a.status) !== 'inactive',
+      counted: wants(a),
       picked,
+      closes: closeText(
+        a,
+        now,
+        (row, at) =>
+          todaysBell(
+            { rosterId: row.rosterId },
+            rosters,
+            featurePermissions,
+            at
+          )?.closeAt ?? null
+      ),
     };
   });
 
@@ -620,7 +635,8 @@ function RunAssignedRowHost<A extends RunAssignment>({
 
   // Responses that carry no class can't be counted per class, so the line shows the total.
   const turnsIn = submits ? submits(a) : true;
-  const counts = turnsIn && (classCounts ? classCounts(a) : true);
+  const counts =
+    turnsIn && row.counted && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
   // Published rows skip the responses listener, so the text reads the doc.
   const detail: string | undefined =
@@ -639,13 +655,10 @@ function RunAssignedRowHost<A extends RunAssignment>({
             .join(' · ')
         : undefined;
 
-  const endsAtBell = Object.values(a.periodAccess ?? {}).some(
-    (r) => r.bellPeriodId != null
-  );
   const lead = footerLead?.(a);
   const footer = [
     ...(lead ? [lead] : []),
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
@@ -735,12 +748,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
         onClassAction={onClassAction}
         classCounts={counts}
         mainTone={derived ? undefined : 'monitor'}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(a, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

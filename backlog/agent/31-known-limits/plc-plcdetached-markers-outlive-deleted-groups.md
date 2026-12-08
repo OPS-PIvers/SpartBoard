@@ -1,0 +1,1 @@
+- PLC `plcDetached` markers (#4692) outlive deleted groups; tiny and hold no names (AB-60, 2026-11-17).

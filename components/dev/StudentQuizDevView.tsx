@@ -3,6 +3,7 @@
  * overall time limit clock can be checked without a live session.
  */
 
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, { useMemo } from 'react';
 import {
   ActiveQuiz,
@@ -103,6 +104,16 @@ const answersFrom = (picks: Record<string, string>) =>
   }));
 
 const FINAL_PARAM = new URLSearchParams(window.location.search).get('final');
+// `&left=2` (or `unlimited`) shows the attempts-left note on the submitted screens.
+const LEFT_PARAM = new URLSearchParams(window.location.search).get('left');
+const attemptsNoteFixture = (dark = false): React.ReactNode =>
+  LEFT_PARAM ? (
+    <AttemptsLeftNote
+      left={LEFT_PARAM === 'unlimited' ? 'unlimited' : Number(LEFT_PARAM)}
+      dark={dark}
+      onTryAgain={() => undefined}
+    />
+  ) : undefined;
 const attemptsLoader: MyQuizAttemptsLoader = () =>
   Promise.resolve({
     attempts: [
@@ -540,6 +551,7 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           visibility="score-responses-and-answers"
           revealedAnswers={RIGHT}
           pin=""
+          attemptsNote={attemptsNoteFixture()}
         />
       </MyQuizAttemptsLoaderContext.Provider>
     );
@@ -555,6 +567,7 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
         pin={state === 'sq-submitted-live' ? '1004' : ''}
         answeredCount={5}
         totalQuestions={5}
+        attemptsNote={attemptsNoteFixture(state === 'sq-submitted-live')}
       />
     );
   }

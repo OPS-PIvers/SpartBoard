@@ -96,6 +96,8 @@ const seed = (): Sketch => {
     });
   }
   if (q.get('links') === '1') return linkedSeed(s);
+  if (q.get('drag') === '1') return dragSeed(s);
+  if (q.get('text') === '1') return textSeed(s);
   const f = addFrame(s, 'standard');
   s = f.sketch;
   s = addPiece(
@@ -120,6 +122,67 @@ const seed = (): Sketch => {
     s = addFrame(s, 'blank').sketch;
   }
   return s;
+};
+
+// ?text=1: a one-line text box as Unpack leaves it, and a plain wrapping one.
+const textSeed = (start: Sketch): Sketch => {
+  const r = addFrame(start, 'blank');
+  let s = {
+    ...r.sketch,
+    frames: r.sketch.frames.map((f) =>
+      f.id === r.frameId
+        ? { ...f, name: 'Text boxes', w: 640, h: 420, fill: 'bg-white' }
+        : f
+    ),
+  };
+  s = addPiece(
+    s,
+    r.frameId,
+    null,
+    {
+      kind: 'text',
+      text: 'Counts in the gradebook, grade pushes and published results.',
+      size: { w: 300, h: 20 },
+      style: {
+        textSize: 'text-sm',
+        weight: 'font-semibold',
+        textColor: 'text-slate-600',
+        wrap: 'whitespace-nowrap',
+        overflow: 'overflow-visible',
+      },
+    },
+    { x: 40, y: 40 }
+  ).sketch;
+  return addPiece(
+    s,
+    r.frameId,
+    null,
+    {
+      kind: 'text',
+      text: 'A plain text box with a longer sentence that wraps across lines.',
+      size: { w: 300, h: 48 },
+      style: { textSize: 'text-base', textColor: 'text-slate-800' },
+    },
+    { x: 40, y: 160 }
+  ).sketch;
+};
+
+// ?drag=1: the linked sample Unpacked on a roomy Frame, for group drag checks.
+const dragSeed = (start: Sketch): Sketch => {
+  const s = linkedSeed(start);
+  const list = s.frames[0].id;
+  return setShellPacked(
+    {
+      ...s,
+      frames: s.frames.map((f, i) =>
+        i === 0
+          ? { ...f, w: 900, h: 720, sizesDesignedAt: [{ w: 900, h: 720 }] }
+          : { ...f, x: f.x + 1000, y: f.y }
+      ),
+    },
+    list,
+    false
+  );
 };
 
 // ?links=1: a Packed list Frame whose Filter and Monitor buttons open two other Frames.

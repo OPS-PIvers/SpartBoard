@@ -1,0 +1,1 @@
+- **AB-8 Pseudonym call errors** (S). Blocked on PT-259 (prod log count). `getPseudonymsForAssignmentV1` returned 79 × 404 and 34 × 403 out of 876 calls in the 30 days to 2026-10-01. #3733 likely fixed part of it. If Paul's count since 2026-10-01 is still above zero, find the callers from the log entries and fix them; if zero, delete this item.

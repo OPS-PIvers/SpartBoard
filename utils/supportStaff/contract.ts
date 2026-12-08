@@ -172,6 +172,8 @@ export type SupportStaffLogAction =
   | 'student-version-chosen'
   | 'student-version-removed'
   | 'note-written'
+  | 'note-edited'
+  | 'note-deleted'
   | 'run-reopen'
   | 'run-unlock'
   | 'run-pause'
@@ -467,6 +469,8 @@ export interface SupportNotePointer {
   /** The note this one replies to; null for a note. */
   replyTo: string | null;
   at: number;
+  /** Last time the writer changed the text; null when never. */
+  editedAt: number | null;
   schoolYear: string;
 }
 
@@ -480,6 +484,7 @@ export const SUPPORT_NOTE_POINTER_FIELDS = [
   'readerUids',
   'replyTo',
   'at',
+  'editedAt',
   'schoolYear',
 ] as const satisfies readonly (keyof SupportNotePointer)[];
 
@@ -493,8 +498,13 @@ export interface SupportNoteRow {
   id: string;
   replyTo: string | null;
   writerEmail: string;
+  /** "Last, First", read at call time. */
+  writerName: string;
   mine: boolean;
   at: number;
+  editedAt: number | null;
+  /** Written or changed by someone else since the caller last opened this student's notes. */
+  unread: boolean;
   readerUids: string[];
   text: string | null;
 }
@@ -515,6 +525,47 @@ export interface SaveSupportNoteInput {
   /** Chosen teachers; absent means all of them. Ignored on a reply. */
   teacherUids?: string[];
   replyTo?: string;
+}
+
+export interface EditSupportNoteInput {
+  id: string;
+  /** The new text, already saved as a new file in the writer's Drive. */
+  driveFileId: string;
+}
+
+/** editSupportNoteV1 and deleteSupportNoteV1: the writer's file the client can now trash. */
+export interface SupportNoteFileResult {
+  oldFileId: string;
+}
+
+/** A note or reply time for ordering: its last edit, or when it was written. */
+export const supportNoteActivity = (n: {
+  at: number;
+  editedAt: number | null;
+}): number => n.editedAt ?? n.at;
+
+/** getSupportNotesLatestV1: each student's newest readable message, for the Student supports table. */
+export interface SupportNotesLatest {
+  students: Record<
+    string,
+    { latest: SupportNoteRow; threads: number; unread: number }
+  >;
+}
+
+/** A staff display name ("Jordan Lee") as "Lee, Jordan"; falls back to the email's name part, never the whole email. */
+export function staffLastFirst(name: string, email: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2)
+    return `${words[words.length - 1]}, ${words.slice(0, -1).join(' ')}`;
+  if (words.length === 1) return words[0];
+  const parts = email
+    .split('@')[0]
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1));
+  if (parts.length >= 2)
+    return `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(' ')}`;
+  return parts[0] ?? 'Staff member';
 }
 
 /** getSupportNotesUnreadV1: unread notes per student, for the Caseload and Student supports rails. */

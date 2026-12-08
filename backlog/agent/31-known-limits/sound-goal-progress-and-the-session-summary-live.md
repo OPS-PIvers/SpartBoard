@@ -1,0 +1,1 @@
+- Sound (#4648-#4664): goal progress and the session summary live only in the open tab, so a reload clears them; lowering the goal below time already counted doesn't award the point.

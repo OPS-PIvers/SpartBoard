@@ -1,2 +1,0 @@
-claude/release-fix-1203e (release 2026.12.03e fix #7249)
-claude/project-thread-4wrtmn (release 2026.12.03e pinned branch #7248)

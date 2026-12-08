@@ -367,6 +367,75 @@ describe('useNutrislice', () => {
     });
   });
 
+  it('skips a text heading line like "New Breakfast Bowls:" when picking the hot lunch', async () => {
+    mockStoredMenu({
+      days: [
+        {
+          date: '2023-10-27',
+          menu_items: [
+            { is_section_title: true, text: 'All Lines' },
+            { text: 'New Breakfast Bowls:' },
+            { food: { name: 'Breakfast Potatoes' } },
+            { food: { name: 'Scrambled Eggs' } },
+            { text: 'Choice of Grain:' },
+            { text: 'Red Pepper' },
+            { is_section_title: true, text: 'Grab-N-Go Bentos:' },
+            { food: { name: 'PB&J Bento' } },
+          ],
+        },
+      ],
+    });
+
+    render(<TestComponent />);
+
+    await waitFor(() => {
+      expect(mockUpdateWidget).toHaveBeenCalledWith(
+        mockWidgetId,
+        expect.objectContaining({
+          config: expect.objectContaining({
+            cachedMenu: expect.objectContaining({
+              hotLunch: { name: 'Breakfast Potatoes', imageUrl: undefined },
+              hotLunchSides: [
+                { name: 'Scrambled Eggs', imageUrl: undefined },
+                { name: 'Red Pepper', imageUrl: undefined },
+              ],
+              bentoBox: { name: 'PB&J Bento', imageUrl: undefined },
+            }) as unknown,
+          }) as unknown,
+        })
+      );
+    });
+  });
+
+  it('keeps a text-only entree line without a colon as the hot lunch', async () => {
+    mockStoredMenu({
+      days: [
+        {
+          date: '2023-10-27',
+          menu_items: [
+            { text: 'Build  Your Own Nachos' },
+            { food: { name: 'Beef Taco Meat' } },
+          ],
+        },
+      ],
+    });
+
+    render(<TestComponent />);
+
+    await waitFor(() => {
+      expect(mockUpdateWidget).toHaveBeenCalledWith(
+        mockWidgetId,
+        expect.objectContaining({
+          config: expect.objectContaining({
+            cachedMenu: expect.objectContaining({
+              hotLunch: { name: 'Build  Your Own Nachos', imageUrl: undefined },
+            }) as unknown,
+          }) as unknown,
+        })
+      );
+    });
+  });
+
   it('does not duplicate a bento-only item as the hot lunch entree', async () => {
     // No Entree/Main section anywhere; the only food item is the bento item.
     const bentoOnlyData = {

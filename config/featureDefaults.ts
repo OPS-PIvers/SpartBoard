@@ -927,6 +927,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'rubric-ai-import': {
+    label: 'Import rubrics with AI',
+    icon: Sparkles,
+    description:
+      'Teachers import a rubric in any layout from a PDF, Word file, picture or page with AI.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Attach rubric in the grader for a written question assigned without one.
   'rubric-attach-after-assign': {
     label: 'Attach a rubric after assigning',
@@ -2108,6 +2120,41 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'activity-wall-assign': {
+    label: 'Assign Activity Walls',
+    icon: LayoutGrid,
+    description:
+      'Teachers assign a wall to classes from the library. Each class can get its own wall.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+    previewWidgets: ['activity-wall'],
+  },
+  'student-attempts-left': {
+    label: 'Attempts left for students',
+    icon: GraduationCap,
+    description:
+      'Students see how many attempts they have left after they submit. Work with attempts left stays in Assignments.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'scoreboard-custom-points': {
+    label: 'Scoreboard custom points',
+    icon: Calculator,
+    description:
+      'Hold + or - on a Scoreboard team to enter any number of points.',
+    previewWidgets: ['scoreboard'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -2184,6 +2231,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Published scores update when you grade or change answer settings. A student who submits again gets a new score.',
     previewWidgets: ['quiz', 'video-activity'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'library-page': {
+    label: 'Library page',
+    icon: Library,
+    description:
+      'A Library page in the sidebar menu. Teachers manage their rubrics there.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

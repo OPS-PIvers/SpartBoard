@@ -1,0 +1,1 @@
+| PT-33 | Whiteboard responses (`quiz-whiteboard-response`) | This flag stays off for admins too until you turn its row on, so turn it on, then try it on your account. | "Whiteboard responses are Public: retire the gate and add the changelog entry." |

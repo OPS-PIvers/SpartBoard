@@ -7,7 +7,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import { AssignedSplit } from './AssignedSplit';
+import { AssignedSplit } from './AssignedSplit.tsx';
 import { stillOpen, type SplitClass } from './assignedSplit';
 
 /** What the Quiz | Class tab needs from any kind's row. */

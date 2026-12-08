@@ -20,7 +20,7 @@ import type { Toast } from '@/types';
 import { DialogProvider } from '@/context/DialogContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { AuthProvider } from '@/context/AuthContext';
-import type { UseFoldersResult } from '@/hooks/useFolders';
+import { useFixtureFolders } from './libraryFixtureFolders';
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizManagerTab } from '@/components/widgets/QuizWidget/components/QuizManager';
 import {
@@ -85,7 +85,6 @@ import type {
   ClassRoster,
   FlashcardAssignment,
   FlashcardSet,
-  LibraryFolder,
   GuidedLearningAssignment,
   GuidedLearningSetMetadata,
   MiniAppAssignment,
@@ -486,11 +485,20 @@ export const QuizView: React.FC<{
   variant?: 'quiz' | 'review';
   assigned?: boolean;
   initialTab?: QuizManagerTab;
-}> = ({ variant, assigned = false, initialTab }) => {
+  /** The Library page: no tabs, and the page owns the tab. */
+  page?: {
+    tab: QuizManagerTab;
+    onTabChange: (tab: QuizManagerTab) => void;
+    onEdit: () => void;
+    onEditBank: () => void;
+  };
+}> = ({ variant, assigned = false, initialTab, page }) => {
   const [previewing, setPreviewing] = useState<QuizData | null>(null);
-  const [tab, setTab] = useState<QuizManagerTab>(
+  const [ownTab, setOwnTab] = useState<QuizManagerTab>(
     initialTab ?? (assigned ? 'active' : 'library')
   );
+  const tab = page?.tab ?? ownTab;
+  const setTab = page?.onTabChange ?? setOwnTab;
   const [reopening, setReopening] = useState(false);
   const [bulkPub, setBulkPub] = useState(0);
   const [quizzes, setQuizzes] = useState(QUIZZES);
@@ -519,7 +527,7 @@ export const QuizView: React.FC<{
         error={null}
         onNew={noop}
         onImport={noop}
-        onEdit={noop}
+        onEdit={page?.onEdit ?? noop}
         onPreview={noop}
         onStudentView={noop}
         onDuplicate={noop}
@@ -534,6 +542,9 @@ export const QuizView: React.FC<{
         periodAccess={PERIOD_ACCESS}
         config={QUIZ_CONFIG}
         managerTab={tab}
+        pageTitle={
+          page ? (tab === 'banks' ? 'Question banks' : 'Quizzes') : undefined
+        }
         onTabChange={setTab}
         banks={banks}
         onMoveBankToLibraryFolder={moveBank}
@@ -550,7 +561,7 @@ export const QuizView: React.FC<{
           : {})}
         onNewBank={noop}
         onImportBank={noop}
-        onEditBank={noop}
+        onEditBank={page?.onEditBank ?? noop}
         onDuplicateBank={noop}
         onDeleteBank={noop}
         assignments={[
@@ -776,7 +787,6 @@ const GuidedLearningManagerView: React.FC<{
     onPlay={noop}
     onEdit={noop}
     onAssign={noop}
-    loadSetForPreview={() => Promise.resolve(null)}
     onDeletePersonal={noop}
     onBulkDeletePersonal={() => Promise.resolve(false)}
     onDeleteBuilding={noop}
@@ -927,51 +937,6 @@ export const MiniAppView: React.FC<{ assigned?: boolean }> = ({
   );
 };
 
-const FIXTURE_FOLDERS: LibraryFolder[] = [
-  {
-    id: 'unit-1',
-    name: 'Unit 1: Greetings',
-    parentId: null,
-    order: 0,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2',
-    name: 'Unit 2: School life',
-    parentId: null,
-    order: 1,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2-wk1',
-    name: 'Week 1',
-    parentId: 'unit-2',
-    order: 0,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2-wk2',
-    name: 'Week 2',
-    parentId: 'unit-2',
-    order: 1,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2-wk2-quiz',
-    name: 'Quiz prep',
-    parentId: 'unit-2-wk2',
-    order: 0,
-    createdAt: NOW,
-  },
-  {
-    id: 'review',
-    name: 'Review games',
-    parentId: null,
-    order: 2,
-    createdAt: NOW,
-  },
-];
-
 const FIXTURE_FOLDER_IDS = [
   'unit-1',
   'unit-1',
@@ -986,66 +951,6 @@ const FIXTURE_FOLDER_IDS = [
   null,
   null,
 ];
-
-/** In-memory folders so the folder view can be exercised without Firestore. */
-const useFixtureFolders = (
-  onMoveItem: (itemId: string, folderId: string | null) => void
-): UseFoldersResult => {
-  const [folders, setFolders] = useState(FIXTURE_FOLDERS);
-  const createFolder = (name: string, parentId: string | null) => {
-    const id = `folder-${Date.now()}`;
-    setFolders((prev) => [
-      ...prev,
-      { id, name, parentId, order: prev.length, createdAt: Date.now() },
-    ]);
-    return Promise.resolve(id);
-  };
-  return {
-    folders,
-    loading: false,
-    error: null,
-    createFolder,
-    renameFolder: (folderId, nextName) => {
-      setFolders((prev) =>
-        prev.map((f) => (f.id === folderId ? { ...f, name: nextName } : f))
-      );
-      return Promise.resolve();
-    },
-    moveFolder: (folderId, nextParentId) => {
-      setFolders((prev) =>
-        prev.map((f) =>
-          f.id === folderId ? { ...f, parentId: nextParentId } : f
-        )
-      );
-      return Promise.resolve();
-    },
-    deleteFolder: (folderId) => {
-      setFolders((prev) => prev.filter((f) => f.id !== folderId));
-      return Promise.resolve(undefined);
-    },
-    setFolderColor: (folderId, color) => {
-      setFolders((prev) =>
-        prev.map((f) =>
-          f.id === folderId ? { ...f, color: color ?? undefined } : f
-        )
-      );
-      return Promise.resolve();
-    },
-    reorderSiblings: (_parentId, orderedIds) => {
-      setFolders((prev) =>
-        prev.map((f) => {
-          const i = orderedIds.indexOf(f.id);
-          return i >= 0 ? { ...f, order: i } : f;
-        })
-      );
-      return Promise.resolve();
-    },
-    moveItem: (itemId, folderId) => {
-      onMoveItem(itemId, folderId);
-      return Promise.resolve();
-    },
-  };
-};
 
 export const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
   assigned = false,

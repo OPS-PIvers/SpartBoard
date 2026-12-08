@@ -36,6 +36,7 @@ export const TOUR_CONDITION_DONE_FACTS: readonly string[] = [
 ];
 
 export const TOUR_CONDITION_FEATURES: readonly string[] = [
+  'activity-wall-assign',
   'ai-file-context',
   'annotation-click-through',
   'anonymous-join',
@@ -92,6 +93,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'import-video-activity',
   'input-signals',
   'instructional-routine',
+  'library-page',
   'live-session',
   'live-tour-editing-v2',
   'live-tour-freshservice',
@@ -158,10 +160,12 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'results-final-score',
   'roster-groups',
   'routine-guide',
+  'rubric-ai-import',
   'rubric-attach-after-assign',
   'rubric-print',
   'rubric-score-scaling',
   'schoology-quiz-import',
+  'scoreboard-custom-points',
   'screen-recording',
   'seating-chart-plans',
   'share-content-safeguards',
@@ -172,6 +176,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'speech-to-text-ai-transcription',
   'speech-to-text-tidy-up',
   'staff-audience',
+  'student-attempts-left',
   'student-gradebook',
   'student-live-tours',
   'student-times-assign',

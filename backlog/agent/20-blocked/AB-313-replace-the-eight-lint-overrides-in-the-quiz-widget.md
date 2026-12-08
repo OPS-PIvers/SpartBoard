@@ -1,0 +1,1 @@
+- **AB-313 Replace the eight lint overrides in the Quiz widget** (M). Blocked on AB-311 finishing. Three `set-state-in-effect`, four `refs`, one `preserve-manual-memoization`. Each fix changes effect timing, so one PR and one test per override (`useEffectEvent`, a `key`, or the adjusting-state pattern per CLAUDE.md).

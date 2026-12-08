@@ -70,6 +70,7 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
   { key: 'showPreviousAnswers', gate: 'previousAnswersOn' },
   { key: 'showPreviousVerdicts', gate: 'previousAnswersOn' },
+  { key: 'allowPreviousAnswerCopy', gate: 'previousAnswersOn' },
 ];
 
 /** Flatten session-option toggles onto the session doc's mirror fields. */
@@ -123,13 +124,23 @@ export function sessionOptionsToSessionPatch(
 /** Create path: the previous-answer switches, only with the flag, more than one attempt and the first switch on. */
 export function previousAnswersSessionFields(
   on: boolean,
-  o: Pick<QuizSessionOptions, 'showPreviousAnswers' | 'showPreviousVerdicts'>,
+  o: Pick<
+    QuizSessionOptions,
+    'showPreviousAnswers' | 'showPreviousVerdicts' | 'allowPreviousAnswerCopy'
+  >,
   attemptLimit: number | null | undefined
-): { showPreviousAnswers?: true; showPreviousVerdicts?: true } {
+): {
+  showPreviousAnswers?: true;
+  showPreviousVerdicts?: true;
+  allowPreviousAnswerCopy?: true;
+} {
   if (!on || attemptLimit === 1 || o.showPreviousAnswers !== true) return {};
   return {
     showPreviousAnswers: true,
     ...(o.showPreviousVerdicts === true ? { showPreviousVerdicts: true } : {}),
+    ...(o.allowPreviousAnswerCopy === true
+      ? { allowPreviousAnswerCopy: true }
+      : {}),
   };
 }
 

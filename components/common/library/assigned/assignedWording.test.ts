@@ -9,7 +9,9 @@ import {
   accessBadge,
   classActions,
   classBadge,
+  classBellText,
   classDetailText,
+  closeText,
   detailText,
   mainActionLabel,
 } from './assignedWording';
@@ -150,5 +152,71 @@ describe('classActions', () => {
     expect(classActions('closed')).toEqual(['reopen']);
     expect(classActions('ready')).toEqual(['open']);
     expect(classActions('scheduled')).toEqual(['open']);
+  });
+});
+
+describe('closeText and classBellText', () => {
+  const BELL_CLOSE = NOW + 48 * 60_000;
+  // Today's bell for every class, cushion included, as todaysBell returns it.
+  const bellClose = () => BELL_CLOSE + 60_000;
+  const bell = { openAt: NOW, closeAt: BELL_CLOSE + 60_000 };
+
+  it('says Manual closes manually even when its classes have bell periods', () => {
+    const manual = {
+      accessMode: 'assessment' as const,
+      periodAccess: { p1: row('P1', { bellPeriodId: '1' }) },
+    };
+    expect(closeText(manual, NOW, bellClose)).toBe('Closes manually');
+    expect(classBellText(manual, bell)).toBeNull();
+  });
+
+  it('gives a Manual due date that locks its close time', () => {
+    const due = NOW + 2 * 60 * 60_000;
+    const run = {
+      accessMode: 'assessment' as const,
+      dueLocks: true,
+      dueAt: due,
+      periodAccess: { p1: row('P1', { bellPeriodId: '1', closeAt: due }) },
+    };
+    expect(closeText(run, NOW, bellClose)).toMatch(/^Closes \d/);
+    expect(closeText({ ...run, dueLocks: false }, NOW, bellClose)).toBe(
+      'Closes manually'
+    );
+  });
+
+  it('says end of each class only when a Scheduled class closes at its bell', () => {
+    const run = {
+      accessMode: 'assignment' as const,
+      periodAccess: {
+        p1: row('P1', { bellPeriodId: '1', closeAt: BELL_CLOSE + 60_000 }),
+      },
+    };
+    expect(closeText(run, NOW, bellClose)).toBe(
+      'Closes at the end of each class'
+    );
+    expect(classBellText(run, bell)).toMatch(/ to /);
+  });
+
+  it('gives a Scheduled fixed time instead of the bell', () => {
+    const at = NOW + 5 * 60 * 60_000;
+    const run = {
+      accessMode: 'assignment' as const,
+      periodAccess: {
+        p1: row('P1', { bellPeriodId: '1', closeAt: at }),
+        p2: row('P2', { bellPeriodId: '2', closeAt: at }),
+      },
+    };
+    expect(closeText(run, NOW, bellClose)).toMatch(/^Closes \d/);
+    const differs = {
+      ...run,
+      periodAccess: {
+        ...run.periodAccess,
+        p2: row('P2', { closeAt: at + 60_000 }),
+      },
+    };
+    expect(closeText(differs, NOW, bellClose)).toBeNull();
+    expect(
+      closeText({ accessMode: 'assignment', periodAccess: {} }, NOW, bellClose)
+    ).toBe('Closes manually');
   });
 });

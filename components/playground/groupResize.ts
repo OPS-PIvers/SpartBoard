@@ -86,6 +86,8 @@ export function textSizePx(cls: string): number | null {
 
 const ARBITRARY_PX = /^(leading|tracking)-\[(-?\d*\.?\d+)px\]$/;
 
+const NAMED_LEADING = /^leading-(\d+)$/;
+
 const roundPx = (n: number) => Math.round(n * 10) / 10;
 
 /** A style value with its font size (and pixel line height or spacing) scaled by `s`; `basePx` stands in when it has none. */
@@ -111,6 +113,9 @@ export function scaleTextClasses(
       sized = true;
     const m = ARBITRARY_PX.exec(cls);
     if (m) return `${m[1]}-[${roundPx(Number(m[2]) * s)}px]`;
+    // A fixed Tailwind line height such as leading-5 is 0.25rem a step.
+    const lead = NAMED_LEADING.exec(cls);
+    if (lead) return `leading-[${roundPx(Number(lead[1]) * 4 * s)}px]`;
     return cls;
   });
   if (!sized && basePx) out.push(`text-[${roundPx(basePx * s)}px]`);
@@ -120,7 +125,8 @@ export function scaleTextClasses(
 function scaleTextPiece(
   p: SketchPiece,
   s: number,
-  basePx: number | null
+  basePx: number | null,
+  linePx: number | null = null
 ): SketchPiece {
   // A real component can't take a font size, so it zooms as a whole.
   if (p.kind === 'component') {
@@ -134,6 +140,8 @@ function scaleTextPiece(
   const textSize = scaleTextClasses(style.textSize, s, basePx);
   if (textSize) style.textSize = textSize;
   if (style.leading) style.leading = scaleTextClasses(style.leading, s, null);
+  // An inherited fixed line height would stay put while the letters grow.
+  else if (linePx) style.leading = `leading-[${roundPx(linePx * s)}px]`;
   if (style.tracking)
     style.tracking = scaleTextClasses(style.tracking, s, null);
   const scaled: SketchPiece = { ...p, style };
@@ -187,6 +195,8 @@ export function resizePieceGroup(
     proportional: boolean;
     /** Text Pieces' drawn font size at the start, for text whose size is inherited. */
     fontPx?: ReadonlyMap<string, number>;
+    /** Text Pieces' drawn line height at the start, for text whose line height is inherited. */
+    linePx?: ReadonlyMap<string, number>;
     /** Pieces that keep their own size while stretching, such as components that hug their content. */
     keepsSize?: (p: SketchPiece) => boolean;
   }
@@ -213,7 +223,8 @@ export function resizePieceGroup(
             h: Math.max(1, Math.round(c.h * s)),
           },
           s,
-          opts.fontPx?.get(c.id) ?? null
+          opts.fontPx?.get(c.id) ?? null,
+          opts.linePx?.get(c.id) ?? null
         )
       );
       scaleDescendants(c.id, s);
@@ -241,7 +252,13 @@ export function resizePieceGroup(
     };
     // Stretching puts nested Pieces back as they began, in case Shift changed mid-drag.
     const k = opts.proportional ? s : 1;
-    if (k !== 1) next = scaleTextPiece(next, k, opts.fontPx?.get(p.id) ?? null);
+    if (k !== 1)
+      next = scaleTextPiece(
+        next,
+        k,
+        opts.fontPx?.get(p.id) ?? null,
+        opts.linePx?.get(p.id) ?? null
+      );
     scaleDescendants(p.id, k);
     updates.set(p.id, next);
   }

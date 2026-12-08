@@ -118,7 +118,6 @@ import {
   LibrarySelectToggle,
   LibraryGrid,
   LibraryItemCard,
-  LibraryPreviewPane,
   ViewOnlyShareModal,
   AssignmentArchiveCard,
   ViewCountBadge,
@@ -181,7 +180,7 @@ import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import { QUIZ_TRANSLATION_FEATURE } from '@/config/quizTranslation';
 import { useDialog } from '@/context/useDialog';
@@ -494,10 +493,10 @@ interface QuizManagerProps {
   config: QuizConfig;
 
   managerTab?: QuizManagerTab;
+  /** On the Library page: this title in place of the tabs (Assigned is its own section there). */
+  pageTitle?: string;
   /** Whole-assignment writes the Assigned tab's class actions drive (ASSIGNED_TAB.md D21). */
   classLifecycle?: QuizLifecycle;
-  /** Opens the preview pane on this quiz; a new object reopens it. */
-  revealRequest?: { quizId: string } | null;
   onTabChange?: (tab: QuizManagerTab) => void;
   /** Question banks; the Banks tab renders only when this is provided. */
   banks?: QuestionBankMetadata[];
@@ -590,7 +589,7 @@ interface QuizManagerProps {
   /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onArchiveDeleteMany?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: QuizAssignment[]) => void;
+  onArchivePublishMany?: (a: QuizAssignment[]) => void | Promise<boolean>;
   /** Signed-in teacher's display name; default `teacherName` on new assignments. */
   defaultTeacherName?: string;
   /**
@@ -900,8 +899,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   rosters,
   config,
   managerTab: managerTabProp = 'library',
+  pageTitle,
   classLifecycle,
-  revealRequest = null,
   onTabChange,
   banks,
   banksLoading = false,
@@ -1363,19 +1362,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const [selectionMode, setSelectionMode] = useState(false);
   const [targetsModalOpen, setTargetsModalOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Phase 5 follow-up — preview pane state. We store the id (not the
-  // metadata object) so the pane always reflects the latest Firestore
-  // snapshot for the previewed quiz. Storing the object pinned the pane
-  // to a stale copy and routed the "Open editor" primary action to a
-  // possibly-deleted quiz id (subagent review flag on PR #1588).
-  const [previewQuizId, setPreviewQuizId] = useState<string | null>(
-    revealRequest?.quizId ?? null
-  );
-  const [prevRevealRequest, setPrevRevealRequest] = useState(revealRequest);
-  if (prevRevealRequest !== revealRequest) {
-    setPrevRevealRequest(revealRequest);
-    if (revealRequest) setPreviewQuizId(revealRequest.quizId);
-  }
   // Exit selection mode if the user leaves the library tab
   const [prevManagerTab, setPrevManagerTab] = useState(managerTab);
   if (prevManagerTab !== managerTab) {
@@ -2828,7 +2814,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onEditBank?.(bank),
       }}
       secondaryActions={buildBankActions(bank, () => setBankPickerTarget(bank))}
-      onDoubleClick={() => onEditBank?.(bank)}
+      onClick={onEditBank ? () => onEditBank(bank) : undefined}
       viewMode="list"
       sortable={!overlay && Boolean(userId) && !selectionMode}
       isDragOverlay={overlay}
@@ -2879,7 +2865,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               }
             : undefined
         }
-        onDoubleClick={
+        onClick={
           onPreviewBank && !source.unavailable
             ? () => onPreviewBank(source)
             : undefined
@@ -3108,6 +3094,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           tabLabels,
           clearsConnectionTab,
           assignedLayout: assignedOn,
+          pageTitle,
         }}
         headerAction={banksInLibrary ? primaryAction : undefined}
         libraryFolders={
@@ -3185,6 +3172,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       counts={tabCounts}
       tabLabels={tabLabels}
       assignedLayout={assignedOn}
+      pageTitle={pageTitle}
       primaryAction={primaryAction}
       toolbarSlot={toolbar}
       filterSidebarSlot={folderSidebarSlot}
@@ -3238,17 +3226,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onBulkDelete={handleBulkDelete}
           primaryActionLabel={primaryActionLabel}
           assignDisabledReason={assignDisabledReason}
-          // Derive the live snapshot from `quizzes` so Firestore updates
-          // (rename / question edit / sync push) flow through the pane.
-          // When the previewed quiz is deleted upstream, `find` returns
-          // undefined and the pane unmounts.
-          previewQuiz={
-            previewQuizId
-              ? (quizzes.find((q) => q.id === previewQuizId) ?? null)
-              : null
-          }
-          onPreviewQuiz={(quiz) => setPreviewQuizId(quiz ? quiz.id : null)}
-          onOpenFullPreview={onPreview}
         />
       )}
 
@@ -3600,20 +3577,6 @@ const LibraryTabContent: React.FC<{
   primaryActionLabel: string;
   /** Tooltip when the row's Assign is off; undefined leaves it enabled. */
   assignDisabledReason: (quiz: QuizMetadata) => string | undefined;
-  /**
-   * Phase 5 follow-up — preview pane state. `previewQuiz` is the
-   * currently-shown item (or null); single-click on a card sets it,
-   * double-click on a card opens the editor directly. When set, a
-   * `LibraryPreviewPane` renders as a right-side sibling of the grid.
-   */
-  previewQuiz: QuizMetadata | null;
-  onPreviewQuiz: (quiz: QuizMetadata | null) => void;
-  /**
-   * Heavyweight full-screen QuizPreview entry point — the same callback
-   * the kebab's `Preview` item already uses. Surfaced from the pane as
-   * a secondary "Check answers" action.
-   */
-  onOpenFullPreview: (quiz: QuizMetadata) => void;
   tourWidgetType: QuizWidgetKind;
 }> = ({
   error,
@@ -3640,9 +3603,6 @@ const LibraryTabContent: React.FC<{
   onBulkDelete,
   primaryActionLabel,
   assignDisabledReason,
-  previewQuiz,
-  onPreviewQuiz,
-  onOpenFullPreview,
   tourWidgetType,
 }) => {
   const emptyState =
@@ -3768,12 +3728,7 @@ const LibraryTabContent: React.FC<{
               }}
               secondaryActions={buildSecondaryActions(quiz)}
               badges={buildBadges?.(quiz)}
-              // Phase 5 follow-up — single-click opens the preview pane,
-              // double-click opens the editor directly. The
-              // delay-and-cancel coordination (`DBLCLICK_DELAY_MS`) is
-              // owned by `LibraryItemCard`.
-              onClick={() => onPreviewQuiz(quiz)}
-              onDoubleClick={() => onEdit(quiz)}
+              onClick={() => onEdit(quiz)}
               viewMode={viewMode}
               sortable={enableCardDrag}
               meta={quiz}
@@ -3784,110 +3739,9 @@ const LibraryTabContent: React.FC<{
           )}
         />
       </div>
-      {previewQuiz && (
-        <LibraryPreviewPane
-          isOpen={true}
-          onClose={() => onPreviewQuiz(null)}
-          closeAnchor={tourTypeAttr('quiz-library.preview-close', 'quiz')}
-          title={previewQuiz.title}
-          subtitle={
-            <>
-              {previewQuiz.questionCount}{' '}
-              {previewQuiz.questionCount === 1 ? 'question' : 'questions'}
-              {previewQuiz.updatedAt
-                ? ` · Updated ${new Date(previewQuiz.updatedAt).toLocaleDateString()}`
-                : ''}
-            </>
-          }
-          primaryAction={{
-            label: 'Open editor',
-            icon: Edit2,
-            anchor: tourTypeAttr('quiz-library.preview-open-editor', 'quiz'),
-            onClick: () => {
-              const q = previewQuiz;
-              onPreviewQuiz(null);
-              onEdit(q);
-            },
-          }}
-          secondaryActions={[
-            {
-              label: 'Check answers',
-              icon: Eye,
-              anchor: tourTypeAttr(
-                'quiz-library.preview-check-answers',
-                'quiz'
-              ),
-              onClick: () => {
-                const q = previewQuiz;
-                onPreviewQuiz(null);
-                onOpenFullPreview(q);
-              },
-            },
-          ]}
-        >
-          <QuizPreviewPaneContent quiz={previewQuiz} />
-        </LibraryPreviewPane>
-      )}
     </div>
   );
 };
-
-/**
- * Lightweight preview pane content for the QuizManager. Renders only
- * metadata that's already on the `QuizMetadata` doc — no Drive load,
- * so the pane is responsive on click. For interactive question-by-
- * question preview, the pane's secondary action routes to the existing
- * heavyweight `onOpenFullPreview` flow.
- */
-const QuizPreviewPaneContent: React.FC<{ quiz: QuizMetadata }> = ({ quiz }) => {
-  const created = quiz.createdAt
-    ? new Date(quiz.createdAt).toLocaleDateString()
-    : null;
-  const updated = quiz.updatedAt
-    ? new Date(quiz.updatedAt).toLocaleDateString()
-    : null;
-  return (
-    <div
-      className="flex flex-col text-slate-700"
-      style={{
-        gap: 'min(12px, 3cqmin)',
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      <div className="grid grid-cols-2" style={{ gap: 'min(12px, 3cqmin)' }}>
-        <Stat label="Questions" value={String(quiz.questionCount)} />
-        {created && <Stat label="Created" value={created} />}
-        {updated && <Stat label="Last updated" value={updated} />}
-        {quiz.sync && <Stat label="Sync group" value="Active" />}
-      </div>
-    </div>
-  );
-};
-
-const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div
-    className="rounded-lg border border-slate-200 bg-white"
-    style={{ padding: 'min(8px, 2cqmin) min(12px, 3cqmin)' }}
-  >
-    <div
-      className="font-bold uppercase tracking-wider text-slate-400"
-      style={{
-        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {label}
-    </div>
-    <div
-      className="font-semibold text-slate-800"
-      style={{
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        marginTop: 'min(2px, 0.5cqmin)',
-      }}
-    >
-      {value}
-    </div>
-  </div>
-);
 
 /* ─── AssignmentsList (for active + archive tabs) ────────────────────────── */
 
@@ -4176,7 +4030,8 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   // `share-link-tracking` global permission.
   const auth = useAuth();
   const trackingEnabled = auth.canAccessFeature('share-link-tracking');
-  const showJoinCode = urlLive && !a.paper && canShowJoinCode(auth);
+  const showJoinCode =
+    urlLive && !a.paper && canShowJoinCode(auth, classBuildingIds(a, rosters));
   const { count } = useSessionViewCount(
     'quiz_sessions',
     // Quiz assignment id is also the underlying session id (1:1 — see the

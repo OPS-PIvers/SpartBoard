@@ -71,6 +71,7 @@ answerCallables((name, data) => {
         s.uid,
         {
           studentUid: s.uid,
+          assignmentPseudonym: s.uid,
           givenName: s.givenName,
           familyName: s.familyName,
         },

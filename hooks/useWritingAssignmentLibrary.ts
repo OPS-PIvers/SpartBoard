@@ -22,7 +22,7 @@ import {
 
 export const WRITING_ASSIGNMENTS_COLLECTION = 'writing_assignments';
 
-interface UseWritingAssignmentLibraryResult {
+export interface UseWritingAssignmentLibraryResult {
   assignments: WritingAssignmentDefinition[];
   loading: boolean;
   error: string | null;

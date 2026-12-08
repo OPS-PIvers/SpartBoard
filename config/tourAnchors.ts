@@ -2484,6 +2484,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'own',
   },
+  'editor.back': {
+    label: 'Back arrow on an editor opened as a page from the Library page',
+    perWidgetType: true,
+    panel: true,
+    closes: 'own',
+  },
   'quiz-editor.add-question': {
     label: 'Add question button in the Quiz editor',
     perWidgetType: true,
@@ -5376,6 +5382,10 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.rubric-table-back': {
+    label: 'Back button on a rubric opened as a page',
+    perWidgetType: true,
+  },
   'quiz-grading.rubric-table-edit': {
     label: 'Edit button on the full rubric table',
     perWidgetType: true,
@@ -5484,7 +5494,18 @@ export const TOUR_ANCHORS = {
     rowList: 'quiz-grading-strand-chip-orphan',
   },
   'quiz-rubric.builder-library': {
-    label: 'Library select on the Quiz rubric builder',
+    label: 'Rubric menu beside the title on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-library-row': {
+    label:
+      'Rubric row in the rubric menu on the Quiz rubric builder, by position',
+    perField: true,
+    panel: true,
+  },
+  'quiz-rubric.builder-rename': {
+    label: 'Rename rubric pencil on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },
@@ -5500,6 +5521,11 @@ export const TOUR_ANCHORS = {
   },
   'quiz-rubric.csv-import': {
     label: 'Import CSV on the Quiz rubric builder',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-rubric.ai-import': {
+    label: 'Import with AI on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },
@@ -5922,16 +5948,6 @@ export const TOUR_ANCHORS = {
   'quiz-results.student-view-as': {
     label: 'View as student button on a student row in the Quiz results',
     perField: true,
-  },
-  'quiz-library.preview-open-editor': {
-    label: 'Open editor button in the Quiz library preview pane',
-    perWidgetType: true,
-    panel: true,
-  },
-  'quiz-library.preview-check-answers': {
-    label: 'Check answers button in the Quiz library preview pane',
-    perWidgetType: true,
-    panel: true,
   },
   'quiz-library.language-preview-voice': {
     label: 'Preview voice button in the Quiz language settings',
@@ -7208,6 +7224,11 @@ export const TOUR_ANCHORS = {
   'activity-wall-editor.cancel': {
     label: 'Cancel button in the Activity Wall editor',
     perWidget: true,
+    panel: true,
+    closes: 'library.activity-wall.editor',
+  },
+  'activity-wall-editor.back': {
+    label: 'Back button on the Activity Wall editor page in the Library page',
     panel: true,
     closes: 'library.activity-wall.editor',
   },
@@ -12177,6 +12198,10 @@ export const TOUR_ANCHORS = {
     label: 'Sample data select for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-previews': {
+    label: 'Previews menu for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-window': {
     label: 'Window toggle for a working widget Playground frame',
     panel: true,
@@ -12194,7 +12219,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'playground.frame-unpack': {
-    label: 'Packed or Unpacked control for a Playground frame',
+    label: 'Preview or Edit control for a Playground frame',
     panel: true,
   },
   'playground.frame-reset': {
@@ -14896,9 +14921,6 @@ export const TOUR_ANCHORS = {
   'gl-manager.select-mode': {
     label: 'Select mode toggle in the Guided Learning library',
   },
-  'gl-manager.preview-play': {
-    label: 'Play preview button in the Guided Learning library',
-  },
   'gl-manager.open-in-help-center': {
     label: 'Open in Help Center button on the moved-to-Help-Center notice',
     panel: true,
@@ -15651,6 +15673,7 @@ export const TOUR_ANCHORS = {
   'sidebar.quick-link': { label: 'Shorten URL button in the top bar' },
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
+  'sidebar.library': { label: 'Library item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
@@ -18492,6 +18515,44 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'activity-wall.assign-mode-switch': {
+    label:
+      'One wall for all classes or A wall for each class switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-class-picker': {
+    label: 'Class list in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-class-row': {
+    label: 'Class checkbox in the Activity Wall assign dialog class list',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'activity-wall-assign-class-row',
+  },
+  'activity-wall.assign-moderation': {
+    label: 'Require moderation switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-show-names': {
+    label: 'Show names switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.assign-student-view': {
+    label: 'Students can see posts switch in the Activity Wall assign dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'activity-wall.class-wall': {
+    label: "Class wall picker in the Activity Wall's title bar",
+    perWidget: true,
+    requires: 'widget-restored',
+  },
   'mini-app.stepper-class-picker': {
     label: 'Class list in the Mini App assign dialog',
     perWidgetType: true,
@@ -18618,8 +18679,34 @@ export const TOUR_ANCHORS = {
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
   'caseload.close': { label: 'Back button in the Caseload header' },
+  'library-page.close': { label: 'Back button in the Library page header' },
+  'library-page.folders': {
+    label: 'Folders button on the Library page on a phone',
+  },
+  'library-page.folders-close': {
+    label: 'Close button on the Library page folder sheet on a phone',
+  },
+  'library-page.nav': {
+    label: 'Section in the Library page list, by section',
+    perField: true,
+  },
+  'library-page.assignment-back': {
+    label:
+      'Back to Assignments button on an assignment page in the Library page',
+  },
+  'library-page.gl-play-back': {
+    label: 'Back button on a Guided Learning set played from the Library page',
+    panel: true,
+  },
+  'library-page.mini-apps': { label: 'Mini Apps list on the Library page' },
+  'library-page.mini-app-back': {
+    label: 'Back button on a Mini App opened from the Library page',
+  },
+  'library-page.mini-app-edit': {
+    label: 'Edit button on a Mini App opened from the Library page',
+  },
   'caseload.back': {
-    label: 'Back to assignments button on a piece of Caseload work',
+    label: 'Back to courses button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
   'caseload.search': { label: 'Search students field on the Caseload page' },
@@ -18629,18 +18716,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
-    perField: true,
-  },
-  'caseload.class-filter': {
-    label: "Class picker above a Caseload student's assignments",
-  },
-  'caseload.agenda-toggle': {
-    label: "Show agenda button on a class in a Caseload student's assignments",
-    perField: true,
-  },
-  'caseload.work-row': {
-    label: "Assigned work row in a Caseload student's assignments",
+      'Courses, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'student-supports.close': {
@@ -18653,13 +18729,66 @@ export const TOUR_ANCHORS = {
     label: 'Search students field on the Student supports page',
   },
   'student-supports.student-row': {
-    label: 'Student row in the Student supports student list',
+    label: 'Student row in the Student supports table',
     perField: true,
   },
-  'student-supports.tab': {
-    label:
-      'Support staff, Accommodations, Notes or Activity log tab for a student on Student supports',
+  'student-supports.class-filter': {
+    label: 'All classes or a class in the Student supports class list',
     perField: true,
+  },
+  'student-supports.add-staff': {
+    label: 'Add or edit support staff button at the top of Student supports',
+  },
+  'student-supports.add-staff-class': {
+    label: 'Class in the Add or edit support staff menu on Student supports',
+    perField: true,
+  },
+  'student-supports.copy-email': {
+    label: 'Copy email button next to a support staff name on Student supports',
+    perField: true,
+  },
+  'student-supports.approve-staff': {
+    label:
+      'Approve button for support staff waiting on you on Student supports',
+    perField: true,
+  },
+  'student-supports.staff-cell': {
+    label: 'Support staff cell for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.accommodations-cell': {
+    label: 'Accommodations cell for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.accommodations-edit': {
+    label: 'Edit button in a student’s accommodations list on Student supports',
+    perField: true,
+  },
+  'student-supports.accommodations-step': {
+    label:
+      'Class, Questions, Time, Help or Focus step when editing accommodations on Student supports',
+    perField: true,
+  },
+  'student-supports.accommodations-class': {
+    label: 'Class choice when editing accommodations on Student supports',
+    perField: true,
+  },
+  'student-supports.accommodations-continue': {
+    label: 'Continue button when editing accommodations on Student supports',
+  },
+  'student-supports.notes-cell': {
+    label: 'Notes cell for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.notes-close': {
+    label: 'Close button on the Notes dialog on Student supports',
+  },
+  'student-supports.log-cell': {
+    label: 'View log button for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.log-close': {
+    label: 'Close button on the Activity log dialog on Student supports',
   },
   'student-supports.edit-staff': {
     label: 'Add or edit support staff button on a class in Student supports',
@@ -18702,6 +18831,30 @@ export const TOUR_ANCHORS = {
   'caseload.note-reply-cancel': {
     label: 'Cancel button on a note reply on Caseload',
   },
+  'caseload.note-thread': {
+    label: 'Note thread on Caseload, opens or closes its replies',
+    perField: true,
+  },
+  'caseload.note-edit': {
+    label: 'Edit button on your own note or reply on Caseload',
+    perField: true,
+  },
+  'caseload.note-delete': {
+    label: 'Delete button on your own note or reply on Caseload',
+    perField: true,
+    destructive: true,
+    persists: true,
+  },
+  'caseload.note-edit-text': {
+    label: 'Edit note field on Caseload',
+  },
+  'caseload.note-edit-save': {
+    label: 'Save button when editing a note on Caseload',
+    persists: true,
+  },
+  'caseload.note-edit-cancel': {
+    label: 'Cancel button when editing a note on Caseload',
+  },
   'student-supports.note-connect': {
     label: 'Connect Google Drive button on the Notes tab on Student supports',
   },
@@ -18733,6 +18886,30 @@ export const TOUR_ANCHORS = {
   },
   'student-supports.note-reply-cancel': {
     label: 'Cancel button on a note reply on Student supports',
+  },
+  'student-supports.note-thread': {
+    label: 'Note thread on Student supports, opens or closes its replies',
+    perField: true,
+  },
+  'student-supports.note-edit': {
+    label: 'Edit button on your own note or reply on Student supports',
+    perField: true,
+  },
+  'student-supports.note-delete': {
+    label: 'Delete button on your own note or reply on Student supports',
+    perField: true,
+    destructive: true,
+    persists: true,
+  },
+  'student-supports.note-edit-text': {
+    label: 'Edit note field on Student supports',
+  },
+  'student-supports.note-edit-save': {
+    label: 'Save button when editing a note on Student supports',
+    persists: true,
+  },
+  'student-supports.note-edit-cancel': {
+    label: 'Cancel button when editing a note on Student supports',
   },
   'caseload.status-bucket': {
     label: 'Not started, In progress or Submitted count on Caseload work',
@@ -18769,6 +18946,25 @@ export const TOUR_ANCHORS = {
   },
   'caseload.run-start': {
     label: 'Start button for a Caseload student who waits for an adult',
+  },
+  'caseload.overview': {
+    label: 'All students at the top of the Caseload student list',
+  },
+  'caseload.now-row': {
+    label: "A student's name in the Caseload All students table",
+    perField: true,
+  },
+  'caseload.now-status': {
+    label: "A student's status menu in the Caseload All students table",
+    perField: true,
+  },
+  'caseload.now-status-item': {
+    label: "An action in a student's status menu on Caseload All students",
+    perField: true,
+  },
+  'caseload.now-time': {
+    label: 'Time left and Add time in the Caseload All students table',
+    perField: true,
   },
   'caseload.accommodations-start-hold': {
     label:
@@ -19376,14 +19572,6 @@ export const TOUR_ANCHORS = {
     label: 'New folder name box in the Guided Learning library',
     panel: true,
   },
-  'gl-manager.preview-close': {
-    label: 'Close button in the Guided Learning preview',
-    panel: true,
-  },
-  'gl-manager.preview-open-editor': {
-    label: 'Open editor button in the Guided Learning preview',
-    panel: true,
-  },
   'gl-folder-picker.root': {
     label: 'No folder row in the folder picker',
     panel: true,
@@ -19395,7 +19583,7 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'gl-folder-picker-folder',
   },
-  // Folder and preview controls for the other library widgets.
+  // Folder controls for the other library widgets.
   'flashcards.folder-new': {
     label: 'New folder button in the Flashcards library',
     panel: true,
@@ -19522,32 +19710,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     rows: true,
     rowList: 'video-activity-folder-picker-folder',
-  },
-  'mini-app.preview-close': {
-    label: 'Close button in the Mini App preview',
-    panel: true,
-  },
-  'mini-app.preview-open-editor': {
-    label: 'Open editor button in the Mini App preview',
-    panel: true,
-  },
-  'mini-app.preview-save-library': {
-    label: 'Save to my library button in the Mini App preview',
-    persists: true,
-    sandboxed: true,
-    panel: true,
-  },
-  'quiz-library.preview-close': {
-    label: 'Close button in the Quiz preview',
-    panel: true,
-  },
-  'video-activity.preview-close': {
-    label: 'Close button in the Video Activity preview',
-    panel: true,
-  },
-  'video-activity.preview-open-editor': {
-    label: 'Open editor button in the Video Activity preview',
-    panel: true,
   },
   'flashcards.score-row': {
     label: 'Student row in the Flashcards Check scores',
@@ -20151,13 +20313,15 @@ export const TOUR_ANCHORS = {
   },
   // A Schoology rubric sent from the extension, reviewed before it saves (IMPORT.md D22).
   'import-rubric.cancel': {
-    label:
-      'Cancel button on the review of a Schoology rubric sent to SpartBoard',
+    label: 'Cancel button on the review of an imported rubric',
     panel: true,
   },
   'import-rubric.save': {
-    label:
-      'Save to library button on the review of a Schoology rubric sent to SpartBoard',
+    label: 'Save to library button on the review of an imported rubric',
+    panel: true,
+  },
+  'import-rubric.reading-cancel': {
+    label: 'Cancel button while AI reads an imported rubric',
     panel: true,
   },
   // Whole-course import from a Schoology export (IMPORT.md D23, D24).
@@ -20863,6 +21027,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.previous-answer': {
     label: 'Show past attempts button on a question during a later attempt',
+  },
+  'student.quiz.previous-answer-copy': {
+    label: 'Copy to my answer button under a past attempt answer',
   },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',

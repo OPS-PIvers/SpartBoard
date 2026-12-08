@@ -8,10 +8,10 @@ import { PieceView } from './PieceView';
 import { shellZones } from './shells';
 import { gridStep } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
-import { WORKING_WIDGET_BACKGROUND } from './workingWidget/frameParams';
 import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
+import { frameFlagsKey, reportFrameFlags } from './frameFlags';
 
 // Each name-row part's last shown width; the row is scaled by 1/zoom inside a canvas scaled by zoom, so these are screen px.
 const partWidths = new WeakMap<Element, { key: string; w: number }>();
@@ -44,6 +44,8 @@ interface Props {
   labelRoom?: number;
   /** Renames the Frame from its name on the canvas; omitted, the name can't be edited there. */
   onRename?: (name: string) => void;
+  /** A press inside the Frame's live widget. */
+  onPressWidget?: () => void;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -64,6 +66,7 @@ export const FrameView: React.FC<Props> = ({
   floatingBar,
   labelRoom,
   onRename,
+  onPressWidget,
 }) => {
   const [renaming, setRenaming] = useState(false);
   const floatRef = useRef<HTMLDivElement>(null);
@@ -133,6 +136,12 @@ export const FrameView: React.FC<Props> = ({
   // S3: the widget's own Pieces stand in its place; locked ones move only with the Frame.
   const unpack = widget?.unpack;
   const step = gridStep(zoom);
+  // A widget Frame is the widget's own window: no page of its own, and its corners.
+  const bodyShape = widget
+    ? frame.showChrome
+      ? 'rounded-2xl'
+      : ''
+    : `bg-white ${fill ? '' : 'rounded-xl'}`;
 
   return (
     <div
@@ -227,17 +236,10 @@ export const FrameView: React.FC<Props> = ({
             ? { backgroundColor: tokenColor(frame.fill) }
             : undefined
         }
-        className={`absolute inset-0 overflow-hidden bg-white [container-type:size] ${fill ? '' : 'rounded-xl'} ${
+        className={`absolute inset-0 overflow-hidden [container-type:size] ${bodyShape} ${
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
       >
-        {unpack && (
-          // The working widget's page background, so the window reads as it does live.
-          <div
-            aria-hidden
-            className={`absolute inset-0 pointer-events-none ${frame.showChrome ? WORKING_WIDGET_BACKGROUND : 'bg-slate-50'}`}
-          />
-        )}
         {widget && win && !unpack && (
           <WorkingWidgetFrame
             widgetType={widget.widgetType}
@@ -249,8 +251,13 @@ export const FrameView: React.FC<Props> = ({
             showToolbar={widget.toolbar === true}
             view={widget.view}
             clicks={widget.clicks}
+            live
+            onPressInside={onPressWidget}
+            flags={widget.flags}
+            onFlagsAsked={(asked) =>
+              reportFrameFlags(frameFlagsKey(frame), asked)
+            }
             windowColor={tokenHex(frame.fill)}
-            className="bg-slate-50"
           />
         )}
         {packedView}

@@ -1,0 +1,1 @@
+- [ ] **PT-418 You: print one real class set of kept pages** (AB-176, before opening `paper-kept-pages`). Check that handwriting is legible and marks line up; pages are now re-encoded to JPEG for print.
