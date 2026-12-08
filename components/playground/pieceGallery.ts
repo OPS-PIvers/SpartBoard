@@ -20,7 +20,11 @@ import {
   Type,
   type LucideIcon,
 } from 'lucide-react';
-import { BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@/config/pieceManifest';
+import {
+  BUTTON_VARIANTS,
+  ICON_BUTTON_VARIANTS,
+  TEXT_LINK_TONES,
+} from '@/config/pieceManifest';
 import type { NewPiece } from './sketchOps';
 import type { SketchPiece } from '@/types/sketch';
 
@@ -207,6 +211,17 @@ export const GALLERY: GalleryCategory[] = [
         label: 'Add link',
         spec: { kind: 'component', component: 'AddLink' },
       },
+      ...TEXT_LINK_TONES.filter((tone) => tone !== 'active').map(
+        (tone): GalleryTile => ({
+          id: `text-button-${tone}`,
+          label: `Text button, ${words(tone)}`,
+          spec: {
+            kind: 'component',
+            component: 'TextLinkButton',
+            props: { tone, children: words(tone) },
+          },
+        })
+      ),
       {
         id: 'tool-switch-off',
         label: 'Tool switch',

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { combineDateAndTime } from '@/utils/localDate';
 import { StudentTimeRow } from '@/components/widgets/QuizWidget/components/monitor/StudentTimeRow';
@@ -235,20 +236,21 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
         )}
         {!each && timeRows(shared, setShared, 'all')}
         {chosen.length > 1 && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={() => {
               if (!each)
                 setOwn(Object.fromEntries(chosen.map((s) => [s.uid, shared])));
               setEach(!each);
             }}
-            {...tourAttr('make-up.each-time')}
-            className="text-sm font-semibold text-brand-blue-primary hover:underline"
+            anchor={tourAttr('make-up.each-time')}
+            tone="brand"
+            size="sm"
+            underline
           >
             {each
               ? 'Same time for every student'
               : 'Different time for each student'}
-          </button>
+          </TextLinkButton>
         )}
         {chosen.length > 0 && errors.length > 0 && (
           <p
