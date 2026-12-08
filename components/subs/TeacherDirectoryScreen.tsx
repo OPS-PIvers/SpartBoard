@@ -61,7 +61,7 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
     .join(', ');
 
   if (boardsDenied || collectionsDenied) {
-    return <PortalOffPanel />;
+    return <PortalOffPanel variant="notOpen" />;
   }
 
   const today = new Date().toLocaleDateString(undefined, {

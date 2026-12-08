@@ -44,7 +44,14 @@ describe('TeacherDirectoryScreen permission-denied', () => {
     state.boards = { ...state.boards, denied: true, error: 'denied' };
     state.collections = { ...state.collections, denied: false };
     renderScreen();
-    expect(screen.getByText('The Substitute Portal is off')).toBeTruthy();
+    expect(
+      screen.getByText("The Substitute Portal isn't open to you")
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Your district hasn't opened the Substitute Portal to your account yet."
+      )
+    ).toBeTruthy();
     expect(screen.queryByText('No boards shared yet')).toBeNull();
   });
 
@@ -52,7 +59,9 @@ describe('TeacherDirectoryScreen permission-denied', () => {
     state.boards = { ...state.boards, denied: false, error: null };
     state.collections = { ...state.collections, denied: true, errored: true };
     renderScreen();
-    expect(screen.getByText('The Substitute Portal is off')).toBeTruthy();
+    expect(
+      screen.getByText("The Substitute Portal isn't open to you")
+    ).toBeTruthy();
   });
 
   it('keeps the empty directory when nothing was refused', () => {
