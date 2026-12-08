@@ -433,6 +433,7 @@ import {
   playStreakSound,
 } from '@/utils/quizAudio';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
@@ -7825,7 +7826,6 @@ const ScoredRubricDisplay: React.FC<{
   const { t } = useTranslation();
   const headingCls = light ? 'text-slate-900' : 'text-slate-100';
   const bodyCls = light ? 'text-slate-600' : 'text-slate-300';
-  const labelCls = light ? 'text-slate-500' : 'text-slate-300';
   if (!Array.isArray(rubric?.criteria) || rubric.criteria.length === 0) {
     return null;
   }
@@ -7835,11 +7835,15 @@ const ScoredRubricDisplay: React.FC<{
     scores.length > 0 && !scores.some((s) => criterionIds.has(s.criterionId));
   const heading = (
     <div className="flex items-center justify-between gap-2">
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      <SectionLabel
+        as="p"
+        size="micro"
+        tracking="wider"
+        tone={light ? 'muted' : 'onDarkSlate'}
+        space="none"
       >
         {t('quizStudent.rubric.label')}
-      </p>
+      </SectionLabel>
       <StudentRubricButton
         rubric={rubric}
         scores={staleSnapshot ? [] : scores}
@@ -8114,13 +8118,15 @@ export const WrittenAnswerReview: React.FC<{
             grade.rubricScores.length > 0 &&
             rubricConverts(rubricSnapshot) && (
               <div className="flex items-baseline justify-between gap-2">
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wider ${
-                    light ? 'text-slate-500' : 'text-slate-300'
-                  }`}
+                <SectionLabel
+                  as="span"
+                  size="micro"
+                  tracking="wider"
+                  tone={light ? 'muted' : 'onDarkSlate'}
+                  block={false}
                 >
                   {t('quizStudent.written.rubricScore')}
-                </span>
+                </SectionLabel>
                 <span
                   className={`font-mono text-sm font-bold ${
                     light ? 'text-slate-700' : 'text-slate-200'
@@ -8136,13 +8142,15 @@ export const WrittenAnswerReview: React.FC<{
               light ? 'border-slate-200' : 'border-slate-700/60'
             }`}
           >
-            <span
-              className={`text-[10px] font-bold uppercase tracking-wider ${
-                light ? 'text-slate-500' : 'text-slate-300'
-              }`}
+            <SectionLabel
+              as="span"
+              size="micro"
+              tracking="wider"
+              tone={light ? 'muted' : 'onDarkSlate'}
+              block={false}
             >
               {t('quizStudent.written.score')}
-            </span>
+            </SectionLabel>
             <span
               className={`font-mono text-base font-black ${
                 light ? 'text-slate-900' : 'text-slate-100'

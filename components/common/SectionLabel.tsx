@@ -21,6 +21,8 @@ export type SectionLabelTone =
   | 'onDarkFaint'
   | 'onDarkSlate'
   | 'onDarkBright'
+  | 'onDarkCyan'
+  | 'rose'
   | 'white'
   | 'brand'
   | 'brandSoft'
@@ -65,6 +67,8 @@ const TONE: Record<SectionLabelTone, string> = {
   onDarkFaint: 'text-white/40',
   onDarkSlate: 'text-slate-300',
   onDarkBright: 'text-slate-200',
+  onDarkCyan: 'text-cyan-200',
+  rose: 'text-rose-700',
   white: 'text-white',
   brand: 'text-brand-blue-primary',
   brandSoft: 'text-brand-blue-primary/60',

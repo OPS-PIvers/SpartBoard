@@ -58,6 +58,7 @@ import {
   tourFieldAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Lazy so the player's first render never loads the recognizer (plan §7 performance).
 const SpeakMode = lazy(() =>
@@ -1544,18 +1545,19 @@ const SettingsGroup: React.FC<{
   children: React.ReactNode;
 }> = ({ label, dark, children }) => (
   <section style={{ marginBottom: 'min(20px, 4.5cqmin)' }}>
-    <h3
-      className={cx(
-        'font-black uppercase tracking-widest',
-        dark ? 'text-cyan-200' : 'text-rose-700'
-      )}
+    <SectionLabel
+      as="h3"
+      size="inherit"
+      weight="black"
+      tone={dark ? 'onDarkCyan' : 'rose'}
+      space="none"
       style={{
         marginBottom: 'min(9px, 2cqmin)',
         fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {label}
-    </h3>
+    </SectionLabel>
     <div className="grid" style={{ gap: 'min(10px, 2.3cqmin)' }}>
       {children}
     </div>

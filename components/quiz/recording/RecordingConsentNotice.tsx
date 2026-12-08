@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Mic, PenLine, ShieldCheck, X } from 'lucide-react';
 import { RecordingNoticeDrawingContext } from './recordingNoticeDrawing';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Minn. Stat. § 13.04 subd. 2 Tennessen warning, shown once per assignment
@@ -106,13 +107,15 @@ export const RecordingConsentNotice: React.FC<{
         <dl className="mt-5 space-y-4">
           {elements.map((el) => (
             <div key={el.key}>
-              <dt
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  light ? 'text-slate-500' : 'text-slate-300'
-                }`}
+              <SectionLabel
+                as="dt"
+                size="xs"
+                tracking="wider"
+                tone={light ? 'muted' : 'onDarkSlate'}
+                space="none"
               >
                 {el.label}
-              </dt>
+              </SectionLabel>
               <dd
                 className={`mt-1 text-sm leading-relaxed ${
                   light ? 'text-slate-700' : 'text-slate-200'

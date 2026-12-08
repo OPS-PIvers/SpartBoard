@@ -53,6 +53,7 @@ import {
   htmlToPlainText,
   renderAnnotatedSnapshot,
 } from '@/utils/writtenAnnotations';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Color = NonNullable<WrittenAnswerAnnotation['highlightColor']>;
 
@@ -135,7 +136,6 @@ const ReadOnlyView: React.FC<ReadProps> = ({
   const articleCls = light
     ? 'border-slate-200 bg-white text-slate-800'
     : 'border-slate-700 bg-slate-800/60 text-slate-100';
-  const notesLabelCls = light ? 'text-slate-500' : 'text-slate-400';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -320,11 +320,15 @@ const ReadOnlyView: React.FC<ReadProps> = ({
         </article>
         {commented.length > 0 && (
           <aside className="flex flex-col gap-2">
-            <h4
-              className={`text-[10px] font-bold uppercase tracking-wider ${notesLabelCls}`}
+            <SectionLabel
+              as="h4"
+              size="micro"
+              tracking="wider"
+              tone={light ? 'muted' : 'faint'}
+              space="none"
             >
               Teacher notes
-            </h4>
+            </SectionLabel>
             {commented.map((a) => (
               <CommentChip
                 key={a.id}
@@ -366,11 +370,15 @@ const ReadOnlyView: React.FC<ReadProps> = ({
         style={{ minHeight: '100%' }}
         aria-label="Teacher notes"
       >
-        <h4
-          className={`text-[10px] font-bold uppercase tracking-wider mb-2 ${notesLabelCls}`}
+        <SectionLabel
+          as="h4"
+          size="micro"
+          tracking="wider"
+          tone={light ? 'muted' : 'faint'}
+          space="md"
         >
           Teacher notes
-        </h4>
+        </SectionLabel>
         {commented.map((a) => (
           <CommentChip
             key={a.id}
