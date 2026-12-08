@@ -36,9 +36,6 @@ const importSharedRubric = vi.fn();
 const readSharedRubric = vi.fn<(id: string) => Promise<Rubric>>();
 const saveRubric = vi.fn();
 
-vi.mock('@/hooks/useRubricPlcShare', () => ({
-  useRubricPlcShare: () => ({ canShare: false, share: vi.fn(), modal: null }),
-}));
 vi.mock('@/hooks/useRubricAiImport', () => ({
   FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
   useRubricAiImport: () => ({

@@ -1,5 +1,5 @@
 // Share a library rubric with one of the teacher's PLCs from the rubric editor.
-import { useState } from 'react';
+import React from 'react';
 import type { Plc, Rubric } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -9,23 +9,27 @@ import { canEditPlcContent, getPlcMemberEmail } from '@/utils/plc';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
 import { logError } from '@/utils/logError';
 
-interface Options {
-  enabled: boolean;
+interface Props {
+  rubric: Rubric;
   onStatus: (message: string, tone: 'success' | 'error') => void;
+  onClose: () => void;
 }
 
-export const useRubricPlcShare = ({ enabled, onStatus }: Options) => {
+export const RubricPlcShareDialog: React.FC<Props> = ({
+  rubric: target,
+  onStatus,
+  onClose,
+}) => {
   const { user } = useAuth();
   const { showConfirm } = useDialog();
-  const { plcs } = usePlcs({ enabled });
-  const [target, setTarget] = useState<Rubric | null>(null);
+  const { plcs, loading } = usePlcs();
   const editablePlcs: Plc[] = user
     ? plcs.filter((plc) => canEditPlcContent(plc, user.uid))
     : [];
 
   const confirm = async (plcId: string): Promise<void> => {
     const plc = editablePlcs.find((p) => p.id === plcId);
-    if (!user || !plc || !target) return;
+    if (!user || !plc) return;
     const title = target.title || 'Untitled rubric';
     const input = {
       rubric: target,
@@ -38,10 +42,13 @@ export const useRubricPlcShare = ({ enabled, onStatus }: Options) => {
     try {
       outcome = await writePlcRubricEntry(plcId, user.uid, input);
     } catch (err) {
-      logError('useRubricPlcShare.share', err, { plcId, rubricId: target.id });
+      logError('RubricPlcShareDialog.share', err, {
+        plcId,
+        rubricId: target.id,
+      });
       throw new Error('Could not share this rubric.', { cause: err });
     }
-    setTarget(null);
+    onClose();
     if (outcome === 'already-shared') {
       const update = await showConfirm(
         `Teammates will see your current version of "${title}".`,
@@ -52,7 +59,7 @@ export const useRubricPlcShare = ({ enabled, onStatus }: Options) => {
         await writePlcRubricEntry(plcId, user.uid, { ...input, update: true });
         onStatus(`Updated the shared copy of "${title}".`, 'success');
       } catch (err) {
-        logError('useRubricPlcShare.update', err, { plcId });
+        logError('RubricPlcShareDialog.update', err, { plcId });
         onStatus('Could not update the shared copy.', 'error');
       }
       return;
@@ -65,18 +72,13 @@ export const useRubricPlcShare = ({ enabled, onStatus }: Options) => {
     );
   };
 
-  const modal = target ? (
+  if (loading) return null;
+  return (
     <PlcShareTargetModal
       plcs={editablePlcs}
       quizTitle={target.title || 'Untitled rubric'}
       onConfirm={confirm}
-      onClose={() => setTarget(null)}
+      onClose={onClose}
     />
-  ) : null;
-
-  return {
-    canShare: editablePlcs.length > 0,
-    share: (rubric: Rubric) => setTarget(rubric),
-    modal,
-  };
+  );
 };

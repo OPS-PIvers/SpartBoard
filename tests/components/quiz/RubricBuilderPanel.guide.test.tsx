@@ -4,9 +4,6 @@ import type { Rubric } from '@/types';
 
 const showConfirm = vi.fn();
 
-vi.mock('@/hooks/useRubricPlcShare', () => ({
-  useRubricPlcShare: () => ({ canShare: false, share: vi.fn(), modal: null }),
-}));
 vi.mock('@/hooks/useRubricAiImport', () => ({
   FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
   useRubricAiImport: () => ({

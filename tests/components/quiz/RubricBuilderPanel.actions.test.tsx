@@ -21,10 +21,13 @@ const LIBRARY_RUBRIC: Rubric = {
 
 const saveRubric = vi.fn();
 
-const plc = vi.hoisted(() => ({ canShare: true, share: vi.fn() }));
 const mobile = vi.hoisted(() => ({ value: false }));
-vi.mock('@/hooks/useRubricPlcShare', () => ({
-  useRubricPlcShare: () => ({ ...plc, modal: null }),
+const plcDialog = vi.hoisted(() => vi.fn());
+vi.mock('@/components/import/RubricPlcShareDialog', () => ({
+  RubricPlcShareDialog: (props: { rubric: { id: string } }) => {
+    plcDialog(props.rubric.id);
+    return null;
+  },
 }));
 vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => mobile.value }));
 vi.mock('@/hooks/useRubricAiImport', () => ({
@@ -78,8 +81,7 @@ const menuItems = (menu: string) => {
 describe('RubricBuilderPanel — action row', () => {
   beforeEach(() => {
     mobile.value = false;
-    plc.canShare = true;
-    plc.share.mockReset();
+    plcDialog.mockReset();
   });
 
   it('shows Import, Share and Settings, with Print and the order under Settings', () => {
@@ -103,13 +105,7 @@ describe('RubricBuilderPanel — action row', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share with PLC' }));
-    expect(plc.share).toHaveBeenCalledWith(LIBRARY_RUBRIC);
-  });
-
-  it('leaves out Share with PLC for a teacher with no PLC', () => {
-    plc.canShare = false;
-    open();
-    expect(menuItems('Share')).toEqual(['Export CSV', 'Get link']);
+    expect(plcDialog).toHaveBeenCalledWith(LIBRARY_RUBRIC.id);
   });
 
   it('collapses into one menu on a phone', () => {

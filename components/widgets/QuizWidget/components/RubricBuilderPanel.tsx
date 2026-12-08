@@ -35,7 +35,7 @@ import {
 } from '@/hooks/useRubricAiImport';
 import { RubricImportWizard } from '@/components/import/RubricImportWizard';
 import { librarySharePath } from '@/utils/shareRoutes';
-import { useRubricPlcShare } from '@/hooks/useRubricPlcShare';
+import { RubricPlcShareDialog } from '@/components/import/RubricPlcShareDialog';
 
 export interface RubricBuilderPanelProps {
   questionId: string;
@@ -130,10 +130,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const plcShare = useRubricPlcShare({
-    enabled: !source,
-    onStatus: (message, tone) => setDuplicateStatus({ message, tone }),
-  });
+  const [plcTarget, setPlcTarget] = useState<Rubric | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const liveAi = useRubricAiImport();
   const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
@@ -322,19 +319,13 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
       onClick: shareOrExplain(() => void handleShare()),
       anchor: tourTypeAttr('quiz-rubric.share', 'quiz'),
     },
-    ...(plcShare.canShare || source
-      ? [
-          {
-            id: 'share-with-plc',
-            label: 'Share with PLC',
-            icon: Users2,
-            onClick: shareOrExplain(() => {
-              if (savedInLibrary) plcShare.share(savedInLibrary);
-            }),
-            anchor: tourTypeAttr('quiz-rubric.share-plc', 'quiz'),
-          },
-        ]
-      : []),
+    {
+      id: 'share-with-plc',
+      label: 'Share with PLC',
+      icon: Users2,
+      onClick: shareOrExplain(() => setPlcTarget(savedInLibrary ?? null)),
+      anchor: tourTypeAttr('quiz-rubric.share-plc', 'quiz'),
+    },
   ];
   const settings: OverflowMenuItem[] = [
     {
@@ -417,7 +408,13 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   );
   return (
     <>
-      {plcShare.modal}
+      {plcTarget && (
+        <RubricPlcShareDialog
+          rubric={plcTarget}
+          onStatus={(message, tone) => setDuplicateStatus({ message, tone })}
+          onClose={() => setPlcTarget(null)}
+        />
+      )}
       {/* Outside the Escape-stopping wrapper so Escape still closes the wizard. */}
       <RubricImportWizard
         isOpen={importOpen}
