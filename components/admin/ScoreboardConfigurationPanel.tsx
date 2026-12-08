@@ -24,6 +24,7 @@ interface ScoreboardConfigurationPanelProps {
 import { SCOREBOARD_COLORS as AVAILABLE_COLORS } from '@/config/scoreboard';
 import { Card } from '@/components/common/Card';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const DEFAULT_TEAMS: ScoreboardDefaultTeam[] = [
   { id: crypto.randomUUID(), name: 'Team 1', color: 'bg-blue-500' },
   { id: crypto.randomUUID(), name: 'Team 2', color: 'bg-red-500' },
@@ -116,13 +117,14 @@ export const ScoreboardConfigurationPanel: React.FC<
             <label className="text-xxs font-bold text-slate-500 uppercase block">
               Default Teams ({teams.length})
             </label>
-            <button
-              {...tourTypeAttr('admin.widget-config.remove', 'scoreboard')}
+            <TextLinkButton
               onClick={handleResetToDefault}
-              className="text-xxs text-slate-400 hover:text-slate-600 font-medium transition-colors"
+              anchor={tourTypeAttr('admin.widget-config.remove', 'scoreboard')}
+              tone="muted"
+              size="xxs"
             >
               Reset to defaults
-            </button>
+            </TextLinkButton>
           </div>
 
           <div className="space-y-1.5 mb-3">

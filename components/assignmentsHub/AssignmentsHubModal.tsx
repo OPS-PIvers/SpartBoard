@@ -28,6 +28,7 @@ import {
 } from './useUnifiedAssignments';
 import { SearchField } from '@/components/common/SearchField';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface AssignmentsHubModalProps {
   onClose: () => void;
 }
@@ -463,16 +464,15 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
                 )}
               </div>
               {hasActiveFilter && (
-                <button
-                  type="button"
+                <TextLinkButton
                   onClick={clearFilters}
-                  {...tourAttr('assignments-hub.clear-filters')}
-                  className="self-start text-xs font-semibold text-slate-500 hover:text-brand-blue-primary transition-colors"
+                  anchor={tourAttr('assignments-hub.clear-filters')}
+                  className="self-start"
                 >
                   {t('assignmentsHub.filterClear', {
                     defaultValue: 'Clear filters',
                   })}
-                </button>
+                </TextLinkButton>
               )}
             </div>
 

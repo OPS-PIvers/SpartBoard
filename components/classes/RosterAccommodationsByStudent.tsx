@@ -16,6 +16,7 @@ import { ROW_BUTTON, lastFirst, sortByLastName } from './rosterGroupsShared';
 import { AccommodationChanges } from './AccommodationChanges';
 import type { ChangesByKey } from '@/utils/supportStaff/sharedAccommodations';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface RosterAccommodationsByStudentProps {
   students: Student[];
   groups: RosterGroup[];
@@ -109,14 +110,15 @@ export const RosterAccommodationsByStudent: React.FC<
             defaultValue: 'No students yet',
           })}
         </p>
-        <button
-          type="button"
+        <TextLinkButton
           onClick={onAddStudents}
-          {...tourAttr('roster-editor.accommodations-add-student')}
-          className="text-sm font-bold text-brand-blue-primary hover:underline"
+          anchor={tourAttr('roster-editor.accommodations-add-student')}
+          tone="brand"
+          size="sm"
+          underline
         >
           {t('sidebar.classes.addStudent', { defaultValue: 'Add Student' })}
-        </button>
+        </TextLinkButton>
       </div>
     );
   }

@@ -1,6 +1,6 @@
 // Editor panel for whether an app sends results, its questions and the answer key (MINI_APP_RESULTS.md D4, D5, D12).
 import React from 'react';
-import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
 import type { MiniAppQuestionType } from '@/types';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/utils/miniAppEditorDraft';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
+import { AddLink } from '@/components/common/AddLink';
 const FIELD =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const SMALL_LABEL = 'block text-xs font-medium text-slate-500 mb-1';
@@ -216,15 +217,15 @@ export const MiniAppKeyPanel: React.FC<{
             ))}
           </ol>
 
-          <button
-            type="button"
+          <AddLink
             onClick={() => onRowsChange([...rows, blankQuestion(rows)])}
-            {...tourTypeAttr('mini-app.key-add-question', 'miniApp')}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:text-brand-blue-dark"
+            anchor={tourTypeAttr('mini-app.key-add-question', 'miniApp')}
+            tone="brand"
+            size="sm"
+            className="mt-3"
           >
-            <Plus className="w-4 h-4" />
             Add question
-          </button>
+          </AddLink>
         </div>
       )}
     </section>

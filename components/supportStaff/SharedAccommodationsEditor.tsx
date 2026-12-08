@@ -17,6 +17,7 @@ import type {
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
   /** "Last, First", resolved from ClassLink by the host. */
@@ -87,14 +88,15 @@ export const SharedAccommodationsEditor: React.FC<
             defaultValue: 'Could not load accommodations.',
           })}
         </p>
-        <button
-          type="button"
-          {...tourAttr('caseload.accommodations-retry')}
+        <TextLinkButton
           onClick={reload}
-          className="text-sm font-bold text-brand-blue-primary hover:underline"
+          anchor={tourAttr('caseload.accommodations-retry')}
+          tone="brand"
+          size="sm"
+          underline
         >
           {t('common.tryAgain', { defaultValue: 'Try again' })}
-        </button>
+        </TextLinkButton>
       </div>
     );
   }

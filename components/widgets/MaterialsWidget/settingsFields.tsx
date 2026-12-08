@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Pencil,
-  Plus,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Eye, EyeOff, Pencil } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type {
   MaterialDefinition,
@@ -31,6 +24,8 @@ import {
   preferencesFromConfig,
 } from '@/utils/materialsPreferences';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { AddLink } from '@/components/common/AddLink';
 type FormState =
   | { mode: 'closed' }
   | { mode: 'create' }
@@ -393,32 +388,32 @@ export const MaterialsCatalogField: React.FC<{
         <>
           <div className="flex items-center justify-end gap-3">
             {allowTeacherMaterials && !atMaterialCap && (
-              <button
-                type="button"
+              <AddLink
                 onClick={() => setForm({ mode: 'create' })}
-                className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
-                {...tourAttr(
+                anchor={tourAttr(
                   'widget-settings.materials.add-material',
                   ctx.widget.id,
                   ctx.widget.type
                 )}
+                tone="brand"
+                underline
+                block
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {translate(ctx, 'addMaterial')}
-              </button>
+              </AddLink>
             )}
-            <button
-              type="button"
+            <TextLinkButton
               onClick={toggleAll}
-              className="text-xs font-bold text-blue-600 hover:underline"
-              {...tourAttr(
+              anchor={tourAttr(
                 'widget-settings.materials.toggle-all',
                 ctx.widget.id,
                 ctx.widget.type
               )}
+              tone="brand"
+              underline
             >
               {translate(ctx, isAllSelected ? 'deselectAll' : 'selectAll')}
-            </button>
+            </TextLinkButton>
           </div>
           <div className="flex flex-col gap-2">
             {visibleCatalog.length === 0 && (
@@ -517,16 +512,17 @@ export const MaterialsCatalogField: React.FC<{
           </div>
           {hiddenCatalog.length > 0 && (
             <div className="space-y-2">
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => setShowHidden((previous) => !previous)}
                 aria-expanded={showHidden}
-                className="flex items-center gap-1 text-xs font-bold text-slate-600 hover:underline"
-                {...tourAttr(
+                anchor={tourAttr(
                   'widget-settings.materials.show-hidden',
                   ctx.widget.id,
                   ctx.widget.type
                 )}
+                tone="quiet"
+                underline
+                block
               >
                 {showHidden ? (
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -536,7 +532,7 @@ export const MaterialsCatalogField: React.FC<{
                 {translate(ctx, 'hiddenMaterials', {
                   count: hiddenCatalog.length,
                 })}
-              </button>
+              </TextLinkButton>
               {showHidden && (
                 <ul
                   className="flex flex-col gap-2"

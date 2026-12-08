@@ -7,6 +7,7 @@ import { useCopyShortLink } from '@/hooks/useCopyShortLink';
 import { buildHelpItemUrl, helpShortLinkCode } from './helpCenterState';
 import { tourAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface HelpCopyLinkButtonProps {
   item: HelpResourceItem;
   variant: 'icon' | 'text';
@@ -60,14 +61,15 @@ export const HelpCopyLinkButton: React.FC<HelpCopyLinkButtonProps> = ({
   }
 
   return (
-    <button
-      {...tourAttr('help-center.viewer.copy-link')}
-      type="button"
+    <TextLinkButton
       onClick={(e) => void handleClick(e)}
-      className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+      anchor={tourAttr('help-center.viewer.copy-link')}
+      tone="quiet"
+      size="sm"
+      block
     >
       {icon}
       {label}
-    </button>
+    </TextLinkButton>
   );
 };

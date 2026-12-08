@@ -29,6 +29,7 @@ import { EngagementSettings } from './EngagementSettings';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface WallEditorModalProps {
   open: boolean;
   entry: ActivityWallLibraryEntry | null;
@@ -363,21 +364,22 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
             <span className="text-sm font-semibold text-slate-700">
               {`Layout: ${layoutLabel(layout)}`}
             </span>
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => {
                 if (entry) setShowLayoutWarning(true);
                 setStep(1);
               }}
-              {...tourAttr(
+              anchor={tourAttr(
                 'activity-wall-editor.change-layout',
                 widgetId,
                 widgetType
               )}
-              className="text-sm font-semibold text-brand-blue-primary hover:underline"
+              tone="brand"
+              size="sm"
+              underline
             >
               Change layout
-            </button>
+            </TextLinkButton>
           </div>
 
           <div>

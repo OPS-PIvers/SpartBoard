@@ -24,6 +24,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { WhatsNewWidgetUpdates } from '@/components/layout/WhatsNewWidgetUpdates';
 import type { WidgetNotesList } from '@/hooks/useWidgetWhatsNew';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface WhatsNewModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -218,13 +219,12 @@ const Entry: React.FC<{
 
           {hasDetails && (
             <div className="flex justify-end mt-3">
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => setExpanded((prev) => !prev)}
                 aria-expanded={expanded}
                 aria-controls={detailsId}
-                {...tourAttr('whats-new.expand')}
-                className="text-xs font-semibold text-brand-blue-primary hover:text-brand-blue-dark inline-flex items-center gap-1"
+                anchor={tourAttr('whats-new.expand')}
+                tone="brand"
               >
                 {expanded
                   ? t('whatsNew.showLess', { defaultValue: 'Show less' })
@@ -236,7 +236,7 @@ const Entry: React.FC<{
                 ) : (
                   <ChevronDown className="w-3 h-3" />
                 )}
-              </button>
+              </TextLinkButton>
             </div>
           )}
 
