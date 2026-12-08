@@ -27,6 +27,8 @@ export const AI_INTEGRATIONS = {
   'web-tour-writing': { tier: 'advanced', inputs: ['image'] },
   'flashcards-import': { tier: 'standard', inputs: ['text'] },
   'activity-wall-import': { tier: 'standard', inputs: ['text'] },
+  // prettier-ignore
+  'rubric-import': { tier: 'standard', inputs: ['text', 'pdf', 'docx', 'image'] },
   'help-center-details': { tier: 'standard', inputs: ['text'] },
 } as const satisfies Record<
   string,

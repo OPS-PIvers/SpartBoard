@@ -119,12 +119,15 @@ function guessFile(fileName: string, mimeType: string, text = ''): TargetGuess {
       'quiz'
     );
   if (mimeType.startsWith('image/'))
-    return { targets: ['sticker', 'quiz', 'flashcards'], guess: 'sticker' };
+    return {
+      targets: ['sticker', 'quiz', 'flashcards', 'rubric'],
+      guess: 'sticker',
+    };
   if (ext === 'pptx' || ext === 'ppt' || ext === 'key' || ext === 'odp')
     return { targets: SLIDES, guess: 'notebook' };
   if (ext === 'pdf' || mimeType === 'application/pdf')
-    return byContent([...DOCUMENT, 'pdf'], lines, [], 'pdf');
-  return byContent(DOCUMENT, lines, [], 'quiz');
+    return byContent([...DOCUMENT, 'pdf', 'rubric'], lines, [], 'pdf');
+  return byContent([...DOCUMENT, 'rubric'], lines, [], 'quiz');
 }
 
 const YOUTUBE = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/;
@@ -146,8 +149,8 @@ function guessUrl(url: string): TargetGuess {
   if (host === 'docs.google.com' && path.startsWith('/forms/'))
     return { targets: ['quiz', 'embed', 'links'], guess: 'quiz' };
   if (path.toLowerCase().endsWith('.pdf'))
-    return { targets: [...DOCUMENT, 'pdf', 'embed'], guess: 'pdf' };
-  return { targets: PAGE, guess: 'embed' };
+    return { targets: [...DOCUMENT, 'pdf', 'embed', 'rubric'], guess: 'pdf' };
+  return { targets: [...PAGE, 'rubric'], guess: 'embed' };
 }
 
 /** The targets a Source can become and the one to preselect; never calls AI. */
@@ -161,7 +164,7 @@ export function guessTargets(source: ImportSource): TargetGuess {
       const lines = linesOf(source.text);
       const prompt = lines.length === 1 && lines[0].trim().endsWith('?');
       return byContent(
-        ['quiz', 'flashcards', 'activityWall', 'board'],
+        ['quiz', 'flashcards', 'activityWall', 'board', 'rubric'],
         lines,
         [],
         prompt ? 'activityWall' : 'flashcards'
@@ -212,7 +215,7 @@ function guessSentPage(item: ImportInboxItem): TargetGuess {
   // A selection is the content the teacher wants, so it isn't offered as a whole-page embed.
   if (item.selectionOnly)
     return byContent(
-      DOCUMENT,
+      [...DOCUMENT, 'rubric'],
       blockLines(item.blocks),
       item.blocks,
       'flashcards'

@@ -34,6 +34,7 @@ import {
   importAiOn,
   importSourceChecked,
   isImportAiTarget,
+  importAiFollowsLegacy,
   legacyAiSwitch,
   type ImportAiTarget,
   type ImportConversionSettings,
@@ -295,7 +296,7 @@ const WidgetRow: React.FC<{
       IMPORT_AI_TARGETS.map((t) => [
         t,
         {
-          ...(settings.ai[t].enabled === undefined
+          ...(settings.ai[t].enabled === undefined && importAiFollowsLegacy(t)
             ? { enabled: importAiOn(settings, t) }
             : {}),
           ...(t === ai ? patch : {}),

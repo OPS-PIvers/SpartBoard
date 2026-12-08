@@ -47,6 +47,8 @@ import {
   parseBoardResponse,
   parseConversionRequest,
   parseFlashcardsResponse,
+  parseRubricResponse,
+  MAX_RUBRIC_FILE_BYTES,
   safeBoardConfig,
   type ConversionRequest,
 } from './importConversionAi';
@@ -377,12 +379,17 @@ describe('runConversion', () => {
   it('charges staff, records admins, and returns the parsed result', async () => {
     const d = deps();
     const out = await runConversion(req('flashcards'), 'u', TOKEN, d);
-    expect(d.charge).toHaveBeenCalledWith(TOKEN, 'u', {
-      key: 'import-ai-flashcards',
-      limit: 20,
-      message:
-        'Flashcards with AI limit reached (20 per day). Try again tomorrow.',
-    });
+    expect(d.charge).toHaveBeenCalledWith(
+      TOKEN,
+      'u',
+      {
+        key: 'import-ai-flashcards',
+        limit: 20,
+        message:
+          'Flashcards with AI limit reached (20 per day). Try again tomorrow.',
+      },
+      'universal-import'
+    );
     expect(out).toMatchObject({ target: 'flashcards', truncated: false });
 
     const a = deps({
@@ -390,7 +397,12 @@ describe('runConversion', () => {
       isStaff: vi.fn(() => Promise.resolve(false)),
     });
     await runConversion(req('flashcards'), 'u', TOKEN, a);
-    expect(a.record).toHaveBeenCalledWith(TOKEN, 'u', 'import-ai-flashcards');
+    expect(a.record).toHaveBeenCalledWith(
+      TOKEN,
+      'u',
+      'import-ai-flashcards',
+      'universal-import'
+    );
     expect(a.charge).not.toHaveBeenCalled();
   });
 
@@ -719,5 +731,203 @@ describe('board safety', () => {
     await expect(
       runConversion(req('flashcards'), 'u', TOKEN, d)
     ).rejects.toThrow(/turned off/);
+  });
+});
+
+const RUBRIC_FILE = { mimeType: 'application/pdf', data: 'JVBERi0xLjQK' };
+const rubricReq = (): ConversionRequest => ({
+  target: 'rubric',
+  source: { title: 'Essay rubric', url: '', text: '' },
+  clipped: false,
+  file: RUBRIC_FILE,
+});
+const levelsAnswer = JSON.stringify({
+  title: 'Essay',
+  layout: 'levels',
+  criteria: [
+    {
+      name: 'Thesis',
+      levels: [
+        { label: 'Beginning', points: 1, description: 'No claim' },
+        { label: 'Exceeds', points: 4, description: 'Sharp claim' },
+      ],
+    },
+  ],
+  rows: [],
+  warnings: [],
+});
+
+describe('rubric reading', () => {
+  it('takes a PDF, Word file or picture in place of text, for rubrics only', () => {
+    const parsed = parseConversionRequest({
+      target: 'rubric',
+      source: { title: 'R', url: '' },
+      file: RUBRIC_FILE,
+    });
+    expect(parsed.file).toEqual(RUBRIC_FILE);
+    expect(parsed.source.text).toBe('');
+    expect(() =>
+      parseConversionRequest({
+        target: 'flashcards',
+        source: { title: 'R', url: '' },
+        file: RUBRIC_FILE,
+      })
+    ).toThrow();
+    for (const file of [
+      { mimeType: 'text/html', data: 'PGI+' },
+      { mimeType: 'application/pdf', data: 'not base64!' },
+      {
+        mimeType: 'application/pdf',
+        data: 'A'.repeat(Math.ceil(MAX_RUBRIC_FILE_BYTES / 3) * 4 + 4),
+      },
+    ])
+      expect(() =>
+        parseConversionRequest({ target: 'rubric', source: {}, file })
+      ).toThrow();
+    expect(() =>
+      parseConversionRequest({ target: 'rubric', source: { text: '  ' } })
+    ).toThrow();
+  });
+
+  it('sends the file beside the prompt and asks for a transcription', () => {
+    const prompt = buildConversionPrompt(rubricReq(), null);
+    expect(prompt.file).toEqual(RUBRIC_FILE);
+    expect(prompt.systemInstruction).toMatch(/Never reword/);
+    const text = buildConversionPrompt(
+      { ...rubricReq(), file: undefined, source: SOURCE },
+      null
+    );
+    expect(text.file).toBeUndefined();
+    expect(text.userText).toContain('<source>');
+  });
+
+  it('reads a levels grid and numbers levels when the rubric prints no points', () => {
+    const out = parseRubricResponse(levelsAnswer, SOURCE);
+    expect(out.layout).toBe('levels');
+    expect(out.criteria[0].levels.map((l) => l.points)).toEqual([1, 4]);
+    const unscored = parseRubricResponse(
+      JSON.stringify({
+        title: 'R',
+        layout: 'levels',
+        criteria: [
+          {
+            name: 'Voice',
+            levels: [
+              { label: 'Approaching', points: null },
+              { label: 'Meets', points: null },
+            ],
+          },
+        ],
+        rows: [],
+        warnings: [],
+      }),
+      SOURCE
+    );
+    expect(unscored.criteria[0].levels.map((l) => l.points)).toEqual([1, 2]);
+    expect(unscored.warnings).toContain(
+      'No points were printed. Levels were numbered from 1.'
+    );
+  });
+
+  it("reads scoring-guide rows with the quiz reader's row rules", () => {
+    const out = parseRubricResponse(
+      JSON.stringify({
+        title: 'FRQ',
+        layout: 'guide',
+        criteria: [],
+        rows: [
+          {
+            letter: 'a',
+            prompt: 'Explain',
+            points: 2,
+            credit: ['Names a cause'],
+            notes: [],
+          },
+        ],
+        warnings: [],
+      }),
+      SOURCE
+    );
+    expect(out.layout).toBe('guide');
+    expect(out.rows[0]).toMatchObject({ letter: 'A', points: 2 });
+    expect(out.criteria).toEqual([]);
+  });
+
+  it('follows the filled list over a wrong layout label, with only its warnings', () => {
+    const out = parseRubricResponse(
+      JSON.stringify({
+        title: 'Mislabeled',
+        layout: 'levels',
+        criteria: [],
+        rows: [
+          { letter: 'a', prompt: 'Explain', points: 2, credit: [], notes: [] },
+        ],
+        warnings: ['Smudged', 'Smudged'],
+      }),
+      SOURCE
+    );
+    expect(out.layout).toBe('guide');
+    expect(out.warnings).toEqual(['Smudged']);
+    const levels = parseRubricResponse(
+      JSON.stringify({
+        title: 'Grid',
+        layout: 'guide',
+        criteria: [{ name: 'Ideas', levels: [{ label: 'Meets', points: 3 }] }],
+        rows: [],
+        warnings: [],
+      }),
+      SOURCE
+    );
+    expect(levels.layout).toBe('levels');
+    expect(levels.criteria).toHaveLength(1);
+  });
+
+  it('refuses a reply with no rubric in it', () => {
+    expect(() =>
+      parseRubricResponse(
+        JSON.stringify({
+          title: 'x',
+          layout: 'levels',
+          criteria: [],
+          rows: [],
+        }),
+        SOURCE
+      )
+    ).toThrow(/No rubric/);
+  });
+
+  it('grants and meters rubric reading under its own flag', async () => {
+    const rubricOn = vi.fn((target: ConversionRequest['target']) =>
+      Promise.resolve(
+        importAiAccess(
+          { enabled: true, ai: { rubric: { enabled: true } } },
+          target,
+          20
+        )
+      )
+    );
+    const legacyOnly = deps();
+    await expect(
+      runConversion(rubricReq(), 'u', TOKEN, legacyOnly)
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    const d = deps({
+      aiAccess: rubricOn,
+      generate: vi.fn(() => Promise.resolve(levelsAnswer)),
+    });
+    const out = await runConversion(rubricReq(), 'u', TOKEN, d);
+    expect(out.target).toBe('rubric');
+    expect(d.granted).toHaveBeenCalledWith(TOKEN, 'u', 'rubric-ai-import');
+    expect(vi.mocked(d.charge).mock.calls[0][2].key).toBe('import-ai-rubric');
+    expect(vi.mocked(d.charge).mock.calls[0][3]).toBe('rubric-ai-import');
+    expect(vi.mocked(d.generate).mock.calls[0][0]).toBe('rubric-import');
+
+    const off = deps({
+      aiAccess: rubricOn,
+      granted: vi.fn(() => Promise.resolve(false)),
+    });
+    await expect(
+      runConversion(rubricReq(), 'u', TOKEN, off)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(off.charge).not.toHaveBeenCalled();
   });
 });
