@@ -645,21 +645,22 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       )}
 
       {!isFiltering && (
-        <SegmentedControl
-          fullWidth
-          size="xxs"
-          className="mx-4 mt-3 shrink-0"
-          value={activeTab}
-          onChange={setActiveTab}
-          options={SETTINGS_TABS.map((tab) => ({
-            value: tab,
-            label: t(`widgetSettings.common.tabs.${tab}`),
-            anchor:
-              tab === 'settings'
-                ? tourAttr('settings.tab-settings', widget.id, widget.type)
-                : tourAttr('settings.tab-style', widget.id, widget.type),
-          }))}
-        />
+        <div className="mx-4 mt-3 shrink-0">
+          <SegmentedControl
+            fullWidth
+            size="xxs"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={SETTINGS_TABS.map((tab) => ({
+              value: tab,
+              label: t(`widgetSettings.common.tabs.${tab}`),
+              anchor:
+                tab === 'settings'
+                  ? tourAttr('settings.tab-settings', widget.id, widget.type)
+                  : tourAttr('settings.tab-style', widget.id, widget.type),
+            }))}
+          />
+        </div>
       )}
 
       <div
