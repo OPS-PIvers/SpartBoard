@@ -338,7 +338,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
         variant="quiet"
         textCase="sentence"
         size="xs"
-        className="w-24 justify-between"
+        className="w-24 justify-between!"
       >
         {styleOptions.find((o) => o.value === style)?.label}
         <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden />

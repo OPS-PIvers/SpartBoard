@@ -132,12 +132,13 @@ const SITES: Record<string, () => React.ReactElement> = {
 };
 
 export const SectionLabelDevHarness: React.FC = () => {
-  const site =
-    new URLSearchParams(window.location.search).get('site') ?? 'gallery';
+  const asked = new URLSearchParams(window.location.search).get('site');
+  const site = Object.keys(SITES).find((key) => key === asked) ?? 'gallery';
+  const render = Object.hasOwn(SITES, site) ? SITES[site] : undefined;
   return (
     <AuthProvider>
       <div className="min-h-screen bg-slate-100 p-8">
-        {(SITES[site] ?? SITES.gallery)()}
+        {typeof render === 'function' ? render() : SITES.gallery()}
       </div>
     </AuthProvider>
   );
