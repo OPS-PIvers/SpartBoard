@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ScoreboardKeypad } from './ScoreboardKeypad';
 import { ScoreboardItem } from './ScoreboardItem';
@@ -168,7 +168,11 @@ describe('Scoreboard chevron menus', () => {
   };
   const pick = (menu: string, item: string) => {
     fireEvent.click(screen.getByRole('button', { name: menu }));
-    fireEvent.click(screen.getByRole('menuitem', { name: item }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: menu })).getByRole('button', {
+        name: item,
+      })
+    );
   };
 
   it.each(['cards', 'list'] as const)(

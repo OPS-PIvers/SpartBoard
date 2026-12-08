@@ -170,9 +170,10 @@ export const ScoreboardItem = React.memo(
       onOpenKeypad,
       fieldKey,
       widgetId,
+      bgClass: colorClass,
       textClass: buttonIconColor,
-      chevronWidth: 'clamp(16px, 12cqmin, 64px)',
-      chevronSize: 'clamp(12px, 10cqmin, 40px)',
+      chevronWidth: 'clamp(12px, 9cqmin, 44px)',
+      chevronSize: 'clamp(10px, 7cqmin, 32px)',
     };
     const amountButtonClass = `bg-white ${buttonIconColor} rounded-lg ${chip} hover:bg-slate-50 active:scale-95 transition shrink min-w-0 font-black tabular-nums leading-none`;
     const amountButtonStyle: React.CSSProperties = {
@@ -181,7 +182,7 @@ export const ScoreboardItem = React.memo(
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
-    const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh - ${onOpenKeypad ? 26 : 0}cqmin) / ${(
+    const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh - ${onOpenKeypad ? 20 : 0}cqmin) / ${(
       0.62 * digitCount
     ).toFixed(2)}), 50cqh), 220px)`;
 

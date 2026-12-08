@@ -68,9 +68,10 @@ export const ScoreboardRowItem = React.memo(
       onOpenKeypad,
       fieldKey,
       widgetId,
+      bgClass: colorClass,
       textClass: buttonIconColor,
-      chevronWidth: 'min(18px, 5cqmin)',
-      chevronSize: 'min(12px, 3.5cqmin)',
+      chevronWidth: 'min(14px, 3.5cqmin)',
+      chevronSize: 'min(10px, 2.5cqmin)',
     };
 
     return (
