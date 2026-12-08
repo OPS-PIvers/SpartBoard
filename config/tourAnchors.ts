@@ -16697,6 +16697,18 @@ export const TOUR_ANCHORS = {
     label: 'Next student button in Next Up',
     perWidget: true,
   },
+  'need-do-put-then.toggle-need': {
+    label: 'Need panel toggle in Need Do Put Then',
+    perWidget: true,
+  },
+  'need-do-put-then.toggle-then': {
+    label: 'Then panel toggle in Need Do Put Then',
+    perWidget: true,
+  },
+  'need-do-put-then.toggle-put': {
+    label: 'Put panel toggle in Need Do Put Then',
+    perWidget: true,
+  },
   'need-do-put-then.column-title': {
     label: 'Column title in Need Do Put Then',
     perWidget: true,
@@ -17211,6 +17223,17 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.next-up.theme-color': {
     label: 'Theme color swatch in Next Up settings',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.restore-defaults': {
+    label: 'Restore defaults button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+    destructive: true,
+  },
+  'widget-settings.need-do-put-then.add-item': {
+    label: 'Add item button in Need Do Put Then settings',
     perField: true,
     panel: true,
   },

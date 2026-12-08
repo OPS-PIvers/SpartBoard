@@ -3,7 +3,7 @@
     {
       "version": "2026.12.08.1",
       "date": "2026-12-08",
-      "title": "Quiz results, Group Maker names and a full Edit Class page",
+      "title": "Quiz results, Group Maker names and rubric printing",
       "overview": [
         {
           "type": "feature",
@@ -11,9 +11,6 @@
           "items": [
             {
               "text": "Change the Final score in Results on a quiz with more than one attempt. Select Latest, Highest or Average."
-            },
-            {
-              "text": "On a new attempt, students can show their answers from the last attempt. Turn on Show responses from previous attempts when you assign."
             },
             {
               "text": "Published scores now update when you regrade an answer. You don't need to publish again."
@@ -38,15 +35,6 @@
             },
             {
               "text": "Display name sets how student names show in each group."
-            }
-          ]
-        },
-        {
-          "type": "improvement",
-          "subtitle": "Classes",
-          "items": [
-            {
-              "text": "Edit Class opens as a full page. Switch to another class without closing the page."
             }
           ]
         },
@@ -90,12 +78,6 @@
       "widget": "quiz",
       "date": "2026-12-08",
       "text": "Change the Final score in Results on a quiz with more than one attempt. Select Latest, Highest or Average."
-    },
-    {
-      "id": "quiz-previous-answers-2026-12-08",
-      "widget": "quiz",
-      "date": "2026-12-08",
-      "text": "On a new attempt, students can show their answers from the last attempt. Turn on Show responses from previous attempts when you assign."
     },
     {
       "id": "quiz-published-score-sync-2026-12-08",

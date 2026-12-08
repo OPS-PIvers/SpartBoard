@@ -71715,6 +71715,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "need-do-put-then.toggle-need",
+    "label": "Need panel toggle in Need Do Put Then",
+    "scope": "widget"
+  },
+  {
+    "id": "need-do-put-then.toggle-then",
+    "label": "Then panel toggle in Need Do Put Then",
+    "scope": "widget"
+  },
+  {
+    "id": "need-do-put-then.toggle-put",
+    "label": "Put panel toggle in Need Do Put Then",
+    "scope": "widget"
+  },
+  {
     "id": "need-do-put-then.column-title",
     "label": "Column title in Need Do Put Then",
     "scope": "widget",
@@ -73563,6 +73578,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.restore-defaults",
+    "label": "Restore defaults button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "destructive": true
+  },
+  {
+    "id": "widget-settings.need-do-put-then.add-item",
+    "label": "Add item button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true
   },
   {
     "id": "widget-settings.need-do-put-then.section-title",

@@ -324,6 +324,7 @@ export const SURFACES: TourSurfaceMap = {
     label: 'Need / Do / Put / Then settings',
     kind: 'settings-drawer',
     files: [
+      'components/widgets/NeedDoPutThen/settingsFields.tsx',
       'components/widgets/NeedDoPutThen/redesign/MaterialsLinkField.tsx',
       'components/widgets/NeedDoPutThen/redesign/settingsFields.tsx',
     ],

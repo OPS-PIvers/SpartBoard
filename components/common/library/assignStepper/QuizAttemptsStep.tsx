@@ -36,12 +36,15 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
   flashcards = false,
 }) => {
   const { t } = useTranslation();
-  const { timeLimitOn } = useQuizRuleGates();
+  const { timeLimitOn, previousAnswersOn } = useQuizRuleGates();
   const o = value.sessionOptions;
   const minutes = clampQuizTimeLimitMinutes(o.timeLimitMinutes);
   const timeLabel = t('quizTimeLimit.label', 'Time limit');
   const previousRows =
-    !flashcards && value.sessionMode === 'student' && value.attemptLimit !== 1;
+    previousAnswersOn === true &&
+    !flashcards &&
+    value.sessionMode === 'student' &&
+    value.attemptLimit !== 1;
   const previousOn = o.showPreviousAnswers === true;
 
   return (

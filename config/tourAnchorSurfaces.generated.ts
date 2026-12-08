@@ -3840,6 +3840,9 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'traffic-light.light': ['widgets.traffic.face'],
     'next-up.reset-queue': ['widgets.next-up.face'],
     'next-up.next-student': ['widgets.next-up.face'],
+    'need-do-put-then.toggle-need': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.toggle-then': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.toggle-put': ['widgets.need-do-put-then.face'],
     'need-do-put-then.column-title': ['widgets.need-do-put-then.face'],
     'need-do-put-then.column-style': ['widgets.need-do-put-then.face'],
     'need-do-put-then.column-close': ['widgets.need-do-put-then.face'],
@@ -3951,6 +3954,12 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'widget-settings.next-up.end-and-save': ['widgets.next-up.settings'],
     'widget-settings.next-up.discard': ['widgets.next-up.settings'],
     'widget-settings.next-up.theme-color': ['widgets.next-up.settings'],
+    'widget-settings.need-do-put-then.restore-defaults': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.add-item': [
+      'widgets.need-do-put-then.settings',
+    ],
     'widget-settings.need-do-put-then.section-title': [
       'widgets.need-do-put-then.settings',
     ],

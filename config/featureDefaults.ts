@@ -70,6 +70,8 @@ import {
   Settings2,
   Users,
   UserCheck,
+  History,
+  ListTodo,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1420,6 +1422,44 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'lunchCount',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'need-do-put-then-redesign': {
+    label: 'Need Do Put Then redesign',
+    icon: ListTodo,
+    description:
+      'Columns you turn on and off, edit on the board and Materials sync.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'need-do-put-then',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'class-editor-page': {
+    label: 'Edit Class page',
+    icon: Users,
+    description:
+      'Edit Class opens as a full page. Teachers switch between classes without closing it.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Paul (Dec 4 2026): students can show their last attempt's answers during a retake.
+  'previous-attempt-answers': {
+    label: 'Previous responses on retakes',
+    icon: History,
+    description:
+      'Students can show their responses from the last attempt during a retake. Teachers turn it on when assigning.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Previous responses on retakes',
+    group: 'assigning',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,

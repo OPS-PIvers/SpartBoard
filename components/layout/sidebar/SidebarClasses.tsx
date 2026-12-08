@@ -158,6 +158,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const studentPageOn = canAccessFeature('class-student-page');
   const coursesOn = canAccessFeature('course-agenda');
   const supportStaffOn = canAccessFeature('support-staff');
+  const classEditorPage = canAccessFeature('class-editor-page');
   const [supportStaffRoster, setSupportStaffRoster] =
     useState<ClassRoster | null>(null);
   const supportStaffNotes = useSupportStaffClassNotes(supportStaffOn);
@@ -480,31 +481,32 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   // The open class's own actions, for the Edit Class page header.
   const editorKey = `${editingRosterId ?? ''}:${editorReloads}`;
   const reloadEditor = () => setEditorReloads((n) => n + 1);
-  const editorActions = editingRoster
-    ? classActionItems(t, {
-        roster: editingRoster,
-        classLinkEnabled,
-        onSyncClassLink: () =>
-          setClassLinkMode({
-            kind: 'merge',
-            rosterId: editingRoster.id,
-            rosterName: editingRoster.name,
-          }),
-        onLinkClassroom: () => setLinkingRoster(editingRoster),
-        onViewStudentPage:
-          studentPageOn && studentPageClassId(editingRoster)
-            ? () => setStudentPage({ roster: editingRoster })
-            : undefined,
-        onDelete: () => void handleDelete(editingRoster),
-        onSupportStaff:
-          supportStaffOn &&
-          supportStaffClass(editingRoster, isDevProject || isAdmin === true)
-            ? () => setSupportStaffRoster(editingRoster)
-            : undefined,
-      })
-    : undefined;
+  const editorActions =
+    classEditorPage && editingRoster
+      ? classActionItems(t, {
+          roster: editingRoster,
+          classLinkEnabled,
+          onSyncClassLink: () =>
+            setClassLinkMode({
+              kind: 'merge',
+              rosterId: editingRoster.id,
+              rosterName: editingRoster.name,
+            }),
+          onLinkClassroom: () => setLinkingRoster(editingRoster),
+          onViewStudentPage:
+            studentPageOn && studentPageClassId(editingRoster)
+              ? () => setStudentPage({ roster: editingRoster })
+              : undefined,
+          onDelete: () => void handleDelete(editingRoster),
+          onSupportStaff:
+            supportStaffOn &&
+            supportStaffClass(editingRoster, isDevProject || isAdmin === true)
+              ? () => setSupportStaffRoster(editingRoster)
+              : undefined,
+        })
+      : undefined;
   const editorGroup =
-    coursesOn && editingRoster
+    classEditorPage && coursesOn && editingRoster
       ? courseGroups(spartCourses, rosters).find((g) =>
           g.rosters.some((r) => r.id === editingRoster.id)
         )
@@ -731,11 +733,16 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             settings: canAccessFeature('group-settings'),
           }}
           bellPeriodOptions={bellPeriodOptions}
-          classNav={{
-            rosters,
-            onSwitch: setEditingRosterId,
-            style: CLASS_NAV_STYLE,
-          }}
+          variant={classEditorPage ? 'page' : 'modal'}
+          classNav={
+            classEditorPage
+              ? {
+                  rosters,
+                  onSwitch: setEditingRosterId,
+                  style: CLASS_NAV_STYLE,
+                }
+              : undefined
+          }
           classActions={editorActions}
           classExtras={
             editorGroup ? (

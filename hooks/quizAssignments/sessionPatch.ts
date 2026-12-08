@@ -36,6 +36,8 @@ type SessionGates = {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
   pageProtectionsOn: boolean;
+  /** Flag previous-attempt-answers; absent reads as off. */
+  previousAnswersOn?: boolean;
   /** False for a Quiz assessment: game extras are written off. */
   reviewGame: boolean;
 };
@@ -43,7 +45,8 @@ type SessionGates = {
 /** Options mirrored onto the session doc; a `gate` limits writing only, since a clear always moves toward off. */
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
-  gate?: 'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'reviewGame';
+  gate?:
+    'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'previousAnswersOn' | 'reviewGame';
 }> = [
   { key: 'tabWarningsEnabled' },
   { key: 'tabWarningThreshold' },
@@ -65,9 +68,9 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'readAloudAll' },
   { key: 'showScoreOnSubmit', gate: 'scoreOnSubmitOn' },
   { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
-  { key: 'showPreviousAnswers' },
-  { key: 'showPreviousVerdicts' },
-  { key: 'allowPreviousAnswerCopy' },
+  { key: 'showPreviousAnswers', gate: 'previousAnswersOn' },
+  { key: 'showPreviousVerdicts', gate: 'previousAnswersOn' },
+  { key: 'allowPreviousAnswerCopy', gate: 'previousAnswersOn' },
 ];
 
 /** Flatten session-option toggles onto the session doc's mirror fields. */
@@ -141,7 +144,7 @@ export function previousAnswersSessionFields(
   };
 }
 
-/** Protection for results shown on submit: only with per-question results on. */
+/** Protection for results shown on submit: only with per-question results on (flag submit-results-publish). */
 export function submitResultsProtection(
   o: Pick<
     QuizSessionOptions,

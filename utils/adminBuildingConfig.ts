@@ -431,7 +431,8 @@ export const getAdminBuildingConfig = (
       // SurfaceColorSettings / TextSizePresetSettings primitives, so
       // `fontFamily` is a prefixed `FONTS`-id (validated by
       // `isWidgetFontFamily`). All five fields are actively consumed by
-      // NeedDoPutThen/redesign/RedesignedWidget.tsx.
+      // NeedDoPutThen/Widget.tsx (getFontClass, hexToRgba, fontColor,
+      // resolveTextPresetMultiplier).
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;

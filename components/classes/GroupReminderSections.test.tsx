@@ -15,7 +15,7 @@ import type { GroupEditorSteps } from '@/utils/groupReminders';
 // An existing class saves on its own; closing flushes it. New Class still has Save.
 const saveClassButton = () =>
   screen.queryByRole('button', { name: /^save$/i }) ??
-  screen.getByRole('button', { name: /^back to my classes$/i });
+  screen.getByRole('button', { name: /^close$/i });
 
 vi.mock('@/components/common/library/assignStepper/SupportsEditor', () => ({
   SupportsEditor: () => null,

@@ -12414,6 +12414,12 @@ export type GlobalFeature =
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
+  /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
+  | 'need-do-put-then-redesign'
+  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
+  | 'class-editor-page'
+  /** Students can show their answers from the last attempt during a retake. */
+  | 'previous-attempt-answers'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */

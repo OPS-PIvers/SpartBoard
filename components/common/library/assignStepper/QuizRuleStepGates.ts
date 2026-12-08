@@ -19,5 +19,6 @@ export const useQuizRuleGates = (): QuizRuleGates => {
     stimulusQuotesOn: can('quiz-stimulus-quotes'),
     pageProtectionsOn: can(PAGE_PROTECTIONS_FEATURE),
     schoolProfileOn: can(SCHOOL_PROFILE_FEATURE),
+    previousAnswersOn: can('previous-attempt-answers'),
   };
 };

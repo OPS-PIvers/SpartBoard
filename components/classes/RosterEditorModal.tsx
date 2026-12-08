@@ -99,18 +99,20 @@ interface RosterEditorModalProps {
   groupReminderEmailsEnabled?: boolean;
   /** Host-resolved per-step gates for the group editor. */
   groupSteps?: GroupEditorSteps;
-  /** The teacher's classes, to switch without closing. */
+  /** `page` (flag class-editor-page) fills the screen with a back arrow and class switching. */
+  variant?: 'modal' | 'page';
+  /** Page only: the teacher's classes, to switch without closing. */
   classNav?: {
     rosters: readonly ClassRoster[];
     onSwitch: (rosterId: string) => void;
     /** `rail` lists classes down the left; `menu` opens them from the header title. */
     style: 'rail' | 'menu';
   };
-  /** The open class's actions menu (the My Classes row menu). */
+  /** Page only: the open class's actions menu (the My Classes row menu). */
   classActions?: OverflowMenuItem[];
-  /** Shown beside Bell period, such as the class's Agenda. */
+  /** Page only: shown beside Bell period, such as the class's Agenda. */
   classExtras?: React.ReactNode;
-  /** Show each student's support staff (flag support-staff, on a class that can have them). */
+  /** Page only: show each student's support staff (flag support-staff, on a class that can have them). */
   supportStaffEnabled?: boolean;
   /** Dev harness only: support staff served without the backend. */
   supportStaffFixture?: {
@@ -151,6 +153,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   groupRemindersEnabled = false,
   groupReminderEmailsEnabled = false,
   groupSteps = ALL_GROUP_STEPS,
+  variant = 'modal',
   classNav,
   supportStaffEnabled = false,
   supportStaffFixture,
@@ -158,10 +161,11 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   classExtras,
 }) => {
   const { t } = useTranslation();
+  const isPage = variant === 'page';
   const supportContacts = useRosterSupportContacts(
     roster,
-    supportStaffEnabled,
-    supportStaffFixture
+    isPage && supportStaffEnabled,
+    isPage ? supportStaffFixture : undefined
   );
   const {
     name,
@@ -566,7 +570,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     <div
       role="alert"
       title={roster?.loadError}
-      className="min-h-[38px] flex items-center gap-1.5 px-2 text-sm font-bold text-white"
+      className={`min-h-[38px] flex items-center gap-1.5 px-2 text-sm font-bold ${isPage ? 'text-white' : 'text-red-600'}`}
     >
       <AlertTriangle size={16} aria-hidden="true" />
       {t('sidebar.classes.loadFailed', {
@@ -581,7 +585,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       <AutosaveIndicator
         status={autosave.status === 'idle' ? 'saved' : autosave.status}
         onRetry={() => void autosave.flush({ force: true })}
-        onAccent
+        onAccent={isPage}
       />
     </div>
   ) : (
@@ -589,7 +593,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       onClick={handleSave}
       disabled={!name.trim() || saving || sharesInFlight > 0}
       {...tourAttr('roster-editor.save')}
-      className="bg-white text-brand-blue-primary hover:bg-brand-blue-lighter px-5 py-2 rounded-xl flex gap-1.5 items-center text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className={`${isPage ? 'bg-white text-brand-blue-primary hover:bg-brand-blue-lighter' : 'bg-brand-blue-primary text-white hover:bg-brand-blue-dark shadow-xs'} px-5 py-2 rounded-xl flex gap-1.5 items-center text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
     >
       {saving ? (
         <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -603,7 +607,9 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   );
 
   const body = (
-    <div className="flex flex-col gap-3 min-h-0 flex-1 min-w-0 px-4 pt-4 pb-6 md:px-6 md:pt-5">
+    <div
+      className={`flex flex-col gap-3 min-h-0 ${isPage ? 'flex-1 min-w-0 px-4 pt-4 pb-6 md:px-6 md:pt-5' : 'h-full'}`}
+    >
       <div className="flex flex-wrap items-center gap-3 shrink-0">
         <input
           className="flex-1 min-w-[240px] px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold"
@@ -648,7 +654,8 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             </select>
           </label>
         )}
-        {classExtras}
+        {isPage && classExtras}
+        {!isPage && statusSlot}
       </div>
 
       {changedElsewhere && !loadFailed && (
@@ -732,13 +739,20 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             emptyText={t('sidebar.classes.columns', {
               defaultValue: 'Columns',
             })}
-            summary={t('sidebar.classes.columns', { defaultValue: 'Columns' })}
+            className={isPage ? '' : 'w-64'}
+            summary={
+              isPage
+                ? t('sidebar.classes.columns', { defaultValue: 'Columns' })
+                : undefined
+            }
             icon={
-              <Columns3
-                size={16}
-                className="shrink-0 text-slate-500"
-                aria-hidden="true"
-              />
+              isPage ? (
+                <Columns3
+                  size={16}
+                  className="shrink-0 text-slate-500"
+                  aria-hidden="true"
+                />
+              ) : undefined
             }
             options={columnOptions}
             anchor={tourAttr('roster-editor.columns')}
@@ -927,6 +941,22 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       )}
     </div>
   );
+
+  if (!isPage) {
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={() => void requestClose()}
+        allowFullscreen
+        maxWidth="max-w-5xl"
+        className="h-[85vh]"
+        contentClassName="px-6 pb-6 flex flex-col"
+        title={baseTitle}
+      >
+        {body}
+      </Modal>
+    );
+  }
 
   const navRosters = roster && classNav ? classNav.rosters : [];
   const classMenu =

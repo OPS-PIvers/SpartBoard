@@ -1,4 +1,4 @@
-// Edit Class page on fixtures at /class-editor-dev?nav=rail|menu (dev builds only).
+// Edit Class page (flag class-editor-page) on fixtures at /class-editor-dev?nav=rail|menu|modal (dev builds only).
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classActionItems } from '@/components/layout/sidebar/classActionItems';
@@ -102,10 +102,10 @@ const FIXTURE: {
   },
 };
 
-const navFromUrl = (): 'rail' | 'menu' =>
-  new URLSearchParams(window.location.search).get('nav') === 'menu'
-    ? 'menu'
-    : 'rail';
+const navFromUrl = (): 'rail' | 'menu' | 'modal' => {
+  const v = new URLSearchParams(window.location.search).get('nav');
+  return v === 'menu' || v === 'modal' ? v : 'rail';
+};
 
 const Harness: React.FC = () => {
   const [rosters, setRosters] = useState(INITIAL);
@@ -143,11 +143,16 @@ const Harness: React.FC = () => {
             { buildingId: 'hs', periodId: 'p1', label: '1st Hour' },
             { buildingId: 'hs', periodId: 'p2', label: '2nd Hour' },
           ]}
-          classNav={{
-            rosters,
-            onSwitch: setEditingId,
-            style: nav,
-          }}
+          variant={nav === 'modal' ? 'modal' : 'page'}
+          classNav={
+            nav === 'modal'
+              ? undefined
+              : {
+                  rosters,
+                  onSwitch: setEditingId,
+                  style: nav,
+                }
+          }
           supportStaffEnabled
           supportStaffFixture={FIXTURE}
           classActions={classActionItems(t, {

@@ -1,1 +1,0 @@
-| PT-317 | Live tours for subs (`subs-live-tours`, #6616) | Save its Previews row once on prod. Make a Help item for the Substitutes audience, share a board with a sub and open /subs as them: the Help button lists and plays it, and teachers' Help Center doesn't show it. | "Live tours for subs is Public: retire `subs-live-tours` and add the changelog entry." |
