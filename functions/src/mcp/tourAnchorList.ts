@@ -77741,6 +77741,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "activity-wall-editor.layout-card",
+    "label": "Layout card in the Activity Wall editor layout picker",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.activity-wall.editor",
+        "kind": "modal",
+        "path": [
+          "activity-wall.empty-open-library",
+          "library-shell.new:activity-wall"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "activity-wall-editor.section",
     "label": "Collapsible section header in the Activity Wall editor",
     "scope": "field",

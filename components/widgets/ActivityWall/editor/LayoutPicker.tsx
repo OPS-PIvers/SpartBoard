@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ActivityWallLayout } from '@/types';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { LAYOUT_OPTIONS } from './layoutOptions';
 
 interface LayoutPickerProps {
@@ -26,10 +26,14 @@ export const LayoutPicker: React.FC<LayoutPickerProps> = ({
     {LAYOUT_OPTIONS.map((option) => {
       const selected = value === option.layout;
       return (
-        // no-tour-anchor: one card per layout, the tour points at the Layout picker group
         <button
           key={option.layout}
           type="button"
+          {...tourFieldAttr(
+            'activity-wall-editor.layout-card',
+            widgetType,
+            option.layout
+          )}
           aria-pressed={selected}
           onClick={() => onSelect(option.layout)}
           className={`flex flex-col items-start gap-2 rounded-xl border p-3 text-left transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
