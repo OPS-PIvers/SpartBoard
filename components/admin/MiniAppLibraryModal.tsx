@@ -33,6 +33,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MiniAppLibraryModalProps {
   onClose: () => void;
@@ -232,9 +233,15 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             <AppWindow className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-widest">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              weight="black"
+              tone="ink"
+              space="none"
+            >
               Global Mini App Library
-            </h3>
+            </SectionLabel>
             <p className="text-xxs text-slate-400 font-medium">
               {view === 'list'
                 ? `${apps.length} app${apps.length !== 1 ? 's' : ''} published`
@@ -268,9 +275,15 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                 <AppWindow className="w-10 h-10 stroke-slate-300" />
               </div>
               <div className="text-center">
-                <p className="font-black text-sm uppercase tracking-widest mb-1">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="inherit"
+                  space="xs"
+                >
                   No apps yet
-                </p>
+                </SectionLabel>
                 <p className="text-xs">
                   Create your first app to share it with teachers.
                 </p>

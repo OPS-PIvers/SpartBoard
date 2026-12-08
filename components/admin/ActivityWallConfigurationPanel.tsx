@@ -19,6 +19,7 @@ import {
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Both defaults surfaces share one buildingDefaults[buildingId] record.
 type ActivityWallBuildingRecord = ActivityWallBuildingConfig &
@@ -292,9 +293,9 @@ export const ActivityWallConfigurationPanel: React.FC<
       </div>
 
       <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
+        <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="xs">
           Appearance Defaults
-        </h4>
+        </SectionLabel>
         <p className="text-xs text-slate-500 font-bold mb-3">
           Pre-populates new Activity Wall widgets in this building. Teachers can
           still change these per widget.

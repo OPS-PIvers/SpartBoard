@@ -32,6 +32,7 @@ import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { HexColorField } from './HexColorField';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GraphicOrganizerConfigurationModalProps {
   isOpen: boolean;
@@ -710,9 +711,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                         {Object.keys(currentTemplateDraft.defaultNodes).map(
                           (nodeKey) => (
                             <div key={nodeKey}>
-                              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                              <SectionLabel
+                                size="xs"
+                                weight="semibold"
+                                tracking="wider"
+                                space="xs"
+                              >
                                 {nodeKey}
-                              </label>
+                              </SectionLabel>
                               <input
                                 type="text"
                                 {...tourFieldAttr(

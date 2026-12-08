@@ -37,6 +37,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { AddLink } from '@/components/common/AddLink';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface RoutineGuideConfigurationPanelProps {
   config: RoutineGuideGlobalConfig;
   onChange: (newConfig: RoutineGuideGlobalConfig) => void;
@@ -496,9 +497,15 @@ export const RoutineGuideConfigurationPanel: React.FC<
     <div className="space-y-6">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Categories
-          </h5>
+          </SectionLabel>
           <AddLink
             onClick={() =>
               saveCategories([
@@ -563,9 +570,15 @@ export const RoutineGuideConfigurationPanel: React.FC<
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h5"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Routines ({routines.length})
-          </h5>
+          </SectionLabel>
           <button
             type="button"
             {...tourTypeAttr('admin.widget-config.add', 'routineGuide')}

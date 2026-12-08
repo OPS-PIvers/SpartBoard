@@ -70,6 +70,7 @@ import {
   NewUsersPanel,
 } from './OverviewCharts';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface EngagementCounts {
   total: number;
@@ -468,9 +469,15 @@ const KpiCard: React.FC<{
     role={onClick ? 'button' : undefined}
     tabIndex={onClick ? 0 : undefined}
   >
-    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <SectionLabel
+      as="p"
+      size="xs"
+      weight="semibold"
+      tracking="wider"
+      space="none"
+    >
       {title}
-    </p>
+    </SectionLabel>
     <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
     {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
   </div>
@@ -481,9 +488,9 @@ const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
   children,
 }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
       {title}
-    </h3>
+    </SectionLabel>
     {children}
   </div>
 );
@@ -920,9 +927,15 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 
       <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            tracking="wider"
+            tone="strong"
+            space="none"
+          >
             All Widgets
-          </h3>
+          </SectionLabel>
           <input
             {...tourAttr('admin.analytics.widget-search')}
             type="text"
@@ -1623,9 +1636,15 @@ const DataTable: React.FC<{
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-200">
-        <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+        <SectionLabel
+          as="h3"
+          size="sm"
+          tracking="wider"
+          tone="strong"
+          space="none"
+        >
           {title}
-        </h3>
+        </SectionLabel>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px]">

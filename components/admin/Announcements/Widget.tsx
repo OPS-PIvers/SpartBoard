@@ -69,6 +69,7 @@ import {
 } from './dismissalDuration';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
@@ -996,10 +997,16 @@ export const AnnouncementsManager: React.FC = () => {
         <div className="flex items-center justify-between gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl mb-4">
           <div className="flex items-center gap-2 text-slate-500 pl-1">
             <Bell className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               {announcements.length} Announcement
               {announcements.length !== 1 ? 's' : ''}
-            </span>
+            </SectionLabel>
           </div>
           <Button
             {...tourAttr('admin.announcements.new')}

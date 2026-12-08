@@ -35,6 +35,7 @@ import {
   recencyBuckets,
   toWeekly,
 } from './overviewMetrics';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NAVY = '#2d3f89';
 const WEEKLY = '#7486cc';
@@ -56,9 +57,15 @@ const Panel: React.FC<
 > = ({ title, actions, children }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-      <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+      <SectionLabel
+        as="h3"
+        size="sm"
+        tracking="wider"
+        tone="strong"
+        space="none"
+      >
         {title}
-      </h3>
+      </SectionLabel>
       {actions}
     </div>
     {children}
