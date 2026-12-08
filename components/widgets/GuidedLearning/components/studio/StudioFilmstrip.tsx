@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useContext,
@@ -582,16 +583,17 @@ const FilmstripBody = React.memo(function FilmstripBody({
             }
           />
         </div>
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.paste-slide')}
           onClick={() => void uploadFromClipboard()}
           title={t('glStudio.pasteHint')}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 transition-colors hover:border-slate-400"
+          variant="outline"
+          textCase="sentence"
         >
           <Clipboard className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.paste')}
-        </button>
+        </Button>
       </div>
       {dropOverlay}
       {captureMode && (

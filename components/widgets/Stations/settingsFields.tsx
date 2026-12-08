@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { LayoutGrid, Lock, Plus, Send, Users } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
@@ -265,10 +266,10 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
           <SectionLabel as="span" weight="black" tone="faint" block={false}>
             {translate(ctx, 'stationList')}
           </SectionLabel>
-          <button
+          <Button
             type="button"
             onClick={handleAddStation}
-            className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xxs font-black uppercase tracking-widest text-white shadow-xs hover:bg-brand-blue-dark"
+            size="sm"
             {...tourAttr(
               'widget-settings.stations.add-station',
               ctx.widget.id,
@@ -277,7 +278,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
           >
             <Plus size={12} />
             {translate(ctx, 'addStation')}
-          </button>
+          </Button>
         </div>
         {stations.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white py-8 text-center">
@@ -368,10 +369,12 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                   />
                   <span>{translate(ctx, 'useGroupNamesAsTitles')}</span>
                 </label>
-                <button
+                <Button
                   type="button"
                   onClick={() => void handleImportGroupsAsStations()}
-                  className="w-full rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm font-bold text-brand-blue-primary transition-colors hover:border-brand-blue-primary hover:bg-brand-blue-lighter"
+                  variant="outline"
+                  textCase="sentence"
+                  fullWidth
                   {...tourAttr(
                     'widget-settings.stations.import-class-groups',
                     ctx.widget.id,
@@ -381,7 +384,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                   {translate(ctx, 'makeFromGroups', {
                     count: rosterGroups.length,
                   })}
-                </button>
+                </Button>
               </div>
             </div>
           )}

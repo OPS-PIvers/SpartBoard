@@ -20,6 +20,7 @@
  *                   `kind === 'video-activity'`. Read-only history.
  */
 
+import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -153,7 +154,7 @@ export const PlcVideoActivitiesTabsBody: React.FC<
         />
         {activeSubTab === 'library' && canEdit && (
           <div className="flex items-center gap-2">
-            <button
+            <Button
               {...tourAttr('plc-video.cta')}
               type="button"
               onClick={
@@ -174,13 +175,15 @@ export const PlcVideoActivitiesTabsBody: React.FC<
                     'Create a PLC video activity assignment from your personal library.',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-brand-blue-primary"
+              textCase="sentence"
+              size="sm"
+              className="aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-brand-blue-primary"
             >
               <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
               {t('plcDashboard.newAssignment.video.ctaLabel', {
                 defaultValue: 'Assign Video',
               })}
-            </button>
+            </Button>
             {videoCtaDisabledReason !== undefined && (
               <span id={videoCtaReasonId} className="sr-only">
                 {videoCtaDisabledReason}

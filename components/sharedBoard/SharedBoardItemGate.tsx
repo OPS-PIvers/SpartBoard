@@ -1,5 +1,6 @@
 // A library widget on a Synced or View-Only board that is open on a colleague's item (co-teaching plan D5).
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
@@ -72,12 +73,14 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
           {disabledReason ?? 'View only. Assign saves a copy to your library.'}
         </span>
         {!disabledReason && (
-          <button
+          <Button
             type="button"
             onClick={() => void assign()}
             disabled={copying}
             {...tourAttr('colleague-item.assign')}
-            className="flex shrink-0 items-center rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
             style={{
               gap: 'min(6px, 1.5cqmin)',
               padding: PAD,
@@ -94,7 +97,7 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
               <Copy style={{ width: ICON, height: ICON }} aria-hidden="true" />
             )}
             Assign
-          </button>
+          </Button>
         )}
       </div>
     </div>

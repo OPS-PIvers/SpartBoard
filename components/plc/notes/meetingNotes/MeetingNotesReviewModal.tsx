@@ -1,4 +1,5 @@
 // Review a drafted set of meeting notes: confirm owners, then Insert, Replace, Regenerate or Dismiss (MR-D19, MR-D23).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common/Modal';
@@ -23,9 +24,6 @@ interface MeetingNotesReviewModalProps {
   onDismiss: () => Promise<void>;
   onClose: () => void;
 }
-
-const secondary =
-  'px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors';
 
 export const MeetingNotesReviewModal: React.FC<
   MeetingNotesReviewModalProps
@@ -70,40 +68,45 @@ export const MeetingNotesReviewModal: React.FC<
 
   const footer = (
     <div className="flex w-full items-center gap-2">
-      <button
+      <Button
         {...tourAttr('plc-notes.review-insert')}
         type="button"
         disabled={busy !== null}
         onClick={() => void run('insert', () => onApply('insert', owners))}
-        className="px-3 py-1.5 rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xs font-bold disabled:opacity-50 transition-colors"
+        textCase="sentence"
+        size="sm"
       >
         {t('plcDashboard.notes.meetingNotes.insert', {
           defaultValue: 'Insert',
         })}
-      </button>
-      <button
+      </Button>
+      <Button
         {...tourAttr('plc-notes.review-replace')}
         type="button"
         disabled={busy !== null}
         onClick={() => void run('replace', () => onApply('replace', owners))}
-        className={secondary}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         {t('plcDashboard.notes.meetingNotes.replace', {
           defaultValue: 'Replace',
         })}
-      </button>
+      </Button>
       {canRegenerate && (
-        <button
+        <Button
           {...tourAttr('plc-notes.review-regenerate')}
           type="button"
           disabled={busy !== null}
           onClick={() => void run('regenerate', onRegenerate)}
-          className={secondary}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           {t('plcDashboard.notes.meetingNotes.regenerate', {
             defaultValue: 'Regenerate',
           })}
-        </button>
+        </Button>
       )}
       <TextLinkButton
         disabled={busy !== null}

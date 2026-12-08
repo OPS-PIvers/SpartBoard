@@ -135,7 +135,7 @@ const isAiButton = (el: ts.JsxElement): boolean => {
     if (ts.isJsxText(n) && /\bwith AI\b/.test(n.text)) ai = true;
     if (
       (ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) &&
-      /^(Sparkles|Wand2)$/.test(n.tagName.getText())
+      n.tagName.getText() === 'Wand2'
     )
       ai = true;
     n.forEachChild(walk);

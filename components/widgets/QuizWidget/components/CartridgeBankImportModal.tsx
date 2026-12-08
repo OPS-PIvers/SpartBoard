@@ -546,9 +546,6 @@ export const CartridgeBankImportModal: React.FC<
     );
   }
 
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
-
   const footer = (
     <div className="flex items-center justify-between gap-3 px-6 py-3 bg-white">
       <Button
@@ -563,26 +560,28 @@ export const CartridgeBankImportModal: React.FC<
         {save.kind === 'finished' ? 'Done' : 'Cancel'}
       </Button>
       {read.kind === 'ready' && save.kind === 'idle' && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.cartridge-import', 'quiz')}
           onClick={() => void runImport(selected)}
           disabled={selected.length === 0 || !name.trim()}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="w-4 h-4" />
           Import {noun(selected.length)}
-        </button>
+        </Button>
       )}
       {save.kind === 'finished' && failedRows.length > 0 && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.cartridge-retry', 'quiz')}
           onClick={() => void runImport(failedRows)}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );

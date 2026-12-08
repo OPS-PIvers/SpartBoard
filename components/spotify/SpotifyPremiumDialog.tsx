@@ -28,6 +28,7 @@
  * viewport center.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Music2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -66,14 +67,15 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
 
   const footer = (
     <div className="flex items-center justify-end gap-2">
-      <button
+      <Button
         type="button"
         {...tourAttr('music.spotify-premium-cancel')}
         onClick={onCancel}
-        className="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
+        variant="quiet"
+        textCase="sentence"
       >
         Cancel
-      </button>
+      </Button>
       <button
         type="button"
         {...tourAttr('music.spotify-premium-continue')}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -319,15 +320,16 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
             {...tourAttr('activity-wall-editor.save', widgetId, widgetType)}
-            className="rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
+            shape="xl"
           >
             {saving ? 'Saving…' : 'Save wall'}
-          </button>
+          </Button>
         </div>
       </div>
     ) : (

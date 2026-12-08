@@ -568,9 +568,6 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
     );
   }
 
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
-
   const footer = (
     <div className="flex items-center justify-between gap-3 px-6 py-3 bg-white">
       <Button
@@ -585,26 +582,28 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
         {save.kind === 'finished' ? 'Done' : 'Close'}
       </Button>
       {save.kind === 'idle' && rows.length > 0 && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.schoology-save', 'quiz')}
           onClick={() => void runSave(selected)}
           disabled={selected.length === 0}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="w-4 h-4" />
           Save {plural(selected.length, 'item')}
-        </button>
+        </Button>
       )}
       {save.kind === 'finished' && save.failed.length > 0 && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.schoology-retry', 'quiz')}
           onClick={() => void runSave(save.failed)}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );

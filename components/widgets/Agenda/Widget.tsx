@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useState } from 'react';
 import {
   AlertTriangle,
@@ -447,9 +448,10 @@ const FaceButton: React.FC<
     icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
 > = ({ icon: Icon, children, ...rest }) => (
-  <button
+  <Button
     type="button"
-    className="inline-flex items-center justify-center rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-light active:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+    textCase="sentence"
+    size="sm"
     style={{
       marginTop: 'min(8px, 2cqmin)',
       fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -464,5 +466,5 @@ const FaceButton: React.FC<
       style={{ width: 'min(18px, 4.8cqmin)', height: 'min(18px, 4.8cqmin)' }}
     />
     {children}
-  </button>
+  </Button>
 );

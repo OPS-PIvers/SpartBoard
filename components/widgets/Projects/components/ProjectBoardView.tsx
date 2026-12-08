@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -324,11 +325,13 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   }
 
   const manageGroupsButton = (
-    <button
+    <Button
       type="button"
       onClick={onManageGroups}
       {...tourAttr('projects.manage-groups', widget.id, 'projects')}
-      className="inline-flex items-center rounded-full bg-brand-blue-primary font-bold text-white"
+      textCase="sentence"
+      size="sm"
+      shape="pill"
       style={{
         gap: 'min(4px, 1cqmin)',
         padding: 'min(6px, 1.4cqmin) min(12px, 2.8cqmin)',
@@ -340,7 +343,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
         style={{ width: 'min(14px, 3.8cqmin)', height: 'min(14px, 3.8cqmin)' }}
       />
       Manage groups
-    </button>
+    </Button>
   );
 
   const body =

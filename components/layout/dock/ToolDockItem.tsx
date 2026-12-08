@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCcw, Trash2, Plus, X } from 'lucide-react';
@@ -227,17 +228,19 @@ export const ToolDockItem = React.memo(
                 ))}
               </div>
               <div className="p-1 border-t border-white/30 grid grid-cols-2 gap-1">
-                <button
+                <Button
                   {...tourTypeAttr('dock.minimized-create', tool.type)}
                   onClick={() => {
                     onAdd();
                     setShowPopover(false);
                   }}
-                  className="flex items-center justify-center gap-0.5 px-1 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold rounded-lg transition-colors"
+                  type="button"
+                  textCase="sentence"
+                  size="sm"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Create</span>
-                </button>
+                </Button>
                 <button
                   {...tourTypeAttr('dock.minimized-clear', tool.type)}
                   onClick={() => {

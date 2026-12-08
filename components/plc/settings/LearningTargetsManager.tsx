@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -88,15 +89,17 @@ const StandardsPicker: React.FC<{
           <X className="h-3 w-3" aria-hidden="true" />
         </button>
       ))}
-      <button
+      <Button
         {...tourAttr('plc-settings.target-picker-open')}
         type="button"
         onClick={() => setOpen(true)}
-        className={SECONDARY_BTN}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         {t('learningTargets.addStandards', { defaultValue: 'Standards' })}
-      </button>
+      </Button>
       {open && (
         <TargetPicker
           open
@@ -620,14 +623,15 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 })}
               </p>
               <div className="flex justify-end">
-                <button
+                <Button
                   {...tourAttr('plc-settings.target-add-save')}
                   type="submit"
                   disabled={saving || !draftLabel.trim()}
-                  className={PRIMARY_BTN}
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('learningTargets.add', { defaultValue: 'Add' })}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -657,17 +661,18 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                     count: parsePastedTargets(pasteText).length,
                   })}
                 </span>
-                <button
+                <Button
                   {...tourAttr('plc-settings.target-paste-import')}
                   type="button"
                   onClick={() => void handlePaste()}
                   disabled={
                     saving || parsePastedTargets(pasteText).length === 0
                   }
-                  className={PRIMARY_BTN}
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('learningTargets.add', { defaultValue: 'Add' })}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -810,18 +815,19 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                     <span className="truncate text-xxs text-slate-500">
                       {csvName}
                     </span>
-                    <button
+                    <Button
                       {...tourAttr('plc-settings.target-csv-import')}
                       type="button"
                       onClick={() => void handleCsvImport()}
                       disabled={saving || csvPreview.rows.length === 0}
-                      className={PRIMARY_BTN}
+                      textCase="sentence"
+                      size="sm"
                     >
                       {t('learningTargets.importCount', {
                         defaultValue: 'Import {{count}}',
                         count: csvPreview.rows.length,
                       })}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -894,17 +900,18 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
               />
             </SectionLabel>
             {canEdit && (
-              <button
+              <Button
                 {...tourAttr('plc-settings.cutoff-save')}
                 type="button"
                 onClick={() => void handleSaveCutoffs()}
                 disabled={saving || !cutoffsDirty}
-                className={PRIMARY_BTN}
+                textCase="sentence"
+                size="sm"
               >
                 {t('learningTargets.masteryCutoffs.save', {
                   defaultValue: 'Save cutoffs',
                 })}
-              </button>
+              </Button>
             )}
           </div>
         </div>

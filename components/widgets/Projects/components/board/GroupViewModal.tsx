@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
@@ -95,15 +96,17 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
             </div>
             <div className="flex items-center gap-2">
               {run.rubric && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setRubricOpen(true)}
                   {...tourTypeAttr('projects.view-rubric', 'projects')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                  variant="outline"
+                  textCase="sentence"
+                  shape="xl"
                 >
                   <ScrollText className="h-4 w-4" strokeWidth={2.25} />
                   How this is scored
-                </button>
+                </Button>
               )}
               <button
                 type="button"

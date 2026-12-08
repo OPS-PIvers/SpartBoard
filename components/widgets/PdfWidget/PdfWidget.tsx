@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FileText, Upload, ArrowLeft, Loader2 } from 'lucide-react';
 import {
@@ -433,10 +434,13 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             </SectionLabel>
           </div>
 
-          <button
+          <Button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl font-black uppercase tracking-wider shadow-sm transition-all active:scale-95 flex items-center"
+            type="button"
+            variant="danger-solid"
+            size="sm"
+            shape="xl"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
               gap: 'min(6px, 1.5cqmin)',
@@ -463,7 +467,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               />
             )}
             {uploading ? 'Uploading…' : 'Upload'}
-          </button>
+          </Button>
 
           {/* no-tour-anchor: hidden file input opened by the Upload button */}
           <input

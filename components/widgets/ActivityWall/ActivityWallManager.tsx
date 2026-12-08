@@ -1,5 +1,6 @@
 // Activity Wall library on the widget face, on the same shell as Quiz and Video Activity.
 
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { CheckSquare, LayoutGrid, Loader2, Play } from 'lucide-react';
 import type {
@@ -457,14 +458,16 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                   subtitleClassName="text-slate-400"
                   action={
                     !readOnly && (
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onCreate(view.selectedFolderId)}
                         {...tourTypeAttr(
                           'activity-wall-library.empty-new',
                           'activity-wall'
                         )}
-                        className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark"
+                        textCase="sentence"
+                        size="sm"
+                        shape="xl"
                         style={{
                           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
                           fontSize:
@@ -472,7 +475,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                         }}
                       >
                         New wall
-                      </button>
+                      </Button>
                     )
                   }
                 />

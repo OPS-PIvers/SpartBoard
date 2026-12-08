@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { Globe, X } from 'lucide-react';
 import { SchoolProfileCard } from '@/components/common/SchoolProfileCard';
@@ -54,13 +55,15 @@ export const SchoolProfileNote: React.FC<SchoolProfileNoteProps> = ({
           </span>
         </span>
         {/* no-tour-anchor: student page; live tours run in the teacher app */}
-        <button
+        <Button
           type="button"
           onClick={() => setOpen(true)}
-          className="shrink-0 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+          textCase="sentence"
+          size="sm"
+          className="shrink-0"
         >
           Show steps
-        </button>
+        </Button>
       </div>
       {open && (
         <div

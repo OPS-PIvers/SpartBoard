@@ -72,6 +72,10 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 
 - Page, editor and side-nav tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
 
+## Buttons
+
+- A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton`, and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
+
 ## Design Context
 
 ### Users

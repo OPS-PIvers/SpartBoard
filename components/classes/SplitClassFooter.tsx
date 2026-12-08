@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Printer, Shuffle } from 'lucide-react';
@@ -88,58 +89,72 @@ export const SplitClassFooter: React.FC<SplitClassFooterProps> = ({
             />
           </div>
           <div className="flex gap-2">
-            <button
+            <Button
               onClick={() => setSplitOpen(false)}
               {...tourAttr('roster-groups.split-cancel')}
-              className="flex-1 px-3 py-2 text-sm font-bold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+              type="button"
+              variant="outline"
+              textCase="sentence"
+              className="flex-1"
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={runSplit}
               {...tourAttr('roster-groups.split-create')}
-              className="flex-1 px-3 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+              type="button"
+              textCase="sentence"
+              className="flex-1"
             >
               {t('sidebar.classes.splitConfirm', {
                 defaultValue: 'Create groups',
               })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="flex gap-2">
           {onNewGroup && (
-            <button
+            <Button
               onClick={onNewGroup}
               {...tourAttr('roster-groups.new')}
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+              type="button"
+              variant="outline"
+              textCase="sentence"
+              className="flex-1"
             >
               <Plus size={16} />
               {t('sidebar.classes.addGroup', { defaultValue: 'New Group' })}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             onClick={openSplit}
             disabled={students.length < 2}
             {...tourAttr('roster-groups.split')}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-300 disabled:hover:bg-white"
+            type="button"
+            variant="outline"
+            textCase="sentence"
+            className="flex-1"
           >
             <Shuffle size={16} />
             {t('sidebar.classes.splitClass', {
               defaultValue: 'Split class',
             })}
-          </button>
+          </Button>
           {onPrint && (
-            <button
+            <Button
               onClick={onPrint}
               {...tourAttr('roster-groups.print')}
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+              type="button"
+              variant="outline"
+              textCase="sentence"
+              className="flex-1"
             >
               <Printer size={16} />
               {t('groupReminders.printSchedule', {
                 defaultValue: 'Print schedule',
               })}
-            </button>
+            </Button>
           )}
         </div>
       )}

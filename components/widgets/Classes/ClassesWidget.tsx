@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users } from 'lucide-react';
@@ -28,11 +29,12 @@ const ClassesWidget: React.FC<Props> = ({ widget }) => {
         defaultValue: 'Classes moved to the sidebar',
       })}
       action={
-        <button
+        <Button
           type="button"
           {...tourAttr('classes-widget.manage', widget.id, widget.type)}
           onClick={openSidebar}
-          className="bg-brand-blue-primary text-white font-black uppercase tracking-widest rounded-xl hover:bg-brand-blue-dark shadow-xs transition-colors"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(10px, 2.5cqmin) min(16px, 4cqmin)',
             fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -40,7 +42,7 @@ const ClassesWidget: React.FC<Props> = ({ widget }) => {
           }}
         >
           {t('sidebar.classes.openSidebar', { defaultValue: 'Open sidebar' })}
-        </button>
+        </Button>
       }
     />
   );
