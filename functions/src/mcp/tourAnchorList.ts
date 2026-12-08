@@ -73235,24 +73235,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "embed.generate-mini-app",
-    "label": "Generate Mini App button in Embed",
-    "scope": "widget",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "widgets.embed.face",
-        "kind": "widget",
-        "widget_type": "embed",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "embed.reload",
     "label": "Reload button in Embed",
     "scope": "widget",

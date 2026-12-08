@@ -4482,8 +4482,7 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
 // Bug: the `if (specificFeatureId)` branch (global_permissions/{featureId})
 // only checked the per-feature daily usage limit — it never checked
 // `enabled`, `accessLevel`, or `betaUsers`, so a disabled, admin-only, or
-// beta-restricted feature (e.g. `embed-mini-app`, which defaults to
-// `accessLevel: 'admin'`) was reachable by calling `generateWithAI` directly,
+// beta-restricted feature was reachable by calling `generateWithAI` directly,
 // bypassing the client-side `canAccessFeature` gate.
 //
 // Fix: mirror the existing global `gemini-functions` enforcement (enabled →
@@ -4509,7 +4508,11 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     uid: 'uid-attacker-1',
     token: { email: 'beta@school.org', email_verified: false },
   };
-  const MINI_APP_DATA = { type: 'mini-app', prompt: 'Build a flashcard app.' };
+  const MINI_APP_DATA = {
+    type: 'mini-app',
+    source: 'mini-app',
+    prompt: 'Build a flashcard app.',
+  };
 
   const handler = generateWithAI as unknown as (
     data: unknown,
@@ -4582,38 +4585,34 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     __resetGenerateWithAICaches();
   });
 
-  it('throws permission-denied when embed-mini-app is disabled', async () => {
+  it('throws permission-denied when mini-app-ai is disabled', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': { enabled: false, accessLevel: 'public' },
+        'mini-app-ai': { enabled: false, accessLevel: 'public' },
       }) as unknown as admin.firestore.Firestore
     );
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'embed-mini-app is currently disabled by an administrator.'
-    );
+    ).rejects.toThrow('mini-app-ai is currently disabled by an administrator.');
   });
 
-  it('throws permission-denied for a non-admin when embed-mini-app is admin-only', async () => {
+  it('throws permission-denied for a non-admin when mini-app-ai is admin-only', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': { enabled: true, accessLevel: 'admin' },
+        'mini-app-ai': { enabled: true, accessLevel: 'admin' },
       }) as unknown as admin.firestore.Firestore
     );
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'embed-mini-app is currently restricted to administrators.'
-    );
+    ).rejects.toThrow('mini-app-ai is currently restricted to administrators.');
   });
 
-  it('throws permission-denied for a non-beta user when embed-mini-app is beta-restricted', async () => {
+  it('throws permission-denied for a non-beta user when mini-app-ai is beta-restricted', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'beta',
           betaUsers: ['beta@school.org'],
@@ -4624,14 +4623,14 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
     ).rejects.toThrow(
-      'You do not have access to the embed-mini-app beta feature.'
+      'You do not have access to the mini-app-ai beta feature.'
     );
   });
 
-  it('does not throw permission-denied for a beta user included in embed-mini-app betaUsers', async () => {
+  it('does not throw permission-denied for a beta user included in mini-app-ai betaUsers', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'beta',
           betaUsers: ['teacher@school.org'],
@@ -4651,11 +4650,11 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     expect(err?.name).not.toBe('permission-denied');
   });
 
-  it('throws permission-denied when embed-mini-app is limited to buildings the teacher has not picked', async () => {
+  it('throws permission-denied when mini-app-ai is limited to buildings the teacher has not picked', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb(
         {
-          'embed-mini-app': {
+          'mini-app-ai': {
             enabled: true,
             accessLevel: 'public',
             buildings: ['high'],
@@ -4666,14 +4665,14 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     );
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('You do not have access to embed-mini-app.');
+    ).rejects.toThrow('You do not have access to mini-app-ai.');
   });
 
   it('lets a teacher through when one of their buildings matches, including a legacy id', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb(
         {
-          'embed-mini-app': {
+          'mini-app-ai': {
             enabled: true,
             accessLevel: 'public',
             buildings: ['orono-high-school'],
@@ -4712,7 +4711,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
           accessLevel: 'public',
           minTier: 'internal',
         },
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'public',
           minTier: 'internal',
@@ -4734,7 +4733,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
   it('SECURITY: does not grant beta access for an unverified self-reported beta email', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'beta',
           betaUsers: ['beta@school.org'],
@@ -4745,7 +4744,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     await expect(
       handler(MINI_APP_DATA, { auth: UNVERIFIED_BETA_AUTH })
     ).rejects.toThrow(
-      'You do not have access to the embed-mini-app beta feature.'
+      'You do not have access to the mini-app-ai beta feature.'
     );
   });
 
@@ -4763,18 +4762,6 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     );
     expect(err).toBeInstanceOf(Error);
     expect(err?.name).not.toBe('permission-denied');
-  });
-
-  it('keeps embed-mini-app admin-only for teachers until its doc is saved', async () => {
-    vi.mocked(admin.firestore).mockReturnValueOnce(
-      makeDb({}) as unknown as admin.firestore.Firestore
-    );
-
-    await expect(
-      handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'embed-mini-app is currently restricted to administrators.'
-    );
   });
 
   it('does not check accessLevel when no doc exists for a public-by-default feature', async () => {

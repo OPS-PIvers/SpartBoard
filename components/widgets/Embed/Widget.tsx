@@ -6,34 +6,26 @@ import React, {
   useMemo,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { WidgetData, EmbedConfig, MiniAppConfig } from '@/types';
+import { WidgetData, EmbedConfig } from '@/types';
 import {
   Globe,
   ExternalLink,
   Code,
   XCircle,
-  Wand2,
-  Loader2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
   RefreshCw,
 } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import {
-  convertToEmbedUrl,
-  ensureProtocol,
-  extractGoogleFileId,
-} from '@/utils/urlHelpers';
+import { convertToEmbedUrl, ensureProtocol } from '@/utils/urlHelpers';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import {
   useDashboardActions,
   useDashboardCanvasSelector,
 } from '@/context/dashboardCanvasStore';
-import { generateMiniAppCode } from '@/utils/ai';
 import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { TRUSTED_EMBED_HOSTNAMES } from './trustedHostnames';
-import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useAuth } from '@/context/useAuth';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { Z_INDEX } from '@/config/zIndex';
@@ -44,20 +36,15 @@ import { applyLinkedSlide } from './applyLinkedSlide';
 import { isVideoEmbed } from './isVideoEmbed';
 import { tourAttr } from '@/config/tourAnchors';
 
-const NEW_WIDGET_SPACING = 20;
 const TOOLBAR_GAP = 6;
 const ESTIMATED_TOOLBAR_HEIGHT = 44;
 
 export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
-  const { addWidget, addToast, updateWidget } = useDashboardActions();
+  const { updateWidget } = useDashboardActions();
   const { canAccessFeature } = useAuth();
-  const canGenerateApp =
-    canAccessFeature('gemini-functions') && canAccessFeature('embed-mini-app');
   const canReload = canAccessFeature('embed-reload');
   const buildingId = useWidgetBuildingId(widget);
   const { config: globalConfig } = useEmbedConfig(buildingId);
-  const { getDriveFileTextContent } = useGoogleDrive();
-  const [isGeneratingApp, setIsGeneratingApp] = useState(false);
   const config = widget.config as EmbedConfig;
   const {
     mode = 'url',
@@ -304,69 +291,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return base;
   }, [mode, embedUrl, globalConfig?.whitelistUrls, blockNewTabs]);
 
-  const handleGenerateMiniApp = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!canGenerateApp) return;
-    if (isGeneratingApp) return;
-    if (displayMode === 'url' && !url.trim()) return;
-    if (displayMode === 'code' && !html.trim()) return;
-
-    setIsGeneratingApp(true);
-    try {
-      const resourceContent = displayMode === 'url' ? sanitizedUrl : html;
-      let prompt = `Create an interactive educational mini app based on this content/resource: ${resourceContent}`;
-
-      // Try to extract text from Google Drive if it's a Drive URL
-      if (displayMode === 'url') {
-        const fileId = extractGoogleFileId(sanitizedUrl);
-        if (fileId) {
-          addToast('Reading Google Drive file content...', 'info');
-          const fileText = await getDriveFileTextContent(fileId);
-          if (fileText) {
-            // Trim to avoid hitting Gemini context limits (though Flash is generous, this keeps it focused)
-            const trimmedText = fileText.substring(0, 30000);
-            prompt = `Create an interactive educational mini app based on the following content extracted from a user's resource:\n\n${trimmedText}`;
-          } else {
-            addToast(
-              'Could not access Google Drive content. Please ensure the file is shared or you have permission to read it.',
-              'error'
-            );
-            setIsGeneratingApp(false);
-            return;
-          }
-        }
-      }
-
-      addToast('Analyzing content and generating Mini App...', 'info');
-
-      const result = await generateMiniAppCode(prompt);
-
-      // Create new Mini App widget next to this embed
-      addWidget('miniApp', {
-        x: widget.x + widget.w + NEW_WIDGET_SPACING,
-        y: widget.y,
-        config: {
-          activeApp: {
-            id: crypto.randomUUID(),
-            title: result.title,
-            html: result.html,
-            createdAt: Date.now(),
-          },
-          activeAppUnsaved: true,
-        } as Partial<MiniAppConfig>,
-      });
-
-      addToast('Mini App generated successfully!', 'success');
-    } catch (error) {
-      addToast(
-        error instanceof Error ? error.message : 'Failed to generate app',
-        'error'
-      );
-    } finally {
-      setIsGeneratingApp(false);
-    }
-  };
-
   const hideUrlField = globalConfig?.hideUrlField ?? false;
   const displayMode = hideUrlField ? 'code' : mode;
   const isVideo = useMemo(
@@ -550,38 +474,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       </button>
                     )}
                   </div>
-                )}
-                {canGenerateApp && (
-                  <button
-                    {...tourAttr(
-                      'embed.generate-mini-app',
-                      widget.id,
-                      widget.type
-                    )}
-                    onClick={handleGenerateMiniApp}
-                    disabled={isGeneratingApp}
-                    className="bg-white/80 backdrop-blur-xs hover:bg-slate-50 text-slate-600 shadow-xs border border-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                    style={{ padding: 'min(8px, 1vmin)' }}
-                    title="Generate Interactive Mini App"
-                    aria-label="Generate Interactive Mini App"
-                  >
-                    {isGeneratingApp ? (
-                      <Loader2
-                        className="animate-spin"
-                        style={{
-                          width: 'min(16px, 2vmin)',
-                          height: 'min(16px, 2vmin)',
-                        }}
-                      />
-                    ) : (
-                      <Wand2
-                        style={{
-                          width: 'min(16px, 2vmin)',
-                          height: 'min(16px, 2vmin)',
-                        }}
-                      />
-                    )}
-                  </button>
                 )}
                 {canReload && (
                   <button

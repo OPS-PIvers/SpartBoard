@@ -101,7 +101,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'import-schoology-course',
   'import-straight-to-board',
   'video-import-ai',
-  'embed-mini-app',
   'course-agenda',
   'assigned-tab',
   'assignment-page',

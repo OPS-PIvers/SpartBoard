@@ -288,17 +288,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  'embed-mini-app': {
-    label: 'Embed: Generate Mini App',
-    icon: Wand2,
-    description: 'Turns an embed into a mini app.',
-    stage: 'preview',
-    afterLaunch: 'keep',
-    widget: 'embed',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'mini-app-share-link': {
     label: 'Mini Apps: Share',
     icon: Share2,
