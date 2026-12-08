@@ -24765,24 +24765,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "scoreboard.add-more",
-    "label": "More amounts to add for a team in Scoreboard",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "widgets.scoreboard.face",
-        "kind": "widget",
-        "widget_type": "scoreboard",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "scoreboard.remove-more",
-    "label": "More amounts to remove for a team in Scoreboard",
+    "id": "scoreboard.more-amounts",
+    "label": "More amounts for a team in Scoreboard",
     "scope": "field",
     "routes": [
       {

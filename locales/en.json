@@ -2923,8 +2923,7 @@
       "removeSign": "Remove",
       "clearAmount": "Clear",
       "deleteDigit": "Delete last digit",
-      "moreAddAmounts": "More amounts to add",
-      "moreRemoveAmounts": "More amounts to remove",
+      "moreAmounts": "More amounts",
       "customAmount": "Custom"
     },
     "sound": {

@@ -6118,12 +6118,8 @@ export const TOUR_ANCHORS = {
     label: 'Remove a point for a team in Scoreboard',
     perField: true,
   },
-  'scoreboard.add-more': {
-    label: 'More amounts to add for a team in Scoreboard',
-    perField: true,
-  },
-  'scoreboard.remove-more': {
-    label: 'More amounts to remove for a team in Scoreboard',
+  'scoreboard.more-amounts': {
+    label: 'More amounts for a team in Scoreboard',
     perField: true,
   },
   'scoreboard.add-point-amount': {

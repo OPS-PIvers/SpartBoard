@@ -152,7 +152,7 @@ describe('ScoreboardItem hold to open the keypad', () => {
   });
 });
 
-describe('Scoreboard chevron menus', () => {
+describe('Scoreboard more amounts button', () => {
   const setup = (layout: 'cards' | 'list') => {
     const onUpdateScore = vi.fn();
     const onOpenKeypad = vi.fn();
@@ -166,45 +166,36 @@ describe('Scoreboard chevron menus', () => {
     );
     return { onUpdateScore, onOpenKeypad };
   };
-  const pick = (menu: string, item: string) => {
-    fireEvent.click(screen.getByRole('button', { name: menu }));
+  const pick = (item: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'More amounts' }));
     fireEvent.click(
-      within(screen.getByRole('dialog', { name: menu })).getByRole('button', {
-        name: item,
-      })
+      within(screen.getByRole('dialog', { name: 'More amounts' })).getByRole(
+        'button',
+        { name: item }
+      )
     );
   };
 
   it.each(['cards', 'list'] as const)(
-    '%s: the + menu adds 5 or 10 and Custom opens the keypad',
+    '%s: adds or removes 5 or 10 and Custom opens the keypad',
     (layout) => {
       const { onUpdateScore, onOpenKeypad } = setup(layout);
-      pick('More amounts to add', '+5');
-      expect(onUpdateScore).toHaveBeenLastCalledWith('t1', 5);
-      pick('More amounts to add', '+10');
-      expect(onUpdateScore).toHaveBeenLastCalledWith('t1', 10);
-      pick('More amounts to add', 'Custom');
+      for (const [item, delta] of [
+        ['+5', 5],
+        ['−5', -5],
+        ['+10', 10],
+        ['−10', -10],
+      ] as const) {
+        pick(item);
+        expect(onUpdateScore).toHaveBeenLastCalledWith('t1', delta);
+      }
+      pick('Custom');
       expect(onOpenKeypad).toHaveBeenLastCalledWith('t1', 1);
     }
   );
 
-  it.each(['cards', 'list'] as const)(
-    '%s: the - menu removes 5 or 10 and Custom opens the keypad',
-    (layout) => {
-      const { onUpdateScore, onOpenKeypad } = setup(layout);
-      pick('More amounts to remove', '−5');
-      expect(onUpdateScore).toHaveBeenLastCalledWith('t1', -5);
-      pick('More amounts to remove', '−10');
-      expect(onUpdateScore).toHaveBeenLastCalledWith('t1', -10);
-      pick('More amounts to remove', 'Custom');
-      expect(onOpenKeypad).toHaveBeenLastCalledWith('t1', -1);
-    }
-  );
-
-  it('shows no chevrons without the flag', () => {
+  it('shows no options button without the flag', () => {
     render(<ScoreboardItem team={team} onUpdateScore={vi.fn()} />);
-    expect(
-      screen.queryByRole('button', { name: 'More amounts to add' })
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'More amounts' })).toBeNull();
   });
 });
