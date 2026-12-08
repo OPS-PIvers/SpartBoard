@@ -4,6 +4,7 @@ import type { ActivityWallAppearance } from '@/types';
 import { BACKGROUND_COLORS, BACKGROUND_GRADIENTS } from '@/config/backgrounds';
 import { useBackgrounds } from '@/hooks/useBackgrounds';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface AppearancePickerProps {
   value: ActivityWallAppearance;
@@ -40,9 +41,15 @@ export const AppearancePicker: React.FC<AppearancePickerProps> = ({
       className="space-y-4"
     >
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="md"
+        >
           Gradients
-        </p>
+        </SectionLabel>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
           {BACKGROUND_GRADIENTS.map((gradient) => {
             const selected =
@@ -67,9 +74,15 @@ export const AppearancePicker: React.FC<AppearancePickerProps> = ({
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="md"
+        >
           Colors
-        </p>
+        </SectionLabel>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {BACKGROUND_COLORS.map((color) => {
             const selected = value.kind === 'color' && value.value === color.id;
@@ -91,9 +104,15 @@ export const AppearancePicker: React.FC<AppearancePickerProps> = ({
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+        <SectionLabel
+          as="p"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="md"
+        >
           Images
-        </p>
+        </SectionLabel>
         {presets.length === 0 ? (
           <p className="text-xs text-slate-600">
             No background images are available for your account.

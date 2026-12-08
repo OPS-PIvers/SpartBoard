@@ -13,6 +13,7 @@ import {
   anyRosterHasGroups,
   countRosterGroupMembers,
 } from '@/utils/rosterGroups';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RandomClassContextButtonProps {
   /**
@@ -381,7 +382,13 @@ export const RandomClassContextButton: React.FC<
             {(canSwitchClass || groupSelectable) && (
               <div className="border-b border-slate-200">
                 <div className="px-3 pt-2 pb-1">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                  <SectionLabel
+                    as="span"
+                    size="micro"
+                    weight="black"
+                    tone="faint"
+                    block={false}
+                  >
                     {groupSelectable
                       ? t('widgets.random.classContext.poolHeading', {
                           defaultValue: 'Draw from',
@@ -389,7 +396,7 @@ export const RandomClassContextButton: React.FC<
                       : t('widgets.random.classContext.switchHeading', {
                           defaultValue: 'Switch class',
                         })}
-                  </span>
+                  </SectionLabel>
                 </div>
                 <div className="max-h-48 overflow-y-auto pb-1">
                   {rosters.map((r) => {

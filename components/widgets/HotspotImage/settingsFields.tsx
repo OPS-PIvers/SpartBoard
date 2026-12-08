@@ -14,6 +14,7 @@ import type {
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -288,12 +289,15 @@ export const HotspotImagePinsField: React.FC<{ ctx: CustomRenderCtx }> = ({
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
-            <label
+            <SectionLabel
+              weight="semibold"
+              tracking="wider"
+              tone="secondary"
+              space="none"
               htmlFor={`${ctx.id}-title-${hotspot.id}`}
-              className="block text-xxs font-semibold uppercase tracking-wider text-slate-600"
             >
               {t('pinTitle').replace('{{count}}', String(index + 1))}
-            </label>
+            </SectionLabel>
             <input
               id={`${ctx.id}-title-${hotspot.id}`}
               type="text"
@@ -310,12 +314,15 @@ export const HotspotImagePinsField: React.FC<{ ctx: CustomRenderCtx }> = ({
               className={inputClass}
               placeholder={t('pinTitlePlaceholder')}
             />
-            <label
+            <SectionLabel
+              weight="semibold"
+              tracking="wider"
+              tone="secondary"
+              space="none"
               htmlFor={`${ctx.id}-detail-${hotspot.id}`}
-              className="block text-xxs font-semibold uppercase tracking-wider text-slate-600"
             >
               {t('detailText')}
-            </label>
+            </SectionLabel>
             <textarea
               id={`${ctx.id}-detail-${hotspot.id}`}
               value={hotspot.detailText}
@@ -331,9 +338,15 @@ export const HotspotImagePinsField: React.FC<{ ctx: CustomRenderCtx }> = ({
               className={`${inputClass} min-h-20`}
               placeholder={t('detailPlaceholder')}
             />
-            <span className="block text-xxs font-semibold uppercase tracking-wider text-slate-600">
+            <SectionLabel
+              as="span"
+              weight="semibold"
+              tracking="wider"
+              tone="secondary"
+              space="none"
+            >
               {t('icon')}
-            </span>
+            </SectionLabel>
             <div
               role="radiogroup"
               aria-label={t('icon')}

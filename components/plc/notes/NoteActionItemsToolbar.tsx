@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, Check, ChevronDown, ListFilter, X } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ListFilter, X } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import type { PlcMember } from '@/types';
 import {
@@ -63,10 +64,7 @@ const ToolbarMenu: React.FC<{
         <ChevronDown className="w-3 h-3 text-slate-400" aria-hidden />
       </button>
       {open && (
-        <div
-          role="menu"
-          className="absolute left-0 right-0 top-full z-20 max-h-80 overflow-y-auto custom-scrollbar py-1 pb-2 bg-white border border-slate-200 rounded-xl shadow-lg"
-        >
+        <MenuPanel className="absolute left-0 right-0 top-full z-20 max-h-80 pb-2">
           {sections.map((section, i) => (
             <div
               key={section.heading ?? i}
@@ -80,30 +78,24 @@ const ToolbarMenu: React.FC<{
               {section.options.map((o) => {
                 const checked = o.value === section.value;
                 return (
-                  <button
+                  <MenuRow
                     {...tourFieldAttr(
                       'plc-notes.toolbar-option',
                       'plc',
                       o.value
                     )}
                     key={o.value}
-                    type="button"
                     role="menuitemradio"
                     aria-checked={checked}
+                    label={o.label}
+                    checked={checked}
                     onClick={() => section.onSelect(o.value)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors"
-                  >
-                    <Check
-                      className={`w-3.5 h-3.5 shrink-0 text-brand-blue-primary ${checked ? '' : 'invisible'}`}
-                      aria-hidden
-                    />
-                    <span className="truncate">{o.label}</span>
-                  </button>
+                  />
                 );
               })}
             </div>
           ))}
-        </div>
+        </MenuPanel>
       )}
     </div>
   );

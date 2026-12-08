@@ -11,6 +11,7 @@ import type {
   DistrictLibraryTargeting,
 } from '@/types/districtLibrary';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   item: Pick<DistrictLibraryItem, 'id'> & DistrictLibraryTargeting;
@@ -73,9 +74,9 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
       {!everyone && (
         <>
           <fieldset>
-            <legend className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <SectionLabel as="legend" size="xs" tracking="wider" space="xs">
               Buildings
-            </legend>
+            </SectionLabel>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {buildings.map((b) => (
                 <label
@@ -97,9 +98,9 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
             </div>
           </fieldset>
           <fieldset>
-            <legend className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <SectionLabel as="legend" size="xs" tracking="wider" space="xs">
               Grades
-            </legend>
+            </SectionLabel>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-1">
               {ALL_GRADES.map((g) => (
                 <label
@@ -124,9 +125,9 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
             </p>
           </fieldset>
           <label className="block">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
               Teachers
-            </span>
+            </SectionLabel>
             <textarea
               value={emailText}
               onChange={(e) => setEmailText(e.target.value)}

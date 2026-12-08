@@ -6,6 +6,7 @@ import { Modal } from '@/components/common/Modal';
 import { GRADE_OPTIONS_BY_SITE } from './schema/gradeOptions';
 import type { LunchCountSchoolSite } from './schema/gradeOptions';
 import { WheelPicker } from './WheelPicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 const MINUTES = Array.from({ length: 12 }, (_, i) =>
@@ -118,12 +119,14 @@ const MissingInfoForm: React.FC<Omit<MissingInfoModalProps, 'isOpen'>> = ({
       <div className="p-6 space-y-6">
         {askSchool && (
           <div className="space-y-2">
-            <span
+            <SectionLabel
+              as="span"
+              weight="black"
+              block={false}
               id="lunch-missing-school-label"
-              className="text-xxs font-black text-slate-500 uppercase tracking-widest"
             >
               School
-            </span>
+            </SectionLabel>
             <div
               role="radiogroup"
               aria-labelledby="lunch-missing-school-label"
@@ -156,9 +159,9 @@ const MissingInfoForm: React.FC<Omit<MissingInfoModalProps, 'isOpen'>> = ({
 
         {needsTime && (
           <div className="space-y-2">
-            <span className="text-xxs font-black text-slate-500 uppercase tracking-widest">
+            <SectionLabel as="span" weight="black" block={false}>
               Lunch time
-            </span>
+            </SectionLabel>
             <div
               className="flex items-center justify-center gap-2"
               onPointerDownCapture={markTimeTouched}
@@ -190,12 +193,14 @@ const MissingInfoForm: React.FC<Omit<MissingInfoModalProps, 'isOpen'>> = ({
 
         {showGrade && (
           <div className="space-y-2">
-            <span
+            <SectionLabel
+              as="span"
+              weight="black"
+              block={false}
               id="lunch-missing-grade-label"
-              className="text-xxs font-black text-slate-500 uppercase tracking-widest"
             >
               Grade
-            </span>
+            </SectionLabel>
             <div
               role="radiogroup"
               aria-labelledby="lunch-missing-grade-label"

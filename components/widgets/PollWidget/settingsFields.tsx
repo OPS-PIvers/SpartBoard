@@ -86,6 +86,7 @@ import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 export const PollSettings: React.FC<{
   widget: WidgetData;
   section?: 'all' | 'content' | 'behavior';
@@ -1102,13 +1103,13 @@ export const PollSettings: React.FC<{
                 >
                   {shownJoinCode}
                 </span>
-                <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel as="span" tracking="wider" block={false}>
                   {t(
                     isLive
                       ? 'widgetSettings.poll.votingOpen'
                       : 'widgetSettings.poll.notStarted'
                   )}
-                </span>
+                </SectionLabel>
               </div>
               <code className="text-xxs text-slate-500 break-all">
                 {joinUrl}

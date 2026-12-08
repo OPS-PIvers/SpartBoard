@@ -16,6 +16,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { WorkSymbolsConfigurationPanel } from './WorkSymbolsConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface WorkSymbolsConfigurationModalProps {
   isOpen: boolean;
@@ -205,9 +206,15 @@ export const WorkSymbolsConfigurationModal: React.FC<
         {globalConfig.symbols.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
             <ImageIcon className="w-12 h-12 mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="inherit"
+              space="none"
+            >
               No work symbols yet
-            </p>
+            </SectionLabel>
             <p className="text-xs mt-1">
               Upload images above to create work symbols.
             </p>

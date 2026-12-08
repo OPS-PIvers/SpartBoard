@@ -33,6 +33,7 @@ import { MAX_STEPS, parseStepLines } from '../projectSteps';
 import { tourAttr } from '@/config/tourAnchors';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** ms epoch <-> datetime-local input value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
@@ -283,10 +284,16 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       </div>
 
       <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          block={false}
+          className="inline-flex items-center gap-1.5"
+        >
           <ListChecks className="h-3.5 w-3.5" aria-hidden />
           Steps ({draft.steps.length})
-        </span>
+        </SectionLabel>
         <div className="flex items-center gap-1.5">
           <button
             type="button"

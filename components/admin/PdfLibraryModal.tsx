@@ -38,6 +38,7 @@ import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PdfLibraryModalProps {
   onClose: () => void;
@@ -363,9 +364,15 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             <FileText className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-widest">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              weight="black"
+              tone="ink"
+              space="none"
+            >
               Global PDF Library
-            </h3>
+            </SectionLabel>
             <p className="text-xxs text-slate-400 font-medium">
               {view === 'list'
                 ? `${pdfs.length} PDF${pdfs.length !== 1 ? 's' : ''} published`
@@ -431,9 +438,15 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                 <FileText className="w-10 h-10 stroke-slate-300" />
               </div>
               <div className="text-center">
-                <p className="font-black text-sm uppercase tracking-widest mb-1">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="inherit"
+                  space="xs"
+                >
                   No PDFs yet
-                </p>
+                </SectionLabel>
                 <p className="text-xs">
                   Upload your first PDF to share it with teachers.
                 </p>

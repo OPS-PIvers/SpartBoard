@@ -10,6 +10,7 @@ import {
 } from '@/types';
 import { FeatureConfigurationPanel } from './FeatureConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GenericConfigurationModalProps {
   tool: ToolMetadata;
@@ -70,9 +71,9 @@ export const GenericConfigurationModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         {hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           onClick={onClose}
@@ -126,9 +127,9 @@ export const GenericConfigurationModal: React.FC<
         />
         {features && (
           <section className="space-y-3">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+            <SectionLabel as="h3" size="xs" space="none">
               Features
-            </h3>
+            </SectionLabel>
             {features}
           </section>
         )}

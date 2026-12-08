@@ -36,6 +36,7 @@ import {
   Globe,
   Users,
 } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type AccessLevel = 'admin' | 'beta' | 'public';
 
@@ -301,9 +302,7 @@ export const DashboardTemplatesManager: React.FC = () => {
           </h3>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Template Name *
-            </label>
+            <SectionLabel block={false}>Template Name *</SectionLabel>
             <input
               {...tourAttr('admin.templates.new-name')}
               type="text"
@@ -315,9 +314,7 @@ export const DashboardTemplatesManager: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Description
-            </label>
+            <SectionLabel block={false}>Description</SectionLabel>
             <input
               {...tourAttr('admin.templates.new-description')}
               type="text"

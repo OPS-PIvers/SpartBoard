@@ -14,6 +14,7 @@ import {
   validateDestination,
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // LinksPanel surfaces the click data the link shortener (phase 1) already
 // collects on each `short_links/{code}` doc. It is read-only analytics — no
@@ -72,9 +73,15 @@ const KpiCard: React.FC<{
     />
     <div className="flex items-start justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wider"
+          space="none"
+        >
           {title}
-        </p>
+        </SectionLabel>
         <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
         {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
       </div>
@@ -90,9 +97,9 @@ const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
   children,
 }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
+    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
       {title}
-    </h3>
+    </SectionLabel>
     {children}
   </div>
 );

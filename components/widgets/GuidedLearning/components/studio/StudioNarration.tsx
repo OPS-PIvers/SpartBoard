@@ -16,6 +16,7 @@ import {
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { tourAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Longest take the Studio records, in seconds. */
 const TAKE_LIMIT_SECONDS = 120;
@@ -229,12 +230,14 @@ export const StudioNarration: React.FC<StudioNarrationProps> = ({
       data-testid="gl-studio-narration"
       className="flex flex-col gap-2"
     >
-      <h3
+      <SectionLabel
+        as="h3"
+        tracking="wider"
+        space="none"
         id="gl-narration-heading"
-        className="text-xxs font-bold uppercase tracking-wider text-slate-500"
       >
         {t('glStudio.narration')}
-      </h3>
+      </SectionLabel>
       {narration ? (
         <>
           <p className="text-xs font-bold text-slate-700">

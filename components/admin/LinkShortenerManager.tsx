@@ -26,6 +26,7 @@ import {
 import { ShortLink } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -164,9 +165,15 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
       )}
 
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+        <SectionLabel
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          tone="secondary"
+          block={false}
+        >
           Destination URL
-        </label>
+        </SectionLabel>
         <input
           {...tourAttr('admin.links.destination')}
           type="url"
@@ -180,12 +187,18 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Custom slug{' '}
             <span className="font-normal normal-case text-slate-400">
               (optional)
             </span>
-          </label>
+          </SectionLabel>
           <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-brand-blue-primary overflow-hidden">
             <span className="px-2 py-2 bg-slate-100 text-slate-500 text-sm font-mono whitespace-nowrap">
               /r/
@@ -202,12 +215,18 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Label{' '}
             <span className="font-normal normal-case text-slate-400">
               (optional)
             </span>
-          </label>
+          </SectionLabel>
           <input
             {...tourAttr('admin.links.label')}
             type="text"
@@ -331,9 +350,15 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Destination URL
-          </label>
+          </SectionLabel>
           <input
             {...tourAttr('admin.links.edit-destination')}
             type="url"
@@ -345,9 +370,15 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Label
-          </label>
+          </SectionLabel>
           <input
             {...tourAttr('admin.links.edit-label')}
             type="text"

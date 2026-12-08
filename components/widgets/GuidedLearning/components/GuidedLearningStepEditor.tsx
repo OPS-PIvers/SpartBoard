@@ -15,6 +15,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface Props {
   step: GuidedLearningStep;
   /** 1-indexed position of this step among all steps. Shown in the header. */
@@ -68,7 +69,7 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-white sticky top-0">
         <div className="min-w-0">
-          <div className="text-xs uppercase tracking-wider text-slate-500 font-bold">
+          <SectionLabel as="div" size="xs" tracking="wider" space="none">
             Step {stepNumber}
             <span className="mx-1.5">·</span>
             {interactionLabel}
@@ -76,7 +77,7 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
             <span className="font-mono normal-case tracking-normal">
               {step.xPct.toFixed(0)}%, {step.yPct.toFixed(0)}%
             </span>
-          </div>
+          </SectionLabel>
           <h4 className="text-base font-bold text-slate-900 truncate mt-0.5">
             {headerLabel}
           </h4>

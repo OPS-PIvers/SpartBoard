@@ -34,6 +34,7 @@ import {
   countDeletableTakes,
 } from '@/components/admin/Organization/lib/mediaTakes';
 import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // The console lists whatever `artifactArchive` entries exist and deletes them
 // as a set (every take of one question for one student). It is compliance
@@ -333,9 +334,15 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="div"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="none"
+            >
               {t('admin.mediaReview.rowCount', { count: rows.length })}
-            </div>
+            </SectionLabel>
             <Btn
               {...tourAttr('admin.org.media-delete-selected')}
               variant="danger"
