@@ -173,6 +173,10 @@ async function loadOwnedSession(
   const rawTitle: unknown = kind === 'va' ? s.activityTitle : s.quizTitle;
   const strings = (v: unknown): string[] =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  const classIds = strings(s.classIds);
+  let rosterIds = strings(s.rosterIds);
+  if (kind === 'quiz' && classIds.length === 0 && rosterIds.length === 0)
+    rosterIds = await paperStackRosterIds(db, uid, s, sessionId);
   return {
     sessionId,
     kind,
@@ -180,10 +184,34 @@ async function loadOwnedSession(
       typeof rawTitle === 'string' && rawTitle.trim()
         ? rawTitle.trim().slice(0, 200)
         : 'SpartBoard assignment',
-    classIds: strings(s.classIds),
-    rosterIds: strings(s.rosterIds),
+    classIds,
+    rosterIds,
     raw: s,
   };
+}
+
+/** A paper assignment saves no classes; the teacher's own printed stack names them. */
+export async function paperStackRosterIds(
+  db: admin.firestore.Firestore,
+  uid: string,
+  session: Record<string, unknown>,
+  sessionId: string
+): Promise<string[]> {
+  const assignmentId =
+    typeof session.assignmentId === 'string' ? session.assignmentId : sessionId;
+  const user = db.collection('users').doc(uid);
+  const assignment = (
+    await user.collection('quiz_assignments').doc(assignmentId).get()
+  ).data();
+  const batchId: unknown = assignment?.paperBatchId;
+  if (assignment?.paper !== true || typeof batchId !== 'string' || !batchId)
+    return [];
+  const ids: unknown = (
+    await user.collection('paper_batches').doc(batchId).get()
+  ).data()?.rosterIds;
+  return Array.isArray(ids)
+    ? ids.filter((x): x is string => typeof x === 'string')
+    : [];
 }
 
 /** D4: the caller's linked sections whose class or roster this session targets. */
