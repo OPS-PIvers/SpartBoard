@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { Plus, X, ArrowRightCircle } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -21,6 +22,7 @@ import { WIDGET_PALETTE } from '@/config/colors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 /**
  * Hex color text input with debounced commit. Keeps user keystrokes in
  * local state and only writes the (validated, non-empty) value back to
@@ -522,7 +524,7 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
-            <button
+            <Button
               type="button"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -537,10 +539,12 @@ export const NumberLineConfigurationPanel: React.FC<
               }
               aria-label="Add default jump"
               title="Add default jump"
-              className="bg-emerald-600 text-white p-2 rounded-lg hover:bg-emerald-700 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              variant="success"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-2 max-h-40 overflow-y-auto">
@@ -651,18 +655,17 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 outline-hidden"
               />
               {currentBuildingConfig.fontColor && (
-                <button
-                  type="button"
-                  {...tourFieldAttr(
+                <TextLinkButton
+                  onClick={() => handleUpdateBuilding({ fontColor: undefined })}
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
                     'clearFontColor'
                   )}
-                  onClick={() => handleUpdateBuilding({ fontColor: undefined })}
-                  className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+                  tone="danger-hover"
                 >
                   Clear
-                </button>
+                </TextLinkButton>
               )}
             </div>
           </div>
@@ -698,18 +701,17 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 outline-hidden"
               />
               {currentBuildingConfig.cardColor && (
-                <button
-                  type="button"
-                  {...tourFieldAttr(
+                <TextLinkButton
+                  onClick={() => handleUpdateBuilding({ cardColor: undefined })}
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
                     'clearCardColor'
                   )}
-                  onClick={() => handleUpdateBuilding({ cardColor: undefined })}
-                  className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+                  tone="danger-hover"
                 >
                   Clear
-                </button>
+                </TextLinkButton>
               )}
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -22,14 +23,16 @@ export const AiConversionWait: React.FC<{
     footer={
       <div className="flex justify-center px-6 py-3">
         {/* no-tour-anchor: each caller passes its own Cancel anchor */}
-        <button
+        <Button
           type="button"
           onClick={onCancel}
           {...cancelAnchor}
-          className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     }
   >

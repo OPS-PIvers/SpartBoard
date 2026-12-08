@@ -20,6 +20,7 @@ import { CollapsibleSection } from './CollapsibleSection';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import type { BaseSessionOptions } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /* ─── AttemptLimitRow ─────────────────────────────────────────────────────── */
 
@@ -133,9 +134,9 @@ export const AttemptLimitRow: React.FC<AttemptLimitRowProps> = ({
 /* ─── SectionHeader ───────────────────────────────────────────────────────── */
 
 export const SectionHeader: React.FC<{ label: string }> = ({ label }) => (
-  <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest pt-1">
+  <SectionLabel as="p" tone="brandSoft" space="none" className="pt-1">
     {label}
-  </p>
+  </SectionLabel>
 );
 
 /* ─── Toggle group ────────────────────────────────────────────────────────── */
@@ -252,13 +253,18 @@ export const AssignmentSettingsToggleGroup: React.FC<
   return (
     <>
       {modeLocked && (
-        <div className="flex items-center gap-1.5 text-xxs font-bold text-slate-400 uppercase tracking-widest -mt-2">
+        <SectionLabel
+          as="div"
+          tone="faint"
+          block={false}
+          className="flex items-center gap-1.5 -mt-2"
+        >
           <Lock className="w-3 h-3" />
           Session mode locked
           <span className="font-normal text-slate-400 normal-case tracking-normal">
             — make this assignment inactive to change it.
           </span>
-        </div>
+        </SectionLabel>
       )}
 
       {showSection('integrity') && (

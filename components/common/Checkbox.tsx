@@ -20,6 +20,13 @@ export interface CheckboxProps {
   /** `start` lines the box up with the first line of a wrapping label. */
   align?: 'center' | 'start';
   disabled?: boolean;
+  ariaLabelledBy?: string;
+  ariaDescribedBy?: string;
+  /** Click on the box itself, such as stopping a row click. */
+  onClick?: React.MouseEventHandler<HTMLInputElement>;
+  /** Inline style on the box, for sizes set by container units. */
+  style?: React.CSSProperties;
+  testId?: string;
   /** Tooltip on the whole row. */
   title?: string;
   id?: string;
@@ -27,7 +34,7 @@ export interface CheckboxProps {
   anchor?: TourAnchorAttrs;
   /** Spans the full width of its row instead of hugging its label. */
   fullWidth?: boolean;
-  /** Layout only: padding, border, hover background. */
+  /** Layout only: padding, border, hover background. Without a label it styles the box itself. */
   className?: string;
   /** Text colour and weight of the label. */
   labelClassName?: string;
@@ -49,6 +56,11 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   size = 'md',
   align = 'center',
   disabled = false,
+  ariaLabelledBy,
+  ariaDescribedBy,
+  onClick,
+  style,
+  testId,
   title,
   id,
   name,
@@ -76,11 +88,17 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       type="checkbox"
       checked={checked}
       disabled={disabled}
+      data-testid={testId}
       aria-label={label ? undefined : ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
+      onClick={onClick}
+      style={style}
+      title={label || description ? undefined : title}
       onChange={(e) => onChange(e.target.checked, e)}
       className={`${BOX[size]} shrink-0 rounded-sm accent-brand-blue-primary ${
         align === 'start' ? 'mt-0.5' : ''
-      }`}
+      } ${label || description ? '' : className}`}
     />
   );
   if (!label && !description) return input;

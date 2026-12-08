@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   Users,
@@ -29,7 +30,6 @@ import {
   Badge,
   Btn,
   CellPopover,
-  Checkbox,
   Field,
   Input,
   PopoverOption,
@@ -496,8 +496,8 @@ export const UsersView: React.FC<Props> = ({
             <div className="grid grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center gap-4 px-5 py-3 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <div>
                 <Checkbox
-                  {...tourAttr('admin.org.user-select-all')}
-                  aria-label="Select all"
+                  anchor={tourAttr('admin.org.user-select-all')}
+                  ariaLabel="Select all"
                   checked={allChecked}
                   onChange={() => {
                     if (allChecked) setSelected(new Set());
@@ -808,16 +808,16 @@ const BulkBuildingModal: React.FC<{
                   className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <Checkbox
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.org.bulk-building-option',
                       'admin',
                       b.id
                     )}
                     id={inputId}
                     checked={checked}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setPicked((prev) =>
-                        e.target.checked
+                        checked
                           ? [...prev, b.id]
                           : prev.filter((id) => id !== b.id)
                       )
@@ -925,10 +925,10 @@ const UserRow: React.FC<{
     >
       <div>
         <Checkbox
-          {...tourAttr('admin.org.user-select')}
+          anchor={tourAttr('admin.org.user-select')}
           checked={selected}
           onChange={onToggle}
-          aria-label={`Select ${user.name}`}
+          ariaLabel={`Select ${user.name}`}
           disabled={!inScope}
         />
       </div>
@@ -1344,16 +1344,16 @@ const InviteModal: React.FC<{
                     className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Checkbox
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.org.invite-building',
                         'admin',
                         b.id
                       )}
                       id={inputId}
                       checked={checked}
-                      onChange={(e) => {
+                      onChange={(checked) => {
                         setBids((prev) =>
-                          e.target.checked
+                          checked
                             ? [...prev, b.id]
                             : prev.filter((id) => id !== b.id)
                         );
@@ -1693,16 +1693,16 @@ const EditUserModal: React.FC<{
                     className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Checkbox
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.org.edit-user-building',
                         'admin',
                         b.id
                       )}
                       id={inputId}
                       checked={checked}
-                      onChange={(e) => {
+                      onChange={(checked) => {
                         setBids((prev) =>
-                          e.target.checked
+                          checked
                             ? [...prev, b.id]
                             : prev.filter((id) => id !== b.id)
                         );

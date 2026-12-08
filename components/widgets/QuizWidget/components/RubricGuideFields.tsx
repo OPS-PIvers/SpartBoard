@@ -1,13 +1,15 @@
 // Scoring-guide row fields and the Levels / Scoring guide switch, shared by the rubric builder and the rubric table.
 import React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { RubricCriterion } from '@/types';
 import {
   GUIDE_MAX_POINTS,
   guideLevels,
   guideRowMax,
 } from '@/utils/rubricGuide';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
+import { AddLink } from '@/components/common/AddLink';
 type AnchorAttrs = Record<string, string>;
 
 export type GuideFieldAnchor = (
@@ -57,9 +59,15 @@ export const GuideRowFields: React.FC<{
         {examples.map((example, ei) => (
           <React.Fragment key={ei}>
             {ei > 0 && (
-              <p className="text-center text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel
+                as="p"
+                size="micro"
+                tracking="wider"
+                space="none"
+                className="text-center"
+              >
                 or
-              </p>
+              </SectionLabel>
             )}
             <div className="flex items-start gap-2">
               <textarea
@@ -90,14 +98,14 @@ export const GuideRowFields: React.FC<{
             </div>
           </React.Fragment>
         ))}
-        <button
+        <AddLink
           onClick={() => setExamples([...examples, ''])}
-          {...anchor('example-add', part)}
-          className="flex items-center gap-1.5 text-xs font-bold text-brand-blue-primary hover:text-brand-blue-dark transition-colors"
+          anchor={anchor('example-add', part)}
+          tone="brand"
+          block
         >
-          <Plus className="w-3.5 h-3.5" />
           Add example
-        </button>
+        </AddLink>
       </div>
       <label className="flex items-center gap-2 text-xs font-bold text-slate-600">
         Points

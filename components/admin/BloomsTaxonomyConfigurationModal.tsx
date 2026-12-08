@@ -34,6 +34,7 @@ import { DEFAULT_BLOOMS_CONTENT } from '@/components/widgets/BloomsTaxonomy/defa
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -281,7 +282,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             <BuildingSelector
               selectedId={selectedBuildingId}
               onSelect={setSelectedBuildingId}
-              activeClassName="bg-indigo-500 text-white border-indigo-500 shadow-xs"
             />
           </div>
 
@@ -301,16 +301,14 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                         key={cat}
                         className="flex items-center gap-2 cursor-pointer text-sm text-slate-700"
                       >
-                        <input
-                          type="checkbox"
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'blooms-taxonomy',
                             `available-${cat}`
                           )}
                           checked={availableCategories.includes(cat)}
                           onChange={() => toggleAvailable(cat)}
-                          className="rounded-sm border-slate-300 text-indigo-500 focus:ring-indigo-500"
                         />
                         {CATEGORY_LABELS[cat]}
                       </label>
@@ -330,16 +328,14 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                       key={cat}
                       className="flex items-center gap-2 cursor-pointer text-sm text-slate-700"
                     >
-                      <input
-                        type="checkbox"
-                        {...tourFieldAttr(
+                      <Checkbox
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'blooms-taxonomy',
                           `defaultEnabled-${cat}`
                         )}
                         checked={defaultEnabled.includes(cat)}
                         onChange={() => toggleDefaultEnabled(cat)}
-                        className="rounded-sm border-slate-300 text-indigo-500 focus:ring-indigo-500"
                       />
                       {CATEGORY_LABELS[cat]}
                     </label>

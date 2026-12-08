@@ -24,7 +24,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface MaterialsConfigurationPanelProps {
   config: MaterialsGlobalConfig;
   onChange: (newConfig: MaterialsGlobalConfig) => void;
@@ -198,18 +200,17 @@ export const MaterialsConfigurationPanel: React.FC<
     <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={allowTeacherMaterials}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'materials',
               'allowTeacherMaterials'
             )}
-            onChange={(e) =>
-              onChange({ ...config, allowTeacherMaterials: e.target.checked })
+            onChange={(checked) =>
+              onChange({ ...config, allowTeacherMaterials: checked })
             }
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            className="mt-0.5"
           />
           <span>
             <span className="text-xs font-bold text-slate-700 block">
@@ -541,18 +542,18 @@ export const MaterialsConfigurationPanel: React.FC<
             Available Materials ({selectedItems.size}/{materialsCatalog.length}{' '}
             selected)
           </label>
-          <button
-            type="button"
+          <TextLinkButton
             onClick={toggleAll}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'materials',
               'toggleAll'
             )}
-            className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark transition-colors"
+            tone="brand"
+            size="xxs"
           >
             {isAllSelected ? 'Deselect All' : 'Select All'}
-          </button>
+          </TextLinkButton>
         </div>
 
         <div className="grid grid-cols-2 gap-2">

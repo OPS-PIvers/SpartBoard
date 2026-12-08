@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Footprints, Sparkles, X } from 'lucide-react';
@@ -89,22 +90,25 @@ export const WidgetWhatsNewCard: React.FC<WidgetWhatsNewCardProps> = ({
       </p>
       <div className="flex justify-center gap-2 border-t border-slate-100 px-3 py-2">
         {onShowMe && (
-          <button // no-tour-anchor: transient per-widget update notice
+          <Button // no-tour-anchor: transient per-widget update notice
             type="button"
             onClick={onShowMe}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+            textCase="sentence"
+            size="sm"
           >
             <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
             {t('tours.showMe')}
-          </button>
+          </Button>
         )}
-        <button // no-tour-anchor: transient per-widget update notice
+        <Button // no-tour-anchor: transient per-widget update notice
           type="button"
           onClick={onDismiss}
-          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
         >
           {t('widgetWhatsNew.gotIt')}
-        </button>
+        </Button>
       </div>
     </div>
   );

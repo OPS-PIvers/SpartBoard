@@ -28,6 +28,7 @@ import {
   useAiUsageLog,
   type AiIntegrationUsage,
 } from './useAiUsageLog';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const GEMINI_IDS: string[] = KNOWN_GEMINI_MODELS.map((m) => m.value);
 
@@ -366,14 +367,14 @@ export const AiModelsPanel: React.FC = () => {
         <Sparkles className="h-4 w-4 text-slate-500" aria-hidden />
         <h3 className="flex-1 text-sm font-bold text-slate-800">AI models</h3>
         {claudeAllowed && claudeConfigured === false && (
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+          <StatusBadge tone="warn" size="xs" uppercase={false}>
             Claude API key not set, Gemini runs instead
-          </span>
+          </StatusBadge>
         )}
         {claudeConfigured === true && (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+          <StatusBadge tone="success" size="xs" uppercase={false}>
             Claude API key set
-          </span>
+          </StatusBadge>
         )}
         <button
           type="button"

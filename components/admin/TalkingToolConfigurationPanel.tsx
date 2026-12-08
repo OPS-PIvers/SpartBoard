@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { Plus, Trash2, MessageSquare } from 'lucide-react';
@@ -123,13 +124,14 @@ export const TalkingToolConfigurationPanel: React.FC<
         <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">
           Categories & Sentence Stems
         </h4>
-        <button
+        <Button
           onClick={addCategory}
           {...tourTypeAttr('admin.widget-config.add', 'talking-tool')}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary text-white rounded-lg text-xxs font-black uppercase tracking-wider hover:bg-brand-blue-dark transition-all shadow-xs"
+          type="button"
+          size="sm"
         >
           <Plus className="w-3.5 h-3.5" /> Add Category
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-4">

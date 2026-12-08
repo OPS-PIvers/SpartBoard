@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useGradebook } from '@/components/gradebook/GradebookContext';
 import { Private } from '@/components/gradebook/Private';
@@ -30,6 +31,7 @@ import {
   type TargetRow,
   type WorkHabits,
 } from './studentViewModel';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const METHOD_LABEL: Record<ProficiencyMethod, string> = {
   decaying: 'Decaying average',
@@ -289,7 +291,7 @@ export const StandardsCard: React.FC<{
                         </Private>
                       </td>
                       <td className={TD}>
-                        <button
+                        <Button
                           type="button"
                           aria-expanded={open === r.targetId}
                           {...tourFieldAttr(
@@ -300,10 +302,12 @@ export const StandardsCard: React.FC<{
                           onClick={() =>
                             setOpen(open === r.targetId ? null : r.targetId)
                           }
-                          className="rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          variant="quiet"
+                          textCase="sentence"
+                          size="xs"
                         >
                           {open === r.targetId ? 'Hide' : 'Evidence'}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                     {open === r.targetId && (
@@ -423,9 +427,9 @@ export const AssignmentsCard: React.FC<{ studentUid: string }> = ({
                         '—'
                       )
                     ) : f.status === 'awaiting' ? (
-                      <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 ring-inset">
+                      <StatusBadge tone="warn" size="xs" uppercase={false}>
                         Needs grading
-                      </span>
+                      </StatusBadge>
                     ) : f.status === 'empty' ? (
                       '—'
                     ) : (
@@ -470,7 +474,7 @@ export const AssignmentsCard: React.FC<{ studentUid: string }> = ({
                   )}
                 </td>
                 <td className={TD}>
-                  <button
+                  <Button
                     type="button"
                     data-gb-cell={cellAnchorId(col.sessionId, studentUid)}
                     {...tourFieldAttr(
@@ -479,10 +483,12 @@ export const AssignmentsCard: React.FC<{ studentUid: string }> = ({
                       `row-${rowIndex + 1}`
                     )}
                     onClick={() => gb.openCell(col.sessionId, studentUid)}
-                    className="rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    variant="quiet"
+                    textCase="sentence"
+                    size="xs"
                   >
                     Edit
-                  </button>
+                  </Button>
                 </td>
               </tr>
             );

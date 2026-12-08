@@ -1,4 +1,5 @@
 // The app's shared ways to add a file: choose from the computer, choose from Drive, paste a link, paste or drop an image.
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { CloudDownload, Link2, Loader2, Monitor } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -101,12 +102,14 @@ export const UrlAddRow: React.FC<{
         className={fileAddInputClass}
         disabled={busy}
       />
-      <button
+      <Button
         {...anchors?.add}
         type="button"
         onClick={() => void submit()}
         disabled={busy || !url.trim()}
-        className="shrink-0 flex items-center gap-1 px-3 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-colors"
+        textCase="sentence"
+        size="sm"
+        className="shrink-0"
       >
         {busy ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -114,7 +117,7 @@ export const UrlAddRow: React.FC<{
           <Link2 className="w-3.5 h-3.5" />
         )}
         Add
-      </button>
+      </Button>
     </div>
   );
 };

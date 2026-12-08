@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -119,7 +120,7 @@ const TagInput: React.FC<TagInputProps> = ({
             .filter((s) => !tags.includes(s))
             .slice(0, 8)
             .map((s, suggestionIndex) => (
-              <button
+              <Button
                 key={s}
                 type="button"
                 {...tourFieldAttr(
@@ -128,10 +129,13 @@ const TagInput: React.FC<TagInputProps> = ({
                   `${id}:${suggestionIndex}`
                 )}
                 onClick={() => addTag(s)}
-                className="px-2 py-0.5 text-xxs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-full"
+                variant="secondary"
+                textCase="sentence"
+                size="xs"
+                shape="pill"
               >
                 + {s}
-              </button>
+              </Button>
             ))}
         </div>
       )}

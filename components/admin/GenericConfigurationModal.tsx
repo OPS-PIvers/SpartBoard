@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { X, Save, Loader2 } from 'lucide-react';
@@ -80,13 +81,15 @@ export const GenericConfigurationModal: React.FC<
         >
           Cancel
         </button>
-        <button
+        <Button
           onClick={() => {
             void onSave();
           }}
           disabled={isSaving || !hasUnsavedChanges}
           {...tourTypeAttr('admin.widget-config.save', tool.type)}
-          className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg shadow-blue-500/20 hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          type="button"
+          textCase="sentence"
+          shape="xl"
         >
           {isSaving ? (
             <>
@@ -97,7 +100,7 @@ export const GenericConfigurationModal: React.FC<
               <Save className="w-4 h-4" /> Save Configuration
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

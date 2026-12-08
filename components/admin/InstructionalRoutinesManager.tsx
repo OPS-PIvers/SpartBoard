@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { X, Plus, Edit, Trash2, Sparkles } from 'lucide-react';
@@ -67,7 +68,7 @@ export const InstructionalRoutinesManager: React.FC<
       </div>
       <div className="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar">
         <div className="flex justify-end mb-6">
-          <button
+          <Button
             {...tourAttr('admin.routines.new-routine')}
             onClick={() =>
               setEditingRoutine({
@@ -87,10 +88,13 @@ export const InstructionalRoutinesManager: React.FC<
                 ],
               })
             }
-            className="px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-brand-blue-dark transition-all flex items-center gap-2 shadow-xs whitespace-nowrap"
+            type="button"
+            size="sm"
+            shape="xl"
+            className="whitespace-nowrap"
           >
             <Plus className="w-4 h-4" /> New Routine
-          </button>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 gap-3">

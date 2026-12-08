@@ -74,6 +74,7 @@ import {
   type StudentResultsActions,
 } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { cardLabel } from './flashcardRoster';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type Screen = 'home' | 'cards' | 'students' | 'speaking';
 type StudentSort = 'score' | 'lastName';
@@ -381,23 +382,19 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
         fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
       }}
     >
-      <input
-        type="checkbox"
+      <Checkbox
         checked={allSelected}
-        ref={(el) => {
-          if (el) el.indeterminate = anySelected && !allSelected;
-        }}
-        aria-label={withLabel ? undefined : 'Select all'}
+        indeterminate={anySelected && !allSelected}
+        ariaLabel={withLabel ? undefined : 'Select all'}
         onChange={() =>
           allSelected
             ? selection?.clearSelection()
             : selection?.addToSelection(allKeys)
         }
-        {...tourTypeAttr(
+        anchor={tourTypeAttr(
           'flashcards.results-students-select-all',
           'flashcards'
         )}
-        className="accent-brand-blue-primary"
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}
@@ -438,18 +435,16 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
             {selection && resultsActions && (
-              <input
-                type="checkbox"
-                aria-label={`Select ${name}`}
+              <Checkbox
+                ariaLabel={`Select ${name}`}
                 checked={selection.selectedResponseKeys.has(uid)}
                 onChange={() => selection.toggle(uid)}
                 onClick={(e) => e.stopPropagation()}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'flashcards.results-student-select',
                   'flashcards',
                   `row-${rowIndex + 1}`
                 )}
-                className="shrink-0 accent-brand-blue-primary"
                 style={checkboxStyle}
               />
             )}

@@ -20,6 +20,7 @@ import {
 import type { ActivityWallSubmission } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface SubmissionEdit {
   content?: string;
@@ -47,9 +48,6 @@ const iconButtonClass =
 
 const inputClass =
   'w-full rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
-const chipClass =
-  'inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600';
 
 /** Short, human-readable stand-in for a post used in button labels. */
 const excerpt = (submission: ActivityWallSubmission): string => {
@@ -79,13 +77,13 @@ const SubmissionPreview: React.FC<{ submission: ActivityWallSubmission }> = ({
   if (type === 'photo') {
     if (isPrivate || failed || !url) {
       return (
-        <span className={chipClass}>
+        <StatusBadge tone="neutral" size="xs" uppercase={false}>
           {isPrivate
             ? 'Private photo'
             : failed
               ? 'Photo unavailable'
               : 'Photo…'}
-        </span>
+        </StatusBadge>
       );
     }
     return (
@@ -99,23 +97,33 @@ const SubmissionPreview: React.FC<{ submission: ActivityWallSubmission }> = ({
 
   if (type === 'video') {
     return (
-      <span className={`${chipClass} max-w-full`}>
+      <StatusBadge
+        tone="neutral"
+        size="xs"
+        uppercase={false}
+        className="max-w-full"
+      >
         <Film aria-hidden="true" className="h-3 w-3 shrink-0" />
         <span className="min-w-0 flex-1 truncate">
           {submission.fileName ?? 'Video'}
         </span>
-      </span>
+      </StatusBadge>
     );
   }
 
   if (type === 'file') {
     return (
-      <span className={`${chipClass} max-w-full`}>
+      <StatusBadge
+        tone="neutral"
+        size="xs"
+        uppercase={false}
+        className="max-w-full"
+      >
         <FileText aria-hidden="true" className="h-3 w-3 shrink-0" />
         <span className="min-w-0 flex-1 truncate">
           {submission.fileName ?? 'Attached file'}
         </span>
-      </span>
+      </StatusBadge>
     );
   }
 

@@ -1,5 +1,6 @@
 // Screen 7: Admin Settings > Team type defaults (T3, T12, T22), inside the Admin Settings rail and panel layout.
 
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useState } from 'react';
 import {
   BarChart,
@@ -216,46 +217,25 @@ export const AdminTeamDefaultsMock: React.FC = () => {
               <X className="h-5 w-5" />
             </button>
           </div>
-          <nav
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label="Admin sections"
-            className="flex flex-1 flex-col overflow-y-auto py-2"
-          >
-            {RAIL.map((group) => (
-              <div key={group.label} className="mb-1">
-                <div className="px-4 pb-1 pt-3">
-                  <span className="hidden text-[10px] font-bold uppercase tracking-[0.18em] text-white/35 lg:block">
-                    {group.label}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-0.5 px-2">
-                  {group.tabs.map(([label, Icon]) => {
-                    const active = label === ACTIVE_TAB;
-                    return (
-                      <button // no-tour-anchor: dev-only redesign mockup, never on the board
-                        key={label}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        title={label}
-                        className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors lg:justify-start ${
-                          active
-                            ? 'bg-white font-semibold text-brand-blue-dark shadow-xs'
-                            : 'text-white/70 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <Icon className="h-5 w-5 shrink-0" />
-                        <span className="hidden truncate lg:inline">
-                          {label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
+          <div className="flex flex-1 flex-col overflow-y-auto px-2 py-2">
+            <EditorTabs
+              variant="side"
+              tone="onDark"
+              collapse
+              ariaLabel="Admin sections"
+              tabs={RAIL.flatMap((group) =>
+                group.tabs.map(([label, Icon]) => ({
+                  key: label,
+                  label,
+                  icon: Icon,
+                  section: group.label,
+                  anchor: {}, // no-tour-anchor: dev-only redesign mockup, never on the board
+                }))
+              )}
+              value={ACTIVE_TAB}
+              onChange={() => undefined}
+            />
+          </div>
         </div>
 
         <div

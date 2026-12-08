@@ -11,6 +11,7 @@
  * cleanly without setState-in-effect.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -315,15 +316,17 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
           placeholder="ohssub@orono.k12.mn.us"
           className="flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
         />
-        <button
+        <Button
           {...tourAttr('admin.sub-presets.add-email')}
           type="button"
           onClick={addEmail}
-          className="shrink-0 inline-flex items-center gap-1 rounded-md bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 transition-colors cursor-pointer"
+          variant="secondary"
+          textCase="sentence"
+          className="shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           Add
-        </button>
+        </Button>
       </div>
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
 
@@ -336,16 +339,16 @@ const BuildingPresetEditor: React.FC<{ buildingId: string }> = ({
               ? `Saved ${new Date(savedAt).toLocaleTimeString()}`
               : ''}
         </div>
-        <button
+        <Button
           {...tourAttr('admin.sub-presets.save')}
           type="button"
           onClick={() => void save()}
           disabled={saving || !dirty}
-          className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold px-4 py-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+          textCase="sentence"
         >
           <Save className="w-3.5 h-3.5" />
           {saving ? 'Saving…' : 'Save'}
-        </button>
+        </Button>
       </div>
     </div>
   );

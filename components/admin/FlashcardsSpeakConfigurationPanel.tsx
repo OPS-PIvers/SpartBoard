@@ -1,4 +1,5 @@
 // District Speak defaults in admin_settings/flashcardsSpeak (plan §4.3, F22).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doc, setDoc } from 'firebase/firestore';
@@ -255,12 +256,12 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                 {t('flashcards.speak.admin.saved')}
               </span>
             )}
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('admin.widget-config.save', 'flashcards')}
               onClick={() => void handleSave()}
               disabled={!dirty || saving || readFailed}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -268,7 +269,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                 <Save className="h-4 w-4" aria-hidden />
               )}
               {t('flashcards.speak.admin.save')}
-            </button>
+            </Button>
           </div>
         </>
       )}

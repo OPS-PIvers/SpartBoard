@@ -95,6 +95,7 @@ import {
   preloadAdminSettings,
   usePreloadAdminSettings,
 } from './adminSettingsLoader';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 declare const __APP_VERSION__: string;
 declare const __APP_BUILD_ID__: string;
@@ -845,11 +846,11 @@ export const Sidebar: React.FC = () => {
                         defaultValue: 'Quick Access',
                       })}
                     </span>
-                    <span className="text-xxs bg-amber-50 text-amber-500 px-2 py-0.5 rounded-full font-bold">
+                    <StatusBadge tone="warn" uppercase={false}>
                       {activeDashboard?.settings?.quickAccessWidgets?.length ??
                         0}
                       /2
-                    </span>
+                    </StatusBadge>
                     <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                   </button>
                 </div>

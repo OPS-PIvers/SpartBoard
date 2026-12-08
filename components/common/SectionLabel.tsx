@@ -3,15 +3,23 @@ import { LucideIcon } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
 
-export type SectionLabelSize = 'xxs' | 'xs' | 'sm';
+export type SectionLabelSize = 'micro' | 'mini' | 'xxs' | 'xs' | 'sm';
 export type SectionLabelWeight = 'semibold' | 'bold' | 'black';
 export type SectionLabelTracking = 'wide' | 'wider' | 'widest';
 export type SectionLabelTone =
   | 'muted'
   | 'strong'
   | 'faint'
+  | 'secondary'
+  | 'ink'
+  | 'inherit'
   | 'onDark'
+  | 'onDarkStrong'
+  | 'white'
   | 'brand'
+  | 'brandSoft'
+  | 'brandDark'
+  | 'gray'
   | 'success'
   | 'warn'
   | 'danger';
@@ -19,6 +27,8 @@ export type SectionLabelSpace = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 // Full class strings so Tailwind sees every one.
 const SIZE: Record<SectionLabelSize, string> = {
+  micro: 'text-[10px]',
+  mini: 'text-[11px]',
   xxs: 'text-xxs',
   xs: 'text-xs',
   sm: 'text-sm',
@@ -37,8 +47,16 @@ const TONE: Record<SectionLabelTone, string> = {
   muted: 'text-slate-500',
   strong: 'text-slate-700',
   faint: 'text-slate-400',
+  secondary: 'text-slate-600',
+  ink: 'text-slate-800',
+  inherit: '',
   onDark: 'text-white/60',
+  onDarkStrong: 'text-white/80',
+  white: 'text-white',
   brand: 'text-brand-blue-primary',
+  brandSoft: 'text-brand-blue-primary/60',
+  brandDark: 'text-brand-blue-dark',
+  gray: 'text-brand-gray-primary',
   success: 'text-emerald-700',
   warn: 'text-amber-700',
   danger: 'text-red-600',
@@ -52,10 +70,23 @@ const SPACE: Record<SectionLabelSpace, string> = {
   xl: 'mb-4',
 };
 
-export interface SectionLabelProps {
+export interface SectionLabelProps extends Omit<
+  React.HTMLAttributes<HTMLElement>,
+  'className' | 'children'
+> {
   children: ReactNode;
   /** 'label' for a form control, 'span' for a group of controls, 'h3'/'h4' for a section heading. */
-  as?: 'label' | 'span' | 'p' | 'h3' | 'h4' | 'dt';
+  as?:
+    | 'label'
+    | 'span'
+    | 'p'
+    | 'div'
+    | 'h2'
+    | 'h3'
+    | 'h4'
+    | 'h5'
+    | 'dt'
+    | 'legend';
   htmlFor?: string;
   id?: string;
   size?: SectionLabelSize;
@@ -89,6 +120,7 @@ export const SectionLabel: React.FC<SectionLabelProps> = ({
   space = 'sm',
   className = '',
   anchor,
+  ...rest
 }) => {
   const marker = pieceMarker(
     'SectionLabel',
@@ -118,6 +150,7 @@ export const SectionLabel: React.FC<SectionLabelProps> = ({
   return createElement(
     as,
     {
+      ...rest,
       ...marker,
       ...anchor,
       id,

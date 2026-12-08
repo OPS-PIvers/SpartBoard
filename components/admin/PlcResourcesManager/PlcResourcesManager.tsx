@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -182,16 +183,17 @@ export const PlcResourcesManager: React.FC = () => {
           </p>
         </div>
         {!showForm && (
-          <button
+          <Button
             {...tourAttr('admin-plc.resource-new')}
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+            type="button"
+            textCase="sentence"
           >
             <Plus className="w-4 h-4" />
             {t('plcDashboard.resources.addResource', {
               defaultValue: 'Add Resource',
             })}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -346,11 +348,11 @@ export const PlcResourcesManager: React.FC = () => {
 
           {/* Actions */}
           <div className="flex gap-2 pt-1">
-            <button
+            <Button
               {...tourAttr('admin-plc.resource-save')}
               type="submit"
               disabled={submitting}
-              className="flex items-center gap-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+              textCase="sentence"
             >
               <Check className="w-4 h-4" />
               {submitting
@@ -360,15 +362,16 @@ export const PlcResourcesManager: React.FC = () => {
                 : t('plcDashboard.resources.save', {
                     defaultValue: 'Save',
                   })}
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('admin-plc.resource-cancel')}
               type="button"
               onClick={resetForm}
-              className="text-slate-500 hover:text-slate-700 text-sm px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('plcDashboard.resources.cancel', { defaultValue: 'Cancel' })}
-            </button>
+            </Button>
           </div>
         </form>
       )}

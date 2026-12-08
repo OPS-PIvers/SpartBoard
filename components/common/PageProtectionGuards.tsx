@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useEffectEvent,
@@ -147,13 +148,15 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
         </p>
       )}
       {/* no-tour-anchor: student page; live tours run in the teacher app */}
-      <button
+      <Button
         type="button"
         onClick={enter}
-        className="rounded-xl bg-brand-blue-primary px-8 py-3 font-bold text-white transition-transform active:scale-95"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
       >
         {started ? 'Return to fullscreen' : 'Start'}
-      </button>
+      </Button>
     </div>
   );
 };

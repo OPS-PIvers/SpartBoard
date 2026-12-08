@@ -3,7 +3,10 @@ import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 export type ReopenStudentStatus =
   'not-started' | 'absent' | 'in-progress' | 'turned-in' | 'on-paper';
 
@@ -148,28 +151,25 @@ export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
           return (
             <section key={g.id} className="mt-2 first:mt-0">
               <div className="flex items-center justify-between py-2 border-b border-slate-100">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <SectionLabel as="h3" size="xs" tracking="wide" space="none">
                   {g.label} · {g.rows.length}
-                </h3>
-                <button
-                  type="button"
+                </SectionLabel>
+                <TextLinkButton
                   onClick={() => toggle(keys, !all)}
-                  {...tourAttr('quiz-reopen-students.select-group')}
-                  className="text-xs font-semibold text-brand-blue-primary hover:underline"
+                  anchor={tourAttr('quiz-reopen-students.select-group')}
+                  tone="brand"
+                  underline
                 >
                   {all ? 'Clear' : 'Select all'}
-                </button>
+                </TextLinkButton>
               </div>
               <ul>
                 {g.rows.map((s) => (
                   <li key={s.key}>
                     <label className="flex items-center gap-3 py-2 border-b border-slate-100 cursor-pointer">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={picked.has(s.key)}
-                        onChange={(e) => toggle([s.key], e.target.checked)}
-                        // no-tour-anchor: one row per student, the group's Select all is the tour target
-                        className="w-4 h-4 accent-brand-blue-primary shrink-0"
+                        onChange={(checked) => toggle([s.key], checked)}
                       />
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-semibold text-slate-800 truncate">

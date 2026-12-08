@@ -13329,6 +13329,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Mode tabs - Pick questions or Random draw in Quiz banks, by item",
     "scope": "field",
     "panel": true,
+    "keys": [
+      "quiz#pick",
+      "quiz#random"
+    ],
     "routes": [
       {
         "surface": "quiz.editor.bank-picker",

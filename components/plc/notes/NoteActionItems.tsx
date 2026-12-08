@@ -31,6 +31,7 @@ import {
 } from '@/utils/plcActionItemView';
 import { NoteActionItemsToolbar } from './NoteActionItemsToolbar';
 import { openFieldPicker } from '@/utils/datePicker';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -223,19 +224,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             <GripVertical className="w-3.5 h-3.5" />
           </button>
         )}
-        <input
-          {...tourFieldAttr('plc-notes.action-check', 'plc', item.id)}
-          type="checkbox"
+        <Checkbox
+          anchor={tourFieldAttr('plc-notes.action-check', 'plc', item.id)}
           checked={item.done}
           disabled={!canEdit}
-          onChange={(e) =>
+          onChange={(checked) =>
             updateItem(item.id, {
-              done: e.target.checked,
-              doneAt: e.target.checked ? Date.now() : null,
-              ...(e.target.checked ? {} : { clearedAt: null }),
+              done: checked,
+              doneAt: checked ? Date.now() : null,
+              ...(checked ? {} : { clearedAt: null }),
             })
           }
-          aria-label={
+          ariaLabel={
             item.done
               ? t('plcDashboard.notes.actionItems.markOpen', {
                   defaultValue: 'Mark open',
@@ -244,7 +244,6 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                   defaultValue: 'Mark done',
                 })
           }
-          className="shrink-0 h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
         />
         {panel ? (
           <textarea

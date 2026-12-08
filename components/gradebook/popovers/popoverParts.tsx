@@ -1,5 +1,6 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { Button, type ButtonVariant } from '@/components/common/Button';
 import { Check, ChevronDown } from 'lucide-react';
 import type {
   ActiveFlag,
@@ -33,29 +34,27 @@ export const FlagChip: React.FC<{ flag: GradebookFlagDef; auto?: boolean }> = ({
 
 type BtnTone = 'default' | 'primary' | 'danger';
 
+const BTN_TONE: Record<BtnTone, ButtonVariant> = {
+  default: 'outline',
+  primary: 'primary',
+  danger: 'danger-solid',
+};
+
 export const Btn: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
     tone?: BtnTone;
     size?: 'md' | 'sm';
   }
-> = ({ tone = 'default', size = 'md', className = '', ...rest }) => {
-  const tones: Record<BtnTone, string> = {
-    default: 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-    primary:
-      'border-brand-blue-primary bg-brand-blue-primary text-white hover:bg-brand-blue-dark',
-    danger:
-      'border-brand-red-primary bg-brand-red-primary text-white hover:bg-brand-red-dark',
-  };
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border font-semibold shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-        size === 'sm' ? 'h-[30px] px-3 text-xs' : 'h-[34px] px-3.5 text-[13px]'
-      } ${tones[tone]} ${FOCUS} ${className}`}
-    />
-  );
-};
+> = ({ tone = 'default', size = 'md', className = '', ...rest }) => (
+  <Button
+    type="button"
+    variant={BTN_TONE[tone]}
+    textCase="sentence"
+    size={size === 'sm' ? 'xs' : 'sm'}
+    className={`whitespace-nowrap ${size === 'sm' ? 'h-[30px]' : 'h-[34px]'} ${className}`}
+    {...rest}
+  />
+);
 
 export const IconBtn: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean }

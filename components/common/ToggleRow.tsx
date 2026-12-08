@@ -11,8 +11,16 @@ export interface ToggleRowProps {
   disabled?: boolean;
   /** Small uppercase brand-blue label used inside collapsible section bodies. */
   compact?: boolean;
-  /** `row` spreads label and switch across the width; `inline` keeps them together. */
-  layout?: 'row' | 'inline';
+  /** `row` spreads label and switch across the width; `inline` keeps them together; `card` is a bordered row with an icon tile. */
+  layout?: 'row' | 'inline' | 'card';
+  /** Rounded border and white fill around an `inline` row, like a button. */
+  pill?: boolean;
+  /** `inline` without padding or hover background. */
+  flush?: boolean;
+  /** `inline` puts the label after the switch. */
+  labelAfter?: boolean;
+  /** Icon shown in the tile of a `card` row. */
+  icon?: React.ReactNode;
   size?: 'xs' | 'sm' | 'md';
   showLabels?: boolean;
   variant?: 'standard' | 'transparent';
@@ -39,6 +47,10 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
   disabled,
   compact = false,
   layout = 'row',
+  pill = false,
+  flush = false,
+  labelAfter = false,
+  icon,
   size = 'sm',
   showLabels = true,
   variant,
@@ -66,18 +78,60 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
       anchor={anchor}
     />
   );
+  if (layout === 'card') {
+    return (
+      <label
+        htmlFor={id}
+        className={`flex items-center gap-3 rounded-xl border bg-white p-3 text-left transition-colors ${
+          checked
+            ? 'border-brand-blue-light/60 hover:border-brand-blue-primary'
+            : 'border-slate-200 hover:border-slate-300'
+        } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${className}`}
+      >
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors ${
+            checked
+              ? 'bg-brand-blue-lighter text-brand-blue-primary'
+              : 'bg-slate-100 text-slate-400'
+          }`}
+        >
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-slate-800">
+            {label}
+          </span>
+          {hint && (
+            <span className="mt-0.5 block text-xxs leading-relaxed text-slate-500">
+              {hint}
+            </span>
+          )}
+        </span>
+        {toggle}
+      </label>
+    );
+  }
   if (layout === 'inline') {
     return (
       <label
         htmlFor={id}
-        className={`inline-flex items-center gap-2 rounded-lg px-2 py-1 transition-colors ${
+        className={`inline-flex items-center gap-2 transition-colors ${
+          pill
+            ? 'rounded-full border border-slate-300 bg-white px-4 py-1.5 shadow-lg'
+            : flush
+              ? ''
+              : 'rounded-lg px-2 py-1'
+        } ${
           disabled
             ? 'cursor-not-allowed opacity-50'
-            : 'cursor-pointer hover:bg-slate-100'
+            : flush
+              ? 'cursor-pointer'
+              : 'cursor-pointer hover:bg-slate-100'
         } ${className}`}
       >
+        {labelAfter && toggle}
         <span className={textClass}>{label}</span>
-        {toggle}
+        {!labelAfter && toggle}
       </label>
     );
   }

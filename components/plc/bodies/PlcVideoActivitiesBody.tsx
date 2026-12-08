@@ -88,6 +88,7 @@ import {
 } from '../PlcSharePickerModal';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -870,12 +871,12 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                     {activity.title}
                   </div>
                   {inLibrary && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                    <StatusBadge tone="success">
                       <Cloud className="w-3 h-3" aria-hidden="true" />
                       {t('plcDashboard.videoActivities.inLibrary', {
                         defaultValue: 'In your library',
                       })}
-                    </span>
+                    </StatusBadge>
                   )}
                 </div>
                 <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">

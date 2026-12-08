@@ -1,4 +1,5 @@
 // A modification group's supports: text, links and files the student opens during the quiz.
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useId, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -275,7 +276,7 @@ export const SupportsEditor: React.FC<{
         <span className="text-sm font-medium text-slate-700">Supports</span>
         {!full && !draft && (
           <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setOpen((v) => !v)}
@@ -283,7 +284,9 @@ export const SupportsEditor: React.FC<{
               aria-expanded={open}
               aria-controls={open ? menuId : undefined}
               {...tourAttr('assign-mods.supports-add')}
-              className="touch-target-expand inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
+              variant="outline"
+              textCase="sentence"
+              className="touch-target-expand h-8"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -292,7 +295,7 @@ export const SupportsEditor: React.FC<{
               )}
               Add
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
-            </button>
+            </Button>
             {open && (
               <div
                 id={menuId}
@@ -417,15 +420,17 @@ export const SupportsEditor: React.FC<{
             }}
           />
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setDraft(null)}
               {...tourAttr('assign-mods.support-cancel')}
-              className="h-9 rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+              variant="quiet"
+              textCase="sentence"
+              className="h-9"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -474,23 +479,26 @@ export const SupportsEditor: React.FC<{
             />
           )}
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setDraft(null)}
               {...tourAttr('assign-mods.support-cancel')}
-              className="h-9 rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
+              className="h-9"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={!draftValid}
               onClick={save}
               {...tourAttr('assign-mods.support-save')}
-              className="h-9 rounded-lg bg-brand-blue-primary px-3 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:bg-slate-300"
+              textCase="sentence"
+              className="h-9"
             >
               Add
-            </button>
+            </Button>
           </div>
         </div>
       )}

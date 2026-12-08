@@ -470,7 +470,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                 <BuildingSelector
                   selectedId={selectedBuildingId}
                   onSelect={setSelectedBuildingId}
-                  activeClassName="bg-teal-500 text-white border-teal-500 shadow-xs"
                 />
               </div>
 

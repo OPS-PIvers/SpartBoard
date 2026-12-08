@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useCallback } from 'react';
 import { DraftNumberField } from './DraftNumberField';
 import {
@@ -357,11 +358,13 @@ export const CalendarConfigurationModal: React.FC<
         >
           Cancel
         </button>
-        <button
+        <Button
           {...tourTypeAttr('admin.widget-config.save', 'calendar')}
           onClick={() => void handleSave()}
           disabled={saving || loadFailed || loading}
-          className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg shadow-blue-500/20 hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50"
+          type="button"
+          textCase="sentence"
+          shape="xl"
         >
           {saving ? (
             <>
@@ -372,7 +375,7 @@ export const CalendarConfigurationModal: React.FC<
               <Save className="w-4 h-4" /> Save Configuration
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -467,7 +470,7 @@ export const CalendarConfigurationModal: React.FC<
                       Hours
                     </span>
                   </div>
-                  <button
+                  <Button
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'calendar',
@@ -482,7 +485,10 @@ export const CalendarConfigurationModal: React.FC<
                     // "Reconnect Google" button (gated on === false) to grant
                     // consent first; that flips this to enabled.
                     disabled={syncing || isCalendarConnected !== true}
-                    className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xs font-black hover:bg-brand-blue-dark transition-all shadow-md disabled:opacity-50"
+                    type="button"
+                    textCase="sentence"
+                    size="sm"
+                    shape="xl"
                   >
                     {syncing ? (
                       <>
@@ -494,7 +500,7 @@ export const CalendarConfigurationModal: React.FC<
                         <RefreshCw className="w-3.5 h-3.5" /> Sync All Now
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -631,17 +637,21 @@ export const CalendarConfigurationModal: React.FC<
                         A/B schedule, block rotation, or fixed dates
                       </p>
                     </div>
-                    <button
+                    <Button
                       {...tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
                         'addDefaultEvent'
                       )}
                       onClick={addDefaultEvent}
-                      className="flex items-center gap-2 px-3 py-1.5 bg-white text-brand-blue-primary border border-slate-200 rounded-xl text-xs font-black hover:bg-blue-50 transition-colors shadow-xs"
+                      type="button"
+                      variant="outline"
+                      textCase="sentence"
+                      size="sm"
+                      shape="xl"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Event
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="space-y-2">
@@ -742,7 +752,7 @@ export const CalendarConfigurationModal: React.FC<
                           </span>
                         </div>
                       )}
-                      <button
+                      <Button
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'calendar',
@@ -755,10 +765,14 @@ export const CalendarConfigurationModal: React.FC<
                           ];
                           updateBuilding({ googleCalendarIds: nextIds });
                         }}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-white text-brand-blue-primary border border-slate-200 rounded-xl text-xs font-black hover:bg-blue-50 transition-colors shadow-xs"
+                        type="button"
+                        variant="outline"
+                        textCase="sentence"
+                        size="sm"
+                        shape="xl"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add ID
-                      </button>
+                      </Button>
                     </div>
                   </div>
 

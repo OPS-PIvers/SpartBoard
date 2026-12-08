@@ -18,6 +18,7 @@ import {
 } from '@/utils/quizCalcProblem';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const smallInput =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 text-sm px-2 py-1.5 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary';
@@ -185,12 +186,15 @@ export const CalcAnswerField: React.FC<{
       : calc.tolerance.amount;
   return (
     <div>
-      <label
+      <SectionLabel
+        size="xs"
+        tracking="wider"
+        tone="success"
+        space="xs"
         htmlFor="calc-formula"
-        className="block font-bold text-emerald-700 text-xs uppercase tracking-wider mb-1"
       >
         Correct Answer
-      </label>
+      </SectionLabel>
       <div className="flex items-center gap-2 min-h-11 px-3 border-2 rounded-lg bg-white border-emerald-500/30 focus-within:border-emerald-500">
         <span className="text-emerald-800 font-bold" aria-hidden>
           =

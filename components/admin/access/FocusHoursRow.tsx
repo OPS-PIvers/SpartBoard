@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { Clock, Loader2 } from 'lucide-react';
@@ -158,18 +159,19 @@ export const FocusHoursRow: React.FC = () => {
               );
             })}
           </span>
-          <button
+          <Button
             type="button"
             {...tourAttr('admin.previews.focus-hours-save')}
             onClick={() => void save()}
             disabled={locked || saving || !dirty || !valid}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
+            size="xs"
           >
             {saving && (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
             )}
             Save
-          </button>
+          </Button>
         </span>
       )}
     </div>

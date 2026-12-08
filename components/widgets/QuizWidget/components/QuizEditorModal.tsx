@@ -55,6 +55,8 @@ import {
   QuizLanguagesDetailPane,
 } from './QuizLanguagesPane';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const EDITOR_TAB_ANCHORS = {
   questions: tourTypeAttr('quiz-editor.tab-questions', 'quiz'),
@@ -533,23 +535,17 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
           {servedCount} {servedCount === 1 ? 'question' : 'questions'}
         </span>
         {hasScannedResponses && (
-          <span
-            role="status"
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
-          >
+          <StatusBadge tone="warn" size="xs" uppercase={false} role="status">
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
             Students have scanned answers on this test. Changing a choice can
             mark correct answers wrong.
-          </span>
+          </StatusBadge>
         )}
         {oversized && (
-          <span
-            role="status"
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800"
-          >
+          <StatusBadge tone="warn" role="status">
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
             Over {QUESTION_BANK_SIZE_WARN}. Consider splitting this bank.
-          </span>
+          </StatusBadge>
         )}
       </span>
     ),
@@ -571,10 +567,15 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   const bankTargetsStrip = isBank ? (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="span"
+          tracking="wider"
+          block={false}
+          className="inline-flex items-center gap-1"
+        >
           <Target className="h-3 w-3" aria-hidden="true" />
           Bank targets
-        </span>
+        </SectionLabel>
         {bankTargets && bankTargets.length > 0 && (
           <TargetChips
             targets={bankTargets}

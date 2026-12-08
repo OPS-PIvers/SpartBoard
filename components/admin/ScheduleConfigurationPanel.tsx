@@ -48,7 +48,9 @@ import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/common/Card';
 import { AddLink } from '@/components/common/AddLink';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -642,18 +644,21 @@ export const ScheduleConfigurationPanel: React.FC<
                         );
                       })}
                     </div>
-                    <button
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      onClick={() => setActiveScheduleId(s.id)}
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'schedule',
                         `openItems-${s.id}`
                       )}
-                      onClick={() => setActiveScheduleId(s.id)}
-                      className="text-xxs font-bold text-blue-500 hover:underline flex items-center gap-0.5"
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      block
                     >
                       {s.items.length} Items{' '}
                       <ChevronRight className="w-3 h-3" />
-                    </button>
+                    </TextLinkButton>
                   </div>
                 </div>
               ))}
@@ -920,19 +925,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Check off items automatically when their time passes.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoprogress-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoProgress'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoProgress ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoProgress: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoProgress: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
 
@@ -949,19 +952,17 @@ export const ScheduleConfigurationPanel: React.FC<
                 Keep the active item centred as the day progresses.
               </p>
             </div>
-            <input
+            <Checkbox
               id={`sched-autoscroll-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'autoScroll'
               )}
-              type="checkbox"
               checked={currentBuildingConfig.autoScroll ?? false}
-              onChange={(e) =>
-                handleUpdateBuilding({ autoScroll: e.target.checked })
+              onChange={(checked) =>
+                handleUpdateBuilding({ autoScroll: checked })
               }
-              className="w-4 h-4 accent-brand-blue-primary shrink-0"
             />
           </div>
         </Card>

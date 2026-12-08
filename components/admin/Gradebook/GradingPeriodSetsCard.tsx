@@ -13,6 +13,7 @@ import {
   type GradingPeriodSet,
 } from '@/utils/gradebook/gradingPeriods';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 type SetBody = Pick<GradingPeriodSet, 'name' | 'buildingIds' | 'periods'>;
 
 export interface GradingPeriodSetsCardProps {
@@ -362,11 +363,8 @@ export const GradingPeriodSetsCard: React.FC<GradingPeriodSetsCardProps> = ({
                 )}
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    {...tourAttr('admin.gradebook-settings.add-period')}
-                    type="button"
+                  <TextLinkButton
                     disabled={set.periods.length >= 12}
-                    className="text-xs font-semibold text-brand-blue-primary hover:underline disabled:opacity-50"
                     onClick={() =>
                       save(
                         set,
@@ -385,20 +383,16 @@ export const GradingPeriodSetsCard: React.FC<GradingPeriodSetsCardProps> = ({
                         'Added a period'
                       )
                     }
+                    anchor={tourAttr('admin.gradebook-settings.add-period')}
+                    tone="brand"
+                    underline
                   >
                     + Add period
-                  </button>
+                  </TextLinkButton>
                   {set.periods.length === 0 &&
                     (['quarters', 'semesters'] as const).map((k) => (
-                      <button
-                        {...tourFieldAttr(
-                          'admin.gradebook-settings.period-preset',
-                          'admin',
-                          k
-                        )}
+                      <TextLinkButton
                         key={k}
-                        type="button"
-                        className="text-xs font-semibold text-brand-blue-primary hover:underline"
                         onClick={() =>
                           save(
                             set,
@@ -416,9 +410,16 @@ export const GradingPeriodSetsCard: React.FC<GradingPeriodSetsCardProps> = ({
                               : 'Added semesters'
                           )
                         }
+                        anchor={tourFieldAttr(
+                          'admin.gradebook-settings.period-preset',
+                          'admin',
+                          k
+                        )}
+                        tone="brand"
+                        underline
                       >
                         + {k === 'quarters' ? 'Quarters' : 'Semesters'}
-                      </button>
+                      </TextLinkButton>
                     ))}
                 </div>
               </div>

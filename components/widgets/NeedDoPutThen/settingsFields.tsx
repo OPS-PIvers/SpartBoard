@@ -15,6 +15,7 @@ import {
   MIN_LIST_ITEMS,
   SECTION_COLORS,
 } from './constants';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const newTileId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -108,14 +109,10 @@ const TileEditor: React.FC<{
             >
               {showCheckbox && (
                 // no-tour-anchor: per-item row, generated from the list
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
-                  onChange={(event) =>
-                    updateItem(index, { checked: event.target.checked })
-                  }
-                  className="h-4 w-4 shrink-0 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary"
-                  aria-label={`${translate(ctx, 'showItem')} ${item.label}`}
+                  onChange={(next) => updateItem(index, { checked: next })}
+                  ariaLabel={`${translate(ctx, 'showItem')} ${item.label}`}
                   title={translate(ctx, checked ? 'hideItem' : 'showItem')}
                 />
               )}

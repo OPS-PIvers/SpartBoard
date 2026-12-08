@@ -57,6 +57,8 @@ import {
   PromptAudioMicButton,
   type PromptAudioState,
 } from './PromptAudioField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
@@ -614,13 +616,12 @@ const ModifiedPartRow: React.FC<{
         htmlFor={id}
         className="flex w-fit cursor-pointer select-none items-center gap-2 py-1 text-xs font-semibold text-slate-600"
       >
-        <input
+        <Checkbox
+          size="sm"
           id={id}
-          type="checkbox"
           checked={on}
-          onChange={(e) => onChange(e.target.checked)}
-          className="h-3.5 w-3.5 accent-brand-blue-primary"
-          {...anchor}
+          onChange={(checked) => onChange(checked)}
+          anchor={anchor}
         />
         {label}
       </label>
@@ -830,9 +831,9 @@ export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
     {({ links, renderInput }) => (
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="success" space="none">
             Correct Answer
-          </label>
+          </SectionLabel>
           {links}
         </div>
         {renderInput ? (

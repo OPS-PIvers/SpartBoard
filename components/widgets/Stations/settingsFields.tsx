@@ -17,6 +17,7 @@ import { StationEditor } from './components/StationEditor';
 import { SavedPresetsPanel } from './components/SavedPresetsPanel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { stationNamesForRandom } from './nexus';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const DEFAULT_STATION_COLORS = WIDGET_PALETTE;
 
@@ -326,17 +327,17 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                       key={group.id}
                       className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={lockedGroupIds.includes(group.id)}
                         onChange={() => toggleLockedGroup(group.id)}
-                        className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                        {...tourFieldAttr(
-                          'widget-settings.stations.toggle-lock-group',
-                          ctx.widget.type,
-                          `group-${groupIndex + 1}`
-                        )}
-                        data-tour-widget={ctx.widget.id}
+                        anchor={{
+                          ...tourFieldAttr(
+                            'widget-settings.stations.toggle-lock-group',
+                            ctx.widget.type,
+                            `group-${groupIndex + 1}`
+                          ),
+                          'data-tour-widget': ctx.widget.id,
+                        }}
                       />
                       <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{group.name}</span>
@@ -349,14 +350,10 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
               </div>
               <div className="space-y-2 border-t border-slate-100 pt-3">
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={useGroupNamesAsTitles}
-                    onChange={(event) =>
-                      setUseGroupNamesAsTitles(event.target.checked)
-                    }
-                    className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                    {...tourAttr(
+                    onChange={(checked) => setUseGroupNamesAsTitles(checked)}
+                    anchor={tourAttr(
                       'widget-settings.stations.use-group-names',
                       ctx.widget.id,
                       ctx.widget.type

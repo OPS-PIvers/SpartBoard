@@ -1,4 +1,5 @@
 // Who a District library item reaches: everyone, buildings, grades or named staff (QUIZ_MCA_PRACTICE.md M27).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -9,6 +10,7 @@ import type {
   DistrictLibraryItem,
   DistrictLibraryTargeting,
 } from '@/types/districtLibrary';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface Props {
   item: Pick<DistrictLibraryItem, 'id'> & DistrictLibraryTargeting;
@@ -57,11 +59,14 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
   return (
     <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4">
       <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={everyone}
-          onChange={(e) => setEveryone(e.target.checked)}
-          {...tourFieldAttr('admin.district-library.everyone', 'admin', key)}
+          onChange={(checked) => setEveryone(checked)}
+          anchor={tourFieldAttr(
+            'admin.district-library.everyone',
+            'admin',
+            key
+          )}
         />
         Every teacher in the district
       </label>
@@ -77,11 +82,10 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
                   key={b.id}
                   className="flex items-center gap-2 text-sm text-slate-700"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={picked.includes(b.id)}
                     onChange={() => setPicked((prev) => toggle(prev, b.id))}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.district-library.building',
                       'admin',
                       b.id
@@ -102,11 +106,10 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
                   key={g}
                   className="flex items-center gap-2 text-sm text-slate-700"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={grades.includes(g)}
                     onChange={() => setGrades((prev) => toggle(prev, g))}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.district-library.grade',
                       'admin',
                       g
@@ -150,7 +153,7 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
         </p>
       )}
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={() => void save()}
           disabled={saving || invalid.length > 0}
@@ -159,12 +162,12 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
             'admin',
             key
           )}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+          textCase="sentence"
         >
           {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
           Save
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={onCancel}
           disabled={saving}
@@ -173,10 +176,11 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
             'admin',
             key
           )}
-          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+          variant="quiet"
+          textCase="sentence"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );
