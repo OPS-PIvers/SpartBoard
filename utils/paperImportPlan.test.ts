@@ -72,6 +72,12 @@ describe('printedOptionsFor on a responses-only stack', () => {
     expect(answerTextFor(batch, q, 'q1', 0)).toBe('isotonic');
   });
 
+  it('keeps the recorded order when an option was reworded after printing', () => {
+    const batch = { answersOnly: true as const, choiceOrder: { q1: shuffled } };
+    const reworded = { ...q, correctAnswer: 'hypotonic (less salt)' };
+    expect(printedOptionsFor(batch, reworded, 'q1')).toEqual(shuffled);
+  });
+
   it('keeps the recorded order on a stack that printed editor letters or its options', () => {
     const recorded = { choiceOrder: { q1: shuffled } };
     expect(printedOptionsFor(recorded, q, 'q1')).toEqual(shuffled);

@@ -154,6 +154,11 @@ export function isRewordOnly(
   );
 }
 
+/** An older responses-only stack: its recorded shuffle never printed, so bubbles read in editor order. */
+export const readsThroughEditorOrder = (
+  batch: Pick<PaperBatch, 'answersOnly' | 'editorLetters'>
+): boolean => batch.answersOnly === true && batch.editorLetters !== true;
+
 /**
  * The options a sheet's bubbles stand for, in letter order (plan Q36). A stub
  * sheet recorded bare letters; once the quiz was filled in from the teacher's
@@ -167,14 +172,16 @@ export function printedOptionsFor(
   const recorded = batch.choiceOrder?.[questionId];
   // An older responses-only stack recorded a shuffle it never printed; students lettered from the teacher's own copy.
   if (
-    batch.answersOnly &&
-    !batch.editorLetters &&
+    readsThroughEditorOrder(batch) &&
     recorded &&
     !isPlaceholderLetterChoices(recorded) &&
     question &&
     (question.type === 'MC' || question.type === 'MA')
   ) {
-    return inEditorOrder(question, recorded);
+    const editor = inEditorOrder(question, recorded);
+    const current = new Set(rowsFromQuestion(question).map((r) => r.text));
+    // Options reworded since printing can't be placed, so the recorded order stands.
+    if (recorded.every((t) => current.has(t))) return editor;
   }
   if (recorded && !isPlaceholderLetterChoices(recorded)) {
     // A teacher's own paper reworded after printing keeps its letters, so new scans use today's wording.
