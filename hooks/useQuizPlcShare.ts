@@ -1,5 +1,10 @@
 import { useCallback, useState } from 'react';
-import type { Plc, QuizAssignment, QuizMetadata } from '@/types';
+import type {
+  Plc,
+  QuestionBankMetadata,
+  QuizAssignment,
+  QuizMetadata,
+} from '@/types';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { DialogContextValue } from '@/context/DialogContextValue';
@@ -32,6 +37,7 @@ interface UseQuizPlcShareArgs {
   user: AuthContextType['user'];
   plcs: Plc[];
   banks: UseQuestionBanksResult['banks'];
+  shareBankWithPlc: UseQuestionBanksResult['shareBankWithPlc'];
   sharedBankSources: BankSource[];
   loadQuizData: UseQuizResult['loadQuizData'];
   saveQuiz: UseQuizResult['saveQuiz'];
@@ -50,6 +56,7 @@ export const useQuizPlcShare = ({
   user,
   plcs,
   banks,
+  shareBankWithPlc,
   sharedBankSources,
   loadQuizData,
   saveQuiz,
@@ -66,6 +73,10 @@ export const useQuizPlcShare = ({
   // open for these quizzes (one entry for the kebab action, many for bulk).
   const [shareWithPlcTargets, setShareWithPlcTargets] = useState<
     QuizMetadata[]
+  >([]);
+  // Banks picked alongside quizzes in the library's bulk Share with PLC.
+  const [shareWithPlcBankTargets, setShareWithPlcBankTargets] = useState<
+    QuestionBankMetadata[]
   >([]);
 
   /**
@@ -90,7 +101,11 @@ export const useQuizPlcShare = ({
    * unlinks the quiz and leaves the group, so a retry starts clean.
    */
   const handleShareWithPlc = useCallback(
-    async (quizMeta: QuizMetadata, plcId: string): Promise<void> => {
+    async (
+      quizMeta: QuizMetadata,
+      plcId: string,
+      ownBanks: readonly QuestionBankMetadata[] = banks
+    ): Promise<void> => {
       if (!user) throw new Error('Not authenticated.');
       const plc = plcs.find((p) => p.id === plcId);
       if (!plc) {
@@ -103,7 +118,7 @@ export const useQuizPlcShare = ({
       if (quizHasBankSlots(data)) {
         const check = reconcileBankSlotsForPlcShare(
           data,
-          banks,
+          ownBanks,
           plcId,
           sharedBankSources,
           user.uid
@@ -245,9 +260,13 @@ export const useQuizPlcShare = ({
       return;
     }
     setShareWithPlcTargets([meta]);
+    setShareWithPlcBankTargets([]);
   };
 
-  const onBulkShareWithPlc = (metas: QuizMetadata[]) => {
+  const onBulkShareWithPlc = (
+    metas: QuizMetadata[],
+    bankMetas: QuestionBankMetadata[] = []
+  ) => {
     if (plcs.length === 0) {
       addToast(
         'Join a team under My Teams in the sidebar to share quizzes with teammates.',
@@ -256,15 +275,35 @@ export const useQuizPlcShare = ({
       return;
     }
     setShareWithPlcTargets(metas);
+    setShareWithPlcBankTargets(bankMetas);
+  };
+
+  const clearShareWithPlcTargets = () => {
+    setShareWithPlcTargets([]);
+    setShareWithPlcBankTargets([]);
   };
 
   const onConfirmShareWithPlc = async (plcId: string) => {
     const plcName = plcs.find((p) => p.id === plcId)?.name ?? 'your PLC';
     // Sequential so a mid-list failure reports exactly what landed.
     const failedTitles: string[] = [];
+    // Banks go first so a picked quiz drawing from a picked bank can share.
+    const sharedBanks = new Map<string, QuestionBankMetadata>();
+    for (const bank of shareWithPlcBankTargets) {
+      try {
+        sharedBanks.set(bank.id, await shareBankWithPlc(bank, plcId));
+      } catch (err) {
+        failedTitles.push(bank.title || 'Untitled');
+        logError('QuizWidget.shareBankWithPlc', err, {
+          plcId,
+          bankId: bank.id,
+        });
+      }
+    }
+    const ownBanks = banks.map((b) => sharedBanks.get(b.id) ?? b);
     for (const target of shareWithPlcTargets) {
       try {
-        await handleShareWithPlc(target, plcId);
+        await handleShareWithPlc(target, plcId, ownBanks);
       } catch (err) {
         failedTitles.push(target.title || 'Untitled');
         logError('QuizWidget.shareWithPlc', err, {
@@ -273,20 +312,25 @@ export const useQuizPlcShare = ({
         });
       }
     }
-    const shared = shareWithPlcTargets.length - failedTitles.length;
+    const total = shareWithPlcTargets.length + shareWithPlcBankTargets.length;
+    const shared = total - failedTitles.length;
+    const noun = shareTargetNoun(
+      shareWithPlcTargets.length,
+      shareWithPlcBankTargets.length
+    );
     if (failedTitles.length === 0) {
       addToast(
         shared === 1
           ? `Shared with ${plcName}.`
-          : `Shared ${shared} quizzes with ${plcName}.`,
+          : `Shared ${shared} ${noun} with ${plcName}.`,
         'success'
       );
-      setShareWithPlcTargets([]);
+      clearShareWithPlcTargets();
       return;
     }
     if (shared > 0) {
       addToast(
-        `Shared ${shared} of ${shareWithPlcTargets.length} quizzes with ${plcName}.`,
+        `Shared ${shared} of ${total} ${noun} with ${plcName}.`,
         'warning'
       );
     }
@@ -308,7 +352,8 @@ export const useQuizPlcShare = ({
 
   return {
     shareWithPlcTargets,
-    setShareWithPlcTargets,
+    shareWithPlcBankTargets,
+    clearShareWithPlcTargets,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,
@@ -316,3 +361,10 @@ export const useQuizPlcShare = ({
     onConfirmSharePlcResults,
   };
 };
+
+/** "quizzes", "question banks" or "items" for a bulk PLC share of these counts. */
+export const shareTargetNoun = (
+  quizCount: number,
+  bankCount: number
+): string =>
+  bankCount === 0 ? 'quizzes' : quizCount === 0 ? 'question banks' : 'items';

@@ -111,7 +111,7 @@ import {
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizReorder } from '@/hooks/useQuizReorder';
 import { useQuizDelete } from '@/hooks/useQuizDelete';
-import { useQuizPlcShare } from '@/hooks/useQuizPlcShare';
+import { shareTargetNoun, useQuizPlcShare } from '@/hooks/useQuizPlcShare';
 import { useQuizPublish } from '@/hooks/useQuizPublish';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
@@ -1643,7 +1643,8 @@ const TeacherQuizWidget: React.FC<{
 
   const {
     shareWithPlcTargets,
-    setShareWithPlcTargets,
+    shareWithPlcBankTargets,
+    clearShareWithPlcTargets,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,
@@ -1653,6 +1654,7 @@ const TeacherQuizWidget: React.FC<{
     user,
     plcs,
     banks,
+    shareBankWithPlc,
     sharedBankSources,
     loadQuizData,
     saveQuiz,
@@ -5028,16 +5030,16 @@ const TeacherQuizWidget: React.FC<{
           );
         })()}
       {sharePlcResultsModal}
-      {shareWithPlcTargets.length > 0 && (
+      {shareWithPlcTargets.length + shareWithPlcBankTargets.length > 0 && (
         <PlcShareTargetModal
           plcs={plcs}
           quizTitle={
-            shareWithPlcTargets.length === 1
-              ? shareWithPlcTargets[0].title
-              : `${shareWithPlcTargets.length} quizzes`
+            shareWithPlcTargets.length + shareWithPlcBankTargets.length === 1
+              ? [...shareWithPlcTargets, ...shareWithPlcBankTargets][0].title
+              : `${shareWithPlcTargets.length + shareWithPlcBankTargets.length} ${shareTargetNoun(shareWithPlcTargets.length, shareWithPlcBankTargets.length)}`
           }
           onConfirm={onConfirmShareWithPlc}
-          onClose={() => setShareWithPlcTargets([])}
+          onClose={clearShareWithPlcTargets}
         />
       )}
       {shareBankTarget && (

@@ -147,3 +147,47 @@ describe('QuizManager — Banks tab', () => {
     expect(screen.queryByRole('tab', { name: /Banks/ })).toBeNull();
   });
 });
+
+describe('QuizManager — selecting banks in the library', () => {
+  const QUIZ = {
+    id: 'quiz-1',
+    title: 'Cells Quiz',
+    driveFileId: 'drive-quiz-1',
+    questionCount: 5,
+    createdAt: 1000,
+    updatedAt: 2000,
+  } as React.ComponentProps<typeof QuizManager>['quizzes'][number];
+
+  it('gives bank rows a checkbox and shares picked quizzes and banks together', () => {
+    const onBulkShareWithPlc = vi.fn();
+    renderBanks({
+      managerTab: 'library',
+      config: { ...CONFIG, managerTab: 'library' },
+      quizzes: [QUIZ],
+      onBulkShareWithPlc,
+    });
+    fireEvent.click(screen.getByTitle('Enter selection mode'));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Cells Bank' })
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Cells Quiz' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Share with PLC/ }));
+    expect(onBulkShareWithPlc).toHaveBeenCalledWith([QUIZ], [BANK]);
+  });
+
+  it('counts a picked bank in the selection bar', () => {
+    renderBanks({
+      managerTab: 'library',
+      config: { ...CONFIG, managerTab: 'library' },
+
+      onBulkDeleteBanks: vi.fn().mockResolvedValue(true),
+    });
+    fireEvent.click(screen.getByTitle('Enter selection mode'));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Cells Bank' })
+    );
+    expect(screen.getByText(/1 selected/i)).toBeInTheDocument();
+  });
+});
