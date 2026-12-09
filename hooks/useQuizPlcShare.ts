@@ -352,9 +352,20 @@ export const useQuizPlcShare = ({
     setSharePlcResultsTarget(null);
   };
 
+  // The team picker's subtitle; null keeps the picker closed.
+  const shareTargetCount =
+    shareWithPlcTargets.length + shareWithPlcBankTargets.length;
+  const shareWithPlcTitle =
+    shareTargetCount === 0
+      ? null
+      : shareTargetCount === 1
+        ? [...shareWithPlcTargets, ...shareWithPlcBankTargets][0].title
+        : `${shareTargetCount} ${shareTargetNoun(shareWithPlcTargets.length, shareWithPlcBankTargets.length)}`;
+
   return {
     shareWithPlcTargets,
     shareWithPlcBankTargets,
+    shareWithPlcTitle,
     clearShareWithPlcTargets,
     handleStopSharingPlc,
     onShareWithPlc,

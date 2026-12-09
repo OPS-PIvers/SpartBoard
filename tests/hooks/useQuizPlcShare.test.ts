@@ -588,6 +588,7 @@ describe('useQuizPlcShare', () => {
       );
       act(() => result.current.onBulkShareWithPlc([meta('q1')], [unshared]));
       expect(result.current.shareWithPlcBankTargets).toEqual([unshared]);
+      expect(result.current.shareWithPlcTitle).toBe('2 items');
       await act(() => result.current.onConfirmShareWithPlc('plc-1'));
       expect(calls.slice(0, 2)).toEqual([
         'shareBank:bank-1',
