@@ -1,4 +1,5 @@
 // One student's paper copy from Caseload, printed through the teacher's own print dialog (CASELOAD_REDESIGN.md C9).
+import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type {
   ClassRoster,
   QuizAnswerImage,
@@ -91,7 +92,7 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
 
 /** The quiz as this student is served it: their hidden choices, modified wording and Student versions. */
 export function caseloadPaperQuiz(copy: CaseloadPaperCopy): QuizData {
-  const modified = copy.override.modifiedQuestions;
+  const modified = modificationLevelOf(copy.override);
   const questions = copy.questions.map((raw) =>
     printQuestion(
       applyStudentVersion(

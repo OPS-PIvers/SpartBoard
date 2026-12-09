@@ -41,12 +41,17 @@ import {
 import {
   QuestionTargetTag,
   QuizOrderEntry,
+  QuizModifiedLevel2,
   QuizQuestion,
   QuizQuestionType,
   Rubric,
   isFreeResponseType,
 } from '@/types';
-import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import {
+  tourFieldAttr,
+  tourTypeAttr,
+  type TourAnchorId,
+} from '@/config/tourAnchors';
 import { BankSlotDetail, BankSlotRow } from './BankSlotRow';
 import { SectionRow } from './SectionRow';
 import { sectionQuestionCounts } from '@/utils/quizSections';
@@ -112,6 +117,13 @@ import { questionTypeChangeUpdates } from './questionFieldUpdates';
 import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
+import {
+  MODIFICATION_LEVELS_FEATURE,
+  compactLevel2,
+  hasLevel2Version,
+  hasModifiedVersion,
+} from '@/utils/quizModificationLevels';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   countQuestionsNeedingKey,
   questionNeedsKey,
@@ -867,8 +879,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const [calcSample, setCalcSample] = useState(0);
   const randomNumbersOn = canAccessFeature('quiz-random-numbers');
   const [rubricBuilder, setRubricBuilder] = useState<
-    'base' | 'modified' | null
+    'base' | 'modified' | 'level2' | null
   >(null);
+  const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
+  const [modifiedLevel, setModifiedLevel] = useState<1 | 2>(1);
+  // Questions whose Level 2 the teacher started writing, before it has a part of its own.
+  const [writingLevel2, setWritingLevel2] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   // Manual points held aside per question while a rubric owns its points.
   const manualPointsByQuestion = useRef<Map<string, number>>(new Map());
 
@@ -886,12 +904,28 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       if (!selectedQuestionId) return;
       if (rubricBuilder === 'modified') {
         const modified = withOwnCriterionIds(
-          rubric,
-          selectedQuestion?.rubricSnapshot
+          withOwnCriterionIds(rubric, selectedQuestion?.rubricSnapshot),
+          selectedQuestion?.modifiedLevel2?.rubricSnapshot
         );
         updateQuestion(selectedQuestionId, {
           modifiedRubricId: rubricId ?? rubric.id,
           modifiedRubricSnapshot: modified,
+        });
+        setRubricBuilder(null);
+        return;
+      }
+      if (rubricBuilder === 'level2') {
+        // Its own criterion ids, apart from the main and Level 1 rubrics.
+        const level2 = withOwnCriterionIds(
+          withOwnCriterionIds(rubric, selectedQuestion?.rubricSnapshot),
+          selectedQuestion?.modifiedRubricSnapshot
+        );
+        updateQuestion(selectedQuestionId, {
+          modifiedLevel2: {
+            ...selectedQuestion?.modifiedLevel2,
+            rubricId: rubricId ?? rubric.id,
+            rubricSnapshot: level2,
+          },
         });
         setRubricBuilder(null);
         return;
@@ -904,14 +938,27 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       }
       const points = rubricTotalPoints(rubric);
       const modified = selectedQuestion?.modifiedRubricSnapshot;
-      // The modified rubric has to keep the same total as the main one.
+      const level2 = selectedQuestion?.modifiedLevel2;
+      // Each modified rubric has to keep the same total as the main one.
       const dropModified = !!modified && rubricTotalPoints(modified) !== points;
+      const dropLevel2 =
+        !!level2?.rubricSnapshot &&
+        rubricTotalPoints(level2.rubricSnapshot) !== points;
       updateQuestion(selectedQuestionId, {
         rubricId: rubricId ?? rubric.id,
         rubricSnapshot: rubric,
         points,
         ...(dropModified
           ? { modifiedRubricId: undefined, modifiedRubricSnapshot: undefined }
+          : {}),
+        ...(dropLevel2
+          ? {
+              modifiedLevel2: compactLevel2({
+                ...level2,
+                rubricId: undefined,
+                rubricSnapshot: undefined,
+              }),
+            }
           : {}),
       });
       setRubricBuilder(null);
@@ -922,6 +969,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       selectedHasRubric,
       selectedQuestion?.points,
       selectedQuestion?.modifiedRubricSnapshot,
+      selectedQuestion?.modifiedLevel2,
       selectedQuestion?.rubricSnapshot,
       updateQuestion,
     ]
@@ -936,6 +984,18 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
     setRubricBuilder(null);
   }, [selectedQuestionId, updateQuestion]);
 
+  const handleDetachLevel2Rubric = useCallback(() => {
+    if (!selectedQuestionId) return;
+    updateQuestion(selectedQuestionId, {
+      modifiedLevel2: compactLevel2({
+        ...selectedQuestion?.modifiedLevel2,
+        rubricId: undefined,
+        rubricSnapshot: undefined,
+      }),
+    });
+    setRubricBuilder(null);
+  }, [selectedQuestionId, selectedQuestion?.modifiedLevel2, updateQuestion]);
+
   const handleDetachRubric = useCallback(() => {
     if (!selectedQuestionId) return;
     // No stash (rubric attached in an earlier session) — keep current points.
@@ -946,11 +1006,21 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       rubricVisibleToStudents: undefined,
       modifiedRubricId: undefined,
       modifiedRubricSnapshot: undefined,
+      modifiedLevel2: compactLevel2({
+        ...selectedQuestion?.modifiedLevel2,
+        rubricId: undefined,
+        rubricSnapshot: undefined,
+      }),
       points: stashed ?? selectedQuestion?.points ?? 1,
     });
     manualPointsByQuestion.current.delete(selectedQuestionId);
     setRubricBuilder(null);
-  }, [selectedQuestionId, selectedQuestion?.points, updateQuestion]);
+  }, [
+    selectedQuestionId,
+    selectedQuestion?.points,
+    selectedQuestion?.modifiedLevel2,
+    updateQuestion,
+  ]);
 
   if (selectedSlot) {
     return (
@@ -1014,21 +1084,79 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       onPickerOpenChange={setPickerOpen}
     />
   );
+  const level2 = q.modifiedLevel2;
+  const editLevel: 1 | 2 = levelsOn ? modifiedLevel : 1;
+  const level2Started = hasLevel2Version(q) || writingLevel2.has(q.id);
+  const setLevel2 = (patch: Partial<QuizModifiedLevel2>) =>
+    updateQuestion(q.id, {
+      modifiedLevel2: compactLevel2({ ...q.modifiedLevel2, ...patch }),
+    });
+  const levelPrompt =
+    editLevel === 2
+      ? { text: level2?.text ?? '', promptAudio: level2?.promptAudio }
+      : { text: q.modifiedText ?? '', promptAudio: q.modifiedPromptAudio };
   const modifiedField = (
     <QuestionModifiedField
       key={q.id}
       question={q}
       onChange={(modifiedText) => updateQuestion(q.id, { modifiedText })}
+      level={editLevel}
+      added={hasModifiedVersion(q)}
+      levelSwitch={
+        levelsOn ? (
+          <SegmentedControl<'1' | '2'>
+            role="radiogroup"
+            ariaLabel="Modified level"
+            value={editLevel === 2 ? '2' : '1'}
+            onChange={(v) => setModifiedLevel(v === '2' ? 2 : 1)}
+            anchor={tourTypeAttr('quiz-editor.modified-level', 'quiz')}
+            options={[
+              { value: '1', label: 'Level 1' },
+              { value: '2', label: 'Level 2' },
+            ]}
+          />
+        ) : undefined
+      }
+      sameAsLevel1={
+        editLevel === 2 && !level2Started ? (
+          <div className="flex flex-wrap items-center gap-3 py-1">
+            <span className="text-xs text-slate-500">Same as Level 1</span>
+            <Button
+              variant="outline"
+              size="xs"
+              textCase="sentence"
+              onClick={() => {
+                setWritingLevel2((prev) => new Set(prev).add(q.id));
+                // Starts from Level 1's wording; stimuli and rubric keep following Level 1.
+                setLevel2({
+                  text: q.modifiedText?.trim() ? q.modifiedText : undefined,
+                  answer: q.calc?.modifiedAnswer,
+                });
+              }}
+              {...tourTypeAttr('quiz-editor.modified-level2-write', 'quiz')}
+            >
+              Write Level 2
+            </Button>
+          </div>
+        ) : undefined
+      }
       parts={{
         prompt: (
           <QuestionPromptField
-            key={`${q.id}:modified`}
-            question={{
-              ...q,
-              text: q.modifiedText ?? '',
-              promptAudio: q.modifiedPromptAudio,
-            }}
-            onChange={(updates) =>
+            key={`${q.id}:modified:${editLevel}`}
+            question={{ ...q, ...levelPrompt }}
+            onChange={(updates) => {
+              if (editLevel === 2) {
+                setLevel2({
+                  ...('text' in updates
+                    ? { text: updates.text?.length ? updates.text : undefined }
+                    : {}),
+                  ...('promptAudio' in updates
+                    ? { promptAudio: updates.promptAudio }
+                    : {}),
+                });
+                return;
+              }
               updateQuestion(q.id, {
                 ...('text' in updates
                   ? {
@@ -1040,8 +1168,8 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 ...('promptAudio' in updates
                   ? { modifiedPromptAudio: updates.promptAudio }
                   : {}),
-              })
-            }
+              });
+            }}
             textareaRef={modifiedPromptRef}
             allowBlanks={false}
             anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
@@ -1058,20 +1186,31 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           <ModifiedStimulusSection
             state={state}
             questionId={q.id}
+            level={editLevel}
             calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
             wordBankAvailable={canAccessFeature('quiz-word-bank')}
             paperPlacement={paperSheetsOn}
           />
         ),
-        hasPrompt: !!q.modifiedText || !!q.modifiedPromptAudio,
-        hasStimuli: (q.modifiedStimulusIds?.length ?? 0) > 0,
+        hasPrompt: !!levelPrompt.text || !!levelPrompt.promptAudio,
+        hasStimuli:
+          ((editLevel === 2 ? level2?.stimulusIds : q.modifiedStimulusIds)
+            ?.length ?? 0) > 0,
         onClearPrompt: () =>
-          updateQuestion(q.id, {
-            modifiedText: undefined,
-            modifiedPromptAudio: undefined,
-          }),
+          editLevel === 2
+            ? setLevel2({
+                text: undefined,
+                promptAudio: undefined,
+                answer: undefined,
+              })
+            : updateQuestion(q.id, {
+                modifiedText: undefined,
+                modifiedPromptAudio: undefined,
+              }),
         onClearStimuli: () =>
-          updateQuestion(q.id, { modifiedStimulusIds: undefined }),
+          editLevel === 2
+            ? setLevel2({ stimulusIds: undefined })
+            : updateQuestion(q.id, { modifiedStimulusIds: undefined }),
       }}
     />
   );
@@ -1433,49 +1572,29 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 </button>
               )}
               {q.rubricSnapshot && (
-                <div className="mt-2 flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-slate-500">
-                    Modified rubric
-                  </span>
-                  {q.modifiedRubricSnapshot ? (
-                    <>
-                      <span className="text-sm text-slate-700 font-bold">
-                        {q.modifiedRubricSnapshot.title || 'Untitled rubric'}
-                      </span>
-                      <button
-                        onClick={() => setRubricBuilder('modified')}
-                        className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
-                        {...tourTypeAttr(
-                          'quiz-editor.modified-rubric-edit',
-                          'quiz'
-                        )}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={handleDetachModifiedRubric}
-                        className="px-2.5 py-1 border border-rose-200 rounded-lg text-xs font-bold text-rose-700"
-                        {...tourTypeAttr(
-                          'quiz-editor.modified-rubric-detach',
-                          'quiz'
-                        )}
-                      >
-                        Detach
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => setRubricBuilder('modified')}
-                      className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
-                      {...tourTypeAttr(
-                        'quiz-editor.modified-rubric-attach',
-                        'quiz'
-                      )}
-                    >
-                      Attach
-                    </button>
-                  )}
-                </div>
+                <ModifiedRubricRow
+                  label={
+                    levelsOn ? 'Modified rubric: Level 1' : 'Modified rubric'
+                  }
+                  rubric={q.modifiedRubricSnapshot}
+                  onOpen={() => setRubricBuilder('modified')}
+                  onDetach={handleDetachModifiedRubric}
+                  editTourId="quiz-editor.modified-rubric-edit"
+                  detachTourId="quiz-editor.modified-rubric-detach"
+                  attachTourId="quiz-editor.modified-rubric-attach"
+                />
+              )}
+              {q.rubricSnapshot && levelsOn && (
+                <ModifiedRubricRow
+                  label="Modified rubric: Level 2"
+                  rubric={q.modifiedLevel2?.rubricSnapshot}
+                  emptyValue="Same as Level 1"
+                  onOpen={() => setRubricBuilder('level2')}
+                  onDetach={handleDetachLevel2Rubric}
+                  editTourId="quiz-editor.level2-rubric-edit"
+                  detachTourId="quiz-editor.level2-rubric-detach"
+                  attachTourId="quiz-editor.level2-rubric-attach"
+                />
               )}
             </div>
           </div>
@@ -1539,32 +1658,102 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           existingSnapshot={
             rubricBuilder === 'modified'
               ? q.modifiedRubricSnapshot
-              : q.rubricSnapshot
+              : rubricBuilder === 'level2'
+                ? q.modifiedLevel2?.rubricSnapshot
+                : q.rubricSnapshot
           }
           onAttach={handleAttachRubric}
           onDetach={
             rubricBuilder === 'modified'
               ? handleDetachModifiedRubric
-              : handleDetachRubric
+              : rubricBuilder === 'level2'
+                ? handleDetachLevel2Rubric
+                : handleDetachRubric
           }
           requiredTotal={
-            rubricBuilder === 'modified' && q.rubricSnapshot
+            rubricBuilder !== 'base' && q.rubricSnapshot
               ? rubricTotalPoints(q.rubricSnapshot)
               : undefined
           }
           onClose={() => setRubricBuilder(null)}
           {...(rubricBuilder === 'modified'
             ? {
-                heading: 'Modified rubric',
+                heading: levelsOn
+                  ? 'Modified rubric: Level 1'
+                  : 'Modified rubric',
                 attachLabel: 'Attach as modified rubric',
               }
-            : {})}
+            : rubricBuilder === 'level2'
+              ? {
+                  heading: 'Modified rubric: Level 2',
+                  attachLabel: 'Attach as Level 2 rubric',
+                }
+              : {})}
           teacherUid={user?.uid ?? ''}
         />
       )}
     </div>
   );
 }, quizDetailPanePropsEqual);
+
+/** One modified rubric row under the main rubric: its title with Edit and Detach, or Attach. */
+const ModifiedRubricRow: React.FC<{
+  label: string;
+  rubric: Rubric | undefined;
+  emptyValue?: string;
+  onOpen: () => void;
+  onDetach: () => void;
+  editTourId: TourAnchorId;
+  detachTourId: TourAnchorId;
+  attachTourId: TourAnchorId;
+}> = ({
+  label,
+  rubric,
+  emptyValue,
+  onOpen,
+  onDetach,
+  editTourId,
+  detachTourId,
+  attachTourId,
+}) => (
+  <div className="mt-2 flex items-center gap-2 flex-wrap">
+    <span className="text-xs font-bold text-slate-500">{label}</span>
+    {rubric ? (
+      <>
+        <span className="text-sm text-slate-700 font-bold">
+          {rubric.title || 'Untitled rubric'}
+        </span>
+        <button
+          onClick={onOpen}
+          className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
+          {...tourTypeAttr(editTourId, 'quiz')}
+        >
+          Edit
+        </button>
+        <button
+          onClick={onDetach}
+          className="px-2.5 py-1 border border-rose-200 rounded-lg text-xs font-bold text-rose-700"
+          {...tourTypeAttr(detachTourId, 'quiz')}
+        >
+          Detach
+        </button>
+      </>
+    ) : (
+      <>
+        {emptyValue && (
+          <span className="text-sm text-slate-400">{emptyValue}</span>
+        )}
+        <button
+          onClick={onOpen}
+          className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
+          {...tourTypeAttr(attachTourId, 'quiz')}
+        >
+          Attach
+        </button>
+      </>
+    )}
+  </div>
+);
 
 // ─── AI overlay ──────────────────────────────────────────────────────────────
 

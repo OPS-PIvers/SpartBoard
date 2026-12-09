@@ -1,3 +1,4 @@
+import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type { QuizQuestion, StudentOverride } from '@/types';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
 
@@ -32,6 +33,7 @@ export function previewOverride(
   if (override.speechToText === true) out.speechToText = true;
   if (override.language) out.language = override.language;
   if (override.modifiedQuestions === true) out.modifiedQuestions = true;
+  if (modificationLevelOf(override) === 2) out.modificationLevel = 2;
   if (override.supports?.length) out.supports = override.supports;
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -69,7 +71,12 @@ export function overrideRuleLabels(
         ? '1 question'
         : `${override.questionIds.length} questions`
     );
-  if (override.modifiedQuestions) parts.push('modified questions');
+  if (override.modifiedQuestions)
+    parts.push(
+      modificationLevelOf(override) === 2
+        ? 'modified: Level 2'
+        : 'modified questions'
+    );
   if (override.readAloud) parts.push('read aloud');
   if (override.speechToText) parts.push('speech to text');
   if (override.language) parts.push(languageLabel(override.language));

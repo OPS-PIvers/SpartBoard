@@ -62,6 +62,7 @@ export function buildQuizAuthoringAdvisory(
       questions.flatMap((q) => [
         ...(q.stimulusIds ?? []),
         ...(q.modifiedStimulusIds ?? []),
+        ...(q.modifiedLevel2?.stimulusIds ?? []),
       ])
     );
     const imageCount = (stimuli ?? []).filter(

@@ -1,4 +1,5 @@
 // One student's or group's standing accommodations, laid out like the assign Modifications step.
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import React, { useContext } from 'react';
 import {
   ChevronDown,
@@ -27,6 +28,11 @@ import {
   TAB_AWAY_LIMIT_MIN_SECONDS,
 } from '@/utils/tabAwayLimit';
 import { ModificationRow } from '@/components/common/library/assignStepper/ModificationGroupsStep';
+import {
+  MODIFICATION_LEVEL_OPTIONS,
+  levelChoiceOf,
+  type ModificationLevelChoice,
+} from '@/components/common/library/assignStepper/modificationGroups';
 import { SupportsEditor } from '@/components/common/library/assignStepper/SupportsEditor';
 import { StepNumberField } from '@/components/common/library/assignStepper/QuizStepRows';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -95,6 +101,9 @@ export const StandingAccommodationRules: React.FC<
     auth?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn =
     auth?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
+  const levelsOn =
+    auth?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) === true ||
+    override.modificationLevel === 2;
   const { languages } = useQuizTranslationSettings(translationOn);
   const languageOptions = QUIZ_TRANSLATION_LANGUAGES.filter(
     (l) =>
@@ -160,13 +169,38 @@ export const StandingAccommodationRules: React.FC<
           label="Modified questions"
           emphasized={em('modified')}
         >
-          <Toggle
-            size="sm"
-            checked={override.modifiedQuestions === true}
-            onChange={(on) => patch({ modifiedQuestions: on || undefined })}
-            label="Modified questions"
-            anchor={tourAttr('roster-editor.accommodations-modified-questions')}
-          />
+          {levelsOn ? (
+            <SegmentedControl<ModificationLevelChoice>
+              role="radiogroup"
+              ariaLabel="Modified questions"
+              value={levelChoiceOf(override)}
+              onChange={(v) =>
+                patch({
+                  modifiedQuestions: v === 'off' ? undefined : true,
+                  modificationLevel: v === '2' ? 2 : undefined,
+                })
+              }
+              anchor={tourAttr(
+                'roster-editor.accommodations-modification-level'
+              )}
+              options={MODIFICATION_LEVEL_OPTIONS}
+            />
+          ) : (
+            <Toggle
+              size="sm"
+              checked={override.modifiedQuestions === true}
+              onChange={(on) =>
+                patch({
+                  modifiedQuestions: on || undefined,
+                  modificationLevel: undefined,
+                })
+              }
+              label="Modified questions"
+              anchor={tourAttr(
+                'roster-editor.accommodations-modified-questions'
+              )}
+            />
+          )}
         </ModificationRow>,
       ],
     },

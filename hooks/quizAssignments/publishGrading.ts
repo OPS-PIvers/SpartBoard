@@ -7,6 +7,12 @@ import {
   withCalcValues,
 } from '@/utils/quizCalculated';
 import { deleteField } from 'firebase/firestore';
+import {
+  modificationLevelOf,
+  modifiedPartsFor,
+  withModificationLevel,
+  type ServedModificationLevel,
+} from '@/utils/quizModificationLevels';
 import type {
   QuestionTranslation,
   QuizData,
@@ -93,18 +99,17 @@ export interface ResponseGradingContext {
   answerPoints?: boolean;
 }
 
-/** True when this student was shown the modified prompt of each question. */
-export function servedModified(
+/** The Modified version this student was shown of each question; 0 for the original. */
+export function servedModificationLevel(
   ctx: Pick<
     ResponseGradingContext,
     'overridesByStudentUid' | 'modifiedWording'
   >,
   studentUid: string
-): boolean {
-  return (
-    ctx.modifiedWording === true &&
-    ctx.overridesByStudentUid[studentUid]?.modifiedQuestions === true
-  );
+): ServedModificationLevel {
+  return ctx.modifiedWording === true
+    ? modificationLevelOf(ctx.overridesByStudentUid[studentUid])
+    : 0;
 }
 
 export function buildResponseGradingContext(
@@ -169,18 +174,20 @@ export function withCalcRevealed(
   responseKey: string,
   response: Pick<QuizResponse, 'status' | 'completedAttempts'> &
     Partial<Pick<QuizResponse, 'joinedAt'>>,
-  /** The student gets the modified version of each question. */
-  modified = false
+  /** The Modified version the student gets of each question. */
+  level: ServedModificationLevel = 0
 ): Record<string, string> | null {
   if (!answerKey) return answerKey;
   const key = calcAttemptKey(responseKey, response);
   let out = answerKey;
-  for (const q of questions) {
-    if (!isCalcQuestion(q) || !q.calc) continue;
+  for (const base of questions) {
+    if (!isCalcQuestion(base) || !base.calc) continue;
+    const q = withModificationLevel(base, level);
+    if (!q.calc) continue;
     const own = withCalcValues(
       q,
       key,
-      modified && calcModifiedNeedsAnswer(q.modifiedText, q.calc, q.text)
+      level > 0 && calcModifiedNeedsAnswer(q.modifiedText, q.calc, q.text)
     );
     if (!own.calcValues || !own.calc) continue;
     if (out === answerKey) out = { ...answerKey };
@@ -196,12 +203,14 @@ export function buildRevealedRubricExamples(
   const out: RevealedRubricExamples = {};
   for (const q of dedupeQuestionsById(quizData.questions)) {
     if (!q.rubricSnapshot) continue;
-    // Modified-rubric criteria carry their own ids, so both share the question's map.
+    // Modified-rubric criteria carry their own ids, so every level shares the question's map.
+    const level2 = modifiedPartsFor(q, 2).rubricSnapshot;
     const examples = {
       ...rubricExamplesByCriterion(q.rubricSnapshot),
       ...(q.modifiedRubricSnapshot
         ? rubricExamplesByCriterion(q.modifiedRubricSnapshot)
         : {}),
+      ...(level2 ? rubricExamplesByCriterion(level2) : {}),
     };
     if (Object.keys(examples).length > 0) out[q.id] = examples;
   }
@@ -211,7 +220,7 @@ export function buildRevealedRubricExamples(
 /** Both versions of each hidden rubric; `revealedRubricsFor` picks the one a student gets. */
 export type HiddenRubrics = Record<
   string,
-  { rubric: Rubric; modified?: Rubric }
+  { rubric: Rubric; modified?: Rubric; level2?: Rubric }
 >;
 
 /** Full rubrics the teacher hid while answering, without examples; null when every rubric was shown. */
@@ -219,25 +228,29 @@ export function buildRevealedRubrics(quizData: QuizData): HiddenRubrics | null {
   const out: HiddenRubrics = {};
   for (const q of dedupeQuestionsById(quizData.questions)) {
     if (!q.rubricSnapshot || q.rubricVisibleToStudents === true) continue;
+    const level2 = q.modifiedLevel2?.rubricSnapshot;
     out[q.id] = {
       rubric: stripRubricExamples(q.rubricSnapshot),
       ...(q.modifiedRubricSnapshot && {
         modified: stripRubricExamples(q.modifiedRubricSnapshot),
       }),
+      ...(level2 && { level2: stripRubricExamples(level2) }),
     };
   }
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/** One student's copy: the modified rubric for a modified-group student, else the original. */
+/** One student's copy: their level's modified rubric (Level 2 falls back to Level 1), else the original. */
 export function revealedRubricsFor(
   rubrics: HiddenRubrics | null,
-  modified: boolean
+  level: ServedModificationLevel
 ): RevealedRubrics | null {
   if (!rubrics) return null;
   const out: RevealedRubrics = {};
-  for (const [id, r] of Object.entries(rubrics))
-    out[id] = { rubric: modified && r.modified ? r.modified : r.rubric };
+  for (const [id, r] of Object.entries(rubrics)) {
+    const modified = level === 2 ? (r.level2 ?? r.modified) : r.modified;
+    out[id] = { rubric: level > 0 && modified ? modified : r.rubric };
+  }
   return out;
 }
 
@@ -363,16 +376,22 @@ export function gradeResponseForPublish(
     // and the archive would silently disagree with the live results
     // view forever after.
     const manualGrade = scoringGradeFor(data.grading, q);
+    const level = servedModificationLevel(ctx, data.studentUid);
+    const levelled = withModificationLevel(q, level);
     const result = applyMediaSlots(
       q,
       data,
       gradeAnswer(
         withCalcValues(
-          q,
+          levelled,
           calcAttemptKey(responseKey, data),
-          q.calc &&
-            calcModifiedNeedsAnswer(q.modifiedText, q.calc, q.text) &&
-            servedModified(ctx, data.studentUid)
+          !!levelled.calc &&
+            level > 0 &&
+            calcModifiedNeedsAnswer(
+              levelled.modifiedText,
+              levelled.calc,
+              levelled.text
+            )
         ),
         a.answer,
         manualGrade,
@@ -496,7 +515,7 @@ export function refreshedKeyFields(
         dedupeQuestionsById(quiz.questions),
         responseKey,
         data,
-        servedModified(ctx, data.studentUid)
+        servedModificationLevel(ctx, data.studentUid)
       )
   );
   refresh(
@@ -513,7 +532,7 @@ export function refreshedKeyFields(
     () =>
       revealedRubricsFor(
         buildRevealedRubrics(quiz),
-        servedModified(ctx, data.studentUid)
+        servedModificationLevel(ctx, data.studentUid)
       )
   );
   refresh(
@@ -691,13 +710,13 @@ export function classPublishPatcher(
         ctx.questionsById.values(),
         responseKey,
         data,
-        servedModified(ctx, data.studentUid)
+        servedModificationLevel(ctx, data.studentUid)
       ),
       rubricExamples,
       explanations,
       rubrics: revealedRubricsFor(
         rubrics,
-        servedModified(ctx, data.studentUid)
+        servedModificationLevel(ctx, data.studentUid)
       ),
     });
 }

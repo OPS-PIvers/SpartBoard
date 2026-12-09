@@ -15,6 +15,11 @@ import type {
 import type { StudentVersionServed } from '@/utils/supportStaff/contract';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { reindexChoiceArray } from './quizLocalizedArrays';
+import {
+  modifiedPartsFor,
+  withModificationLevel,
+  type ServedModificationLevel,
+} from './quizModificationLevels';
 
 /**
  * Filter `publicQuestions` down to the student's served subset. Preserves
@@ -53,12 +58,13 @@ export function applyHiddenOptions(
   return reindexChoiceArray(question, 'choices', kept);
 }
 
-/** The teacher's modified prompt, recording and stimuli in place of the originals, in every language until it has its own translation. */
+/** The student's level's modified prompt, recording and stimuli in place of the originals, in every language until it has its own translation. */
 export function applyModifiedWording(
-  question: QuizPublicQuestion,
-  on: boolean | undefined
+  original: QuizPublicQuestion,
+  level: ServedModificationLevel
 ): QuizPublicQuestion {
-  if (!on) return question;
+  if (level === 0) return original;
+  const question = withModificationLevel(original, level);
   let out = question.modifiedStimulusIds?.length
     ? { ...question, stimulusIds: question.modifiedStimulusIds }
     : question;
@@ -105,13 +111,14 @@ export function applyRevealedRubric(
   return { ...question, rubricSnapshot: revealed.rubric };
 }
 
-/** The modified rubric in place of the original, in every language until it has its own translation. */
+/** The student's level's modified rubric in place of the original, in every language until it has its own translation. */
 export function applyModifiedRubric(
   question: QuizPublicQuestion,
-  on: boolean | undefined
+  level: ServedModificationLevel
 ): QuizPublicQuestion {
-  const rubric = question.modifiedRubricSnapshot;
-  if (!on || !rubric || !question.rubricSnapshot) return question;
+  if (level === 0) return question;
+  const rubric = modifiedPartsFor(question, level).rubricSnapshot;
+  if (!rubric || !question.rubricSnapshot) return question;
   const localized = question.localized
     ? Object.fromEntries(
         Object.entries(question.localized).map(([loc, strings]) => [

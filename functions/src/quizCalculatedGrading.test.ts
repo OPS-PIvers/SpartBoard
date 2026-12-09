@@ -99,11 +99,19 @@ describe('random-number questions on the server', () => {
         calc: { ...calc, modifiedAnswer: '30' },
       },
     ]);
-    const modCtx = { ...ctx, questions: [modified], modified: true };
+    const modCtx = {
+      ...ctx,
+      questions: [modified],
+      modificationLevel: 1 as const,
+    };
     const attempt = { answers: [{ questionId: 'q1', answer: '30' }] };
     expect(scoreAttempt(attempt, modCtx, 'uid-abc')?.score).toBe(100);
     expect(
-      scoreAttempt(attempt, { ...modCtx, modified: false }, 'uid-abc')?.score
+      scoreAttempt(
+        attempt,
+        { ...modCtx, modificationLevel: 0 as const },
+        'uid-abc'
+      )?.score
     ).toBe(0);
   });
 

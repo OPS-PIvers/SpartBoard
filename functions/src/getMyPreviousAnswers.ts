@@ -4,7 +4,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { loadSessionContext } from './gradebook/gradeIndex';
-import { calcAttemptKey, withCalcValues } from './quizCalculated';
+import { calcAttemptKey, withLevelCalcValues } from './quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
 import { parseCompletedResponse } from './recomputePlcAssessments';
 import { representativeAnswers } from './quizScoreOnSubmit';
@@ -118,7 +118,7 @@ export async function handleGetMyPreviousAnswers(
   const ctx = await loadSessionContext(deps.db, 'quiz', data.sessionId);
   const byId = new Map((ctx?.quiz?.questions ?? []).map((q) => [q.id, q]));
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
-  const modified = ctx?.quiz?.modifiedStudent?.(callerUid) === true;
+  const level = ctx?.quiz?.modificationLevel?.(callerUid) ?? 0;
   const attemptKey = calcAttemptKey(responseKey, {
     joinedAt: response.joinedAt,
     status: 'completed',
@@ -128,7 +128,7 @@ export async function handleGetMyPreviousAnswers(
     const q = byId.get(a.questionId);
     if (!q) return plain(a);
     const g = gradeGroupAnswer(
-      withCalcValues(q, attemptKey, modified),
+      withLevelCalcValues(q, attemptKey, level),
       a.answer,
       parsed.manualGrades?.[q.id],
       q.type === 'FIB' ? fib[q.id] : undefined,

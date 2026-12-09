@@ -1,6 +1,10 @@
 /** Per-student rubric override resolution for the grader (M17 spec §5 C4). */
 
-import type { Rubric, StudentOverride } from '@/types';
+import type { QuizModifiedLevel2, Rubric, StudentOverride } from '@/types';
+import {
+  modificationLevelOf,
+  modifiedPartsFor,
+} from '@/utils/quizModificationLevels';
 
 export interface ResolvedQuestionRubric {
   /** Effective rubric to render/score with, or `undefined` if the question has none. */
@@ -24,6 +28,7 @@ export function resolveRubricForResponse(
     id: string;
     rubricSnapshot?: Rubric;
     modifiedRubricSnapshot?: Rubric;
+    modifiedLevel2?: QuizModifiedLevel2;
   },
   responseStudentUid: string | null | undefined,
   overridesBySourcedId: Record<string, StudentOverride> | null | undefined,
@@ -47,14 +52,15 @@ export function resolveRubricForResponse(
   const override = overridesBySourcedId[targetRefKey];
   const questionOverride = override?.rubricOverrideByQuestion?.[question.id];
   if (questionOverride === undefined) {
-    // A student-specific rubric wins; otherwise a modified-questions group gets the modified rubric.
-    if (
-      override?.modifiedQuestions === true &&
-      baseRubric &&
-      question.modifiedRubricSnapshot
-    ) {
+    // A student-specific rubric wins; otherwise a modified-questions group gets their level's rubric.
+    const level = modificationLevelOf(override);
+    const levelRubric =
+      level === 0
+        ? undefined
+        : modifiedPartsFor(question, level).rubricSnapshot;
+    if (baseRubric && levelRubric) {
       return {
-        rubric: question.modifiedRubricSnapshot,
+        rubric: levelRubric,
         isOverridden: true,
         overrideMode: 'rubric',
       };
@@ -90,16 +96,21 @@ export function withOwnCriterionIds(
 
 /** The stimuli this response's student saw: the modified version's when they get modified questions. */
 export function stimulusIdsForResponse(
-  question: { stimulusIds?: string[]; modifiedStimulusIds?: string[] },
+  question: {
+    stimulusIds?: string[];
+    modifiedStimulusIds?: string[];
+    modifiedLevel2?: QuizModifiedLevel2;
+  },
   responseStudentUid: string | null | undefined,
   overridesBySourcedId: Record<string, StudentOverride> | null | undefined,
   targetRefKeyByStudentUid: Map<string, string> | null | undefined
 ): string[] | undefined {
-  if (!question.modifiedStimulusIds?.length || !responseStudentUid)
-    return question.stimulusIds;
+  if (!responseStudentUid) return question.stimulusIds;
   const targetRefKey = targetRefKeyByStudentUid?.get(responseStudentUid);
+  const level = targetRefKey
+    ? modificationLevelOf(overridesBySourcedId?.[targetRefKey])
+    : 0;
   const modified =
-    !!targetRefKey &&
-    overridesBySourcedId?.[targetRefKey]?.modifiedQuestions === true;
-  return modified ? question.modifiedStimulusIds : question.stimulusIds;
+    level === 0 ? undefined : modifiedPartsFor(question, level).stimulusIds;
+  return modified?.length ? modified : question.stimulusIds;
 }

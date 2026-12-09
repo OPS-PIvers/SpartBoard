@@ -29,6 +29,7 @@ import {
   uncoveredLocalesForTargets,
 } from '@/utils/quizTranslationAdvisory';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import type { QuizSupport } from '@/types';
 import type { ModificationsQuizContext } from './ModificationsView';
 import type { ModificationClassGroup } from './ModificationsView.helpers';
@@ -40,10 +41,13 @@ import {
   groupRuleLabels,
   hiddenOptionIdsForRule,
   isBlankGroup,
+  levelChoiceOf,
+  MODIFICATION_LEVEL_OPTIONS,
   newModificationGroup,
   withGroupStudents,
   type AnswerChoicesRule,
   type ModificationGroup,
+  type ModificationLevelChoice,
   type TimeRule,
 } from './modificationGroups';
 import { SearchField } from '@/components/common/SearchField';
@@ -65,6 +69,8 @@ export interface ModificationGroupsStepProps {
   timeLimitLabel?: string;
   /** Some question has a modified version; shows the Modified questions row. */
   hasModifiedQuestions?: boolean;
+  /** Some question has a Level 2 version; the row offers Level 2. */
+  hasLevel2Questions?: boolean;
   /** Current per-student overrides, for the translation advisory. */
   overridesByKey: Parameters<typeof effectiveClassOverride>[1];
   /** True while a support's Drive file is still being shared. */
@@ -372,6 +378,7 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
   quizContext,
   timeLimitLabel,
   hasModifiedQuestions = false,
+  hasLevel2Questions = false,
   overridesByKey,
   onSharingChange,
   printedAvailable = false,
@@ -391,6 +398,8 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
   const speechToTextOn =
     auth?.canAccessFeature?.(SPEECH_TO_TEXT_FEATURE) === true;
   const translationOn = auth?.canAccessFeature?.('quiz-translation') === true;
+  const levelsOn =
+    auth?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) === true;
   const fewerQuestionsOn =
     quizContext.fewerQuestions === true && quizContext.questions.length > 1;
   // A subset saved before (per student, or from a class preset) stays visible so it can be cleared.
@@ -611,15 +620,35 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
             )}
             {hasModifiedQuestions && (
               <ModificationRow label="Modified questions">
-                <Toggle
-                  size="sm"
-                  checked={group.modifiedQuestions === true}
-                  onChange={(modifiedQuestions) =>
-                    set(group.id, { modifiedQuestions })
-                  }
-                  label="Modified questions"
-                  anchor={tourAttr('assign-mods.modified-questions')}
-                />
+                {levelsOn &&
+                (hasLevel2Questions || group.modificationLevel === 2) ? (
+                  <SegmentedControl<ModificationLevelChoice>
+                    role="radiogroup"
+                    ariaLabel="Modified questions"
+                    value={levelChoiceOf(group)}
+                    onChange={(v) =>
+                      set(group.id, {
+                        modifiedQuestions: v !== 'off',
+                        modificationLevel: v === '2' ? 2 : undefined,
+                      })
+                    }
+                    anchor={tourAttr('assign-mods.modification-level')}
+                    options={MODIFICATION_LEVEL_OPTIONS}
+                  />
+                ) : (
+                  <Toggle
+                    size="sm"
+                    checked={group.modifiedQuestions === true}
+                    onChange={(modifiedQuestions) =>
+                      set(group.id, {
+                        modifiedQuestions,
+                        modificationLevel: undefined,
+                      })
+                    }
+                    label="Modified questions"
+                    anchor={tourAttr('assign-mods.modified-questions')}
+                  />
+                )}
               </ModificationRow>
             )}
             {readAloudOn && (

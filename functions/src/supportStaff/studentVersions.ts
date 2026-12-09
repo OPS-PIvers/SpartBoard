@@ -38,6 +38,12 @@ import {
   loadStaffGrants,
 } from './grants';
 import { assignedInClass } from './caseload';
+import { isForeignPointer } from '../pointerOwnership';
+import {
+  modificationLevelOf,
+  modifiedTextFor,
+  type ServedModificationLevel,
+} from '../quizModificationLevels.gen';
 import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
 import { OPERATOR_ORG_ID } from '../authz';
 
@@ -615,10 +621,17 @@ export async function handleStudentVersionQuestions(
   now: number,
   loadQuestions: FrozenQuizQuestions,
   deps: VersionDeps = {}
-): Promise<{ quizId: string; questions: { id: string; text: string }[] }> {
+): Promise<{
+  quizId: string;
+  questions: StudentVersionQuestion[];
+  level?: ServedModificationLevel;
+}> {
   const teacherUid = needStr(data.teacherUid, 'teacherUid');
   const classlinkClassId = needStr(data.classlinkClassId, 'classlinkClassId');
   const sessionId = needStr(data.sessionId, 'sessionId');
+  const studentSourcedId = str(data.studentSourcedId)
+    ? data.studentSourcedId
+    : null;
   const session: Record<string, unknown> | undefined = (
     await db.collection('quiz_sessions').doc(sessionId).get()
   ).data();
@@ -626,10 +639,11 @@ export async function handleStudentVersionQuestions(
   if (!session || session.teacherUid !== teacherUid || !str(quizId)) {
     throw new HttpsError('not-found', 'Quiz not found.');
   }
+  let reachable = true;
   if (caller.uid === teacherUid) {
     await assertTeacherClass(db, teacherUid, classlinkClassId, [], deps);
   } else {
-    await staffStudentsForQuiz(
+    const students = await staffStudentsForQuiz(
       db,
       caller.email,
       teacherUid,
@@ -638,16 +652,56 @@ export async function handleStudentVersionQuestions(
       now,
       deps
     );
+    reachable = !studentSourcedId || students.has(studentSourcedId);
   }
   const raw = (await loadQuestions(teacherUid, sessionId, session)) ?? [];
-  const questions: { id: string; text: string }[] = [];
+  const questions: StudentVersionQuestion[] = [];
   for (const q of raw) {
-    const r = q as { id?: unknown; text?: unknown } | null;
+    const r = q as Record<string, unknown> | null;
     if (r && str(r.id) && typeof r.text === 'string') {
-      questions.push({ id: r.id, text: r.text });
+      const level1 = modifiedTextFor(r, 1);
+      const level2 = modifiedTextFor(r, 2);
+      questions.push({
+        id: r.id,
+        text: r.text,
+        ...(level1 || level2
+          ? {
+              levelText: {
+                ...(level1 ? { 1: level1 } : {}),
+                ...(level2 ? { 2: level2 } : {}),
+              },
+            }
+          : {}),
+      });
     }
   }
-  return { quizId, questions };
+  if (!studentSourcedId || !reachable || !deps.studentUid) {
+    return { quizId, questions };
+  }
+  // The student's Modified version, so a Student version is written over the wording they get.
+  const pointer = (
+    await db
+      .doc(
+        `student_assignments/${deps.studentUid(studentSourcedId)}/items/${sessionId}`
+      )
+      .get()
+  ).data();
+  const own =
+    pointer && !isForeignPointer(pointer, { sessionId, teacherUid })
+      ? pointer
+      : undefined;
+  return {
+    quizId,
+    questions,
+    level: modificationLevelOf(own?.override as Record<string, unknown>),
+  };
+}
+
+/** One question's prompt and each Modified version's wording (Level 2 with its fallback). */
+export interface StudentVersionQuestion {
+  id: string;
+  text: string;
+  levelText?: { 1?: string; 2?: string };
 }
 
 const servedDocId = (sessionId: string, uid: string) =>

@@ -285,6 +285,33 @@ const modifiedStimuliQuiz = (): QuizData => {
   };
 };
 
+/** Level 1 and Level 2 modified versions: one written, one same as Level 1, a typed-number answer. */
+const modificationLevelsQuiz = (): QuizData => {
+  const base = modifiedStimuliQuiz();
+  const calc = calcQuiz().questions[0];
+  return {
+    ...base,
+    questions: [
+      ...base.questions.map((q, i) =>
+        i === 0
+          ? {
+              ...q,
+              modifiedText: 'Which city is the capital of France?',
+              modifiedLevel2: { text: 'Pick the capital of France.' },
+            }
+          : q
+      ),
+      {
+        ...calc,
+        modifiedLevel2: {
+          text: 'A car goes 40 km in 2 hours. How fast does it go?',
+          answer: '20',
+        },
+      },
+    ],
+  };
+};
+
 /** Many stimuli, several empty, like an imported quiz. */
 const manyStimuliQuiz = (): QuizData => {
   const base = stimuliQuiz();
@@ -499,7 +526,9 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
                 ? manyStimuliQuiz()
                 : state === 'qe-modified-stimuli'
                   ? modifiedStimuliQuiz()
-                  : quiz()
+                  : state === 'qe-modification-levels'
+                    ? modificationLevelsQuiz()
+                    : quiz()
       }
       onClose={() => undefined}
       onSave={() => Promise.resolve()}
@@ -510,6 +539,10 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
     state === 'qe-stimuli-many' ||
     state === 'qe-modified-stimuli' ? (
     <MediaGateGranted>{modal}</MediaGateGranted>
+  ) : state === 'qe-modification-levels' ? (
+    <MediaGateGranted>
+      <RandomNumbersGranted>{modal}</RandomNumbersGranted>
+    </MediaGateGranted>
   ) : (
     modal
   );

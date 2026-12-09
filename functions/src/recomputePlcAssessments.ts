@@ -1,4 +1,5 @@
 // Scheduled recompute of dirty PLC assessments into `plcs/{plcId}/aggregates` (plan §5.2).
+import { modificationLevelOf } from './quizModificationLevels.gen';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
 import * as logger from 'firebase-functions/logger';
@@ -237,23 +238,31 @@ export function parseServedLanguages(
   /** Student-paced, the only pace that shows the modified prompt. */
   modifiedWording = false
 ):
-  | Record<string, { language?: string; modifiedQuestions?: boolean }>
+  | Record<
+      string,
+      { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
+    >
   | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const out: Record<
     string,
-    { language?: string; modifiedQuestions?: boolean }
+    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
   > = {};
   for (const [uid, override] of Object.entries(
     raw as Record<string, unknown>
   )) {
     if (typeof override !== 'object' || override === null) continue;
-    const { language, modifiedQuestions } = override as Record<string, unknown>;
-    const entry: { language?: string; modifiedQuestions?: boolean } = {};
+    const { language } = override as Record<string, unknown>;
+    const entry: {
+      language?: string;
+      modifiedQuestions?: boolean;
+      modificationLevel?: 2;
+    } = {};
     if (typeof language === 'string' && language.length > 0)
       entry.language = language;
-    if (modifiedWording && modifiedQuestions === true)
-      entry.modifiedQuestions = true;
+    const level = modifiedWording ? modificationLevelOf(override) : 0;
+    if (level > 0) entry.modifiedQuestions = true;
+    if (level === 2) entry.modificationLevel = 2;
     if (Object.keys(entry).length > 0) out[uid] = entry;
   }
   return Object.keys(out).length > 0 ? out : undefined;

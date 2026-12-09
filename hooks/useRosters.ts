@@ -336,6 +336,8 @@ function parseStudentOverride(raw: unknown): StudentOverride | null {
   if (o.answerChoices === 2 || o.answerChoices === 3)
     override.answerChoices = o.answerChoices;
   if (o.modifiedQuestions === true) override.modifiedQuestions = true;
+  if (o.modifiedQuestions === true && o.modificationLevel === 2)
+    override.modificationLevel = 2;
   const supports = parseSupports(o.supports);
   if (supports) override.supports = supports;
   if (typeof o.blockCopyPaste === 'boolean')

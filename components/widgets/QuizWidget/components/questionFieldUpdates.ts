@@ -1,4 +1,5 @@
 // Pure question-edit helpers shared by the Quiz and Video Activity editors (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 1).
+import { compactLevel2 } from '@/utils/quizModificationLevels';
 import {
   type QuizQuestion,
   type QuizQuestionType,
@@ -122,6 +123,13 @@ export function questionTypeChangeUpdates(
     rubricVisibleToStudents: isWritten ? q.rubricVisibleToStudents : undefined,
     modifiedRubricId: isWritten ? q.modifiedRubricId : undefined,
     modifiedRubricSnapshot: isWritten ? q.modifiedRubricSnapshot : undefined,
+    modifiedLevel2: isWritten
+      ? q.modifiedLevel2
+      : compactLevel2({
+          ...q.modifiedLevel2,
+          rubricSnapshot: undefined,
+          rubricId: undefined,
+        }),
     ...(droppingRubric ? { points: stashedPoints ?? q.points ?? 1 } : {}),
     ...(droppingRecording
       ? {

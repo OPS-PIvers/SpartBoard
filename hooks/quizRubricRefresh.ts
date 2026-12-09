@@ -82,13 +82,16 @@ export function applyRubricEditToPublicQuestions(
   const next = questions.map((q) => {
     const isMain = sameRubric(q.rubricSnapshot, rubric);
     const isModified = sameRubric(q.modifiedRubricSnapshot, rubric);
-    if (!isMain && !isModified) return q;
+    const level2 = q.modifiedLevel2?.rubricSnapshot;
+    const isLevel2 = sameRubric(level2, rubric);
+    if (!isMain && !isModified && !isLevel2) return q;
     // Already serving these points: a label-only edit, or a refresh that already landed.
     if (
       (!isMain ||
         (q.points === total &&
           !servedPointsDiffer(q.rubricSnapshot, rubric))) &&
-      (!isModified || !servedPointsDiffer(q.modifiedRubricSnapshot, rubric))
+      (!isModified || !servedPointsDiffer(q.modifiedRubricSnapshot, rubric)) &&
+      (!isLevel2 || !servedPointsDiffer(level2, rubric))
     )
       return q;
     const projected = projectRubricForStudents(rubric, q.rubricHidden === true);
@@ -115,6 +118,11 @@ export function applyRubricEditToPublicQuestions(
       ...(isMain ? { rubricSnapshot: projected, points: total } : {}),
       ...(localized ? { localized } : {}),
       ...(isModified ? { modifiedRubricSnapshot: projected } : {}),
+      ...(isLevel2
+        ? {
+            modifiedLevel2: { ...q.modifiedLevel2, rubricSnapshot: projected },
+          }
+        : {}),
     };
   });
   return { questions: next, repointedIds };
@@ -224,6 +232,10 @@ export function attachRubricToPublicQuestions(
         )
       : undefined;
     const { modifiedRubricSnapshot: _modified, ...rest } = q;
+    if (rest.modifiedLevel2?.rubricSnapshot) {
+      const { rubricSnapshot: _level2, ...level2 } = rest.modifiedLevel2;
+      rest.modifiedLevel2 = level2;
+    }
     return {
       ...rest,
       rubricSnapshot: projected,

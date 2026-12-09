@@ -3,10 +3,16 @@
 
 import {
   calcAnswerAccepted,
+  calcModifiedNeedsAnswer,
   parseCalcSpec,
   withCalcValues,
   type CalcSpec,
 } from './quizCalculated';
+import {
+  calcForLevel,
+  modificationLevelOf,
+  modifiedPartsFor,
+} from './quizModificationLevels.gen';
 import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
 import { scoreResponseTotal } from './quizResponseTotal';
 import {
@@ -72,6 +78,8 @@ export interface GroupQuestion {
   rubricCriterionIds: string[];
   /** Criterion ids of the modified-group rubric; a grade complete on either rubric is final. */
   modifiedRubricCriterionIds?: string[];
+  /** Criterion ids of the Level 2 rubric, when it has its own. */
+  level2RubricCriterionIds?: string[];
   /** Frozen tag snapshots used for target and standard rollups. */
   targets: QuestionTargetSnapshot[];
   /** Depth of Knowledge level 1-4 from the synced quiz or the assignment snapshot. */
@@ -173,7 +181,7 @@ export interface SessionInput {
   /** Assignment-doc per-student overrides; only the served `language` is used here. */
   overridesByStudentUid?: Record<
     string,
-    { language?: string; modifiedQuestions?: boolean }
+    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
   >;
   /** Assignment-doc record of each student's override language, kept after the override is cleared. */
   servedLanguageByStudentUid?: Record<string, string>;
@@ -455,12 +463,43 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
           ),
         }
       : {}),
+    ...(isRecord(r.modifiedLevel2) && r.modifiedLevel2.rubricSnapshot
+      ? {
+          level2RubricCriterionIds: parseRubricCriterionIds(
+            r.modifiedLevel2.rubricSnapshot
+          ),
+        }
+      : {}),
     targets: parseTargets(r.targets),
     ...(parseDok(r.dok) ? { dok: parseDok(r.dok) } : {}),
     ...(type === 'FIB' && parseCalcSpec(r.calc)
-      ? { calc: parseCalcSpec(r.calc) }
+      ? { calc: syncedCalc(parseCalcSpec(r.calc) as CalcSpec, r) }
       : {}),
   };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A full synced question carries its Level 2 version; its typed answer goes on the calc as a stored key would. */
+function syncedCalc(calc: CalcSpec, r: Record<string, unknown>): CalcSpec {
+  if (calc.level2Answer) return calc;
+  const level2 = modifiedPartsFor(
+    {
+      ...(typeof r.modifiedText === 'string'
+        ? { modifiedText: r.modifiedText }
+        : {}),
+      calc,
+      ...(isRecord(r.modifiedLevel2)
+        ? { modifiedLevel2: r.modifiedLevel2 }
+        : {}),
+    },
+    2
+  );
+  return level2.answer &&
+    calcModifiedNeedsAnswer(level2.text, calc, asString(r.text))
+    ? { ...calc, level2Answer: level2.answer }
+    : calc;
 }
 
 /** Parse one session `publicQuestions[]` entry; the public payload carries no answer key. */
@@ -867,7 +906,8 @@ export function gradeGroupAnswer(
       question.rubricCriterionIds.length > 0 &&
       scored.size > 0 &&
       !covers(question.rubricCriterionIds) &&
-      !covers(question.modifiedRubricCriterionIds);
+      !covers(question.modifiedRubricCriterionIds) &&
+      !covers(question.level2RubricCriterionIds);
     return {
       isCorrect: awarded === max && max > 0,
       pointsEarned: awarded,
@@ -1286,9 +1326,9 @@ export function computeAssessmentAggregate(
         if (question) keyed.push({ ...question, id: sessionQid });
         else unmapped = true;
       }
-      const modified =
-        session.overridesByStudentUid?.[r.studentUid]?.modifiedQuestions ===
-        true;
+      const level = modificationLevelOf(
+        session.overridesByStudentUid?.[r.studentUid]
+      );
       const total = scoreResponseTotal({
         questions: keyed,
         answers:
@@ -1309,10 +1349,13 @@ export function computeAssessmentAggregate(
           const own = withCalcValues(
             {
               ...q,
-              calc: { ...q.calc, seed: servedSeeds.get(q.id) ?? q.calc.seed },
+              calc: calcForLevel(
+                { ...q.calc, seed: servedSeeds.get(q.id) ?? q.calc.seed },
+                level
+              ),
             },
             r.responseKey,
-            modified
+            level > 0
           );
           return { ...q, calc: own.calc, calcValues: own.calcValues };
         },

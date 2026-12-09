@@ -369,6 +369,7 @@ export function toPublicQuestion(
     text: q.text,
     timeLimit: q.timeLimit,
   };
+  const level2: NonNullable<QuizPublicQuestion['modifiedLevel2']> = {};
   if (q.targets?.length) base.targets = q.targets.map((t) => ({ ...t }));
   if (q.modifiedText?.trim()) base.modifiedText = q.modifiedText.trim();
   if (q.promptAudio?.driveFileId) base.promptAudio = { ...q.promptAudio };
@@ -505,6 +506,11 @@ export function toPublicQuestion(
           q.modifiedRubricSnapshot,
           hideRubric
         );
+      if (q.modifiedLevel2?.rubricSnapshot)
+        level2.rubricSnapshot = projectRubricForStudents(
+          q.modifiedLevel2.rubricSnapshot,
+          hideRubric
+        );
     }
     for (const [loc, tr] of entries) {
       if (base.placeholder && tr.placeholder)
@@ -534,6 +540,13 @@ export function toPublicQuestion(
     base.modifiedStimulusIds = [...q.modifiedStimulusIds];
   if (q.modifiedPromptAudio?.driveFileId)
     base.modifiedPromptAudio = { ...q.modifiedPromptAudio };
+  if (q.modifiedLevel2?.text?.trim())
+    level2.text = q.modifiedLevel2.text.trim();
+  if (q.modifiedLevel2?.stimulusIds?.length)
+    level2.stimulusIds = [...q.modifiedLevel2.stimulusIds];
+  if (q.modifiedLevel2?.promptAudio?.driveFileId)
+    level2.promptAudio = { ...q.modifiedLevel2.promptAudio };
+  if (Object.keys(level2).length > 0) base.modifiedLevel2 = level2;
   // Carries no answer key; the student client and the archival callable both
   // read `takeLimit`/`limitSeconds` off the session doc. Absent stays absent.
   // Only written types render a recorder; a stray block elsewhere would hide
@@ -615,7 +628,10 @@ function longestOrderedSubsequenceLength(
  * A grade with no `rubricScores` at all is a plain manual score, not partial.
  */
 function isPartialRubricGrade(
-  question: Pick<QuizQuestion, 'rubricSnapshot' | 'modifiedRubricSnapshot'>,
+  question: Pick<
+    QuizQuestion,
+    'rubricSnapshot' | 'modifiedRubricSnapshot' | 'modifiedLevel2'
+  >,
   grade: import('@/types').WrittenAnswerGrade
 ): boolean {
   const criteria = question.rubricSnapshot?.criteria;
@@ -626,9 +642,11 @@ function isPartialRubricGrade(
   const covers = (rubric: Rubric | undefined) =>
     !!rubric?.criteria?.length &&
     rubric.criteria.every((c) => scoredIds.has(c.id));
-  // A modified-group student is scored on the modified rubric instead.
+  // A modified-group student is scored on their level's rubric instead.
   return (
-    !covers(question.rubricSnapshot) && !covers(question.modifiedRubricSnapshot)
+    !covers(question.rubricSnapshot) &&
+    !covers(question.modifiedRubricSnapshot) &&
+    !covers(question.modifiedLevel2?.rubricSnapshot)
   );
 }
 
@@ -673,7 +691,11 @@ export function hasSubmittedContent(studentAnswer: string): boolean {
  */
 export function isWrittenAnswerAwaitingGrade(
   question:
-    Pick<QuizQuestion, 'rubricSnapshot' | 'modifiedRubricSnapshot'> | undefined,
+    | Pick<
+        QuizQuestion,
+        'rubricSnapshot' | 'modifiedRubricSnapshot' | 'modifiedLevel2'
+      >
+    | undefined,
   studentAnswer: string,
   grade: import('@/types').WrittenAnswerGrade | undefined,
   paperTranscript?: import('@/types').PaperTranscriptState

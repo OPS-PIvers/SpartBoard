@@ -18,6 +18,7 @@ import {
   type StudentVersionRow,
   type StudentVersionStimulus,
 } from '@/utils/supportStaff/contract';
+import type { ServedModificationLevel } from '@/utils/quizModificationLevels';
 
 export interface StudentVersionEditorProps {
   isOpen: boolean;
@@ -33,6 +34,8 @@ export interface StudentVersionEditorProps {
   canRemoveAny: boolean;
   /** S20: a student on paper gets the printed copy. */
   onPaper?: boolean;
+  /** The Modified version this student gets; a version is written over its wording. */
+  level?: ServedModificationLevel;
   onSave: (questionId: string, content: StudentVersionContent) => Promise<void>;
   onRemove: (versionId: string) => Promise<void>;
   /** Teacher only (S17): puts an older saved version back in use. */
@@ -62,11 +65,14 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
   myEmail,
   canRemoveAny,
   onPaper,
+  level = 0,
   onSave,
   onRemove,
   onChoose,
   uploadPicture,
 }) => {
+  const wordingOf = (q: OverrideEditorQuestion) =>
+    (level === 0 ? undefined : q.levelText?.[level]) ?? q.label;
   const withVersion = useMemo(
     () => new Set(versions.map((v) => v.questionId)),
     [versions]
@@ -214,7 +220,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
         >
           {questions.map((q, i) => (
             <option key={q.id} value={q.id}>
-              {`${i + 1}. ${q.label}${withVersion.has(q.id) ? ' (has a version)' : ''}`}
+              {`${i + 1}. ${wordingOf(q)}${withVersion.has(q.id) ? ' (has a version)' : ''}`}
             </option>
           ))}
         </select>
@@ -223,10 +229,10 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
       {question && (
         <div className="space-y-1">
           <span className="text-sm font-semibold text-slate-700">
-            Class wording
+            {level === 0 ? 'Class wording' : `Modified: Level ${level}`}
           </span>
           <p className="max-h-32 overflow-y-auto rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700 whitespace-pre-wrap break-words">
-            {question.label}
+            {wordingOf(question)}
           </p>
         </div>
       )}
@@ -305,7 +311,11 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
           maxLength={STUDENT_VERSION_MAX_TEXT}
           onChange={(v) => setDraft((d) => ({ ...d, text: v }))}
           rows={4}
-          placeholder="Leave blank to keep the class wording."
+          placeholder={
+            level === 0
+              ? 'Leave blank to keep the class wording.'
+              : `Leave blank to keep the Level ${level} wording.`
+          }
           anchor={tourAttr('student-version.text')}
         />
       </label>
@@ -449,6 +459,7 @@ export const StudentVersionDialog: React.FC<{
   myEmail: string;
   canRemoveAny: boolean;
   onPaper?: boolean;
+  level?: ServedModificationLevel;
 }> = ({
   onClose,
   api,
@@ -459,6 +470,7 @@ export const StudentVersionDialog: React.FC<{
   myEmail,
   canRemoveAny,
   onPaper,
+  level,
 }) => {
   const { driveService } = useGoogleDrive();
   return (
@@ -473,6 +485,7 @@ export const StudentVersionDialog: React.FC<{
       myEmail={myEmail}
       canRemoveAny={canRemoveAny}
       onPaper={onPaper}
+      level={level}
       onSave={(questionId, content) =>
         api.save({
           classlinkClassId,

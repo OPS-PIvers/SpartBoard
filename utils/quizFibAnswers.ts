@@ -103,11 +103,19 @@ export function keepTeacherAccepted(
 export interface ServedLocaleSource {
   overridesByStudentUid?: Record<
     string,
-    { language?: string; modifiedQuestions?: boolean }
+    {
+      language?: string;
+      modifiedQuestions?: boolean;
+      modificationLevel?: 1 | 2;
+    }
   > | null;
   overridesBySourcedId?: Record<
     string,
-    { language?: string; modifiedQuestions?: boolean }
+    {
+      language?: string;
+      modifiedQuestions?: boolean;
+      modificationLevel?: 1 | 2;
+    }
   > | null;
   /** Write-once served-language record the CF never clears; survives a de-target. */
   servedLanguageByStudentUid?: Record<string, string> | null;
