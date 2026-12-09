@@ -30,6 +30,11 @@ import {
   SHARED_MINI_APPS_COLLECTION,
 } from '@/utils/miniAppShare';
 import type { LibraryShareLink } from '@/utils/shareRoutes';
+import {
+  importFolderLink,
+  readFolderLink,
+  SHARED_FOLDERS_COLLECTION,
+} from '@/components/common/library/folderLink';
 import type { PlcLinkage } from '@/types';
 
 type AssignmentShareKind = 'assignment' | 'videoActivity';
@@ -336,6 +341,51 @@ export const DeepLinkShareImporter: React.FC = () => {
     [user, addToast]
   );
 
+  // A folder link copies the folder tree, then each item through its library's own import.
+  const runFolderImport = React.useCallback(
+    (shareId: string) => {
+      if (!user) return;
+      const uid = user.uid;
+      void readFolderLink(shareId)
+        .then(async (shared) => {
+          const importOne =
+            shared.library === 'quiz'
+              ? (id: string) => importSharedQuiz(id, saveBank)
+              : async (id: string) => (await importSharedMiniApp(uid, id)).id;
+          const { added, failed } = await importFolderLink(
+            uid,
+            shared,
+            importOne
+          );
+          const total = added + failed.length;
+          if (failed.length > 0) {
+            addToast(
+              `"${shared.title}" was added with ${added} of ${total} items. Could not add ${failed.join(', ')}.`,
+              'warning'
+            );
+          } else {
+            addToast(
+              `"${shared.title}" was added to your library with ${added} ${added === 1 ? 'item' : 'items'}.`,
+              'success'
+            );
+          }
+          if (shared.library === 'quiz') openQuizRef.current('library');
+          else openMiniAppRef.current();
+        })
+        .catch((err: unknown) => {
+          logError('DeepLinkShareImporter.importFolderLink', err, { shareId });
+          const msg = errorText(err);
+          addToast(
+            msg
+              ? `Failed to import shared folder: ${msg}`
+              : 'Failed to import shared folder.',
+            'error'
+          );
+        });
+    },
+    [user, importSharedQuiz, saveBank, addToast]
+  );
+
   // Stable callback: imports a shared assignment with the chosen mode and
   // surfaces success/failure toasts. Invoked from two places:
   //   1) The pending-share effect, after a non-synced share is detected
@@ -604,6 +654,11 @@ export const DeepLinkShareImporter: React.FC = () => {
       case 'miniApp':
         requestConfirm('mini app', SHARED_MINI_APPS_COLLECTION, shareId, () =>
           runMiniAppImport(shareId)
+        );
+        return;
+      case 'folder':
+        requestConfirm('folder', SHARED_FOLDERS_COLLECTION, shareId, () =>
+          runFolderImport(shareId)
         );
         return;
       case 'assignment':

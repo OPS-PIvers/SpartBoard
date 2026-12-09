@@ -16552,6 +16552,11 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'library-shell.folder-menu-copy-link': {
+    label: 'Copy folder link item in the library folder menu',
+    persists: true,
+    panel: true,
+  },
   'library-shell.folder-menu-delete': {
     label: 'Delete item in the library folder menu',
     panel: true,

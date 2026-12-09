@@ -79,6 +79,12 @@ import { MINI_APP_CLASS_COLLECTIONS } from '../utils/miniAppClassLifecycle';
 import { miniAppRowResponses } from '../utils/miniAppAssignedResponses';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
 import { FolderSidebar } from '@/components/common/library/FolderSidebar';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import {
+  shareIdFromUrl,
+  type FolderLinkAdapter,
+} from '@/components/common/library/folderLink';
+import { shareMiniApp } from '@/utils/miniAppShare';
 import { FolderPickerPopover } from '@/components/common/library/FolderPickerPopover';
 import { buildMoveToFolderAction } from '@/components/common/library/folderMenuAction';
 import { LibraryDndContext } from '@/components/common/library/LibraryDndContext';
@@ -534,6 +540,28 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     ownFolders: folderState.folders,
   });
   const { folderIdOf, move: moveSource } = sourceFolders;
+  const folderLink = useMemo<FolderLinkAdapter | undefined>(() => {
+    if (!userId) return undefined;
+    const byId = new Map(personalLibrary.map((app) => [app.id, app]));
+    return {
+      library: 'miniApp',
+      items: personalLibrary.map((app) => ({
+        id: app.id,
+        title: app.title,
+        folderId: app.folderId ?? null,
+      })),
+      shareOne: async (id) => {
+        const app = byId.get(id);
+        if (!app) throw new Error('Mini app not found.');
+        return shareIdFromUrl(await shareMiniApp(userId, app));
+      },
+    };
+  }, [userId, personalLibrary]);
+  const folderShare = useLibraryFolderShare({
+    folders: folderState.folders,
+    setFolderPlcSync: folderState.setFolderPlcSync,
+    link: folderLink,
+  });
   const getFolderIdOfRow = useCallback(
     (row: UnifiedRow) =>
       row.kind === 'global' ? folderIdOf(getRowId(row)) : rowFolderId(row),
@@ -772,6 +800,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        {...folderShare.sidebarProps}
         enableDrop
         anchors={{
           newFolder: tourTypeAttr('mini-app.folder-new', 'miniApp'),

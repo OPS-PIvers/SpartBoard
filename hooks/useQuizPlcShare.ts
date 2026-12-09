@@ -11,7 +11,7 @@ import type { DialogContextValue } from '@/context/DialogContextValue';
 import type { UseQuizResult } from '@/hooks/useQuiz';
 import type { UseQuestionBanksResult } from '@/hooks/useQuestionBanks';
 import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
-import type { BankSource } from '@/hooks/useBankSources';
+import type { BankSource, UseBankSourcesResult } from '@/hooks/useBankSources';
 import {
   callLeaveSyncedQuizGroup,
   createSyncedQuizGroup,
@@ -49,6 +49,9 @@ interface UseQuizPlcShareArgs {
   shareAssignmentWithPlc: UseQuizAssignmentsResult['shareAssignmentWithPlc'];
   stopSharingAssignmentWithPlc: UseQuizAssignmentsResult['stopSharingAssignmentWithPlc'];
   setSharePlcResultsTarget: (target: QuizAssignment | null) => void;
+  /** With the bank loader, gives whole folders a copy link (Copy folder link). */
+  shareQuiz?: UseQuizResult['shareQuiz'];
+  loadBankContentsForQuiz?: UseBankSourcesResult['loadBankContentsForQuiz'];
 }
 
 // The two handle* callbacks keep their useCallback deps; the rest are fresh each render, as the inline props were.
@@ -68,6 +71,8 @@ export const useQuizPlcShare = ({
   shareAssignmentWithPlc,
   stopSharingAssignmentWithPlc,
   setSharePlcResultsTarget,
+  shareQuiz,
+  loadBankContentsForQuiz,
 }: UseQuizPlcShareArgs) => {
   // "Share with PLC" targets — when non-empty, the PlcShareTargetModal is
   // open for these quizzes (one entry for the kebab action, many for bulk).
@@ -366,9 +371,23 @@ export const useQuizPlcShare = ({
   const folderPlcShare = useMemo(
     () =>
       user
-        ? { plcs, shareQuiz: handleShareWithPlc, shareBank: shareBankWithPlc }
+        ? {
+            plcs,
+            shareQuiz: handleShareWithPlc,
+            shareBank: shareBankWithPlc,
+            shareLink: shareQuiz
+              ? (meta: QuizMetadata) => shareQuiz(meta, loadBankContentsForQuiz)
+              : undefined,
+          }
         : undefined,
-    [user, plcs, handleShareWithPlc, shareBankWithPlc]
+    [
+      user,
+      plcs,
+      handleShareWithPlc,
+      shareBankWithPlc,
+      shareQuiz,
+      loadBankContentsForQuiz,
+    ]
   );
 
   return {

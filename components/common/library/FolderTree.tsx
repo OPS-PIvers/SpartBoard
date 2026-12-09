@@ -90,6 +90,8 @@ export interface FolderTreeProps {
   onReorder?: (folderId: string, toIndex: number) => void;
   /** Opens Share with PLC for a folder; omit to hide it. */
   onShare?: (folder: LibraryFolder) => void;
+  /** Copies a link that adds a copy of the folder to someone's library; omit to hide it. */
+  onCopyLink?: (folder: LibraryFolder) => void;
 
   /**
    * When true, each folder row becomes a `useDroppable` target. Must be
@@ -132,6 +134,7 @@ interface FolderRowProps {
   onMoveToRoot: (folderId: string) => void;
   onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
   onShare?: (folder: LibraryFolder) => void;
+  onCopyLink?: (folder: LibraryFolder) => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   /** Sibling ids this row can be dragged among; omit to make the row not draggable. */
@@ -164,6 +167,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
   onMoveToRoot,
   onSetColor,
   onShare,
+  onCopyLink,
   onMoveUp,
   onMoveDown,
   dragSiblings,
@@ -570,6 +574,20 @@ const FolderRow: React.FC<FolderRowProps> = ({
               Share with PLC
             </button>
           )}
+          {onCopyLink && (
+            <button
+              type="button"
+              role="menuitem"
+              className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700"
+              {...tourAttr('library-shell.folder-menu-copy-link')}
+              onClick={() => {
+                onOpenMenu(null);
+                onCopyLink(folder);
+              }}
+            >
+              Copy folder link
+            </button>
+          )}
           {folder.parentId != null && (
             <button
               type="button"
@@ -662,6 +680,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
   onSetColor,
   onReorder,
   onShare,
+  onCopyLink,
   enableDrop = false,
 }) => {
   const parentDrag = useContext(FolderDragContext);
@@ -724,6 +743,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
               onMoveToRoot={onMoveToRoot}
               onSetColor={onSetColor}
               onShare={onShare}
+              onCopyLink={onCopyLink}
               onMoveUp={
                 onReorder && slot > 0
                   ? () => onReorder(folder.id, slot - 1)
@@ -764,6 +784,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
                 onSetColor={onSetColor}
                 onReorder={onReorder}
                 onShare={onShare}
+                onCopyLink={onCopyLink}
                 enableDrop={enableDrop}
               />
             )}

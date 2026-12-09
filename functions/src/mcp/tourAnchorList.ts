@@ -71091,6 +71091,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.folder-menu-copy-link",
+    "label": "Copy folder link item in the library folder menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.folder-menu"
+        ],
+        "reveal": "library-shell.folder-menu"
+      }
+    ]
+  },
+  {
     "id": "library-shell.folder-menu-delete",
     "label": "Delete item in the library folder menu",
     "scope": "board",

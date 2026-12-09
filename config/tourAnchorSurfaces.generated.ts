@@ -3783,6 +3783,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-shell.folder-menu-move-up': ['library.shell'],
     'library-shell.folder-menu-move-down': ['library.shell'],
     'library-shell.folder-menu-share-plc': ['library.shell'],
+    'library-shell.folder-menu-copy-link': ['library.shell'],
     'library-shell.folder-menu-delete': ['library.shell'],
     'library-shell.folder-dialog-close': ['library.shell'],
     'library-shell.folder-dialog-move-contents': ['library.shell'],

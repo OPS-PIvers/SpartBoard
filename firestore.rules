@@ -1906,6 +1906,22 @@ service cloud.firestore {
                     && isInt('sharedAt');
     }
 
+    // Shared folders - a folder link: the folder tree plus one item share id per item
+    // (each item's own share doc holds its content). No list: fetched only by known id.
+    match /shared_folders/{shareId} {
+      allow create: if staffSignedIn()
+                    && myOrigAuthor()
+                    && newKeys().hasOnly([
+                         'library', 'title', 'folders', 'items',
+                         'originalAuthor', 'sharedAt'
+                       ])
+                    && incoming().library in ['quiz', 'miniApp']
+                    && isStr('title')
+                    && isList('folders') && incoming().folders.size() <= 100
+                    && isList('items') && incoming().items.size() <= 300
+                    && isInt('sharedAt');
+    }
+
     // Shared quiz assignments - like shared_quizzes but also carries assignment
     // settings (class label, PLC sheet URL, session toggles) so a receiving
     // teacher can get a pre-configured, paused assignment when they paste the link.
@@ -6165,10 +6181,10 @@ service cloud.firestore {
     // Anything not matched here is denied by default.
     // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
     match /{coll}/{collDocId} {
-      allow delete: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
+      allow delete: if coll in ['shared_assignments', 'shared_folders', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
       // Share docs carry answer keys: district staff, the author or an admin read them by id.
-      allow get: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
+      allow get: if coll in ['shared_assignments', 'shared_folders', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
         (isDistrictStaff() || authorOrAdmin()));
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));
