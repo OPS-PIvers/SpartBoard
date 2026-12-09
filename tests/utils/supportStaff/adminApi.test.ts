@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls: unknown[] = [];
-let pages: Record<string, unknown>[] = [];
+let pages: Array<Record<string, unknown> | Error> = [];
 
 vi.mock('@/config/firebase', () => ({ functions: {} }));
 vi.mock('firebase/functions', () => ({
   httpsCallable: () => (payload: unknown) => {
     calls.push(payload);
-    return Promise.resolve({ data: pages[calls.length - 1] });
+    const data = pages[calls.length - 1];
+    return data instanceof Error
+      ? Promise.reject(data)
+      : Promise.resolve({ data });
   },
 }));
 
@@ -40,6 +43,7 @@ describe('listCaseload', () => {
     expect(res.entries.map((e) => e.id)).toEqual(['a', 'b', 'c']);
     expect(res.notice).toBe('approval');
     expect(res.district).toBe(true);
+    expect(res.truncated).toBe(false);
   });
 
   it('makes one call when the server sends no cursor', async () => {
@@ -47,5 +51,32 @@ describe('listCaseload', () => {
     const res = await listCaseload();
     expect(calls).toHaveLength(1);
     expect(res.entries).toHaveLength(1);
+  });
+
+  it('keeps the pages already read when a later page fails', async () => {
+    pages = [
+      {
+        entries: [row('a')],
+        notice: 'notice',
+        district: true,
+        nextCursor: 'a',
+      },
+      new Error('deadline-exceeded'),
+    ];
+    const res = await listCaseload();
+    expect(res.entries.map((e) => e.id)).toEqual(['a']);
+    expect(res.truncated).toBe(true);
+  });
+
+  it('stops at the page cap and says the list is cut short', async () => {
+    pages = Array.from({ length: 50 }, (_, i) => ({
+      entries: [row(`r${i}`)],
+      notice: 'notice',
+      district: true,
+      nextCursor: `r${i}`,
+    }));
+    const res = await listCaseload();
+    expect(calls).toHaveLength(40);
+    expect(res.truncated).toBe(true);
   });
 });

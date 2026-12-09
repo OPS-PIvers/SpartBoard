@@ -15,7 +15,13 @@ import {
   type AdminRouteDeps,
   type CaseloadStudent,
 } from './adminRoute';
-import { readCaseloadPage, runCaseloadSync } from './adminRouteCallables';
+import {
+  caseloadCursorKey,
+  listCaseloadForCaller,
+  readCaseloadPage,
+  runCaseloadSync,
+  sealCaseloadCursor,
+} from './adminRouteCallables';
 import {
   schoolYearOf,
   supportStaffCaseloadId,
@@ -637,6 +643,23 @@ describe('runCaseloadSync at scale', () => {
     expect(seen).toEqual(['stu-a', 'stu-b']);
   });
 
+  it('saves its place every 50 entries so a timeout never repeats the slice', async () => {
+    const ids = Array.from(
+      { length: 51 },
+      (_, i) => `e${String(i).padStart(3, '0')}`
+    );
+    const stub = makeStubFirestore(seed(ids));
+    await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(stub.writes).toContainEqual(
+      expect.objectContaining({
+        op: 'set',
+        path: 'support_staff_sync_runs/caseload',
+        data: expect.objectContaining({ after: 'e049' }) as unknown,
+      })
+    );
+    expect(stub.has('support_staff_sync_runs/caseload')).toBe(false);
+  });
+
   it('still sweeps orphaned grants on a night the budget runs out', async () => {
     const orphan = `support_staff_grants/${supportStaffGrantId(STAFF, 'tX', 'rX', 'stu-9')}`;
     const stub = makeStubFirestore({
@@ -723,6 +746,95 @@ describe('readCaseloadPage', () => {
     expect(second.items).toHaveLength(20);
     expect(second.items[0].id).toBe('e1000');
     expect(second.nextCursor).toBeNull();
+  });
+});
+
+describe('listCaseloadForCaller', () => {
+  const KEY = caseloadCursorKey('test-secret');
+  const BA = 'ba@orono.k12.mn.us';
+  const scope = {
+    kind: 'building' as const,
+    buildingIds: ['middle'],
+    ranges: [[6, 8]] as [number, number][],
+  };
+  const setup = () => {
+    const data: Record<string, Record<string, unknown>> = {};
+    const grades = new Map<string, string>();
+    for (let i = 0; i < 1200; i += 1) {
+      const id = `e${String(i).padStart(4, '0')}`;
+      data[`support_staff_caseload/${id}`] = {
+        ...entry,
+        studentSourcedId: `s${i}`,
+      };
+      grades.set(`s${i}`, i % 10 === 0 ? '07' : '10');
+    }
+    const d = fakeDeps({
+      fetchStudent: (sid) =>
+        Promise.resolve({
+          ...student([grades.get(sid) ?? '07']),
+          sourcedId: sid,
+        }),
+    });
+    return { db: asDb(makeStubFirestore(data).db), d };
+  };
+  const list = (
+    db: Firestore,
+    d: AdminRouteDeps,
+    after: string | null,
+    email = BA,
+    now = NOW
+  ) => listCaseloadForCaller(db, d, scope, email, YEAR, after, KEY, now);
+
+  it('never shows a building admin an entry id outside their scope in the cursor', async () => {
+    const { db, d } = setup();
+    const first = await list(db, d, null);
+    const cursor = first.nextCursor ?? '';
+    expect(cursor).not.toBe('');
+    expect(cursor).not.toContain('e0999');
+    expect(Buffer.from(cursor, 'base64url').toString('latin1')).not.toContain(
+      'e0999'
+    );
+    const second = await list(db, d, cursor);
+    expect(second.items[0].id).toBe('e1000');
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('refuses a raw, tampered, expired or borrowed cursor from a building admin', async () => {
+    const { db, d } = setup();
+    const sealed = sealCaseloadCursor(KEY, BA, 'e0999', NOW);
+    const tampered =
+      sealed.slice(0, -2) + (sealed.endsWith('AA') ? 'BB' : 'AA');
+    await expect(list(db, d, 'e0999')).rejects.toThrow('Bad cursor.');
+    await expect(list(db, d, tampered)).rejects.toThrow('Bad cursor.');
+    await expect(list(db, d, sealed, BA, NOW + 60 * 60 * 1000)).rejects.toThrow(
+      'Bad cursor.'
+    );
+    await expect(list(db, d, sealed, 'other@orono.k12.mn.us')).rejects.toThrow(
+      'Bad cursor.'
+    );
+    await expect(
+      list(
+        db,
+        d,
+        sealCaseloadCursor(caseloadCursorKey('other'), BA, 'e0999', NOW)
+      )
+    ).rejects.toThrow('Bad cursor.');
+  });
+
+  it('lets a district admin page by entry id', async () => {
+    const { db, d } = setup();
+    const page = await listCaseloadForCaller(
+      db,
+      d,
+      { kind: 'district' },
+      'da@orono.k12.mn.us',
+      YEAR,
+      'e1100',
+      KEY,
+      NOW
+    );
+    expect(page.items[0].id).toBe('e1101');
+    expect(page.nextCursor).toBeNull();
   });
 });
 

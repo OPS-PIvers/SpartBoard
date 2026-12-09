@@ -6,6 +6,12 @@ import {
 } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+} from 'crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -63,6 +69,11 @@ const MAX_SCANNED_FOR_BUILDING = 1000;
 const LIST_READ_PAGE = 100;
 // Firestore caps an `in` filter at 30 values.
 const IN_CHUNK = 30;
+// A building admin's list cursor is sealed, so it never names an entry outside their scope.
+const CURSOR_TTL_MS = 15 * 60 * 1000;
+const MAX_CURSOR_LENGTH = 2000;
+// Save the nightly refresh's place this often, so a timeout never repeats the slice.
+const SYNC_CHECKPOINT_EVERY = 50;
 const MAX_RESPOND = 200;
 // Leaves the rest of the 540 s timeout for the orphan sweep and saving the cursor.
 const SYNC_BUDGET_MS = 7 * 60 * 1000;
@@ -304,19 +315,117 @@ async function grantCounts(
   return counts;
 }
 
+/** The AES-256-GCM key for list cursors, derived from a secret the callables already hold. */
+export function caseloadCursorKey(secret: string): Buffer {
+  return createHmac('sha256', secret)
+    .update('support-staff-caseload-cursor')
+    .digest();
+}
+
+export function sealCaseloadCursor(
+  key: Buffer,
+  email: string,
+  after: string,
+  now: number
+): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const body = Buffer.concat([
+    cipher.update(
+      JSON.stringify({ a: after, e: email, x: now + CURSOR_TTL_MS }),
+      'utf8'
+    ),
+    cipher.final(),
+  ]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+}
+
+/** The entry id a sealed cursor resumes after, or null when it is forged, expired or someone else's. */
+export function openCaseloadCursor(
+  key: Buffer,
+  email: string,
+  token: string,
+  now: number
+): string | null {
+  try {
+    const buf = Buffer.from(token, 'base64url');
+    if (buf.length <= 28) return null;
+    const decipher = createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12));
+    decipher.setAuthTag(buf.subarray(12, 28));
+    const raw = Buffer.concat([
+      decipher.update(buf.subarray(28)),
+      decipher.final(),
+    ]).toString('utf8');
+    const v = JSON.parse(raw) as { a?: unknown; e?: unknown; x?: unknown };
+    if (
+      typeof v.a !== 'string' ||
+      !v.a ||
+      v.a.includes('/') ||
+      v.e !== email ||
+      typeof v.x !== 'number' ||
+      v.x < now
+    )
+      return null;
+    return v.a;
+  } catch {
+    return null;
+  }
+}
+
+/** A page for the caller: district admins page by raw id, building admins only by a sealed cursor. */
+export async function listCaseloadForCaller(
+  db: Firestore,
+  d: AdminRouteDeps,
+  scope: AdminScope,
+  email: string,
+  year: string,
+  rawAfter: string | null,
+  key: Buffer,
+  now: number
+): Promise<CaseloadListPage> {
+  let after: string | null = null;
+  if (rawAfter) {
+    if (scope.kind === 'district') {
+      after = rawAfter.includes('/') ? null : rawAfter;
+    } else {
+      after = openCaseloadCursor(key, email, rawAfter, now);
+    }
+    if (!after) throw new HttpsError('invalid-argument', 'Bad cursor.');
+  }
+  const page = await readCaseloadPage(db, d, scope, year, after);
+  return {
+    items: page.items,
+    nextCursor:
+      page.nextCursor && scope.kind === 'building'
+        ? sealCaseloadCursor(key, email, page.nextCursor, now)
+        : page.nextCursor,
+  };
+}
+
 export const listSupportStaffCaseloadV1 = onCall(
   callableOpts,
   async (request) => {
     await assertViewAsAllowed(request, { read: true });
     const db = admin.firestore();
-    const { scope } = await adminCaller(db, request);
+    const { email, scope } = await adminCaller(db, request);
     const after =
-      str((request.data as { after?: unknown } | null)?.after, 400) || null;
-    if (after?.includes('/'))
-      throw new HttpsError('invalid-argument', 'Bad cursor.');
-    const year = schoolYearOf(Date.now());
+      str(
+        (request.data as { after?: unknown } | null)?.after,
+        MAX_CURSOR_LENGTH
+      ) || null;
+    const now = Date.now();
+    const year = schoolYearOf(now);
     const [page, notice] = await Promise.all([
-      readCaseloadPage(db, deps(), scope, year, after),
+      listCaseloadForCaller(
+        db,
+        deps(),
+        scope,
+        email,
+        year,
+        after,
+        caseloadCursorKey(CLASSLINK_CLIENT_SECRET.value()),
+        now
+      ),
       readNoticeSetting(db),
     ]);
     const counts = await grantCounts(
@@ -611,6 +720,7 @@ export async function runCaseloadSync(
       ? [...sorted.slice(startAt), ...sorted.slice(0, startAt)]
       : sorted;
   let lastDone: string | null = null;
+  let checkpointed = false;
   for (const doc of ordered) {
     if (now() - started > SYNC_BUDGET_MS) {
       summary.budgetExhausted = true;
@@ -637,6 +747,14 @@ export async function runCaseloadSync(
         err: String(err),
       });
     }
+    if (summary.entries % SYNC_CHECKPOINT_EVERY === 0) {
+      await cursorRef.set({
+        after: doc.id,
+        schoolYear: year,
+        updatedAt: now(),
+      });
+      checkpointed = true;
+    }
   }
   if (summary.budgetExhausted && lastDone !== null) {
     await cursorRef.set({
@@ -644,7 +762,7 @@ export async function runCaseloadSync(
       schoolYear: year,
       updatedAt: now(),
     });
-  } else if (after !== null) {
+  } else if (after !== null || checkpointed) {
     await cursorRef.delete();
   }
   // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion). Runs every night.

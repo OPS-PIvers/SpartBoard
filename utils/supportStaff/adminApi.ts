@@ -44,12 +44,28 @@ export const listCaseload = async () => {
   const first = (await page({})).data;
   const entries = [...first.entries];
   let after = first.nextCursor ?? null;
-  for (let i = 1; after && i < MAX_CASELOAD_PAGES; i += 1) {
-    const next = (await page({ after })).data;
-    entries.push(...next.entries);
-    after = next.nextCursor ?? null;
+  let truncated = false;
+  for (let i = 1; after; i += 1) {
+    if (i >= MAX_CASELOAD_PAGES) {
+      truncated = true;
+      break;
+    }
+    try {
+      const next = (await page({ after })).data;
+      entries.push(...next.entries);
+      after = next.nextCursor ?? null;
+    } catch {
+      // Keep the pages already read rather than losing the whole list.
+      truncated = true;
+      break;
+    }
   }
-  return { entries, notice: first.notice, district: first.district };
+  return {
+    entries,
+    notice: first.notice,
+    district: first.district,
+    truncated,
+  };
 };
 
 export const addCaseload = (input: {
