@@ -67,6 +67,10 @@ import {
   type WritingClassCounts,
   type WritingGradingField,
 } from './writingAssignedFixture';
+import {
+  AssignedCountsRequest,
+  useAskedCounts,
+} from '@/components/common/library/assigned/assignedCounts';
 
 type Grading = WritingGradingField;
 
@@ -267,13 +271,19 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   const live = useMemo(() => records.filter(wantsLiveData), [records]);
   const liveIds = useMemo(() => live.map((r) => r.id), [live]);
   const gradingById = useGrading(liveIds);
-  const countsById = useCounts(live);
+  const [asked, askCounts] = useAskedCounts();
+  // Finished rows are counted only once a class count is on screen.
+  const counted = useMemo(
+    () => records.filter((r) => wantsLiveData(r) || asked.has(r.id)),
+    [records, asked]
+  );
+  const countsById = useCounts(counted);
 
   const rows: RowModel[] = useMemo(
     () =>
       records.map((r) => {
         const isLive = wantsLiveData(r);
-        const counts = isLive ? countsById[r.id] : {};
+        const counts = isLive || asked.has(r.id) ? countsById[r.id] : undefined;
         const grading = isLive ? (gradingById[r.id] ?? null) : null;
         let responses: AssignedResponse[] | null = null;
         let waiting = 0;
@@ -320,8 +330,9 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           r,
           isLive ? grading : { grading: { mode: 'ungraded' } },
           {
-            responses: isLive ? responses : [],
+            responses: isLive ? responses : (responses ?? []),
             needsGrading: isLive ? needsGrading : 0,
+            countsKnown: responses != null,
             classSizes: picked
               ? pickedClassSizes(picked, r.periodAccess, classSizes)
               : classSizes,
@@ -353,7 +364,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           ),
         };
       }),
-    [records, countsById, gradingById, rosters, featurePermissions, now]
+    [records, countsById, gradingById, rosters, featurePermissions, now, asked]
   );
 
   // D17: only a just-assigned row that nothing has opened yet sits on top.
@@ -369,64 +380,68 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
 
   if (split)
     return (
-      <AssignedSplitTab<RowModel>
-        rows={rows}
-        titleOf={writingTitleOf}
-        rosters={rosters}
-        now={now}
+      <AssignedCountsRequest.Provider value={askCounts}>
+        <AssignedSplitTab<RowModel>
+          rows={rows}
+          titleOf={writingTitleOf}
+          rosters={rosters}
+          now={now}
+          loading={loading}
+          kindLabel="Assignment"
+          searchPlaceholder="Search assignments"
+          emptyTitle="Nothing assigned yet"
+          emptySub="Assign one from the Library."
+          tourWidgetType="writing"
+          host={(row, index, classKey) => (
+            <WritingAssignedRowHost
+              key={`${row.id}:${classKey ?? ''}`}
+              row={row}
+              index={index}
+              now={now}
+              rosters={rosters}
+              classKey={classKey}
+              {...handlers}
+            />
+          )}
+        />
+      </AssignedCountsRequest.Provider>
+    );
+
+  return (
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <AssignedList<RowModel>
+        items={rows}
+        titleOf={(r) => r.record.title || 'Untitled writing assignment'}
         loading={loading}
-        kindLabel="Assignment"
-        searchPlaceholder="Search assignments"
+        pinnedId={freshPin}
         emptyTitle="Nothing assigned yet"
         emptySub="Assign one from the Library."
         tourWidgetType="writing"
-        host={(row, index, classKey) => (
+        bulk={
+          onBulkDelete
+            ? { remove: (rs) => onBulkDelete(rs.map((x) => x.record)) }
+            : undefined
+        }
+        renderLeftOpen={(row, cls, index, leaveOpen) => (
+          <WritingLeftOpenHost
+            row={row}
+            cls={cls}
+            index={index}
+            rosters={rosters}
+            onLeaveOpen={leaveOpen}
+          />
+        )}
+        renderRow={(row, index) => (
           <WritingAssignedRowHost
-            key={`${row.id}:${classKey ?? ''}`}
             row={row}
             index={index}
             now={now}
             rosters={rosters}
-            classKey={classKey}
             {...handlers}
           />
         )}
       />
-    );
-
-  return (
-    <AssignedList<RowModel>
-      items={rows}
-      titleOf={(r) => r.record.title || 'Untitled writing assignment'}
-      loading={loading}
-      pinnedId={freshPin}
-      emptyTitle="Nothing assigned yet"
-      emptySub="Assign one from the Library."
-      tourWidgetType="writing"
-      bulk={
-        onBulkDelete
-          ? { remove: (rs) => onBulkDelete(rs.map((x) => x.record)) }
-          : undefined
-      }
-      renderLeftOpen={(row, cls, index, leaveOpen) => (
-        <WritingLeftOpenHost
-          row={row}
-          cls={cls}
-          index={index}
-          rosters={rosters}
-          onLeaveOpen={leaveOpen}
-        />
-      )}
-      renderRow={(row, index) => (
-        <WritingAssignedRowHost
-          row={row}
-          index={index}
-          now={now}
-          rosters={rosters}
-          {...handlers}
-        />
-      )}
-    />
+    </AssignedCountsRequest.Provider>
   );
 };
 

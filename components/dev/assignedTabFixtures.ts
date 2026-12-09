@@ -326,6 +326,7 @@ export const ASSIGNED_RESPONSES: Record<string, QuizResponse[]> = {
   micro: KEYS.flatMap((k) => many(k, 'completed', 25)),
   atoms: KEYS.flatMap((k) => many(k, 'completed', 26)),
   metric: [],
+  'photo-makeup': [],
 };
 
 /** Library rows the fixtures point at, so grading counts load. */

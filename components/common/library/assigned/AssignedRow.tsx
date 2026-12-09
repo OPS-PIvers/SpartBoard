@@ -20,6 +20,7 @@ import { AssignedChip } from './AssignedChip';
 import { publishChipOptions, statusChipOptions } from './assignedChips';
 import { useAssignedRowSelect } from './assignedBulkContext';
 import { AssignedFocusClassContext } from './assignedFilterContext';
+import { useCountsWhenShown } from './assignedCounts';
 import {
   namesByClassKey,
   hasWholeClasses,
@@ -210,12 +211,18 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   const focusLabel = useContext(AssignedFocusClassContext);
   const rowKey = `row-${tourIndex + 1}`;
   const done = status.bucket === 'done';
-  const counts = classCounts && !hideCounts;
   // A class filter makes the row describe that class.
   const focus =
     focusLabel && !status.singleLine
       ? status.classes.find((c) => c.label === focusLabel)
       : undefined;
+  const wantsCounts = classCounts && !hideCounts;
+  useCountsWhenShown(
+    status.id,
+    wantsCounts && (expanded || !!focus),
+    status.countsKnown
+  );
+  const counts = wantsCounts && status.countsKnown;
   const badge = focus ? classBadge(focus) : accessBadge(status);
   const grey = focus
     ? classDetailText(focus, nowMs, bellLabel?.(focus) ?? null, counts)
