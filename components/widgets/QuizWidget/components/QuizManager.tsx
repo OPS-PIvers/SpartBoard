@@ -2572,12 +2572,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       // A cancelled confirm keeps the selection so the teacher can retry.
       const quizzesAttempted =
         targets.length === 0 || ((await onBulkDelete?.(targets)) ?? false);
+      if (!quizzesAttempted) return;
       const banksAttempted =
         bankTargets.length === 0 ||
         ((await onBulkDeleteBanks?.(bankTargets)) ?? false);
-      if (quizzesAttempted && banksAttempted) {
+      if (banksAttempted) {
         selection.clear();
         setSelectionMode(false);
+      } else if (targets.length > 0) {
+        // The quizzes are gone; keep only the banks picked.
+        selection.selectAll(bankTargets.map((b) => b.id));
       }
     } finally {
       setBulkBusy(false);

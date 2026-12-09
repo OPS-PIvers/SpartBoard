@@ -201,4 +201,30 @@ describe('QuizManager — selecting banks in the library', () => {
     fireEvent.click(screen.getByRole('button', { name: /Share with PLC/ }));
     expect(onBulkShareWithPlc).toHaveBeenCalledWith([], [BANK]);
   });
+
+  it('keeps only the banks picked when their delete is cancelled after the quizzes go', async () => {
+    const onBulkDelete = vi.fn().mockResolvedValue(true);
+    const onBulkDeleteBanks = vi.fn().mockResolvedValue(false);
+    renderBanks({
+      managerTab: 'library',
+      config: { ...CONFIG, managerTab: 'library' },
+      quizzes: [QUIZ],
+      onBulkDelete,
+      onBulkDeleteBanks,
+    });
+    fireEvent.click(screen.getByTitle('Enter selection mode'));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Cells Bank' })
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Cells Quiz' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }));
+    expect(await screen.findByText(/1 selected/i)).toBeInTheDocument();
+    expect(onBulkDelete).toHaveBeenCalledWith([QUIZ]);
+    expect(onBulkDeleteBanks).toHaveBeenCalledWith([BANK]);
+    expect(
+      screen.getByRole('checkbox', { name: 'Deselect Cells Bank' })
+    ).toBeInTheDocument();
+  });
 });

@@ -600,6 +600,24 @@ describe('useQuizPlcShare', () => {
       expect(result.current.shareWithPlcBankTargets).toEqual([]);
     });
 
+    it('skips a picked bank already shared with that PLC', async () => {
+      const shared = {
+        id: 'b1',
+        title: 'Unit 1',
+        sync: { groupId: 'g', plcIds: ['plc-1'] },
+      } as never;
+      const { result } = renderHook(() =>
+        useQuizPlcShare(baseArgs({ banks: [shared] }))
+      );
+      act(() => result.current.onBulkShareWithPlc([], [shared]));
+      await act(() => result.current.onConfirmShareWithPlc('plc-1'));
+      expect(shareBankWithPlc).not.toHaveBeenCalled();
+      expect(addToast).toHaveBeenCalledWith(
+        'Shared with Math Team.',
+        'success'
+      );
+    });
+
     it('names banks alone as question banks and counts a failed bank', async () => {
       const banks = [
         { id: 'b1', title: 'Unit 1' },

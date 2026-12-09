@@ -290,6 +290,8 @@ export const useQuizPlcShare = ({
     // Banks go first so a picked quiz drawing from a picked bank can share.
     const sharedBanks = new Map<string, QuestionBankMetadata>();
     for (const bank of shareWithPlcBankTargets) {
+      // Already on this team: a second share would list it twice.
+      if (bank.sync?.plcIds.includes(plcId)) continue;
       try {
         sharedBanks.set(bank.id, await shareBankWithPlc(bank, plcId));
       } catch (err) {
