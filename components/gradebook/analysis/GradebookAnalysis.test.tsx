@@ -16,7 +16,7 @@ vi.mock('@/utils/plcPath', async (orig) => ({
   spaNavigate: nav,
 }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ canAccessWidget: () => true }),
+  useAuth: () => ({ canAccessWidget: () => true, user: null }),
 }));
 vi.mock('@/hooks/useStandardsCatalog', () => ({
   useStandardsCatalog: () => ({ benchmarks: [], loading: false, error: null }),
@@ -126,12 +126,9 @@ const card = (title: string) =>
     .closest('section') as HTMLElement;
 
 describe('GradebookAnalysis', () => {
-  it('shows the class numbers, insights and missing work', () => {
+  it('opens on the default cards with the class insights', () => {
     setup();
     expect(screen.getByText('2 students · 3 assignments')).toBeTruthy();
-    expect(screen.getByText('Missing items').previousSibling?.textContent).toBe(
-      '3'
-    );
     const attention = card('Needs attention');
     expect(
       within(attention).getByText(
@@ -141,9 +138,25 @@ describe('GradebookAnalysis', () => {
     expect(
       within(attention).getByText('Adams, Ben has 3 missing assignments')
     ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Missing work' })).toBeNull();
+  });
+
+  it('shows a hidden card from Customize cards', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize cards' }));
+    fireEvent.click(
+      within(card('Missing work')).getByRole('button', { name: 'Show' })
+    );
+    fireEvent.click(
+      within(card('Headline numbers')).getByRole('button', { name: 'Show' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(
       within(card('Missing work')).getByText('Quiz 1, Quiz 2, Quiz 3')
     ).toBeTruthy();
+    expect(screen.getByText('Missing items').previousSibling?.textContent).toBe(
+      '3'
+    );
   });
 
   it('opens the student from an insight', () => {
@@ -153,18 +166,20 @@ describe('GradebookAnalysis', () => {
     expect(nav).toHaveBeenCalledWith('/gradebook/r1/student/u2');
   });
 
-  it('filters by roster group and counts the filter', () => {
+  it('filters to a Student team and clears it', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
-    fireEvent.change(screen.getByLabelText('Roster group'), {
-      target: { value: 'g1' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Students' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Table 1' }));
     expect(screen.getByText('1 students · 3 assignments')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: /Filters/ }).textContent
-    ).toContain('1');
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText('2 students · 3 assignments')).toBeTruthy();
+  });
+
+  it('filters to picked assignments', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Assignments' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Quiz 2' }));
+    expect(screen.getByText('2 students · 1 assignments')).toBeTruthy();
   });
 
   it('opens the Analyze modal from an assignment average', () => {

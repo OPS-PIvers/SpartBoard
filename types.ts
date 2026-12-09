@@ -12403,6 +12403,8 @@ export type GlobalFeature =
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
+  /** Teacher Analysis page, apart from the gradebook (docs/plans/ANALYSIS.md). */
+  | 'analysis'
   /** Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D35). */
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */

@@ -1,41 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { useGradebook } from '@/components/gradebook/GradebookContext';
-import { useAuth } from '@/context/useAuth';
-import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
 import { useCompareAverages } from '@/hooks/gradebook/useCompareAverages';
 import { useTargetLookup } from '@/hooks/gradebook/useTargetLookup';
-import {
-  COMPLETION_ONLY_KINDS,
-  GRADEBOOK_KINDS,
-} from '@/utils/gradebook/gradebookCore';
 import {
   collectTargets,
   type AnalysisData,
   type RosterFacts,
-} from '@/utils/gradebook/gradebookAnalysis';
+} from '@/utils/analysis/analysisData';
 import { columnInPeriod, studentName } from '@/utils/gradebook/gradebookModel';
 import { buildGradebookPath } from '@/utils/gradebookPath';
 import { spaNavigate } from '@/utils/plcPath';
-import { GradebookAnalysisView } from './GradebookAnalysisView';
+import { AnalysisView } from '@/components/analysis/AnalysisView';
+import { useAnalysisKinds } from '@/components/analysis/analysisKinds';
+import { shortClassName } from '@/utils/analysis/buildAnalysisData';
 import { GradebookAnalyzeModal } from './GradebookAnalyzeModal';
 
-const KINDS = GRADEBOOK_KINDS.filter(
-  (k) => !COMPLETION_ONLY_KINDS.includes(k)
-).map((id) => ({ id, label: GRADEBOOK_KIND_META[id].label }));
-
-/** Class name without the course prefix ("English 8 · Period 4" -> "Period 4"). */
-function shortName(name: string): string {
-  const i = name.lastIndexOf('·');
-  return i >= 0 ? name.slice(i + 1).trim() : name;
-}
-
-/** D27 Data analysis tab for the selected class and grading period. */
+/** D27 Analysis tab (ANALYSIS.md D2) for the selected class and grading period. */
 export const GradebookAnalysis: React.FC = () => {
   const gb = useGradebook();
-  const writingEnabled = useAuth().canAccessWidget('writing');
-  const kinds = writingEnabled
-    ? KINDS
-    : KINDS.filter((k) => k.id !== 'writing');
+  const kinds = useAnalysisKinds();
   const lookup = useTargetLookup();
   const [analyzeId, setAnalyzeId] = useState<string | null>(null);
   const [compareOn, setCompareOn] = useState(false);
@@ -91,12 +74,14 @@ export const GradebookAnalysis: React.FC = () => {
 
   return (
     <>
-      <GradebookAnalysisView
+      <AnalysisView
         data={data}
         roster={roster}
         categories={gb.settings.categories}
         flags={gb.settings.flags.filter((f) => f.visibility !== 'off')}
         kinds={kinds}
+        periods={[]}
+        scope={null}
         method={gb.settings.method}
         scale={gb.scale}
         targets={targets}
@@ -104,14 +89,14 @@ export const GradebookAnalysis: React.FC = () => {
         compare={
           compareRoster
             ? {
-                label: shortName(compareRoster.name),
+                label: shortClassName(compareRoster.name),
                 on: compareOn,
                 setOn: setCompareOn,
                 options:
                   others.length > 1
                     ? others.map((r) => ({
                         id: r.id,
-                        label: shortName(r.name),
+                        label: shortClassName(r.name),
                       }))
                     : undefined,
                 selectedId: compareRoster.id,

@@ -12,7 +12,7 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 import { GradebookProvider } from '../GradebookProvider';
 import { GradebookStudentView } from './GradebookStudentView';
 
-vi.mock('@/components/gradebook/charts/LazyCharts', () => ({
+vi.mock('@/components/analysis/charts/LazyCharts', () => ({
   ScoreTrendChart: () => <div data-testid="trend" />,
   ScoreHistogram: () => null,
 }));

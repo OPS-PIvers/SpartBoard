@@ -3,7 +3,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Private } from '@/components/gradebook/Private';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { BarList, ScoreHistogram } from '@/components/gradebook/charts';
+import { BarList, ScoreHistogram } from '@/components/analysis/charts';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import {
   formatPct,
@@ -11,9 +11,9 @@ import {
   median,
   targetName,
   type ColumnSummary,
-} from '@/utils/gradebook/gradebookAnalysis';
+} from '@/utils/analysis/analysisData';
 import type { ItemAnalysisRow } from '@/hooks/gradebook/useItemAnalysis';
-import { AnalysisCard, Kpi } from './AnalysisCard';
+import { AnalysisCard, Kpi } from '@/components/analysis/AnalysisCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface GradebookAnalyzeViewProps {
