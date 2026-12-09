@@ -89,7 +89,7 @@ const Empty: React.FC<{ title: string; body?: string }> = ({ title, body }) => (
 /** `/analysis`: the teacher's private page of charts across all their Classes (ANALYSIS.md D1, D6). */
 export const AnalysisRouteHost: React.FC = () => {
   const { user, orgId, selectedBuildings, canAccessFeature } = useAuth();
-  const { rosters } = useDashboard();
+  const { rosters, addToast } = useDashboard();
   const uid = user?.uid ?? null;
   const gb = useGradebookSettings(!!uid);
   const { courses } = useCourses(!!uid);
@@ -100,9 +100,12 @@ export const AnalysisRouteHost: React.FC = () => {
       valueFor: (id) =>
         courseProficiencyFor(id, gb.classProficiency, gb.configForClass),
       courses,
-      save: gb.setCourseProficiency,
+      save: (ids, value) =>
+        gb
+          .setCourseProficiency(ids, value)
+          .catch(() => addToast('Could not save. Try again.', 'error')),
     }),
-    [gb, courses]
+    [gb, courses, addToast]
   );
   const source = useAnalysisSource(uid, orgId, selectedBuildings);
   const eligible = useMemo(() => rosters.filter(isGradebookRoster), [rosters]);
@@ -159,7 +162,6 @@ export const AnalysisPage: React.FC<{
   const [classId, setClassId] = useState(initialClass);
   const selected = rosters.find((r) => r.id === classId) ?? null;
   const [profOpen, setProfOpen] = useState(false);
-  const { addToast } = useDashboard();
 
   // ANALYSIS.md D11: one Class reads its Course setting; All classes uses the district scale.
   const course = selected
@@ -370,12 +372,10 @@ export const AnalysisPage: React.FC<{
           value={prof}
           scaleOptions={proficiency.scaleOptions}
           onChange={(next) =>
-            proficiency
-              .save(course.rosterIds, {
-                scale: next.scale,
-                method: next.method,
-              })
-              .catch(() => addToast('Could not save. Try again.', 'error'))
+            void proficiency.save(course.rosterIds, {
+              scale: next.scale,
+              method: next.method,
+            })
           }
           onClose={() => setProfOpen(false)}
         />
