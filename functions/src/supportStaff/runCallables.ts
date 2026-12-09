@@ -301,6 +301,11 @@ export const saveCaseloadPaperCopyV1 = onCall(
     return handleSavePaperCopyBatch(db, caller, request.data, {
       ...depsFor(db, caller, true),
       rosterRow: liveRosterRow(db),
+      sessionContent: async (ref, session) => {
+        const { withQuizSessionContent } =
+          await import('../quizSessionContent');
+        return withQuizSessionContent(ref, session);
+      },
     });
   }
 );
