@@ -58,7 +58,10 @@ import {
 } from './activityWallArchive';
 import { archiveProjectUploadCore } from './projectUploadArchive';
 import {
+  MAX_UPLOADS_PER_RUN,
   PROJECT_BACKFILL_CURSOR_DOC,
+  PROJECT_CONSENT_BACKOFF_MS,
+  PROJECT_RETRY_BUDGET_MS,
   PROJECT_RETRY_BASE_MS,
   PROJECT_RETRY_MAX_BACKOFF_MS,
   UPLOAD_PAGE_SIZE,
@@ -289,6 +292,30 @@ describe('project upload sweep helpers', () => {
     ).toBe(false);
   });
 
+  it('backs a consent failure off for a day and a pre-claim throw by its sweep stamps', () => {
+    const consent = upload('u', {
+      archiveStatus: 'failed',
+      archiveErrorReason: 'needs-consent',
+      uploadedAt: 1,
+      lastAttemptAt: NOW - 2 * PROJECT_RETRY_BASE_MS,
+    });
+    expect(isStuckProjectUpload(consent, NOW)).toBe(false);
+    expect(
+      isStuckProjectUpload(consent, NOW + PROJECT_CONSENT_BACKOFF_MS)
+    ).toBe(true);
+    const threwBeforeClaim = upload('u', {
+      uploadedAt: 1,
+      sweepAttempts: 3,
+      sweepAttemptedAt: NOW,
+    });
+    expect(
+      isStuckProjectUpload(threwBeforeClaim, NOW + 4 * PROJECT_RETRY_BASE_MS)
+    ).toBe(false);
+    expect(
+      isStuckProjectUpload(threwBeforeClaim, NOW + 8 * PROJECT_RETRY_BASE_MS)
+    ).toBe(true);
+  });
+
   it('parses only the exact project upload object shape', () => {
     expect(parseProjectObjectName(objectPath('u1'))).toEqual({
       runId: RUN_ID,
@@ -336,6 +363,74 @@ describe('runSweepProjectUploadArchives', () => {
     expect(summary.retried).toBe(3);
     expect(summary.recovered).toBe(3);
     expect(summary.phaseErrors).toEqual([]);
+  });
+
+  it('retries a newer stuck upload even behind more than a run of consent failures', async () => {
+    const seed: Record<string, Bag> = { ...runAndGroup };
+    for (let i = 0; i < MAX_UPLOADS_PER_RUN + 20; i++) {
+      const id = `c${String(i).padStart(4, '0')}`;
+      seed[uploadPath(id)] = upload(id, {
+        archiveStatus: 'failed',
+        archiveErrorReason: 'needs-consent',
+        uploadedAt: 1 + i,
+        lastAttemptAt: NOW - 2 * PROJECT_RETRY_BASE_MS,
+      });
+    }
+    seed[uploadPath('fresh-stuck')] = upload('fresh-stuck');
+    const { db } = makeFakeDb(seed);
+    const retried: string[] = [];
+    const summary = await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({
+        archiveOne: (input) => {
+          retried.push(input.uploadId);
+          return Promise.resolve();
+        },
+      })
+    );
+    expect(retried).toEqual(['fresh-stuck']);
+    expect(summary.scanned).toBe(MAX_UPLOADS_PER_RUN + 21);
+  });
+
+  it('backs off an upload whose retry throws before the claim', async () => {
+    const { db, docs } = makeFakeDb({
+      [uploadPath('orphan-run')]: upload('orphan-run'),
+    });
+    const archiveOne = vi.fn(() => Promise.reject(new Error('Run not found')));
+    await runSweepProjectUploadArchives(db as never, sweepDeps({ archiveOne }));
+    expect(docs.get(uploadPath('orphan-run'))).toMatchObject({
+      sweepAttempts: 1,
+      sweepAttemptedAt: NOW,
+    });
+    await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({ archiveOne, now: () => NOW + PROJECT_RETRY_BASE_MS })
+    );
+    expect(archiveOne).toHaveBeenCalledTimes(1);
+    await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({ archiveOne, now: () => NOW + 2 * PROJECT_RETRY_BASE_MS })
+    );
+    expect(archiveOne).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops retrying once the wall-clock budget is spent', async () => {
+    const seed: Record<string, Bag> = { ...runAndGroup };
+    for (let i = 0; i < 10; i++) seed[uploadPath(`u${i}`)] = upload(`u${i}`);
+    const { db } = makeFakeDb(seed);
+    let t = NOW;
+    const summary = await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({
+        now: () => {
+          const v = t;
+          t += PROJECT_RETRY_BUDGET_MS / 4;
+          return v;
+        },
+      })
+    );
+    expect(summary.retried).toBeGreaterThan(0);
+    expect(summary.retried).toBeLessThan(10);
   });
 
   it('counts a retry that throws as still stuck and keeps going', async () => {
@@ -478,11 +573,14 @@ describe('runSweepProjectUploadArchives', () => {
     expect(docs.get(cursorPath)).toEqual({ after: '' });
   });
 
-  it('deletes week-old orphaned transit objects and marks a still-pointing upload lost', async () => {
+  it('deletes week-old orphaned transit objects and clears the dead path of a lost upload', async () => {
     const old = NOW - ORPHAN_OBJECT_AGE_MS - 1;
     const { db, docs } = makeFakeDb({
       ...runAndGroup,
-      [uploadPath('lost')]: upload('lost', { archiveStatus: 'lost' }),
+      [uploadPath('lost')]: upload('lost', {
+        archiveStatus: 'lost',
+        archiveError: 'drive quota',
+      }),
       [uploadPath('live')]: upload('live', { uploadedAt: NOW - 1000 }),
       [uploadPath('done')]: { archiveStatus: 'archived' },
     });
@@ -506,8 +604,14 @@ describe('runSweepProjectUploadArchives', () => {
     expect(deleted.sort()).toEqual(
       [objectPath('done'), objectPath('gone'), objectPath('lost')].sort()
     );
-    expect(summary.markedLost).toBe(1);
-    expect(docs.get(uploadPath('lost'))?.storagePath).toBeUndefined();
+    expect(summary.pathsCleared).toBe(1);
+    expect(docs.get(uploadPath('lost'))).toEqual({
+      fileName: 'poster.pdf',
+      contentType: 'application/pdf',
+      uploadedAt: NOW - PROJECT_RETRY_BASE_MS,
+      archiveStatus: 'lost',
+      archiveError: 'drive quota',
+    });
     expect(docs.has(uploadPath('gone'))).toBe(false);
   });
 

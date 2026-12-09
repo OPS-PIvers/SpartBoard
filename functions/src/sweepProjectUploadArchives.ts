@@ -5,6 +5,7 @@ import {
   ACTIVITY_WALL_ARCHIVE_SECRETS,
   CLEANUP_QUEUE_COLLECTION,
   MAX_ARCHIVE_ATTEMPTS,
+  ORPHAN_OBJECT_AGE_MS,
   buildDefaultWallArchiveDeps,
   effectiveArchiveStatus,
 } from './activityWallArchive';
@@ -26,11 +27,17 @@ import './functionsInit';
 
 type Firestore = admin.firestore.Firestore;
 
-/** First retry waits this long after the last touch; each failed attempt doubles it. */
+/** First retry waits this long after the last touch; each attempt doubles it. */
 export const PROJECT_RETRY_BASE_MS = 10 * 60 * 1000;
 export const PROJECT_RETRY_MAX_BACKOFF_MS = 6 * 60 * 60 * 1000;
-/** Runaway guard, not an expected volume. */
+/** A teacher who has not connected Drive is retried at most daily. */
+export const PROJECT_CONSENT_BACKOFF_MS = 24 * 60 * 60 * 1000;
+/** Retries per run; only docs actually retried count, so backed-off docs never starve newer ones. */
 export const MAX_UPLOADS_PER_RUN = 500;
+/** Runaway guard on docs read, not an expected volume. */
+export const MAX_SCANNED_PER_RUN = 5000;
+/** Wall-clock budget for the retry phase so the later phases still run inside the 540 s timeout. */
+export const PROJECT_RETRY_BUDGET_MS = 240 * 1000;
 export const UPLOAD_PAGE_SIZE = 100;
 const MAX_BACKFILL_PAGES = 5;
 /** Wall-clock budget for the backfill so the orphan phase still runs inside the timeout. */
@@ -53,7 +60,7 @@ export interface ProjectSweepSummary {
   cleanupQueued: number;
   objectsScanned: number;
   objectsDeleted: number;
-  markedLost: number;
+  pathsCleared: number;
   phaseErrors: string[];
 }
 
@@ -81,15 +88,24 @@ export function isStuckProjectUpload(
   const attempted =
     typeof data.lastAttemptAt === 'number' ? data.lastAttemptAt : 0;
   const uploaded = typeof data.uploadedAt === 'number' ? data.uploadedAt : 0;
-  const lastTouched = Math.max(started, attempted, uploaded);
+  const swept =
+    typeof data.sweepAttemptedAt === 'number' ? data.sweepAttemptedAt : 0;
+  const lastTouched = Math.max(started, attempted, uploaded, swept);
   if (lastTouched === 0) return false;
   const attempts =
     typeof data.attemptCount === 'number' ? data.attemptCount : 0;
-  // A capped doc only needs the claim to settle it 'lost', so it waits no longer.
-  const delay =
-    attempts >= MAX_ARCHIVE_ATTEMPTS
-      ? PROJECT_RETRY_BASE_MS
-      : projectRetryDelayMs(attempts);
+  const sweeps =
+    typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;
+  let delay: number;
+  if (attempts >= MAX_ARCHIVE_ATTEMPTS) {
+    // A capped doc only needs the claim to settle it 'lost', so it waits no longer.
+    delay = PROJECT_RETRY_BASE_MS;
+  } else if (data.archiveErrorReason === 'needs-consent') {
+    delay = PROJECT_CONSENT_BACKOFF_MS;
+  } else {
+    // Sweep stamps also count, so a doc that throws before the claim still backs off.
+    delay = projectRetryDelayMs(Math.max(attempts, sweeps));
+  }
   return now - lastTouched >= delay;
 }
 
@@ -121,8 +137,12 @@ async function retryStuckUploads(
   summary: ProjectSweepSummary,
   now: number
 ): Promise<void> {
+  const phaseStart = deps.now();
   let cursor: admin.firestore.QueryDocumentSnapshot | null = null;
-  while (summary.scanned < MAX_UPLOADS_PER_RUN) {
+  while (
+    summary.scanned < MAX_SCANNED_PER_RUN &&
+    summary.retried < MAX_UPLOADS_PER_RUN
+  ) {
     let query = db
       .collectionGroup(UPLOADS_COLLECTION)
       .where('archiveStatus', 'in', ['firebase', 'failed', 'syncing'])
@@ -134,11 +154,24 @@ async function retryStuckUploads(
     cursor = page.docs[page.docs.length - 1] ?? null;
 
     for (const docSnap of page.docs) {
+      if (summary.retried >= MAX_UPLOADS_PER_RUN) return;
+      if (deps.now() - phaseStart >= PROJECT_RETRY_BUDGET_MS) return;
       const ids = projectUploadIds(docSnap.ref);
       if (!ids) continue;
       summary.scanned++;
       const data = (docSnap.data() ?? {}) as Record<string, unknown>;
       if (!isStuckProjectUpload(data, now)) continue;
+      const sweeps =
+        typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;
+      try {
+        // Stamped first so a retry that throws or times out still backs off; update() never recreates a deleted doc.
+        await docSnap.ref.update({
+          sweepAttemptedAt: now,
+          sweepAttempts: sweeps + 1,
+        });
+      } catch {
+        continue;
+      }
       summary.retried++;
       try {
         // The core's transactional claim makes this safe against a live trigger or a second sweep.
@@ -208,6 +241,13 @@ async function sweepOrphanedObjects(
   const objects = await deps.listObjects(`${PROJECT_UPLOADS_ROOT}/`);
   for (const object of objects) {
     summary.objectsScanned++;
+    // Age first, so young objects cost no Firestore read.
+    if (
+      object.createdAt === 0 ||
+      now - object.createdAt < ORPHAN_OBJECT_AGE_MS
+    ) {
+      continue;
+    }
     const ids = parseProjectObjectName(object.name);
     if (!ids) continue;
     const ref = db
@@ -228,16 +268,12 @@ async function sweepOrphanedObjects(
     } catch {
       continue;
     }
-    // An upload still claiming this path has nothing left to archive.
+    // Only a 'lost' upload can still point here; drop the dead path and keep its real error.
     if (data && data.storagePath === object.name) {
       await ref
-        .update({
-          archiveStatus: 'lost',
-          archiveError: 'transit object expired',
-          storagePath: admin.firestore.FieldValue.delete(),
-        })
+        .update({ storagePath: admin.firestore.FieldValue.delete() })
         .catch(() => undefined);
-      summary.markedLost++;
+      summary.pathsCleared++;
     }
   }
 }
@@ -255,7 +291,7 @@ export async function runSweepProjectUploadArchives(
     cleanupQueued: 0,
     objectsScanned: 0,
     objectsDeleted: 0,
-    markedLost: 0,
+    pathsCleared: 0,
     phaseErrors: [],
   };
   try {
