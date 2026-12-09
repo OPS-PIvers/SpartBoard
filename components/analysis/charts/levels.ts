@@ -86,7 +86,7 @@ export function reteachGroups(
     .sort(
       (a, b) =>
         b.below.length - a.below.length ||
-        a.target.code.localeCompare(b.target.code)
+        a.target.code.localeCompare(b.target.code, undefined, { numeric: true })
     );
 }
 

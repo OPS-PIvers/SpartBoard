@@ -48,8 +48,16 @@ describe('Reteach', () => {
       />
     );
     fireEvent.click(
-      screen.getAllByRole('button', { name: 'Save as Student team' })[0]
+      screen.getByRole('button', {
+        name: 'Save RL.1 Reteach group as Student team',
+      })
     );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Save RL.2 Reteach group as Student team',
+      })
+    );
+    expect(onSaveTeam).toHaveBeenCalledTimes(1);
     expect(onSaveTeam).toHaveBeenCalledWith('Reteach RL.1', ['a', 'b']);
     await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy());
     fireEvent.click(
@@ -72,8 +80,18 @@ describe('Reteach', () => {
         value={value}
       />
     );
-    expect(
-      screen.queryByRole('button', { name: 'Save as Student team' })
-    ).toBeNull();
+    expect(screen.queryByText('Save as Student team')).toBeNull();
+  });
+
+  it('says there is no evidence rather than that everyone is at the top level', () => {
+    render(
+      <ReteachList
+        scale={DEFAULT_PROFICIENCY_SCALE}
+        targets={targets}
+        students={students}
+        value={() => null}
+      />
+    );
+    expect(screen.getByText('No tagged evidence yet.')).toBeTruthy();
   });
 });

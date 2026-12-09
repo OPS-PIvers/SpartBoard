@@ -385,13 +385,22 @@ export const AnalysisPage: React.FC<{
                   const ids = new Map(
                     build.data.students.map((s) => [s.uid, s.studentId])
                   );
+                  const studentIds = uids.flatMap((u) => {
+                    const id = ids.get(u);
+                    return id ? [id] : [];
+                  });
+                  const key = [...studentIds].sort().join(',');
+                  // The same team saved earlier (another visit) is not added twice.
+                  const dup = (selected.groups ?? []).some(
+                    (g) =>
+                      g.name === name &&
+                      [...g.studentIds].sort().join(',') === key
+                  );
+                  if (dup) return Promise.resolve();
                   return onSaveTeam(selected.id, {
                     id: crypto.randomUUID(),
                     name,
-                    studentIds: uids.flatMap((u) => {
-                      const id = ids.get(u);
-                      return id ? [id] : [];
-                    }),
+                    studentIds,
                     inGroupMaker: true,
                   });
                 }
