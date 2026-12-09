@@ -74,6 +74,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
       'sidebar.library': MENU,
+      'sidebar.analysis': MENU,
       'sidebar.caseload': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
@@ -220,6 +221,25 @@ export const SURFACES: TourSurfaceMap = {
       'library-page.folders-close': 'library-page.folders',
       'library-page.assignment-back':
         'assignments-hub.row:assignments-hub#row-1',
+    },
+  },
+  'board.analysis': {
+    label: 'Analysis page (sidebar Analysis; URL /analysis)',
+    kind: 'page',
+    opensWith: 'sidebar.analysis',
+    needs: ['class', 'student-data'],
+    files: ['components/analysis/'],
+    inner: {
+      'analysis.filter-assignments-search': 'analysis.filter-assignments',
+      'analysis.filter-assignment': 'analysis.filter-assignments',
+      'analysis.filter-students-search': 'gradebook.analysis.filter-group',
+      'analysis.filter-student': 'gradebook.analysis.filter-group',
+      'gradebook.analysis.filter-category': 'gradebook.analysis.filters',
+      'gradebook.analysis.filter-flag': 'gradebook.analysis.filters',
+      'gradebook.analysis.filter-accommodations': 'gradebook.analysis.filters',
+      'analysis.card-move': 'analysis.customize',
+      'analysis.card-hide': 'analysis.customize',
+      'analysis.level-student': 'analysis.level-segment:analysis',
     },
   },
   'board.caseload': {

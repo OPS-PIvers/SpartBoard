@@ -9,7 +9,9 @@ import {
   type GradeIndexRow,
   type ProficiencyMethod,
   type ProficiencyScale,
+  type GradingPeriod,
 } from '@/utils/gradebook/gradebookCore';
+import { columnInPeriod, localDateKey } from '@/utils/gradebook/gradebookModel';
 
 /** The slice of a grid column the analysis reads (structurally a `GradebookColumn`). */
 export interface AnalysisColumn {
@@ -40,7 +42,8 @@ export interface AnalysisData {
   /** Oldest first. */
   columns: AnalysisColumn[];
   cell: (sessionId: string, uid: string) => AnalysisCell;
-  overallPct: (uid: string) => number | null;
+  /** The gradebook's weighted overall; without it a student's average over the shown columns is used. */
+  overallPct?: (uid: string) => number | null;
 }
 
 export interface AnalysisTarget {
@@ -197,19 +200,44 @@ export interface AnalysisFilter {
   category: string;
   kind: string;
   target: string;
-  group: string;
   flag: string;
   accommodation: 'all' | 'yes' | 'no';
+  /** Grading period id, or 'all'. */
+  period: string;
+  /** Picked assignments (session ids); empty keeps every one. */
+  sessions: string[];
+  /** Picked students (uids) and Student teams (group ids); both empty keeps everyone. */
+  students: string[];
+  groups: string[];
+  /** Local dates, YYYY-MM-DD, or '' for open-ended. */
+  from: string;
+  to: string;
 }
 
 export const EMPTY_ANALYSIS_FILTER: AnalysisFilter = {
   category: 'all',
   kind: 'all',
   target: 'all',
-  group: 'all',
   flag: 'all',
   accommodation: 'all',
+  period: 'all',
+  sessions: [],
+  students: [],
+  groups: [],
+  from: '',
+  to: '',
 };
+
+/** How many filters differ from the empty filter. */
+export function activeFilterCount(filter: AnalysisFilter): number {
+  return (Object.keys(EMPTY_ANALYSIS_FILTER) as (keyof AnalysisFilter)[])
+    .filter((k) => k !== 'groups')
+    .filter((k) =>
+      k === 'students'
+        ? filter.students.length + filter.groups.length > 0
+        : JSON.stringify(filter[k]) !== JSON.stringify(EMPTY_ANALYSIS_FILTER[k])
+    ).length;
+}
 
 export interface RosterFacts {
   groups: { id: string; name: string; studentIds: string[] }[];
@@ -219,15 +247,27 @@ export interface RosterFacts {
 /** Scored columns the filter keeps; completion-only columns never enter the analysis. */
 export function filterColumns(
   data: AnalysisData,
-  filter: AnalysisFilter
+  filter: AnalysisFilter,
+  periods: readonly GradingPeriod[] = []
 ): AnalysisColumn[] {
-  return data.columns.filter(
-    (c) =>
+  const period =
+    filter.period === 'all'
+      ? null
+      : (periods.find((p) => p.id === filter.period) ?? null);
+  const sessions = filter.sessions.length ? new Set(filter.sessions) : null;
+  return data.columns.filter((c) => {
+    const day = localDateKey(c.sortAt);
+    return (
       !c.completionOnly &&
+      (!sessions || sessions.has(c.sessionId)) &&
+      columnInPeriod(c, period) &&
+      (!filter.from || day >= filter.from) &&
+      (!filter.to || day <= filter.to) &&
       (filter.category === 'all' || c.categoryId === filter.category) &&
       (filter.kind === 'all' || c.kind === filter.kind) &&
       (filter.target === 'all' || columnTargetIds(c, data).has(filter.target))
-  );
+    );
+  });
 }
 
 export function filterStudents(
@@ -235,15 +275,16 @@ export function filterStudents(
   filter: AnalysisFilter,
   roster: RosterFacts
 ): AnalysisStudent[] {
-  const group =
-    filter.group === 'all'
-      ? null
-      : new Set(
-          roster.groups.find((g) => g.id === filter.group)?.studentIds ?? []
-        );
+  const picking = filter.students.length + filter.groups.length > 0;
+  const uids = new Set(filter.students);
+  const inGroups = new Set(
+    roster.groups
+      .filter((g) => filter.groups.includes(g.id))
+      .flatMap((g) => g.studentIds)
+  );
   return data.students.filter(
     (s) =>
-      (!group || group.has(s.studentId)) &&
+      (!picking || uids.has(s.uid) || inGroups.has(s.studentId)) &&
       (filter.accommodation === 'all' ||
         (filter.accommodation === 'yes') ===
           roster.accommodatedIds.has(s.studentId)) &&
@@ -251,6 +292,18 @@ export function filterStudents(
         data.columns.some((c) =>
           hasFlag(data.cell(c.sessionId, s.uid).final, filter.flag)
         ))
+  );
+}
+
+/** A student's overall: the gradebook's when it has one, else the mean of their counted scores. */
+export function studentOverall(
+  data: AnalysisData,
+  columns: AnalysisColumn[],
+  uid: string
+): number | null {
+  if (data.overallPct) return data.overallPct(uid);
+  return mean(
+    columns.map((c) => countedPct(data.cell(c.sessionId, uid).final))
   );
 }
 

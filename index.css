@@ -641,4 +641,12 @@ body:has([data-testid='live-tour']) [data-max-bar] {
     height: auto !important;
     overflow: visible !important;
   }
+  /* Print-flow pages keep their colors and skip motion. */
+  [data-print-flow] {
+    print-color-adjust: exact;
+  }
+  [data-print-flow] * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

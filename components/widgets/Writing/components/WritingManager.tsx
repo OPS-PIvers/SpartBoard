@@ -73,6 +73,7 @@ import {
 } from '@/utils/writingAssignments';
 import { WritingEditorModal } from './WritingEditorModal';
 import { WritingAssignStepper } from './WritingAssignStepper';
+import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import { openInputsFor } from '@/utils/openAssignmentClasses';
 import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
@@ -369,6 +370,14 @@ export const WritingManager: React.FC<
       addToast('That writing assignment could not be assigned.', 'error');
       return false;
     }
+    if (canAccessFeature('analysis'))
+      saveAssignedStandards(
+        user?.uid,
+        'writing',
+        sessionId,
+        byId.get(input.itemId)?.targets,
+        (m) => addToast(m, 'error')
+      );
     const payload = buildMixedTargetsPayload(undefined, {
       targeting: expandedTargeting,
       studentTargetClassIds,

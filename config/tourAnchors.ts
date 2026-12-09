@@ -15779,6 +15779,7 @@ export const TOUR_ANCHORS = {
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
   'sidebar.library': { label: 'Library item in the menu', panel: true },
+  'sidebar.analysis': { label: 'Analysis item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
@@ -18795,7 +18796,7 @@ export const TOUR_ANCHORS = {
   },
   // Gradebook: toolbar, grid, popovers, settings, analysis and student views.
   'gradebook.tabs': {
-    label: 'Grades and Data analysis tabs in the gradebook header',
+    label: 'Grades and Analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
   'caseload.close': { label: 'Back button in the Caseload header' },
@@ -19490,45 +19491,111 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  'gradebook.analysis.filters': {
-    label: 'Filters button on the Data analysis tab',
-  },
-  'gradebook.analysis.clear-filters': {
-    label: 'Clear button for filters on the Data analysis tab',
-    destructive: true,
-  },
-  'gradebook.analysis.compare': {
-    label: 'Compare classes switch on the Data analysis tab',
-  },
-  'gradebook.analysis.compare-class': {
-    label: 'Class to compare dropdown on the Data analysis tab',
-  },
-  'gradebook.analysis.compare-link': {
-    label: 'Compare with class link on the Data analysis tab',
-  },
-  'gradebook.analysis.filter-category': {
-    label: 'Category dropdown in the Data analysis filters',
+  'gradebook.settings.proficiency-analysis': {
+    label: 'Change in Analysis button in the gradebook settings window',
     panel: true,
   },
-  'gradebook.analysis.filter-activity-type': {
-    label: 'Activity type dropdown in the Data analysis filters',
+  'analysis.proficiency': {
+    label: 'Proficiency button on the Analysis page',
+  },
+  'analysis.proficiency-close': {
+    label: 'Close button in the Analysis proficiency window',
     panel: true,
   },
-  'gradebook.analysis.filter-target': {
-    label: 'Learning target dropdown in the Data analysis filters',
+  'analysis.proficiency-scale': {
+    label: 'Scale dropdown in the Analysis proficiency window',
+    persists: true,
+    panel: true,
+  },
+  'analysis.proficiency-method': {
+    label: 'Combine evidence dropdown in the Analysis proficiency window',
+    persists: true,
+    panel: true,
+  },
+  'analysis.filter-class': {
+    label: 'Class dropdown on the Analysis page',
+  },
+  'analysis.filter-assignments': {
+    label: 'Assignments picker in the Analysis filters',
+  },
+  'analysis.filter-assignments-search': {
+    label: 'Search box in the Analysis assignments picker',
+    panel: true,
+  },
+  'analysis.filter-assignment': {
+    label: 'Assignment option in the Analysis assignments picker',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-filter-assignment',
     panel: true,
   },
   'gradebook.analysis.filter-group': {
-    label: 'Roster group dropdown in the Data analysis filters',
+    label: 'Students and Student teams picker in the Analysis filters',
+  },
+  'analysis.filter-students-search': {
+    label: 'Search box in the Analysis students picker',
+    panel: true,
+  },
+  'analysis.filter-student': {
+    label: 'Student or Student team option in the Analysis students picker',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-filter-student',
+    panel: true,
+  },
+  'gradebook.analysis.filter-target': {
+    label: 'Learning target dropdown in the Analysis filters',
+  },
+  'gradebook.analysis.filter-activity-type': {
+    label: 'Activity type dropdown in the Analysis filters',
+  },
+  'analysis.filter-period': {
+    label: 'Grading period dropdown in the Analysis filters',
+  },
+  'analysis.filter-from': {
+    label: 'From date in the Analysis filters',
+  },
+  'analysis.filter-to': {
+    label: 'To date in the Analysis filters',
+  },
+  'gradebook.analysis.filters': {
+    label: 'More filters button in the Analysis filters',
+  },
+  'gradebook.analysis.filter-category': {
+    label: 'Category dropdown in the Analysis More filters menu',
     panel: true,
   },
   'gradebook.analysis.filter-flag': {
-    label: 'Flag dropdown in the Data analysis filters',
+    label: 'Flag dropdown in the Analysis More filters menu',
     panel: true,
   },
   'gradebook.analysis.filter-accommodations': {
-    label: 'Accommodations dropdown in the Data analysis filters',
+    label: 'Accommodations dropdown in the Analysis More filters menu',
     panel: true,
+  },
+  'gradebook.analysis.clear-filters': {
+    label: 'Clear button for the Analysis filters',
+    destructive: true,
+  },
+  'gradebook.analysis.compare': {
+    label: 'Compare classes switch in Analysis',
+  },
+  'gradebook.analysis.compare-class': {
+    label: 'Class to compare dropdown in Analysis',
+  },
+  'gradebook.analysis.compare-link': {
+    label: 'Compare with class link in Analysis',
+  },
+  'analysis.customize': {
+    label: 'Customize cards button in Analysis',
+  },
+  'analysis.card-move': {
+    label: 'Move up or down button on an Analysis card',
+    perField: true,
+  },
+  'analysis.card-hide': {
+    label: 'Show or Hide button on an Analysis card',
+    perField: true,
   },
   'gradebook.analysis.explore-metric': {
     label: 'Metric dropdown in the Explore card',
@@ -19536,26 +19603,73 @@ export const TOUR_ANCHORS = {
   'gradebook.analysis.explore-group-by': {
     label: 'Group by dropdown in the Explore card',
   },
+  'analysis.close': { label: 'Back button in the Analysis page header' },
   'gradebook.analysis.insight': {
-    label: 'Needs attention item on the Data analysis tab',
+    label: 'Needs attention item in Analysis',
     perField: true,
     rows: true,
     rowList: 'gradebook-analysis-insight',
   },
   'gradebook.analysis.bar-row': {
-    label: 'Bar chart row label in the gradebook analysis cards',
+    label: 'Bar chart row label in the Analysis cards',
     perField: true,
     rows: true,
     rowList: 'gradebook-analysis-bar-row',
   },
+  'analysis.reteach-standard': {
+    label: 'Learning target button in the Reteach card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-reteach-standard',
+  },
+  'analysis.reteach-save': {
+    label: 'Save as Student team button in the Reteach card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-reteach-save',
+  },
+  'analysis.reteach-student': {
+    label: 'Student button in the Reteach card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-reteach-student',
+  },
+  'analysis.print': {
+    label: 'Print button on the Analysis page',
+  },
+  'analysis.progress-standard': {
+    label: 'Learning target button in the Progress over time card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-progress-standard',
+  },
+  'analysis.level-standard': {
+    label: 'Learning target button in the Benchmarks by standard card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-level-standard',
+  },
+  'analysis.level-segment': {
+    label: 'Level segment of a bar in the Benchmarks by standard card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-level-segment',
+  },
+  'analysis.level-student': {
+    label:
+      'Student button in an opened level of the Benchmarks by standard card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-level-student',
+  },
   'gradebook.analysis.heatmap-column': {
-    label: 'Learning target column button in the standards heatmap',
+    label: 'Learning target column button in the Standards by student table',
     perField: true,
     rows: true,
     rowList: 'gradebook-analysis-heatmap-column',
   },
   'gradebook.analysis.heatmap-row': {
-    label: 'Student row button in the standards heatmap',
+    label: 'Student row button in the Standards by student table',
     perField: true,
     rows: true,
     rowList: 'gradebook-analysis-heatmap-row',
@@ -21917,7 +22031,7 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'gradebook.tab': {
-    label: 'Grades or Data analysis tab in the gradebook header',
+    label: 'Grades or Analysis tab in the gradebook header',
     perField: true,
   },
   'smart-notebook.object-link': {

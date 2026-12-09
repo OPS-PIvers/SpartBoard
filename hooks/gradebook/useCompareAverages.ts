@@ -8,7 +8,7 @@ import {
   type GradebookSettingsBody,
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
-import { countedPct, mean } from '@/utils/gradebook/gradebookAnalysis';
+import { countedPct, mean } from '@/utils/analysis/analysisData';
 
 const NO_BUILDINGS: string[] = [];
 

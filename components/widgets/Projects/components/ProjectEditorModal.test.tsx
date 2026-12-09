@@ -17,6 +17,27 @@ vi.mock('@/context/useDialog', () => ({
   }),
 }));
 
+const flags = vi.hoisted(() => ({ analysis: true }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({
+    canAccessFeature: (id: string) => id === 'analysis' && flags.analysis,
+  }),
+}));
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPicker: ({ onApply }: { onApply: (next: unknown[]) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onApply([
+          { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+        ])
+      }
+    >
+      Apply tag
+    </button>
+  ),
+}));
+
 vi.mock('@/hooks/useRubrics', () => ({
   useRubrics: () => ({
     rubrics: [],
@@ -89,7 +110,28 @@ const closeEditor = () =>
   );
 
 describe('ProjectEditorModal', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    flags.analysis = true;
+  });
+
+  it('saves learning targets from the editor', async () => {
+    const onSave = renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Learning targets/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply tag' }));
+    closeEditor();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const last = onSave.mock.calls.at(-1)?.[0] as ProjectDefinition;
+    expect(last.targets).toEqual([
+      { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+    ]);
+  });
+
+  it('hides learning targets while the analysis flag is off', () => {
+    flags.analysis = false;
+    renderEditor();
+    expect(screen.queryByText('Learning targets')).not.toBeInTheDocument();
+  });
 
   it('edits the selected step in the detail pane', async () => {
     const onSave = renderEditor();

@@ -41,6 +41,7 @@ const normalize = (project: ProjectDefinition): ProjectDefinition => {
   };
   // setDoc rejects an explicit undefined, and `order` stays unset until a drag.
   if (next.order === undefined) delete next.order;
+  if (!next.targets?.length) delete next.targets;
   return next;
 };
 

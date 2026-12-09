@@ -90,6 +90,9 @@ describe('tour anchor registry', () => {
 
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
+      'analysis.filter-assignments',
+      'analysis.filter-assignments-search',
+      'analysis.filter-assignment',
       'quiz-rubric.builder-share',
       'activity-wall.assign-mode-switch',
       'activity-wall.assign-class-picker',

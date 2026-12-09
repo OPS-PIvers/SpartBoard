@@ -5,13 +5,13 @@ export {
   scaleCutoffs,
   type BandStyle,
 } from './bands';
-export { BandLegend } from './BandLegend';
 export { BarList, type BarListRow } from './BarList';
-export {
-  ProficiencyHeatmap,
-  type HeatmapColumn,
-  type HeatmapRow,
-} from './ProficiencyHeatmap';
+export { LevelBars } from './LevelBars';
+export { LevelProgress } from './LevelProgress';
+export { ReteachList } from './ReteachList';
+export { LevelGlyph, LevelLegend } from './LevelLegend';
+export { StandardsTable } from './StandardsTable';
+export { levelColors, reteachGroups } from './levels';
 export {
   DistributionStrip,
   type DistributionStripRow,

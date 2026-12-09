@@ -81,6 +81,7 @@ import { flashcardAssignmentUrl } from '@/utils/staffAudience';
 import { DriveSession } from '@/utils/driveRequest';
 import { FlashcardShareModal } from '@/components/flashcards';
 import type { FlashcardLibrary } from './FlashcardLibrary';
+import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
@@ -489,6 +490,15 @@ export const useFlashcardLibraryController = ({
           );
         }
       }
+
+      if (canAccessFeature('analysis'))
+        saveAssignedStandards(
+          user?.uid,
+          'flashcards',
+          sessionId,
+          set.targets,
+          (message) => addToast(message, 'error')
+        );
 
       onAssigned?.(set, rosterIds, assignedOn);
       setAssigningSet(null);

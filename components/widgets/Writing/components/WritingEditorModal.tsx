@@ -13,6 +13,8 @@ import { FolderSelectField } from '@/components/common/library/FolderSelectField
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourAttr } from '@/config/tourAnchors';
+import { TargetsField } from '@/components/quiz/targets/TargetsField';
+import { useAuth } from '@/context/useAuth';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import {
   MAX_WRITING_POINTS,
@@ -77,6 +79,7 @@ const editedFields = (a: WritingAssignmentDefinition): string =>
     a.maxWords ?? null,
     a.enforceWordLimit ?? false,
     a.grading,
+    a.targets ?? null,
     a.folderId ?? null,
   ]);
 
@@ -103,6 +106,7 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
   onStimulusLimit,
   asPage,
 }) => {
+  const { canAccessFeature } = useAuth();
   const [draft, setDraft] = useState(assignment);
   const [tab, setTab] = useState<EditorTab>('prompt');
   const [saving, setSaving] = useState(false);
@@ -301,6 +305,14 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {canAccessFeature('analysis') && (
+        <TargetsField
+          targets={draft.targets}
+          onChange={(targets) => patch({ targets })}
+          labelClassName={labelClass}
+        />
       )}
     </div>
   );

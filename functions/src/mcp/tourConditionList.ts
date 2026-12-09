@@ -39,6 +39,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'absent-blocks-assignment',
   'activity-wall-assign',
   'ai-file-context',
+  'analysis',
   'anonymous-join',
   'assign-manual-close',
   'assigned-student-search',

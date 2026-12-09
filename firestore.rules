@@ -3114,7 +3114,7 @@ service cloud.firestore {
       allow update: if gbUpdateOk() && gbColumnOk(incoming());
     }
 
-    // D16 personal configurations and per-class view state.
+    // D16 personal configurations and per-class view state; `proficiency` is the Course setting (ANALYSIS.md D11).
     match /users/{userId}/gradebook_settings/{configId} {
       allow create, update: if ownsUserTeacher(userId) &&
         gbSettingsOk(incoming(), ['ownerUid', 'editorUids', 'isDefault']) &&
@@ -3124,9 +3124,10 @@ service cloud.firestore {
     match /users/{userId}/gradebook_classes/{rosterId} {
       allow create, update: if ownsUserTeacher(userId) &&
         newKeys().hasOnly(['rosterId', 'ownerUid', 'editorUids', 'configRef', 'sort',
-          'nameFormat', 'cellFormat', 'cardLayouts', 'updatedAt']) &&
+          'nameFormat', 'cellFormat', 'cardLayouts', 'proficiency', 'updatedAt']) &&
         incoming().rosterId == rosterId && incoming().ownerUid == userId &&
-        incoming().editorUids == [] && isInt('updatedAt');
+        incoming().editorUids == [] && isInt('updatedAt') &&
+        incoming().get('proficiency', {}) is map;
     }
 
     // D16 district configurations, read by teachers in the same org (the client filters by building).

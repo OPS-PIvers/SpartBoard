@@ -798,6 +798,54 @@ export function storedScale(
   };
 }
 
+/** ANALYSIS.md D11: a Course's scale and Combine evidence method, kept on each of its classes' gradebook_classes doc. */
+export interface CourseProficiency {
+  scale: GradebookScaleChoice;
+  method: ProficiencyMethod;
+  updatedAt: number;
+}
+
+const PROFICIENCY_METHODS: readonly ProficiencyMethod[] = [
+  'mean',
+  'recent',
+  'highest',
+  'decaying',
+];
+
+/** A stored Course setting, or null when absent or malformed. */
+export function parseCourseProficiency(raw: unknown): CourseProficiency | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const method = PROFICIENCY_METHODS.find((m) => m === r.method);
+  const s = r.scale as Record<string, unknown> | null | undefined;
+  if (!method || typeof s !== 'object' || s === null) return null;
+  let scale: GradebookScaleChoice | null = null;
+  if (s.source === 'district') scale = { source: 'district' };
+  else if (
+    s.source === 'plc' &&
+    typeof s.plcId === 'string' &&
+    s.plcId.length > 0 &&
+    !s.plcId.includes('/')
+  )
+    scale = { source: 'plc', plcId: s.plcId };
+  else if (s.source === 'custom') {
+    const custom = parseScale(s.scale);
+    if (custom) scale = { source: 'custom', scale: custom };
+  }
+  if (!scale) return null;
+  const updatedAt = typeof r.updatedAt === 'number' ? r.updatedAt : 0;
+  return { scale, method, updatedAt };
+}
+
+/** D12: the Course setting wins over a configuration's scale and method; without one the configuration seeds it (D13). */
+export function withCourseProficiency<
+  T extends { scale: GradebookScaleChoice; method: ProficiencyMethod },
+>(body: T, course: CourseProficiency | null): T {
+  return course
+    ? { ...body, scale: course.scale, method: course.method }
+    : body;
+}
+
 /** D17: the scale a configuration names, falling back to the district scale. */
 export function resolveScale(
   choice: GradebookScaleChoice,

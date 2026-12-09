@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useState } from 'react';
 import {
   collection,
   doc,
@@ -7,10 +6,13 @@ import {
   setDoc,
   where,
   writeBatch,
-  type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import { logError } from '@/utils/logError';
+import {
+  docsOf,
+  useGradingPeriods,
+  useKeyedListener,
+} from '@/hooks/gradebook/gradebookListeners';
 import {
   GRADEBOOK_COLLECTIONS,
   gradebookDocId,
@@ -21,7 +23,6 @@ import {
   type GradebookSettingsBody,
   type GradeIndexRow,
   type GradingPeriod,
-  type GradingPeriodSetDoc,
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
 import { GRADEBOOK_MARK_BATCH } from '@/utils/gradebook/gradebookModel';
@@ -62,47 +63,6 @@ export interface GradebookSource {
 }
 
 export { newColumnConfig } from '@/utils/gradebook/gradebookCore';
-
-interface Keyed<T> {
-  key: string;
-  value: T;
-}
-
-/** Listen while `key` is non-empty; returns null until the first snapshot for that key. */
-function useKeyedListener<T>(
-  key: string,
-  subscribe: (
-    set: (value: T) => void,
-    fail: (err: unknown) => void
-  ) => () => void
-): { value: T | null; loaded: boolean; error: boolean } {
-  const [state, setState] = useState<Keyed<T> | null>(null);
-  const [errorKey, setErrorKey] = useState<string | null>(null);
-  useEffect(() => {
-    if (!key) return undefined;
-    return subscribe(
-      (value) => {
-        setState({ key, value });
-        setErrorKey((k) => (k === key ? null : k));
-      },
-      (err) => {
-        logError('useGradebookSource', err, { key });
-        setErrorKey(key);
-      }
-    );
-    // `subscribe` is rebuilt every render; `key` captures everything it reads.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  const loaded = state !== null && state.key === key;
-  return {
-    value: loaded ? state.value : null,
-    loaded,
-    error: errorKey === key,
-  };
-}
-
-const docsOf = <T>(snap: { docs: { data: () => DocumentData }[] }): T[] =>
-  snap.docs.map((d) => d.data() as T);
 
 /** Firestore reads and writes for one gradebook class (D9, D10, D16, D18). */
 export function useGradebookSource(
@@ -171,29 +131,7 @@ export function useGradebookSource(
       )
   );
 
-  const periodSets = useKeyedListener<GradingPeriodSetDoc[]>(
-    orgId ?? '',
-    (set, fail) =>
-      onSnapshot(
-        query(
-          collection(db, GRADEBOOK_COLLECTIONS.periodSets),
-          where('orgId', '==', orgId)
-        ),
-        (snap) => set(docsOf<GradingPeriodSetDoc>(snap)),
-        fail
-      )
-  );
-  const buildingKey = buildingIds.join('|');
-  const periods = useMemo(() => {
-    const sets = periodSets.value ?? [];
-    const buildings = buildingKey ? buildingKey.split('|') : [];
-    const match =
-      sets.find((s) => s.buildingIds.some((b) => buildings.includes(b))) ??
-      null;
-    return [...(match?.periods ?? [])].sort((a, b) =>
-      a.start.localeCompare(b.start)
-    );
-  }, [periodSets.value, buildingKey]);
+  const periods = useGradingPeriods(orgId, buildingIds);
 
   const error = rows.error || marks.error;
   const loading =

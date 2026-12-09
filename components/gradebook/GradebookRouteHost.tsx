@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
+import { withCourseProficiency } from '@/utils/gradebook/gradebookCore';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useGradebookRoster } from '@/hooks/useGradebookRoster';
@@ -61,7 +62,11 @@ export const GradebookRouteHost: React.FC<{ parsed: ParsedGradebookPath }> = ({
   const join = useGradebookRoster(roster, enabled);
   // One resolver for the grid and the settings modal (D16 fallback order).
   const gbSettings = useGradebookSettings(enabled);
-  const body = gbSettings.configForClass(roster?.id ?? '').body;
+  // ANALYSIS.md D12: the class's Course setting wins over its configuration's scale and method.
+  const body = withCourseProficiency(
+    gbSettings.configForClass(roster?.id ?? '').body,
+    gbSettings.classProficiency.get(roster?.id ?? '') ?? null
+  );
   const plcScale =
     body.scale.source === 'plc'
       ? (gbSettings.scaleOptions.find(
