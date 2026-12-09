@@ -7,9 +7,10 @@ export {
 } from './bands';
 export { BarList, type BarListRow } from './BarList';
 export { LevelBars } from './LevelBars';
+export { ReteachList } from './ReteachList';
 export { LevelGlyph, LevelLegend } from './LevelLegend';
 export { StandardsTable } from './StandardsTable';
-export { levelColors } from './levels';
+export { levelColors, reteachGroups } from './levels';
 export {
   DistributionStrip,
   type DistributionStripRow,

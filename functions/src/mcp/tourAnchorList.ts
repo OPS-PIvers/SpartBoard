@@ -83936,6 +83936,69 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "analysis.reteach-standard",
+    "label": "Learning target button in the Reteach card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-reteach-standard",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.reteach-save",
+    "label": "Save as Student team button in the Reteach card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-reteach-save",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.reteach-student",
+    "label": "Student button in the Reteach card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-reteach-student",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "analysis.level-standard",
     "label": "Learning target button in the Benchmarks by standard card",
     "scope": "field",

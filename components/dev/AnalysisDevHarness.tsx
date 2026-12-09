@@ -341,6 +341,7 @@ export const AnalysisDevHarness: React.FC = () => {
         joined={joined}
         gradebookOn={false}
         proficiency={proficiency}
+        onSaveTeam={() => Promise.resolve()}
         now={NOW}
       />
     </AuthContext.Provider>

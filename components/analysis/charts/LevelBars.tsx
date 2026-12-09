@@ -5,6 +5,7 @@ import { Private } from '@/components/gradebook/Private';
 import { LevelLegend } from './LevelLegend';
 import {
   leveledScores,
+  shownScore,
   levelColors,
   textOnFill,
   type StandardsStudent,
@@ -149,7 +150,7 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
                         <Private>{x.name}</Private>
                       </button>
                       <span className="tabular-nums text-slate-500">
-                        <Private>{Math.round(x.value)}</Private>
+                        <Private>{shownScore(x.value, scale)}</Private>
                       </span>
                     </li>
                   ))}

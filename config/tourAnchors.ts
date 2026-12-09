@@ -19568,6 +19568,24 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'gradebook-analysis-bar-row',
   },
+  'analysis.reteach-standard': {
+    label: 'Learning target button in the Reteach card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-reteach-standard',
+  },
+  'analysis.reteach-save': {
+    label: 'Save as Student team button in the Reteach card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-reteach-save',
+  },
+  'analysis.reteach-student': {
+    label: 'Student button in the Reteach card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-reteach-student',
+  },
   'analysis.level-standard': {
     label: 'Learning target button in the Benchmarks by standard card',
     perField: true,

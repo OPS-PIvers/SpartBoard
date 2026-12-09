@@ -57,3 +57,43 @@ export function leveledScores(
       : [{ uid: s.uid, name: s.name, value: v, level }];
   });
 }
+
+export interface ReteachGroup {
+  target: StandardsTarget;
+  below: LeveledScore[];
+  total: number;
+}
+
+/** ANALYSIS.md D14, D15: standards ranked by how many students sit below the top level, lowest score first. */
+export function reteachGroups(
+  scale: ProficiencyScale,
+  targets: readonly StandardsTarget[],
+  students: StandardsStudent[],
+  value: (uid: string, targetId: string) => number | null
+): ReteachGroup[] {
+  return targets
+    .map((target) => {
+      const all = leveledScores(students, target.id, value, scale);
+      return {
+        target,
+        below: all
+          .filter((x) => x.level > 0)
+          .sort((a, b) => a.value - b.value || a.name.localeCompare(b.name)),
+        total: all.length,
+      };
+    })
+    .filter((g) => g.below.length > 0)
+    .sort(
+      (a, b) =>
+        b.below.length - a.below.length ||
+        a.target.code.localeCompare(b.target.code)
+    );
+}
+
+/** A score rounded for display, never rounded up into the next level (79.6 shows 79, not 80). */
+export function shownScore(value: number, scale: ProficiencyScale): number {
+  const r = Math.round(value);
+  return proficiencyLevel(r, scale) === proficiencyLevel(value, scale)
+    ? r
+    : Math.floor(value);
+}

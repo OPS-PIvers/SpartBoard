@@ -3,6 +3,7 @@
 export const ANALYSIS_CARD_IDS = [
   'levels',
   'heatmap',
+  'reteach',
   'attention',
   'averages',
   'headline',
@@ -19,6 +20,7 @@ export interface AnalysisCardLayout {
 }
 
 const DEFAULT_HIDDEN: readonly AnalysisCardId[] = [
+  'reteach',
   'headline',
   'distribution',
   'missing',

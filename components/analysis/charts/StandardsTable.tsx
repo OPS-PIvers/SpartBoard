@@ -9,6 +9,7 @@ import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
 import {
   levelColors,
+  shownScore,
   type StandardsStudent,
   type StandardsTarget,
 } from './levels';
@@ -124,7 +125,7 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
                         <span
                           className={`inline-flex items-center gap-1.5 ${v >= cut ? 'text-slate-500' : 'font-semibold text-slate-900'}`}
                         >
-                          <Private>{Math.round(v)}</Private>
+                          <Private>{shownScore(v, scale)}</Private>
                           <LevelGlyph
                             level={level}
                             count={n}
