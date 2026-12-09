@@ -6,16 +6,23 @@ export const AnalysisCard: React.FC<{
   title: string;
   wide?: boolean;
   aside?: React.ReactNode;
+  /** Move and hide buttons while the teacher customizes the cards. */
+  controls?: React.ReactNode;
+  /** A hidden card, shown faded while customizing. */
+  dimmed?: boolean;
   children: React.ReactNode;
-}> = ({ title, wide = false, aside, children }) => (
+}> = ({ title, wide = false, aside, controls, dimmed = false, children }) => (
   <section
-    className={`col-span-12 ${wide ? '' : 'md:col-span-6'} flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs`}
+    className={`col-span-12 ${wide ? '' : 'md:col-span-6'} flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs ${dimmed ? 'opacity-45' : ''}`}
   >
-    <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-slate-800">
-      {title}
-      {aside}
-    </h3>
-    {children}
+    <div className="flex flex-wrap items-center gap-2">
+      <h3 className="m-0 flex min-w-0 flex-1 items-center gap-2 text-sm font-bold text-slate-800">
+        {title}
+        {aside}
+      </h3>
+      {controls && <span className="inline-flex gap-1">{controls}</span>}
+    </div>
+    {dimmed ? <div className="text-xs text-slate-500">Hidden</div> : children}
   </section>
 );
 

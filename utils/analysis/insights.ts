@@ -11,7 +11,7 @@ import {
   type AnalysisTarget,
   type ProficiencyTable,
   targetName,
-} from '@/utils/gradebook/gradebookAnalysis';
+} from '@/utils/analysis/analysisData';
 
 export type InsightKind = 'drop' | 'missing' | 'weak-target' | 'to-grade';
 

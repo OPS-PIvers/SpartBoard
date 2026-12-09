@@ -1,0 +1,165 @@
+import React, { useState } from 'react';
+import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
+import { tourFieldAttr } from '@/config/tourAnchors';
+import { Private } from '@/components/gradebook/Private';
+import { LevelLegend } from './LevelLegend';
+import {
+  leveledScores,
+  levelRamp,
+  levelTextOnFill,
+  type StandardsStudent,
+  type StandardsTarget,
+} from './levels';
+
+interface LevelBarsProps {
+  scale: ProficiencyScale;
+  targets: StandardsTarget[];
+  students: StandardsStudent[];
+  value: (uid: string, targetId: string) => number | null;
+  onSelectTarget?: (id: string) => void;
+  onSelectStudent?: (uid: string) => void;
+  empty?: string;
+}
+
+/** One bar per standard split by level; selecting a segment lists its students, lowest first. */
+export const LevelBars: React.FC<LevelBarsProps> = ({
+  scale,
+  targets,
+  students,
+  value,
+  onSelectTarget,
+  onSelectStudent,
+  empty = 'No tagged evidence yet.',
+}) => {
+  const [open, setOpen] = useState<{ target: string; level: number } | null>(
+    null
+  );
+  if (targets.length === 0 || students.length === 0) {
+    return <div className="text-xs text-slate-500">{empty}</div>;
+  }
+  const n = scale.levels.length;
+  const ramp = levelRamp(n);
+  const top = scale.levels[0].name;
+  return (
+    <div className="flex flex-col gap-4">
+      <LevelLegend scale={scale} />
+      <ul className="m-0 flex list-none flex-col p-0">
+        {targets.map((t) => {
+          const list = leveledScores(students, t.id, value, scale);
+          const counts = scale.levels.map(
+            (_, i) => list.filter((x) => x.level === i).length
+          );
+          const picked = open?.target === t.id ? open.level : null;
+          const names =
+            picked === null
+              ? []
+              : list
+                  .filter((x) => x.level === picked)
+                  .sort((a, b) => a.value - b.value);
+          return (
+            <li
+              key={t.id}
+              className="border-t border-slate-100 py-3 first:border-t-0"
+            >
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(64px,140px)_minmax(0,1fr)_auto]">
+                <span className="min-w-0" title={t.label}>
+                  {onSelectTarget ? (
+                    <button
+                      type="button"
+                      {...tourFieldAttr(
+                        'analysis.level-standard',
+                        'analysis',
+                        t.id
+                      )}
+                      onClick={() => onSelectTarget(t.id)}
+                      className="block max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-brand-blue-primary hover:underline"
+                    >
+                      {t.code}
+                    </button>
+                  ) : (
+                    <b className="block truncate text-sm text-slate-900">
+                      {t.code}
+                    </b>
+                  )}
+                  {t.label !== t.code && (
+                    <span className="block truncate text-xs text-slate-500">
+                      {t.label}
+                    </span>
+                  )}
+                </span>
+                <div className="order-3 col-span-2 flex h-8 gap-[2px] sm:order-none sm:col-span-1">
+                  {list.length === 0 ? (
+                    <span className="flex-1 rounded bg-slate-100" />
+                  ) : (
+                    counts.map((c, i) =>
+                      c === 0 ? null : (
+                        <button
+                          key={i}
+                          type="button"
+                          {...tourFieldAttr(
+                            'analysis.level-segment',
+                            'analysis',
+                            `${t.id}:${i}`
+                          )}
+                          aria-expanded={picked === i}
+                          aria-label={`${t.code} ${scale.levels[i].name}: ${c} of ${list.length}`}
+                          title={`${scale.levels[i].name}: ${c} of ${list.length}`}
+                          onClick={() =>
+                            setOpen(
+                              picked === i ? null : { target: t.id, level: i }
+                            )
+                          }
+                          className={`grid min-w-[28px] place-items-center text-xs font-semibold tabular-nums transition-opacity first:rounded-l last:rounded-r focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${levelTextOnFill(i, n)} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
+                          style={{
+                            flexGrow: c,
+                            flexBasis: 0,
+                            background: ramp[i],
+                          }}
+                        >
+                          <Private>{c}</Private>
+                        </button>
+                      )
+                    )
+                  )}
+                </div>
+                <span className="whitespace-nowrap text-right text-xs tabular-nums text-slate-600">
+                  <Private>
+                    <b className="text-sm text-slate-900">{counts[0]}</b> of{' '}
+                    {list.length}
+                  </Private>{' '}
+                  {top}
+                </span>
+              </div>
+              {picked !== null && (
+                <ul className="m-0 mt-3 grid list-none grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-6 p-0 sm:pl-[156px]">
+                  {names.map((x) => (
+                    <li
+                      key={x.uid}
+                      className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-1.5 text-sm"
+                    >
+                      <button
+                        type="button"
+                        {...tourFieldAttr(
+                          'analysis.level-student',
+                          'analysis',
+                          x.uid
+                        )}
+                        onClick={() => onSelectStudent?.(x.uid)}
+                        className="min-w-0 truncate text-left text-slate-800 hover:text-brand-blue-primary hover:underline"
+                      >
+                        <Private>{x.name}</Private>
+                      </button>
+                      <span className="tabular-nums text-slate-500">
+                        <Private>{Math.round(x.value)}</Private>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};

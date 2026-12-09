@@ -1,7 +1,7 @@
 import React from 'react';
 import { Private } from '@/components/gradebook/Private';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import type { GradebookInsight } from '@/utils/gradebook/gradebookInsights';
+import type { GradebookInsight } from '@/utils/analysis/insights';
 
 const TONE_DOT: Record<GradebookInsight['tone'], string> = {
   bad: 'bg-brand-red-primary',

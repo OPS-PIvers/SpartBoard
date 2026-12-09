@@ -16,8 +16,8 @@ import {
   proficiencyTable,
   type AnalysisColumn,
   type AnalysisData,
-} from '@/utils/gradebook/gradebookAnalysis';
-import { buildInsights } from '@/utils/gradebook/gradebookInsights';
+} from '@/utils/analysis/analysisData';
+import { buildInsights } from '@/utils/analysis/insights';
 
 const scale = DEFAULT_PROFICIENCY_SCALE;
 
@@ -126,7 +126,7 @@ const data: AnalysisData = {
   overallPct: () => null,
 };
 
-describe('gradebookAnalysis', () => {
+describe('analysisData', () => {
   it('computes mean and median ignoring nulls', () => {
     expect(mean([10, null, 20])).toBe(15);
     expect(median([30, 10, null, 20])).toBe(20);
@@ -170,7 +170,7 @@ describe('gradebookAnalysis', () => {
     expect(
       filterStudents(
         data,
-        { ...EMPTY_ANALYSIS_FILTER, group: 'g1' },
+        { ...EMPTY_ANALYSIS_FILTER, groups: ['g1'] },
         roster
       ).map((s) => s.uid)
     ).toEqual(['ann', 'cy']);
