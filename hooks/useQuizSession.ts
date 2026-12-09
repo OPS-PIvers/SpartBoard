@@ -85,6 +85,7 @@ import {
   InputSignalCounts,
   isFreeResponseType,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import {
@@ -692,13 +693,13 @@ export function isWrittenAnswerAwaitingGrade(
 export function isPaperWrittenSlotAwaiting(
   response: Pick<
     QuizResponse,
-    'answers' | 'grading' | '_notChosen' | 'servedQuestionIds'
+    'answers' | 'grading' | typeof NOT_CHOSEN | 'servedQuestionIds'
   >,
   questionId: string,
   paperWrittenQuestionIds: readonly string[] | undefined
 ): boolean {
   if (!paperWrittenQuestionIds?.includes(questionId)) return false;
-  if (response._notChosen?.includes(questionId)) return false;
+  if (response[NOT_CHOSEN]?.includes(questionId)) return false;
   const served = response.servedQuestionIds;
   if (served && served.length > 0 && !served.includes(questionId)) return false;
   if (response.grading?.[questionId]) return false;
@@ -714,7 +715,7 @@ export function isPaperWrittenSlotAwaiting(
 export function hasPaperWrittenAwaiting(
   response: Pick<
     QuizResponse,
-    'answers' | 'grading' | '_notChosen' | 'servedQuestionIds'
+    'answers' | 'grading' | typeof NOT_CHOSEN | 'servedQuestionIds'
   >,
   questionIds: readonly string[],
   paperWrittenQuestionIds: readonly string[] | undefined

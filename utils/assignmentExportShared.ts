@@ -26,6 +26,7 @@ import type {
   UnrespondedReason,
   WrittenAnswerRubricScore,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { resolvePinName } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { logError } from '@/utils/logError';
 import { compareNameText, lastFirst } from '@/utils/studentName';
@@ -102,7 +103,7 @@ export interface ExportableResponse extends StaffResponseFields {
   /** Served-subset snapshot (Quiz); questions outside it leave this row's denominator. */
   servedQuestionIds?: string[];
   /** Questions left out of a choose-N section (Quiz); out of the denominator, shown as "Not chosen". */
-  _notChosen?: string[];
+  [NOT_CHOSEN]?: string[];
 }
 
 /** Minimum question shape the export reads. */
@@ -287,7 +288,7 @@ export function buildResultsSheetData<
         : null;
     return questions.reduce((sum, q) => {
       if (served && !served.has(q.id)) return sum;
-      if (r._notChosen?.includes(q.id) || notAsked.has(q.id)) return sum;
+      if (r[NOT_CHOSEN]?.includes(q.id) || notAsked.has(q.id)) return sum;
       return r.grading?.[q.id]?.excused ? sum : sum + (q.points ?? 1);
     }, 0);
   };
@@ -353,7 +354,7 @@ export function buildResultsSheetData<
     for (const q of questions) {
       const ans = answerMap.get(q.id);
       if (!ans || ans.unresponded) continue; // absent OR unresponded === no cell
-      if (r._notChosen?.includes(q.id) || notAsked.has(q.id)) continue;
+      if (r[NOT_CHOSEN]?.includes(q.id) || notAsked.has(q.id)) continue;
       grades.set(q.id, gradeFn(q, ans.answer, r));
     }
     // An `awaiting-grade` slot's 0 is a placeholder, not a score. Render the
@@ -361,7 +362,7 @@ export function buildResultsSheetData<
     // flag the row total as provisional: it leaves the ungraded slot out.
     const answerCols = questions.flatMap((q) => {
       const grade = grades.get(q.id);
-      const baseCell = r._notChosen?.includes(q.id)
+      const baseCell = r[NOT_CHOSEN]?.includes(q.id)
         ? 'Not chosen'
         : notAsked.has(q.id)
           ? 'Not asked'
@@ -410,7 +411,7 @@ export function buildResultsSheetData<
       (paperWritten.has(q.id) &&
         !answerMap.has(q.id) &&
         !r.grading?.[q.id] &&
-        !r._notChosen?.includes(q.id) &&
+        !r[NOT_CHOSEN]?.includes(q.id) &&
         !notAsked.has(q.id) &&
         // A question this student was never served isn't in rowMaxPoints already.
         !(

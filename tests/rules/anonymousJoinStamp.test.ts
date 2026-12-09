@@ -83,11 +83,11 @@ const ssoResponse = (uid: string) => ({
   completedAttempts: 0,
 });
 
-// Video-activity joins write no status (its create rule allowlists join fields).
+// Each join carries only its own kind's fields (both create rules allowlist join keys).
 const joinFor = (collection: string, r: Record<string, unknown>) =>
   collection === 'video_activity_sessions'
     ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'status'))
-    : r;
+    : Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'completedAt'));
 
 // Stamp variants: false blocks PIN joins; true and absent (legacy) allow them.
 const STAMPS: { name: string; stamp: Record<string, boolean> }[] = [

@@ -4,6 +4,7 @@ import type {
   QuizQuestion,
   QuizResponse,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   parentTagFromBenchmarkTag,
   type MasteryCutoffs,
@@ -161,7 +162,7 @@ function countServedByQuestion(
         ? response.servedQuestionIds
         : questions.map((question) => question.id);
     for (const id of new Set(ids)) {
-      if (!questionIds.has(id) || response._notChosen?.includes(id)) continue;
+      if (!questionIds.has(id) || response[NOT_CHOSEN]?.includes(id)) continue;
       served.set(id, (served.get(id) ?? 0) + 1);
     }
   }

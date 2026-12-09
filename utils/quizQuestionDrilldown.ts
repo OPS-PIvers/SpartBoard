@@ -4,6 +4,7 @@ import {
   type QuizQuestion,
   type QuizResponse,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   gradeAnswer,
   getResponseDocKey,
@@ -355,7 +356,7 @@ export function computeQuestionDrilldowns(
 
     for (const { response, student, answers } of representatives) {
       if (!isServed(response, q.id)) continue;
-      if (response._notChosen?.includes(q.id)) {
+      if (response[NOT_CHOSEN]?.includes(q.id)) {
         outcomes.notChosen.push(student);
         continue;
       }

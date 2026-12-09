@@ -68,6 +68,7 @@ import {
   type WrittenAnswerRubricScore,
   isFreeResponseType,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import type { QuizSessionSection } from '@/types';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
 import {
@@ -601,7 +602,7 @@ function buildQueue(
   const rows: QueueRow[] = [];
   for (const response of responses) {
     // A question left out of a choose-N section is never graded (E14), but an extra answer stays in view.
-    if (response._notChosen?.includes(question.id)) {
+    if (response[NOT_CHOSEN]?.includes(question.id)) {
       const extra = sections
         ? overAnsweredResponseSections(response, sections).some((o) =>
             o.answeredIds.includes(question.id)
