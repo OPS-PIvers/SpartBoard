@@ -1,2 +1,0 @@
-- [ ] **PT-119 🤖 Students in building groups** (optional, likely zero). The auto-roster now skips student-role accounts; ones it added earlier stay until swept. Only after the main release with this fix is live on prod and after PT-2's `--apply`, so no new student members appear after the sweep:
-  > Run `node scripts/remove-student-building-group-members.mjs --project spartboard` (dry run) from the PC with the prod key, show me who it lists, then re-run with `--apply` after I say go.

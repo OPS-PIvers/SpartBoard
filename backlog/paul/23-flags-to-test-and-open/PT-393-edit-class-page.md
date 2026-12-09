@@ -1,1 +1,0 @@
-| PT-393 | Edit Class page (`class-editor-page`, #7231, release #7248) | On prod, open Edit Class from the sidebar. It opens as a full page. Switch to another class without closing it, edit a student, and check the change saves. | "Edit Class page is Public: retire `class-editor-page` (delete the gate and the modal variant) and write the What's New note." |
