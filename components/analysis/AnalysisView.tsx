@@ -11,6 +11,7 @@ import { useAnalysisCardLayout } from '@/hooks/analysis/useAnalysisCardLayout';
 import {
   BarList,
   LevelBars,
+  LevelProgress,
   ReteachList,
   ScoreHistogram,
   StandardsTable,
@@ -43,6 +44,7 @@ import {
   type ExploreMetric,
   type RosterFacts,
 } from '@/utils/analysis/analysisData';
+import { levelProgress } from '@/utils/analysis/progress';
 import {
   moveCard,
   toggleCard,
@@ -152,10 +154,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     () => proficiencyTable(data, columns, method),
     [data, columns, method]
   );
-  const shownTargets =
-    filter.target === 'all'
-      ? targets
-      : targets.filter((t) => t.id === filter.target);
+  const shownTargets = useMemo(
+    () =>
+      filter.target === 'all'
+        ? targets
+        : targets.filter((t) => t.id === filter.target),
+    [filter.target, targets]
+  );
 
   const overalls = useMemo(
     () => students.map((s) => studentOverall(data, columns, s.uid)),
@@ -217,6 +222,24 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     else if (i.targetId) set({ target: i.targetId });
     else if (i.sessionId) grade(i.sessionId);
   };
+
+  // ANALYSIS.md D6: progress needs one Class; mixed subjects don't add up.
+  const oneClass = !scope || scope.value !== 'all';
+  const progressShown = oneClass && !layout.hidden.includes('progress');
+  const progress = useMemo(
+    () =>
+      progressShown
+        ? levelProgress(
+            data,
+            columns,
+            students.map((s) => s.uid),
+            shownTargets.map((t) => t.id),
+            method,
+            scale
+          )
+        : new Map(),
+    [progressShown, data, columns, students, shownTargets, method, scale]
+  );
 
   const exploreShown = !layout.hidden.includes('explore');
   const exploreRows = useMemo(
@@ -419,6 +442,23 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         return (
           <AnalysisCard {...shared} title="Benchmarks by standard" wide>
             <LevelBars {...standardsProps} />
+          </AnalysisCard>
+        );
+      case 'progress':
+        return (
+          <AnalysisCard {...shared} title="Progress over time" wide>
+            {oneClass ? (
+              <LevelProgress
+                scale={scale}
+                targets={shownTargets}
+                progress={progress}
+                onSelectTarget={standardsProps.onSelectTarget}
+              />
+            ) : (
+              <div className="text-xs text-slate-500">
+                Select a class to see progress over time.
+              </div>
+            )}
           </AnalysisCard>
         );
       case 'averages':

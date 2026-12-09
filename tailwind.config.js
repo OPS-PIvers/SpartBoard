@@ -184,6 +184,11 @@ export default {
           '4%': { transform: 'scale(1.18) rotate(8deg)' },
           '6%': { transform: 'scale(1.12) rotate(-4deg)' },
         },
+        // Analysis charts draw in left to right on first load (ANALYSIS.md D19).
+        'chart-reveal': {
+          from: { clipPath: 'inset(0 100% 0 0)' },
+          to: { clipPath: 'inset(0 0 0 0)' },
+        },
         // Review board podium, gains and winner (one-shot).
         'podium-rise': {
           from: { transform: 'translateY(100%)', opacity: '0' },
@@ -223,6 +228,8 @@ export default {
         'gl-pulse-reminder': 'gl-pulse-reminder 6s ease-in-out infinite',
         'podium-rise': 'podium-rise 600ms cubic-bezier(.2,.9,.3,1.1) both',
         'gain-pop': 'gain-pop 400ms ease-out both',
+        'chart-reveal':
+          'chart-reveal 600ms cubic-bezier(0.23, 1, 0.32, 1) both',
         'confetti-fall': 'confetti-fall 4s linear both',
         'tour-pulse': 'tour-pulse 700ms ease-out both',
         'tour-breathe': 'tour-breathe 2.2s ease-out infinite',

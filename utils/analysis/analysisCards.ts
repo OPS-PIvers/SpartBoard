@@ -2,6 +2,7 @@
 
 export const ANALYSIS_CARD_IDS = [
   'levels',
+  'progress',
   'heatmap',
   'reteach',
   'attention',
