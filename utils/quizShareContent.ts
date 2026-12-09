@@ -106,6 +106,7 @@ export interface RestoredSharedQuiz {
 type RubricFields = {
   rubricSnapshot?: Rubric;
   modifiedRubricSnapshot?: Rubric;
+  modifiedLevel2?: { rubricSnapshot?: Rubric };
 };
 
 // Rebuilds a shared question's rubric snapshots; a malformed one fails the import.
@@ -114,7 +115,9 @@ function withParsedRubrics<Q>(questions: Q[]): Q[] {
     const rec = q as Q & RubricFields;
     if (
       !rec ||
-      (rec.rubricSnapshot == null && rec.modifiedRubricSnapshot == null)
+      (rec.rubricSnapshot == null &&
+        rec.modifiedRubricSnapshot == null &&
+        rec.modifiedLevel2?.rubricSnapshot == null)
     )
       return q;
     const out: Q & RubricFields = { ...rec };
@@ -123,6 +126,11 @@ function withParsedRubrics<Q>(questions: Q[]): Q[] {
       const parsed = parseRubric(out[key]);
       if (!parsed) throw new Error('A rubric in this quiz is incomplete');
       out[key] = parsed;
+    }
+    if (out.modifiedLevel2?.rubricSnapshot != null) {
+      const parsed = parseRubric(out.modifiedLevel2.rubricSnapshot);
+      if (!parsed) throw new Error('A rubric in this quiz is incomplete');
+      out.modifiedLevel2 = { ...out.modifiedLevel2, rubricSnapshot: parsed };
     }
     return out;
   });

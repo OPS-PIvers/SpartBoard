@@ -2041,6 +2041,11 @@ export const TOUR_ANCHORS = {
     label: 'Modified questions switch for a modification group',
     panel: true,
   },
+  'assign-mods.modification-level': {
+    label:
+      'Modified questions Off, Level 1 or Level 2 choice for a modification group',
+    panel: true,
+  },
   'assign-mods.supports-add': {
     label: 'Add support button for a modification group',
     panel: true,
@@ -2579,6 +2584,36 @@ export const TOUR_ANCHORS = {
   },
   'quiz-editor.modified-stimuli-toggle': {
     label: 'Modified stimuli checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.modified-level': {
+    label: 'Level 1 or Level 2 switch in the Quiz editor modified version',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.calc-level2-answer': {
+    label: 'Level 2 answer box for a random-number question in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.level2-rubric-attach': {
+    label: 'Attach button for the Level 2 modified rubric in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.level2-rubric-edit': {
+    label: 'Edit button for the Level 2 modified rubric in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.level2-rubric-detach': {
+    label: 'Detach button for the Level 2 modified rubric in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.modified-level2-write': {
+    label: 'Write Level 2 button in the Quiz editor modified version',
     perWidgetType: true,
     panel: true,
   },
@@ -20711,6 +20746,11 @@ export const TOUR_ANCHORS = {
   'roster-editor.accommodations-modified-questions': {
     label:
       'Modified questions switch for a student or group in the roster editor Accommodations tab',
+    panel: true,
+  },
+  'roster-editor.accommodations-modification-level': {
+    label:
+      'Modified questions Off, Level 1 or Level 2 choice for a student or group in the roster editor Accommodations tab',
     panel: true,
   },
   'roster-editor.accommodations-add-student': {

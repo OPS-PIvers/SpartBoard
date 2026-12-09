@@ -402,8 +402,14 @@ function checkQuestions(
     if (q.incorrectAnswers !== undefined && !isStrList(q.incorrectAnswers)) {
       errors.push(`${qPath}: incorrectAnswers must be a list of text.`);
     }
-    for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
-      const ids = q[key];
+    for (const [key, ids] of [
+      ['stimulusIds', q.stimulusIds],
+      ['modifiedStimulusIds', q.modifiedStimulusIds],
+      [
+        'modifiedLevel2.stimulusIds',
+        isRec(q.modifiedLevel2) ? q.modifiedLevel2.stimulusIds : undefined,
+      ],
+    ] as const) {
       if (ids === undefined) continue;
       if (!isStrList(ids)) {
         errors.push(`${qPath}: ${key} must be a list of text.`);

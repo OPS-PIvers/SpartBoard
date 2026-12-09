@@ -1,4 +1,8 @@
 // Mirror of utils/quizCalculated.ts for server grading; tests/quizCalculatedParity.test.ts keeps them in step.
+import {
+  calcForLevel,
+  type ServedModificationLevel,
+} from './quizModificationLevels.gen';
 
 export interface CalcVariable {
   name: string;
@@ -19,6 +23,8 @@ export interface CalcSpec {
   roundTo?: number;
   unit?: string;
   modifiedAnswer?: string;
+  /** Stored answer keys only: Level 2's typed answer. */
+  level2Answer?: string;
 }
 
 export const CALC_MAX_VARIABLES = 8;
@@ -494,5 +500,20 @@ export function parseCalcSpec(raw: unknown): CalcSpec | undefined {
     ...(typeof r.modifiedAnswer === 'string' && r.modifiedAnswer.trim()
       ? { modifiedAnswer: r.modifiedAnswer.trim().slice(0, 40) }
       : {}),
+    ...(typeof r.level2Answer === 'string' && r.level2Answer.trim()
+      ? { level2Answer: r.level2Answer.trim().slice(0, 40) }
+      : {}),
   };
+}
+
+/** {@link withCalcValues} for a student at a modification level, reading that level's typed answer off a stored key. */
+export function withLevelCalcValues<
+  Q extends { id: string; type: string; calc?: CalcSpec },
+>(
+  q: Q,
+  responseKey: string | undefined,
+  level: ServedModificationLevel
+): Q & { calcValues?: Record<string, number> } {
+  const levelled = q.calc ? { ...q, calc: calcForLevel(q.calc, level) } : q;
+  return withCalcValues(levelled, responseKey, level > 0);
 }

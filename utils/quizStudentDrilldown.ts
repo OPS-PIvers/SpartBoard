@@ -35,10 +35,11 @@ import {
   revealValueFor,
 } from '@/utils/quizFibAlternates';
 import {
-  isModifiedStudent,
+  modificationLevelForResponse,
   questionForResponse,
   type ModifiedSource,
 } from '@/utils/quizCalcResponse';
+import { modifiedPartsFor } from '@/utils/quizModificationLevels';
 import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
 
 /** One question as one student saw it, graded live. */
@@ -289,8 +290,8 @@ export function computeStudentDrilldown(
       questionId: q.id,
       number,
       text:
-        typedNumbers && q.modifiedText
-          ? q.modifiedText
+        typedNumbers && personal?.modifiedText
+          ? personal.modifiedText
           : q.calc && own
             ? fillCalcPrompt(promptLabel(q), q.calc, own)
             : promptLabel(q),
@@ -306,12 +307,15 @@ export function computeStudentDrilldown(
             : formatQuizAnswerText(q, { answer: q.correctAnswer })
         : null,
     };
-    // A modified student saw the modified version's stimuli.
-    const shownStimulusIds =
-      q.modifiedStimulusIds?.length &&
-      isModifiedStudent(response, options.modified)
-        ? q.modifiedStimulusIds
-        : q.stimulusIds;
+    // A modified student saw their level's stimuli.
+    const level = modificationLevelForResponse(response, options.modified);
+    const levelStimuli =
+      level > 0
+        ? modifiedPartsFor(q, level === 2 ? 2 : 1).stimulusIds
+        : undefined;
+    const shownStimulusIds = levelStimuli?.length
+      ? levelStimuli
+      : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);

@@ -191,6 +191,7 @@ export const applyRubricEdit = <
     rubricSnapshot?: Rubric;
     modifiedRubricId?: string;
     modifiedRubricSnapshot?: Rubric;
+    modifiedLevel2?: { rubricSnapshot?: Rubric; rubricId?: string };
     points?: number;
   },
 >(
@@ -213,6 +214,8 @@ export const applyRubricEdit = <
     let out = q;
     const isMain = sameRubric(q.rubricSnapshot, rubric);
     const isModified = sameRubric(q.modifiedRubricSnapshot, rubric);
+    const level2 = q.modifiedLevel2?.rubricSnapshot;
+    const isLevel2 = sameRubric(level2, rubric);
     if (isMain) {
       mainBefore ??= q.rubricSnapshot;
       out = { ...out, rubricSnapshot: rubric, points: total };
@@ -223,12 +226,24 @@ export const applyRubricEdit = <
       modifiedBefore ??= q.modifiedRubricSnapshot;
       out = { ...out, modifiedRubricSnapshot: rubric };
     }
+    if (isLevel2) {
+      modifiedBefore ??= level2;
+      out = {
+        ...out,
+        modifiedLevel2: { ...q.modifiedLevel2, rubricSnapshot: rubric },
+      };
+    }
+    const slots = [
+      [isMain, q.rubricSnapshot],
+      [isModified, q.modifiedRubricSnapshot],
+      [isLevel2, level2],
+    ] as const;
+    const editedSlots = slots.filter(([hit, r]) => hit && r);
+    const otherSlots = slots.filter(([hit, r]) => !hit && r);
     const [edited, other] =
-      isMain && !isModified
-        ? [q.rubricSnapshot, q.modifiedRubricSnapshot]
-        : isModified && !isMain
-          ? [q.modifiedRubricSnapshot, q.rubricSnapshot]
-          : [undefined, undefined];
+      editedSlots.length > 0 && otherSlots.length > 0
+        ? [editedSlots[0][1], otherSlots[0][1]]
+        : [undefined, undefined];
     // Only totals that matched must keep matching; legacy questions that already differ stay editable.
     if (
       edited &&

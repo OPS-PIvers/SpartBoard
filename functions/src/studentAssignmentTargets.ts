@@ -186,6 +186,8 @@ export interface StudentOverride {
   language?: string;
   supports?: QuizSupport[];
   modifiedQuestions?: boolean;
+  /** With `modifiedQuestions`: 2 serves Level 2. */
+  modificationLevel?: 1 | 2;
   onPaper?: boolean;
 }
 
@@ -399,6 +401,8 @@ export function sanitizeOverride(raw: unknown): StudentOverride | null {
 
   if (src.readAloud === true) out.readAloud = true;
   if (src.modifiedQuestions === true) out.modifiedQuestions = true;
+  if (src.modifiedQuestions === true && src.modificationLevel === 2)
+    out.modificationLevel = 2;
   if (src.onPaper === true) out.onPaper = true;
   const supports = sanitizeSupports(src.supports);
   if (supports) out.supports = supports;

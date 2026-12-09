@@ -116,7 +116,11 @@ export function stimulusMediaUrl(s: QuizStimulus): string {
  * checks aren't churned.
  */
 export function sanitizeStimulusPointers<
-  T extends { stimulusIds?: string[]; modifiedStimulusIds?: string[] },
+  T extends {
+    stimulusIds?: string[];
+    modifiedStimulusIds?: string[];
+    modifiedLevel2?: { stimulusIds?: string[] };
+  },
 >(questions: T[], stimuli: QuizStimulus[] | undefined): T[] {
   const valid = new Set((stimuli ?? []).map((s) => s.id));
   let changed = false;
@@ -132,16 +136,36 @@ export function sanitizeStimulusPointers<
       // `ignoreUndefinedProperties` (synced-group publishes).
       out = { ...out, [key]: kept.length > 0 ? kept : undefined };
     }
+    const level2 = q.modifiedLevel2?.stimulusIds;
+    if (level2?.length) {
+      const kept = level2.filter((id) => valid.has(id));
+      if (kept.length !== level2.length) {
+        changed = true;
+        out = {
+          ...out,
+          modifiedLevel2: {
+            ...out.modifiedLevel2,
+            stimulusIds: kept.length > 0 ? kept : undefined,
+          },
+        };
+      }
+    }
     return out;
   });
   return changed ? next : questions;
 }
 
-/** Every stimulus id a question can show: its own and its modified version's. */
+/** Every stimulus id a question can show: its own and each Modified version's. */
 export function allQuestionStimulusIds(
-  q: Pick<QuizQuestion, 'stimulusIds' | 'modifiedStimulusIds'>
+  q: Pick<QuizQuestion, 'stimulusIds' | 'modifiedStimulusIds'> & {
+    modifiedLevel2?: { stimulusIds?: string[] };
+  }
 ): string[] {
-  return [...(q.stimulusIds ?? []), ...(q.modifiedStimulusIds ?? [])];
+  return [
+    ...(q.stimulusIds ?? []),
+    ...(q.modifiedStimulusIds ?? []),
+    ...(q.modifiedLevel2?.stimulusIds ?? []),
+  ];
 }
 
 /**
@@ -279,14 +303,21 @@ export function questionsUsingStimulus(
   return out;
 }
 
-/** Indexes of questions whose modified version shows this stimulus. */
+/** Indexes of questions whose Modified version, at either level, shows this stimulus. */
 export function questionsUsingModifiedStimulus(
-  questions: readonly Pick<QuizQuestion, 'modifiedStimulusIds'>[],
+  questions: readonly Pick<
+    QuizQuestion,
+    'modifiedStimulusIds' | 'modifiedLevel2'
+  >[],
   stimulusId: string
 ): number[] {
   const out: number[] = [];
   questions.forEach((q, i) => {
-    if (q.modifiedStimulusIds?.includes(stimulusId)) out.push(i);
+    if (
+      q.modifiedStimulusIds?.includes(stimulusId) ||
+      q.modifiedLevel2?.stimulusIds?.includes(stimulusId)
+    )
+      out.push(i);
   });
   return out;
 }

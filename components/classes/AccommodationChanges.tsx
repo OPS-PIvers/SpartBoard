@@ -8,6 +8,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 const LABELS: Record<SupportAccommodationKey, string> = {
   answerChoices: 'Answer choices',
   modifiedQuestions: 'Modified questions',
+  modificationLevel: 'Modification level',
   timeMultiplier: 'Time limit',
   readAloud: 'Read aloud',
   speechToText: 'Speech to text',

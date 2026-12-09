@@ -1,4 +1,8 @@
 // Scores a student's submitted quiz attempt so they see it at once (quiz-score-on-submit).
+import {
+  modificationLevelOf,
+  type ServedModificationLevel,
+} from './quizModificationLevels.gen';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -52,8 +56,8 @@ export interface ScoreContext {
   overrideQuestionIds?: string[];
   /** Accepted FIB answers by question id for the locale this student was served. */
   fibAnswersByQuestion: Record<string, FibExtras>;
-  /** The student gets the modified version; a typed-number answer on the key grades them. */
-  modified?: boolean;
+  /** The Modified version the student gets; a typed-number answer on the key grades them. */
+  modificationLevel?: ServedModificationLevel;
   /** Hybrid paper quiz: written questions wait for the teacher. */
   paperWrittenQuestionIds?: string[];
   /** Session opted into per-question points and choose-all marks. */
@@ -153,7 +157,7 @@ export function scoreAttempt(
     extraPickScoring: ctx.extraPickScoring === true,
     paperWrittenQuestionIds: ctx.paperWrittenQuestionIds,
     calcKey: responseKey ? calcAttemptKey(responseKey, response) : undefined,
-    modified: ctx.modified === true,
+    modificationLevel: ctx.modificationLevel ?? 0,
   });
   // A served question missing from the key (stale key) can't be vouched for.
   if (total.unknownServed.length > 0 || total.noKey || total.awaiting)
@@ -296,10 +300,12 @@ export async function handleScoreQuizOnSubmit(
     answerPoints: session.answerPoints === true,
     extraPickScoring: session.extraPickScoring === true,
     // Only a student-paced session shows the modified prompt.
-    modified:
-      session.sessionMode === 'student' &&
-      asRecord(asRecord(assignment.overridesByStudentUid)[callerUid])
-        .modifiedQuestions === true,
+    modificationLevel:
+      session.sessionMode === 'student'
+        ? modificationLevelOf(
+            asRecord(asRecord(assignment.overridesByStudentUid)[callerUid])
+          )
+        : 0,
   };
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(responseRef);

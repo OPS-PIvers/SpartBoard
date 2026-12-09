@@ -1,5 +1,10 @@
 import { Button } from '@/components/common/Button';
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useContext, useMemo, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import {
+  MODIFICATION_LEVELS_FEATURE,
+  modificationLevelOf,
+} from '@/utils/quizModificationLevels';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
 import { useStudentVersions } from '@/hooks/useStudentVersions';
@@ -254,6 +259,9 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
   const setShowAll = onShowAllChange ?? setShowAllState;
 
   const svScope = quizContext?.studentVersions;
+  const levelsOn =
+    useContext(AuthContext)?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) ===
+    true;
   const studentVersions = useStudentVersions(
     useMemo(
       () =>
@@ -750,9 +758,12 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
           : undefined;
         const target = row ? versionTarget(row) : null;
         if (!row || !target || !svScope) return null;
+        const rowOverride =
+          value.overridesByKey[row.key] ?? row.defaultOverride;
         return (
           <Suspense fallback={null}>
             <StudentVersionDialog
+              level={levelsOn ? modificationLevelOf(rowOverride) : 0}
               onClose={() => setVersionRowKey(null)}
               api={studentVersions}
               studentName={row.name}
@@ -761,9 +772,7 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
               questions={quizContext?.questions ?? []}
               myEmail={svScope.myEmail}
               canRemoveAny
-              onPaper={
-                (value.overridesByKey[row.key] ?? row.defaultOverride)?.onPaper
-              }
+              onPaper={rowOverride?.onPaper}
             />
           </Suspense>
         );

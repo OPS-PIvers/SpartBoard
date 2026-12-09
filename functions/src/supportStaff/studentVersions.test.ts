@@ -681,6 +681,62 @@ describe('handleStudentVersionQuestions', () => {
     });
   });
 
+  it("names the student's level and each level's wording", async () => {
+    const levelled = vi.fn(() =>
+      Promise.resolve([
+        {
+          id: 'qa',
+          text: 'Prompt A',
+          modifiedText: 'Short A',
+          modifiedLevel2: { text: 'Shortest A' },
+        },
+        { id: 'qb', text: 'Prompt B', modifiedText: 'Short B' },
+      ])
+    );
+    const s = seed({
+      'student_assignments/u-s1/items/a1': {
+        sessionId: 'a1',
+        teacherUid: T,
+        override: { modifiedQuestions: true, modificationLevel: 2 },
+      },
+    });
+    const deps = { studentUid: (sid: string) => `u-${sid}` };
+    const out = await handleStudentVersionQuestions(
+      asDb(s),
+      pat,
+      { ...ask, studentSourcedId: 's1' },
+      NOW,
+      levelled,
+      deps
+    );
+    expect(out).toEqual({
+      quizId: 'q1',
+      level: 2,
+      questions: [
+        {
+          id: 'qa',
+          text: 'Prompt A',
+          levelText: { 1: 'Short A', 2: 'Shortest A' },
+        },
+        {
+          id: 'qb',
+          text: 'Prompt B',
+          levelText: { 1: 'Short B', 2: 'Short B' },
+        },
+      ],
+    });
+    // Not this staff member's student: no level.
+    const other = await handleStudentVersionQuestions(
+      asDb(s),
+      pat,
+      { ...ask, studentSourcedId: 's2' },
+      NOW,
+      levelled,
+      deps
+    );
+    expect(other.level).toBeUndefined();
+  });
+
   it('refuses staff when the quiz is not assigned to their students', async () => {
     const s = seed({
       'quiz_sessions/a1': { teacherUid: T, quizId: 'q1', rosterIds: ['r9'] },

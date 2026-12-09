@@ -102,6 +102,8 @@ export interface QuizAssignStepperProps {
     hasQuestionTimeLimits?: boolean;
     /** Some question has a modified version, so groups can opt into it. */
     hasModifiedQuestions?: boolean;
+    /** Some question has a Level 2 version, so groups can pick Level 2. */
+    hasLevel2Questions?: boolean;
   };
   /** Omit when sharing is fixed (PLC quiz assign, D21): no Sharing step. */
   sharing?: {
@@ -492,6 +494,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           quizContext={modifications.quizContext}
           timeLimitLabel={timeLimitLabel}
           hasModifiedQuestions={modifications.hasModifiedQuestions === true}
+          hasLevel2Questions={modifications.hasLevel2Questions === true}
           overridesByKey={modifications.targeting.overridesByKey}
           onSharingChange={(sharing) =>
             setSharingCount((n) => Math.max(0, n + (sharing ? 1 : -1)))

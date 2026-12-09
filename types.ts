@@ -4741,6 +4741,20 @@ export interface CalcSpec {
   unit?: string;
   /** Answer for students given a modified prompt with typed numbers instead of {name} links. */
   modifiedAnswer?: string;
+  /** Stored answer keys only: Level 2's typed answer, after its fallback to Level 1. */
+  level2Answer?: string;
+}
+
+/** A question's Level 2 Modified version; each part absent falls back to Level 1 (ADR 0020). */
+export interface QuizModifiedLevel2 {
+  text?: string;
+  stimulusIds?: string[];
+  promptAudio?: QuestionAudio;
+  /** Random-number FIB: the answer when Level 2's prompt types its own numbers. */
+  answer?: string;
+  /** Free Response only; totals the same points as `rubricSnapshot`. */
+  rubricSnapshot?: Rubric;
+  rubricId?: string;
 }
 
 export interface QuizQuestion {
@@ -4755,6 +4769,8 @@ export interface QuizQuestion {
   modifiedStimulusIds?: string[];
   /** The recorded modified prompt, played to students with modified questions instead of `promptAudio`. */
   modifiedPromptAudio?: QuestionAudio;
+  /** The Level 2 Modified version; read it only through `modifiedPartsFor`. */
+  modifiedLevel2?: QuizModifiedLevel2;
   /** The teacher's recorded prompt, played to students with or instead of `text`. */
   promptAudio?: QuestionAudio;
   type: QuizQuestionType;
@@ -5616,6 +5632,8 @@ export interface QuizPublicQuestion {
   modifiedStimulusIds?: string[];
   /** Projected verbatim from {@link QuizQuestion.modifiedPromptAudio}. */
   modifiedPromptAudio?: QuestionAudio;
+  /** Projected from {@link QuizQuestion.modifiedLevel2}, without its answer. */
+  modifiedLevel2?: Omit<QuizModifiedLevel2, 'answer' | 'rubricId'>;
   timeLimit: number;
   /** MC/MA: all answer choices pre-shuffled (correct identity unknown), or in editor order with `keepOptionOrder` */
   choices?: string[];
@@ -7105,6 +7123,8 @@ export interface PaperPrintedGroupRecord {
   number: number;
   answerChoices: 'all' | 'drop-one' | 'two';
   modifiedQuestions?: boolean;
+  /** With `modifiedQuestions`: the stack printed Level 2. */
+  modificationLevel?: 1 | 2;
   supports?: QuizSupport[];
   /** The group's language, so a reprint prints the same translation. */
   language?: string;
@@ -7855,6 +7875,8 @@ export interface StudentOverride {
   language?: string;
   /** Quiz only: serve each question's modified wording where the teacher wrote one. */
   modifiedQuestions?: boolean;
+  /** Quiz only, with `modifiedQuestions`: 2 serves Level 2 where written; absent or 1 = Level 1. */
+  modificationLevel?: 1 | 2;
   /** Quiz only: teacher-provided supports shown in the student's Supports panel. */
   supports?: QuizSupport[];
   /** Quiz only: takes a printed copy, so never Missing before the scan (`paper-printed-versions`). */
@@ -12502,6 +12524,8 @@ export type GlobalFeature =
   | 'assign-manual-close'
   /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
   | 'absent-blocks-assignment'
+  /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
+  | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */
   | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */

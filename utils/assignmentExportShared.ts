@@ -115,6 +115,8 @@ export interface ExportableQuestion {
   rubricSnapshot?: Rubric;
   /** Free response: the modification group's rubric, exported in its own columns. */
   modifiedRubricSnapshot?: Rubric;
+  /** Free response: Level 2's own rubric, exported in its own columns. */
+  modifiedLevel2?: { rubricSnapshot?: Rubric };
 }
 
 export interface BuildResultsSheetDataOptions<
@@ -334,6 +336,12 @@ export function buildResultsSheetData<
           cols.push(`Q${i + 1} Modified rubric - ${c.name} Points`);
         }
       }
+      if (rubricQuestionIds.has(q.id) && q.modifiedLevel2?.rubricSnapshot) {
+        for (const c of q.modifiedLevel2.rubricSnapshot.criteria) {
+          cols.push(`Q${i + 1} Level 2 rubric - ${c.name}`);
+          cols.push(`Q${i + 1} Level 2 rubric - ${c.name} Points`);
+        }
+      }
       return cols;
     }),
     ...(options?.extraColumn ? [options.extraColumn.header] : []),
@@ -391,6 +399,7 @@ export function buildResultsSheetData<
         const criteria = [
           ...q.rubricSnapshot.criteria,
           ...(q.modifiedRubricSnapshot?.criteria ?? []),
+          ...(q.modifiedLevel2?.rubricSnapshot?.criteria ?? []),
         ];
         for (const c of criteria) {
           const score = scoreMap.get(c.id);

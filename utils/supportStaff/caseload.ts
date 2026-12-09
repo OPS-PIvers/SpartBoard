@@ -197,6 +197,7 @@ export interface CaseloadPaperCopy {
     StudentOverride,
     | 'hiddenOptionIdsByQuestion'
     | 'modifiedQuestions'
+    | 'modificationLevel'
     | 'supports'
     | 'questionIds'
   >;
@@ -358,12 +359,20 @@ export interface StudentVersionQuestionsInput {
   teacherUid: string;
   classlinkClassId: string;
   sessionId: string;
+  /** Returns this student's Modified version level too. */
+  studentSourcedId?: string;
 }
 
 /** The prompts of the copy frozen at assign time, without the key. */
 export interface StudentVersionQuestions {
   quizId: string;
-  questions: { id: string; text: string }[];
+  questions: {
+    id: string;
+    text: string;
+    levelText?: { 1?: string; 2?: string };
+  }[];
+  /** The student's Modified version; 0 is the class wording. */
+  level?: 0 | 1 | 2;
 }
 
 export async function loadStudentVersionQuestions(

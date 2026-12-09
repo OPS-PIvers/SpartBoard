@@ -246,7 +246,7 @@ describe('random-number questions in the app', () => {
           [modQ],
           key,
           { status: 'completed', completedAttempts: 1 },
-          true
+          1
         )
       ).toEqual({ q1: '30.00 km/h' });
       const [line] = computeStudentDrilldown([modQ], r, undefined, {

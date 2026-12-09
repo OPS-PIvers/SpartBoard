@@ -8114,6 +8114,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-mods.modification-level",
+    "label": "Modified questions Off, Level 1 or Level 2 choice for a modification group",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications"
+        ],
+        "reveal": "assign-step.modifications"
+      }
+    ]
+  },
+  {
     "id": "assign-mods.supports-add",
     "label": "Add support button for a modification group",
     "scope": "board",
@@ -10058,6 +10074,129 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-editor.modified-level",
+    "label": "Level 1 or Level 2 switch in the Quiz editor modified version",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.calc-level2-answer",
+    "label": "Level 2 answer box for a random-number question in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.level2-rubric-attach",
+    "label": "Attach button for the Level 2 modified rubric in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.level2-rubric-edit",
+    "label": "Edit button for the Level 2 modified rubric in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.level2-rubric-detach",
+    "label": "Detach button for the Level 2 modified rubric in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.modified-level2-write",
+    "label": "Write Level 2 button in the Quiz editor modified version",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-editor.dok",
     "label": "DOK level select beside Learning targets in the Quiz editor",
     "scope": "widget type",
@@ -10704,9 +10843,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Modified rubric: Attach in the Quiz editor",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "quiz"
-    ],
     "routes": [
       {
         "surface": "quiz.editor",
@@ -10726,9 +10862,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Modified rubric: Edit in the Quiz editor",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "quiz"
-    ],
     "routes": [
       {
         "surface": "quiz.editor",
@@ -10749,9 +10882,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "destructive": true,
-    "keys": [
-      "quiz"
-    ],
     "routes": [
       {
         "surface": "quiz.editor",
@@ -88681,6 +88811,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "roster-editor.accommodations-modified-questions",
     "label": "Modified questions switch for a student or group in the roster editor Accommodations tab",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.accommodations-modification-level",
+    "label": "Modified questions Off, Level 1 or Level 2 choice for a student or group in the roster editor Accommodations tab",
     "scope": "board",
     "panel": true,
     "routes": [

@@ -1,4 +1,5 @@
 // Pure builders for grade index rows, one per activity kind (docs/plans/shipped/GRADEBOOK.md D10, D11, D15, D25).
+import type { ServedModificationLevel } from '../quizModificationLevels.gen';
 import { calcAttemptKey } from '../quizCalculated';
 import {
   parsePublicQuestion,
@@ -320,8 +321,8 @@ export interface QuestionScoreInput {
   paperWrittenQuestionIds?: readonly string[];
   /** The response doc id; fixes the student's random numbers. */
   responseKey?: string;
-  /** The student gets the modified version; a typed-number answer on the key grades them. */
-  modified?: boolean;
+  /** The Modified version the student gets; a typed-number answer on the key grades them. */
+  modificationLevel?: ServedModificationLevel;
   /** The session uses the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
 }
@@ -348,7 +349,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     extraPickScoring: input.extraPickScoring,
     paperWrittenQuestionIds: input.paperWrittenQuestionIds,
     calcKey: input.responseKey,
-    modified: input.modified === true,
+    modificationLevel: input.modificationLevel ?? 0,
   });
   const evidence = new Map<string, TargetEvidence>();
   for (const t of total.questions) {
@@ -442,8 +443,8 @@ export interface QuizContext {
   questions: GroupQuestion[];
   fibAnswersByStudent: (studentUid: string) => Record<string, FibExtras>;
   overrideQuestionIds: (studentUid: string) => string[];
-  /** The teacher gave this student the modified version of each question. */
-  modifiedStudent?: (studentUid: string) => boolean;
+  /** The Modified version the teacher gave this student; 0 for the original. */
+  modificationLevel?: (studentUid: string) => ServedModificationLevel;
   /** Stacks printed for modification groups. */
   paperCopyBatchIds?: ReadonlySet<string>;
 }
@@ -474,7 +475,7 @@ export function scoreQuizResponse(
     servedQuestionIds: served,
     manualGrades: parsed.manualGrades,
     fibAnswersByQuestion: ctx.fibAnswersByStudent(studentUid),
-    modified: ctx.modifiedStudent?.(studentUid) === true,
+    modificationLevel: ctx.modificationLevel?.(studentUid) ?? 0,
     sectionsRaw: session.sections,
     countedChoices: parsed.countedChoices,
     extraPickScoring: session.extraPickScoring === true,

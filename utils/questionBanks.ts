@@ -116,9 +116,7 @@ export function copyBankQuestions(
     const targets = mergeTargets(q.targets, bank.targets);
     if (targets) copy.targets = targets;
     else delete copy.targets;
-    for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
-      const ids = q[key];
-      if (!ids || ids.length === 0) continue;
+    const remap = (ids: readonly string[]): string[] => {
       const mapped: string[] = [];
       for (const sid of ids) {
         const source = bank.stimuli?.find((s) => s.id === sid);
@@ -131,6 +129,19 @@ export function copyBankQuestions(
         }
         mapped.push(mappedId);
       }
+      return mapped;
+    };
+    if (q.modifiedLevel2?.stimulusIds?.length) {
+      const mapped = remap(q.modifiedLevel2.stimulusIds);
+      const { stimulusIds: _ids, ...level2 } = q.modifiedLevel2;
+      copy.modifiedLevel2 = mapped.length
+        ? { ...level2, stimulusIds: mapped }
+        : level2;
+    }
+    for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
+      const ids = q[key];
+      if (!ids || ids.length === 0) continue;
+      const mapped = remap(ids);
       if (mapped.length > 0) copy[key] = mapped;
       else delete copy[key];
     }
@@ -334,9 +345,7 @@ export function resolveQuizAssignment(
       const targets = mergeTargets(source.targets, bank.targets);
       if (targets) frozen.targets = targets;
       else delete frozen.targets;
-      for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
-        const ids = source[key];
-        if (!ids || ids.length === 0) continue;
+      const keep = (ids: readonly string[]): string[] => {
         const kept: string[] = [];
         for (const sid of ids) {
           const stim = bank.stimuli?.find((s) => s.id === sid);
@@ -347,8 +356,21 @@ export function resolveQuizAssignment(
           }
           kept.push(sid);
         }
+        return kept;
+      };
+      for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
+        const ids = source[key];
+        if (!ids || ids.length === 0) continue;
+        const kept = keep(ids);
         if (kept.length > 0) frozen[key] = kept;
         else delete frozen[key];
+      }
+      if (source.modifiedLevel2?.stimulusIds?.length) {
+        const kept = keep(source.modifiedLevel2.stimulusIds);
+        const { stimulusIds: _ids, ...level2 } = source.modifiedLevel2;
+        frozen.modifiedLevel2 = kept.length
+          ? { ...level2, stimulusIds: kept }
+          : level2;
       }
       if (slotStimulusIds.length > 0) {
         const own = frozen.stimulusIds ?? [];
@@ -356,13 +378,22 @@ export function resolveQuizAssignment(
           ...slotStimulusIds.filter((sid) => !own.includes(sid)),
           ...own,
         ];
-        // The slot's stimuli show with the modified version too.
+        // The slot's stimuli show with each Modified version too.
         const modified = frozen.modifiedStimulusIds;
         if (modified?.length)
           frozen.modifiedStimulusIds = [
             ...slotStimulusIds.filter((sid) => !modified.includes(sid)),
             ...modified,
           ];
+        const level2 = frozen.modifiedLevel2?.stimulusIds;
+        if (frozen.modifiedLevel2 && level2?.length)
+          frozen.modifiedLevel2 = {
+            ...frozen.modifiedLevel2,
+            stimulusIds: [
+              ...slotStimulusIds.filter((sid) => !level2.includes(sid)),
+              ...level2,
+            ],
+          };
       }
       questions.push(frozen);
       poolQuestionIds.push(frozen.id);

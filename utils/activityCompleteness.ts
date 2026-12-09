@@ -1,6 +1,7 @@
 import {
   calcFormulaProblem,
   calcModifiedProblem,
+  calcLevel2Problem,
 } from '@/utils/quizCalcProblem';
 import {
   isFreeResponseType,
@@ -60,7 +61,8 @@ export const quizIncompleteReason = (
     const calcProblem =
       q.type === 'FIB' && q.calc
         ? (calcFormulaProblem(q.calc) ??
-          calcModifiedProblem(q.calc, q.modifiedText, q.text))
+          calcModifiedProblem(q.calc, q.modifiedText, q.text) ??
+          calcLevel2Problem(q))
         : null;
     if (calcProblem) return `Question ${i + 1}: ${calcProblem}`;
   }
@@ -82,7 +84,8 @@ const questionKeyProblem = (questions: QuizQuestion[]): string | null => {
     const calcProblem =
       q.type === 'FIB' && q.calc
         ? (calcFormulaProblem(q.calc) ??
-          calcModifiedProblem(q.calc, q.modifiedText, q.text))
+          calcModifiedProblem(q.calc, q.modifiedText, q.text) ??
+          calcLevel2Problem(q))
         : null;
     if (calcProblem) return `question ${i + 1}: ${calcProblem}`;
   }

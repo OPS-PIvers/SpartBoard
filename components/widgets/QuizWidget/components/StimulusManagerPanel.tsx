@@ -1086,27 +1086,41 @@ export const ModifiedStimulusSection: React.FC<{
   calculatorAvailable?: boolean;
   wordBankAvailable?: boolean;
   paperPlacement?: boolean;
+  /** Level 2 edits its own stimuli, which fall back to Level 1's. */
+  level?: 1 | 2;
 }> = ({
   state,
   questionId,
   calculatorAvailable = false,
   wordBankAvailable = false,
   paperPlacement = false,
+  level = 1,
 }) => {
   const question = state.questions.find((q) => q.id === questionId);
+  const number = state.questions.findIndex((q) => q.id === questionId) + 1;
   return (
     <AttachStimulusSection
       state={state}
-      attachedIds={question?.modifiedStimulusIds}
+      attachedIds={
+        level === 2
+          ? question?.modifiedLevel2?.stimulusIds
+          : question?.modifiedStimulusIds
+      }
       calculatorAvailable={calculatorAvailable}
       wordBankAvailable={wordBankAvailable}
       paperPlacement={paperPlacement}
       ownerNoun="modified version"
-      ownerLabel={`Q${state.questions.findIndex((q) => q.id === questionId) + 1} modified`}
-      emptyValue="Same as the question"
+      ownerLabel={
+        level === 2 ? `Q${number} modified Level 2` : `Q${number} modified`
+      }
+      emptyValue={level === 2 ? 'Same as Level 1' : 'Same as the question'}
       anchor={tourTypeAttr('quiz-editor.modified-stimuli', 'quiz')}
       onToggle={(stimulusId) =>
-        state.toggleStimulusOnQuestion(stimulusId, questionId, true)
+        state.toggleStimulusOnQuestion(
+          stimulusId,
+          questionId,
+          level === 2 ? 'level2' : true
+        )
       }
     />
   );
