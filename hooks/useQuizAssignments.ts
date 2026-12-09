@@ -3134,7 +3134,7 @@ export const useQuizAssignments = (
             ctx.questionsById.values(),
             responseKey,
             data,
-            servedModificationLevel(ctx, data.studentUid)
+            servedModificationLevel(ctx, data)
           ),
           graded.servedIds
         );
@@ -3149,7 +3149,7 @@ export const useQuizAssignments = (
         const rubricsForStudent = limitKeyToServed(
           revealedRubricsFor(
             revealedRubrics,
-            servedModificationLevel(ctx, data.studentUid)
+            servedModificationLevel(ctx, data)
           ),
           graded.servedIds
         );
@@ -3369,11 +3369,11 @@ export const useQuizAssignments = (
                   ctx.questionsById.values(),
                   responseKey,
                   cleared,
-                  servedModificationLevel(ctx, cleared.studentUid)
+                  servedModificationLevel(ctx, cleared)
                 ),
                 rubrics: revealedRubricsFor(
                   opts.rubrics,
-                  servedModificationLevel(ctx, cleared.studentUid)
+                  servedModificationLevel(ctx, cleared)
                 ),
               }
             ),

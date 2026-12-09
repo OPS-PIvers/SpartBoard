@@ -19,7 +19,7 @@
  *     the period from the classId via the roster.
  */
 
-import { modificationLevelOf } from '@/utils/quizModificationLevels';
+import { servedLevelOf } from '@/utils/quizModificationLevels';
 import { Button } from '@/components/common/Button';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
@@ -2424,7 +2424,7 @@ export const ActiveQuiz: React.FC<{
   const quoteEditorRef = useRef<WrittenResponseEditorHandle | null>(null);
   // Speech to text (D15): any student whose override carries it, signed in or not.
   const speechToText = override?.speechToText === true && !watching;
-  const modificationLevel = modificationLevelOf(override);
+  const modificationLevel = servedLevelOf(myResponse, override);
   const dictationLangs = useMemo(
     () => dictationLanguages(override?.language),
     [override?.language]
@@ -6982,7 +6982,7 @@ export const PublishedScoreReview: React.FC<{
   // entirely when the quiz has no auto-graded questions at all. Restricted
   // to the served subset (M17 §3a-F) — an unmodified question the student
   // was never served must not count toward this denominator.
-  const modificationLevel = modificationLevelOf(override);
+  const modificationLevel = servedLevelOf(myResponse, override);
   const wordingLevel =
     session.sessionMode === 'student' ? modificationLevel : 0;
   const publicQuestions = (

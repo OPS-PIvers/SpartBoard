@@ -296,6 +296,8 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
+import { ModificationLevelBadge } from './results/ModificationLevelBadge';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -1644,7 +1646,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         question,
         response.studentUid,
         overridesBySourcedId,
-        targetRefKeyByStudentUid
+        targetRefKeyByStudentUid,
+        response.modificationLevel
       ).rubric,
     [overridesBySourcedId, targetRefKeyByStudentUid]
   );
@@ -2978,6 +2981,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           )}
           {effectiveScreen === 'students' && (
             <StudentsScreen
+              levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
               rubricFor={printRubric}
               liveLogByKey={liveLogByKey}
               paperCopyBatchIds={paperCopyBatchIds}
@@ -4924,6 +4928,8 @@ const StudentsScreen: React.FC<{
   resultsTabWarningThreshold: number;
   addToast: (message: string, type?: import('@/types').Toast['type']) => void;
   fibGrading?: FibGradingContext | null;
+  /** Tag each student with the modified level they took. */
+  levelsOn?: boolean;
   studentResultsActions?: StudentResultsActions;
   onPrintStudents?: (responseKeys: string[]) => void;
   onReopenStudents?: (responseKeys: string[]) => Promise<boolean>;
@@ -4968,6 +4974,7 @@ const StudentsScreen: React.FC<{
   resultsTabWarningThreshold,
   addToast,
   fibGrading = null,
+  levelsOn = false,
   studentResultsActions,
   onPrintStudents,
   onReopenStudents,
@@ -5428,6 +5435,9 @@ const StudentsScreen: React.FC<{
                       </span>
                     ) : null;
                   })()}
+                  {levelsOn && (
+                    <ModificationLevelBadge response={r} source={fibGrading} />
+                  )}
                   {servedVersionLabels(
                     session?.bankSlots,
                     r.servedQuestionIds
@@ -5648,12 +5658,7 @@ const StudentsScreen: React.FC<{
                             />
                           </span>
                         )}
-                        {/* Fresh responses now carry preSyncVersion: 0
-                         * so the server-side sync query
-                         * (`where('preSyncVersion', '==', 0)`) can find
-                         * untagged rows. The chip should only render once
-                         * a sync has actually tagged the response — i.e.
-                         * when the value is greater than zero. */}
+                        {/* Shown only once a sync tagged the response (preSyncVersion > 0). */}
                         {typeof r.preSyncVersion === 'number' &&
                           r.preSyncVersion > 0 && (
                             <span
@@ -5705,12 +5710,7 @@ const StudentsScreen: React.FC<{
                     className="flex items-center shrink-0"
                     style={{ gap: 'min(6px, 1.5cqmin)' }}
                   >
-                    {/* Unlock-results action — only when this student is
-                  currently locked out of viewing published results.
-                  Decrements `resultsTabWarnings` by 1 and clears the
-                  flag; one more tab-switch re-locks them (zero grace
-                  warnings post-unlock, matching QuizLiveMonitor's
-                  behavior). */}
+                    {/* Unlock results: only when this student is locked out of published results. */}
                     {canUnlockResults && (
                       <button
                         type="button"

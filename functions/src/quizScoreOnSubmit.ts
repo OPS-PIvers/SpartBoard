@@ -1,6 +1,6 @@
 // Scores a student's submitted quiz attempt so they see it at once (quiz-score-on-submit).
 import {
-  modificationLevelOf,
+  servedLevelOf,
   type ServedModificationLevel,
 } from './quizModificationLevels.gen';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -300,12 +300,7 @@ export async function handleScoreQuizOnSubmit(
     answerPoints: session.answerPoints === true,
     extraPickScoring: session.extraPickScoring === true,
     // Only a student-paced session shows the modified prompt.
-    modificationLevel:
-      session.sessionMode === 'student'
-        ? modificationLevelOf(
-            asRecord(asRecord(assignment.overridesByStudentUid)[callerUid])
-          )
-        : 0,
+    modificationLevel: 0,
   };
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(responseRef);
@@ -318,7 +313,19 @@ export async function handleScoreQuizOnSubmit(
     const stamped: unknown = data.scoredOnSubmitAttempt;
     if (typeof stamped === 'number' && attempt <= stamped)
       return { score: null };
-    const result = scoreAttempt(data, ctx, snap.id);
+    // The level saved when the student started wins over a later override edit.
+    const level =
+      session.sessionMode === 'student'
+        ? servedLevelOf(
+            data,
+            asRecord(asRecord(assignment.overridesByStudentUid)[callerUid])
+          )
+        : 0;
+    const result = scoreAttempt(
+      data,
+      { ...ctx, modificationLevel: level },
+      snap.id
+    );
     if (!result) return { score: null };
     // Right/wrong stays off the student-readable doc unless their results show responses.
     const { visibility } = resolveServerResultsVisibility(

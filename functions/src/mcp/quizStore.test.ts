@@ -588,3 +588,78 @@ describe('reconcileQuestionOrder', () => {
     expect(reconcileQuestionOrder(undefined, questions)).toBeUndefined();
   });
 });
+
+describe('modified wording levels', () => {
+  const mc: FriendlyQuestion = {
+    type: 'multiple_choice',
+    text: 'What pulls things down?',
+    correct_answer: 'Gravity',
+    incorrect_answers: ['Wind'],
+  };
+
+  it('writes and reads both levels with the same answer key', () => {
+    const q = store({
+      ...mc,
+      modified_text: 'What makes things fall?',
+      level2_text: 'Things fall. Why?',
+    });
+    expect(q.modifiedText).toBe('What makes things fall?');
+    expect(q.modifiedLevel2).toEqual({ text: 'Things fall. Why?' });
+    expect(q.correctAnswer).toBe('Gravity');
+    expect(toFriendlyQuestion(q)).toMatchObject({
+      modified_text: 'What makes things fall?',
+      level2_text: 'Things fall. Why?',
+    });
+  });
+
+  it('clears a level with null and keeps Level 2 stimuli', () => {
+    const existing = store({ ...mc, modified_text: 'A', level2_text: 'B' });
+    existing.modifiedLevel2 = { text: 'B', stimulusIds: ['s1'] };
+    const q = store(
+      { ...mc, id: existing.id, modified_text: null, level2_text: null },
+      existing
+    );
+    expect(q.modifiedText).toBeUndefined();
+    expect(q.modifiedLevel2).toEqual({ stimulusIds: ['s1'] });
+  });
+
+  it('keeps both levels cleared when a new prompt comes back with the old wording', () => {
+    const existing = store({ ...mc, modified_text: 'A', level2_text: 'B' });
+    const q = store(
+      {
+        ...mc,
+        id: existing.id,
+        text: 'A new prompt',
+        modified_text: 'A',
+        level2_text: 'B',
+      },
+      existing
+    );
+    expect(q.modifiedText).toBeUndefined();
+    expect(q.modifiedLevel2).toBeUndefined();
+    const fresh = store(
+      { ...mc, id: existing.id, text: 'A new prompt', modified_text: 'New A' },
+      existing
+    );
+    expect(fresh.modifiedText).toBe('New A');
+  });
+
+  it('refuses modified wording on a random-number question', () => {
+    const existing = {
+      ...store({ ...mc, type: 'fill_in_blank', correct_answer: '4' }),
+      calc: { variables: [] },
+    } as StoredQuestion;
+    expect(() =>
+      store(
+        {
+          type: 'fill_in_blank',
+          text: existing.text,
+          correct_answer: '4',
+          id: existing.id,
+          modified_text: 'Easier',
+        },
+        existing
+      )
+    ).toThrow(/random-number/);
+  });
+});

@@ -8,8 +8,8 @@ import {
 } from '@/utils/quizCalculated';
 import { deleteField } from 'firebase/firestore';
 import {
-  modificationLevelOf,
   modifiedPartsFor,
+  servedLevelOf,
   withModificationLevel,
   type ServedModificationLevel,
 } from '@/utils/quizModificationLevels';
@@ -105,10 +105,10 @@ export function servedModificationLevel(
     ResponseGradingContext,
     'overridesByStudentUid' | 'modifiedWording'
   >,
-  studentUid: string
+  response: Pick<QuizResponse, 'studentUid' | 'modificationLevel'>
 ): ServedModificationLevel {
   return ctx.modifiedWording === true
-    ? modificationLevelOf(ctx.overridesByStudentUid[studentUid])
+    ? servedLevelOf(response, ctx.overridesByStudentUid[response.studentUid])
     : 0;
 }
 
@@ -376,7 +376,7 @@ export function gradeResponseForPublish(
     // and the archive would silently disagree with the live results
     // view forever after.
     const manualGrade = scoringGradeFor(data.grading, q);
-    const level = servedModificationLevel(ctx, data.studentUid);
+    const level = servedModificationLevel(ctx, data);
     const levelled = withModificationLevel(q, level);
     const result = applyMediaSlots(
       q,
@@ -515,7 +515,7 @@ export function refreshedKeyFields(
         dedupeQuestionsById(quiz.questions),
         responseKey,
         data,
-        servedModificationLevel(ctx, data.studentUid)
+        servedModificationLevel(ctx, data)
       )
   );
   refresh(
@@ -532,7 +532,7 @@ export function refreshedKeyFields(
     () =>
       revealedRubricsFor(
         buildRevealedRubrics(quiz),
-        servedModificationLevel(ctx, data.studentUid)
+        servedModificationLevel(ctx, data)
       )
   );
   refresh(
@@ -710,13 +710,10 @@ export function classPublishPatcher(
         ctx.questionsById.values(),
         responseKey,
         data,
-        servedModificationLevel(ctx, data.studentUid)
+        servedModificationLevel(ctx, data)
       ),
       rubricExamples,
       explanations,
-      rubrics: revealedRubricsFor(
-        rubrics,
-        servedModificationLevel(ctx, data.studentUid)
-      ),
+      rubrics: revealedRubricsFor(rubrics, servedModificationLevel(ctx, data)),
     });
 }

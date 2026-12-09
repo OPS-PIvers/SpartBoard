@@ -6756,6 +6756,8 @@ export interface QuizResponse extends StaffResponseFields {
   submittedAt: number | null;
   /** Server-written at turn-in (functions/src/quizTurnIn.ts); read through `trustedTurnInMs`. */
   turnIn?: TurnInStamp;
+  /** Server-written when the student starts (functions/src/quizModificationStamp.ts); read through `servedLevelOf`. */
+  modificationLevel?: 0 | 1 | 2;
   /**
    * Tracks how many times the student left the quiz tab or minimized the window.
    * Used for maintaining quiz integrity.
