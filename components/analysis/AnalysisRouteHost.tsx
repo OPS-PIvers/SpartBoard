@@ -193,13 +193,17 @@ export const AnalysisPage: React.FC<{
       )
     : null;
   const prof = selected ? proficiency.valueFor(selected.id) : null;
-  const scale = prof
+  const freshScale = prof
     ? scaleForChoice(
         prof.scale,
         proficiency.scaleOptions,
         proficiency.districtScale
       )
     : source.scale;
+  // Keep one scale object while its contents match, so the cards' memos hold.
+  const [scale, setScale] = useState(freshScale);
+  if (JSON.stringify(scale) !== JSON.stringify(freshScale))
+    setScale(freshScale);
   const method = prof?.method ?? DEFAULT_GRADEBOOK_SETTINGS.method;
 
   const classOf = useCallback(

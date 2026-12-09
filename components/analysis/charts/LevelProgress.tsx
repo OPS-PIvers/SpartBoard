@@ -66,7 +66,7 @@ export const LevelProgress: React.FC<LevelProgressProps> = ({
   return (
     <div className="flex flex-col gap-4">
       <LevelLegend scale={scale} />
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-8 gap-y-6 p-0">
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-x-8 gap-y-6 p-0">
         {shown.map((t) => (
           <ProgressChart
             key={t.id}
@@ -87,13 +87,22 @@ const ProgressChart: React.FC<{
   points: LevelSharePoint[];
   onSelectTarget?: (id: string) => void;
 }> = ({ target, scale, points, onSelectTarget }) => {
-  const [hover, setHover] = useState<number | null>(null);
+  const [rawHover, setHover] = useState<number | null>(null);
+  const hover = rawHover !== null && rawHover < points.length ? rawHover : null;
   const colors = levelColors(scale);
   const paths = bands(points, scale.levels.length);
   const xs = points.length === 1 ? [W / 2] : xsFor(points);
   const last = points[points.length - 1];
   const top = scale.levels[0].name;
   const active = hover === null ? null : points[hover];
+  // The tooltip stays inside the chart: pinned left, centered or pinned right by where the crosshair is.
+  const tipX = hover === null ? 0 : xs[hover] / W;
+  const tipAt =
+    tipX < 1 / 3
+      ? { cls: 'left-0', style: undefined }
+      : tipX > 2 / 3
+        ? { cls: 'right-0', style: undefined }
+        : { cls: '-translate-x-1/2', style: { left: `${tipX * 100}%` } };
 
   const nearest = (clientX: number, box: DOMRect) => {
     const x = ((clientX - box.left) / box.width) * W;
@@ -202,16 +211,20 @@ const ProgressChart: React.FC<{
                 style={{ left: `${(xs[hover] / W) * 100}%` }}
               />
               <div
-                className={`pointer-events-none absolute top-2 z-10 w-max max-w-[240px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-lg ${xs[hover] > W / 2 ? '-translate-x-full' : ''}`}
-                style={{
-                  left: `calc(${(xs[hover] / W) * 100}% ${xs[hover] > W / 2 ? '- 8px' : '+ 8px'})`,
-                }}
+                className={`pointer-events-none absolute top-2 z-10 w-max max-w-[min(220px,100%)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-lg ${tipAt.cls}`}
+                style={tipAt.style}
               >
                 <div className="font-semibold text-slate-900">
                   {day(active.at)}
                 </div>
                 <div className="truncate text-slate-500">
                   {active.titles.join(', ')}
+                </div>
+                <div className="text-slate-500">
+                  <Private>
+                    {active.n} of {active.total}
+                  </Private>{' '}
+                  assessed
                 </div>
                 <ul className="m-0 mt-1.5 flex list-none flex-col gap-0.5 p-0">
                   {scale.levels.map((l, i) => (
@@ -248,6 +261,7 @@ const ProgressChart: React.FC<{
         <thead>
           <tr>
             <th scope="col">Date</th>
+            <th scope="col">Assessed</th>
             {scale.levels.map((l) => (
               <th key={l.name} scope="col">
                 {l.name}
@@ -259,6 +273,11 @@ const ProgressChart: React.FC<{
           {points.map((p) => (
             <tr key={p.at}>
               <th scope="row">{day(p.at)}</th>
+              <td>
+                <Private>
+                  {p.n} of {p.total}
+                </Private>
+              </td>
               {p.counts.map((c, i) => (
                 <td key={i}>
                   <Private>{c}</Private>

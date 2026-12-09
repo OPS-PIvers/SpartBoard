@@ -97,11 +97,13 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
                       <button
                         key={i}
                         type="button"
-                        {...tourFieldAttr(
-                          'analysis.level-segment',
-                          'analysis',
-                          `${t.id}:${i}`
-                        )}
+                        {...(c > 0
+                          ? tourFieldAttr(
+                              'analysis.level-segment',
+                              'analysis',
+                              `${t.id}:${i}`
+                            )
+                          : {})}
                         disabled={c === 0}
                         aria-hidden={c === 0 || undefined}
                         tabIndex={c === 0 ? -1 : undefined}

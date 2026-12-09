@@ -111,6 +111,7 @@ describe('levelProgress', () => {
     expect(points?.[0].n).toBe(1);
     expect(points?.[0].counts[scale.levels.length - 1]).toBe(1);
     expect(points?.[1].n).toBe(2);
+    expect(points?.[1].total).toBe(2);
     expect(points?.[1].counts[0]).toBe(1);
   });
 

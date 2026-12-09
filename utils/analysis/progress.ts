@@ -10,12 +10,15 @@ import type { AnalysisColumn, AnalysisData } from './analysisData';
 type Evidence = { pct: number; at: number };
 
 export interface LevelSharePoint {
-  /** Start of the local day of the assessments in this point. */
+  /** Start of the local day the evidence in this point was submitted. */
   at: number;
   titles: string[];
-  /** Students at each level, top level first, counting evidence up to this date. */
+  /** Students at each level, top level first, counting evidence submitted by the end of this day. */
   counts: number[];
+  /** Students with evidence so far. */
   n: number;
+  /** Students in the selection. */
+  total: number;
 }
 
 const dayStart = (ms: number): number => {
@@ -23,7 +26,7 @@ const dayStart = (ms: number): number => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 };
 
-/** ANALYSIS.md D17: per target, one point per assessment date with the students at each level so far. */
+/** ANALYSIS.md D17: per target, one point per submission date with the students at each level so far. */
 export function levelProgress(
   data: AnalysisData,
   columns: readonly AnalysisColumn[],
@@ -33,46 +36,51 @@ export function levelProgress(
   scale: ProficiencyScale
 ): Map<string, LevelSharePoint[]> {
   const wanted = new Set(targetIds);
-  const ordered = [...columns].sort((a, b) => a.sortAt - b.sortAt);
-  const seen = new Map<string, Map<string, Evidence[]>>();
-  const out = new Map<string, LevelSharePoint[]>();
-  for (const c of ordered) {
-    const touched = new Set<string>();
+  const events: {
+    targetId: string;
+    uid: string;
+    pct: number;
+    at: number;
+    title: string;
+  }[] = [];
+  for (const c of columns) {
     for (const uid of uids) {
       const { row, final } = data.cell(c.sessionId, uid);
       for (const e of evidenceForCell(row, final, c.config)) {
-        if (!wanted.has(e.targetId)) continue;
-        const byUid = seen.get(e.targetId) ?? new Map<string, Evidence[]>();
-        const list = byUid.get(uid) ?? [];
-        list.push({ pct: e.pct, at: e.at });
-        byUid.set(uid, list);
-        seen.set(e.targetId, byUid);
-        touched.add(e.targetId);
+        if (wanted.has(e.targetId)) events.push({ ...e, uid, title: c.title });
       }
     }
-    for (const targetId of touched) {
+  }
+  events.sort((a, b) => a.at - b.at);
+
+  const seen = new Map<string, Map<string, Evidence[]>>();
+  const out = new Map<string, LevelSharePoint[]>();
+  let i = 0;
+  while (i < events.length) {
+    const day = dayStart(events[i].at);
+    const titles = new Map<string, Set<string>>();
+    for (; i < events.length && dayStart(events[i].at) === day; i++) {
+      const e = events[i];
+      const byUid = seen.get(e.targetId) ?? new Map<string, Evidence[]>();
+      const list = byUid.get(e.uid) ?? [];
+      list.push({ pct: e.pct, at: e.at });
+      byUid.set(e.uid, list);
+      seen.set(e.targetId, byUid);
+      const t = titles.get(e.targetId) ?? new Set<string>();
+      t.add(e.title);
+      titles.set(e.targetId, t);
+    }
+    for (const [targetId, t] of titles) {
       const counts = scale.levels.map(() => 0);
-      const byUid = seen.get(targetId) ?? new Map<string, Evidence[]>();
       let n = 0;
-      for (const pts of byUid.values()) {
+      for (const pts of seen.get(targetId)?.values() ?? []) {
         const level = proficiencyLevel(combineEvidence(pts, method), scale);
         if (level === null) continue;
         counts[level] += 1;
         n += 1;
       }
       const points = out.get(targetId) ?? [];
-      const at = dayStart(c.sortAt);
-      const last = points[points.length - 1];
-      if (last?.at === at) {
-        points[points.length - 1] = {
-          at,
-          titles: [...last.titles, c.title],
-          counts,
-          n,
-        };
-      } else {
-        points.push({ at, titles: [c.title], counts, n });
-      }
+      points.push({ at: day, titles: [...t], counts, n, total: uids.length });
       out.set(targetId, points);
     }
   }
