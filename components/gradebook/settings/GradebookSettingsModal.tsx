@@ -55,7 +55,7 @@ export interface GradebookSettingsModalViewProps extends Omit<
   configForClass: (rosterId: string) => GradebookConfigEntry;
   actions: GradebookSettingsActions;
   /** ANALYSIS.md D12: the current class's Course setting, read-only here. */
-  courseProficiency?: ProficiencyValue & { onOpen: () => void };
+  courseProficiency?: ProficiencyValue & { onOpen?: () => void };
 }
 
 const ICON_BTN =
@@ -467,7 +467,9 @@ export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
         course && classId
           ? {
               ...course,
-              onOpen: () => spaNavigate(buildAnalysisPath(classId)),
+              onOpen: canAccessFeature('analysis')
+                ? () => spaNavigate(buildAnalysisPath(classId))
+                : undefined,
             }
           : undefined
       }

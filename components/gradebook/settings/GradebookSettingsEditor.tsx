@@ -53,7 +53,8 @@ interface EditorProps {
     onCommit: (scale: ProficiencyScale) => void;
   };
   /** ANALYSIS.md D12: the class's Course setting, shown read-only with a way to change it in Analysis. */
-  courseProficiency?: ProficiencyValue & { onOpen: () => void };
+  /** Without onOpen (no Analysis access) the Course setting shows read-only with no link. */
+  courseProficiency?: ProficiencyValue & { onOpen?: () => void };
 }
 
 const VIS_ORDER: FlagVisibility[] = ['off', 'teacher', 'students'];
@@ -576,7 +577,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
           idPrefix="gb-set"
           sharedScaleEdit={sharedScaleEdit}
         />
-        {courseProficiency && (
+        {courseProficiency?.onOpen && (
           <div>
             <Button
               variant="outline"
