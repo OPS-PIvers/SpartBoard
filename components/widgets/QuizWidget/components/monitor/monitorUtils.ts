@@ -21,6 +21,14 @@ export interface StudentFlags {
 
 export const NO_FLAGS: StudentFlags = { handMinutes: null, idleMinutes: null };
 
+/** Attempts a response holds, counting a retake in progress. */
+export function monitorAttemptCount(
+  r: Pick<QuizResponse, 'status' | 'completedAttempts'>
+): number {
+  const done = r.completedAttempts ?? 0;
+  return r.status === 'completed' ? Math.max(done, 1) : done + 1;
+}
+
 /** Approved 4-band row tint scale: green >=80, yellow 60-79, orange 40-59, red <40. */
 export function proficiencyBand(score: number): ProficiencyBand {
   if (score >= 80) return 'hi';

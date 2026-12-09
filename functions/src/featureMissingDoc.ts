@@ -104,6 +104,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'scoreboard-custom-points',
   'assign-manual-close',
   'absent-blocks-assignment',
+  'delete-attempt',
   'modification-levels',
   'checklist-face-edit',
   'support-staff',

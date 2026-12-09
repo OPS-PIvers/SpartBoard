@@ -12526,6 +12526,8 @@ export type GlobalFeature =
   | 'assign-manual-close'
   /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
   | 'absent-blocks-assignment'
+  /** Assignment monitors: a teacher deletes one of a student's attempts. */
+  | 'delete-attempt'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */

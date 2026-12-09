@@ -55,6 +55,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'dashboard-import',
   'dashboard-layout',
   'dashboard-sharing',
+  'delete-attempt',
   'district-library',
   'document-camera-pro',
   'drawing-ai',
