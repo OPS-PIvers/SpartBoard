@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Private } from '@/components/gradebook/Private';
 import { LevelLegend } from './LevelLegend';
 import {
@@ -64,18 +65,19 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(64px,140px)_minmax(0,1fr)_auto]">
                 <span className="min-w-0" title={t.label}>
                   {onSelectTarget ? (
-                    <button
-                      type="button"
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      anchor={tourFieldAttr(
                         'analysis.level-standard',
                         'analysis',
                         t.id
                       )}
                       onClick={() => onSelectTarget(t.id)}
-                      className="block max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-brand-blue-primary hover:underline"
+                      size="sm"
+                      underline
+                      className="block! max-w-full truncate text-left text-slate-900!"
                     >
                       {t.code}
-                    </button>
+                    </TextLinkButton>
                   ) : (
                     <b className="block truncate text-sm text-slate-900">
                       {t.code}
