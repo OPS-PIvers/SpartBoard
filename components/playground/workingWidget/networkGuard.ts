@@ -288,11 +288,15 @@ export const installNetworkGuard = (
           const blob = URL.createObjectURL(
             new Blob([source], { type: 'text/javascript' })
           );
-          return Reflect.construct(
-            target,
-            [blob, ...args.slice(1)],
-            newTarget
-          ) as object;
+          try {
+            return Reflect.construct(
+              target,
+              [blob, ...args.slice(1)],
+              newTarget
+            ) as object;
+          } finally {
+            URL.revokeObjectURL(blob);
+          }
         },
       }
     );

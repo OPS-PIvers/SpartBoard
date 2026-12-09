@@ -62,6 +62,16 @@ export function guardWorkerScope(
     }
   };
 
+  // Built workers read self.location.href for import.meta.url, so it names the real script, not the blob.
+  try {
+    Object.defineProperty(scope, 'location', {
+      configurable: true,
+      value: new URL(scriptUrl),
+    });
+  } catch {
+    // Left as the blob address.
+  }
+
   const realFetch = scope.fetch.bind(scope);
   scope.fetch = (input, init) => {
     const isRequest =
@@ -142,7 +152,11 @@ export function guardWorkerScope(
     const blob = URL.createObjectURL(
       new Blob([source], { type: 'text/javascript' })
     );
-    return Reflect.construct(target, [blob, ...args.slice(1)], newTarget);
+    try {
+      return Reflect.construct(target, [blob, ...args.slice(1)], newTarget);
+    } finally {
+      URL.revokeObjectURL(blob);
+    }
   });
   wrap('SharedWorker', () => {
     throw new DOMException(message, 'SecurityError');
@@ -158,11 +172,13 @@ export function workerBootstrap(
   channel: string
 ): string {
   const text = JSON.stringify;
+  // A block keeps these names out of a classic worker's global scope, where the real script runs.
   const guard = [
+    '{',
     `const boot = ${bootSource};`,
     `(${guardSource})(self, ${text(href)}, ${text(channel)}, (h, m) => boot(${text(guardSource)}, ${text(bootSource)}, h, m, ${text(channel)}));`,
   ].join('\n');
-  if (!isModule) return `${guard}\nimportScripts(${text(href)});`;
+  if (!isModule) return `${guard}\n}\nimportScripts(${text(href)});`;
   return [
     guard,
     'const held = [];',
@@ -172,5 +188,6 @@ export function workerBootstrap(
     "  self.removeEventListener('message', hold);",
     "  for (const e of held) self.dispatchEvent(new MessageEvent('message', { data: e.data, ports: [...e.ports] }));",
     '}, (err) => { setTimeout(() => { throw err; }); });',
+    '}',
   ].join('\n');
 }

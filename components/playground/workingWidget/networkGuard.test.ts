@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   answerCallables,
@@ -173,6 +174,12 @@ describe('installNetworkGuard', () => {
     // eslint-disable-next-line @typescript-eslint/unbound-method
     const realCreate = URL.createObjectURL;
     const sources: string[] = [];
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const realRevoke = URL.revokeObjectURL;
+    const revoked: string[] = [];
+    URL.revokeObjectURL = (url: string) => {
+      revoked.push(url);
+    };
     URL.createObjectURL = (blob: Blob | MediaSource) => {
       sources.push(blob as unknown as string);
       return `blob:${window.location.origin}/${sources.length}`;
@@ -201,6 +208,11 @@ describe('installNetworkGuard', () => {
       runWorker(source, 'self', 'importScripts')(scope, importScripts);
       const href = `${window.location.origin}/assets/w.js`;
       expect(importScripts).toHaveBeenCalledWith(href);
+      expect(revoked).toEqual([`blob:${window.location.origin}/1`]);
+      expect((scope.location as URL).href).toBe(href);
+      expect(new URL('model.bin', (scope.location as URL).href).href).toBe(
+        `${window.location.origin}/assets/model.bin`
+      );
 
       const workerFetch = scope.fetch as typeof fetch;
       await expect(
@@ -235,7 +247,31 @@ describe('installNetworkGuard', () => {
       expect(win.Worker).not.toBe(realWorker);
       win.Worker = realWorker;
       URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
     }
+  });
+
+  it('keeps its own names out of a classic worker, so the real script can reuse them', () => {
+    const href = 'https://localhost/assets/classic.js';
+    const source = workerBootstrap(
+      guardWorkerScope.toString(),
+      workerBootstrap.toString(),
+      href,
+      false,
+      'unused'
+    );
+    const context = vm.createContext({ fetch: vi.fn(), seen: null });
+    context.self = context;
+    // Scripts in one global share top-level names, as importScripts does in a worker.
+    context.importScripts = (url: string) => {
+      expect(url).toBe(href);
+      vm.runInContext(
+        'const boot = 1; const held = 2; seen = boot + held;',
+        context
+      );
+    };
+    vm.runInContext(source, context);
+    expect(context.seen).toBe(3);
   });
 
   it('holds messages until a module worker has loaded', async () => {
