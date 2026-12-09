@@ -5,8 +5,8 @@ import { Private } from '@/components/gradebook/Private';
 import { LevelLegend } from './LevelLegend';
 import {
   leveledScores,
-  levelRamp,
-  levelTextOnFill,
+  levelColors,
+  textOnFill,
   type StandardsStudent,
   type StandardsTarget,
 } from './levels';
@@ -37,8 +37,7 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
   if (targets.length === 0 || students.length === 0) {
     return <div className="text-xs text-slate-500">{empty}</div>;
   }
-  const n = scale.levels.length;
-  const ramp = levelRamp(n);
+  const ramp = levelColors(scale);
   const top = scale.levels[0].name;
   return (
     <div className="flex flex-col gap-4">
@@ -109,7 +108,7 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
                               picked === i ? null : { target: t.id, level: i }
                             )
                           }
-                          className={`grid min-w-[28px] place-items-center text-xs font-semibold tabular-nums transition-opacity first:rounded-l last:rounded-r focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${levelTextOnFill(i, n)} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
+                          className={`grid min-w-[28px] place-items-center text-xs font-semibold tabular-nums transition-opacity first:rounded-l last:rounded-r focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${textOnFill(ramp[i])} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
                           style={{
                             flexGrow: c,
                             flexBasis: 0,

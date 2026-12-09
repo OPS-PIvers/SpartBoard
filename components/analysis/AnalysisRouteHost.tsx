@@ -95,6 +95,7 @@ export const AnalysisRouteHost: React.FC = () => {
   const { courses } = useCourses(!!uid);
   const proficiency: AnalysisProficiency = useMemo(
     () => ({
+      loading: gb.loading,
       scaleOptions: gb.scaleOptions,
       districtScale: gb.districtScale,
       valueFor: (id) =>
@@ -125,6 +126,8 @@ export const AnalysisRouteHost: React.FC = () => {
 };
 
 export interface AnalysisProficiency {
+  /** True until saved settings load, so a save can't overwrite them with the seed. */
+  loading: boolean;
   scaleOptions: GradebookScaleOption[];
   districtScale: ProficiencyScale;
   valueFor: (rosterId: string) => CourseProficiencyValue;
@@ -159,7 +162,8 @@ export const AnalysisPage: React.FC<{
         .sort((a, b) => a.name.localeCompare(b.name)),
     [allRosters]
   );
-  const [classId, setClassId] = useState(initialClass);
+  const [picked, setClassId] = useState(initialClass);
+  const classId = rosters.some((r) => r.id === picked) ? picked : ALL;
   const selected = rosters.find((r) => r.id === classId) ?? null;
   const [profOpen, setProfOpen] = useState(false);
 
@@ -312,7 +316,7 @@ export const AnalysisPage: React.FC<{
           method={method}
           scale={scale}
           actions={
-            selected ? (
+            selected && !proficiency.loading ? (
               <Button
                 variant="quiet"
                 size="sm"

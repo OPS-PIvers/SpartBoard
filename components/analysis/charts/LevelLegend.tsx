@@ -1,14 +1,14 @@
 import React from 'react';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { bandRanges } from './bands';
-import { levelRamp } from './levels';
+import { levelColors } from './levels';
 
 /** A circle filled by level: full at the top level, an empty ring at the bottom. */
-export const LevelGlyph: React.FC<{ level: number; count: number }> = ({
-  level,
-  count,
-}) => {
-  const color = levelRamp(count)[level];
+export const LevelGlyph: React.FC<{
+  level: number;
+  count: number;
+  color: string;
+}> = ({ level, count, color }) => {
   const share = count === 1 ? 1 : (count - 1 - level) / (count - 1);
   const r = 5;
   const a = share * 2 * Math.PI;
@@ -48,13 +48,17 @@ export const LevelLegend: React.FC<{
   glyph?: boolean;
 }> = ({ scale, glyph = false }) => {
   const n = scale.levels.length;
-  const ramp = levelRamp(n);
+  const ramp = levelColors(scale);
   return (
     <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-xs text-slate-600">
       {bandRanges(scale).map(({ style, range }) => (
         <li key={style.level} className="inline-flex items-center gap-1.5">
           {glyph ? (
-            <LevelGlyph level={style.level} count={n} />
+            <LevelGlyph
+              level={style.level}
+              count={n}
+              color={ramp[style.level]}
+            />
           ) : (
             <span
               aria-hidden

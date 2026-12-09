@@ -39,6 +39,7 @@ import {
   handleRowWrite,
   handlePointerWrite,
   handleSharedConfigWrite,
+  handleClassSettingsWrite,
   handleSideDocWrite,
   handleStudentDocWrite,
 } from './gradeIndexTriggers';
@@ -701,6 +702,39 @@ describe('triggers', () => {
     });
     vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
     await handleSharedConfigWrite('plc', 'plc1');
+    expect(entryOf(stub)).toMatchObject({ status: 'hidden', pct: null });
+  });
+
+  it('re-projects a class when only its Course proficiency changes', async () => {
+    const cls = { configRef: { source: 'personal', configId: 'cfg' } };
+    const prof = {
+      ...cls,
+      proficiency: {
+        scale: { source: 'district' },
+        method: 'mean',
+        updatedAt: 1,
+      },
+    };
+    const stub = makeStubFirestore({
+      'admin_settings/gradebook_index': { enabled: true },
+      'grade_index/qs1__u1': row() as unknown as StubData,
+      'users/t1/gradebook_settings/cfg': {
+        studentVisibility: { scores: false },
+      },
+      'users/t1/gradebook_classes/r1': prof,
+      [PATH]: { entries: { qs1: { status: 'scored', pct: 80 } } },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    const event = (before: StubData, after: StubData) => ({
+      params: { uid: 't1', rosterId: 'r1' },
+      data: {
+        before: { exists: true, data: () => before },
+        after: { exists: true, data: () => after },
+      },
+    });
+    await handleClassSettingsWrite(event(prof, { ...prof, sort: 'x' }));
+    expect(entryOf(stub)).toMatchObject({ status: 'scored', pct: 80 });
+    await handleClassSettingsWrite(event(cls, prof));
     expect(entryOf(stub)).toMatchObject({ status: 'hidden', pct: null });
   });
 

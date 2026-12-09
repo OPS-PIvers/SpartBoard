@@ -452,7 +452,7 @@ export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
   if (!isOpen) return null;
   const classId = rest.currentClassId;
   const course =
-    classId && canAccessFeature('analysis')
+    classId && (canAccessFeature('analysis') || s.classProficiency.has(classId))
       ? courseProficiencyFor(classId, s.classProficiency, s.configForClass)
       : null;
   return (

@@ -306,6 +306,7 @@ export const AnalysisDevHarness: React.FC = () => {
   );
   const proficiency: AnalysisProficiency = useMemo(
     () => ({
+      loading: false,
       scaleOptions: [
         {
           value: 'district',

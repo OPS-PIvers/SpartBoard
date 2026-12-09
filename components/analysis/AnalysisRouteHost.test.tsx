@@ -59,6 +59,7 @@ vi.mock('@/hooks/useGradebookSettings', async () => {
   const core = await import('@/utils/gradebook/gradebookCore');
   return {
     useGradebookSettings: () => ({
+      loading: false,
       scaleOptions: [
         {
           value: 'district',
