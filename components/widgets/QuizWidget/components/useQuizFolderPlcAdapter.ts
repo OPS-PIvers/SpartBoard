@@ -2,11 +2,12 @@
 import { useMemo } from 'react';
 import type { Plc, QuestionBankMetadata, QuizMetadata } from '@/types';
 import {
+  presentEntries,
   shareEach,
   type FolderPlcShareAdapter,
   type FolderShareItem,
 } from '@/components/common/library/folderShare';
-import { loadOwnLivePlcEntries } from '@/hooks/usePlcLibraryEntries';
+import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 
 type BankSync = NonNullable<QuestionBankMetadata['sync']>;
 
@@ -59,12 +60,15 @@ export function useQuizFolderPlcAdapter({
       plcs: share.plcs,
       items,
       // Quiz and bank shares are synced groups, so edits already reach the PLC.
-      loadShared: async (plc) => {
+      loadShared: async (plc, keepRemoved) => {
         const shared = new Map<string, number>();
         for (const [id, b] of bankById) {
           if (b.sync?.plcIds.includes(plc.id)) shared.set(id, Infinity);
         }
-        const entries = await loadOwnLivePlcEntries(plc.id, 'quizzes', userId);
+        const entries = presentEntries(
+          await loadPlcEntries(plc.id, 'quizzes'),
+          keepRemoved
+        );
         const groups = new Set(entries.map((e) => e.data.syncGroupId));
         const quizIds = new Set(entries.map((e) => e.data.quizId));
         for (const q of ownQuizzes) {

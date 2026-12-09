@@ -6,7 +6,6 @@ import {
   onSnapshot,
   orderBy,
   query,
-  where,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -209,18 +208,11 @@ export function usePlcLibraryEntries<T, S = never, R = void>(
   );
 }
 
-/** One-shot read of the live library entries this teacher shared with a PLC (folder sharing). */
-export async function loadOwnLivePlcEntries(
+/** One-shot read of every entry in a PLC library, removed ones included (folder sharing). */
+export async function loadPlcEntries(
   plcId: string,
-  sub: string,
-  uid: string
+  sub: string
 ): Promise<{ id: string; data: Record<string, unknown> }[]> {
-  const snap = await getDocs(
-    query(collection(db, 'plcs', plcId, sub), where('sharedBy', '==', uid))
-  );
-  return snap.docs
-    .map((d) => ({ id: d.id, data: d.data() }))
-    .filter(({ data }) =>
-      isLivePlcLibraryEntry(data as { deletedAt?: number | null })
-    );
+  const snap = await getDocs(collection(db, 'plcs', plcId, sub));
+  return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }

@@ -17,7 +17,6 @@ import type { LibraryFolder, LibraryFolderPlcSync, Plc } from '@/types';
 import {
   folderSharePlan,
   itemsInFolderTree,
-  markShared,
   syncTargets,
   withPlcSync,
   type FolderPlcShareAdapter,
@@ -69,8 +68,6 @@ export function useLibraryFolderShare({
     ? (folders.find((f) => f.id === targetId) ?? null)
     : null;
 
-  // Shared item ids per PLC, read once and kept current by this hook's own writes.
-  const sharedCache = useRef(new Map<string, Map<string, number>>());
   const failedSync = useRef(new Set<string>());
   const syncRunning = useRef(false);
   const syncAgain = useRef(false);
@@ -84,39 +81,23 @@ export function useLibraryFolderShare({
     return next;
   };
 
-  const sharedFor = async (
-    a: FolderPlcShareAdapter,
-    plc: Plc
-  ): Promise<Map<string, number>> => {
-    const cached = sharedCache.current.get(plc.id);
-    if (cached) return cached;
-    const loaded = new Map(await a.loadShared(plc));
-    sharedCache.current.set(plc.id, loaded);
-    return loaded;
-  };
-
   /** Shares new items and pushes newer edits; resolves to the titles that failed. */
   const sharePass = async (
     a: FolderPlcShareAdapter,
     plc: Plc,
     itemIds: ReadonlySet<string>,
-    pushEdits: boolean
+    fromSync: boolean
   ): Promise<{ shared: number; failedIds: string[]; failed: string[] }> => {
-    const shared = await sharedFor(a, plc);
+    // Read fresh each pass: shares from card menus, other tabs or teammates land outside this hook.
+    const shared = await a.loadShared(plc, fromSync);
     const items = a.items.filter((i) => itemIds.has(i.id));
-    const plan = folderSharePlan(items, shared, pushEdits && !!a.update);
+    const plan = folderSharePlan(items, shared, fromSync && !!a.update);
     const failedIds = plan.toShare.length
       ? await a.share(plan.toShare, plc)
       : [];
     if (plan.toUpdate.length && a.update) {
       failedIds.push(...(await a.update(plan.toUpdate, plc)));
     }
-    markShared(
-      shared,
-      [...plan.toShare, ...plan.toUpdate].filter(
-        (id) => !failedIds.includes(id)
-      )
-    );
     const titleOf = new Map(items.map((i) => [i.id, i.title || 'Untitled']));
     return {
       shared: plan.toShare.filter((id) => !failedIds.includes(id)).length,
@@ -201,6 +182,8 @@ export function useLibraryFolderShare({
     const plc = adapter.plcs.find((p) => p.id === plcId);
     if (!plc) throw new Error('That PLC is no longer available.');
     const inFolder = itemsInFolderTree(target.id, folders, adapter.items);
+    // An explicit share retries items an earlier Sync pass gave up on.
+    failedSync.current.clear();
     let result: { shared: number; failed: string[] };
     try {
       result = await serial(() =>

@@ -27,7 +27,7 @@ import type {
 } from '@/types';
 import { copyEntryFolderAdapter } from '@/components/common/library/folderShare';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
-import { loadOwnLivePlcEntries } from '@/hooks/usePlcLibraryEntries';
+import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { PLC_FLASHCARD_SETS } from '@/hooks/usePlcFlashcards';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -278,8 +278,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
             folderOf: (set) => set.folderId ?? null,
             loadEntries:
               folderPlcShare.loadEntries ??
-              ((plc) =>
-                loadOwnLivePlcEntries(plc.id, PLC_FLASHCARD_SETS, userId)),
+              ((plc) => loadPlcEntries(plc.id, PLC_FLASHCARD_SETS)),
             shareOne: folderPlcShare.shareOne,
             updateOne: folderPlcShare.updateOne,
             logScope: 'FlashcardFolderShare',

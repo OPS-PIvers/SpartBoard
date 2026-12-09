@@ -20,8 +20,8 @@ export interface FolderPlcShareAdapter {
   plcs: Plc[];
   /** Every item the teacher owns in this library, with its folder. */
   items: FolderShareItem[];
-  /** Item ids already shared with the PLC, each with its shared copy's last update. */
-  loadShared: (plc: Plc) => Promise<Map<string, number>>;
+  /** Item ids already in the PLC, from any member, with the shared copy's last update; `keepRemoved` counts copies the team removed. */
+  loadShared: (plc: Plc, keepRemoved: boolean) => Promise<Map<string, number>>;
   /** Shares items with the PLC through the library's own share path; resolves to the ids that failed. */
   share: (itemIds: string[], plc: Plc) => Promise<string[]>;
   /** Pushes newer edits to shared copies; resolves to the ids that failed. Omit when shares already follow edits. */
@@ -68,15 +68,6 @@ export function withPlcSync(
   return on ? [...rest, { plcId, since: now }] : rest;
 }
 
-/** Records items as shared now in a PLC's shared map. */
-export function markShared(
-  shared: Map<string, number>,
-  itemIds: readonly string[]
-): void {
-  const now = Date.now();
-  for (const id of itemIds) shared.set(id, now);
-}
-
 /** Folders a teacher can share: their own, not the pinned source folders. */
 export const canShareFolder = (folder: LibraryFolder): boolean =>
   !isSourceFolderId(folder.id);
@@ -120,6 +111,14 @@ export async function shareEach(
   return failed;
 }
 
+type PlcEntry = { id: string; data: Record<string, unknown> };
+
+/** Entries a share pass treats as present: live ones, plus removed ones when Sync must not revive them. */
+export const presentEntries = (
+  entries: readonly PlcEntry[],
+  keepRemoved: boolean
+): PlcEntry[] => entries.filter((e) => keepRemoved || e.data.deletedAt == null);
+
 /** Adapter for a library whose PLC shares are synced groups (edits already reach the PLC). */
 export function syncGroupFolderAdapter<
   T extends { id: string; title: string },
@@ -136,8 +135,8 @@ export function syncGroupFolderAdapter<
   items: readonly T[];
   folderOf: (item: T) => string | null;
   syncGroupOf: (item: T) => string | undefined;
-  /** The teacher's live PLC entries for this library. */
-  loadEntries: (plc: Plc) => Promise<{ data: Record<string, unknown> }[]>;
+  /** Every entry in this PLC library, removed ones included. */
+  loadEntries: (plc: Plc) => Promise<PlcEntry[]>;
   shareOne: (item: T, plc: Plc) => Promise<void>;
   logScope: string;
 }): FolderPlcShareAdapter {
@@ -149,9 +148,11 @@ export function syncGroupFolderAdapter<
       title: i.title,
       folderId: folderOf(i),
     })),
-    loadShared: async (plc) => {
+    loadShared: async (plc, keepRemoved) => {
       const groups = new Set(
-        (await loadEntries(plc)).map((e) => e.data.syncGroupId)
+        presentEntries(await loadEntries(plc), keepRemoved).map(
+          (e) => e.data.syncGroupId
+        )
       );
       const shared = new Map<string, number>();
       for (const item of items) {
@@ -193,9 +194,8 @@ export function copyEntryFolderAdapter<
   plcs: Plc[];
   items: readonly T[];
   folderOf: (item: T) => string | null;
-  loadEntries: (
-    plc: Plc
-  ) => Promise<{ id: string; data: Record<string, unknown> }[]>;
+  /** Every entry in this PLC library, removed ones included. */
+  loadEntries: (plc: Plc) => Promise<PlcEntry[]>;
   shareOne: (item: T, plc: Plc) => Promise<void>;
   updateOne: (item: T, plc: Plc) => Promise<void>;
   logScope: string;
@@ -220,11 +220,16 @@ export function copyEntryFolderAdapter<
       folderId: folderOf(i),
       updatedAt: i.updatedAt,
     })),
-    loadShared: async (plc) =>
+    loadShared: async (plc, keepRemoved) =>
       new Map(
-        (await loadEntries(plc)).map((e) => [
+        presentEntries(await loadEntries(plc), keepRemoved).map((e) => [
           e.id,
-          typeof e.data.updatedAt === 'number' ? e.data.updatedAt : 0,
+          // A removed copy stays removed: Sync pushes no edits to it.
+          e.data.deletedAt != null
+            ? Infinity
+            : typeof e.data.updatedAt === 'number'
+              ? e.data.updatedAt
+              : 0,
         ])
       ),
     share: each(shareOne),

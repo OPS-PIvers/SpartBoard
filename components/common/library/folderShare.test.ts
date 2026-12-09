@@ -120,14 +120,24 @@ describe('syncGroupFolderAdapter', () => {
       items: [
         { id: 'v1', title: 'V1', folderId: 'a', group: 'g1' },
         { id: 'v2', title: 'V2', folderId: 'a', group: undefined },
+        { id: 'v3', title: 'V3', folderId: 'a', group: 'g2' },
       ],
       folderOf: (i) => i.folderId,
       syncGroupOf: (i) => i.group,
-      loadEntries: () => Promise.resolve([{ data: { syncGroupId: 'g1' } }]),
+      loadEntries: () =>
+        Promise.resolve([
+          { id: 'e1', data: { syncGroupId: 'g1' } },
+          { id: 'e2', data: { syncGroupId: 'g2', deletedAt: 5 } },
+        ]),
       shareOne: () => Promise.resolve(),
       logScope: 'test',
     });
-    expect([...(await adapter.loadShared(plc)).keys()]).toEqual(['v1']);
+    expect([...(await adapter.loadShared(plc, false)).keys()]).toEqual(['v1']);
+    // Sync passes count a removed entry as present, so it is not shared again.
+    expect([...(await adapter.loadShared(plc, true)).keys()]).toEqual([
+      'v1',
+      'v3',
+    ]);
     expect(adapter.update).toBeUndefined();
   });
 });
@@ -140,12 +150,21 @@ describe('copyEntryFolderAdapter', () => {
       items: [{ id: 's1', title: 'S1', updatedAt: 9, folderId: 'a' }],
       folderOf: (i) => i.folderId,
       loadEntries: () =>
-        Promise.resolve([{ id: 's1', data: { updatedAt: 4 } }]),
+        Promise.resolve([
+          { id: 's1', data: { updatedAt: 4 } },
+          { id: 's2', data: { updatedAt: 4, deletedAt: 6 } },
+        ]),
       shareOne: () => Promise.resolve(),
       updateOne,
       logScope: 'test',
     });
-    expect(await adapter.loadShared(plc)).toEqual(new Map([['s1', 4]]));
+    expect(await adapter.loadShared(plc, false)).toEqual(new Map([['s1', 4]]));
+    expect(await adapter.loadShared(plc, true)).toEqual(
+      new Map([
+        ['s1', 4],
+        ['s2', Infinity],
+      ])
+    );
     expect(await adapter.update?.(['s1'], plc)).toEqual([]);
     expect(updateOne).toHaveBeenCalledTimes(1);
   });
