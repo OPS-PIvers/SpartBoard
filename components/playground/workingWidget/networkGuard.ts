@@ -1,4 +1,5 @@
 // Blocks every request that could save from a Playground working widget (UI_PLAYGROUND.md D25, D26).
+import { guardWorkerScope, workerBootstrap } from './workerGuard';
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -141,8 +142,14 @@ const ownSocketHref = (win: Window, url: string | URL): string | null => {
   }
 };
 
+const GUARD_SOURCE = guardWorkerScope.toString();
+const BOOT_SOURCE = workerBootstrap.toString();
+let channels = 0;
+
+type ServiceWorkers = { register: (...args: unknown[]) => Promise<unknown> };
+
 /**
- * Patches fetch, XMLHttpRequest, WebSocket, EventSource and sendBeacon in this window so a write fails like a network error.
+ * Patches fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon and workers in this window so a write fails like a network error.
  * Reads still go through: chunks, fonts and pictures load as usual. Returns the undo.
  */
 export const installNetworkGuard = (
@@ -168,6 +175,20 @@ export const installNetworkGuard = (
     XMLHttpRequest,
     { method: string; url: string }
   >();
+  const scope = win as unknown as Record<string, unknown>;
+  const OriginalWorker = scope.Worker;
+  const OriginalSharedWorker = scope.SharedWorker;
+  const serviceWorkers = (
+    win.navigator as unknown as { serviceWorker?: ServiceWorkers }
+  ).serviceWorker;
+  const originalRegister = serviceWorkers?.register;
+  // Workers report their blocked writes back over this channel.
+  const channelName = `playground-network-guard-${(channels += 1)}-${Math.random().toString(36).slice(2)}`;
+  const channel =
+    typeof BroadcastChannel === 'function'
+      ? new BroadcastChannel(channelName)
+      : null;
+  if (channel) channel.onmessage = () => onBlocked();
 
   win.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     if (isBlockedRequest(methodOf(input, init))) {
@@ -248,7 +269,56 @@ export const installNetworkGuard = (
     };
   }
 
+  // Each dedicated worker starts from a blob that guards its own scope first.
+  if (typeof OriginalWorker === 'function') {
+    scope.Worker = new Proxy(
+      OriginalWorker as new (...a: unknown[]) => object,
+      {
+        construct(target, args: unknown[], newTarget) {
+          const href = new URL(String(args[0]), win.location.href).href;
+          const isModule =
+            (args[1] as { type?: string } | undefined)?.type === 'module';
+          const source = workerBootstrap(
+            GUARD_SOURCE,
+            BOOT_SOURCE,
+            href,
+            isModule,
+            channelName
+          );
+          const blob = URL.createObjectURL(
+            new Blob([source], { type: 'text/javascript' })
+          );
+          return Reflect.construct(
+            target,
+            [blob, ...args.slice(1)],
+            newTarget
+          ) as object;
+        },
+      }
+    );
+  }
+  // Shared and service workers outlive this page, so the Playground never starts one.
+  if (typeof OriginalSharedWorker === 'function') {
+    scope.SharedWorker = new Proxy(
+      OriginalSharedWorker as new (...a: unknown[]) => object,
+      {
+        construct() {
+          throw new DOMException(BLOCKED_MESSAGE, 'SecurityError');
+        },
+      }
+    );
+  }
+  if (serviceWorkers && originalRegister) {
+    serviceWorkers.register = () =>
+      Promise.reject(new DOMException(BLOCKED_MESSAGE, 'SecurityError'));
+  }
+
   return () => {
+    if (OriginalWorker) scope.Worker = OriginalWorker;
+    if (OriginalSharedWorker) scope.SharedWorker = OriginalSharedWorker;
+    if (serviceWorkers && originalRegister)
+      serviceWorkers.register = originalRegister;
+    channel?.close();
     win.fetch = originalFetch;
     proto.open = originalOpen;
     proto.send = originalSend;
