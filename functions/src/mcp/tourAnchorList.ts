@@ -83353,7 +83353,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.filter-students",
+    "id": "gradebook.analysis.filter-group",
     "label": "Students and Student teams picker in the Analysis filters",
     "scope": "board",
     "routes": [
@@ -83383,9 +83383,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.analysis",
-          "analysis.filter-students"
+          "gradebook.analysis.filter-group"
         ],
-        "reveal": "analysis.filter-students",
+        "reveal": "gradebook.analysis.filter-group",
         "needs": [
           "class",
           "student-data"
@@ -83407,9 +83407,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.analysis",
-          "analysis.filter-students"
+          "gradebook.analysis.filter-group"
         ],
-        "reveal": "analysis.filter-students",
+        "reveal": "gradebook.analysis.filter-group",
         "needs": [
           "class",
           "student-data"
@@ -83418,7 +83418,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.filter-target",
+    "id": "gradebook.analysis.filter-target",
     "label": "Learning target dropdown in the Analysis filters",
     "scope": "board",
     "routes": [
@@ -83437,7 +83437,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.filter-activity-type",
+    "id": "gradebook.analysis.filter-activity-type",
     "label": "Activity type dropdown in the Analysis filters",
     "scope": "board",
     "routes": [
@@ -83513,7 +83513,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.more-filters",
+    "id": "gradebook.analysis.filters",
     "label": "More filters button in the Analysis filters",
     "scope": "board",
     "routes": [
@@ -83532,7 +83532,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.filter-category",
+    "id": "gradebook.analysis.filter-category",
     "label": "Category dropdown in the Analysis More filters menu",
     "scope": "board",
     "panel": true,
@@ -83543,9 +83543,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.analysis",
-          "analysis.more-filters"
+          "gradebook.analysis.filters"
         ],
-        "reveal": "analysis.more-filters",
+        "reveal": "gradebook.analysis.filters",
         "needs": [
           "class",
           "student-data"
@@ -83554,7 +83554,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.filter-flag",
+    "id": "gradebook.analysis.filter-flag",
     "label": "Flag dropdown in the Analysis More filters menu",
     "scope": "board",
     "panel": true,
@@ -83565,9 +83565,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.analysis",
-          "analysis.more-filters"
+          "gradebook.analysis.filters"
         ],
-        "reveal": "analysis.more-filters",
+        "reveal": "gradebook.analysis.filters",
         "needs": [
           "class",
           "student-data"
@@ -83576,7 +83576,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.filter-accommodations",
+    "id": "gradebook.analysis.filter-accommodations",
     "label": "Accommodations dropdown in the Analysis More filters menu",
     "scope": "board",
     "panel": true,
@@ -83587,9 +83587,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.analysis",
-          "analysis.more-filters"
+          "gradebook.analysis.filters"
         ],
-        "reveal": "analysis.more-filters",
+        "reveal": "gradebook.analysis.filters",
         "needs": [
           "class",
           "student-data"
@@ -83598,7 +83598,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.clear-filters",
+    "id": "gradebook.analysis.clear-filters",
     "label": "Clear button for the Analysis filters",
     "scope": "board",
     "destructive": true,
@@ -83618,7 +83618,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.compare",
+    "id": "gradebook.analysis.compare",
     "label": "Compare classes switch in Analysis",
     "scope": "board",
     "routes": [
@@ -83637,7 +83637,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.compare-class",
+    "id": "gradebook.analysis.compare-class",
     "label": "Class to compare dropdown in Analysis",
     "scope": "board",
     "routes": [
@@ -83656,7 +83656,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.compare-link",
+    "id": "gradebook.analysis.compare-link",
     "label": "Compare with class link in Analysis",
     "scope": "board",
     "routes": [
@@ -83736,7 +83736,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.explore-metric",
+    "id": "gradebook.analysis.explore-metric",
     "label": "Metric dropdown in the Explore card",
     "scope": "board",
     "routes": [
@@ -83755,7 +83755,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "analysis.explore-group-by",
+    "id": "gradebook.analysis.explore-group-by",
     "label": "Group by dropdown in the Explore card",
     "scope": "board",
     "routes": [

@@ -171,7 +171,17 @@ export const AnalysisPage: React.FC<{
         columnAverage(other, c, other.students),
       ])
     );
-  }, [compareOn, compareRoster, uid, source, classOf, settings, now]);
+  }, [
+    compareOn,
+    compareRoster,
+    uid,
+    source.rows,
+    source.marks,
+    source.configs,
+    classOf,
+    settings,
+    now,
+  ]);
 
   // With the Gradebook on, a student opens in its student view; otherwise the view filters to them.
   const openStudent = useMemo(() => {
@@ -200,7 +210,10 @@ export const AnalysisPage: React.FC<{
     );
   }
 
-  const loading = source.status === 'loading' || joined.status === 'loading';
+  // A roster refetch keeps the loaded page on screen, so filters and Customize survive it.
+  const loading =
+    source.status === 'loading' ||
+    (joined.status === 'loading' && joined.joins.size === 0);
   let body: React.ReactNode;
   if (source.status === 'error') {
     body = (

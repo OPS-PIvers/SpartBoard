@@ -19460,7 +19460,7 @@ export const TOUR_ANCHORS = {
     rowList: 'analysis-filter-assignment',
     panel: true,
   },
-  'analysis.filter-students': {
+  'gradebook.analysis.filter-group': {
     label: 'Students and Student teams picker in the Analysis filters',
   },
   'analysis.filter-students-search': {
@@ -19474,10 +19474,10 @@ export const TOUR_ANCHORS = {
     rowList: 'analysis-filter-student',
     panel: true,
   },
-  'analysis.filter-target': {
+  'gradebook.analysis.filter-target': {
     label: 'Learning target dropdown in the Analysis filters',
   },
-  'analysis.filter-activity-type': {
+  'gradebook.analysis.filter-activity-type': {
     label: 'Activity type dropdown in the Analysis filters',
   },
   'analysis.filter-period': {
@@ -19489,32 +19489,32 @@ export const TOUR_ANCHORS = {
   'analysis.filter-to': {
     label: 'To date in the Analysis filters',
   },
-  'analysis.more-filters': {
+  'gradebook.analysis.filters': {
     label: 'More filters button in the Analysis filters',
   },
-  'analysis.filter-category': {
+  'gradebook.analysis.filter-category': {
     label: 'Category dropdown in the Analysis More filters menu',
     panel: true,
   },
-  'analysis.filter-flag': {
+  'gradebook.analysis.filter-flag': {
     label: 'Flag dropdown in the Analysis More filters menu',
     panel: true,
   },
-  'analysis.filter-accommodations': {
+  'gradebook.analysis.filter-accommodations': {
     label: 'Accommodations dropdown in the Analysis More filters menu',
     panel: true,
   },
-  'analysis.clear-filters': {
+  'gradebook.analysis.clear-filters': {
     label: 'Clear button for the Analysis filters',
     destructive: true,
   },
-  'analysis.compare': {
+  'gradebook.analysis.compare': {
     label: 'Compare classes switch in Analysis',
   },
-  'analysis.compare-class': {
+  'gradebook.analysis.compare-class': {
     label: 'Class to compare dropdown in Analysis',
   },
-  'analysis.compare-link': {
+  'gradebook.analysis.compare-link': {
     label: 'Compare with class link in Analysis',
   },
   'analysis.customize': {
@@ -19528,10 +19528,10 @@ export const TOUR_ANCHORS = {
     label: 'Show or Hide button on an Analysis card',
     perField: true,
   },
-  'analysis.explore-metric': {
+  'gradebook.analysis.explore-metric': {
     label: 'Metric dropdown in the Explore card',
   },
-  'analysis.explore-group-by': {
+  'gradebook.analysis.explore-group-by': {
     label: 'Group by dropdown in the Explore card',
   },
   'analysis.close': { label: 'Back button in the Analysis page header' },

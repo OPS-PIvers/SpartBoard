@@ -161,14 +161,14 @@ export function useGradebookRosters(
   const ready = fetched.key === key;
   const entries = fetched.entries;
   const joins = useMemo(() => {
+    // While a new class list loads, the classes already joined stay.
     const out = new Map<string, GradebookRosterJoin>();
-    if (!ready) return out;
     for (const r of eligible) {
       const e = entries.get(r.id);
       if (e) out.set(r.id, joinGradebookRoster(r, e));
     }
     return out;
-  }, [ready, entries, eligible]);
+  }, [entries, eligible]);
 
   if (!key) return { status: 'idle', joins };
   return { status: ready ? 'ready' : 'loading', joins };

@@ -122,18 +122,27 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
     return out;
   };
 
+  // Each class file gives a student its own id; map every class's ids onto the one this page keys on.
+  const canonicalIds = (c: AnalysisClass, ids: readonly string[]): string[] => {
+    const uidById = new Map([...c.studentByUid].map(([uid, s]) => [s.id, uid]));
+    return ids.flatMap((id) => {
+      const uid = uidById.get(id);
+      const s = uid ? studentByUid.get(uid) : undefined;
+      return s ? [s.id] : [];
+    });
+  };
   const many = classes.length > 1;
   const roster: RosterFacts = {
-    groups: classes.flatMap(({ roster: r }) =>
-      (r.groups ?? []).map((g) => ({
+    groups: classes.flatMap((c) =>
+      (c.roster.groups ?? []).map((g) => ({
         id: g.id,
-        name: many ? `${shortClassName(r.name)} · ${g.name}` : g.name,
-        studentIds: g.studentIds,
+        name: many ? `${shortClassName(c.roster.name)} · ${g.name}` : g.name,
+        studentIds: canonicalIds(c, g.studentIds),
       }))
     ),
     accommodatedIds: new Set(
-      classes.flatMap(({ roster: r }) =>
-        Object.keys(r.defaultOverridesByStudentId ?? {})
+      classes.flatMap((c) =>
+        canonicalIds(c, Object.keys(c.roster.defaultOverridesByStudentId ?? {}))
       )
     ),
   };

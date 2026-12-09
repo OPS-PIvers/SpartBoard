@@ -196,6 +196,36 @@ describe('buildAnalysisData', () => {
     ).toEqual(['q3', 'q2']);
   });
 
+  it('matches a team and accommodations in a second class by student, not by class id', () => {
+    const anaAgain = { ...ana, id: 'other-id' };
+    const p3 = {
+      ...roster(
+        'r3',
+        'Advisory A',
+        [anaAgain],
+        [{ id: 'g3', name: 'Crew', studentIds: ['other-id'] }]
+      ),
+      defaultOverridesByStudentId: { 'other-id': {} },
+    } as ClassRoster;
+    const { data, roster: facts } = build([
+      { roster: p3, studentByUid: new Map([['u1', anaAgain]]) },
+      ...classes,
+    ]);
+    const team = filterStudents(
+      data,
+      { ...EMPTY_ANALYSIS_FILTER, groups: ['g1'] },
+      facts
+    );
+    expect(team.map((s) => s.uid)).toEqual(['u1']);
+    expect(
+      filterStudents(
+        data,
+        { ...EMPTY_ANALYSIS_FILTER, accommodation: 'yes' },
+        facts
+      ).map((s) => s.uid)
+    ).toEqual(['u1']);
+  });
+
   it('shortens a class name to its section', () => {
     expect(shortClassName('English 8 · Period 4')).toBe('Period 4');
     expect(shortClassName('Homeroom')).toBe('Homeroom');

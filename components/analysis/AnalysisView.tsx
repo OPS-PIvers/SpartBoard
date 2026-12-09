@@ -153,18 +153,29 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       ? targets
       : targets.filter((t) => t.id === filter.target);
 
-  const overalls = students.map((s) => studentOverall(data, columns, s.uid));
-  const missingBy = students
-    .map((s) => ({ s, cols: missingColumns(data, columns, s.uid) }))
-    .filter((x) => x.cols.length > 0)
-    .sort((a, b) => b.cols.length - a.cols.length);
+  const overalls = useMemo(
+    () => students.map((s) => studentOverall(data, columns, s.uid)),
+    [students, data, columns]
+  );
+  const missingBy = useMemo(
+    () =>
+      students
+        .map((s) => ({ s, cols: missingColumns(data, columns, s.uid) }))
+        .filter((x) => x.cols.length > 0)
+        .sort((a, b) => b.cols.length - a.cols.length),
+    [students, data, columns]
+  );
   const missingTotal = missingBy.reduce((n, x) => n + x.cols.length, 0);
-  const allTop = students.filter((s) =>
-    targets.every((t) => {
-      const p = proficiency.get(s.uid)?.get(t.id);
-      return p === undefined || p >= topCutoff(scale);
-    })
-  ).length;
+  const allTop = useMemo(
+    () =>
+      students.filter((s) =>
+        targets.every((t) => {
+          const p = proficiency.get(s.uid)?.get(t.id);
+          return p === undefined || p >= topCutoff(scale);
+        })
+      ).length,
+    [students, targets, proficiency, scale]
+  );
 
   const insights = useMemo(
     () =>
@@ -203,47 +214,79 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     else if (i.sessionId) grade(i.sessionId);
   };
 
-  const exploreRows = explore({
-    data,
-    students,
-    columns,
-    metric,
-    by,
-    scale,
-    proficiency,
-    targets,
-    categories: categories ?? [],
-    groups: roster.groups,
-    kindLabel: (k) => kinds.find((x) => x.id === k)?.label ?? k,
-  });
+  const exploreShown = !layout.hidden.includes('explore');
+  const exploreRows = useMemo(
+    () =>
+      exploreShown
+        ? explore({
+            data,
+            students,
+            columns,
+            metric,
+            by,
+            scale,
+            proficiency,
+            targets,
+            categories: categories ?? [],
+            groups: roster.groups,
+            kindLabel: (k) => kinds.find((x) => x.id === k)?.label ?? k,
+          })
+        : [],
+    [
+      exploreShown,
+      data,
+      students,
+      columns,
+      metric,
+      by,
+      scale,
+      proficiency,
+      targets,
+      categories,
+      roster.groups,
+      kinds,
+    ]
+  );
 
-  const assignmentOptions = data.columns
-    .filter((c) => !c.completionOnly)
-    .map((c) => ({
-      id: c.sessionId,
-      label: c.title,
-      anchor: tourFieldAttr(
-        'analysis.filter-assignment',
-        'analysis',
-        c.sessionId
-      ),
-    }));
-  const peopleOptions = [
-    ...roster.groups.map((g) => ({
-      id: `g:${g.id}`,
-      label: g.name,
-      anchor: tourFieldAttr('analysis.filter-student', 'analysis', `g:${g.id}`),
-    })),
-    ...data.students.map((s) => ({
-      id: `s:${s.uid}`,
-      label: s.name,
-      anchor: tourFieldAttr(
-        'analysis.filter-student',
-        'analysis',
-        `s:${s.uid}`
-      ),
-    })),
-  ];
+  const assignmentOptions = useMemo(
+    () =>
+      data.columns
+        .filter((c) => !c.completionOnly)
+        .map((c) => ({
+          id: c.sessionId,
+          label: c.title,
+          anchor: tourFieldAttr(
+            'analysis.filter-assignment',
+            'analysis',
+            c.sessionId
+          ),
+        })),
+    [data.columns]
+  );
+  // Privacy keeps student names out of the picker; Student teams stay (D23).
+  const peopleOptions = useMemo(
+    () => [
+      ...roster.groups.map((g) => ({
+        id: `g:${g.id}`,
+        label: g.name,
+        anchor: tourFieldAttr(
+          'analysis.filter-student',
+          'analysis',
+          `g:${g.id}`
+        ),
+      })),
+      ...(privacy ? [] : data.students).map((s) => ({
+        id: `s:${s.uid}`,
+        label: s.name,
+        anchor: tourFieldAttr(
+          'analysis.filter-student',
+          'analysis',
+          `s:${s.uid}`
+        ),
+      })),
+    ],
+    [roster.groups, data.students, privacy]
+  );
   const peoplePicked = [
     ...filter.groups.map((id) => `g:${id}`),
     ...filter.students.map((id) => `s:${id}`),
@@ -435,7 +478,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 <span className="flex-1" />
                 <AnalysisSelect
                   aria-label="Metric"
-                  {...tourAttr('analysis.explore-metric')}
+                  {...tourAttr('gradebook.analysis.explore-metric')}
                   value={metric}
                   onChange={(e) => setMetric(e.target.value as ExploreMetric)}
                   className="h-[30px] text-xs font-semibold"
@@ -446,7 +489,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 </AnalysisSelect>
                 <AnalysisSelect
                   aria-label="Group by"
-                  {...tourAttr('analysis.explore-group-by')}
+                  {...tourAttr('gradebook.analysis.explore-group-by')}
                   value={by}
                   onChange={(e) => setBy(e.target.value as ExploreBy)}
                   className="h-[30px] text-xs font-semibold"
@@ -538,17 +581,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               ? undefined
               : countText(
                   peoplePicked.length,
-                  pickedTitle(peoplePicked, peopleOptions),
+                  pickedTitle(peoplePicked, peopleOptions) || '1 selected',
                   'selected'
                 )
           }
           className="h-9 max-w-[220px] text-[13px]"
-          anchor={tourAttr('analysis.filter-students')}
+          anchor={tourAttr('gradebook.analysis.filter-group')}
           searchAnchor={tourAttr('analysis.filter-students-search')}
         />
         <AnalysisSelect
           aria-label="Learning target"
-          {...tourAttr('analysis.filter-target')}
+          {...tourAttr('gradebook.analysis.filter-target')}
           value={filter.target}
           onChange={(e) => set({ target: e.target.value })}
           className={`${barSelect} max-w-[220px]`}
@@ -562,7 +605,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         </AnalysisSelect>
         <AnalysisSelect
           aria-label="Activity type"
-          {...tourAttr('analysis.filter-activity-type')}
+          {...tourAttr('gradebook.analysis.filter-activity-type')}
           value={filter.kind}
           onChange={(e) => set({ kind: e.target.value })}
           className={barSelect}
@@ -617,7 +660,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             type="button"
             aria-haspopup="true"
             aria-expanded={menuOpen}
-            {...tourAttr('analysis.more-filters')}
+            {...tourAttr('gradebook.analysis.filters')}
             onClick={() => setMenuOpen((o) => !o)}
             className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold shadow-xs ${menuOpen ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}
           >
@@ -633,7 +676,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         {activeCount > 0 && (
           <TextLinkButton
             onClick={() => setFilter(EMPTY_ANALYSIS_FILTER)}
-            anchor={tourAttr('analysis.clear-filters')}
+            anchor={tourAttr('gradebook.analysis.clear-filters')}
             tone="brand"
             underline
           >
@@ -651,14 +694,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               checked={compare.on}
               onChange={compare.setOn}
               label={`Compare with ${compare.label}`}
-              anchor={tourAttr('analysis.compare')}
+              anchor={tourAttr('gradebook.analysis.compare')}
             />
             {compare.options && compare.options.length > 1 ? (
               <>
                 <span>Compare with</span>
                 <AnalysisSelect
                   aria-label="Class to compare"
-                  {...tourAttr('analysis.compare-class')}
+                  {...tourAttr('gradebook.analysis.compare-class')}
                   value={compare.selectedId}
                   onChange={(e) => compare.onSelect?.(e.target.value)}
                   className="h-8 text-[13px]"
@@ -673,7 +716,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             ) : (
               <button
                 type="button"
-                {...tourAttr('analysis.compare-link')}
+                {...tourAttr('gradebook.analysis.compare-link')}
                 onClick={() => compare.setOn(!compare.on)}
               >
                 Compare with {compare.label}
@@ -711,7 +754,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 wrapClassName="w-full"
                 className={selectCls}
                 value={filter.category}
-                {...tourAttr('analysis.filter-category')}
+                {...tourAttr('gradebook.analysis.filter-category')}
                 onChange={(e) => set({ category: e.target.value })}
               >
                 <option value="all">All</option>
@@ -730,7 +773,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 wrapClassName="w-full"
                 className={selectCls}
                 value={filter.flag}
-                {...tourAttr('analysis.filter-flag')}
+                {...tourAttr('gradebook.analysis.filter-flag')}
                 onChange={(e) => set({ flag: e.target.value })}
               >
                 <option value="all">Any</option>
@@ -749,7 +792,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 wrapClassName="w-full"
                 className={selectCls}
                 title="Screen only. Never exported."
-                {...tourAttr('analysis.filter-accommodations')}
+                {...tourAttr('gradebook.analysis.filter-accommodations')}
                 value={filter.accommodation}
                 onChange={(e) =>
                   set({
