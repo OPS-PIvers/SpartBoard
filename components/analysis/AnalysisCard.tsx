@@ -13,14 +13,16 @@ export const AnalysisCard: React.FC<{
   children: React.ReactNode;
 }> = ({ title, wide = false, aside, controls, dimmed = false, children }) => (
   <section
-    className={`col-span-12 ${wide ? '' : 'md:col-span-6'} flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs ${dimmed ? 'opacity-45' : ''}`}
+    className={`col-span-12 ${wide ? '' : 'md:col-span-6'} flex min-w-0 break-inside-avoid flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs print:shadow-none ${dimmed ? 'opacity-45 print:hidden' : ''}`}
   >
     <div className="flex flex-wrap items-center gap-2">
       <h3 className="m-0 flex min-w-0 flex-1 items-center gap-2 text-sm font-bold text-slate-800">
         {title}
         {aside}
       </h3>
-      {controls && <span className="inline-flex gap-1">{controls}</span>}
+      {controls && (
+        <span className="inline-flex gap-1 print:hidden">{controls}</span>
+      )}
     </div>
     {dimmed ? <div className="text-xs text-slate-500">Hidden</div> : children}
   </section>

@@ -51,29 +51,33 @@ export const AnalysisShell: React.FC<{
   children: React.ReactNode;
 }> = ({ onClose, children }) => (
   <div
-    className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50"
+    className="fixed inset-0 z-modal flex flex-col overscroll-none bg-slate-50 print:static print:block print:bg-white"
+    data-print-flow
     role="dialog"
     aria-modal="true"
     aria-labelledby="analysis-title"
   >
-    <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16">
+    <header className="flex h-14 shrink-0 items-center gap-3 bg-brand-blue-primary px-4 text-white shadow-xs md:h-16 print:h-auto print:bg-white print:px-0 print:pb-2 print:text-slate-900 print:shadow-none">
       <button
         type="button"
         onClick={onClose}
         {...tourAttr('analysis.close')}
-        className="relative touch-target-expand -ml-1.5 rounded-lg p-1.5 hover:bg-white/20"
+        className="relative touch-target-expand -ml-1.5 rounded-lg p-1.5 hover:bg-white/20 print:hidden"
         aria-label="Back to board"
         title="Back to board"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden />
       </button>
       <ChartColumn
-        className="hidden h-5 w-5 text-white/70 md:block"
+        className="hidden h-5 w-5 text-white/70 md:block print:hidden"
         aria-hidden
       />
       <h1 id="analysis-title" className="text-base font-bold md:text-lg">
         Analysis
       </h1>
+      <span className="ml-auto hidden text-sm text-slate-600 print:inline">
+        {new Date().toLocaleDateString(undefined, { dateStyle: 'long' })}
+      </span>
     </header>
     {children}
   </div>
@@ -326,7 +330,7 @@ export const AnalysisPage: React.FC<{
     );
   } else {
     body = (
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6 print:overflow-visible print:p-0">
         <AnalysisView
           key={selected?.id ?? ALL}
           data={build.data}
@@ -337,17 +341,28 @@ export const AnalysisPage: React.FC<{
           method={method}
           scale={scale}
           actions={
-            selected && !proficiency.loading ? (
+            <>
+              {selected && !proficiency.loading && (
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  textCase="sentence"
+                  {...tourAttr('analysis.proficiency')}
+                  onClick={() => setProfOpen(true)}
+                >
+                  Proficiency
+                </Button>
+              )}
               <Button
                 variant="quiet"
                 size="sm"
                 textCase="sentence"
-                {...tourAttr('analysis.proficiency')}
-                onClick={() => setProfOpen(true)}
+                {...tourAttr('analysis.print')}
+                onClick={() => window.print()}
               >
-                Proficiency
+                Print
               </Button>
-            ) : null
+            </>
           }
           targets={targets}
           periods={source.periods}
