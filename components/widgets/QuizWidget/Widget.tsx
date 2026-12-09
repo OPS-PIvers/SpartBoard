@@ -1644,6 +1644,7 @@ const TeacherQuizWidget: React.FC<{
   const {
     shareWithPlcTargets,
     setShareWithPlcTargets,
+    handleShareWithPlc,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,
@@ -1665,6 +1666,17 @@ const TeacherQuizWidget: React.FC<{
     stopSharingAssignmentWithPlc,
     setSharePlcResultsTarget,
   });
+  const folderPlcShare = useMemo(
+    () =>
+      user
+        ? {
+            plcs,
+            shareQuiz: handleShareWithPlc,
+            shareBank: shareBankWithPlc,
+          }
+        : undefined,
+    [user, plcs, handleShareWithPlc, shareBankWithPlc]
+  );
 
   const setView = useCallback(
     (view: QuizConfig['view']) => {
@@ -4393,6 +4405,7 @@ const TeacherQuizWidget: React.FC<{
         onShare={linkShare.onShare}
         onShareWithPlc={onShareWithPlc}
         onBulkShareWithPlc={onBulkShareWithPlc}
+        folderPlcShare={folderPlcShare}
         onMergeQuizzes={handleMergeQuizzes}
         onCreateViewOnlyShare={linkShare.onCreateViewOnlyShare}
         onDelete={quizDelete.onDelete}

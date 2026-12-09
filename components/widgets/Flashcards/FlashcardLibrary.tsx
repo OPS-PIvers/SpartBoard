@@ -19,7 +19,16 @@ import {
   Users2,
   Link2,
 } from 'lucide-react';
-import type { ClassRoster, FlashcardAssignment, FlashcardSet } from '@/types';
+import type {
+  ClassRoster,
+  FlashcardAssignment,
+  FlashcardSet,
+  Plc,
+} from '@/types';
+import { copyEntryFolderAdapter } from '@/components/common/library/folderShare';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import { loadOwnLivePlcEntries } from '@/hooks/usePlcLibraryEntries';
+import { PLC_FLASHCARD_SETS } from '@/hooks/usePlcFlashcards';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import {
@@ -94,6 +103,16 @@ interface FlashcardLibraryProps {
   /** Surfaces a failed folder move as a toast. */
   onError?: (message: string) => void;
   onShareWithPlc?: (set: FlashcardSet) => void;
+  /** Share with PLC for whole folders; Sync also pushes newer edits. */
+  folderPlcShare?: {
+    plcs: Plc[];
+    shareOne: (set: FlashcardSet, plc: Plc) => Promise<void>;
+    updateOne: (set: FlashcardSet, plc: Plc) => Promise<void>;
+    /** Harness seam; defaults to the teacher's live PLC entries. */
+    loadEntries?: (
+      plc: Plc
+    ) => Promise<{ id: string; data: Record<string, unknown> }[]>;
+  };
   onAssignmentStopSharingWithPlc?: (assignment: FlashcardAssignment) => void;
   /** The live monitor; Results opens the results screen. */
   onAssignmentMonitor?: (assignment: FlashcardAssignment) => void;
@@ -161,6 +180,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   onAssignmentPublishMany,
   onError,
   onShareWithPlc,
+  folderPlcShare,
   onAssignmentStopSharingWithPlc,
   onAssignmentMonitor,
   onAssignmentSettings,
@@ -248,6 +268,29 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
     noun: { one: 'flashcard set', many: 'flashcard sets' },
     items: sets,
     ...folderDeleteActions,
+  });
+  const folderPlcAdapter = useMemo(
+    () =>
+      folderPlcShare && userId
+        ? copyEntryFolderAdapter({
+            plcs: folderPlcShare.plcs,
+            items: sets,
+            folderOf: (set) => set.folderId ?? null,
+            loadEntries:
+              folderPlcShare.loadEntries ??
+              ((plc) =>
+                loadOwnLivePlcEntries(plc.id, PLC_FLASHCARD_SETS, userId)),
+            shareOne: folderPlcShare.shareOne,
+            updateOne: folderPlcShare.updateOne,
+            logScope: 'FlashcardFolderShare',
+          })
+        : undefined,
+    [folderPlcShare, userId, sets]
+  );
+  const folderShare = useLibraryFolderShare({
+    folders: folders.folders,
+    setFolderPlcSync: folders.setFolderPlcSync,
+    adapter: folderPlcAdapter,
   });
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status === 'active'),
@@ -389,6 +432,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       onMoveFolder={folders.moveFolder}
       onDeleteFolder={folders.deleteFolder}
       {...folderView}
+      onShareFolder={folderShare.onShareFolder}
       loading={folders.loading}
       error={folders.error}
       anchors={{
@@ -762,6 +806,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
           }}
         />
       )}
+      {folderShare.dialog}
     </>
   );
 };

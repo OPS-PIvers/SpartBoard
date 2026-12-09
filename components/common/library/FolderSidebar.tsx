@@ -125,6 +125,8 @@ export interface FolderSidebarProps {
   ) => Promise<void>;
   /** Uses the folder-view delete dialog instead of the legacy one. */
   folderDelete?: FolderDeleteConfig;
+  /** Adds Share with PLC to each folder's menu (useLibraryFolderShare). */
+  onShareFolder?: (folder: LibraryFolder) => void;
 
   loading?: boolean;
   error?: string | null;
@@ -163,6 +165,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
   onSetFolderColor,
   onReorderSiblings,
   folderDelete,
+  onShareFolder,
   loading = false,
   error = null,
   enableDrop = false,
@@ -531,6 +534,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         onCommitRename={handleRenameCommit}
         onCancelRename={() => setRenamingId(null)}
         onRequestDelete={(folder) => requestDelete(folder.id)}
+        onShare={onShareFolder}
         onSetColor={
           onSetFolderColor
             ? (folderId, color) => {

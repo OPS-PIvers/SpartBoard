@@ -1,5 +1,10 @@
 import { useCallback, useState } from 'react';
-import type { Plc, QuizAssignment, QuizMetadata } from '@/types';
+import type {
+  Plc,
+  QuestionBankMetadata,
+  QuizAssignment,
+  QuizMetadata,
+} from '@/types';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { DialogContextValue } from '@/context/DialogContextValue';
@@ -90,7 +95,12 @@ export const useQuizPlcShare = ({
    * unlinks the quiz and leaves the group, so a retry starts clean.
    */
   const handleShareWithPlc = useCallback(
-    async (quizMeta: QuizMetadata, plcId: string): Promise<void> => {
+    async (
+      quizMeta: QuizMetadata,
+      plcId: string,
+      /** Bank sync records written earlier in the same folder share, newer than `banks`. */
+      bankSyncs?: ReadonlyMap<string, NonNullable<QuestionBankMetadata['sync']>>
+    ): Promise<void> => {
       if (!user) throw new Error('Not authenticated.');
       const plc = plcs.find((p) => p.id === plcId);
       if (!plc) {
@@ -101,9 +111,15 @@ export const useQuizPlcShare = ({
       let data = await loadQuizData(quizMeta.driveFileId);
       // Decision 24: every bank slot must draw from a bank shared with this PLC.
       if (quizHasBankSlots(data)) {
+        const ownBanks = bankSyncs?.size
+          ? banks.map((b) => {
+              const sync = bankSyncs.get(b.id);
+              return sync ? { ...b, sync } : b;
+            })
+          : banks;
         const check = reconcileBankSlotsForPlcShare(
           data,
-          banks,
+          ownBanks,
           plcId,
           sharedBankSources,
           user.uid
@@ -309,6 +325,7 @@ export const useQuizPlcShare = ({
   return {
     shareWithPlcTargets,
     setShareWithPlcTargets,
+    handleShareWithPlc,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,

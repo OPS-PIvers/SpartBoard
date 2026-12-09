@@ -10,6 +10,7 @@ import {
   type FlashcardAssignment,
   type FlashcardCard,
   type FlashcardSet,
+  type Plc,
   type StudentOverride,
   type StudentTargetRef,
 } from '@/types';
@@ -719,6 +720,15 @@ export const useFlashcardLibraryController = ({
       void handleAssignmentDelete(a),
     onAssignmentDeleteMany: handleAssignmentDeleteMany,
     onShareWithPlc: plcSharing.enabled ? plcSharing.shareSet : undefined,
+    folderPlcShare: plcSharing.enabled
+      ? {
+          plcs: plcSharing.editablePlcs,
+          shareOne: (set: FlashcardSet, plc: Plc) =>
+            plcSharing.writeSet(set, plc, false),
+          updateOne: (set: FlashcardSet, plc: Plc) =>
+            plcSharing.writeSet(set, plc, true),
+        }
+      : undefined,
     onAssignmentStopSharingWithPlc: plcSharing.enabled
       ? (a: FlashcardAssignment) => void plcSharing.stopSharingResults(a)
       : undefined,

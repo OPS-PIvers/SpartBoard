@@ -30,6 +30,7 @@ import {
   ChevronRight,
   ChevronDown,
   MoreHorizontal,
+  Users2,
 } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
 import type { LibraryFolder, LibraryFolderColor } from '@/types';
@@ -87,6 +88,8 @@ export interface FolderTreeProps {
   onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
   /** Move a folder to a slot among its movable siblings; omit to hide Move up, Move down and drag. */
   onReorder?: (folderId: string, toIndex: number) => void;
+  /** Opens Share with PLC for a folder; omit to hide it. */
+  onShare?: (folder: LibraryFolder) => void;
 
   /**
    * When true, each folder row becomes a `useDroppable` target. Must be
@@ -128,6 +131,7 @@ interface FolderRowProps {
   onCreateChild: (parentId: string) => void;
   onMoveToRoot: (folderId: string) => void;
   onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
+  onShare?: (folder: LibraryFolder) => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   /** Sibling ids this row can be dragged among; omit to make the row not draggable. */
@@ -159,6 +163,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
   onCreateChild,
   onMoveToRoot,
   onSetColor,
+  onShare,
   onMoveUp,
   onMoveDown,
   dragSiblings,
@@ -439,6 +444,11 @@ const FolderRow: React.FC<FolderRowProps> = ({
             )}
           </span>
           <span className="flex-1 min-w-0 wrap-break-word">{folder.name}</span>
+          {onShare && (folder.plcSync?.length ?? 0) > 0 && (
+            <span title="Syncs with a PLC" className="shrink-0 text-slate-400">
+              <Users2 aria-label="Syncs with a PLC" size={folderIconSize - 2} />
+            </span>
+          )}
         </button>
       )}
 
@@ -546,6 +556,20 @@ const FolderRow: React.FC<FolderRowProps> = ({
           >
             New subfolder
           </button>
+          {onShare && (
+            <button
+              type="button"
+              role="menuitem"
+              className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700"
+              {...tourAttr('library-shell.folder-menu-share-plc')}
+              onClick={() => {
+                onOpenMenu(null);
+                onShare(folder);
+              }}
+            >
+              Share with PLC
+            </button>
+          )}
           {folder.parentId != null && (
             <button
               type="button"
@@ -637,6 +661,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
   onMoveToRoot,
   onSetColor,
   onReorder,
+  onShare,
   enableDrop = false,
 }) => {
   const parentDrag = useContext(FolderDragContext);
@@ -698,6 +723,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
               onCreateChild={onCreateChild}
               onMoveToRoot={onMoveToRoot}
               onSetColor={onSetColor}
+              onShare={onShare}
               onMoveUp={
                 onReorder && slot > 0
                   ? () => onReorder(folder.id, slot - 1)
@@ -737,6 +763,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
                 onMoveToRoot={onMoveToRoot}
                 onSetColor={onSetColor}
                 onReorder={onReorder}
+                onShare={onShare}
                 enableDrop={enableDrop}
               />
             )}

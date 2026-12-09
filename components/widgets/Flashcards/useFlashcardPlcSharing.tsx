@@ -183,9 +183,24 @@ export const useFlashcardPlcSharing = ({
     />
   ) : null;
 
+  /** Writes a set to a PLC without the dialog, for folder sharing; `update` overwrites the shared copy. */
+  const writeSet = async (
+    set: FlashcardSet,
+    plc: Plc,
+    update: boolean
+  ): Promise<void> => {
+    if (!user) throw new Error('Not authenticated.');
+    await writePlcFlashcardSetEntry(plc.id, user.uid, {
+      set,
+      ...attribution(plc),
+      ...(update ? { update: true } : {}),
+    });
+  };
+
   return {
     enabled,
     editablePlcs,
+    writeSet,
     shareNewAssignmentResults,
     shareSet: (set: FlashcardSet) => open({ kind: 'set', set }),
     shareResults: (assignment: FlashcardAssignment) =>

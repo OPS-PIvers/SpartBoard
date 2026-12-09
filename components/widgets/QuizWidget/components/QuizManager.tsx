@@ -199,6 +199,11 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import {
+  useQuizFolderPlcAdapter,
+  type QuizFolderPlcShare,
+} from './useQuizFolderPlcAdapter';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
@@ -488,6 +493,8 @@ interface QuizManagerProps {
    * quiz at once. Owned by the Widget (it renders the picker modal).
    */
   onBulkShareWithPlc?: (quizzes: QuizMetadata[]) => void;
+  /** Share with PLC for whole folders of quizzes and banks. */
+  folderPlcShare?: QuizFolderPlcShare;
   /**
    * Bulk-select "Merge": combines the selected quizzes into a brand-new quiz
    * (sources untouched). Resolves `true` when a merge was performed (caller
@@ -889,6 +896,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onShare,
   onShareWithPlc,
   onBulkShareWithPlc,
+  folderPlcShare,
   onMergeQuizzes,
   rosters,
   config,
@@ -1378,6 +1386,20 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     noun: { one: 'quiz', many: 'quizzes' },
     items: quizzes,
     ...folderDeleteActions,
+  });
+
+  const folderPlcAdapter = useQuizFolderPlcAdapter({
+    share: folderPlcShare,
+    userId,
+    quizzes,
+    banks: libraryBanks,
+    bankFolderOf,
+    isDistrictCopy,
+  });
+  const folderShare = useLibraryFolderShare({
+    folders: folderState.folders,
+    setFolderPlcSync: folderState.setFolderPlcSync,
+    adapter: folderPlcAdapter,
   });
 
   const lastAssignedAt = useMemo(
@@ -2699,6 +2721,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        onShareFolder={folderShare.onShareFolder}
         enableDrop
         extraNav={
           banksInLibrary
@@ -3478,6 +3501,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClose={() => setTargetsModalOpen(false)}
         />
       )}
+      {folderShare.dialog}
     </>
   );
 };

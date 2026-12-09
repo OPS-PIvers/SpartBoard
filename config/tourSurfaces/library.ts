@@ -27,6 +27,7 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.folder-menu-new-subfolder': 'library-shell.folder-menu',
       'library-shell.folder-menu-move-to-root': 'library-shell.folder-menu',
       'library-shell.folder-menu-delete': 'library-shell.folder-menu',
+      'library-shell.folder-menu-share-plc': 'library-shell.folder-menu',
       'library-shell.folder-rename-input': 'library-shell.folder-menu-rename',
       'library-shell.new-folder-input': 'library-shell.new-folder',
       'library-shell.folder-dialog-close': 'library-shell.folder-menu-delete',

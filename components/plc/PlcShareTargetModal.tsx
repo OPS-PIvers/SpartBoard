@@ -18,6 +18,18 @@ import { Plc } from '@/types';
 import { getPlcMembers } from '@/utils/plc';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import type { FolderShareMode } from '@/components/common/library/folderShare';
+
+/** Folder sharing extras: Copy or Sync, and the PLCs the folder already syncs with. */
+export interface PlcShareFolderOptions {
+  mode: FolderShareMode;
+  onModeChange: (mode: FolderShareMode) => void;
+  /** Items in the folder and its subfolders. */
+  itemCount: number;
+  syncedPlcIds: readonly string[];
+  onStopSync: (plcId: string) => Promise<void>;
+}
 
 interface PlcShareTargetModalProps {
   /** PLCs the user is a current member of. Caller filters; modal renders as-is. */
@@ -26,6 +38,8 @@ interface PlcShareTargetModalProps {
   quizTitle: string;
   onConfirm: (plcId: string) => void | Promise<void>;
   onClose: () => void;
+  /** Shown when sharing a whole folder. */
+  folder?: PlcShareFolderOptions;
 }
 
 export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
@@ -33,15 +47,33 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
   quizTitle,
   onConfirm,
   onClose,
+  folder,
 }) => {
   const { t } = useTranslation();
-  const initialSelected = plcs.length === 1 ? plcs[0].id : '';
+  const [stoppingId, setStoppingId] = useState<string | null>(null);
+  const stopSync = async (plcId: string) => {
+    if (!folder || stoppingId) return;
+    setStoppingId(plcId);
+    setError(null);
+    try {
+      await folder.onStopSync(plcId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not stop syncing.');
+    } finally {
+      setStoppingId(null);
+    }
+  };
+  const onlySynced =
+    folder?.syncedPlcIds.length === 1 ? folder.syncedPlcIds[0] : '';
+  const initialSelected = plcs.length === 1 ? plcs[0].id : onlySynced;
   const [selectedId, setSelectedId] = useState<string>(initialSelected);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const outward = useViewAsOutward();
-  const canSubmit = !!selectedId && !submitting && !outward.locked;
+  const emptyCopy = folder?.itemCount === 0 && folder.mode === 'copy';
+  const canSubmit =
+    !!selectedId && !submitting && !outward.locked && !emptyCopy;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -117,40 +149,111 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
         )}
         <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar -mx-1 px-1 pb-1">
           {plcs.map((plc) => (
-            <label
-              key={plc.id}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-pointer transition-colors ${
-                selectedId === plc.id
-                  ? 'border-brand-blue-primary bg-brand-blue-lighter/30'
-                  : 'border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              <input
-                {...tourFieldAttr('plc-share.target', 'plc', plc.id)}
-                type="radio"
-                name="plc-share-target"
-                value={plc.id}
-                checked={selectedId === plc.id}
-                onChange={() => setSelectedId(plc.id)}
-                className="h-4 w-4 accent-brand-blue-primary"
-                disabled={submitting}
-                aria-label={plc.name}
-              />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold text-slate-800 truncate">
-                  {plc.name}
+            <div key={plc.id} className="flex items-center gap-2">
+              <label
+                className={`flex flex-1 min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 cursor-pointer transition-colors ${
+                  selectedId === plc.id
+                    ? 'border-brand-blue-primary bg-brand-blue-lighter/30'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <input
+                  {...tourFieldAttr('plc-share.target', 'plc', plc.id)}
+                  type="radio"
+                  name="plc-share-target"
+                  value={plc.id}
+                  checked={selectedId === plc.id}
+                  onChange={() => setSelectedId(plc.id)}
+                  className="h-4 w-4 accent-brand-blue-primary"
+                  disabled={submitting}
+                  aria-label={plc.name}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold text-slate-800 truncate">
+                    {plc.name}
+                  </div>
+                  <div className="text-xxs text-slate-500">
+                    {t('plcDashboard.shareTargetModal.memberCount', {
+                      count: getPlcMembers(plc).length,
+                      defaultValue: '{{count}} member',
+                      defaultValue_other: '{{count}} members',
+                    })}
+                    {folder?.syncedPlcIds.includes(plc.id) &&
+                      ` · ${t('plcDashboard.shareTargetModal.syncing', {
+                        defaultValue: 'Syncing',
+                      })}`}
+                  </div>
                 </div>
-                <div className="text-xxs text-slate-500">
-                  {t('plcDashboard.shareTargetModal.memberCount', {
-                    count: getPlcMembers(plc).length,
-                    defaultValue: '{{count}} member',
-                    defaultValue_other: '{{count}} members',
+              </label>
+              {folder?.syncedPlcIds.includes(plc.id) && (
+                <Button
+                  {...tourAttr('plc-share.stop-sync')}
+                  type="button"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="sm"
+                  disabled={submitting || stoppingId != null}
+                  onClick={() => void stopSync(plc.id)}
+                >
+                  {stoppingId === plc.id && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
+                  {t('plcDashboard.shareTargetModal.stopSync', {
+                    defaultValue: 'Stop syncing',
                   })}
-                </div>
-              </div>
-            </label>
+                </Button>
+              )}
+            </div>
           ))}
         </div>
+
+        {folder && (
+          <div className="space-y-2">
+            <SegmentedControl<FolderShareMode>
+              role="radiogroup"
+              fullWidth
+              ariaLabel={t('plcDashboard.shareTargetModal.folderMode', {
+                defaultValue: 'How to share',
+              })}
+              value={folder.mode}
+              onChange={folder.onModeChange}
+              options={[
+                {
+                  value: 'copy',
+                  label: t('plcDashboard.shareTargetModal.copy', {
+                    defaultValue: 'Copy',
+                  }),
+                  anchor: tourAttr('plc-share.folder-copy'),
+                },
+                {
+                  value: 'sync',
+                  label: t('plcDashboard.shareTargetModal.sync', {
+                    defaultValue: 'Sync',
+                  }),
+                  anchor: tourAttr('plc-share.folder-sync'),
+                },
+              ]}
+            />
+            <p className="text-xs text-slate-600">
+              {emptyCopy
+                ? t('plcDashboard.shareTargetModal.emptyFolder', {
+                    defaultValue: 'This folder is empty.',
+                  })
+                : folder.mode === 'copy'
+                  ? t('plcDashboard.shareTargetModal.copyHint', {
+                      count: folder.itemCount,
+                      defaultValue:
+                        'Shares the {{count}} item in this folder now.',
+                      defaultValue_other:
+                        'Shares the {{count}} items in this folder now.',
+                    })
+                  : t('plcDashboard.shareTargetModal.syncHint', {
+                      defaultValue:
+                        'Shares this folder now. Items you add or edit later are shared too.',
+                    })}
+            </p>
+          </div>
+        )}
 
         {error && (
           <div className="text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">

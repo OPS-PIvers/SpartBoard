@@ -1,6 +1,13 @@
 // One listener plus share, unshare and restore for every PLC library kind.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import {
@@ -200,4 +207,20 @@ export function usePlcLibraryEntries<T, S = never, R = void>(
     () => ({ entries: data, loading, error, share, unshare, restore }),
     [data, loading, error, share, unshare, restore]
   );
+}
+
+/** One-shot read of the live library entries this teacher shared with a PLC (folder sharing). */
+export async function loadOwnLivePlcEntries(
+  plcId: string,
+  sub: string,
+  uid: string
+): Promise<{ id: string; data: Record<string, unknown> }[]> {
+  const snap = await getDocs(
+    query(collection(db, 'plcs', plcId, sub), where('sharedBy', '==', uid))
+  );
+  return snap.docs
+    .map((d) => ({ id: d.id, data: d.data() }))
+    .filter(({ data }) =>
+      isLivePlcLibraryEntry(data as { deletedAt?: number | null })
+    );
 }

@@ -32888,6 +32888,47 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "plc-share.folder-copy",
+    "label": "Copy option when sharing a folder with a PLC",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "plc.share-target",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "plc-share.folder-sync",
+    "label": "Sync option when sharing a folder with a PLC",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "plc.share-target",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "plc-share.stop-sync",
+    "label": "Stop syncing button in the PLC share dialog",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "plc.share-target",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "plc-print.teammate",
     "label": "Teammate button in the teammate print dialog",
     "scope": "field",
@@ -70925,6 +70966,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.folder-menu-share-plc",
+    "label": "Share with PLC item in the library folder menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.folder-menu"
+        ],
+        "reveal": "library-shell.folder-menu"
       }
     ]
   },

@@ -8271,6 +8271,20 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'plc-share.folder-copy': {
+    label: 'Copy option when sharing a folder with a PLC',
+    panel: true,
+  },
+  'plc-share.folder-sync': {
+    label: 'Sync option when sharing a folder with a PLC',
+    persists: true,
+    panel: true,
+  },
+  'plc-share.stop-sync': {
+    label: 'Stop syncing button in the PLC share dialog',
+    persists: true,
+    panel: true,
+  },
   'plc-print.teammate': {
     label: 'Teammate button in the teammate print dialog',
     perField: true,
@@ -16507,6 +16521,11 @@ export const TOUR_ANCHORS = {
   },
   'library-shell.folder-menu-move-down': {
     label: 'Move down item in the library folder menu',
+    panel: true,
+  },
+  'library-shell.folder-menu-share-plc': {
+    label: 'Share with PLC item in the library folder menu',
+    persists: true,
     panel: true,
   },
   'library-shell.folder-menu-delete': {
