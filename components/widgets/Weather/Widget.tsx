@@ -22,6 +22,8 @@ import { useWeatherDetailsAllowed } from './useWeatherDetailsAllowed';
 import { WeatherDetailsLayout } from './WeatherDetailsPanel';
 import { RecessGearFace } from './RecessGearFace';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
+import { matchTemperatureRanges } from '@/utils/temperatureRange';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Drops markup from a message template; the text only sizes the headline and is never rendered as HTML. */
 const plainText = (text: string): string => {
@@ -309,11 +311,10 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   let imageUrl: string | undefined;
 
   if (globalConfig?.temperatureRanges) {
-    const match = globalConfig.temperatureRanges.find((r) => {
-      if (r.type === 'above') return effectiveTemp > r.min;
-      if (r.type === 'below') return effectiveTemp < r.max;
-      return effectiveTemp >= r.min && effectiveTemp <= r.max;
-    });
+    const [match] = matchTemperatureRanges(
+      globalConfig.temperatureRanges,
+      effectiveTemp
+    );
     if (match) {
       displayMessage = match.message;
       displayText = match.message;
@@ -381,8 +382,14 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       </div>
 
       {((showFeelsLike && !staleFeelsLike) || shownFeelsLike !== undefined) && (
-        <div
-          className="font-black uppercase tracking-wider whitespace-nowrap leading-none text-center"
+        <SectionLabel
+          as="div"
+          size="inherit"
+          weight="black"
+          tracking="wider"
+          tone="inherit"
+          space="none"
+          className="whitespace-nowrap leading-none text-center"
           style={{
             fontSize:
               'min(min(12cqh, 10cqw), calc(min(12cqh, 10cqw) * var(--widget-text-scale, 1)))',
@@ -394,7 +401,7 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           {showFeelsLike
             ? `${t('widgets.weather.actual')} ${Math.round(temp)}°`
             : `${t('widgets.weather.feelsLike')} ${Math.round(shownFeelsLike ?? temp)}°`}
-        </div>
+        </SectionLabel>
       )}
     </div>
   );
@@ -458,8 +465,14 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         {((showFeelsLike && !staleFeelsLike) ||
           shownFeelsLike !== undefined) && (
-          <div
-            className="font-black uppercase tracking-wider whitespace-nowrap leading-none text-center"
+          <SectionLabel
+            as="div"
+            size="inherit"
+            weight="black"
+            tracking="wider"
+            tone="inherit"
+            space="none"
+            className="whitespace-nowrap leading-none text-center"
             style={{
               fontSize: noGear
                 ? 'min(min(12cqh, 10cqw), calc(min(12cqh, 10cqw) * var(--widget-text-scale, 1)))'
@@ -472,7 +485,7 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             {showFeelsLike
               ? `${t('widgets.weather.actual')} ${Math.round(temp)}°`
               : `${t('widgets.weather.feelsLike')} ${Math.round(shownFeelsLike ?? temp)}°`}
-          </div>
+          </SectionLabel>
         )}
       </div>
     </div>

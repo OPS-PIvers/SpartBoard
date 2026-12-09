@@ -1,0 +1,2 @@
+- [ ] **PT-196 🤖 Backfill the deactivation claim on prod (release 2026.11.14c, #5847, is live).** Members deactivated before it carry no `deactivated` claim, so a changed account email still gets past the lockout until they next sign in. On the PC with the prod key:
+  > Run `node scripts/backfill-deactivation-claims.mjs --project spartboard` as a dry run and list the accounts, then add `--apply` after I say go.

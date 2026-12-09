@@ -5,6 +5,7 @@ import type { FlashcardSet } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface FlashcardShareModalProps {
   isOpen: boolean;
@@ -149,12 +150,16 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
         ) : (
           <>
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="strong"
+                block={false}
                 htmlFor="flashcard-share-link"
-                className="text-xs font-black uppercase tracking-wider text-slate-700"
               >
                 Public link
-              </label>
+              </SectionLabel>
               <div className="mt-2 flex gap-2">
                 <input
                   id="flashcard-share-link"
@@ -175,12 +180,16 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
             </div>
 
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="strong"
+                block={false}
                 htmlFor="flashcard-embed-code"
-                className="text-xs font-black uppercase tracking-wider text-slate-700"
               >
                 Embed code
-              </label>
+              </SectionLabel>
               <textarea
                 id="flashcard-embed-code"
                 {...tourTypeAttr('flashcards.embed-code', 'flashcards')}

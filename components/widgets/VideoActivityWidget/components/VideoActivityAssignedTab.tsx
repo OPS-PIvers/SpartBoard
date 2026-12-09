@@ -34,6 +34,8 @@ import {
   AssignedReopenDialog,
   AssignedRow,
   assignedMenu,
+  classBellText,
+  closeText,
   useAssignedBulkOps,
   type ClassActionKind,
   mainActionLabel,
@@ -53,7 +55,7 @@ import {
   videoActivityAssignedInput,
   videoActivityAssignedResponse,
 } from '@/utils/assignedAdapters';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -107,7 +109,9 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: VideoActivityAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: VideoActivityAssignment[]) => void;
+  onBulkPublish?: (
+    assignments: VideoActivityAssignment[]
+  ) => void | Promise<boolean>;
   /** The `assignment-page` tab: Activity | Class instead of the list. */
   split?: boolean;
 }
@@ -268,12 +272,6 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 interface RowModel {
   id: string;
   status: AssignedStatus;
@@ -284,7 +282,11 @@ interface RowModel {
   owesTurnIn: boolean;
   viewOnly: boolean;
   published: boolean;
+  /** Still active or paused, so bulk publish skips it. */
+  inProgress: boolean;
   picked: PickedStudents | null;
+  /** The footer's close phrase; null when classes close at different times. */
+  closes: string | null;
 }
 
 /** The Video Activity Assigned tab: one row per assignment, one status per class (ASSIGNED_TAB.md slice 5). */
@@ -387,7 +389,19 @@ export const VideoActivityAssignedTab: React.FC<
           owesTurnIn,
           viewOnly: a.mode === 'view-only',
           published: scoresShown(a.scoreVisibility),
+          inProgress: a.status !== 'inactive',
           picked,
+          closes: closeText(
+            a,
+            now,
+            (row, at) =>
+              todaysBell(
+                { rosterId: row.rosterId },
+                rosters,
+                featurePermissions,
+                at
+              )?.closeAt ?? null
+          ),
         };
       }),
     [
@@ -822,11 +836,8 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       ? 'Scores published'
       : undefined;
 
-  const endsAtBell = Object.values(a.periodAccess ?? {}).some(
-    (r) => r.bellPeriodId != null
-  );
   const footer = [
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
@@ -917,12 +928,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         canPause={!viewOnly}
         onClassAction={onClassAction}
         mainTone={copyMain ? 'monitor' : undefined}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(a, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

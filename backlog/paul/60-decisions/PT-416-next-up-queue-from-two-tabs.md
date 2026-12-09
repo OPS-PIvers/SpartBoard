@@ -1,0 +1,2 @@
+- [ ] **PT-416 🤖 Next Up queue from two tabs** (AB-145). With Next Up open in two tabs, a change in one can be overwritten by the other. Google Drive can't refuse an out-of-date write, so a real fix keeps the queue in SpartBoard's database instead of only Drive. Do that, or leave it? Recommended: leave it until a teacher reports it.
+  > Ask me on a decision card. If I say fix it, write the approach into AB-145 and move it to Ready.

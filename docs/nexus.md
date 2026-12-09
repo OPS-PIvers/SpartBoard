@@ -129,13 +129,6 @@ Every nexus connection follows one or more of four patterns:
 - **Pattern**: Spawn
 - **Code**: `components/widgets/DrawingWidget/Widget.tsx:282-341` — `handleSendToText()` calls `extractTextWithGemini()` then `addWidget('text', ...)`. Requires `canAccessFeature('gemini-functions')`.
 
-#### Embed → Mini App (AI)
-
-- **Date**: pre-2026
-- **Value**: Uses AI to generate an interactive mini app based on an embedded resource's content.
-- **Pattern**: Spawn
-- **Code**: `components/widgets/Embed/Widget.tsx:153-189` — calls `generateMiniAppCode()` from `utils/ai.ts`, then `addWidget('miniApp', ...)`. Gated by `canAccessFeature('embed-mini-app')`.
-
 #### URL Widget → QR Widget
 
 - **Date**: pre-2026

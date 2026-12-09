@@ -21,6 +21,7 @@ import {
   STUDENT_VERSIONS_COLLECTION,
   STUDENT_VERSION_MAX_STIMULI,
   STUDENT_VERSION_MAX_TEXT,
+  SUPPORT_STAFF_FEATURE_ID,
   pickStudentVersions,
   schoolYearOf,
   studentVersionId,
@@ -36,6 +37,9 @@ import {
   assertSupportStaffFeature,
   loadStaffGrants,
 } from './grants';
+import { assignedInClass } from './caseload';
+import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
+import { OPERATOR_ORG_ID } from '../authz';
 
 const MAX_STUDENTS_PER_SAVE = 40;
 const MAX_PASSAGE = 8000;
@@ -179,33 +183,72 @@ async function quizSessionIds(
   return snap.docs.map((d) => d.id);
 }
 
-/** The teacher owns a ClassLink (or dev mock) roster for this Class. */
-async function assertTeacherClass(
-  db: Firestore,
-  teacherUid: string,
-  classlinkClassId: string
-): Promise<void> {
-  const rosters = db.collection('users').doc(teacherUid).collection('rosters');
-  const [a, b] = await Promise.all([
-    rosters.where('classlinkClassId', '==', classlinkClassId).limit(1).get(),
-    rosters.where('testClassId', '==', classlinkClassId).limit(1).get(),
-  ]);
-  if (a.empty && b.empty) {
-    throw new HttpsError('permission-denied', 'Not your Class.');
-  }
-}
-
 /** Students ClassLink enrolls in the teacher's class now, or null when ClassLink no longer lists that teacher on it. */
 export type ClassEnrollment = (
   teacherUid: string,
   classlinkClassId: string
 ) => Promise<Set<string> | null>;
 
-/**
- * Staff (S3, S4): the students they hold live grants for in this Class, and only when
- * this quiz is assigned to one of those grants' rosters. The roster must still exist,
- * and for a ClassLink Class, ClassLink must still list the teacher and the student.
- */
+/** What the Class and assignment checks read; production passes every field. */
+export interface VersionDeps {
+  enrollment?: ClassEnrollment;
+  /** A student's pseudonym uid, to read their pointer (a skip removes the quiz). */
+  studentUid?: (studentSourcedId: string) => string;
+  /** Trust any roster testClassId; otherwise it must name a real mock class doc. */
+  mockClasses?: boolean;
+}
+
+/** A roster testClassId counts only on dev or when the mock class doc exists (as classStillTaught). */
+async function mockClassReal(
+  db: Firestore,
+  classId: string,
+  deps: VersionDeps
+): Promise<boolean> {
+  if (deps.mockClasses ?? IS_DEV_PROJECT) return true;
+  return (
+    await db
+      .doc(`organizations/${OPERATOR_ORG_ID}/testClasses/${classId}`)
+      .get()
+  ).exists;
+}
+
+/** The quiz is in the teacher's library or one of their assignments. */
+async function assertTeacherQuiz(
+  db: Firestore,
+  teacherUid: string,
+  quizId: string
+): Promise<void> {
+  const quiz = await db.doc(`users/${teacherUid}/quizzes/${quizId}`).get();
+  if (quiz.exists) return;
+  if ((await quizSessionIds(db, teacherUid, quizId)).length > 0) return;
+  throw new HttpsError('permission-denied', 'Not your quiz.');
+}
+
+/** The teacher owns a ClassLink (or real mock) roster for this Class, and ClassLink enrolls every named student. */
+async function assertTeacherClass(
+  db: Firestore,
+  teacherUid: string,
+  classlinkClassId: string,
+  students: readonly string[],
+  deps: VersionDeps
+): Promise<void> {
+  const denied = () => new HttpsError('permission-denied', 'Not your Class.');
+  const rosters = db.collection('users').doc(teacherUid).collection('rosters');
+  const [a, b] = await Promise.all([
+    rosters.where('classlinkClassId', '==', classlinkClassId).limit(1).get(),
+    rosters.where('testClassId', '==', classlinkClassId).limit(1).get(),
+  ]);
+  if (!b.empty && (await mockClassReal(db, classlinkClassId, deps))) return;
+  if (a.empty) throw denied();
+  if (!deps.enrollment) return;
+  const enrolled = await deps.enrollment(teacherUid, classlinkClassId);
+  if (!enrolled) throw denied();
+  if (!students.every((s) => enrolled.has(s))) {
+    throw new HttpsError('permission-denied', 'Not in this Class.');
+  }
+}
+
+/** Staff (S3, S4): their live-grant students in this Class whom a run of this quiz reaches, by Caseload's assignedInClass rule. */
 async function staffStudentsForQuiz(
   db: Firestore,
   staffEmail: string,
@@ -213,7 +256,7 @@ async function staffStudentsForQuiz(
   classlinkClassId: string,
   quizId: string,
   now: number,
-  enrollment: ClassEnrollment | undefined
+  deps: VersionDeps
 ): Promise<Set<string>> {
   const denied = () =>
     new HttpsError('permission-denied', 'Not attached to this Class.');
@@ -227,11 +270,15 @@ async function staffStudentsForQuiz(
       db.collection('users').doc(teacherUid).collection('rosters').doc(id)
     )
   );
+  const mockOk =
+    rosterSnaps.some(
+      (r) => r.exists && r.get('testClassId') === classlinkClassId
+    ) && (await mockClassReal(db, classlinkClassId, deps));
   const liveRosters = rosterSnaps.filter(
     (r) =>
       r.exists &&
       (r.get('classlinkClassId') === classlinkClassId ||
-        r.get('testClassId') === classlinkClassId)
+        (mockOk && r.get('testClassId') === classlinkClassId))
   );
   const grants = all.filter((g) =>
     liveRosters.some((r) => r.id === g.rosterId)
@@ -241,38 +288,45 @@ async function staffStudentsForQuiz(
     (r) => r.get('classlinkClassId') === classlinkClassId
   );
   let enrolled: Set<string> | null = null;
-  if (isClassLink && enrollment) {
-    enrolled = await enrollment(teacherUid, classlinkClassId);
+  if (isClassLink && deps.enrollment) {
+    enrolled = await deps.enrollment(teacherUid, classlinkClassId);
     if (!enrolled) throw denied();
   }
-  const rosterIds = new Set(grants.map((g) => g.rosterId));
   const ids = await quizSessionIds(db, teacherUid, quizId);
-  const sessions = ids.length
-    ? await db.getAll(
-        ...ids.map((id) => db.collection('quiz_sessions').doc(id))
-      )
-    : [];
-  // S4: only students whose own grant roster this quiz is assigned to.
-  const assignedRosters = new Set<string>();
-  for (const sess of sessions) {
-    const r: unknown = sess.get('rosterIds');
-    if (sess.get('teacherUid') !== teacherUid || !Array.isArray(r)) continue;
-    for (const id of r) {
-      if (typeof id === 'string' && rosterIds.has(id)) assignedRosters.add(id);
-    }
-  }
-  if (assignedRosters.size === 0) {
+  const sessions = (
+    ids.length
+      ? await db.getAll(
+          ...ids.map((id) => db.collection('quiz_sessions').doc(id))
+        )
+      : []
+  ).filter((sess) => sess.get('teacherUid') === teacherUid);
+  // S4: a student counts when one run reaches them in this Class (Caseload's rule, skips included).
+  const assigned = new Set<string>();
+  await Promise.all(
+    grants.flatMap((g) =>
+      sessions.map(async (sess) => {
+        const pointer = deps.studentUid
+          ? (
+              await db
+                .doc(
+                  `student_assignments/${deps.studentUid(g.studentSourcedId)}/items/${sess.id}`
+                )
+                .get()
+            ).data()
+          : undefined;
+        if (assignedInClass('quiz', sess.id, sess.data() ?? {}, pointer, g)) {
+          assigned.add(g.studentSourcedId);
+        }
+      })
+    )
+  );
+  if (assigned.size === 0) {
     throw new HttpsError(
       'permission-denied',
       'This quiz is not assigned to your students.'
     );
   }
-  return new Set(
-    grants
-      .filter((g) => assignedRosters.has(g.rosterId))
-      .map((g) => g.studentSourcedId)
-      .filter((sid) => !enrolled || enrolled.has(sid))
-  );
+  return new Set([...assigned].filter((sid) => !enrolled || enrolled.has(sid)));
 }
 
 /** Marks the teacher's sessions of this quiz so their students ask for Student versions. */
@@ -321,12 +375,35 @@ function needStr(raw: unknown, field: string): string {
   return raw;
 }
 
+/** Docs of the same author, question and student under another id (saved before the id carried the teacher). */
+async function sameKeyRefs(
+  db: Firestore,
+  teacherUid: string,
+  quizId: string,
+  questionId: string,
+  studentSourcedIds: ReadonlySet<string>,
+  authorEmail: string,
+  keepId?: string
+) {
+  const snap = await versionsCol(db)
+    .where('teacherUid', '==', teacherUid)
+    .where('quizId', '==', quizId)
+    .get();
+  return snap.docs.filter(
+    (d) =>
+      d.id !== keepId &&
+      d.get('questionId') === questionId &&
+      d.get('authorEmail') === authorEmail &&
+      studentSourcedIds.has(d.get('studentSourcedId') as string)
+  );
+}
+
 export async function handleSaveStudentVersion(
   db: Firestore,
   caller: Caller,
   data: Record<string, unknown>,
   now: number,
-  enrollment?: ClassEnrollment
+  deps: VersionDeps = {}
 ): Promise<{ saved: number }> {
   const teacherUid = needStr(data.teacherUid, 'teacherUid');
   const classlinkClassId = needStr(data.classlinkClassId, 'classlinkClassId');
@@ -335,7 +412,8 @@ export async function handleSaveStudentVersion(
   const students = parseIds(data.studentSourcedIds, 'studentSourcedIds');
   const content = sanitizeStudentVersionContent(data.content);
   if (caller.uid === teacherUid) {
-    await assertTeacherClass(db, teacherUid, classlinkClassId);
+    await assertTeacherQuiz(db, teacherUid, quizId);
+    await assertTeacherClass(db, teacherUid, classlinkClassId, students, deps);
   } else {
     const attached = await staffStudentsForQuiz(
       db,
@@ -344,7 +422,7 @@ export async function handleSaveStudentVersion(
       classlinkClassId,
       quizId,
       now,
-      enrollment
+      deps
     );
     if (!students.every((s) => attached.has(s))) {
       throw new HttpsError(
@@ -354,7 +432,25 @@ export async function handleSaveStudentVersion(
     }
   }
   const batch = db.batch();
+  const old = await sameKeyRefs(
+    db,
+    teacherUid,
+    quizId,
+    questionId,
+    new Set(students),
+    caller.email
+  );
   for (const sid of students) {
+    const id = studentVersionId(
+      teacherUid,
+      quizId,
+      questionId,
+      sid,
+      caller.email
+    );
+    for (const d of old) {
+      if (d.id !== id && d.get('studentSourcedId') === sid) batch.delete(d.ref);
+    }
     const doc: StudentVersionDoc = {
       ...content,
       teacherUid,
@@ -366,12 +462,7 @@ export async function handleSaveStudentVersion(
       updatedAt: now,
       schoolYear: schoolYearOf(now),
     };
-    batch.set(
-      versionsCol(db).doc(
-        studentVersionId(quizId, questionId, sid, caller.email)
-      ),
-      doc
-    );
+    batch.set(versionsCol(db).doc(id), doc);
     addLogEntry(db, batch, {
       action: 'student-version-saved',
       actorEmail: caller.email,
@@ -405,6 +496,16 @@ export async function handleRemoveStudentVersion(
   }
   const batch = db.batch();
   batch.delete(ref);
+  const twins = await sameKeyRefs(
+    db,
+    v.teacherUid,
+    v.quizId,
+    v.questionId,
+    new Set([v.studentSourcedId]),
+    v.authorEmail,
+    id
+  );
+  for (const d of twins) batch.delete(d.ref);
   addLogEntry(db, batch, {
     action: 'student-version-removed',
     actorEmail: caller.email,
@@ -458,7 +559,7 @@ export async function handleListStudentVersions(
   caller: Caller,
   data: Record<string, unknown>,
   now: number,
-  enrollment?: ClassEnrollment
+  deps: VersionDeps = {}
 ): Promise<{ versions: StudentVersionRow[] }> {
   const teacherUid = needStr(data.teacherUid, 'teacherUid');
   const quizId = needStr(data.quizId, 'quizId');
@@ -471,7 +572,7 @@ export async function handleListStudentVersions(
       needStr(data.classlinkClassId, 'classlinkClassId'),
       quizId,
       now,
-      enrollment
+      deps
     );
     visible = (sid) => attached.has(sid);
   }
@@ -513,7 +614,7 @@ export async function handleStudentVersionQuestions(
   data: Record<string, unknown>,
   now: number,
   loadQuestions: FrozenQuizQuestions,
-  enrollment?: ClassEnrollment
+  deps: VersionDeps = {}
 ): Promise<{ quizId: string; questions: { id: string; text: string }[] }> {
   const teacherUid = needStr(data.teacherUid, 'teacherUid');
   const classlinkClassId = needStr(data.classlinkClassId, 'classlinkClassId');
@@ -526,7 +627,7 @@ export async function handleStudentVersionQuestions(
     throw new HttpsError('not-found', 'Quiz not found.');
   }
   if (caller.uid === teacherUid) {
-    await assertTeacherClass(db, teacherUid, classlinkClassId);
+    await assertTeacherClass(db, teacherUid, classlinkClassId, [], deps);
   } else {
     await staffStudentsForQuiz(
       db,
@@ -535,7 +636,7 @@ export async function handleStudentVersionQuestions(
       classlinkClassId,
       quizId,
       now,
-      enrollment
+      deps
     );
   }
   const raw = (await loadQuestions(teacherUid, sessionId, session)) ?? [];
@@ -562,6 +663,8 @@ export async function handleGetMyStudentVersions(
   sessionId: string,
   hmacSecret: string,
   now: number,
+  /** Whether Support staff is still on for the quiz's teacher; off serves nothing. */
+  featureOn: (teacherUid: string) => Promise<boolean>,
   /** View as previews a student; it reads but never freezes their set. */
   readOnly = false
 ): Promise<{ versions: StudentVersionServed }> {
@@ -570,10 +673,12 @@ export async function handleGetMyStudentVersions(
   const teacherUid: unknown = session.get('teacherUid');
   const quizId: unknown = session.get('quizId');
   if (!str(teacherUid) || !str(quizId)) return { versions: {} };
-  const [served, response] = await Promise.all([
+  const [on, served, response] = await Promise.all([
+    featureOn(teacherUid).catch(() => false),
     servedRef.get(),
     session.ref.collection('responses').doc(studentUid).get(),
   ]);
+  if (!on) return { versions: {} };
   const joinedAt: unknown = response.get('joinedAt');
   const startedAt =
     response.exists && typeof joinedAt === 'number' ? joinedAt : null;
@@ -637,7 +742,12 @@ const callableOpts = {
 const staffOpts = {
   ...callableOpts,
   timeoutSeconds: 120,
-  secrets: [CLASSLINK_CLIENT_ID, CLASSLINK_CLIENT_SECRET, CLASSLINK_TENANT_URL],
+  secrets: [
+    CLASSLINK_CLIENT_ID,
+    CLASSLINK_CLIENT_SECRET,
+    CLASSLINK_TENANT_URL,
+    STUDENT_PSEUDONYM_HMAC_SECRET,
+  ],
 };
 
 const liveEnrollment: ClassEnrollment = async (teacherUid, classId) => {
@@ -649,6 +759,56 @@ const liveEnrollment: ClassEnrollment = async (teacherUid, classId) => {
     tenantUrl: CLASSLINK_TENANT_URL.value(),
   });
 };
+
+function liveDeps(): VersionDeps {
+  const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+  if (!secret)
+    throw new HttpsError('internal', 'Server configuration missing.');
+  return {
+    enrollment: liveEnrollment,
+    studentUid: (sid) => computeStudentUid(sid, secret),
+  };
+}
+
+const FEATURE_CACHE_MS = 60_000;
+
+/** Caches one teacher's answer briefly so a class joining at once shares one Auth lookup and flag check. */
+export function cachePerTeacher(
+  check: (teacherUid: string) => Promise<boolean>,
+  now: () => number = Date.now
+): (teacherUid: string) => Promise<boolean> {
+  const seen = new Map<string, { at: number; on: Promise<boolean> }>();
+  return (teacherUid) => {
+    const hit = seen.get(teacherUid);
+    if (hit && now() - hit.at < FEATURE_CACHE_MS) return hit.on;
+    const on = check(teacherUid);
+    seen.set(teacherUid, { at: now(), on });
+    on.catch(() => {
+      if (seen.get(teacherUid)?.on === on) seen.delete(teacherUid);
+    });
+    return on;
+  };
+}
+
+const checkFeatureOn = async (teacherUid: string): Promise<boolean> => {
+  const teacher = await admin
+    .auth()
+    .getUser(teacherUid)
+    .catch((e: unknown) => {
+      if ((e as { code?: string })?.code === 'auth/user-not-found') return null;
+      throw e;
+    });
+  if (!teacher?.email) return false;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  return isGlobalFeatureGranted(
+    admin.firestore(),
+    SUPPORT_STAFF_FEATURE_ID,
+    teacher.email,
+    teacherUid
+  );
+};
+
+const liveFeatureOn = cachePerTeacher(checkFeatureOn);
 
 const dataOf = (request: CallableRequest) =>
   (request.data ?? {}) as Record<string, unknown>;
@@ -662,7 +822,7 @@ export const saveStudentVersionV1 = onCall(staffOpts, async (request) => {
     caller,
     dataOf(request),
     Date.now(),
-    liveEnrollment
+    liveDeps()
   );
 });
 
@@ -697,7 +857,7 @@ export const listStudentVersionsV1 = onCall(staffOpts, async (request) => {
     caller,
     dataOf(request),
     Date.now(),
-    liveEnrollment
+    liveDeps()
   );
 });
 
@@ -715,7 +875,7 @@ export const getStudentVersionQuestionsV1 = onCall(
       Date.now(),
       (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
-      liveEnrollment
+      liveDeps()
     );
   }
 );
@@ -740,6 +900,7 @@ export const getMyStudentVersionsV1 = onCall(
       sessionId,
       secret,
       Date.now(),
+      liveFeatureOn,
       readViewAsClaim(request) !== null
     );
   }

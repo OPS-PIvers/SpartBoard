@@ -50,6 +50,7 @@ import { isLegacyHiddenWordKey } from '@/utils/dashboardPII';
 import { tourAttr } from '@/config/tourAnchors';
 import { ScaleResults } from './components/ScaleResults';
 import { TextResponses } from './components/TextResponses';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget } = useDashboardActions();
@@ -627,15 +628,18 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     }}
                   />
                   <div className="flex flex-col min-w-0">
-                    <span
-                      className="text-slate-500 uppercase font-bold tracking-wider"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      tracking="wider"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Join at {window.location.host}/poll
-                    </span>
+                    </SectionLabel>
                     <code
                       data-testid="poll-join-url"
                       className={`font-black ${proEnabled ? 'text-brand-blue-primary' : 'text-indigo-600'} font-mono tracking-[0.15em]`}

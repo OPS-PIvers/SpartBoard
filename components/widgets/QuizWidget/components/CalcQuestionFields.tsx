@@ -1,4 +1,5 @@
 // Random-number questions in the quiz editor: the numbers under the prompt and the formula answer.
+import { TextField } from '@/components/common/TextField';
 import React from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import type { CalcSpec, CalcVariable, QuizQuestion } from '@/types';
@@ -16,8 +17,9 @@ import {
   calcFormulaProblem,
   calcModifiedProblem,
 } from '@/utils/quizCalcProblem';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const smallInput =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 text-sm px-2 py-1.5 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary';
@@ -185,12 +187,15 @@ export const CalcAnswerField: React.FC<{
       : calc.tolerance.amount;
   return (
     <div>
-      <label
+      <SectionLabel
+        size="xs"
+        tracking="wider"
+        tone="success"
+        space="xs"
         htmlFor="calc-formula"
-        className="block font-bold text-emerald-700 text-xs uppercase tracking-wider mb-1"
       >
         Correct Answer
-      </label>
+      </SectionLabel>
       <div className="flex items-center gap-2 min-h-11 px-3 border-2 rounded-lg bg-white border-emerald-500/30 focus-within:border-emerald-500">
         <span className="text-emerald-800 font-bold" aria-hidden>
           =
@@ -322,14 +327,12 @@ export const CalcAnswerField: React.FC<{
           <label htmlFor="calc-unit" className={labelClass}>
             Unit
           </label>
-          <input
+          <TextField
             id="calc-unit"
-            type="text"
             value={calc.unit ?? ''}
             maxLength={20}
-            onChange={(e) => set({ unit: e.target.value || undefined })}
-            className={inputClass}
-            {...tourTypeAttr('quiz-editor.calc-unit', 'quiz')}
+            onChange={(v) => set({ unit: v || undefined })}
+            anchor={tourTypeAttr('quiz-editor.calc-unit', 'quiz')}
           />
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,6 +29,7 @@ import {
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { markReviewed } from './aiDraftReview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface StudioPropertiesPanelProps {
   state: GuidedLearningEditorController;
@@ -165,19 +167,20 @@ const StepSection: React.FC<{
       </header>
       {step.aiDraft && (
         <div className="-mt-3 flex flex-wrap items-center gap-2">
-          <p className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <StatusBadge tone="neutral" size="xs" uppercase={false} icon={Wand2}>
             {t('glRecorder.aiDraft')}
-          </p>
-          <button
+          </StatusBadge>
+          <Button
             type="button"
             {...tourAttr('studio.props-mark-reviewed')}
             onClick={() => updateStep(markReviewed(step))}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {t('glStudio.markReviewed')}
-          </button>
+          </Button>
         </div>
       )}
       <StudioStepFields
@@ -279,16 +282,16 @@ const ActivitySection: React.FC<{
       )}
       {steps.length > 0 && <StudioNarrationBatch state={state} />}
       {mode === 'tour' && onEditOnBoard && (
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.props-edit-on-board')}
           onClick={onEditOnBoard}
           data-testid="gl-studio-edit-on-board"
-          className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 focus-visible:ring-offset-2"
+          textCase="sentence"
         >
           <MonitorPlay className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.editOnBoard')}
-        </button>
+        </Button>
       )}
       {imageUrls.length > 0 && (
         <p className={hintClass}>{t('glStudio.selectStepHint')}</p>

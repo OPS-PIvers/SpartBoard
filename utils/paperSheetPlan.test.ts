@@ -213,6 +213,31 @@ describe('analyzePaperQuiz written list', () => {
     expect(plain).not.toHaveProperty('layoutVersion');
     expect(plain).not.toHaveProperty('pageMaps');
   });
+
+  it('saves the in-flow stimulus block heights the page maps were planned with', () => {
+    const analysis = analyzePaperQuiz(mixed, { written: true });
+    const planned = planPaperPages({
+      entries: analysis.entries,
+      grid: 2,
+      stems: true,
+    });
+    if (!planned.ok) throw new Error('refused');
+    const input = {
+      batchId: 'b',
+      quizId: 'quiz-1',
+      selections: [],
+      questionCount: analysis.rows.length,
+      choiceCount: analysis.sheetChoiceCount,
+      spareCount: 1,
+      includeKeySheet: false,
+      pageMaps: planned.pageMaps,
+      createdAt: 0,
+    };
+    expect(
+      planPaperBatch({ ...input, stimulusMm: { q1: 40 } }).batch.stimulusMm
+    ).toEqual({ q1: 40 });
+    expect(planPaperBatch(input).batch).not.toHaveProperty('stimulusMm');
+  });
 });
 
 describe('analyzePaperQuiz', () => {
@@ -564,6 +589,32 @@ describe('paperChoiceOrder', () => {
       createdAt: 0,
     });
     expect(stub.batch).not.toHaveProperty('choiceOrder');
+  });
+
+  it('letters a responses-only stack in editor order, since no options print', () => {
+    const q = {
+      ...question('q1', 'hypotonic', ['isotonic', 'hypertonic']),
+      optionOrder: [1, 0, 2],
+    };
+    const input = {
+      batchId: 'batch-1',
+      quizId: 'quiz-1',
+      selections: [],
+      questionCount: 1,
+      choiceCount: 3,
+      spareCount: 0,
+      includeKeySheet: false,
+      questions: [q],
+      createdAt: 0,
+    };
+    const { batch } = planPaperBatch({ ...input, answersOnly: true });
+    expect(batch.choiceOrder?.q1).toEqual([
+      'isotonic',
+      'hypotonic',
+      'hypertonic',
+    ]);
+    expect(batch.editorLetters).toBe(true);
+    expect(planPaperBatch(input).batch).not.toHaveProperty('editorLetters');
   });
 
   it('keeps the order a paper SpartBoard did not lay out, unshuffled', () => {

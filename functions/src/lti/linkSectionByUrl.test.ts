@@ -139,7 +139,30 @@ const { fetchNrpsMembershipMock, fetchClassStudentsMock, testMembershipMock } =
 vi.mock('../studentAssignmentTargets', () => ({
   loadTestClassMembership: testMembershipMock,
 }));
+const allowedTest = vi.hoisted(() => ({ ids: ['mock-p1'] as string[] }));
+vi.mock('../verifiedClasses', () => ({
+  loadAuthorizedTestClassIds: vi.fn(async () => allowedTest.ids),
+}));
 vi.mock('./nrps', () => ({ fetchNrpsMembership: fetchNrpsMembershipMock }));
+// ClassLink's answer for the caller; roster docs alone never prove a class is taught.
+const taught = vi.hoisted(() => ({
+  ids: null as Set<string> | null,
+  uncertain: false,
+}));
+const taughtMock = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _db: unknown,
+      _uid: string,
+      _email: string | undefined,
+      ids: readonly string[]
+    ) => ({
+      taught: new Set(ids.filter((id) => taught.ids?.has(id) ?? true)),
+      uncertain: taught.uncertain,
+    })
+  )
+);
+vi.mock('./taughtClasses', () => ({ taughtClassLinkClassIds: taughtMock }));
 vi.mock('../classroomAddonAuth', () => ({
   classroomAddonNet: { fetchClassStudents: fetchClassStudentsMock },
 }));
@@ -182,7 +205,11 @@ const member = (
 });
 
 beforeEach(() => {
+  allowedTest.ids = ['mock-p1'];
   classlink.on = true;
+  taught.ids = null;
+  taught.uncertain = false;
+  taughtMock.mockClear();
   // An org admin's test class with one of the section's learners.
   testMembershipMock.mockReset().mockResolvedValue({
     authorized: true,
@@ -273,6 +300,33 @@ describe('roster helpers', () => {
 });
 
 describe('ltiLinkSectionByUrlV1', () => {
+  it('ignores a roster naming a class ClassLink says the caller does not teach', async () => {
+    rosters.push({ id: 'r-foreign', data: { classlinkClassId: 'cl-foreign' } });
+    taught.ids = new Set(['cl-1', 'cl-2']);
+    const res = await call({ auth: TEACHER, data: { url: URL_OK } });
+    expect(taughtMock.mock.calls[0][2]).toBe('T@orono.k12.mn.us');
+    expect(
+      (res.suggestions as { rosterId: string }[]).map((s) => s.rosterId)
+    ).not.toContain('r-foreign');
+    await expect(
+      call({ auth: TEACHER, data: { url: URL_OK, rosterId: 'r-foreign' } })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    const fetched = fetchClassStudentsMock.mock.calls.map(
+      (c) => c[3] as string
+    );
+    expect(fetched).not.toContain('cl-foreign');
+    expect(courseLinks.size).toBe(0);
+  });
+
+  it('says so when ClassLink could not confirm the chosen class', async () => {
+    taught.ids = new Set(['cl-2']);
+    taught.uncertain = true;
+    await expect(
+      call({ auth: TEACHER, data: { url: URL_OK, rosterId: 'r-1' } })
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    expect(courseLinks.size).toBe(0);
+  });
+
   it('rejects signed-out and student callers', async () => {
     await expect(call({ data: { url: URL_OK } })).rejects.toThrow(/Sign in/);
     await expect(
@@ -393,6 +447,16 @@ describe('ltiLinkSectionByUrlV1', () => {
     await expect(
       call({ auth: TEACHER, data: { url: URL_OK, rosterId: 'r-test' } })
     ).rejects.toThrow(/None of this Schoology course/);
+  });
+
+  it('ignores a roster naming a test class the caller is not authorized for', async () => {
+    allowedTest.ids = [];
+    testMembershipMock.mockClear();
+    await expect(
+      call({ auth: TEACHER, data: { url: URL_OK, rosterId: 'r-test' } })
+    ).rejects.toThrow();
+    expect(testMembershipMock).not.toHaveBeenCalled();
+    expect(courseLinks.size).toBe(0);
   });
 
   it('matches only test classes when ClassLink is not set up', async () => {

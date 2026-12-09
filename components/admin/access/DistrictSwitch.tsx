@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import {
   Archive,
@@ -95,7 +96,7 @@ export const WrapUpMenu: React.FC<{
   const busy = graduate?.busy ?? false;
   return (
     <span ref={ref} className="relative">
-      <button
+      <Button
         type="button"
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
@@ -103,7 +104,9 @@ export const WrapUpMenu: React.FC<{
         aria-haspopup="menu"
         data-testid={`wrap-up-${anchorKey}`}
         {...tourFieldAttr('admin.previews.wrap-up', 'admin', anchorKey)}
-        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        size="xs"
       >
         {busy ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
@@ -115,7 +118,7 @@ export const WrapUpMenu: React.FC<{
           className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
-      </button>
+      </Button>
       {open && (
         <span
           role="menu"

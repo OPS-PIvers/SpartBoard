@@ -1,5 +1,6 @@
 // Print response sheets again for a Paper assignment: the same seats, so a lost sheet still imports as its student.
 
+import { Button } from '@/components/common/Button';
 import { promptLabel } from '@/utils/quizPromptText';
 import { plainPromptText } from '@/utils/promptMath';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
@@ -30,6 +31,7 @@ import {
   promptAnalysis,
   promptPagesFor,
   promptQuestionIds,
+  promptRowsFor,
   sheetRowSlots,
 } from '@/utils/paperSheetVersions';
 import {
@@ -47,17 +49,21 @@ import {
   planSheetStimuli,
 } from '@/utils/paperSheetStimulusBlocks';
 import {
+  blockPromptRows,
   layoutSheetStimuli,
   type SheetStimuliSet,
 } from '@/utils/paperSheetStimuliLayout';
 import {
   batchPrintedGroups,
   reprintBlocker,
+  reprintPromptBlocker,
   reprintClasses,
   reprintSheets,
 } from '@/utils/paperReprint';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { lastFirst } from '@/utils/studentName';
+import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** One saved stack and the quiz version it printed from. */
 export interface ReprintStack {
@@ -156,7 +162,7 @@ export const ReprintCheckRow: React.FC<{
 
 /** Reprint one or more stacks: students from every stack in one list, each printing on its own stack's version. */
 export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
-  stacks,
+  stacks: savedStacks,
   rosters,
   onClose,
   onError,
@@ -166,6 +172,25 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
 }) => {
   const { canAccessFeature } = useAuth();
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
+  // A stack that printed drop-down and drag blanks reprints them the same way.
+  const stacks = useMemo(
+    () =>
+      savedStacks.map((st) =>
+        st.batch.blankChoices
+          ? {
+              ...st,
+              quiz: withPaperBlankStimuli(
+                st.quiz,
+                paperPrintWords(
+                  st.translation?.language ?? st.batch.printedGroup?.language
+                ),
+                { bubbles: true }
+              ),
+            }
+          : st
+      ),
+    [savedStacks]
+  );
   const analyses = useMemo(
     () =>
       stacks.map(({ quiz, batch }) =>
@@ -177,39 +202,12 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
                 written: writtenOn,
                 fib: true,
                 groups: batchPrintedGroups(batch),
+                blanks: !!batch.blankChoices,
               })
             )
       ),
     [stacks, writtenOn, writtenOnly]
   );
-  const blockers = stacks.map((s, i) => reprintBlocker(s.batch, analyses[i]));
-  const open = blockers.flatMap((b, i) => (b ? [] : [i]));
-  const blocker = open.length === 0 ? blockers[0] : null;
-  const classes = useMemo(() => {
-    const byRoster = new Map<
-      string,
-      {
-        roster: ClassRoster;
-        rows: { key: string; stack: number; seat: number; student: Student }[];
-      }
-    >();
-    stacks.forEach(({ batch }, stack) => {
-      if (reprintBlocker(batch, analyses[stack])) return;
-      for (const { roster, seats } of reprintClasses(batch, rosters)) {
-        const entry = byRoster.get(roster.id) ?? { roster, rows: [] };
-        for (const { seat, student } of seats)
-          entry.rows.push({ key: pickKey(stack, seat), stack, seat, student });
-        byRoster.set(roster.id, entry);
-      }
-    });
-    const out = [...byRoster.values()];
-    if (stacks.length > 1)
-      for (const c of out)
-        c.rows.sort((a, b) =>
-          studentName(a.student).localeCompare(studentName(b.student))
-        );
-    return out;
-  }, [stacks, analyses, rosters]);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
   // Each version keeps its own prompt pages, since a group's wording or questions can differ.
@@ -289,6 +287,62 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     [stacks, analyses, prompts, usedTestStimuli, testStimulusFiles]
   );
 
+  const blockers = useMemo(
+    () =>
+      stacks.map(({ quiz, batch }, i) => {
+        // The block-sized rows are unknown until the stimulus files load.
+        const loading =
+          batch.sheetLayout === 'questions' && testStimulusFiles.loading;
+        const layout = stimuliLayouts[i];
+        const base = reprintBlocker(
+          batch,
+          analyses[i],
+          loading ? undefined : layout?.layout.stimulusMm,
+          quiz.updatedAt
+        );
+        if (base) return base;
+        if (loading) return null;
+        const byId = new Map(quiz.questions.map((q) => [q.id, q]));
+        return reprintPromptBlocker(
+          batch,
+          new Set([...prompts[i].ids, ...(layout?.layout.promptIds ?? [])]),
+          {
+            ...promptRowsFor([prompts[i].pages], false),
+            ...(layout
+              ? blockPromptRows(layout.layout, [layout.set], byId, false)
+              : {}),
+          }
+        );
+      }),
+    [stacks, analyses, prompts, stimuliLayouts, testStimulusFiles.loading]
+  );
+  const open = blockers.flatMap((b, i) => (b ? [] : [i]));
+  const blocker = open.length === 0 ? blockers[0] : null;
+  const classes = useMemo(() => {
+    const byRoster = new Map<
+      string,
+      {
+        roster: ClassRoster;
+        rows: { key: string; stack: number; seat: number; student: Student }[];
+      }
+    >();
+    stacks.forEach(({ batch }, stack) => {
+      if (blockers[stack]) return;
+      for (const { roster, seats } of reprintClasses(batch, rosters)) {
+        const entry = byRoster.get(roster.id) ?? { roster, rows: [] };
+        for (const { seat, student } of seats)
+          entry.rows.push({ key: pickKey(stack, seat), stack, seat, student });
+        byRoster.set(roster.id, entry);
+      }
+    });
+    const out = [...byRoster.values()];
+    if (stacks.length > 1)
+      for (const c of out)
+        c.rows.sort((a, b) =>
+          studentName(a.student).localeCompare(studentName(b.student))
+        );
+    return out;
+  }, [stacks, blockers, rosters]);
   const toggle = (key: string) => {
     const next = new Set(picked);
     if (next.has(key)) next.delete(key);
@@ -494,26 +548,27 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
       maxWidth="max-w-md"
       footer={
         <div className="flex justify-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourTypeAttr('quiz-reprint.cancel', 'quiz')}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={handlePrint}
             disabled={!canPrint}
             {...tourTypeAttr('quiz-reprint.print', 'quiz')}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+            textCase="sentence"
           >
             <Printer className="h-4 w-4" />
             {pickedStacks.length > 1
               ? `Print 1 of ${pickedStacks.length}`
               : 'Print'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -532,9 +587,16 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
               {header?.({ picked, setPicked, keysOf })}
               {classes.map(({ roster, rows }) => (
                 <div key={roster.id} className="py-2">
-                  <p className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <SectionLabel
+                    as="p"
+                    size="xs"
+                    weight="semibold"
+                    tracking="wide"
+                    space="none"
+                    className="px-1"
+                  >
                     {roster.name}
-                  </p>
+                  </SectionLabel>
                   {rows.map(({ key, seat, student }) => (
                     <ReprintCheckRow
                       key={key}

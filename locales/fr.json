@@ -98,6 +98,7 @@
       "backgrounds": "Arrière-plans",
       "assignments": "Devoirs",
       "gradebook": "Carnet de notes",
+      "library": "Bibliothèque",
       "caseload": "Élèves suivis",
       "studentSupports": "Soutiens aux élèves",
       "classes": "Mes Classes",
@@ -1700,10 +1701,10 @@
       "setDefault": "Définir par défaut dans ce dossier",
       "pin": "Épingler",
       "unpin": "Désépingler",
-      "move": "Déplacer vers…",
+      "move": "Déplacer vers",
       "color": "Définir la couleur",
-      "share": "Partager…",
-      "saveAsTemplate": "Enregistrer comme Modèle…",
+      "share": "Partager",
+      "saveAsTemplate": "Enregistrer comme Modèle",
       "delete": "Supprimer"
     }
   },
@@ -1926,7 +1927,7 @@
       "colStudent": "Élève",
       "colQuestion": "Question",
       "colTeacher": "Enseignant",
-      "colTakes": "Prises",
+      "colCount": "Éléments",
       "colStatus": "Statut",
       "colArchived": "Dernière activité",
       "selectAll": "Sélectionner toutes les réponses supprimables",
@@ -2126,7 +2127,8 @@
       "guidedLearning": "Apprentissage Guidé",
       "miniApp": "Mini App",
       "flashcards": "Cartes mémoire",
-      "writing": "Écriture"
+      "writing": "Écriture",
+      "activityWall": "Mur d'activités"
     },
     "flashcardKind": {
       "check": "Contrôle",
@@ -2296,6 +2298,7 @@
       "loading": "Chargement…",
       "loadingQuestions": "Chargement des questions",
       "lostConnection": "Connexion perdue avec le quiz. Actualise la page.",
+      "drawRefused": "Tu n'as plus accès à ce quiz. Demande de l'aide à ton enseignant.",
       "loadingQuiz": "Chargement de ton quiz…",
       "joinedAs": "Connecté avec le PIN",
       "waitingForTeacher": "En attente de l'enseignant…",
@@ -2513,6 +2516,9 @@
     "stop": "Arrêter",
     "speed": "Vitesse {{rate}}",
     "autoRead": "Lecture automatique",
+    "volume": "Volume",
+    "mute": "Couper le son",
+    "unmute": "Rétablir le son",
     "loadError": "Impossible de charger l'audio. Touchez pour réessayer.",
     "unavailable": "La lecture à voix haute n'est pas disponible pour le moment.",
     "preparing": "Préparation de la lecture à voix haute…",
@@ -3953,8 +3959,7 @@
       "timeUpTitle": "Le temps est écoulé",
       "tabSubmitTitle": "Tu as quitté la page trop de fois",
       "submittingAnswers": "Envoi de tes réponses…",
-      "forcedTab": "Tu as quitté la page trop de fois. Ton devoir a été remis. Parle à ton enseignant si tu penses que c'est une erreur.",
-      "tryAgainError": "Impossible de commencer une nouvelle tentative. Réessaie."
+      "forcedTab": "Tu as quitté la page trop de fois. Ton devoir a été remis. Parle à ton enseignant si tu penses que c'est une erreur."
     },
     "speak": {
       "player": {
@@ -4217,7 +4222,14 @@
   },
   "studentAssignment": {
     "excludedTitle": "Ce devoir n'est pas pour toi",
-    "excludedBody": "Ton enseignant ne t'a pas attribué ce devoir. Demande-lui si tu penses qu'il s'agit d'une erreur."
+    "excludedBody": "Ton enseignant ne t'a pas attribué ce devoir. Demande-lui si tu penses qu'il s'agit d'une erreur.",
+    "attemptsLeft_one": "Il te reste {{count}} tentative.",
+    "attemptsLeft_other": "Il te reste {{count}} tentatives.",
+    "attemptsUnlimited": "Tu as un nombre illimité de tentatives.",
+    "newAttempt": "Nouvelle tentative",
+    "tryAgainFailed": "Impossible de commencer une nouvelle tentative. Réessaie.",
+    "absentTitle": "Tu es noté absent aujourd'hui",
+    "absentBody": "Ton enseignant peut te laisser entrer. Cette page s'ouvre toute seule."
   },
   "widgetSettings": {
     "random": {
@@ -5208,5 +5220,17 @@
       "hint": "Les quiz de cet élève dans cette classe attendent qu’un adulte les démarre.",
       "title": "Le démarrage montre qu’un adulte était présent au début du quiz. Il ne montre pas que l’adulte est resté."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Afficher les réponses des élèves aux tentatives précédentes",
+    "hint": "Les élèves peuvent voir ce qu'ils ont répondu à la dernière tentative pour chaque question.",
+    "marksLabel": "Inclure les marques correct ou incorrect",
+    "marksHint": "Les élèves peuvent voir si leur réponse à cette question était correcte ou incorrecte en consultant les tentatives précédentes. Les réponses écrites affichent une note une fois corrigées.",
+    "copyLabel": "Permettre aux élèves de copier leurs réponses précédentes",
+    "copyHint": "Les élèves peuvent copier leur dernière réponse même si le copier-coller est bloqué.",
+    "show": "Afficher les tentatives précédentes",
+    "hide": "Masquer les tentatives précédentes",
+    "heading": "Ta dernière réponse",
+    "copy": "Copier dans ma réponse"
   }
 }

@@ -41,6 +41,7 @@ import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcAssignmentsInProgressSubTabProps {
   plc: Plc;
@@ -449,11 +450,11 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.assignmentsInProgress.heading', {
             defaultValue: 'Live Across the Team',
           })}
-        </h3>
+        </SectionLabel>
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.assignmentsInProgress.count', {
             count: visible.length,

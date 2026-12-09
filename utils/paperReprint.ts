@@ -2,6 +2,13 @@
 import type { ClassRoster, PaperBatch, QuizData, Student } from '@/types';
 import type { PaperQuizAnalysis, PaperSheetPlan } from './paperSheetPlan';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
+import {
+  OWN_PAGE_TOP_MM,
+  PROMPT_MAX_ROWS_WITH_STIMULUS,
+  ROW_PITCH_MM,
+  WRITTEN_BLOCK_GAP_MM,
+  WRITTEN_HEADER_ROWS_WITH_STEM,
+} from './paperSheetLayout';
 
 export interface ReprintSeat {
   seat: number;
@@ -12,6 +19,8 @@ export interface ReprintClass {
   roster: ClassRoster;
   seats: ReprintSeat[];
 }
+
+const STIMULUS_TOLERANCE_MM = 0.5;
 
 /** Why a stack can't print again, or null when it can. */
 export type ReprintBlocker = 'versions' | 'changed' | null;
@@ -73,7 +82,9 @@ export const batchPrintedGroups = (batch: PaperBatch): boolean =>
 export function reprintBlocker(
   batch: PaperBatch,
   analysis: Pick<PaperQuizAnalysis, 'rows'> &
-    Partial<Pick<PaperQuizAnalysis, 'groups'>>
+    Partial<Pick<PaperQuizAnalysis, 'groups'>>,
+  stimulusMm?: Readonly<Record<string, number>>,
+  quizUpdatedAt?: number
 ): ReprintBlocker {
   if (batch.versions?.length && !isStudentSubsetCopy(batch)) return 'versions';
   const groups = analysis.groups ?? [];
@@ -93,6 +104,63 @@ export function reprintBlocker(
     return 'changed';
   if (plain.some((i, k) => analysis.rows[k]?.questionId !== i.questionId))
     return 'changed';
+  // A taller in-flow stimulus block would overlap the bubbles; a stack with no heights saved is judged by whether the quiz was edited since.
+  const blocks = Object.entries(stimulusMm ?? {});
+  if (batch.stimulusMm) {
+    const saved = batch.stimulusMm;
+    if (
+      blocks.some(([id, mm]) => mm > (saved[id] ?? 0) + STIMULUS_TOLERANCE_MM)
+    )
+      return 'changed';
+  } else if (
+    quizUpdatedAt !== undefined &&
+    quizUpdatedAt > batch.createdAt &&
+    blocks.some(([, mm]) => mm > 0)
+  )
+    return 'changed';
+  return null;
+}
+
+/** Prompt rows the saved page maps reserved, by question id, for each written box that printed there. */
+const savedHeaderRows = (batch: PaperBatch): Map<string, PaperHeader> => {
+  const out = new Map<string, PaperHeader>();
+  for (const item of (batch.pageMaps ?? []).flatMap((m) => m.items)) {
+    if (item.kind !== 'written' || item.continued) continue;
+    out.set(item.questionId, {
+      rows: Math.round((item.headerMm.h + WRITTEN_BLOCK_GAP_MM) / ROW_PITCH_MM),
+      ownPage: item.headerMm.y === OWN_PAGE_TOP_MM,
+    });
+  }
+  return out;
+};
+
+interface PaperHeader {
+  rows: number;
+  ownPage: boolean;
+}
+
+/**
+ * A reprint draws prompts into the room the saved page maps reserved, so it
+ * refuses when a prompt now needs more room, or moved onto or off a page of its own.
+ * `neededRows` is the header rows each current prompt needs (`promptRowsFor`).
+ */
+export function reprintPromptBlocker(
+  batch: PaperBatch,
+  promptIds: ReadonlySet<string>,
+  neededRows: Readonly<Record<string, number>>
+): ReprintBlocker {
+  for (const [id, saved] of savedHeaderRows(batch)) {
+    const prompted = promptIds.has(id);
+    if (prompted && !saved.ownPage) return 'changed';
+    if (!prompted && saved.rows > WRITTEN_HEADER_ROWS_WITH_STEM)
+      return 'changed';
+    if (!prompted) continue;
+    const needs = Math.min(
+      Math.max(neededRows[id] ?? 0, WRITTEN_HEADER_ROWS_WITH_STEM),
+      PROMPT_MAX_ROWS_WITH_STIMULUS
+    );
+    if (needs > saved.rows) return 'changed';
+  }
   return null;
 }
 

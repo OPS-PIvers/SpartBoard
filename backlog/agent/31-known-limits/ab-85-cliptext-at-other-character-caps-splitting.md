@@ -1,0 +1,1 @@
+- AB-85 `clipText` at other character caps (moved 2026-11-28): splitting an emoji exactly at a title cap is rare and cosmetic.

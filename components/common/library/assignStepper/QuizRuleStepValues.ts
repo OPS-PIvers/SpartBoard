@@ -10,6 +10,8 @@ export interface QuizRuleGates {
   stimulusQuotesOn?: boolean;
   pageProtectionsOn?: boolean;
   schoolProfileOn?: boolean;
+  /** Flag previous-attempt-answers. */
+  previousAnswersOn?: boolean;
 }
 
 export interface QuizRuleStepContext extends Partial<QuizRuleGates> {
@@ -41,6 +43,8 @@ export function formatQuizAttemptsValue(
   if (!context.flashcards && value.attemptLimit !== 1) {
     if (value.finalScore === 'highest') parts.push('highest score');
     if (value.finalScore === 'average') parts.push('average score');
+    if (context.previousAnswersOn && o.showPreviousAnswers === true)
+      parts.push('previous answers');
   }
   const minutes = context.timeLimitOn
     ? clampQuizTimeLimitMinutes(o.timeLimitMinutes)

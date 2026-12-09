@@ -15,6 +15,7 @@ import { useSharedHelpItems } from '@/hooks/useHelpResources';
 import { TOOLS } from '@/config/tools';
 import { isTourRunning, requestStartTour } from './tourState';
 import { useFirstRun } from '@/hooks/useFirstRun';
+import { countTourPrompt } from '@/utils/tourPromptCounts';
 import { tourStepsOf } from './tourSession';
 import {
   canUseTourWidgets,
@@ -147,13 +148,18 @@ export function useFirstUseTourOffers(): void {
           label: t('tours.offerStart'),
           onClick: () => {
             markOffered(type);
+            countTourPrompt('first-use', type, setId, 'played');
             requestStartTour({ setId });
           },
           secondary: {
             label: t('tours.offerNoThanks'),
-            onClick: () => markOffered(type),
+            onClick: () => {
+              markOffered(type);
+              countTourPrompt('first-use', type, setId, 'dismissed');
+            },
           },
         });
+        countTourPrompt('first-use', type, setId, 'shown');
         return;
       }
     })();

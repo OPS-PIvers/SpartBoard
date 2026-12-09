@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import {
   ArrowLeft,
   ChevronDown,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { formatExpiresAt } from './subsView';
-import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { tourAttr } from '@/config/tourAnchors';
 
 interface SubProfileToolbarProps {
   teacherName: string;
@@ -94,10 +95,7 @@ export const SubProfileToolbar: React.FC<SubProfileToolbarProps> = ({
       </button>
 
       {open && (
-        <div
-          role="menu"
-          className="mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-2xl shadow-slate-900/15 overflow-hidden"
-        >
+        <MenuPanel look="help" className="mt-2 w-72 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
             <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-slate-400 font-medium">
               <Info className="w-3 h-3" />
@@ -114,31 +112,34 @@ export const SubProfileToolbar: React.FC<SubProfileToolbarProps> = ({
           </div>
 
           <div className="py-1">
-            <MenuItem
+            <MenuRow
+              roomy
               icon={RotateCcw}
               label="Reset board"
               description="Return widgets to their starting state"
-              anchor={tourAttr('subs.board-menu-reset')}
+              {...tourAttr('subs.board-menu-reset')}
               onClick={() => {
                 onReset();
                 setOpen(false);
               }}
             />
-            <MenuItem
+            <MenuRow
+              roomy
               icon={ArrowLeft}
               label="Back to teacher list"
               description="Pick a different board in this building"
-              anchor={tourAttr('subs.board-menu-directory')}
+              {...tourAttr('subs.board-menu-directory')}
               onClick={() => {
                 onBackToDirectory();
                 setOpen(false);
               }}
             />
-            <MenuItem
+            <MenuRow
+              roomy
               icon={School}
               label="Change building"
               description="Switch to a different building"
-              anchor={tourAttr('subs.board-menu-building')}
+              {...tourAttr('subs.board-menu-building')}
               onClick={() => {
                 onChangeBuilding();
                 setOpen(false);
@@ -147,58 +148,21 @@ export const SubProfileToolbar: React.FC<SubProfileToolbarProps> = ({
           </div>
 
           <div className="border-t border-slate-100 py-1">
-            <MenuItem
+            <MenuRow
+              roomy
               icon={LogOut}
               label="Sign out"
               description={user?.email ?? ''}
-              anchor={tourAttr('subs.board-menu-sign-out')}
-              danger
+              {...tourAttr('subs.board-menu-sign-out')}
+              destructive
               onClick={() => {
                 setOpen(false);
                 void signOut();
               }}
             />
           </div>
-        </div>
+        </MenuPanel>
       )}
     </div>
   );
 };
-
-interface MenuItemProps {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  description: string;
-  danger?: boolean;
-  anchor: TourAnchorAttrs;
-  onClick: () => void;
-}
-
-const MenuItem: React.FC<MenuItemProps> = ({
-  icon: Icon,
-  label,
-  description,
-  danger,
-  anchor,
-  onClick,
-}) => (
-  <button
-    type="button"
-    role="menuitem"
-    onClick={onClick}
-    {...anchor}
-    className={`w-full flex items-start gap-3 px-4 py-2.5 text-left transition-colors cursor-pointer ${
-      danger
-        ? 'text-red-600 hover:bg-red-50'
-        : 'text-slate-700 hover:bg-slate-50'
-    }`}
-  >
-    <Icon className="w-4 h-4 mt-0.5 shrink-0" />
-    <div className="flex-1 min-w-0">
-      <div className="text-sm font-medium leading-tight">{label}</div>
-      <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
-        {description}
-      </div>
-    </div>
-  </button>
-);

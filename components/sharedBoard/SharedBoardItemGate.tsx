@@ -1,9 +1,9 @@
 // A library widget on a Synced or View-Only board that is open on a colleague's item (co-teaching plan D5).
 
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
-import { DashboardContext } from '@/context/DashboardContextValue';
+import { Button } from '@/components/common/Button';
+import React, { useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
+import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
 import { useSharedBoardItem } from '@/hooks/useSharedBoardItem';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
@@ -12,9 +12,10 @@ import type {
   SharedBoardItemKind,
 } from '@/utils/sharedBoardItems';
 import type { WidgetData } from '@/types';
-
-/** Widget config without the whole config union, which is too wide to spread. */
-type WidgetConfigRecord = Record<string, unknown>;
+import {
+  LocalWidgetConfigScope,
+  type WidgetConfigRecord,
+} from './LocalWidgetConfigScope';
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
 const NOTE = 'min(12px, 3.5cqmin)';
@@ -72,12 +73,14 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
           {disabledReason ?? 'View only. Assign saves a copy to your library.'}
         </span>
         {!disabledReason && (
-          <button
+          <Button
             type="button"
             onClick={() => void assign()}
             disabled={copying}
             {...tourAttr('colleague-item.assign')}
-            className="flex shrink-0 items-center rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
             style={{
               gap: 'min(6px, 1.5cqmin)',
               padding: PAD,
@@ -94,7 +97,7 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
               <Copy style={{ width: ICON, height: ICON }} aria-hidden="true" />
             )}
             Assign
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -115,47 +118,9 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
   onBack,
   label,
   children,
-}) => {
-  const dashboard = useDashboard();
-  const [config, setConfig] = useState<WidgetConfigRecord>(
-    widget.config as WidgetConfigRecord
-  );
-  const widgetId = widget.id;
-  const realUpdate = dashboard.updateWidget;
-  const value = useMemo(
-    () => ({
-      ...dashboard,
-      updateWidget: (
-        id: string,
-        updates: Partial<WidgetData>,
-        opts?: {
-          immediate?: boolean;
-          skipHistory?: boolean;
-          joinHistory?: boolean;
-          pickItem?: boolean;
-        }
-      ) => {
-        if (id !== widgetId) {
-          realUpdate(id, updates, opts);
-          return;
-        }
-        const { config: nextConfig, ...rest } = updates;
-        if (nextConfig) {
-          const patch = nextConfig as WidgetConfigRecord;
-          setConfig((prev) => ({ ...prev, ...patch }));
-        }
-        if (Object.keys(rest).length > 0) realUpdate(id, rest, opts);
-      },
-    }),
-    [dashboard, realUpdate, widgetId]
-  );
-  const localWidget = useMemo(
-    (): WidgetData => ({ ...widget, config }),
-    [widget, config]
-  );
-
-  return (
-    <DashboardContext.Provider value={value}>
+}) => (
+  <LocalWidgetConfigScope widget={widget}>
+    {(localWidget) => (
       <div className="flex h-full min-h-0 flex-col">
         <button
           type="button"
@@ -173,9 +138,9 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
         </button>
         <div className="min-h-0 flex-1">{children(localWidget)}</div>
       </div>
-    </DashboardContext.Provider>
-  );
-};
+    )}
+  </LocalWidgetConfigScope>
+);
 
 /** Handed to the teacher widget while it shows the viewer's own library after Assign. */
 export interface SharedBoardLocal {

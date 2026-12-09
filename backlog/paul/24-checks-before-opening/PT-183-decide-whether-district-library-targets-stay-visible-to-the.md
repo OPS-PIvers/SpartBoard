@@ -1,0 +1,1 @@
+- [ ] **PT-183 You: decide whether District library targets stay visible to the teachers they name** (Paul ticked the District library flag open on 2026-11-15). A teacher named on a District library item can read the item's whole target list, so they see which colleagues it went to, and who uploaded it. Reply "keep" or "hide them" and an agent does AB-201 part 3.

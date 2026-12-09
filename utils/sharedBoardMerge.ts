@@ -39,12 +39,7 @@ export const sharedBoardBaseline = (d: Dashboard): SharedBoardBaseline => ({
   connections: sharedConnections(d),
 });
 
-/**
- * Three-way merge of a Synced board's Connections by id, like its widgets:
- * this device's edits, adds and deletes stand, everything else takes the share.
- * Without a base (first snapshot here) the share wins. This device's Runs stay.
- * A host keeps its own Connections then, so a share an old client damaged heals.
- */
+/** Three-way merge of a Synced board's Connections by id, like its widgets; this device's Runs stay. */
 export function mergeSharedConnections(
   local: Pick<Dashboard, 'connections'>,
   server: Pick<Dashboard, 'connections'>,

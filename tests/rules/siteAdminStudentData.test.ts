@@ -494,6 +494,11 @@ describe('session teacher', () => {
   });
 
   it('resets votes, writes Next Up and moderates wall feedback', async () => {
+    // Hosting Next Up takes a staff member doc (4xQ7U).
+    await seed(`organizations/orono/members/${TEACHER_EMAIL}`, {
+      status: 'active',
+      roleId: 'teacher',
+    });
     await assertSucceeds(
       updateDoc(doc(db(), NEXTUP_SESSION), { isActive: false })
     );

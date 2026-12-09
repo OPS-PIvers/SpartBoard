@@ -1,4 +1,8 @@
-import type { ScoreboardConfig, ScoreboardTeam } from '@/types';
+import type {
+  ScoreboardConfig,
+  ScoreboardQuickAmount,
+  ScoreboardTeam,
+} from '@/types';
 
 export const SCOREBOARD_POINT_PRESETS = [
   { id: '1', values: [1] },
@@ -34,6 +38,29 @@ export const scoreboardPointPresetId = (
     ? config.pointValues.join('-')
     : '1';
   return SCOREBOARD_POINT_PRESETS.find((p) => p.id === key)?.id ?? '1';
+};
+
+export const DEFAULT_QUICK_AMOUNTS: readonly ScoreboardQuickAmount[] = [
+  { id: 'quick-5', amount: 5 },
+  { id: 'quick-10', amount: 10 },
+];
+export const MAX_QUICK_AMOUNTS = 4;
+const MAX_QUICK_AMOUNT = 999;
+
+/** Saved quick amounts as whole numbers 1-999, without repeats; unset means 5 and 10. */
+export const scoreboardQuickAmounts = (
+  config: ScoreboardConfig
+): readonly number[] => {
+  const rows = Array.isArray(config.quickAmounts)
+    ? config.quickAmounts
+    : DEFAULT_QUICK_AMOUNTS;
+  const out: number[] = [];
+  for (const row of rows) {
+    const n = Math.round(Number(row?.amount));
+    if (n >= 1 && n <= MAX_QUICK_AMOUNT && !out.includes(n)) out.push(n);
+    if (out.length === MAX_QUICK_AMOUNTS) break;
+  }
+  return out;
 };
 
 const MAX_TIED_MARKS = 3;

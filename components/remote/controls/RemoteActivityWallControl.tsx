@@ -18,6 +18,7 @@ import {
   buildStudentWallLink,
 } from '@/utils/activityWallLinks';
 import { writeSessionMirror } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteActivityWallControlProps {
   widget: WidgetData;
@@ -43,7 +44,10 @@ export const RemoteActivityWallControl: React.FC<
     activities,
     loading: libraryLoading,
     saveActivity,
-  } = useActivityWallLibrary(user?.uid);
+  } = useActivityWallLibrary(
+    user?.uid,
+    canAccessFeature('activity-wall-assign')
+  );
 
   const activeActivity = useMemo(
     () =>
@@ -182,9 +186,15 @@ export const RemoteActivityWallControl: React.FC<
 
   return (
     <div className="flex flex-col gap-5 p-6 h-full">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold text-center">
+      <SectionLabel
+        as="div"
+        size="xs"
+        tone="onDark"
+        space="none"
+        className="text-center"
+      >
         Activity Wall
-      </div>
+      </SectionLabel>
 
       <button /* no-tour-anchor: phone remote page, never on the board */
         onClick={toggleOpen}
@@ -273,9 +283,15 @@ export const RemoteActivityWallControl: React.FC<
       )}
 
       <div className="flex items-center justify-between">
-        <span className="text-white/50 text-xs uppercase tracking-wide font-bold">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          block={false}
+        >
           Pending
-        </span>
+        </SectionLabel>
         <span
           className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black"
           aria-label={`${pending.length} pending`}
@@ -299,9 +315,16 @@ export const RemoteActivityWallControl: React.FC<
             >
               <div className="flex-1 min-w-0">
                 {submission.participantLabel && (
-                  <div className="text-white/40 text-[10px] uppercase tracking-wide font-bold truncate">
+                  <SectionLabel
+                    as="div"
+                    size="micro"
+                    tracking="wide"
+                    tone="onDarkFaint"
+                    space="none"
+                    className="truncate"
+                  >
                     {submission.participantLabel}
-                  </div>
+                  </SectionLabel>
                 )}
                 <div className="text-white text-sm wrap-break-word">
                   {submission.content}

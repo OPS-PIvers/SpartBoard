@@ -9,6 +9,8 @@
  * through `onSave` untouched.
  */
 
+import { Button } from '@/components/common/Button';
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Target } from 'lucide-react';
 import {
@@ -54,6 +56,8 @@ import {
   QuizLanguagesDetailPane,
 } from './QuizLanguagesPane';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const EDITOR_TAB_ANCHORS = {
   questions: tourTypeAttr('quiz-editor.tab-questions', 'quiz'),
@@ -95,6 +99,8 @@ interface QuizEditorModalProps {
   behavior?: QuizBehaviorSettings;
   /** 'bank' hides run settings and edits a question bank's shared content. */
   mode?: 'quiz' | 'bank';
+  /** Opens as a page with a back arrow (Library page) instead of a window. */
+  asPage?: { backLabel: string };
   /** Bank mode: tags inherited by every question in the bank. */
   bankTargets?: QuestionTargetTag[];
   onBankTargetsChange?: (tags: QuestionTargetTag[]) => void;
@@ -305,6 +311,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   autosave = true,
   answerKeyFill,
   aiTimeLimits,
+  asPage,
 }) => {
   const { t } = useTranslation();
   const { canAccessFeature } = useAuth();
@@ -529,23 +536,17 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
           {servedCount} {servedCount === 1 ? 'question' : 'questions'}
         </span>
         {hasScannedResponses && (
-          <span
-            role="status"
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
-          >
+          <StatusBadge tone="warn" size="xs" uppercase={false} role="status">
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
             Students have scanned answers on this test. Changing a choice can
             mark correct answers wrong.
-          </span>
+          </StatusBadge>
         )}
         {oversized && (
-          <span
-            role="status"
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800"
-          >
+          <StatusBadge tone="warn" role="status">
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
             Over {QUESTION_BANK_SIZE_WARN}. Consider splitting this bank.
-          </span>
+          </StatusBadge>
         )}
       </span>
     ),
@@ -567,10 +568,15 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   const bankTargetsStrip = isBank ? (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="span"
+          tracking="wider"
+          block={false}
+          className="inline-flex items-center gap-1"
+        >
           <Target className="h-3 w-3" aria-hidden="true" />
           Bank targets
-        </span>
+        </SectionLabel>
         {bankTargets && bankTargets.length > 0 && (
           <TargetChips
             targets={bankTargets}
@@ -583,15 +589,17 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
           />
         )}
         {onBankTargetsChange && (
-          <button
+          <Button
             type="button"
             onClick={() => setTargetPickerOpen(true)}
             {...tourTypeAttr('quiz-editor.bank-targets-add', 'quiz')}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+            variant="outline"
+            textCase="sentence"
+            size="xs"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
             Add
-          </button>
+          </Button>
         )}
       </div>
       <p className="text-xxs text-slate-500">Applies to every question.</p>
@@ -628,42 +636,32 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       onClose={onClose}
       saveLabel={isBank ? 'Save Bank' : 'Save Quiz'}
       saveAnchor={tourTypeAttr('editor.save', 'quiz')}
+      asPage={asPage}
       contextPane={
         <div className="flex flex-col h-full">
-          {/* Questions / Stimuli / Languages segmented tab toggle */}
-          <div className="px-4 pt-3 pb-0 border-b border-slate-200 bg-white shrink-0 flex gap-1">
-            {editorTabs.map((tab) => {
+          <EditorTabs
+            ariaLabel="Quiz editor sections"
+            value={activeTab}
+            onChange={setEditorTab}
+            tabs={editorTabs.map((tab) => {
               const disabled =
                 tab === 'languages' &&
                 translationBlockedByBank &&
                 !readAloudAvailable;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  disabled={disabled}
-                  title={
-                    disabled
-                      ? t('quizTranslation.editor.disabled.bankSlots')
-                      : undefined
-                  }
-                  onClick={() => setEditorTab(tab)}
-                  {...EDITOR_TAB_ANCHORS[tab]}
-                  className={`px-3 py-2 rounded-t-lg text-xs font-black uppercase tracking-wider transition-colors ${
-                    disabled
-                      ? 'text-slate-300 cursor-not-allowed'
-                      : activeTab === tab
-                        ? 'bg-brand-blue-primary text-white'
-                        : 'text-slate-500 hover:text-brand-blue-primary hover:bg-brand-blue-lighter/30'
-                  }`}
-                >
-                  {tab === 'languages'
+              return {
+                key: tab,
+                label:
+                  tab === 'languages'
                     ? t('quizTranslation.editor.tab')
-                    : tab.charAt(0).toUpperCase() + tab.slice(1)}
-                </button>
-              );
+                    : tab.charAt(0).toUpperCase() + tab.slice(1),
+                anchor: EDITOR_TAB_ANCHORS[tab],
+                disabled,
+                title: disabled
+                  ? t('quizTranslation.editor.disabled.bankSlots')
+                  : undefined,
+              };
             })}
-          </div>
+          />
 
           {activeTab === 'questions' ? (
             <QuizEditorContextPane

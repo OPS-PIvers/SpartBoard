@@ -29,6 +29,7 @@ import {
   Sparkles,
   ClipboardList,
   BookOpenCheck,
+  Library,
 } from 'lucide-react';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -37,6 +38,10 @@ import { DevSyncFromProdButton } from './DevSyncFromProdButton';
 import { DevGradebookDemoButton } from './DevGradebookDemoButton';
 import { useAuth } from '@/context/useAuth';
 import { isOrgOnlyAdmin } from '@/utils/superAdmin';
+import {
+  clearAdminTabParam,
+  readAdminTabParam,
+} from '@/components/admin/adminSettingsLink';
 import { ShortLinkQuickCreate } from '@/components/admin/ShortLinkQuickCreate';
 import { WhatsNewModal } from '@/components/layout/WhatsNewModal';
 import {
@@ -52,6 +57,7 @@ import { useAppVersion } from '@/hooks/useAppVersion';
 import { GlassCard } from '@/components/common/GlassCard';
 import { IconButton } from '@/components/common/IconButton';
 import { Z_INDEX } from '@/config/zIndex';
+import { LIBRARY_FROM_SIDEBAR } from '@/components/libraryPage/libraryRoute';
 import {
   SettingsModal,
   type SettingsSectionId,
@@ -89,6 +95,8 @@ import {
   preloadAdminSettings,
   usePreloadAdminSettings,
 } from './adminSettingsLoader';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 declare const __APP_VERSION__: string;
 declare const __APP_BUILD_ID__: string;
@@ -254,6 +262,19 @@ export const Sidebar: React.FC = () => {
     setShowAdminSettings(false);
     setAdminTabRequest(undefined);
   };
+
+  // The Playground's exit links here with ?admin-tab=playground; open that tab once admin status loads.
+  const [linkedAdminTab, setLinkedAdminTab] = useState(() =>
+    readAdminTabParam(window.location.search)
+  );
+  useEffect(() => clearAdminTabParam(), []);
+  if (linkedAdminTab && isAdmin !== null) {
+    setLinkedAdminTab(null);
+    if (isAdmin === true && !orgOnlyAdmin) {
+      setAdminTabRequest({ tab: linkedAdminTab });
+      setShowAdminSettings(true);
+    }
+  }
 
   // Recording, editing and live tours can start from Admin Settings; get out of the way of the board.
   useEffect(() => {
@@ -557,7 +578,14 @@ export const Sidebar: React.FC = () => {
                     )}
                   </div>
                 )}
-                <span className="text-sm font-bold tracking-wider uppercase text-white truncate">
+                <SectionLabel
+                  as="span"
+                  size="sm"
+                  tracking="wider"
+                  tone="white"
+                  block={false}
+                  className="truncate"
+                >
                   {activeSection === 'main'
                     ? t('sidebar.header.classroomManager')
                     : activeSection === 'plcs'
@@ -565,7 +593,7 @@ export const Sidebar: React.FC = () => {
                       : t(`sidebar.nav.${activeSection}`, {
                           defaultValue: activeSection.replace('-', ' '),
                         })}
-                </span>
+                </SectionLabel>
               </div>
               <IconButton
                 {...tourAttr('sidebar.close-menu')}
@@ -634,6 +662,24 @@ export const Sidebar: React.FC = () => {
                     </span>
                     <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                   </button>
+                  {canAccessFeature('library-page') && (
+                    <button
+                      {...tourAttr('sidebar.library')}
+                      onClick={() => {
+                        spaNavigate('/library', LIBRARY_FROM_SIDEBAR);
+                        setIsOpen(false);
+                      }}
+                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
+                        <Library className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
+                      </div>
+                      <span className="grow text-[13px]">
+                        {t('sidebar.nav.library', { defaultValue: 'Library' })}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
+                    </button>
+                  )}
                   {/* Gradebook replaces Assignments; the hub stays for teachers without the flag. */}
                   {canAccessFeature('gradebook') ? (
                     <button
@@ -808,11 +854,11 @@ export const Sidebar: React.FC = () => {
                         defaultValue: 'Quick Access',
                       })}
                     </span>
-                    <span className="text-xxs bg-amber-50 text-amber-500 px-2 py-0.5 rounded-full font-bold">
+                    <StatusBadge tone="warn" uppercase={false}>
                       {activeDashboard?.settings?.quickAccessWidgets?.length ??
                         0}
                       /2
-                    </span>
+                    </StatusBadge>
                     <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                   </button>
                 </div>

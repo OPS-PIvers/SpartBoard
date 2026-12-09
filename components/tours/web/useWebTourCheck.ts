@@ -202,7 +202,12 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     watch(set.id, sig, runId, CHECK_RECONNECTS);
     setChecking(true);
     latest.current.onStatus('');
-    const from = fromStepId ? hub.findIndex((s) => s.id === fromStepId) : -1;
+    // A Message step isn't in the hub, so a check from it starts at the next step on the site.
+    const at = fromStepId
+      ? set.steps.findIndex((s) => s.id === fromStepId)
+      : -1;
+    const next = at >= 0 ? set.steps.slice(at).find((s) => !!s.web) : undefined;
+    const from = next ? hub.findIndex((s) => s.id === next.id) : -1;
     const tour = {
       ...tourFor(set, hub, protocol),
       ...(protocol >= PLAY_TO_PROTOCOL && from > 0 ? { fastTo: from } : {}),

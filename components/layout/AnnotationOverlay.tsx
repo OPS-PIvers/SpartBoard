@@ -85,6 +85,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { getAnnotationWorldRect } from '@/utils/annotationSize';
 import { nextZ } from '@/utils/migrateDrawingConfig';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TOOL_BUTTONS: ReadonlyArray<{
   tool: ShapeTool;
@@ -170,9 +171,7 @@ export const AnnotationOverlay: React.FC = () => {
   const interactive = annotationActive && !isReadOnly;
   const { canAccessFeature } = useAuth();
   // Select tool: the canvas lets clicks through and only exact ink is grabbed.
-  const clickThrough = canAccessFeature('annotation-click-through');
-  const cursorMode =
-    clickThrough && interactive && annotationState.activeTool === 'select';
+  const cursorMode = interactive && annotationState.activeTool === 'select';
   // Show overlay either when the local user opened it, OR when remote
   // strokes exist on the active dashboard (so viewers see incoming strokes
   // even without ever clicking the pencil).
@@ -477,7 +476,7 @@ export const AnnotationOverlay: React.FC = () => {
     onTransformCommit: handleTransformCommit,
     onRemoveObject: removeAnnotationObject,
     canvasRef,
-    exactInk: clickThrough,
+    exactInk: true,
   });
 
   useEffect(() => {
@@ -794,7 +793,7 @@ export const AnnotationOverlay: React.FC = () => {
   const { color, width, objects, activeTool } = annotationState;
   const isErasing = activeTool === 'eraser';
 
-  // True when the canvas owns the pointer: a drawing tool, or Select with click-through off.
+  // True when the canvas owns the pointer: any tool except Select.
   const drawing = interactive && !cursorMode;
   const canvasPortal = createPortal(
     <canvas
@@ -809,11 +808,7 @@ export const AnnotationOverlay: React.FC = () => {
       data-selected-id={selectedId ?? ''}
       data-inking-surface="true"
       className={`absolute ${
-        !drawing
-          ? 'pointer-events-none'
-          : activeTool === 'select'
-            ? 'pointer-events-auto cursor-default'
-            : 'pointer-events-auto cursor-crosshair'
+        drawing ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'
       }`}
       style={{
         left: worldRect.left,
@@ -854,12 +849,18 @@ export const AnnotationOverlay: React.FC = () => {
           >
             <div className="px-2 flex items-center gap-2 border-r border-slate-200 mr-1">
               <MousePointer2 className="w-4 h-4 text-indigo-600 motion-safe:animate-pulse" />
-              <span className="text-xxs font-black uppercase tracking-widest text-slate-700">
+              <SectionLabel
+                as="span"
+                weight="black"
+                tone="strong"
+                block={false}
+              >
                 Annotating
-              </span>
+              </SectionLabel>
             </div>
 
             {activeTool !== 'select' && (
+              // allow-chip: a hint line, not a status
               <span className="text-xxs font-semibold text-slate-600 px-2 py-1 rounded-md bg-slate-100">
                 {t('annotation.chromeInertHint')}
               </span>
@@ -1048,9 +1049,15 @@ export const AnnotationOverlay: React.FC = () => {
           className="absolute bottom-6 left-1/2 -translate-x-1/2 pointer-events-none bg-white/80 backdrop-blur-md rounded-full shadow-md border border-white/40 px-3 py-1 flex items-center gap-2"
         >
           <MousePointer2 className="w-3.5 h-3.5 text-indigo-600" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+          <SectionLabel
+            as="span"
+            size="mini"
+            tracking="wider"
+            tone="strong"
+            block={false}
+          >
             Host annotation
-          </span>
+          </SectionLabel>
         </div>
       )}
     </div>,

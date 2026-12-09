@@ -9,6 +9,7 @@
  * Renders nothing for a share with one board, where there is nowhere to go.
  */
 
+import { MenuPanel } from '@/components/common/MenuPanel';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
@@ -16,10 +17,11 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { FAB_BASE } from '@/components/layout/fabClasses';
 import {
   MENU_HEADER_CLASS,
-  MENU_PANEL_CLASS,
+  MENU_PANEL_POSITION,
 } from '@/components/layout/boardNavMenu';
 import type { SubShareNav } from './subShareNav';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SubBoardNavProps {
   nav: SubShareNav;
@@ -113,11 +115,11 @@ export const SubBoardNav: React.FC<SubBoardNavProps> = ({
       className="fixed bottom-6 left-4 z-dock"
     >
       {menuOpen && (
-        <div
+        <MenuPanel
+          look="glass"
           id={menuId}
-          role="menu"
           aria-label={selectLabel}
-          className={MENU_PANEL_CLASS}
+          className={MENU_PANEL_POSITION}
         >
           {nav.sections.map((section, sectionIndex) => (
             <div key={section.id || 'ungrouped'}>
@@ -155,16 +157,22 @@ export const SubBoardNav: React.FC<SubBoardNavProps> = ({
                   >
                     <span className="truncate">{board.name}</span>
                     {current && (
-                      <span className="shrink-0 text-xxs font-bold uppercase tracking-wider text-slate-300">
+                      <SectionLabel
+                        as="span"
+                        tracking="wider"
+                        tone="onDarkSlate"
+                        block={false}
+                        className="shrink-0"
+                      >
                         {t('subShare.nav.currentTag', { defaultValue: 'Open' })}
-                      </span>
+                      </SectionLabel>
                     )}
                   </button>
                 );
               })}
             </div>
           ))}
-        </div>
+        </MenuPanel>
       )}
 
       {!menuOpen && (

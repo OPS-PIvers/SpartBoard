@@ -12,10 +12,19 @@ import {
   recordFrameSize,
   setWidgetOptions,
   widgetWindowSize,
+  frameShownSize,
+  fitWidgetFrames,
+  moveFrames,
+  removeFrames,
   addInstruction,
+  addPointer,
+  removePointer,
+  setPointer,
   addPiece,
   alignPieces,
   borderPx,
+  copyPieces,
+  pastePieces,
   distributePieces,
   duplicateFrame,
   duplicatePieces,
@@ -67,6 +76,18 @@ describe('frames', () => {
     expect(sketch.chosenFrameId).toBe(frameId(s));
   });
 
+  it('adds a Blank Frame at widget size with no regions or window chrome', () => {
+    const { sketch, frameId: id } = addFrame(base(), 'blank');
+    const f = sketch.frames.find((x) => x.id === id);
+    expect(f).toMatchObject({
+      w: 400,
+      h: 300,
+      showChrome: false,
+      content: { kind: 'shell', shell: 'blank' },
+    });
+    expect(f && shellZones(f)).toEqual([]);
+  });
+
   it('duplicates a Frame with fresh piece ids and nested parents', () => {
     const { s: s0, ids } = withBoxes(1);
     let s = s0;
@@ -98,6 +119,38 @@ describe('frames', () => {
     expect(next.pieces).toHaveLength(0);
     expect(next.instructions[0].frameId).toBeUndefined();
     expect(next.chosenFrameId).toBeUndefined();
+  });
+
+  it('adds, moves and removes a note callout arrow, and unlinks a removed Piece', () => {
+    const { s: s0, ids } = withBoxes(1);
+    const fid = frameId(s0);
+    const created = addInstruction(
+      s0,
+      'note',
+      { x: 400, y: 0 },
+      { frameId: fid, pieceId: ids[0] },
+      { x: 20, y: 20 }
+    );
+    const { id } = created;
+    let s = created.sketch;
+    const pointersOf = (x: Sketch) => {
+      const n = x.instructions.find((i) => i.id === id);
+      return n?.kind === 'note' ? (n.pointers ?? []) : [];
+    };
+    expect(pointersOf(s)).toEqual([
+      { x: 20, y: 20, frameId: fid, pieceId: ids[0] },
+    ]);
+    const added = addPointer(s, id, { x: 5.4, y: 9.6 });
+    expect(added.index).toBe(1);
+    s = setPointer(added.sketch, id, 1, { x: 30, y: 40, frameId: fid });
+    expect(pointersOf(s)[1]).toEqual({ x: 30, y: 40, frameId: fid });
+    s = removePieces(s, [ids[0]]);
+    expect(pointersOf(s)[0]).toEqual({ x: 20, y: 20, frameId: fid });
+    expect(s.instructions[0].pieceId).toBeUndefined();
+    s = removePointer(s, id, 0);
+    expect(pointersOf(s)).toEqual([{ x: 30, y: 40, frameId: fid }]);
+    s = removeFrame(s, fid);
+    expect(pointersOf(s)).toEqual([{ x: 30, y: 40 }]);
   });
 
   it('records each size designed at once and refits Pieces by pins', () => {
@@ -268,6 +321,53 @@ describe('working widget frames', () => {
   const frame = (s: Sketch, id: string) =>
     s.frames.find((f) => f.id === id) as Sketch['frames'][number];
 
+  it('makes the Frame the widget window, with no page around it', () => {
+    const { s, id } = widgetFrame();
+    const f = frame(s, id);
+    expect({ w: f.w, h: f.h }).toEqual(widgetWindowSize(f));
+    expect(fitWidgetFrames(s)).toBe(s);
+  });
+
+  it('fits a Frame saved with the old dark page around its window', () => {
+    const { s, id } = widgetFrame();
+    const f = frame(s, id);
+    const win = widgetWindowSize(f);
+    const old = {
+      ...s,
+      frames: [{ ...f, x: 100, y: 200, w: win.w + 48, h: win.h + 80 }],
+    };
+    expect(frame(fitWidgetFrames(old), id)).toMatchObject({
+      x: 124,
+      y: 256,
+      w: win.w,
+      h: win.h,
+    });
+    const noWindow = {
+      ...s,
+      frames: [
+        {
+          ...f,
+          x: 0,
+          y: 0,
+          w: 700,
+          h: 500,
+          content: {
+            kind: 'widget' as const,
+            widgetType: 'poll' as const,
+            fixture: 'typical' as const,
+          },
+        },
+      ],
+    };
+    expect(frame(fitWidgetFrames(noWindow), id)).toMatchObject({
+      x: 24,
+      y: 56,
+      w: 652,
+      h: 420,
+      content: { windowW: 652, windowH: 420 },
+    });
+  });
+
   it('keeps the window size when Settings turns on and off', () => {
     const { s, id } = widgetFrame();
     const before = widgetWindowSize(frame(s, id));
@@ -294,6 +394,34 @@ describe('working widget frames', () => {
       w: frame(s, id).w,
       h: frame(s, id).h,
     });
+  });
+
+  it('sets and clears a view and the toolbar, keeping the window size', () => {
+    const { s, id } = widgetFrame();
+    const before = widgetWindowSize(frame(s, id));
+    const on = setWidgetOptions(s, id, { view: 'results', showToolbar: true });
+    expect(frame(on, id).content).toMatchObject({
+      view: 'results',
+      toolbar: true,
+    });
+    expect(widgetWindowSize(frame(on, id))).toEqual(before);
+    expect(frame(on, id).h).toBeGreaterThan(frame(s, id).h);
+    const kept = setWidgetOptions(on, id, { fixture: 'stress' });
+    expect(frame(kept, id).content).toMatchObject({ view: 'results' });
+    const off = setWidgetOptions(kept, id, { view: null, showToolbar: false });
+    expect(frame(off, id).content).not.toHaveProperty('view');
+    expect(frame(off, id).content).not.toHaveProperty('toolbar');
+    expect(frame(off, id).h).toBe(frame(s, id).h);
+  });
+
+  it('works an old window size back out of a Frame with Toolbar on', () => {
+    const { s, id } = widgetFrame();
+    const before = widgetWindowSize(frame(s, id));
+    const on = setWidgetOptions(s, id, { showToolbar: true });
+    const f = frame(on, id);
+    if (f.content.kind !== 'widget') throw new Error('not a widget');
+    const { windowW: _w, windowH: _h, ...rest } = f.content;
+    expect(widgetWindowSize({ ...f, content: rest })).toEqual(before);
   });
 
   it('resizes the window by the drag and records only window sizes', () => {
@@ -365,6 +493,32 @@ describe('working widget frames', () => {
     expect(frame(packed.sketch, id)).toEqual(before);
   });
 
+  it('replaces edited Pieces with the live widget as it is now, only when asked', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const moved = {
+      ...open,
+      pieces: open.pieces.map((p) => (p.id === 'title' ? { ...p, x: 40 } : p)),
+    };
+    const locked = addInstruction(
+      packFrame(moved, id).sketch,
+      'note',
+      { x: 0, y: 0 },
+      { frameId: id, pieceId: 'title' }
+    ).sketch;
+    const rolled = [{ ...unpackedPieces(id)[0], id: 'rolled', x: 9 }];
+    expect(unpackInPlace(locked, id, rolled)).toBe(locked);
+    const again = unpackInPlace(locked, id, rolled, true);
+    expect(again.instructions[0]).not.toHaveProperty('pieceId');
+    expect(
+      again.pieces.filter((p) => p.frameId === id).map((p) => p.id)
+    ).toEqual(['rolled']);
+    expect(frame(again, id).content).toMatchObject({
+      unpack: { state: 'open' },
+    });
+    expect(packFrame(again, id).edited).toBe(false);
+  });
+
   it('locks edited Pieces when packed, then reopens or resets them', () => {
     const { s, id } = widgetFrame();
     const open = unpackInPlace(s, id, unpackedPieces(id));
@@ -430,10 +584,90 @@ describe('working widget frames', () => {
     expect(frame(live, id).sizesDesignedAt).toEqual(f.sizesDesignedAt);
   });
 
+  it('keeps the Pieces as unpacked, and a copy keeps them under its own ids', () => {
+    const { s, id } = widgetFrame();
+    const open = unpackInPlace(s, id, unpackedPieces(id));
+    const content = frame(open, id).content;
+    expect(content.kind === 'widget' && content.unpack?.base).toEqual(
+      unpackedPieces(id)
+    );
+    const edited = {
+      ...open,
+      pieces: open.pieces.filter((p) => p.id !== 'title'),
+    };
+    const dup = duplicateFrame(edited, id);
+    const copy = frame(dup.sketch, dup.frameId).content;
+    const base = copy.kind === 'widget' ? (copy.unpack?.base ?? []) : [];
+    const root = dup.sketch.pieces.find((p) => p.frameId === dup.frameId);
+    expect(base.map((p) => p.frameId)).toEqual([dup.frameId, dup.frameId]);
+    expect(base[0].id).toBe(root?.id);
+    // The removed title gets a fresh id that still points at the copied root.
+    expect(base[1].id).not.toBe('title');
+    expect(base[1].parentId).toBe(root?.id);
+  });
+
   it('keeps an unedited copy of an unpacked Frame packable', () => {
     const { s, id } = widgetFrame();
     const open = unpackInPlace(s, id, unpackedPieces(id));
     const dup = duplicateFrame(open, id);
     expect(packFrame(dup.sketch, dup.frameId).edited).toBe(false);
+  });
+});
+
+describe('copy and paste', () => {
+  it('pastes a layer and its children down and right, again on each paste', () => {
+    const { s: s0, ids } = withBoxes(3);
+    const s = reparentPiece(s0, ids[1], ids[0], { x: 0, y: 0 });
+    const clip = copyPieces(s, [ids[0], ids[1]]);
+    expect(clip.roots).toEqual([ids[0]]);
+    const one = pastePieces(s, clip, 16);
+    expect(one.sketch.pieces).toHaveLength(5);
+    expect(one.frameId).toBe(frameId(s));
+    expect(piece(one.sketch, one.ids[0])).toMatchObject({ x: 16, y: 16 });
+    const kids = one.sketch.pieces.filter((p) => p.parentId === one.ids[0]);
+    expect(kids).toHaveLength(1);
+    const two = pastePieces(one.sketch, clip, 32);
+    expect(piece(two.sketch, two.ids[0])).toMatchObject({ x: 32, y: 32 });
+  });
+
+  it('still pastes after the copied layer is deleted', () => {
+    const { s, ids } = withBoxes(1);
+    const clip = copyPieces(s, ids);
+    const gone = removePieces(s, ids);
+    const r = pastePieces(gone, clip, 16);
+    expect(r.sketch.pieces).toHaveLength(1);
+    expect(piece(r.sketch, r.ids[0])).toMatchObject({ parentId: null });
+  });
+});
+
+describe('frame size label and groups', () => {
+  it('shows a working widget at its window size, matching the W and H fields', () => {
+    const r = addWidgetFrame(base(), 'poll');
+    const f = r.sketch.frames.find((x) => x.id === r.frameId);
+    if (!f) throw new Error('no frame');
+    expect(frameShownSize(f)).toEqual(widgetWindowSize(f));
+    expect(frameShownSize(f)).toEqual({ w: f.w, h: f.h });
+    const on = setWidgetOptions(r.sketch, r.frameId, { showSettings: true });
+    const f2 = on.frames.find((x) => x.id === r.frameId);
+    if (!f2) throw new Error('no frame');
+    expect(frameShownSize(f2)).toEqual(frameShownSize(f));
+  });
+
+  it('shows any other Frame at its own size', () => {
+    const s = base();
+    const f = s.frames[0];
+    expect(frameShownSize(f)).toEqual({ w: f.w, h: f.h });
+  });
+
+  it('moves and removes several Frames together', () => {
+    const a = addFrame(base(), 'standard');
+    const s = a.sketch;
+    const [f1, f2] = s.frames;
+    const moved = moveFrames(s, [f1, f2], 30, -10);
+    expect(moved.frames.map((f) => [f.x, f.y])).toEqual([
+      [f1.x + 30, f1.y - 10],
+      [f2.x + 30, f2.y - 10],
+    ]);
+    expect(removeFrames(s, [f1.id, f2.id]).frames).toEqual([]);
   });
 });

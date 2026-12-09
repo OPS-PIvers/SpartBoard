@@ -1,0 +1,1 @@
+| PT-426 | Scoreboard custom points (`scoreboard-custom-points`, #7490, release #7515) | On prod, tap a Scoreboard team's score and use +5, +10 and Custom; hold + or - and type an amount; change Quick amounts in settings. | "Scoreboard custom points is Public: retire `scoreboard-custom-points`; its widget note is already in changelog.json." |

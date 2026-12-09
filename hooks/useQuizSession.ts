@@ -7,6 +7,7 @@
  * useQuizSessionStudent — Student joins and submits answers.
  */
 
+import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
@@ -66,6 +67,7 @@ import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
+import { useAbsentHold } from '@/hooks/useAbsentHold';
 import {
   QuizSession,
   QuizReadAloudManifest,
@@ -886,7 +888,8 @@ export function gradeAnswer(
       question.correctAnswer,
       question.incorrectAnswers,
       studentAnswer,
-      normalizeAnswer
+      normalizeAnswer,
+      question.extraPickScoring === true
     );
     if (!partial) {
       return {
@@ -1528,12 +1531,11 @@ export const useQuizSessionTeacher = (
       // A reopened attempt must not carry the published key or verdicts (#5811).
       const baseAnswers = restoredAnswers ?? target.answers ?? [];
       const answersPatch =
-        restoredAnswers || baseAnswers.some((a) => a.isCorrect !== undefined)
-          ? {
-              answers: baseAnswers.map(
-                ({ isCorrect: _verdict, ...rest }) => rest
-              ),
-            }
+        restoredAnswers ||
+        baseAnswers.some(
+          (a) => a.isCorrect !== undefined || a.earnedPoints !== undefined
+        )
+          ? { answers: baseAnswers.map(withoutAnswerVerdict) }
           : {};
 
       // Probe the ledger BEFORE the batch so we don't blindly create a
@@ -1842,6 +1844,8 @@ export interface UseQuizSessionStudentResult {
   error: string | null;
   /** C25: the join is waiting for an adult to press Start. */
   waitingForStart: boolean;
+  /** Set while the join waits for the teacher to clear Absent or let the student in. */
+  markedAbsent: { title: string } | null;
   /**
    * Ref holding the active session id (the Firestore doc ID under
    * `/quiz_sessions/{sessionId}`). Historically named `teacherUidRef` back
@@ -2002,6 +2006,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const [waitingForStart, setWaitingForStart] = useState(false);
   const stopStartWaitRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopStartWaitRef.current?.(), []);
+  const { markedAbsent, waitWhileAbsent } = useAbsentHold(
+    QUIZ_SESSIONS_COLLECTION
+  );
   const sessionIdRef = useRef<string | null>(null);
   // The Firestore doc key under /responses. For studentRole auth this equals
   // the auth uid; for PIN/anonymous auth it is derived from pin+classPeriod
@@ -2721,6 +2728,19 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             )
           );
 
+        // A student already in the quiz keeps going; Absent holds only a first join, then rejoins fresh.
+        if (
+          !existingSnap?.exists() &&
+          (await waitWhileAbsent(
+            sessionData,
+            sessionDoc.id,
+            studentUid,
+            sessionData.quizTitle ?? ''
+          )) &&
+          joinAgainRef.current
+        )
+          return await joinAgainRef.current(code, pin, classPeriod, teacherUid);
+
         sessionIdRef.current = sessionDoc.id;
         responseKeyRef.current = responseKey;
         quizIdRef.current = sessionData.quizId ?? null;
@@ -3316,7 +3336,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setLoading(false);
       }
     },
-    []
+    [waitWhileAbsent]
   );
   useLayoutEffect(() => {
     joinAgainRef.current = joinQuizSession;
@@ -3459,6 +3479,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         };
         delete newAnswer.speedBonus;
         delete newAnswer.isCorrect;
+        delete newAnswer.earnedPoints;
+        delete newAnswer.possiblePoints;
+        delete newAnswer.rightPicks;
         // Words over an unanswered marker (e.g. a close-time finalize) are an answer now.
         if (answer.trim() !== '') delete newAnswer.unresponded;
         // Per-answer flag: the student write whitelist admits no new top-level
@@ -4411,6 +4434,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     loading,
     error,
     waitingForStart,
+    markedAbsent,
     sessionIdRef,
     lookupSession,
     joinQuizSession,

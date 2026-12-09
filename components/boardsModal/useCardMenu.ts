@@ -68,7 +68,13 @@ export const useCardMenu = (
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const step = e.key === 'ArrowDown' ? 1 : -1;
-      items[(index + step + items.length) % items.length]?.focus();
+      const next =
+        index === -1
+          ? step > 0
+            ? 0
+            : items.length - 1
+          : (index + step + items.length) % items.length;
+      items[next]?.focus();
     }
   };
 

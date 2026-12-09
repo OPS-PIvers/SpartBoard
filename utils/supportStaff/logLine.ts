@@ -65,6 +65,21 @@ export function supportStaffLogLine(
         defaultValue: '{{actor}} wrote a note about {{student}}.',
         ...vars,
       });
+    case 'note-edited':
+      return t('supportStaff.log.noteEdited', {
+        defaultValue: '{{actor}} changed a note about {{student}}.',
+        ...vars,
+      });
+    case 'note-deleted':
+      if (row.detail?.reply === true)
+        return t('supportStaff.log.noteReplyDeleted', {
+          defaultValue: '{{actor}} deleted a reply about {{student}}.',
+          ...vars,
+        });
+      return t('supportStaff.log.noteDeleted', {
+        defaultValue: '{{actor}} deleted a note about {{student}}.',
+        ...vars,
+      });
     case 'run-reopen':
       return t('supportStaff.log.runReopen', {
         defaultValue: '{{actor}} reopened an assignment for {{student}}.',

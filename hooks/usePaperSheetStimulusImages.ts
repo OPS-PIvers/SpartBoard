@@ -13,6 +13,7 @@ import { useGoogleDrive } from './useGoogleDrive';
 import {
   browserStimulusImageDeps,
   resolveStimulusImages,
+  sharedStimulusBlob,
 } from '@/utils/paperSheetStimulusImages';
 
 export interface PaperSheetStimulusImages {
@@ -78,8 +79,10 @@ export function usePaperSheetStimulusImages(
       stimuli,
       browserStimulusImageDeps(async (fileId) => {
         if (publicOnly) return null;
-        const file = await readRef.current(fileId);
-        return file?.blob ?? null;
+        return sharedStimulusBlob(
+          fileId,
+          async (id) => (await readRef.current(id))?.blob ?? null
+        );
       })
     ).then((result) => {
       if (!live) {

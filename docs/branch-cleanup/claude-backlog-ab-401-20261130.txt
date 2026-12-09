@@ -1,1 +1,0 @@
-claude/backlog-ab-401-20261130 (AB-401: dialog owns Escape over captureEscape modals)

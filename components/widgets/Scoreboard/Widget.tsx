@@ -31,11 +31,13 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ScoreboardItem } from './components/ScoreboardItem';
 import { ScoreboardRowItem } from './components/ScoreboardRowItem';
 import { ScoreboardHistoryPanel } from './components/ScoreboardHistoryPanel';
+import { ScoreboardKeypad } from './components/ScoreboardKeypad';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { appendScoreHistory, undoLastScoreChange } from './history';
 import {
   scoreboardLeaders,
   scoreboardPointValues,
+  scoreboardQuickAmounts,
   scoreboardRank,
 } from './points';
 
@@ -59,9 +61,14 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   const globalStyle = useGlobalStyle();
   const config = widget.config as ScoreboardConfig;
   const { t } = useTranslation();
-  const groupLooksOn = useAuth().canAccessFeature('group-maker-looks');
+  const { canAccessFeature } = useAuth();
+  const customPointsOn = canAccessFeature('scoreboard-custom-points');
   const isLive = !!config.liveQuizWidgetId;
   const [showHistory, setShowHistory] = useState(false);
+  const [keypad, setKeypad] = useState<{
+    teamId: string;
+    sign: 1 | -1;
+  } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Auto-migration: If no teams array, convert legacy A/B to teams
@@ -130,11 +137,8 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
       groups,
       shared,
       current,
-      (count) =>
-        groupLooksOn
-          ? defaultGroupLook(count - 1).name
-          : t('widgetSettings.scoreboard.groupName', { count }),
-      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
+      (count) => defaultGroupLook(count - 1).name,
+      (i) => defaultGroupLook(i).color
     );
     if (!sameTeams(next, current)) {
       // Not an undo step: Undo would only restore stale teams that this sync puts back.
@@ -150,8 +154,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     config.liveQuizWidgetId,
     updateWidget,
     widget.id,
-    t,
-    groupLooksOn,
   ]);
 
   const teams = Array.isArray(config.teams) ? config.teams : DEFAULT_TEAMS;
@@ -166,6 +168,11 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     [teams, layout, sortRows]
   );
   const pointValues = scoreboardPointValues(config);
+  const savedQuickAmounts = config.quickAmounts;
+  const quickAmounts = useMemo(
+    () => scoreboardQuickAmounts({ quickAmounts: savedQuickAmounts }),
+    [savedQuickAmounts]
+  );
   const leaders = useMemo(() => scoreboardLeaders(teams), [teams]);
 
   // Keep a ref to the latest config to ensure handleUpdateScore is stable.
@@ -270,8 +277,17 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     return () => window.removeEventListener('keydown', listener, true);
   }, []);
 
+  const openKeypad = useCallback(
+    (teamId: string, sign: 1 | -1) => setKeypad({ teamId, sign }),
+    []
+  );
+  const onOpenKeypad = customPointsOn ? openKeypad : undefined;
+  const keypadTeam = keypad
+    ? teams.find((team) => team.id === keypad.teamId)
+    : undefined;
+
   const historyOpen = !isLive && showHistory;
-  const showFooter = !isLive && teams.length > 0;
+  const showFooter = !isLive && teams.length > 0 && !keypadTeam;
   const footerButtonClass =
     'flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-lg font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-default disabled:active:scale-100';
   const footerButtonStyle: React.CSSProperties = {
@@ -358,6 +374,19 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
             </div>
           )}
 
+          {keypad && keypadTeam && (
+            <ScoreboardKeypad
+              key={`${keypad.teamId}:${keypad.sign}`}
+              team={keypadTeam}
+              initialSign={keypad.sign}
+              onSubmit={(delta) => {
+                handleUpdateScore(keypad.teamId, delta);
+                setKeypad(null);
+              }}
+              onClose={() => setKeypad(null)}
+            />
+          )}
+
           {historyOpen ? (
             <ScoreboardHistoryPanel teams={teams} history={config.history} />
           ) : teams.length === 0 ? (
@@ -387,8 +416,10 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   widgetId={widget.id}
                   onUpdateScore={handleUpdateScore}
                   pointValues={pointValues}
+                  quickAmounts={quickAmounts}
                   leader={leaders.get(team.id) ?? null}
                   showLeader={teams.length > 1}
+                  onOpenKeypad={onOpenKeypad}
                 />
               ))}
             </div>
@@ -410,7 +441,9 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   widgetId={widget.id}
                   onUpdateScore={handleUpdateScore}
                   pointValues={pointValues}
+                  quickAmounts={quickAmounts}
                   leader={leaders.get(team.id) ?? null}
+                  onOpenKeypad={onOpenKeypad}
                 />
               ))}
             </div>

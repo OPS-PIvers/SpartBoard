@@ -545,3 +545,37 @@ describe('parseWorkInput', () => {
     ).toThrow();
   });
 });
+
+describe('attempt counts for the Courses tab', () => {
+  it('reads each kind’s cap the way its join does', async () => {
+    const { attemptLimitOf } = await import('./caseload');
+    expect(
+      attemptLimitOf('quiz', { sessionMode: 'student', attemptLimit: 3 })
+    ).toBe(3);
+    expect(attemptLimitOf('quiz', { sessionMode: 'student' })).toBeNull();
+    expect(
+      attemptLimitOf('quiz', { sessionMode: 'teacher', attemptLimit: 3 })
+    ).toBeUndefined();
+    expect(
+      attemptLimitOf('video-activity', { sessionOptions: { attemptLimit: 2 } })
+    ).toBe(2);
+    expect(attemptLimitOf('flashcards', { kind: 'check' })).toBe(1);
+    expect(attemptLimitOf('flashcards', { kind: 'study' })).toBeUndefined();
+    expect(attemptLimitOf('writing', {})).toBeUndefined();
+  });
+
+  it('counts attempts used, including blank retakes', async () => {
+    const { attemptsUsedOf } = await import('./caseload');
+    expect(
+      attemptsUsedOf('quiz', {
+        status: 'completed',
+        completedAttempts: 1,
+        discardedAttempts: 1,
+      })
+    ).toEqual({ attemptsUsed: 2 });
+    expect(attemptsUsedOf('flashcards', { forcedSubmit: 'tab' })).toEqual({
+      attemptsUsed: 1,
+      retakeBlocked: true,
+    });
+  });
+});

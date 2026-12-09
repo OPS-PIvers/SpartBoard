@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -24,9 +25,10 @@ interface ScoreboardConfigurationPanelProps {
 import { SCOREBOARD_COLORS as AVAILABLE_COLORS } from '@/config/scoreboard';
 import { Card } from '@/components/common/Card';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const DEFAULT_TEAMS: ScoreboardDefaultTeam[] = [
-  { id: crypto.randomUUID(), name: 'Team A', color: 'bg-blue-500' },
-  { id: crypto.randomUUID(), name: 'Team B', color: 'bg-red-500' },
+  { id: crypto.randomUUID(), name: 'Team 1', color: 'bg-blue-500' },
+  { id: crypto.randomUUID(), name: 'Team 2', color: 'bg-red-500' },
 ];
 
 export const ScoreboardConfigurationPanel: React.FC<
@@ -116,13 +118,14 @@ export const ScoreboardConfigurationPanel: React.FC<
             <label className="text-xxs font-bold text-slate-500 uppercase block">
               Default Teams ({teams.length})
             </label>
-            <button
-              {...tourTypeAttr('admin.widget-config.remove', 'scoreboard')}
+            <TextLinkButton
               onClick={handleResetToDefault}
-              className="text-xxs text-slate-400 hover:text-slate-600 font-medium transition-colors"
+              anchor={tourTypeAttr('admin.widget-config.remove', 'scoreboard')}
+              tone="muted"
+              size="xxs"
             >
               Reset to defaults
-            </button>
+            </TextLinkButton>
           </div>
 
           <div className="space-y-1.5 mb-3">
@@ -203,14 +206,17 @@ export const ScoreboardConfigurationPanel: React.FC<
           </div>
 
           {/* Add team button */}
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.add', 'scoreboard')}
             onClick={handleAddTeam}
             disabled={teams.length >= 8}
-            className="flex items-center gap-1 px-3 py-1.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors w-full justify-center"
+            type="button"
+            textCase="sentence"
+            size="sm"
+            fullWidth
           >
             <Plus className="w-3 h-3" /> Add Team
-          </button>
+          </Button>
           {teams.length >= 8 && (
             <p className="text-xxs text-slate-400 text-center mt-1">
               Maximum 8 teams

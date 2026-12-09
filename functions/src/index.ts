@@ -67,6 +67,7 @@ export {
   sweepPaperTranscriptionJobs,
   sweepPaperWrittenCrops,
 } from './paperTranscriptionSweep';
+export { archivePaperKeptPagesV1 } from './archivePaperKeptPages';
 export {
   getPaperWrittenCropV1,
   getPaperPageV1,
@@ -143,6 +144,7 @@ export { commitProjectGroupsV1 } from './projectGroups';
 export { submitProjectGroupV1 } from './projectSubmit';
 // Projects widget: uploads ride the Activity Wall's Storage → Drive path (D20).
 export { archiveProjectUploadOnCreate } from './projectUploadArchive';
+export { sweepProjectUploadArchives } from './sweepProjectUploadArchives';
 
 // ── Individual assignment targeting (M17): assign-time pseudonym fan-out to
 // /student_assignments, plus the deletion triggers that reap those pointers. ─
@@ -209,6 +211,9 @@ export {
   listSupportNotesV1,
   saveSupportNoteV1,
   getSupportNotesUnreadV1,
+  editSupportNoteV1,
+  deleteSupportNoteV1,
+  getSupportNotesLatestV1,
 } from './supportStaff/notesCallables';
 export {
   caseloadReopenV1,
@@ -217,7 +222,9 @@ export {
   caseloadEndAttemptV1,
   caseloadAddTimeV1,
   getCaseloadLiveV1,
+  getCaseloadNowV1,
   getCaseloadPaperCopyV1,
+  saveCaseloadPaperCopyV1,
   caseloadStartAttemptV1,
   setCaseloadStartHoldV1,
   startHeldStudentV1,
@@ -265,6 +272,7 @@ export {
 // ── Quiz score on submit (server-graded against a teacher-private key) ─────
 export { scoreQuizOnSubmitV1 } from './quizScoreOnSubmit';
 export { getMyQuizAttemptsV1 } from './getMyQuizAttempts';
+export { getMyPreviousAnswersV1 } from './getMyPreviousAnswers';
 
 // ── Review self-paced game (server-graded per answer; QUIZ_REVIEW_SPLIT.md D31) ─
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';
@@ -283,6 +291,7 @@ export {
 } from './permissionMirrors';
 export { setPreviewOptInV1 } from './previewOptIn';
 export { recordPreviewUseV1, getPreviewUsageV1 } from './previewUsage';
+export { recordTourPromptsV1 } from './tourPromptCounts';
 export { organizationMemberCounters } from './organizationMemberCounters';
 export { organizationBuildingCounters } from './organizationBuildingCounters';
 export { resetOrganizationUserPassword } from './organizationResetPassword';
@@ -392,6 +401,11 @@ export {
 // exposes teacher emails/displayNames. Decision 1.1 hardening. ──────────────
 export { mirrorPlcIndex } from './mirrorPlcIndex';
 export { cascadePlcDeleteV1 } from './plcDeleteCascade';
+export {
+  stampPlcSeatsOnQuizHeaderDelete,
+  stampPlcSeatsOnAssignmentHeaderDelete,
+  stampPlcSeatsOnVideoHeaderDelete,
+} from './plcHeaderSeatStamp';
 
 // My Groups: admin-made building groups and their auto-roster (docs/plans/shipped/MY_GROUPS.md).
 export {
@@ -477,6 +491,7 @@ export {
   syncConfigFromProdV1,
   syncMyMaterialsFromProdV1,
 } from './devSyncFromProd';
+export { devSyncExportV1 } from './devSyncExport';
 export { gradebookDemoV1 } from './devGradebookDemo';
 export { recomputeAdminAnalytics } from './adminAnalyticsSnapshot';
 export { expireSubShares } from './expireSubShares';

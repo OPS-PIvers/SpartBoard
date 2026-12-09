@@ -48,6 +48,7 @@ import {
 import { classroomAddonNet } from '../classroomAddonAuth';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
+import { loadAuthorizedTestClassIds } from '../verifiedClasses';
 import { schoologySectionUrls } from './lineItems';
 import {
   LTI_COURSE_LINKS_COLLECTION,
@@ -58,6 +59,7 @@ import {
   writeTeacherLink,
 } from './courseLinkStore';
 import { safeErr } from '../safeLog';
+import { taughtClassLinkClassIds } from './taughtClasses';
 
 export { LTI_COURSE_LINKS_COLLECTION } from './courseLinkStore';
 
@@ -277,44 +279,21 @@ function parseKind(kind: unknown): LtiSessionKind {
   throw new HttpsError('invalid-argument', "kind must be 'quiz' or 'va'.");
 }
 
-/**
- * The class ids the caller's OWN rosters carry — ClassLink ids and admin
- * test-class slugs separately. Used to ensure a teacher can only act on their
- * own classes — both when persisting a link and when overlap-matching — so a
- * caller can't bind/fetch a foreign class id.
- */
-async function ownedClassIds(
-  db: admin.firestore.Firestore,
-  callerUid: string
-): Promise<{ classlink: Set<string>; test: Set<string> }> {
-  const snap = await db
-    .collection(USERS_COLLECTION)
-    .doc(callerUid)
-    .collection('rosters')
-    .get();
-  const classlink = new Set<string>();
-  const test = new Set<string>();
-  for (const d of snap.docs) {
-    const data = d.data() as {
-      classlinkClassId?: unknown;
-      testClassId?: unknown;
-    };
-    if (typeof data.classlinkClassId === 'string' && data.classlinkClassId) {
-      classlink.add(data.classlinkClassId);
-    }
-    if (typeof data.testClassId === 'string' && data.testClassId) {
-      test.add(data.testClassId);
-    }
-  }
-  return { classlink, test };
+/** Test classes the caller may use, from the org's testClasses (test-class admins only); none on error. */
+async function authorizedTestClassIds(
+  email: string | undefined
+): Promise<Set<string>> {
+  if (!email) return new Set();
+  return new Set(
+    await loadAuthorizedTestClassIds(admin.firestore(), email).catch(() => [])
+  );
 }
 
-async function ownedClasslinkClassIds(
-  db: admin.firestore.Firestore,
-  callerUid: string
-): Promise<Set<string>> {
-  return (await ownedClassIds(db, callerUid)).classlink;
-}
+const classLinkCreds = () => ({
+  classlinkClientId: CLASSLINK_CLIENT_ID.value(),
+  classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
+  tenantUrl: CLASSLINK_TENANT_URL.value(),
+});
 
 /** Whether NRPS lists `email` as an active Instructor of the section; false on any failure. */
 async function callerTeachesSection(
@@ -346,7 +325,12 @@ export const linkLtiCourseV1 = onCall(
     region: 'us-central1',
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
-    secrets: [LTI_TOOL_PRIVATE_KEY],
+    secrets: [
+      LTI_TOOL_PRIVATE_KEY,
+      CLASSLINK_CLIENT_ID,
+      CLASSLINK_CLIENT_SECRET,
+      CLASSLINK_TENANT_URL,
+    ],
   },
   async (request) => {
     await assertViewAsAllowed(request);
@@ -392,17 +376,33 @@ export const linkLtiCourseV1 = onCall(
       contextId
     );
 
-    // The class id is client-supplied; verify it's one of the caller's OWN
-    // classes so a teacher can't bind a foreign class id into a section link
-    // (which downstream name-resolution would then OneRoster-fetch).
-    const owned = await ownedClassIds(db, callerUid);
-    if (classlinkClassId && !owned.classlink.has(classlinkClassId)) {
-      throw new HttpsError(
-        'permission-denied',
-        'You can only link one of your own ClassLink classes.'
+    // The class id is client-supplied, so ClassLink (not a roster doc) must say the caller teaches it.
+    if (classlinkClassId) {
+      const { taught, uncertain } = await taughtClassLinkClassIds(
+        db,
+        callerUid,
+        request.auth?.token.email,
+        [classlinkClassId],
+        classLinkCreds()
       );
+      if (!taught.has(classlinkClassId)) {
+        throw uncertain
+          ? new HttpsError(
+              'unavailable',
+              'Couldn’t check your ClassLink classes. Try again.'
+            )
+          : new HttpsError(
+              'permission-denied',
+              'You can only link one of your own ClassLink classes.'
+            );
+      }
     }
-    if (testClassId && !owned.test.has(testClassId)) {
+    if (
+      testClassId &&
+      !(await authorizedTestClassIds(request.auth?.token.email)).has(
+        testClassId
+      )
+    ) {
       throw new HttpsError(
         'permission-denied',
         'You can only link one of your own test classes.'
@@ -598,16 +598,23 @@ export const ltiSuggestClassLinkMatchV1 = onCall(
       return { suggestion: null, reason: 'no-membership-url' as const };
     }
 
-    // Defense-in-depth: only OneRoster-fetch classes the caller actually OWNS.
-    // The candidate list is client-supplied; without this a teacher could drive
-    // arbitrary roster fetches against the shared org ClassLink credential by
-    // passing foreign class ids. (The response only ever returns an overlap
-    // COUNT against the caller's own section, so this is abuse-surface hardening,
-    // not a privacy fix.) We intersect against the teacher's own rosters.
-    const ownedClassIds = await ownedClasslinkClassIds(db, callerUid);
-    const ownedCandidates = candidates.filter((c) => ownedClassIds.has(c));
+    // Only OneRoster-fetch candidates ClassLink says the caller teaches; the list is client-supplied.
+    const { taught, uncertain } = await taughtClassLinkClassIds(
+      db,
+      callerUid,
+      request.auth?.token.email,
+      candidates,
+      classLinkCreds()
+    );
+    const ownedCandidates = candidates.filter((c) => taught.has(c));
     if (ownedCandidates.length === 0) {
-      return { suggestion: null, reason: 'no-owned-candidates' as const };
+      // A ClassLink outage reads differently from "you don't teach these".
+      return {
+        suggestion: null,
+        reason: uncertain
+          ? ('classlink-unavailable' as const)
+          : ('no-owned-candidates' as const),
+      };
     }
 
     // 1. Section roster emails (NRPS, transient).

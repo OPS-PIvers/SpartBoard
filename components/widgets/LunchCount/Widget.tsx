@@ -52,6 +52,7 @@ import { WidgetLayout } from '../WidgetLayout';
 import { hexToRgba } from '@/utils/styles';
 import { tourAttr } from '@/config/tourAnchors';
 import { applyAssignment } from './applyAssignment';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const PEEK_AUTO_DISMISS_MS = 4000;
 
@@ -736,15 +737,19 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
               style={{ gap: 'min(10px, 2cqmin)' }}
             >
               <div className="flex flex-col min-w-0">
-                <h3
+                <SectionLabel
+                  as="h3"
+                  size="inherit"
+                  weight="black"
+                  tone="strong"
+                  space="none"
                   style={{
                     fontSize:
                       'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
                   }}
-                  className="font-black text-slate-700 uppercase tracking-widest"
                 >
                   Daily Lunch Count
-                </h3>
+                </SectionLabel>
                 <p
                   style={{
                     fontSize:
@@ -1158,17 +1163,21 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                       }}
                       className="text-slate-300"
                     />
-                    <span
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="faint"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                       }}
-                      className="font-black uppercase text-slate-400 tracking-widest"
                     >
                       Unassigned ({stats.remaining})
                       {hiddenRemaining > 0 &&
                         ` · ${hiddenRemaining} outside this group`}
-                    </span>
+                    </SectionLabel>
                   </div>
 
                   <div

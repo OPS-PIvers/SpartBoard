@@ -9,6 +9,7 @@ import React, {
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
+import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
 import { useBoardTriggerClaim } from '@/hooks/useBoardTriggerClaim';
 import {
   WidgetData,
@@ -66,6 +67,7 @@ import {
   safeSize,
   makeAvoidingRecent,
   addRecentGrouping,
+  replaceLastRecentGrouping,
   type RecentGrouping,
 } from './groupMaker';
 import {
@@ -77,7 +79,6 @@ import {
 } from './randomEditHelpers';
 import { withViewTransition } from '@/utils/viewTransition';
 
-import { SCOREBOARD_COLORS as TEAM_COLORS } from '@/config/scoreboard';
 import { RandomWheel } from './RandomWheel';
 import { RandomSlots } from './RandomSlots';
 import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
@@ -92,7 +93,6 @@ import {
   defaultRandomGroupName,
   isPlainGroupName,
 } from './groupNames';
-import { useAuth } from '@/context/useAuth';
 import { GroupSizeStepper } from './GroupSizeStepper';
 import { ShuffleList } from './ShuffleList';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
@@ -115,7 +115,7 @@ import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { clearConnectionTab } from '@/components/connections/connectionTabInset';
-import { markPreviewUsed } from '@/utils/previewUsage';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ModeCycleEntry {
   id: string;
@@ -174,14 +174,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     isActiveBoardReadOnly,
     setViewerRoster,
   } = useDashboard();
+  const getCanvasState = useDashboardCanvasStateGetter();
   const rosterGroupsEnabled = useRosterGroupsGate();
-  const { canAccessFeature } = useAuth();
-  const groupLooksOn = canAccessFeature('group-maker-looks');
   const config = widget.config as RandomConfig;
-  const looksShown = groupLooksOn && config.mode === 'groups';
-  useEffect(() => {
-    if (looksShown) markPreviewUsed('group-maker-looks');
-  }, [looksShown]);
   const {
     firstNames = '',
     lastNames = '',
@@ -475,9 +470,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return combineRosterNames(firstNames, lastNames);
   }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
 
-  const nameFormat = groupLooksOn
-    ? (config.nameFormat ?? 'first-last')
-    : 'first-last';
+  const nameFormat = config.nameFormat ?? 'first-last';
   const formatName = useMemo(() => {
     let people: NameParts[];
     if (rosterMode === 'class' && activeRoster) {
@@ -775,10 +768,34 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // the current mode/view. Mirrors the original handlePick `performUpdate`
   // shape but doesn't trigger any of the sound/effect/sharedGroups logic.
   const commitGroups = useCallback(
-    (nextGroups: RandomGroup[], extra?: Partial<RandomConfig>) => {
+    (
+      nextGroups: RandomGroup[],
+      extra?: Partial<RandomConfig>,
+      recent?: { before: RandomGroup[]; add?: boolean }
+    ) => {
       let update: Partial<RandomConfig> = { ...(extra ?? {}) };
       if (mode === 'groups') {
         update = { ...update, lastResult: nextGroups };
+        if (avoidRecentPartners && recent) {
+          const scope =
+            rosterMode === 'class' && activeRoster
+              ? `class:${activeRoster.id}`
+              : 'custom';
+          const newest = (config.recentGroupings ?? [])
+            .filter((h) => h.scope === scope)
+            .at(-1);
+          const key = (gs: { names: string[] }[]) =>
+            JSON.stringify(gs.map((g) => [...g.names].sort()));
+          const matches = !!newest && key(newest.groups) === key(recent.before);
+          update.recentGroupings =
+            matches && !recent.add
+              ? replaceLastRecentGrouping(
+                  config.recentGroupings,
+                  scope,
+                  nextGroups
+                )
+              : addRecentGrouping(config.recentGroupings, scope, nextGroups);
+        }
         setDisplayResult(nextGroups);
       } else if (mode === 'jigsaw') {
         if (jigsawView === 'expert') {
@@ -801,7 +818,16 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       }
       updateWidget(widget.id, { config: update });
     },
-    [mode, jigsawView, updateWidget, widget.id]
+    [
+      mode,
+      jigsawView,
+      avoidRecentPartners,
+      rosterMode,
+      activeRoster,
+      config.recentGroupings,
+      updateWidget,
+      widget.id,
+    ]
   );
 
   const handleToggleLock = useCallback(
@@ -860,7 +886,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const rotated = rotateGroups(groupsFromDisplay, lockedNames);
     // Wrap in a View Transition so chips visibly slide from their old
     // group cards to their new ones (when the browser supports it).
-    withViewTransition(() => commitGroups(rotated));
+    // Without locks rotation keeps the same pairs, so only locked rotations add a round.
+    const recent =
+      lockedNames.length > 0
+        ? { before: groupsFromDisplay, add: true }
+        : undefined;
+    withViewTransition(() => commitGroups(rotated, undefined, recent));
     // Brief icon spin — matches the Randomize button's spin idiom so the
     // controls feel consistent under touch.
     if (rotateAnimTimer.current) clearTimeout(rotateAnimTimer.current);
@@ -1007,7 +1038,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       // Groups / jigsaw
       if (!currentGroups) return;
       const nextGroups = moveNameToGroup(currentGroups, name, targetZoneId);
-      commitGroups(nextGroups);
+      commitGroups(nextGroups, undefined, { before: currentGroups });
     },
     [mode, currentGroups, displayResult, commitGroups, updateWidget, widget.id]
   );
@@ -1050,19 +1081,15 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     // shows up as the matching color on the Scoreboard. Falls back to the
     // sequential palette only for groups the teacher hasn't customized.
     const newTeams: ScoreboardTeam[] = groups.map((group, index) => {
-      const look = groupLooksOn ? defaultGroupLook(index) : null;
-      let name = look?.name ?? `Group ${index + 1}`;
-      let color: string =
-        look?.color ?? TEAM_COLORS[index % TEAM_COLORS.length];
+      const look = defaultGroupLook(index);
+      let name = look.name;
+      let color: string = look.color;
       if (group.id && activeDashboard?.sharedGroups) {
         const shared = activeDashboard.sharedGroups.find(
           (g) => g.id === group.id
         );
         if (shared) {
-          if (
-            shared.name?.trim() &&
-            !(look && isPlainGroupName(shared.name, index))
-          ) {
+          if (shared.name?.trim() && !isPlainGroupName(shared.name, index)) {
             name = shared.name;
           }
           if (shared.color) color = shared.color;
@@ -1125,11 +1152,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       activeDashboard?.sharedGroups,
       // A Scoreboard already following keeps its scores; a newly connected one starts fresh.
       (linked?.config as ScoreboardConfig | undefined)?.teams ?? [],
-      (count) =>
-        groupLooksOn
-          ? defaultGroupLook(count - 1).name
-          : t('widgetSettings.scoreboard.groupName', { count }),
-      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
+      (count) => defaultGroupLook(count - 1).name,
+      (i) => defaultGroupLook(i).color
     );
     const scoreboardId = target?.id ?? crypto.randomUUID();
     if (target) {
@@ -1148,7 +1172,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!linked) {
       updateDashboard({
         connections: [
-          ...(connections ?? []),
+          ...(getCanvasState().activeDashboard?.connections ?? []),
           {
             id: crypto.randomUUID(),
             kind: 'follow',
@@ -1281,14 +1305,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const groups = syncResult as RandomGroup[];
           const newSharedGroups: SharedGroup[] = groups.map((g, i) => ({
             id: g.id ?? '',
-            name: defaultRandomGroupName(i, groupLooksOn),
+            name: defaultRandomGroupName(i, true),
           }));
 
           const existing = (activeDashboardRef.current?.sharedGroups ?? []).map(
             (sg) => {
               // An untouched "Group N" from before group looks takes its animal name.
               const i = groups.findIndex((g) => g.id === sg.id);
-              return groupLooksOn && i >= 0 && isPlainGroupName(sg.name, i)
+              return i >= 0 && isPlainGroupName(sg.name, i)
                 ? { ...sg, name: defaultRandomGroupName(i, true) }
                 : sg;
             }
@@ -2060,10 +2084,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         />
       )
     ) : everyoneAbsent ? (
-      <button
+      <Button
         {...tourAttr('random.show-absent', widget.id, widget.type)}
         onClick={() => setAbsentModalOpen(true)}
-        className="flex items-center bg-brand-blue-primary text-white rounded-full font-bold hover:bg-brand-blue-dark transition-colors"
+        type="button"
+        textCase="sentence"
+        size="sm"
+        shape="pill"
         style={{
           gap: 'min(8px, 2cqmin)',
           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
@@ -2079,7 +2106,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         {t('widgets.random.updateAttendance', {
           defaultValue: 'Update attendance',
         })}
-      </button>
+      </Button>
     ) : undefined;
 
     return (
@@ -2161,15 +2188,20 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       height: 'clamp(14px, 4cqmin, 22px)',
                     }}
                   />
-                  <span
-                    className="font-black uppercase text-brand-blue-primary truncate min-w-0 tracking-widest"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    weight="black"
+                    tone="brand"
+                    block={false}
+                    className="truncate min-w-0"
                     style={{
                       fontSize:
                         'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {currentModeLabel}
-                  </span>
+                  </SectionLabel>
                 </button>
                 {mode === 'single' && remainingStudents.length > 0 && (
                   <>
@@ -2183,15 +2215,20 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     >
                       ·
                     </span>
-                    <span
-                      className="font-black uppercase text-slate-500 tabular-nums tracking-wide shrink-0"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      block={false}
+                      className="tabular-nums shrink-0"
                       style={{
                         fontSize:
                           'calc(clamp(11px, 2.8cqmin, 14px) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {remainingStudents.length} Left
-                    </span>
+                    </SectionLabel>
                   </>
                 )}
               </div>
@@ -2307,7 +2344,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
-                      groupLooks={groupLooksOn}
+                      groupLooks
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
@@ -2366,8 +2403,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   />
                 }
               >
-                <span
-                  className="font-black uppercase tracking-wider truncate"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                  className="truncate"
                   style={{
                     fontSize:
                       'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
@@ -2376,7 +2419,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   {t('widgets.random.launchJigsawShort', {
                     defaultValue: 'Expert',
                   })}
-                </span>
+                </SectionLabel>
               </Button>
               <GroupSizeStepper
                 tourField="home"
@@ -2418,8 +2461,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   />
                 }
               >
-                <span
-                  className="font-black uppercase tracking-wider truncate"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                  className="truncate"
                   style={{
                     fontSize:
                       'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
@@ -2428,7 +2477,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   {t('widgets.random.launchHomeGroupShort', {
                     defaultValue: 'Home',
                   })}
-                </span>
+                </SectionLabel>
               </Button>
               <Button
                 variant="hero"

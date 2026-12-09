@@ -1,1 +1,0 @@
-claude/backlog-ab-36-20261202 (AB-36, AB-201, AB-205, AB-422: lint rules on, DashboardView slide state, PLC remove gate, sub launch blank check, MCA tag scanner, list numbers)

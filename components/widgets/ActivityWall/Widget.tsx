@@ -1,5 +1,6 @@
 // Activity Wall front face — a live preview of the active wall plus its toolbar.
 
+import { Button } from '@/components/common/Button';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -76,6 +77,9 @@ import { ActivityWallManager } from './ActivityWallManager';
 import { ModerationDrawer } from './ModerationDrawer';
 import { ActivityWallShareModal } from './ShareModal';
 import { useActivityWallSession } from './hooks/useActivityWallSession';
+import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
+import { classWallsOf } from '@/utils/activityWallAssign';
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useLinkedBoardActivityWall } from './hooks/useLinkedBoardActivityWall';
 import {
   diffSharedWallEdit,
@@ -180,7 +184,10 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     deleteActivity,
     clearActivityPosts,
     reorderActivities,
-  } = useActivityWallLibrary(inSubShare ? undefined : user?.uid);
+  } = useActivityWallLibrary(
+    inSubShare ? undefined : user?.uid,
+    canAccessFeature('activity-wall-assign')
+  );
 
   const ownEntry = useMemo(
     () => entries.find((entry) => entry.id === config.activeActivityId) ?? null,
@@ -302,6 +309,17 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     addToast,
   });
 
+  // Assigned walls: each class's own wall shows here one at a time.
+  const assignOn = canAccessFeature('activity-wall-assign') && !inShare;
+  const { assignments: wallAssignments, loading: wallAssignmentsLoading } =
+    useActivityWallAssignments(assignOn ? user?.uid : undefined);
+  const classWalls = useMemo(
+    () => (activeEntry ? classWallsOf(wallAssignments, activeEntry.id) : []),
+    [activeEntry, wallAssignments]
+  );
+  const activeClassWall =
+    classWalls.find((a) => a.id === config.activeClassWallId) ?? null;
+
   const {
     sessionId,
     session: ownSession,
@@ -323,7 +341,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     inShare ? undefined : user?.uid,
     activeEntry,
     saveActivity,
-    boardShareEntry
+    boardShareEntry,
+    { classWall: activeClassWall, assignments: wallAssignments }
   );
   const session = inSubShare
     ? shared.session
@@ -354,7 +373,9 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
           editPost: ownEditPost,
         };
 
-  const isOpenWall = activeEntry?.acceptingResponses !== false;
+  const isOpenWall = activeClassWall
+    ? activeClassWall.status === 'active'
+    : activeEntry?.acceptingResponses !== false;
   const isVisibleWall = activeEntry?.studentsCanSeePosts !== false;
   const visibleCount = visibleSubmissions(shownSubmissions, 'widget').length;
 
@@ -383,6 +404,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
           activeActivityId: entryId,
           activeActivityOwnerUid: entryId ? (user?.uid ?? null) : null,
           libraryOverWallId: null,
+          activeClassWallId: null,
         },
       });
     },
@@ -409,6 +431,25 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
       config.libraryOverWallId === config.activeActivityId) ||
       (!foreignOwnerUid &&
         (!config.activeActivityId || (!libraryLoading && !activeEntry))));
+
+  // The Library page's Assigned list opens an assigned wall here, on its own class wall.
+  useAssignmentPageIntent({
+    assignments: wallAssignments,
+    loading: wallAssignmentsLoading || libraryLoading,
+    open: (a) => {
+      if (!entries.some((e) => e.id === a.activityId)) return false;
+      updateWidget(widget.id, {
+        config: {
+          activeActivityId: a.activityId,
+          activeActivityOwnerUid: user?.uid ?? null,
+          libraryOverWallId: null,
+          activeClassWallId: a.wallMode === 'per-class' ? a.id : null,
+        },
+      });
+      return true;
+    },
+    onPage: !showLibraryFace && !!activeEntry,
+  });
 
   // Import's Activity Wall Conversion lands here: the wall is saved, then shown.
   const importHandoff = useImportHandoff(widget.id);
@@ -780,6 +821,32 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         >
           {activeEntry.title || 'Untitled wall'}
         </h2>
+        {classWalls.length > 0 && (
+          <select
+            {...tourAttr('activity-wall.class-wall', widget.id, widget.type)}
+            value={activeClassWall?.id ?? ''}
+            onChange={(e) =>
+              updateWidget(widget.id, {
+                config: { activeClassWallId: e.target.value || null },
+              })
+            }
+            aria-label="Class wall"
+            className="min-w-0 shrink rounded-md border border-white/20 bg-slate-800 font-semibold text-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+            style={{
+              padding: 'min(3px, 1cqmin) min(6px, 1.6cqmin)',
+              fontSize:
+                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            <option value="">Shared wall</option>
+            {classWalls.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.className ?? 'Class wall'}
+                {a.status === 'active' ? '' : ' · Closed'}
+              </option>
+            ))}
+          </select>
+        )}
         {ownerName && (
           <span
             className="min-w-0 shrink-2 truncate font-semibold text-slate-300"
@@ -957,7 +1024,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         title="Choose a wall"
         subtitle="Open the library to pick or create an Activity Wall."
         action={
-          <button
+          <Button
             type="button"
             {...tourAttr(
               'activity-wall.empty-open-library',
@@ -965,7 +1032,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
               widget.type
             )}
             onClick={openLibrary}
-            className="rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+            textCase="sentence"
+            size="sm"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3.4cqmin)',
               fontSize:
@@ -973,7 +1041,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }}
           >
             Open library
-          </button>
+          </Button>
         }
       />
     )
@@ -1002,11 +1070,12 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
       }
       action={
         pendingCount > 0 ? (
-          <button
+          <Button
             type="button"
             {...tourAttr('activity-wall.review-posts', widget.id, widget.type)}
             onClick={() => setModerationOpen(true)}
-            className="rounded-lg bg-brand-blue-primary font-bold text-white transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
+            textCase="sentence"
+            size="sm"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3.4cqmin)',
               fontSize:
@@ -1014,7 +1083,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             }}
           >
             Review posts
-          </button>
+          </Button>
         ) : undefined
       }
     />
@@ -1088,6 +1157,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
               }
               addToast={addToast}
               confirm={confirmDelete}
+              onSave={saveActivity}
             />
           }
         />

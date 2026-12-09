@@ -191,31 +191,50 @@ describe('QuizManager — paper assignment card', () => {
     );
   });
 
-  it('offers Print response sheets and Delete in the Paper card menu', () => {
-    const onReprintPaperSheets = vi.fn();
+  it('offers Print paper copies and Delete in the Paper card menu', () => {
+    const onPrintPaperCopies = vi.fn();
     renderTab('active', PAPER, {
       onImportPaperResponses: vi.fn(),
-      onReprintPaperSheets,
+      onReprintPaperSheets: vi.fn(),
+      onPrintPaperCopies,
     });
     openRowMenu();
     expect(screen.getByText('Delete')).toBeTruthy();
-    fireEvent.click(screen.getByText('Print response sheets'));
-    expect(onReprintPaperSheets).toHaveBeenCalledWith(
+    expect(screen.queryByText('Print response sheets')).toBeNull();
+    fireEvent.click(screen.getByText('Print paper copies'));
+    expect(onPrintPaperCopies).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'qa-paper' })
     );
   });
 
-  it('keeps Import responses and Print response sheets after it completes', () => {
+  it('offers Results and End on a running Paper card', () => {
+    const onArchiveResults = vi.fn();
+    renderTab('active', PAPER, {
+      onImportPaperResponses: vi.fn(),
+      onArchiveResults,
+    });
+    openRowMenu();
+    expect(screen.getByText('End')).toBeTruthy();
+    fireEvent.click(screen.getByText('Results'));
+    expect(onArchiveResults).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-paper' })
+    );
+  });
+
+  it('keeps Import responses and Print paper copies after it completes', () => {
     const onImportPaperResponses = vi.fn();
-    const onReprintPaperSheets = vi.fn();
     renderTab(
       'archive',
       { ...PAPER, status: 'inactive' },
-      { onImportPaperResponses, onReprintPaperSheets }
+      {
+        onImportPaperResponses,
+        onReprintPaperSheets: vi.fn(),
+        onPrintPaperCopies: vi.fn(),
+      }
     );
     openRowMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
-    expect(screen.getByText('Print response sheets')).toBeTruthy();
+    expect(screen.getByText('Print paper copies')).toBeTruthy();
     fireEvent.click(screen.getByText('Import responses'));
     expect(onImportPaperResponses).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'qa-paper' })
@@ -326,19 +345,19 @@ const COPIES: QuizAssignment = {
 
 describe('QuizManager — printed group copies card', () => {
   it('offers Import paper responses and Print paper copies under Paper', () => {
-    const onImportPaperResponses = vi.fn();
-    const onReprintPaperSheets = vi.fn();
+    const onPrintPaperCopies = vi.fn();
     renderTab('active', COPIES, {
-      onImportPaperResponses,
-      onReprintPaperSheets,
+      onImportPaperResponses: vi.fn(),
+      onReprintPaperSheets: vi.fn(),
+      onPrintPaperCopies,
     });
     openRowMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
     expect(screen.queryByText('Import responses')).toBeNull();
+    expect(screen.getByText('Import paper responses')).toBeTruthy();
     fireEvent.click(screen.getByText('Print paper copies'));
-    expect(onReprintPaperSheets).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'qa-copies' }),
-      { copies: true }
+    expect(onPrintPaperCopies).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-copies' })
     );
   });
 
@@ -536,22 +555,6 @@ describe('QuizManager — Print paper copies', () => {
     fireEvent.click(screen.getByText('Import responses'));
     expect(onImportPaperResponses).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'qa-paper' })
-    );
-  });
-
-  it('keeps Print paper copies reprint on a paper assignment when the feature is off', () => {
-    const onReprintPaperSheets = vi.fn();
-    renderTab(
-      'archive',
-      { ...PAPER, status: 'inactive', paperCopyBatchIds: ['b-student'] },
-      { onImportPaperResponses: vi.fn(), onReprintPaperSheets }
-    );
-    openRowMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
-    fireEvent.click(screen.getByText('Print paper copies'));
-    expect(onReprintPaperSheets).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'qa-paper' }),
-      { copies: true }
     );
   });
 });

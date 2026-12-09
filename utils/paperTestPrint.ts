@@ -14,7 +14,10 @@ import {
   type OpenWindow,
 } from './printHtmlDocument';
 import { CHOICE_LETTERS } from './paperSheetLayout';
-import { isPlaceholderLetterChoices } from './paperSheetPlan';
+import {
+  isPlaceholderLetterChoices,
+  paperGroupRowOptions,
+} from './paperSheetPlan';
 import { SPARTRON_TAGLINE, spartronLogoSvg } from './spartronLogo';
 import type { ChoicePicture } from './quizAnswerImages';
 import {
@@ -37,8 +40,12 @@ export interface PaperTestQuestion {
   written?: boolean;
   /** Matching, ordering or choose all: `choices` are its lettered options or items. */
   group?: PaperRowGroup;
-  /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows. */
+  /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows; a fill in the blank's blanks. */
   terms?: readonly string[];
+  /** Matching: a picture per term, null where none. */
+  termPictures?: readonly (ChoicePicture | null)[];
+  /** Drop-down blanks: each blank's choice count, its choices in `choices` one blank after another. */
+  partChoices?: readonly number[];
   /** A section heading printed above this question, the first of its section (E15). */
   section?: { title: string; directions?: string; chooseLine?: string };
   /** Stimuli printed in the question, between its text and its choices. */
@@ -88,6 +95,8 @@ const STYLES = `
   .group-line { margin: 1mm 0 0; font-size: 10pt; font-style: italic; }
   .match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6mm; }
   ol.c.terms > li { grid-template-columns: 10mm 1fr; }
+  .blank-term { margin: 1.5mm 0 0; font-weight: 600; }
+  .blank-term .letter { display: inline-block; width: 10mm; font-weight: 400; }
   .version { break-before: page; }
   .version:first-child { break-before: auto; }
   .version-label { font-size: 12pt; font-weight: bold; margin: -2mm 0 4mm; }
@@ -188,15 +197,18 @@ function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
   );
 }
 
-const letteredHtml = (choices: readonly string[]): string =>
+const letteredHtml = (
+  choices: readonly string[],
+  pictures?: readonly (ChoicePicture | null)[]
+): string =>
   `<ol class="c">${choices
     .map(
       (c, i) =>
-        `<li><span class="letter">${CHOICE_LETTERS[i]}.</span><span class="text">${escapeHtml(plainMathText(c))}</span></li>`
+        `<li><span class="letter">${CHOICE_LETTERS[i]}.</span><span class="text">${choiceHtml(c, pictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
 
-/** Instruction and lettered lists for matching, ordering and choose all. */
+/** Instruction and lettered lists for matching, ordering, choose all and choice blanks. */
 function groupHtml(
   q: PaperTestQuestion,
   group: PaperRowGroup,
@@ -207,18 +219,30 @@ function groupHtml(
   const inst = `<p class="group-line">${escapeHtml(
     words.groupInstruction(group, {
       across: false,
-      unusedLetters: terms.length < q.choices.length,
+      unusedLetters: !q.partChoices && terms.length < q.choices.length,
       firstRow: `${row}.1`,
+      ...(group === 'blank' ? { parts: terms.length } : {}),
     })
   )}</p>`;
-  if (group !== 'match') return `${inst}${letteredHtml(q.choices)}`;
+  if (group !== 'match' && group !== 'blank')
+    return `${inst}${letteredHtml(q.choices, q.choicePictures)}`;
+  // Drop-down blanks: each blank with its own lettered choices.
+  if (group === 'blank' && q.partChoices) {
+    const partChoices = q.partChoices;
+    return `${inst}${terms
+      .map(
+        (t, i) =>
+          `<div class="blank-list"><p class="blank-term"><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span>${escapeHtml(words.blankTerm(t || undefined))}</p>${letteredHtml(paperGroupRowOptions(q.choices, i, partChoices))}</div>`
+      )
+      .join('')}`;
+  }
   const termList = `<ol class="c terms">${terms
     .map(
       (t, i) =>
-        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${escapeHtml(plainMathText(t))}</span></li>`
+        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${group === 'blank' ? escapeHtml(words.blankTerm(t || undefined)) : choiceHtml(t, q.termPictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
-  return `${inst}<div class="match">${termList}${letteredHtml(q.choices)}</div>`;
+  return `${inst}<div class="match">${termList}${letteredHtml(q.choices, q.choicePictures)}</div>`;
 }
 
 function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {

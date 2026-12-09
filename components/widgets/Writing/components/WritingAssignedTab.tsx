@@ -33,6 +33,8 @@ import {
   AssignedReopenDialog,
   AssignedRow,
   assignedMenu,
+  classBellText,
+  closeText,
   useAssignedBulkOps,
   type ClassActionKind,
   mainActionLabel,
@@ -58,7 +60,7 @@ import {
   type AssignedResponse,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import {
   WritingAssignedFixture,
@@ -237,12 +239,6 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 interface RowModel {
   id: string;
   status: AssignedStatus;
@@ -252,6 +248,8 @@ interface RowModel {
   needsGrading: number | null;
   bells: Record<string, EpochWindow | null>;
   picked: PickedStudents | null;
+  /** The footer's close phrase; null when classes close at different times. */
+  closes: string | null;
 }
 
 /** The Writing Assigned tab on the shared row and list (ASSIGNED_TAB.md slice 5). */
@@ -342,6 +340,17 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           needsGrading,
           bells,
           picked,
+          closes: closeText(
+            r,
+            now,
+            (row, at) =>
+              todaysBell(
+                { rosterId: row.rosterId },
+                rosters,
+                featurePermissions,
+                at
+              )?.closeAt ?? null
+          ),
         };
       }),
     [records, countsById, gradingById, rosters, featurePermissions, now]
@@ -644,11 +653,8 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     }
   };
 
-  const endsAtBell = Object.values(r.periodAccess ?? {}).some(
-    (p) => p.bellPeriodId != null
-  );
   const footer = [
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
@@ -723,12 +729,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         onMain={onMain}
         onClassAction={onClassAction}
         onResults={() => onResults(r)}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(r, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

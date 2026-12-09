@@ -271,7 +271,7 @@ describe('DashboardProvider board item picks', () => {
     // A later local edit that spreads the config keeps the planted id, so it is not a pick.
     act(() =>
       stateRef.current?.updateWidget('q', {
-        config: { ...configOf(stateRef), view: 'editor' },
+        config: { ...configOf(stateRef), view: 'preview' },
       })
     );
     expect(recordPicks).not.toHaveBeenCalled();

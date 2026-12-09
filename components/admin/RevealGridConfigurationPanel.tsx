@@ -8,6 +8,7 @@ import {
 import { BuildingSelector } from './BuildingSelector';
 import { RevealGridGlobalConfig, GlobalFontFamily } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RevealGridConfigurationPanelProps {
   config: Record<string, unknown>;
@@ -58,9 +59,15 @@ export const RevealGridConfigurationPanel: React.FC<
       />
 
       <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-6">
-        <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">
+        <SectionLabel
+          as="h3"
+          size="sm"
+          weight="black"
+          tone="strong"
+          space="none"
+        >
           Default Reveal Grid Settings
-        </h3>
+        </SectionLabel>
 
         {/* Columns */}
         <div>

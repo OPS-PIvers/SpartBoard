@@ -207,12 +207,8 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'library-shell.archive-primary-action':
         'library-shell.tab:video-activity#archive',
-      'video-activity.preview-close':
-        'library-shell.card-open:video-activity#row-1',
       'library-shell.archive-edit-classes':
         'library-shell.archive-menu:video-activity#row-1',
-      'video-activity.preview-open-editor':
-        'library-shell.card-open:video-activity#row-1',
     },
   },
   // Owns no anchors (the face lists the manager first): the In Progress tab, where a live row's primary action is Monitor.
@@ -243,7 +239,6 @@ export const SURFACES: TourSurfaceMap = {
       'components/widgets/VideoActivityWidget/components/Timeline.tsx',
       'components/widgets/VideoActivityWidget/components/VideoActivityQuizLayout.tsx',
       'components/widgets/VideoActivityWidget/components/VideoActivityClipFields.tsx',
-      'components/widgets/VideoActivityWidget/components/VideoActivityNotesEditor.tsx',
     ],
     opensWith: 'library-shell.new:video-activity',
     parent: 'library.video-activity',
@@ -430,6 +425,14 @@ export const SURFACES: TourSurfaceMap = {
       'components/activityWall/render/DatedTimelineLayout.tsx',
     ],
   },
+  'library.activity-wall.assign': {
+    label: 'Activity Wall assign stepper',
+    kind: 'modal',
+    files: ['components/widgets/ActivityWall/ActivityWallAssignStepper.tsx'],
+    opensWith: 'library-shell.card-primary-action:activity-wall#row-1',
+    parent: 'library.activity-wall',
+    needs: ['library-item', 'class'],
+  },
   'library.activity-wall.library': {
     label: 'Activity Wall library',
     kind: 'modal',
@@ -511,19 +514,20 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
     files: ['components/widgets/MiniApp/'],
     inner: {
-      'mini-app.preview-close': 'library-shell.card-open:miniApp#row-1',
       'library-shell.archive-edit-classes':
         'library-shell.archive-menu:miniApp#row-1',
       'mini-app.archive-publish-scores':
         'library-shell.assigned-publish:miniApp#row-1',
       'mini-app.archive-results': 'library-shell.archive-menu:miniApp#row-1',
-      'mini-app.preview-open-editor': 'library-shell.card-open:miniApp#row-1',
     },
   },
   'library.mini-app.running': {
     label: 'Running mini app and its toolbar',
     kind: 'panel',
-    files: ['components/widgets/MiniApp/Widget.tsx'],
+    files: [
+      'components/widgets/MiniApp/Widget.tsx',
+      'components/widgets/MiniApp/components/MiniAppAssignModal.tsx',
+    ],
     opensWith: 'mini-app.card-run:miniApp',
     parent: 'library.mini-app',
     needs: ['library-item'],

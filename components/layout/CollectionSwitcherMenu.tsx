@@ -1,4 +1,5 @@
 import { type FC, Fragment, useMemo, useEffect, useRef, useState } from 'react';
+import { MenuPanel } from '@/components/common/MenuPanel';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Folder, Home, Pencil, Plus } from 'lucide-react';
@@ -16,7 +17,7 @@ import { shiftId } from '@/utils/reorderIds';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   MENU_HEADER_CLASS,
-  MENU_PANEL_CLASS,
+  MENU_PANEL_POSITION,
   ROW_ACTIONS_CLASS,
   flattenCollections,
   moveFocusWithinRow,
@@ -312,14 +313,14 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
   };
 
   return (
-    <div
+    <MenuPanel
       ref={menuRef}
-      role="menu"
+      look="glass"
       onKeyDown={handleKeyDown}
       aria-label={t('collectionSwitcher.title', {
         defaultValue: 'Switch Folder',
       })}
-      className={MENU_PANEL_CLASS}
+      className={MENU_PANEL_POSITION}
     >
       <div className={MENU_HEADER_CLASS}>
         {t('collectionSwitcher.title', { defaultValue: 'Switch Folder' })}
@@ -381,6 +382,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
           )}
         </div>
       )}
-    </div>
+    </MenuPanel>
   );
 };

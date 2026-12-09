@@ -7,11 +7,15 @@ import type {
   PieceOrigin,
   PieceStyle,
   SketchPiece,
+  TextRun,
 } from '@/types/sketch';
 import { newSketchId } from '@/utils/sketch';
+import { isClickable } from '@/utils/clickable';
 import { readPieceMarker } from '@/utils/pieceMarker';
+import { MAX_PICTURE, drawingUrl } from '@/utils/unpackPicture';
 import {
   BOX_KEYS,
+  ICON_KEYS,
   TEXT_KEYS,
   createStyleProbe,
   measureStyle,
@@ -40,6 +44,8 @@ export interface UnpackOptions {
   flows?: boolean;
   /** 'parts' takes shared components apart too, as a named box of measured Pieces, so they keep the widget's look. */
   components?: 'pieces' | 'parts';
+  /** Images and canvases already copied as data URLs (utils/unpackPicture). */
+  pictures?: ReadonlyMap<Element, string>;
 }
 
 const SKIP_TAGS = new Set([
@@ -51,6 +57,9 @@ const SKIP_TAGS = new Set([
   'META',
   'BR',
 ]);
+// The widget window's resize corners and grab strips: hit areas, not part of the widget.
+const WINDOW_HIT_AREAS = '.resize-handle, [data-inner-edge-strip]';
+
 const MEDIA_TAGS: Record<string, string> = {
   IMG: 'Picture',
   PICTURE: 'Picture',
@@ -200,6 +209,9 @@ const ownStyle = (el: Element, cs: CSSStyleDeclaration): PieceStyle => {
   return style;
 };
 
+const hundredths = (v: number): number => Math.round(v * 100) / 100;
+const hundredthsUp = (v: number): number => Math.ceil(v * 100 - 1e-6) / 100;
+
 const nearestTextSize = (px: number): string =>
   PX_TEXT_SIZES.reduce((best, cur) =>
     Math.abs(cur[0] - px) < Math.abs(best[0] - px) ? cur : best
@@ -211,6 +223,21 @@ const isTransparent = (color: string): boolean =>
   /^rgba\([^)]*,\s*0(\.0+)?\)$/.test(color) ||
   /\/\s*0(\.0+)?%?\)$/.test(color);
 
+/** The class that cuts text short the way the widget does: an ellipsis or a line clamp. */
+const cutShort = (cs: CSSStyleDeclaration): string | undefined => {
+  const clips = ['hidden', 'clip'].includes(cs.overflowX);
+  if (cs.textOverflow === 'ellipsis' && clips && cs.whiteSpace === 'nowrap')
+    return 'truncate';
+  const clamp = parseInt(cs.getPropertyValue('-webkit-line-clamp'), 10);
+  return clamp > 0 ? `line-clamp-${clamp}` : undefined;
+};
+
+const hasOutline = (cs: CSSStyleDeclaration): boolean =>
+  !!cs.outlineStyle &&
+  cs.outlineStyle !== 'none' &&
+  cs.outlineStyle !== 'auto' &&
+  parseFloat(cs.outlineWidth) > 0;
+
 const hasVisualBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
   !isTransparent(cs.backgroundColor) ||
   (cs.backgroundImage !== '' && cs.backgroundImage !== 'none') ||
@@ -221,7 +248,21 @@ const hasVisualBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
       cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !== 'none'
   ) ||
   (cs.boxShadow !== '' && !/\bnone\b/.test(cs.boxShadow)) ||
+  hasOutline(cs) ||
   classTokens(el).some((t) => /^(bg-|border|shadow)/.test(t));
+
+/** A drawing (a QR code, a timer ring) as a standalone SVG, when it fits a Piece's picture. */
+const drawingOf = (
+  el: Element,
+  cs: CSSStyleDeclaration
+): { picture?: string } => {
+  const url = drawingUrl(el, cs);
+  return url && url.length <= MAX_PICTURE ? { picture: url } : {};
+};
+
+// Boxes whose children flow as lines of text; a flex or grid box makes each child its own item.
+const FLOW_BOX =
+  /^(block|inline-block|list-item|flow-root|table-cell|table-caption)$/;
 
 const ALIGN: Record<string, PieceLayout['align']> = {
   center: 'center',
@@ -394,10 +435,34 @@ const intersection = (a: Rect, b: Rect): Rect => {
   };
 };
 
+/** Pointer-events none set on the element itself, not inherited from a container. */
+const ownPointerEventsNone = (el: Element): boolean =>
+  classTokens(el).includes('pointer-events-none') ||
+  (el as HTMLElement).style?.pointerEvents === 'none';
+
+/** True when an element fills its parent, inside or over a thin border. */
+const coversParent = (el: Element, rect: Rect): boolean => {
+  const up = el.parentElement?.getBoundingClientRect();
+  const near = (a: number, b: number) => Math.abs(a - b) <= 4;
+  return (
+    !!up &&
+    near(up.left, rect.left) &&
+    near(up.top, rect.top) &&
+    near(up.width, rect.width) &&
+    near(up.height, rect.height)
+  );
+};
+
 type Draft = DraftBody & {
   /** A shared component taken apart: its name and file. */
   name?: string;
   file?: string;
+  /** The page point of the clickable element this part draws. */
+  at?: { x: number; y: number };
+  /** The element this part was read from, so Preview can find it again on the live widget. */
+  el?: Element;
+  /** Which of the element's child nodes held this text, or -1 for the text inside its painted box. */
+  node?: number;
 };
 /** Credits a taken-apart component's inner Pieces to its file, unless a nested component already claimed them. */
 const fromFile = (d: Draft, file: string): Draft => {
@@ -416,8 +481,16 @@ type DraftBody =
       visual: boolean;
       /** Border widths, which absolutely placed children sit inside. */
       inset?: { left: number; top: number };
+      picture?: string;
     }
-  | { kind: 'text'; rect: Rect; style: PieceStyle; text: string; children: [] }
+  | {
+      kind: 'text';
+      rect: Rect;
+      style: PieceStyle;
+      text: string;
+      runs?: TextRun[];
+      children: [];
+    }
   | { kind: 'icon'; rect: Rect; style: PieceStyle; icon: string; children: [] }
   | {
       kind: 'component';
@@ -426,6 +499,43 @@ type DraftBody =
       props: Record<string, string | number | boolean | null>;
       children: [];
     };
+
+const DATE_FIELDS = ['date', 'time', 'datetime-local'];
+
+/** A date or time field's value as the browser shows it in US English, such as 12/06/2026 or 05:32 PM. */
+export const dateFieldText = (type: string, value: string): string => {
+  const [, y, mo, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value) ?? [];
+  const [, h, mi] = /(?:^|T)(\d{2}):(\d{2})/.exec(value) ?? [];
+  const date = y ? `${mo}/${d}/${y}` : '';
+  const hour = Number(h);
+  const time = h
+    ? `${String(hour % 12 || 12).padStart(2, '0')}:${mi} ${hour < 12 ? 'AM' : 'PM'}`
+    : '';
+  if (type === 'date') return date;
+  if (type === 'time') return time;
+  return date && time ? `${date}, ${time}` : '';
+};
+
+/** Steps from `from` (or the body, marked by a leading slash) down to `el`, as index plus tag per level; undefined when `el` is outside the body. */
+export function elementPath(
+  el: Element,
+  from: Element | null,
+  body: Element
+): string | undefined {
+  const steps: string[] = [];
+  let at: Element | null = el;
+  while (at && at !== from && at !== body) {
+    const parent: Element | null = at.parentElement;
+    if (!parent) return undefined;
+    steps.push(
+      `${Array.prototype.indexOf.call(parent.children, at)}${at.localName}`
+    );
+    at = parent;
+  }
+  if (!at) return undefined;
+  const rel = steps.reverse().join('/');
+  return at === body && from !== body ? `/${rel}` : rel;
+}
 
 /** Walks a working widget's DOM and returns flat Pieces for one Frame, root first. */
 export function unpackWidget(
@@ -448,7 +558,82 @@ export function unpackWidget(
       ? rootBox.width / root.offsetWidth
       : 1;
 
-  const k = visualScale / scale;
+  // A part scaled inside the widget (a zoomed slide) reads its own scale; the rest use the widget's.
+  const ownScale = new WeakMap<CSSStyleDeclaration, number>();
+  // A turned or slanted part's linear transform, or null for none or a plain scale.
+  const turnOf = (cs: CSSStyleDeclaration): DOMMatrix | null => {
+    if (typeof DOMMatrix === 'undefined') return null;
+    // CSS turns by rotate, then scale, then transform (Tailwind 4 sets the first two on their own).
+    const deg = /^(-?[\d.]+)deg$/.exec(cs.rotate ?? '');
+    const sc = (cs.scale ?? 'none').split(/\s+/).map(Number);
+    const hasTransform = !!cs.transform && cs.transform !== 'none';
+    if (!deg && !hasTransform) return null;
+    let m = new DOMMatrix();
+    if (deg) m = m.rotate(Number(deg[1]));
+    if (sc.length && sc.every(Number.isFinite))
+      m = m.scale(sc[0], sc[1] ?? sc[0]);
+    if (hasTransform) m = m.multiply(new DOMMatrix(cs.transform));
+    return m.is2D && (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6) ? m : null;
+  };
+  // A turned leaf keeps its own size and takes its turn as style, centred where it shows.
+  const turned = (
+    el: Element,
+    cs: CSSStyleDeclaration,
+    drafts: Draft[]
+  ): Draft[] => {
+    const m = turnOf(cs);
+    const one = drafts[0];
+    const ow = (el as HTMLElement).offsetWidth;
+    const oh = (el as HTMLElement).offsetHeight;
+    if (!m || drafts.length !== 1 || one.children.length || !ow || !oh)
+      return drafts;
+    if (one.kind !== 'box' && one.kind !== 'text') return drafts;
+    // A copied picture already shows the turn.
+    if (one.kind === 'box' && one.picture) return drafts;
+    const sx = Math.hypot(m.a, m.b);
+    if (!sx) return drafts;
+    const angle = (Math.atan2(m.b, m.a) * 180) / Math.PI;
+    const sy = (m.a * m.d - m.b * m.c) / sx;
+    const skew =
+      (Math.atan((m.a * m.c + m.b * m.d) / (sx * sx)) * 180) / Math.PI;
+    const n = (v: number) => Math.round(v * 1000) / 1000;
+    const turn = [
+      `rotate-[${n(angle)}deg]`,
+      n(sx) !== 1 || n(sy) !== 1 ? `scale-[${n(sx)}_${n(sy)}]` : '',
+      n(skew) ? `skew-x-[${n(skew)}deg]` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const r = el.getBoundingClientRect();
+    // The part's own size, at the scale its parent is shown at.
+    const p = el.parentElement;
+    const k =
+      p && p.offsetWidth > 0
+        ? p.getBoundingClientRect().width / p.offsetWidth
+        : vs(cs);
+    const w = ow * k;
+    const h = oh * k;
+    return [
+      {
+        ...one,
+        rect: {
+          left: r.left + r.width / 2 - w / 2,
+          top: r.top + r.height / 2 - h / 2,
+          width: w,
+          height: h,
+        },
+        style: { ...one.style, turn },
+      },
+    ];
+  };
+  const noteScale = (el: Element, cs: CSSStyleDeclaration, r: DOMRect) => {
+    const w = (el as HTMLElement).offsetWidth;
+    if (!w || w < 20 || !(r.width > 0) || turnOf(cs)) return;
+    const s = r.width / w;
+    if (Math.abs(s - visualScale) > 0.02) ownScale.set(cs, s);
+  };
+  const vs = (cs: CSSStyleDeclaration): number =>
+    ownScale.get(cs) ?? visualScale;
   const probe =
     options.measure === false ? null : createStyleProbe(root.ownerDocument);
   const measure = (
@@ -456,7 +641,9 @@ export function unpackWidget(
     cs: CSSStyleDeclaration,
     keys: readonly MeasuredKey[]
   ): PieceStyle =>
-    probe ? measureStyle(candidate, cs, keys, probe, k) : candidate;
+    probe
+      ? measureStyle(candidate, cs, keys, probe, vs(cs) / scale)
+      : candidate;
 
   // A text run's box is its glyphs; a drawn block adds the line's leading, so grow the box to match.
   const lineBoxes = (
@@ -464,10 +651,60 @@ export function unpackWidget(
     firstLine: number | undefined,
     cs: CSSStyleDeclaration
   ): Rect => {
-    const lh = parseFloat(cs.lineHeight) * visualScale;
+    const lh = parseFloat(cs.lineHeight) * vs(cs);
     if (!probe || !firstLine || !Number.isFinite(lh)) return r;
     const extra = lh - firstLine;
     return { ...r, top: r.top - extra / 2, height: r.height + extra };
+  };
+  // The back of a flip card: its turns add up to showing its reverse side.
+  const facesAway = (el: Element): boolean => {
+    if (typeof DOMMatrix === 'undefined') return false;
+    let m = new DOMMatrix();
+    for (
+      let up: Element | null = el;
+      up && up !== root.parentElement;
+      up = up.parentElement
+    ) {
+      const t = view.getComputedStyle(up).transform;
+      if (t && t !== 'none') m = new DOMMatrix(t).multiply(m);
+    }
+    return m.m33 < 0;
+  };
+  // A button, or a table cell set to middle, centres its lines.
+  const centresText = (el: Element, cs: CSSStyleDeclaration): boolean =>
+    el.tagName.toUpperCase() === 'BUTTON' ||
+    (cs.display === 'table-cell' && cs.verticalAlign === 'middle');
+  // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
+  const flowLines = (
+    el: Element,
+    cs: CSSStyleDeclaration,
+    box: Rect,
+    range: Range,
+    glyphs: Rect
+  ): Rect => {
+    const lh = parseFloat(cs.lineHeight) * vs(cs);
+    if (!probe || !FLOW_BOX.test(cs.display) || !Number.isFinite(lh))
+      return lineBoxes(glyphs, firstRect(range), cs);
+    const lines = new Set(
+      Array.from(range.getClientRects())
+        .filter((r) => r.width > 0)
+        .map((r) => Math.round(r.top))
+    ).size;
+    const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+    const top = box.top + px(cs.borderTopWidth) + px(cs.paddingTop);
+    const inner =
+      box.height -
+      px(cs.borderTopWidth) -
+      px(cs.paddingTop) -
+      px(cs.paddingBottom) -
+      px(cs.borderBottomWidth);
+    const height = Math.max(1, lines) * lh;
+    const centred = centresText(el, cs);
+    return {
+      ...glyphs,
+      top: centred ? top + Math.max(0, (inner - height) / 2) : top,
+      height,
+    };
   };
   const firstRect = (target: Range | Element): number | undefined =>
     typeof target.getClientRects === 'function'
@@ -524,9 +761,7 @@ export function unpackWidget(
       textColor: own.textColor,
       textSize:
         own.textSize ??
-        nearestTextSize(
-          ((parseFloat(cs.fontSize) || 16) * visualScale) / scale
-        ),
+        nearestTextSize(((parseFloat(cs.fontSize) || 16) * vs(cs)) / scale),
       weight: own.weight ?? WEIGHT_NAMES[cs.fontWeight],
       font: own.font,
       align: own.align,
@@ -535,6 +770,7 @@ export function unpackWidget(
       leading: own.leading,
       wrap:
         own.wrap ??
+        cutShort(cs) ??
         (cs.whiteSpace === 'nowrap' || isOneLine(run)
           ? 'whitespace-nowrap'
           : undefined),
@@ -552,6 +788,331 @@ export function unpackWidget(
     )
       measured.overflow = 'overflow-visible';
     return measured;
+  };
+
+  // Wrapped text that mixes looks (a bold phrase in a sentence) stays one Piece, so it wraps as the widget does.
+  const RUN_KEYS: readonly MeasuredKey[] = [
+    'textColor',
+    'textSize',
+    'weight',
+    'font',
+    'tracking',
+    'leading',
+    'case',
+  ];
+  const inlineOnly = (el: Element, cs: CSSStyleDeclaration): boolean => {
+    if (
+      !FLOW_BOX.test(cs.display) ||
+      classTokens(el).some((t) => /^(inline-)?(flex|grid)$/.test(t))
+    )
+      return false;
+    // Mixed means text under two different elements, or a line break; one styled span alone stays its own Piece.
+    let breaks = false;
+    const holders = new Set<Element>();
+    const ok = (node: Element): boolean => {
+      if (directText(node).length) holders.add(node);
+      return Array.from(node.children).every((c) => {
+        const tag = c.tagName.toUpperCase();
+        if (tag === 'BR') return (breaks = true);
+        if (SKIP_TAGS.has(tag) || isScreenReaderOnly(c)) return true;
+        const ccs = view.getComputedStyle(c);
+        if (ccs.display === 'none' || ccs.visibility === 'hidden') return true;
+        if (ccs.display !== 'inline' || tag === 'SVG' || MEDIA_TAGS[tag])
+          return false;
+        if (readPieceMarker(c)) return false;
+        return ok(c);
+      });
+    };
+    return (
+      ok(el) && (holders.size > 1 || breaks) && visibleText(el, view) !== ''
+    );
+  };
+  const runLook = (
+    p: Element,
+    el: Element,
+    base: PieceStyle,
+    cs: CSSStyleDeclaration
+  ): PieceStyle | undefined => {
+    if (p === el) return undefined;
+    const pcs = view.getComputedStyle(p);
+    // A run reads at its line's scale.
+    const lineScale = ownScale.get(cs);
+    if (lineScale) ownScale.set(pcs, lineScale);
+    // Measured the same way as the line, so only real differences count.
+    const candidate: PieceStyle = {};
+    if (!probe) {
+      const classes = styleFromClasses(classTokens(p));
+      for (const key of RUN_KEYS)
+        if (classes[key]) candidate[key] = classes[key];
+    }
+    const own = measure(candidate, pcs, RUN_KEYS);
+    const out: PieceStyle = {};
+    for (const key of RUN_KEYS) {
+      if (own[key] !== base[key]) {
+        const v = own[key];
+        if (v) out[key] = v;
+      }
+    }
+    const deco = new Set<string>();
+    if (pcs.fontStyle === 'italic' && base.decoration !== 'italic')
+      deco.add('italic');
+    for (let up: Element | null = p; up && up !== el; up = up.parentElement) {
+      const line = view.getComputedStyle(up).textDecorationLine;
+      if (line.includes('underline')) deco.add('underline');
+      if (line.includes('line-through')) deco.add('line-through');
+    }
+    if (deco.size) out.decoration = [...deco].join(' ');
+    if (hasVisualBox(p, pcs)) {
+      Object.assign(
+        out,
+        measure(styleFromClasses(classTokens(p)), pcs, [
+          'bg',
+          'border',
+          'radius',
+          'padding',
+        ])
+      );
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+  const textRuns = (
+    el: Element,
+    cs: CSSStyleDeclaration
+  ): { text: string; runs: TextRun[] } => {
+    const base = measure({}, cs, RUN_KEYS);
+    const keepSpaces = /^(pre|pre-wrap|break-spaces)$/.test(cs.whiteSpace);
+    const raw: { text: string; style?: PieceStyle }[] = [];
+    const looks = new Map<Element, PieceStyle | undefined>();
+    const lookOf = (p: Element) => {
+      if (!looks.has(p)) looks.set(p, runLook(p, el, base, cs));
+      return looks.get(p);
+    };
+    const visit = (node: Node) => {
+      if (node.nodeType === 3) {
+        const parent = node.parentElement ?? el;
+        if (
+          parent !== el &&
+          view.getComputedStyle(parent).visibility === 'hidden'
+        )
+          return;
+        raw.push({ text: node.textContent ?? '', style: lookOf(parent) });
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      const c = node as Element;
+      const tag = c.tagName.toUpperCase();
+      if (tag === 'BR') {
+        raw.push({ text: '\n', style: undefined });
+        return;
+      }
+      if (SKIP_TAGS.has(tag) || isScreenReaderOnly(c)) return;
+      if (view.getComputedStyle(c).display === 'none') return;
+      c.childNodes.forEach(visit);
+    };
+    el.childNodes.forEach(visit);
+    const runs: TextRun[] = [];
+    let text = '';
+    for (const r of raw) {
+      let t =
+        keepSpaces || r.text === '\n' ? r.text : r.text.replace(/\s+/g, ' ');
+      if (!keepSpaces && (text === '' || /[ \n]$/.test(text)))
+        t = t.replace(/^ /, '');
+      if (!t) continue;
+      text += t;
+      const last = runs[runs.length - 1];
+      if (last && JSON.stringify(last.style) === JSON.stringify(r.style))
+        last.text += t;
+      else runs.push(r.style ? { text: t, style: r.style } : { text: t });
+    }
+    if (!keepSpaces) {
+      while (runs.length && / $/.test(runs[runs.length - 1].text)) {
+        const last = runs[runs.length - 1];
+        last.text = last.text.replace(/ +$/, '');
+        if (!last.text) runs.pop();
+      }
+      text = runs.map((r) => r.text).join('');
+    }
+    // Past 200 runs the Sketch keeps plain text.
+    return { text, runs: runs.length <= 200 ? runs : [] };
+  };
+
+  const contentBox = (cs: CSSStyleDeclaration, box: Rect): Rect => {
+    const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+    const left = px(cs.borderLeftWidth) + px(cs.paddingLeft);
+    const top = px(cs.borderTopWidth) + px(cs.paddingTop);
+    return {
+      left: box.left + left,
+      top: box.top + top,
+      width: Math.max(
+        0,
+        box.width - left - px(cs.paddingRight) - px(cs.borderRightWidth)
+      ),
+      height: Math.max(
+        0,
+        box.height - top - px(cs.paddingBottom) - px(cs.borderBottomWidth)
+      ),
+    };
+  };
+
+  // The words a field shows: its value, its chosen option, or its placeholder in the placeholder's colour.
+  const fieldWords = (
+    el: Element,
+    cs: CSSStyleDeclaration,
+    box: Rect
+  ): Draft | null => {
+    const tag = el.tagName.toUpperCase();
+    const field = el as HTMLInputElement;
+    const type = (el.getAttribute('type') ?? 'text').toLowerCase();
+    if (
+      tag === 'INPUT' &&
+      ![
+        'text',
+        'search',
+        'email',
+        'url',
+        'tel',
+        'number',
+        'password',
+        '',
+        ...DATE_FIELDS,
+      ].includes(type)
+    )
+      return null;
+    if (!['SELECT', 'INPUT', 'TEXTAREA'].includes(tag)) return null;
+    const value =
+      tag === 'SELECT'
+        ? ((el as HTMLSelectElement).selectedOptions?.[0]?.text ?? '')
+        : DATE_FIELDS.includes(type)
+          ? dateFieldText(type, field.value ?? '')
+          : (field.value ?? '');
+    const text = type === 'password' ? '•'.repeat(value.length) : value;
+    const placeholder = !text ? (el.getAttribute('placeholder') ?? '') : '';
+    const shown =
+      tag === 'TEXTAREA' && text
+        ? text.replace(/\s+$/, '')
+        : cleanText(text || placeholder);
+    if (!shown) return null;
+    const style = textStyle(el, cs, el);
+    if (placeholder) {
+      const ph = view.getComputedStyle(el, '::placeholder');
+      const color = measure({}, ph, ['textColor']).textColor;
+      if (color) style.textColor = color;
+    }
+    const inner = contentBox(cs, box);
+    const lh = parseFloat(cs.lineHeight) * vs(cs);
+    const line = Number.isFinite(lh) ? lh : inner.height;
+    const multi = tag === 'TEXTAREA';
+    // A list shows a long choice cut short with an ellipsis.
+    style.wrap = multi
+      ? undefined
+      : tag === 'SELECT'
+        ? 'truncate'
+        : 'whitespace-nowrap';
+    style.overflow = 'overflow-hidden';
+    if (!style.wrap) delete style.wrap;
+    return {
+      kind: 'text',
+      // A one-line field centres its line; a text box starts at the top.
+      rect: multi
+        ? inner
+        : {
+            ...inner,
+            top: inner.top + Math.max(0, (inner.height - line) / 2),
+            height: Math.min(line, inner.height) || line,
+          },
+      text: shown,
+      style,
+      children: [],
+    };
+  };
+
+  // A checkbox or radio: a styled one reads as its box; the browser's own is drawn the way the browser draws it.
+  const choice = (
+    el: HTMLInputElement,
+    cs: CSSStyleDeclaration,
+    rect: Rect,
+    type: string
+  ): Draft => {
+    const name = `${type === 'radio' ? 'Radio' : 'Checkbox'}${el.checked ? ': checked' : ''}`;
+    const own = measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS);
+    if (cs.appearance === 'none' || !probe)
+      return {
+        kind: 'box',
+        name,
+        rect,
+        style: own,
+        children: [],
+        visual: true,
+      };
+    const accent =
+      cs.accentColor && cs.accentColor !== 'auto'
+        ? cs.accentColor
+        : 'rgb(0,117,255)';
+    const round = type === 'radio' ? 'rounded-[9999px]' : 'rounded-[2px]';
+    const style: PieceStyle = el.checked
+      ? {
+          bg: `bg-${arbitrary(accent)}`,
+          border: `border-[1px] border-${arbitrary(accent)}`,
+          radius: round,
+        }
+      : {
+          bg: 'bg-[rgb(255,255,255)]',
+          border: 'border-[1px] border-[rgb(118,118,118)]',
+          radius: round,
+        };
+    const mark: Draft[] = !el.checked
+      ? []
+      : type === 'radio'
+        ? [
+            {
+              kind: 'box',
+              rect: {
+                left: rect.left + rect.width * 0.3,
+                top: rect.top + rect.height * 0.3,
+                width: rect.width * 0.4,
+                height: rect.height * 0.4,
+              },
+              style: { bg: 'bg-[rgb(255,255,255)]', radius: round },
+              children: [],
+              visual: true,
+            },
+          ]
+        : [
+            {
+              kind: 'icon',
+              rect,
+              icon: 'Check',
+              style: {
+                textColor: 'text-[rgb(255,255,255)]',
+                stroke: 'stroke-[4px]',
+              },
+              children: [],
+            },
+          ];
+    budget -= mark.length;
+    return {
+      kind: 'box',
+      name,
+      rect,
+      style: { ...own, ...style },
+      children: mark,
+      visual: true,
+      inset: { left: 1, top: 1 },
+    };
+  };
+
+  // Icons draw with their stroke colour, which a stroke class can set apart from the text colour.
+  const iconLook = (s: PieceStyle, cs: CSSStyleDeclaration): PieceStyle => {
+    const out = measure(
+      s.textColor ? { textColor: s.textColor } : {},
+      cs,
+      ICON_KEYS
+    );
+    if (probe && /^(rgb|oklch|oklab|hsl|lab|lch|color)\(/.test(cs.stroke)) {
+      if (cs.stroke.replace(/\s/g, '') !== cs.color.replace(/\s/g, ''))
+        out.textColor = `text-${arbitrary(cs.stroke)}`;
+    }
+    return out;
   };
 
   // Everything after the visibility and marker checks; `force` keeps a component as one box.
@@ -574,22 +1135,25 @@ export function unpackWidget(
               kind: 'icon',
               rect,
               icon,
-              style: measure(
-                s.textColor ? { textColor: s.textColor } : {},
-                cs,
-                ['textColor', 'opacity']
-              ),
+              style: iconLook(s, cs),
               children: [],
+              el,
             },
           ]
         : [
             {
               kind: 'box',
               name: 'Drawing',
+              el,
               rect,
               style: measure(s, cs, BOX_KEYS),
               children: [],
               visual: true,
+              ...(options.pictures?.has(el)
+                ? { picture: options.pictures.get(el) }
+                : probe
+                  ? drawingOf(el, cs)
+                  : {}),
             },
           ];
     }
@@ -602,6 +1166,7 @@ export function unpackWidget(
           style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
           children: [],
           visual: true,
+          el,
         },
       ];
     }
@@ -609,14 +1174,32 @@ export function unpackWidget(
       budget--;
       const placeholder = el.getAttribute('placeholder');
       const field = MEDIA_TAGS[tag];
+      const type = (el.getAttribute('type') ?? '').toLowerCase();
+      if (tag === 'INPUT' && (type === 'checkbox' || type === 'radio'))
+        return [{ ...choice(el as HTMLInputElement, cs, rect, type), el }];
+      const words = probe && budget > 0 ? fieldWords(el, cs, rect) : null;
+      if (words) budget--;
       return [
         {
           kind: 'box',
           name: placeholder ? `${field}: ${placeholder}` : field,
+          el,
           rect,
           style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
-          children: [],
+          children: words ? [words] : [],
           visual: true,
+          // The words sit inside the field's border.
+          ...(words
+            ? {
+                inset: {
+                  left: (parseFloat(cs.borderLeftWidth) || 0) * vs(cs),
+                  top: (parseFloat(cs.borderTopWidth) || 0) * vs(cs),
+                },
+              }
+            : {}),
+          ...(options.pictures?.has(el)
+            ? { picture: options.pictures.get(el) }
+            : {}),
         },
       ];
     }
@@ -626,11 +1209,17 @@ export function unpackWidget(
       (c) => !SKIP_TAGS.has(c.tagName.toUpperCase())
     );
     const style = ownStyle(el, cs);
-    const visual = isRoot || force || hasVisualBox(el, cs);
+    // A faded wrapper (a disabled button) keeps its fade even when it paints nothing else.
+    const visual =
+      isRoot || force || hasVisualBox(el, cs) || parseFloat(cs.opacity) < 1;
 
+    const rich =
+      !isRoot && el.children.length > 0 && inlineOnly(el, cs)
+        ? textRuns(el, cs)
+        : null;
     // A text-only element with its own background or border becomes a box holding a text run.
-    if (texts.length && !hasElementKids && !hasVisualBox(el, cs)) {
-      const text = visibleText(el, view);
+    if (((texts.length && !hasElementKids) || rich) && !hasVisualBox(el, cs)) {
+      const text = rich ? rich.text : visibleText(el, view);
       budget--;
       let textRect = rect;
       if (probe) {
@@ -638,19 +1227,66 @@ export function unpackWidget(
         const range = root.ownerDocument.createRange();
         range.selectNodeContents(el);
         const tr = range.getBoundingClientRect();
-        if (tr.width > rect.width) {
+        if (tr.width > rect.width && !cutShort(cs)) {
           const left = Math.min(rect.left, tr.left);
           const right = Math.max(rect.left + rect.width, tr.left + tr.width);
           textRect = { ...rect, left, width: right - left };
         }
         if (cs.display === 'inline')
           textRect = lineBoxes(textRect, firstRect(el), cs);
+        else if (rich && centresText(el, cs))
+          textRect = flowLines(el, cs, rect, range, textRect);
+        else if (/flex|grid/.test(cs.display) && tr.height > 0) {
+          // A flex or grid box places its lone text itself (centred, or at the end); keep that line where it shows.
+          const lh = parseFloat(cs.lineHeight) * vs(cs);
+          const lines = new Set(
+            Array.from(range.getClientRects())
+              .filter((r) => r.width > 0)
+              .map((r) => Math.round(r.top))
+          ).size;
+          if (Number.isFinite(lh) && lines > 0) {
+            const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+            const above = px(cs.borderTopWidth) + px(cs.paddingTop);
+            const below = px(cs.borderBottomWidth) + px(cs.paddingBottom);
+            const top = tr.top + tr.height / 2 - (lines * lh) / 2;
+            textRect = {
+              ...textRect,
+              top: top - above,
+              height: lines * lh + above + below,
+            };
+          }
+        }
+        // One line of text hugs its words, not the full width of the row it sat in.
+        const oneLine =
+          typeof range.getClientRects === 'function' &&
+          new Set(
+            Array.from(range.getClientRects())
+              .filter((r) => r.width > 0)
+              .map((r) => Math.round(r.top))
+          ).size === 1;
+        if (oneLine && tr.width > 0 && tr.width < textRect.width) {
+          const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+          const left = Math.max(
+            textRect.left,
+            tr.left - px(cs.borderLeftWidth) - px(cs.paddingLeft)
+          );
+          const right = Math.min(
+            textRect.left + textRect.width,
+            tr.left + tr.width + px(cs.paddingRight) + px(cs.borderRightWidth)
+          );
+          if (right - left < textRect.width - 1)
+            textRect = { ...textRect, left, width: right - left };
+        }
       }
       return [
         {
           kind: 'text',
+          el,
           rect: textRect,
           text,
+          ...(rich && rich.runs.some((r) => r.style)
+            ? { runs: rich.runs }
+            : {}),
           style: measure(
             {
               ...(style.padding ? { padding: style.padding } : {}),
@@ -666,7 +1302,34 @@ export function unpackWidget(
 
     budget--;
     const children: Draft[] = [];
-    for (const node of Array.from(el.childNodes)) {
+    if (rich && budget > 0) {
+      // Inside a painted box the text fills the content box, wrapping as it does there.
+      budget--;
+      const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+      const left = px(cs.borderLeftWidth) + px(cs.paddingLeft);
+      const top = px(cs.borderTopWidth) + px(cs.paddingTop);
+      const right = px(cs.borderRightWidth) + px(cs.paddingRight);
+      const bottom = px(cs.borderBottomWidth) + px(cs.paddingBottom);
+      children.push({
+        kind: 'text',
+        rect: {
+          left: rect.left + left,
+          top: rect.top + top,
+          width: Math.max(0, rect.width - left - right),
+          height: Math.max(0, rect.height - top - bottom),
+        },
+        text: rich.text,
+        ...(rich.runs.some((r) => r.style) ? { runs: rich.runs } : {}),
+        style: textStyle(el, cs, el),
+        children: [],
+        el,
+        node: -1,
+      });
+    }
+    for (const [nodeIndex, node] of (rich
+      ? []
+      : Array.from(el.childNodes)
+    ).entries()) {
       if (node.nodeType === 3) {
         const text = cleanText(node.textContent ?? '');
         if (!text || budget <= 0) continue;
@@ -675,21 +1338,22 @@ export function unpackWidget(
         const tr = range.getBoundingClientRect();
         if (tr.width === 0 || tr.height === 0) continue;
         budget--;
+        const glyphs = {
+          left: tr.left,
+          top: tr.top,
+          width: tr.width,
+          height: tr.height,
+        };
         children.push({
           kind: 'text',
-          rect: lineBoxes(
-            {
-              left: tr.left,
-              top: tr.top,
-              width: tr.width,
-              height: tr.height,
-            },
-            firstRect(range),
-            cs
-          ),
+          rect: hasElementKids
+            ? lineBoxes(glyphs, firstRect(range), cs)
+            : flowLines(el, cs, rect, range, glyphs),
           text,
           style: textStyle(el, cs, node),
           children: [],
+          el,
+          node: nodeIndex,
         });
       } else if (node.nodeType === 1) {
         children.push(...walk(node as Element, false, childClip));
@@ -707,6 +1371,22 @@ export function unpackWidget(
       budget++;
       return children;
     }
+    const boxStyle = measure(style, cs, BOX_KEYS);
+    // An empty layer that ignores the pointer, like a card's sheen, would only be an invisible box to click.
+    if (
+      !isRoot &&
+      !force &&
+      !children.length &&
+      ownPointerEventsNone(el) &&
+      ((!boxStyle.bg && !boxStyle.border && !boxStyle.shadow) ||
+        (/gradient/.test(boxStyle.bg ?? '') &&
+          !boxStyle.border &&
+          !boxStyle.shadow &&
+          coversParent(el, rect)))
+    ) {
+      budget++;
+      return [];
+    }
     const found = layoutFor(el, cs);
     const layout =
       options.flows !== false &&
@@ -714,13 +1394,14 @@ export function unpackWidget(
       flowsInPlace(children, found, rect, cs)
         ? found
         : undefined;
-    const borderLeft = (parseFloat(cs.borderLeftWidth) || 0) * visualScale;
-    const borderTop = (parseFloat(cs.borderTopWidth) || 0) * visualScale;
+    const borderLeft = (parseFloat(cs.borderLeftWidth) || 0) * vs(cs);
+    const borderTop = (parseFloat(cs.borderTopWidth) || 0) * vs(cs);
     return [
       {
         kind: 'box',
+        el,
         rect,
-        style: measure(style, cs, layout ? [...BOX_KEYS, 'padding'] : BOX_KEYS),
+        style: layout ? measure(style, cs, [...BOX_KEYS, 'padding']) : boxStyle,
         layout,
         children,
         visual,
@@ -739,14 +1420,18 @@ export function unpackWidget(
     }
     if (
       !isRoot &&
-      (isScreenReaderOnly(el) || classTokens(el).includes('katex-mathml'))
+      (isScreenReaderOnly(el) ||
+        classTokens(el).includes('katex-mathml') ||
+        el.matches(WINDOW_HIT_AREAS))
     ) {
       return [];
     }
     const cs = view.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return [];
     if (!isRoot && parseFloat(cs.opacity) === 0) return [];
+    if (cs.backfaceVisibility === 'hidden' && facesAway(el)) return [];
     const r = el.getBoundingClientRect();
+    noteScale(el, cs, r);
     const rect: Rect = {
       left: r.left,
       top: r.top,
@@ -754,7 +1439,9 @@ export function unpackWidget(
       height: r.height,
     };
     // Scrolled out of view, or clipped down to a 1px visually-hidden box.
-    if (!isRoot && clip && !intersects(rect, clip)) return [];
+    // A zero-size holder (display: contents) has no box of its own; its children are checked one by one.
+    const holder = r.width === 0 && r.height === 0;
+    if (!isRoot && !holder && clip && !intersects(rect, clip)) return [];
     if (!isRoot && r.width <= 1 && r.height <= 1 && cs.overflow !== 'visible') {
       return [];
     }
@@ -772,13 +1459,32 @@ export function unpackWidget(
     if (empty && !isRoot) return kids();
 
     const marker = isRoot ? null : readPieceMarker(el);
+    // A clickable part keeps where it was drawn, so a Packed test can click the live widget there.
+    const at =
+      !isRoot && isClickable(el, cs, view)
+        ? {
+            x: hundredths(rect.left + rect.width / 2),
+            y: hundredths(rect.top + rect.height / 2),
+          }
+        : null;
+    // Every part inside takes the point too, so a part moved out on its own still clicks it.
+    const withAt = (d: Draft, point: Draft['at']): Draft => {
+      const own = d.at ?? point;
+      return d.kind === 'box' || d.kind === 'divider'
+        ? { ...d, at: own, children: d.children.map((c) => withAt(c, own)) }
+        : { ...d, at: own };
+    };
+    const clickAt = (drafts: Draft[]): Draft[] =>
+      at ? drafts.map((d) => withAt(d, at)) : drafts;
     if (marker && options.components === 'parts') {
       const parts = walkElement(el, cs, rect, isRoot, childClip, true);
       const file = `components/common/${marker.component}.tsx`;
-      return parts.map((d) => ({
-        ...fromFile(d, file),
-        name: marker.component,
-      }));
+      return clickAt(
+        parts.map((d) => ({
+          ...fromFile(d, file),
+          name: marker.component,
+        }))
+      );
     }
     if (marker) {
       budget--;
@@ -797,18 +1503,20 @@ export function unpackWidget(
       ) {
         props.icon = icon;
       }
-      return [
+      return clickAt([
         {
           kind: 'component',
           rect,
           component: marker.component,
           props,
           children: [],
+          el,
         },
-      ];
+      ]);
     }
 
-    return walkElement(el, cs, rect, isRoot, childClip, false);
+    const drafts = walkElement(el, cs, rect, isRoot, childClip, false);
+    return isRoot ? drafts : clickAt(turned(el, cs, drafts));
   };
 
   let drafts: Draft[];
@@ -817,28 +1525,46 @@ export function unpackWidget(
   } finally {
     probe?.dispose();
   }
-  const origin = (file?: string): PieceOrigin =>
-    file ? { widgetType, file } : { widgetType };
+  const body = root.ownerDocument.body;
+  // Where the part's element sits, from its parent Piece's element (or the page body), for Preview.
+  const pathOf = (draft: Draft, from: Element | null): string | undefined => {
+    if (!draft.el) return undefined;
+    const tail =
+      draft.node === undefined ? '' : draft.node < 0 ? '~' : `#${draft.node}`;
+    return `${elementPath(draft.el, from, body) ?? ''}${tail}` || undefined;
+  };
+  const origin = (
+    file?: string,
+    at?: Draft['at'],
+    path?: string
+  ): PieceOrigin => ({
+    widgetType,
+    ...(file ? { file } : {}),
+    ...(at ? { at } : {}),
+    ...(path ? { path } : {}),
+  });
   const out: SketchPiece[] = [];
 
   const emit = (
     draft: Draft,
-    parent: { id: string | null; rect: Rect },
+    parent: { id: string | null; rect: Rect; el: Element | null },
     order: number
   ) => {
     const id = newId();
+    const path = pathOf(draft, parent.el);
     const base = {
       id,
       frameId,
       parentId: parent.id,
       order,
-      x: Math.round((draft.rect.left - parent.rect.left) / scale),
-      y: Math.round((draft.rect.top - parent.rect.top) / scale),
+      // Fractions stay, so every Piece lands on the same subpixel the widget drew it on.
+      x: hundredths((draft.rect.left - parent.rect.left) / scale),
+      y: hundredths((draft.rect.top - parent.rect.top) / scale),
       // Text rounds up so the canvas never wraps a line the widget kept on one.
-      w: (draft.kind === 'text' ? Math.ceil : Math.round)(
+      w: (draft.kind === 'text' ? hundredthsUp : hundredths)(
         draft.rect.width / scale
       ),
-      h: (draft.kind === 'text' ? Math.ceil : Math.round)(
+      h: (draft.kind === 'text' ? hundredthsUp : hundredths)(
         draft.rect.height / scale
       ),
     };
@@ -853,7 +1579,11 @@ export function unpackWidget(
           component: draft.component,
           props: draft.props,
           name: draft.component,
-          origin: origin(`components/common/${draft.component}.tsx`),
+          origin: origin(
+            `components/common/${draft.component}.tsx`,
+            draft.at,
+            path
+          ),
         });
         return;
       case 'text':
@@ -861,9 +1591,10 @@ export function unpackWidget(
           ...base,
           kind: 'text',
           text: draft.text,
+          ...(draft.runs ? { runs: draft.runs } : {}),
           copy: matchCopy(draft.text),
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         return;
@@ -873,7 +1604,7 @@ export function unpackWidget(
           kind: 'icon',
           icon: draft.icon,
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         return;
@@ -882,7 +1613,7 @@ export function unpackWidget(
           ...base,
           kind: 'divider',
           ...withStyle(draft.style),
-          origin: origin(draft.file ?? options.sourceFile),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         return;
@@ -892,7 +1623,10 @@ export function unpackWidget(
           kind: 'box',
           ...withStyle(draft.style),
           ...(draft.layout ? { layout: draft.layout } : {}),
-          origin: origin(draft.file ?? options.sourceFile),
+          ...(draft.kind === 'box' && draft.picture
+            ? { picture: draft.picture }
+            : {}),
+          origin: origin(draft.file ?? options.sourceFile, draft.at, path),
           ...named,
         });
         draft.children.forEach((c, i) =>
@@ -900,6 +1634,7 @@ export function unpackWidget(
             c,
             {
               id,
+              el: path && draft.el ? draft.el : parent.el,
               rect: draft.inset
                 ? {
                     ...draft.rect,
@@ -921,6 +1656,7 @@ export function unpackWidget(
       d,
       {
         id: null,
+        el: null,
         rect: {
           left: rootRect.left,
           top: rootRect.top,

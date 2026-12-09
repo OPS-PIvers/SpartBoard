@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import {
   availabilityBackwards,
+  closesWhenEnded,
   defaultAvailability,
   manualDueAt,
   type AssignAvailability,
@@ -84,7 +85,8 @@ export function formatWhenValue(
   const manual = value.mode === 'manual' && manualAvailable;
   const lateShows = manual
     ? !staff && value.availability.manualDue?.kind === 'date'
-    : !timesEachStudent(value.availability, options.students);
+    : !timesEachStudent(value.availability, options.students) &&
+      !closesWhenEnded(value.availability, options.rosterCount);
   return lateShows
     ? t('assignWhen.lateAllowedValue', {
         when: base,
@@ -185,6 +187,15 @@ function formatWhenBase(
         'Available {{openDay}}, {{openTime}} to {{closeDay}}, {{closeTime}}',
     });
   }
+  if (closesWhenEnded(value.availability, rosterCount))
+    return value.availability.opensOnAssign
+      ? t('assignWhen.openNowUntilEnded', {
+          defaultValue: 'Open now until ended',
+        })
+      : t('assignWhen.openFromUntilEnded', {
+          ...openPoint,
+          defaultValue: 'Open {{openDay}}, {{openTime}} until ended',
+        });
   if (value.availability.opensOnAssign)
     return t('assignWhen.openNowUntil', {
       ...closePoint,

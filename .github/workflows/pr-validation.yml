@@ -83,6 +83,9 @@ jobs:
         run: |
           mapfile -t md < <(grep -E '\.(ts|tsx|js|jsx|json|css|md)$' changed-files.txt | while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
           (( ${#md[@]} == 0 )) || npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" --check "${md[@]}"
+      # Backlog items are one file each (AGENT_BACKLOG.md); this fails on an item added to a root file or a duplicate ID.
+      - name: Backlog check
+        run: node scripts/backlog.mjs check --changed changed-files.txt
       # Rules tests run only when the rules, their tests or app code those tests import changed.
       - id: rules
         run: |
@@ -219,13 +222,13 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
 
-      # Type-aware ESLint holds a ~4.5GB TS program; 5120MB leaves headroom.
+      # Type-aware ESLint holds a ~5GB TS program; 7168MB leaves headroom on the 16GB runner.
       # No --concurrency: ESLint's worker threads don't inherit NODE_OPTIONS
       # (each gets Node's own default heap ceiling), so a worker touching this
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
-        run: NODE_OPTIONS=--max-old-space-size=5120 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
       - if: matrix.check != 'lint-app'
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.

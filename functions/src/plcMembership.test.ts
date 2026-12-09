@@ -248,7 +248,7 @@ describe('planPlcChange', () => {
       planPlcChange(
         plc(),
         { action: 'transferLead', plcId: 'p', uid: 'lead' },
-        ctx('co')
+        ctx('lead')
       )
     ).toEqual({
       update: null,
@@ -263,6 +263,28 @@ describe('planPlcChange', () => {
         )
       )
     ).toBe('targetNotActiveMember');
+  });
+
+  it('only the sitting lead can transfer the lead; a co-lead cannot take or hand it over', () => {
+    for (const uid of ['co', 'mem'])
+      expect(
+        reasonOf(() =>
+          planPlcChange(
+            plc(),
+            { action: 'transferLead', plcId: 'p', uid },
+            ctx('co')
+          )
+        )
+      ).toBe('notAllowed');
+    expect(
+      reasonOf(() =>
+        planPlcChange(
+          plc(),
+          { action: 'transferLead', plcId: 'p', uid: 'mem' },
+          ctx('mem')
+        )
+      )
+    ).toBe('notAllowed');
   });
 
   it('transferLead on a legacy map-less PLC writes a full members map', () => {

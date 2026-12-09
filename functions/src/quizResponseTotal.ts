@@ -36,6 +36,8 @@ export interface ResponseTotalInput {
   modified?: boolean;
   /** Replaces the default random-number fill (PLC seeds from the served copy). */
   prepare?: (question: GroupQuestion) => GroupQuestion;
+  /** The assignment uses the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 export interface QuestionTotal {
@@ -100,8 +102,11 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
   for (const [id, question] of byId) {
     if (!servedSet.has(id)) continue;
     const answer = representative.get(id);
+    const prepared = prepare(question);
     const grade = gradeGroupAnswer(
-      prepare(question),
+      input.extraPickScoring && prepared.type === 'MA'
+        ? { ...prepared, extraPickScoring: true }
+        : prepared,
       answer?.answer ?? '',
       input.manualGrades?.[id],
       question.type === 'FIB' ? input.fibAnswersFor?.(id) : undefined,

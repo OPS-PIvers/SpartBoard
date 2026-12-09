@@ -5,6 +5,7 @@ import {
   resolveWindowBackgroundHex,
 } from '@/config/widgetAppearance';
 import { ColorPresetPicker } from './ColorPresetPicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface UniversalStyleSettingsProps {
   widget: WidgetData;
@@ -36,12 +37,9 @@ export const WidgetBackgroundSettings: React.FC<
   const labelId = useId();
   return (
     <div className="flex flex-col gap-2 bg-slate-50/80 px-4 py-3 rounded-xl border border-slate-100">
-      <span
-        id={labelId}
-        className="text-xxs font-bold text-slate-400 uppercase tracking-widest"
-      >
+      <SectionLabel as="span" tone="faint" block={false} id={labelId}>
         Background Color
-      </span>
+      </SectionLabel>
       <ColorPresetPicker
         hideLabel
         labelId={labelId}
@@ -66,9 +64,9 @@ export const WidgetTypographySettings: React.FC<
       {/* Typography */}
       <div className="flex flex-col gap-2 bg-slate-50/80 px-4 py-3 rounded-xl border border-slate-100">
         <div className="flex items-center justify-between">
-          <span className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="span" tone="faint" block={false}>
             Typography
-          </span>
+          </SectionLabel>
           {widget.fontFamily && (
             <button
               type="button"
@@ -112,9 +110,9 @@ export const WidgetTypographySettings: React.FC<
       {/* Text Size */}
       <div className="flex flex-col gap-2 bg-slate-50/80 px-4 py-3 rounded-xl border border-slate-100">
         <div className="flex items-center justify-between">
-          <span className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="span" tone="faint" block={false}>
             Default Text Size
-          </span>
+          </SectionLabel>
           {widget.baseTextSize && (
             <button
               type="button"

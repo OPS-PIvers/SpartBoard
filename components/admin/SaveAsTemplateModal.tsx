@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -27,6 +29,7 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Discriminated target passed to `SaveAsTemplateModal`.
@@ -141,7 +144,10 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   }, [isOpen]);
 
   /** Board-template payload: widgets + style snapshot, sanitized. */
-  const captureBoardForBoardTemplate = (dashboard: Dashboard) => {
+  const captureBoardForBoardTemplate = (
+    dashboard: Dashboard,
+    replacing = false
+  ) => {
     const cleaned = sanitizeBoardForRecipient(dashboard);
     return {
       widgets: cleaned.widgets.map((w: WidgetData) => ({
@@ -151,8 +157,10 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
       })),
       globalStyle: cleaned.globalStyle ?? undefined,
       background: cleaned.background ?? undefined,
-      // Always written, so updating a template clears Connections the board no longer has.
-      connections: cleaned.connections ?? [],
+      // An update writes even none, so it clears Connections the board no longer has.
+      ...((replacing || !!cleaned.connections?.length) && {
+        connections: cleaned.connections ?? [],
+      }),
     };
   };
 
@@ -204,7 +212,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           if (target.kind === 'board') {
             mockTemplateStore.save({
               ...existing,
-              ...captureBoardForBoardTemplate(target.dashboard),
+              ...captureBoardForBoardTemplate(target.dashboard, true),
               updatedAt: Date.now(),
             });
           } else {
@@ -230,7 +238,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            ...captureBoardForBoardTemplate(target.dashboard),
+            ...captureBoardForBoardTemplate(target.dashboard, true),
             updatedAt: Date.now(),
           },
           { merge: true }
@@ -410,11 +418,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                   </option>
                 ))}
               </select>
-              <button
+              <Button
                 {...tourAttr('admin.save-template.update-existing')}
                 onClick={() => void handleUpdate()}
                 disabled={!selectedTemplateId || updating}
-                className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+                type="button"
+                textCase="sentence"
               >
                 {updating ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -422,7 +431,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                   <RefreshCw className="w-4 h-4" />
                 )}
                 Update
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -439,24 +448,18 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Template Name *
-            </label>
-            <input
-              {...tourAttr('admin.save-template.new-name')}
-              type="text"
+            <SectionLabel block={false}>Template Name *</SectionLabel>
+            <TextField
+              anchor={tourAttr('admin.save-template.new-name')}
               value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              onChange={setNewName}
               placeholder="e.g. Morning Routine"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 
           {BUILDINGS.length > 0 && (
             <div className="space-y-2">
-              <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-                Buildings (empty = all)
-              </label>
+              <SectionLabel block={false}>Buildings (empty = all)</SectionLabel>
               <div className="flex gap-2 flex-wrap">
                 {BUILDINGS.map((b) => (
                   <button
@@ -480,11 +483,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             </div>
           )}
 
-          <button
+          <Button
             {...tourAttr('admin.save-template.save-new')}
             onClick={() => void handleSaveNew()}
             disabled={!newName.trim() || saving}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+            type="button"
+            textCase="sentence"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -492,7 +496,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
               <Save className="w-4 h-4" />
             )}
             Save New Template
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

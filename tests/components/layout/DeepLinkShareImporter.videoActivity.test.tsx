@@ -1,5 +1,5 @@
 /**
- * DeepLinkShareImporter — /share/video-activity/{id}: Synced or Make a copy behind the preview flag.
+ * DeepLinkShareImporter — /share/video-activity/{id}: Synced or Make a copy.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -8,15 +8,12 @@ import { render, waitFor, screen, fireEvent } from '@testing-library/react';
 const addToast = vi.fn();
 const importVa = vi.fn();
 const peekVa = vi.fn();
-let flagOn = false;
 let pendingLibraryShare: { kind: 'videoActivity'; shareId: string } | null;
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'uid-1' },
     orgId: 'orono',
-    canAccessFeature: (id: string) =>
-      id === 'video-activity-share-sync' && flagOn,
   }),
 }));
 
@@ -86,7 +83,6 @@ import { DeepLinkShareImporter } from '@/components/layout/DeepLinkShareImporter
 describe('DeepLinkShareImporter — video activity share link', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    flagOn = false;
     pendingLibraryShare = { kind: 'videoActivity', shareId: 'va-share' };
     peekVa.mockResolvedValue({
       title: 'Volcanoes',
@@ -96,20 +92,7 @@ describe('DeepLinkShareImporter — video activity share link', () => {
     importVa.mockResolvedValue({ assignmentId: 'a1', activityId: 'v1' });
   });
 
-  it('imports a copy after the plain confirm while the flag is off', async () => {
-    render(<DeepLinkShareImporter />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
-    await waitFor(() =>
-      expect(importVa).toHaveBeenCalledWith(
-        'va-share',
-        expect.objectContaining({ mode: 'copy' })
-      )
-    );
-    expect(screen.queryByText('Synced')).toBeNull();
-  });
-
-  it('offers Synced or Make a copy when the flag is on and the share can sync', async () => {
-    flagOn = true;
+  it('offers Synced or Make a copy when the share can sync', async () => {
     render(<DeepLinkShareImporter />);
     fireEvent.click(await screen.findByText('Synced'));
     await waitFor(() =>
@@ -127,7 +110,6 @@ describe('DeepLinkShareImporter — video activity share link', () => {
   });
 
   it('skips the choice for a share with no synced group', async () => {
-    flagOn = true;
     peekVa.mockResolvedValue({ title: 'Volcanoes', originalAuthor: 'a' });
     render(<DeepLinkShareImporter />);
     fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
@@ -140,7 +122,6 @@ describe('DeepLinkShareImporter — video activity share link', () => {
   });
 
   it('skips the choice for someone outside the share PLC', async () => {
-    flagOn = true;
     peekVa.mockResolvedValue({
       title: 'Volcanoes',
       originalAuthor: 'author-uid',

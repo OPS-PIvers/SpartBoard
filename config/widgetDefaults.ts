@@ -250,8 +250,8 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
     h: 260,
     config: {
       teams: [
-        { id: 'team-a', name: 'Team A', score: 0, color: 'bg-blue-500' },
-        { id: 'team-b', name: 'Team B', score: 0, color: 'bg-red-500' },
+        { id: 'team-a', name: 'Team 1', score: 0, color: 'bg-blue-500' },
+        { id: 'team-b', name: 'Team 2', score: 0, color: 'bg-red-500' },
       ],
       layout: 'cards',
     },

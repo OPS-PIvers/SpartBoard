@@ -15,6 +15,7 @@
  * key prop to force a fresh editor instance.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   Bold,
@@ -139,6 +140,8 @@ interface WrittenResponseEditorProps {
 export interface WrittenResponseEditorHandle {
   /** Inserts a passage quote at the student's last cursor spot, or at the end. */
   insertQuote: (quote: { stimulusId: string; text: string }) => void;
+  /** Adds the student's own earlier response at the end of the box. */
+  appendResponse: (html: string) => void;
 }
 
 const BLOCK_SELECTOR = 'p, li, div, blockquote';
@@ -606,6 +609,27 @@ const WrittenResponseEditorInner: React.FC<
       if (!quote.text) return;
       placeNodes(buildQuoteNodes(document, quote));
     },
+    appendResponse: (html) => {
+      const el = editorRef.current;
+      if (!el || disabled) return;
+      const template = document.createElement('template');
+      template.innerHTML = sanitizeQuizResponse(html);
+      if (!template.content.textContent?.trim()) return;
+      if (!el.textContent?.trim()) el.replaceChildren();
+      el.append(template.content);
+      normalizeEditorBlocks(el, { wrapTag: 'p' });
+      lockMathChips(el);
+      void drawMathChips(el);
+      el.focus();
+      const caret = document.createRange();
+      caret.selectNodeContents(el);
+      caret.collapse(false);
+      const sel = document.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(caret);
+      savedRangeRef.current = caret.cloneRange();
+      handleInput();
+    },
   }));
 
   const openEquation = (chip: HTMLElement | null) => {
@@ -866,14 +890,14 @@ const WrittenResponseEditorInner: React.FC<
             >
               Cancel
             </button>
-            <button
+            <Button
               {...tourAttr('student.quiz.equation-insert')}
               type="button"
               onClick={commitEquation}
-              className="px-4 py-2 rounded-lg text-sm font-bold bg-brand-blue-primary text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
             >
               {mathDraft.editing ? 'Update' : 'Insert'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -36,6 +36,7 @@ import {
 } from './assignedBulkContext';
 import { LibrarySelectToggle } from '../LibrarySelectToggle';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface AssignedListItem {
   id: string;
@@ -69,8 +70,8 @@ interface AssignedListProps<T extends AssignedListItem> {
   /** Turns on selecting several rows. `remove` deletes them and resolves to how many failed. */
   bulk?: {
     remove: (items: T[]) => Promise<number>;
-    /** Opens the publish dialog once for these closed rows. */
-    publish?: (items: T[]) => void;
+    /** Opens the publish dialog once for these closed rows; resolves true when confirmed, false when cancelled. */
+    publish?: (items: T[]) => void | Promise<boolean>;
     /** Rows that can never publish (no scores); they are left out silently. */
     canPublish?: (item: T) => boolean;
   };
@@ -128,7 +129,7 @@ const FilterSelect: React.FC<
 
 const plural = (n: number) => `${n} assignment${n === 1 ? '' : 's'}`;
 
-const SectionLabel: React.FC<{ label: string; count: number }> = ({
+const LabelWithCount: React.FC<{ label: string; count: number }> = ({
   label,
   count,
 }) => (
@@ -143,6 +144,7 @@ const SectionLabel: React.FC<{ label: string; count: number }> = ({
   </>
 );
 
+// allow-uppercase-label: the Finished toggle is a button face
 const SECTION_CLASS =
   'flex items-center font-bold uppercase tracking-wider text-slate-500';
 const SECTION_STYLE: React.CSSProperties = {
@@ -288,8 +290,8 @@ export function AssignedList<T extends AssignedListItem>({
     }
     setBusy(true);
     try {
-      await action.run();
-      setPicked(new Set());
+      // A run that returns false (cancelled) keeps the selection.
+      if ((await action.run()) !== false) setPicked(new Set());
     } finally {
       setBusy(false);
     }
@@ -389,13 +391,15 @@ export function AssignedList<T extends AssignedListItem>({
                 id: 'publish',
                 label: 'Publish scores',
                 icon: Send,
-                run: () => {
-                  bulk.publish?.(publishable);
+                run: async () => {
+                  const confirmed = await bulk.publish?.(publishable);
+                  if (confirmed === false) return false;
                   if (openSkipped > 0)
                     addToast(
                       `${plural(openSkipped)} ${openSkipped === 1 ? 'was' : 'were'} skipped. ${openSkipped === 1 ? 'It is' : 'They are'} not closed yet.`,
                       'info'
                     );
+                  return undefined;
                 },
               },
             ]
@@ -510,7 +514,7 @@ export function AssignedList<T extends AssignedListItem>({
           anchor={tourTypeAttr('library-shell.assigned-search', tourWidgetType)}
           size="scaled"
           className="flex-1"
-          style={{ minWidth: 'min(140px, 40cqmin)' }}
+          style={{ minWidth: 'min(220px, 100%)' }}
         />
       )}
       {classLabels.length > 1 && (
@@ -583,10 +587,17 @@ export function AssignedList<T extends AssignedListItem>({
             );
           })}
         {toolbar}
-        <div className={SECTION_CLASS} style={SECTION_STYLE}>
-          <SectionLabel label="Active" count={active.length} />
+        <SectionLabel
+          as="div"
+          size="inherit"
+          tracking="wider"
+          block={false}
+          className="flex items-center"
+          style={SECTION_STYLE}
+        >
+          <LabelWithCount label="Active" count={active.length} />
           {selectToggle}
-        </div>
+        </SectionLabel>
         {active.length === 0 && filtering ? (
           <p
             className="text-center text-slate-500"
@@ -634,7 +645,7 @@ export function AssignedList<T extends AssignedListItem>({
                   height: 'min(14px, 4cqmin)',
                 }}
               />
-              <SectionLabel label="Finished" count={done.length} />
+              <LabelWithCount label="Finished" count={done.length} />
             </button>
             {doneOpen && (
               <div id={doneId}>

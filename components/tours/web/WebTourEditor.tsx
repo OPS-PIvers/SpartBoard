@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useContext,
   useEffect,
@@ -503,6 +504,11 @@ const WebTourEditorBody: React.FC<{
     if (startCheckOnOpen && extensionCanCheck) beginCheck();
   }, [startCheckOnOpen, extensionCanCheck]);
 
+  // A recording whose link dropped never gets its end message, so its Undo group closes here.
+  useEffect(() => {
+    if (recorder.link === 'off' || recorder.link === 'unavailable')
+      recordBatch.current = null;
+  }, [recorder.link]);
   // A link that is gone for good ends a recording on the site, even if its end message never came.
   const siteRecording =
     onSite && recorder.link !== 'off' && recorder.link !== 'unavailable';
@@ -1173,7 +1179,10 @@ const WebTourEditorBody: React.FC<{
         onSelect: () => recordFrom(stepId),
       },
       // The steps before it are hurried through, and every step is still checked.
-      ...(playProtocol >= PLAY_TO_PROTOCOL && index > 0 && canCheck
+      ...(playProtocol >= PLAY_TO_PROTOCOL &&
+      index > 0 &&
+      canCheck &&
+      steps.slice(index).some((s) => !!s.web)
         ? [
             {
               id: 'check-from',
@@ -1394,29 +1403,24 @@ const WebTourEditorBody: React.FC<{
                 {note}
               </p>
             ))}
-            <div
-              role="tablist"
-              className="flex gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
-            >
-              {(['steps', 'settings'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${focusRing} ${
-                    tab === id
-                      ? 'bg-white text-brand-blue-dark shadow-xs'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                  }`}
-                  {...(id === 'steps'
-                    ? tourAttr('web-tour-editor.tab-steps')
-                    : tourAttr('web-tour-editor.tab-settings'))}
-                >
-                  {id === 'steps' ? 'Steps' : 'Settings'}
-                </button>
-              ))}
+            <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+              <SegmentedControl
+                ariaLabel="Tour sections"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  {
+                    value: 'steps' as const,
+                    label: 'Steps',
+                    anchor: tourAttr('web-tour-editor.tab-steps'),
+                  },
+                  {
+                    value: 'settings' as const,
+                    label: 'Settings',
+                    anchor: tourAttr('web-tour-editor.tab-settings'),
+                  },
+                ]}
+              />
             </div>
             {tab === 'settings' ? (
               <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-4 pt-3">

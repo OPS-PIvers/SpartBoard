@@ -1,4 +1,5 @@
 // Mini App's assign dialog on the stepper: name, Students submit work / Study resource, Classes, When (docs/plans/shipped/ASSIGN_STEPPER.md D20).
+import { TextField } from '@/components/common/TextField';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -71,7 +72,12 @@ export interface MiniAppAssignStepperProps {
   resultsDefault?: MiniAppResultsChoice;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  /** False when the app's code has no way to send results: only Study resource can be picked. */
+  canSubmit?: boolean;
 }
+
+export const NO_SUBMIT_REASON =
+  'This app has no way to collect results. Assign it as a study resource.';
 
 export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
   appTitle,
@@ -87,9 +93,19 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
   resultsDefault,
   openAssignments,
   onAddToOpen,
+  canSubmit = true,
 }) => {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<AssignKind>(defaultKind);
+  const [kind, setKind] = useState<AssignKind>(
+    canSubmit ? defaultKind : 'resource'
+  );
+  const kindOptions = canSubmit
+    ? KIND_SWITCH_OPTIONS
+    : KIND_SWITCH_OPTIONS.map((o) =>
+        o.value === 'work'
+          ? { ...o, disabled: true, title: NO_SUBMIT_REASON }
+          : o
+      );
   const [classes, setClasses] = useState<AssignClassesValue>(() => ({
     classIds: initialClassIds.filter((id) => rosters.some((r) => r.id === id)),
     studentsByClass: {},
@@ -227,20 +243,18 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
         >
           Assignment Name
         </label>
-        <input
+        <TextField
           id="miniapp-assignment-name"
-          {...tourTypeAttr('mini-app.session-name', 'miniApp')}
-          type="text"
+          anchor={tourTypeAttr('mini-app.session-name', 'miniApp')}
           value={assignmentName}
-          onChange={(e) => onNameChange(e.target.value)}
+          onChange={onNameChange}
           placeholder="1st period"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 outline-hidden focus:border-brand-blue-primary"
         />
       </div>
       <AssignTopSwitch
         value={kind}
         onChange={setKind}
-        options={KIND_SWITCH_OPTIONS}
+        options={kindOptions}
         ariaLabel="Student work"
         anchor={tourTypeAttr('mini-app.stepper-kind-switch', 'miniApp')}
       />

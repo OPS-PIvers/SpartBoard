@@ -1,5 +1,6 @@
 // "From Schoology" review: what the extension sent waits here until the teacher saves it to Drive (SCHOOLOGY_QUIZ_IMPORT Q8–Q10).
 
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -33,6 +34,8 @@ import {
   type SchoologyInboxItem,
   type SourcedLibraryItem,
 } from '@/utils/schoologyInbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Checkbox } from '@/components/common/Checkbox';
 
 const SAVE_CONCURRENCY = 2;
 
@@ -404,18 +407,17 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                 <div
                   className={`flex items-start gap-3 px-3 py-2 ${empty ? 'opacity-60' : ''}`}
                 >
-                  <input
-                    type="checkbox"
-                    {...tourFieldAttr(
+                  <Checkbox
+                    anchor={tourFieldAttr(
                       'quiz-import.schoology-row-check',
                       'quiz',
                       id
                     )}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
                     checked={!empty && !unticked.has(id)}
                     disabled={empty}
                     onChange={() => setUnticked(toggleIn(unticked, id))}
-                    aria-label={`Save ${item.quiz.title}`}
+                    ariaLabel={`Save ${item.quiz.title}`}
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -423,10 +425,14 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                         {item.quiz.title}
                       </span>
                       {bank && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
-                          <Library className="h-3 w-3" />
+                        <StatusBadge
+                          tone="neutral"
+                          size="xs"
+                          uppercase={false}
+                          icon={Library}
+                        >
                           Question bank
-                        </span>
+                        </StatusBadge>
                       )}
                       <span className="text-xs text-slate-500">
                         {empty
@@ -434,15 +440,19 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                           : plural(row.questionCount, 'question')}
                       </span>
                       {row.flaggedCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                          <AlertTriangle className="h-3 w-3" />
+                        <StatusBadge
+                          tone="warn"
+                          size="xs"
+                          uppercase={false}
+                          icon={AlertTriangle}
+                        >
                           {row.flaggedCount} to check
-                        </span>
+                        </StatusBadge>
                       )}
                       {row.needsKeyCount > 0 && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                        <StatusBadge tone="warn" size="xs" uppercase={false}>
                           {plural(row.needsKeyCount, 'answer')} missing
-                        </span>
+                        </StatusBadge>
                       )}
                       {item.images.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
@@ -537,13 +547,15 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
 
         {pictureCount > 0 && (
           <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              {...tourTypeAttr('quiz-import.schoology-share-pictures', 'quiz')}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            <Checkbox
+              anchor={tourTypeAttr(
+                'quiz-import.schoology-share-pictures',
+                'quiz'
+              )}
               checked={sharePictures && canUploadPictures}
               disabled={!canUploadPictures}
-              onChange={(e) => setSharePictures(e.target.checked)}
+              onChange={(checked) => setSharePictures(checked)}
+              className="mt-0.5"
             />
             <span>
               {canUploadPictures
@@ -556,41 +568,42 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
     );
   }
 
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
-
   const footer = (
     <div className="flex items-center justify-between gap-3 px-6 py-3 bg-white">
-      <button
+      <Button
         type="button"
         {...tourTypeAttr('quiz-import.schoology-cancel', 'quiz')}
         onClick={close}
         disabled={busy}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         {save.kind === 'finished' ? 'Done' : 'Close'}
-      </button>
+      </Button>
       {save.kind === 'idle' && rows.length > 0 && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.schoology-save', 'quiz')}
           onClick={() => void runSave(selected)}
           disabled={selected.length === 0}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="w-4 h-4" />
           Save {plural(selected.length, 'item')}
-        </button>
+        </Button>
       )}
       {save.kind === 'finished' && save.failed.length > 0 && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.schoology-retry', 'quiz')}
           onClick={() => void runSave(save.failed)}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );

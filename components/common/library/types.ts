@@ -64,7 +64,9 @@ export type ImportSourceKind =
   /** A Google Form the extension sent; only ever handed over, never picked. */
   | 'form'
   /** A discussion prompt the extension sent (IMPORT.md D10); only ever handed over, never picked. */
-  | 'discussion';
+  | 'discussion'
+  /** A share link or code pasted into the adapter's `linkSource` field. */
+  | 'link';
 
 /* ─── Generic value objects ───────────────────────────────────────────────── */
 
@@ -257,6 +259,8 @@ export interface LibraryShellProps {
   clearsConnectionTab?: boolean;
   /** ASSIGNED_TAB.md D12: Library (and Banks) plus one Assigned tab, which takes the `active` key; `archive` folds into it. */
   assignedLayout?: boolean;
+  /** On the Library page: a white title row with this title in place of the tab bar. */
+  pageTitle?: string;
 }
 
 /* ─── LibraryToolbar (search / sort / filter / view-mode) ─────────────────── */
@@ -319,22 +323,8 @@ export interface LibraryItemCardProps<TMeta = unknown> {
   iconActions?: LibraryIconAction[];
   /** Overflow-menu actions (Edit, Duplicate, Share, Delete...). */
   secondaryActions?: LibraryMenuAction[];
-  /**
-   * Default click handler for the card body. Typically opens preview or
-   * editor depending on the host's `onDoubleClick` wiring (see below).
-   */
+  /** Row click: opens the item (its editor, or Play when the teacher can't edit it). */
   onClick?: () => void;
-  /**
-   * Phase 5 follow-up — when provided, the card distinguishes single
-   * vs double click on the body via a `DBLCLICK_DELAY_MS` (see
-   * `LibraryItemCard`) delay-and-cancel timer: a double-click fires
-   * `onDoubleClick` immediately and suppresses
-   * the pending single-click. Use this when single-click should open
-   * a preview pane and double-click should open the editor. Omitting
-   * it preserves the legacy "single-click runs onClick immediately"
-   * behavior.
-   */
-  onDoubleClick?: () => void;
   /** Default true. Disabled via `LibraryGrid.dragDisabled` for read-only views. */
   sortable?: boolean;
   /** Passthrough for consumer — typed via the generic. */
@@ -583,7 +573,8 @@ export type ImportSourcePayload =
   | { kind: 'conversion'; input: ConversionInput }
   | { kind: 'cards'; set: ImportCardSet }
   | { kind: 'form'; form: ImportForm; title: string }
-  | { kind: 'discussion'; prompt: string; title: string };
+  | { kind: 'discussion'; prompt: string; title: string }
+  | { kind: 'link'; text: string };
 
 /** Parser result — `warnings` surface non-fatal issues in the preview. */
 export interface ImportParseResult<TData> {
@@ -643,6 +634,12 @@ export interface ImportAdapter<TData> {
    * the drop hint shows for them.
    */
   extraUpload?: { accept: string; hint: string };
+  /** A line under the file drop zone, e.g. that a read counts toward the daily AI limit. */
+  sourceNote?: string;
+  /** A paste-a-share-link field, read through `parse({ kind: 'link' })`. */
+  linkSource?: { label: string; placeholder: string };
+  /** Reviews the read in the widget's own editor: the wizard hands it over and closes, with no Preview or Confirm. */
+  handOff?: (data: TData, warnings: string[]) => void;
   /** True when this adapter can read a document with AI; the wizard offers a switch. */
   supportsAiReader?: boolean;
   /** A one-file import that saves many items; the wizard hands the file off and closes. */

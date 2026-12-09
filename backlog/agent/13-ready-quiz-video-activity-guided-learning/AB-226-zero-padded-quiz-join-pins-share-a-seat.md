@@ -1,0 +1,1 @@
+- **AB-226 Zero-padded quiz join PINs share a seat** (M, low priority: no PIN students in practice). Found in #6936: `pinKeyOk` measures the sign-in length on the unstripped PIN, so `012345` and `12345` map to the same seat key. Fix the key scheme in `firestore.rules`, `quizPinKeySegment` and its functions mirror together, with rules tests.

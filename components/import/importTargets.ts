@@ -11,6 +11,7 @@ import {
 } from '@/utils/import/aiConversion';
 import { pageSourceKind } from '@/utils/import/pageImages';
 import { extractYouTubeId } from '@/utils/youtube';
+import { rubricFileType } from '@/utils/import/rubricRead';
 import type { ImportSourceKind } from '@/config/importConversion';
 import type { PendingSource } from './importHandoff';
 
@@ -60,6 +61,9 @@ export const isForm = (s: PendingSource): boolean =>
 /** A Schoology rubric the extension read (D22). */
 export const isSentRubric = (s: PendingSource): boolean =>
   !!s.inboxItem?.rubric?.criteria.length;
+/** A PDF, Word file or picture the AI can read a rubric from. */
+export const isRubricFile = (s: PendingSource): boolean =>
+  !!s.file && rubricFileType(s.file) !== null;
 /** A Schoology discussion prompt the extension read (D10). */
 const isSentDiscussion = (s: PendingSource): boolean =>
   !!s.inboxItem?.discussion?.prompt.trim();
@@ -119,6 +123,8 @@ export const IMPORT_ROUTES: Partial<Record<ImportTarget, ImportRoute>> = {
     label: 'Rubric',
     landing: 'library',
     accepts: isSentRubric,
+    ai: (s) =>
+      !s.inboxItem?.rubric && (isRubricFile(s) || hasConversionText(s)),
   },
   board: {
     label: 'New board',
@@ -185,7 +191,7 @@ export const IMPORT_TARGET_FEATURES: Partial<
   poll: 'import-google-forms',
   flashcards: 'import-flashcards',
   activityWall: 'import-activity-wall',
-  rubric: 'import-rubric',
+  rubric: null,
   board: 'import-new-board',
   guidedLearning: 'import-guided-learning',
   videoActivity: 'import-video-activity',

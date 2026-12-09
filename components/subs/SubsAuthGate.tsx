@@ -10,6 +10,7 @@
  *   - Signed in with orono email → render the portal.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect } from 'react';
 import {
   GraduationCap,
@@ -78,14 +79,16 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
           <p className="mt-3 text-sm text-slate-600">
             Sign in with your @orono.k12.mn.us account.
           </p>
-          <button /* no-tour-anchor: before sign-in, where no tour can run */
+          <Button /* no-tour-anchor: before sign-in, where no tour can run */
             type="button"
             onClick={() => void signInWithGoogle()}
-            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 px-5 py-2.5 text-sm font-bold transition-colors shadow-xs cursor-pointer"
+            variant="outline"
+            textCase="sentence"
+            className="mt-8"
           >
             <GoogleGlyph />
             Sign in with Google
-          </button>
+          </Button>
         </div>
       </PortalShell>
     );
@@ -106,14 +109,17 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
             <span className="font-mono text-slate-800">@orono.k12.mn.us</span>{' '}
             accounts. Signing you out — try again with your district account.
           </p>
-          <button /* no-tour-anchor: before sign-in, where no tour can run */
+          <Button /* no-tour-anchor: before sign-in, where no tour can run */
             type="button"
             onClick={() => void signOut()}
-            className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
+            className="mt-6"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign out
-          </button>
+          </Button>
         </div>
       </PortalShell>
     );
@@ -132,32 +138,47 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
 
   // Admin kill switch: Admin Settings > Access > Features > Substitute sharing.
   if (!canAccessFeature('substitute-sharing')) {
-    return (
-      <PortalShell>
-        <div className="max-w-md w-full mx-auto text-center">
-          <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center">
-            <UserX className="w-6 h-6 text-slate-500" />
-          </div>
-          <h1 className="mt-4 text-xl font-bold tracking-tight">
-            The Substitute Portal is off
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Your district turned off the Substitute Portal.
-          </p>
-          <button /* no-tour-anchor: before sign-in, where no tour can run */
-            type="button"
-            onClick={() => void signOut()}
-            className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign out
-          </button>
-        </div>
-      </PortalShell>
-    );
+    return <PortalOffPanel />;
   }
 
   return <>{children}</>;
+};
+
+/** The not-open screen, also shown when the rules refuse the sub directory read. */
+export const PortalOffPanel: React.FC<{ variant?: 'off' | 'notOpen' }> = ({
+  variant = 'off',
+}) => {
+  const { signOut } = useAuth();
+  return (
+    <PortalShell>
+      <div className="max-w-md w-full mx-auto text-center">
+        <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center">
+          <UserX className="w-6 h-6 text-slate-500" />
+        </div>
+        <h1 className="mt-4 text-xl font-bold tracking-tight">
+          {variant === 'notOpen'
+            ? "The Substitute Portal isn't open to you"
+            : 'The Substitute Portal is off'}
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          {variant === 'notOpen'
+            ? "Your district hasn't opened the Substitute Portal to your account yet."
+            : 'Your district turned off the Substitute Portal.'}
+        </p>
+        <Button /* no-tour-anchor: a closed-portal screen, where no tour can run */
+          type="button"
+          onClick={() => void signOut()}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="mt-6"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Sign out
+        </Button>
+      </div>
+    </PortalShell>
+  );
 };
 
 const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (

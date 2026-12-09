@@ -24,6 +24,13 @@ const LIBRARY_RUBRIC: Rubric = {
 
 const saveRubric = vi.fn().mockResolvedValue(undefined);
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/hooks/useRubrics', () => ({
   useRubrics: () => ({
     rubrics: [LIBRARY_RUBRIC],
@@ -59,11 +66,12 @@ describe('RubricBuilderPanel as the rubric modal', () => {
       </AuthContext.Provider>
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Library'), {
-      target: { value: LIBRARY_RUBRIC.id },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: LIBRARY_RUBRIC.title })
+    );
     const name =
-      await screen.findByLabelText<HTMLTextAreaElement>('Criterion 1 name');
+      await screen.findByLabelText<HTMLTextAreaElement>('Category 1 name');
     expect(name.value).toBe('Thesis');
     fireEvent.change(name, { target: { value: 'Claim' } });
     fireEvent.click(screen.getByRole('button', { name: 'Attach to question' }));
@@ -71,5 +79,52 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     const attached = onAttach.mock.calls[0][0] as Rubric;
     expect(attached.id).toBe('rub-1');
     expect(attached.criteria[0].name).toBe('Claim');
+  });
+
+  it('stays in full screen when another rubric is picked from the title menu', async () => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <RubricBuilderPanel
+          questionId="q1"
+          onAttach={vi.fn()}
+          onDetach={vi.fn()}
+          onClose={vi.fn()}
+          teacherUid="uid-test"
+        />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'View full screen' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('[data-fullscreen]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Select a rubric' }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: LIBRARY_RUBRIC.title })
+    );
+    await screen.findByRole('heading', { name: LIBRARY_RUBRIC.title });
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(
+      screen.getByRole('button', { name: 'Exit full screen' })
+    ).toBeInTheDocument();
+    expect(dialog.querySelector('[data-fullscreen]')).not.toBeNull();
+  });
+
+  it('opens the Import dialog at the top level, above the host editor', () => {
+    render(
+      <div data-testid="host" style={{ position: 'fixed', zIndex: 10000 }}>
+        <AuthContext.Provider value={auth}>
+          <RubricBuilderPanel
+            questionId="q1"
+            onAttach={vi.fn()}
+            onDetach={vi.fn()}
+            onClose={vi.fn()}
+            teacherUid="uid-test"
+          />
+        </AuthContext.Provider>
+      </div>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import Rubric' });
+    expect(screen.getByTestId('host').contains(dialog)).toBe(false);
+    expect(dialog.closest('.z-dialog')?.parentElement).toBe(document.body);
   });
 });

@@ -1,4 +1,5 @@
 // View Student Page's Open: one assignment as its students see it, local only; nothing is written.
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, Loader2, ScrollText, X } from 'lucide-react';
@@ -144,15 +145,17 @@ const ProjectPreview: React.FC<{
             )}
           </div>
           {run.rubric && (
-            <button
+            <Button
               type="button"
               onClick={() => setRubricOpen(true)}
               // no-tour-anchor: student view inside a preview; tours don't walk it
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
             >
               <ScrollText className="h-4 w-4" strokeWidth={2.25} />
               How this is scored
-            </button>
+            </Button>
           )}
         </div>
         <section className="rounded-2xl border border-slate-200 bg-white p-4">

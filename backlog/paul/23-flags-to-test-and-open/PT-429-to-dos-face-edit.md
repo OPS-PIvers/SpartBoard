@@ -1,0 +1,1 @@
+| PT-429 | To-Dos face edit (`checklist-face-edit`, #7541, release #7590) | On prod, select Add task on a To-Dos widget, add a task, then edit it with its pencil. Turn on Wrap long tasks and check a long task wraps. | "To-Dos face edit is Public: retire `checklist-face-edit`; its widget note is already in changelog.json and shows once the flag is gone." |

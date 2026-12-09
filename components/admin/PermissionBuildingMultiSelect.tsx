@@ -7,6 +7,7 @@ import {
   canonicalizeBuildingIds,
 } from '@/config/buildings';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   selectedIds: string[];
@@ -31,9 +32,16 @@ export const PermissionBuildingMultiSelect: React.FC<Props> = ({
   return (
     <div className="space-y-1.5">
       {label && (
-        <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wider"
+          tone="secondary"
+          space="none"
+        >
           {label}
-        </p>
+        </SectionLabel>
       )}
       {/* no-tour-anchor: admin-only building limit, no teacher tour points here */}
       <ChecklistSelect

@@ -6,13 +6,21 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AlertCircle, AlertTriangle, Check, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Loader2,
+} from 'lucide-react';
 import { Modal } from './Modal';
+import { Button } from './Button';
 import { ModalHeader } from './ModalHeader';
 import { EditableHeaderTitle } from './EditableHeaderTitle';
 import { useDialog } from '@/context/useDialog';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { useAutosave, type AutosaveStatus } from '@/hooks/useAutosave';
+import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { EditorAutosaveContext } from './editorAutosaveContext';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -154,6 +162,8 @@ interface EditorModalShellProps {
   saveAnchor?: TourAnchorAttrs;
   /** Header colour (a widget's library accent); defaults to brand blue. */
   headerAccent?: string;
+  /** Renders as a page filling its parent, with a back arrow in place of the X (the Library page). */
+  asPage?: { backLabel: string };
   children: React.ReactNode;
 }
 
@@ -201,6 +211,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   tourScope,
   saveAnchor,
   headerAccent,
+  asPage,
   children,
 }) => {
   const [fullscreen, setFullscreen] = useState(false);
@@ -251,7 +262,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     autosaveOnRef.current = autosaveOn;
   });
 
-  const requestClose = useCallback(async () => {
+  const requestClose = useCallback(async (): Promise<boolean> => {
     if (autosaveOnRef.current) {
       const saved = await autosaveRef.current.flush();
       if (!saved) {
@@ -264,15 +275,15 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
             cancelLabel: 'Keep editing',
           }
         );
-        if (!leave) return;
+        if (!leave) return false;
       }
       onCloseRef.current();
-      return;
+      return true;
     }
-    if (isSaving) return;
+    if (isSaving) return false;
     if (!isDirty) {
       onCloseRef.current();
-      return;
+      return true;
     }
     const ok = await showConfirm(confirmDiscardMessage, {
       title: confirmDiscardTitle,
@@ -281,6 +292,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       cancelLabel: 'Keep editing',
     });
     if (ok) onCloseRef.current();
+    return ok;
   }, [
     isDirty,
     isSaving,
@@ -320,7 +332,21 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     () => (
       <ModalHeader
         accent={headerAccent}
-        square={isFullscreen}
+        square={isFullscreen || Boolean(asPage)}
+        leading={
+          asPage ? (
+            <button
+              type="button"
+              onClick={() => void requestClose()}
+              {...(tourScope ? tourTypeAttr('editor.back', tourScope) : {})}
+              aria-label={asPage.backLabel}
+              title={asPage.backLabel}
+              className="relative touch-target-expand -ml-2 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </button>
+          ) : undefined
+        }
         title={
           onTitleChange ? (
             <EditableHeaderTitle
@@ -360,9 +386,13 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         }
         fullscreen={isFullscreen}
         onFullscreenToggle={
-          allowFullscreen ? () => setFullscreen((v) => !v) : undefined
+          allowFullscreen && !asPage
+            ? () => setFullscreen((v) => !v)
+            : undefined
         }
-        onClose={hideHeaderClose ? undefined : () => void requestClose()}
+        onClose={
+          hideHeaderClose || asPage ? undefined : () => void requestClose()
+        }
         closeAttrs={
           tourScope && !footerCloseShown
             ? tourTypeAttr('editor.close', tourScope)
@@ -386,6 +416,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       isFullscreen,
       tourScope,
       headerAccent,
+      asPage,
     ]
   );
 
@@ -398,13 +429,16 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       !incompleteNotice;
     if (footerEmpty) return null;
     const closeButton = footerCloseShown && (
-      <button
+      <Button
+        type="button"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
         onClick={() => void requestClose()}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
         {...(tourScope ? tourTypeAttr('editor.close', tourScope) : {})}
       >
         {hideSaveButton || autosaveOn ? 'Close' : 'Cancel'}
-      </button>
+      </Button>
     );
     return (
       <div className="flex items-center justify-between gap-3 px-6 py-3">
@@ -426,15 +460,21 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         <div className="flex items-center gap-3">
           {footerEnd ?? closeButton}
           {!hideSaveButton && !autosaveOn && (
-            <button
+            <Button
+              type="button"
               {...saveAnchor}
+              textCase="sentence"
+              shape="xl"
               onClick={() => void handleSave()}
               disabled={saveDisabled || isSaving}
-              className="flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              icon={
+                isSaving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                ) : undefined
+              }
             >
-              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
               {saveLabel}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -455,6 +495,39 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
     saveAnchor,
   ]);
 
+  // On the Library page, browser back leaves the editor the way its back arrow does.
+  usePageHistoryEntry(Boolean(asPage) && isOpen, requestClose);
+
+  const body = (
+    <EditorAutosaveContext.Provider value={autosaveContext}>
+      <div style={{ colorScheme: 'light' }} className="contents">
+        {children}
+      </div>
+    </EditorAutosaveContext.Provider>
+  );
+
+  if (asPage) {
+    if (!isOpen) return null;
+    return (
+      <div
+        className="flex min-h-0 flex-1 flex-col bg-white"
+        aria-labelledby="editor-modal-shell-title"
+      >
+        {customHeader}
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto custom-scrollbar ${bodyClassName}`}
+        >
+          {body}
+        </div>
+        {footer && (
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50">
+            {footer}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -469,11 +542,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       fullscreen={isFullscreen}
       onFullscreenChange={setFullscreen}
     >
-      <EditorAutosaveContext.Provider value={autosaveContext}>
-        <div style={{ colorScheme: 'light' }} className="contents">
-          {children}
-        </div>
-      </EditorAutosaveContext.Provider>
+      {body}
     </Modal>
   );
 };

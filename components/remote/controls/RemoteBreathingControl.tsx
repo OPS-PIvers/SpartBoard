@@ -1,5 +1,6 @@
 import React from 'react';
 import { WidgetData, BreathingConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteBreathingControlProps {
   widget: WidgetData;
@@ -48,15 +49,21 @@ export const RemoteBreathingControl: React.FC<RemoteBreathingControlProps> = ({
 
   return (
     <div className="flex flex-col gap-6 p-6 h-full overflow-y-auto">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Breathing Exercise
-      </div>
+      </SectionLabel>
 
       {/* Pattern */}
       <div>
-        <div className="text-white/50 text-xs font-bold uppercase tracking-wide mb-3">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          space="lg"
+        >
           Pattern
-        </div>
+        </SectionLabel>
         <div className="flex flex-col gap-2">
           {PATTERNS.map(({ value, label, desc }) => {
             const isActive = config.pattern === value;
@@ -81,9 +88,15 @@ export const RemoteBreathingControl: React.FC<RemoteBreathingControlProps> = ({
 
       {/* Visual style */}
       <div>
-        <div className="text-white/50 text-xs font-bold uppercase tracking-wide mb-3">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          space="lg"
+        >
           Visual
-        </div>
+        </SectionLabel>
         <div className="flex gap-2">
           {VISUALS.map(({ value, label, icon }) => {
             const isActive = config.visual === value;
@@ -108,9 +121,15 @@ export const RemoteBreathingControl: React.FC<RemoteBreathingControlProps> = ({
 
       {/* Color */}
       <div>
-        <div className="text-white/50 text-xs font-bold uppercase tracking-wide mb-3">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          space="lg"
+        >
           Color
-        </div>
+        </SectionLabel>
         <div className="flex flex-wrap gap-3">
           {COLORS.map((color) => (
             <button /* no-tour-anchor: phone remote page, never on the board */

@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { PaperSheetStimulus } from '@/types';
 
 const getDriveFileAsBlob = vi.fn(() =>
-  Promise.resolve({ blob: new Blob(['x']) })
+  Promise.resolve({ blob: new Blob(['x'], { type: 'image/png' }) })
 );
 const drive: { read: typeof getDriveFileAsBlob; service: object | null } = {
   read: getDriveFileAsBlob,
@@ -22,6 +22,7 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
   }),
 }));
 
+import { clearSharedStimulusBlobs } from '@/utils/paperSheetStimulusImages';
 import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages';
 
 const stim = (over: Partial<PaperSheetStimulus> = {}): PaperSheetStimulus => ({
@@ -43,6 +44,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  clearSharedStimulusBlobs();
   getDriveFileAsBlob.mockClear();
   vi.stubGlobal('URL', {
     ...URL,
@@ -81,7 +83,9 @@ describe('usePaperSheetStimulusImages', () => {
     const { rerender, findByText } = render(<Probe stimuli={[one]} />);
     await findByText('1');
     getDriveFileAsBlob.mockClear();
-    drive.read = vi.fn(() => Promise.resolve({ blob: new Blob(['y']) }));
+    drive.read = vi.fn(() =>
+      Promise.resolve({ blob: new Blob(['y'], { type: 'image/png' }) })
+    );
     rerender(<Probe stimuli={[one]} />);
     await waitFor(() => expect(drive.read).not.toHaveBeenCalled());
     expect(getDriveFileAsBlob).not.toHaveBeenCalled();
@@ -89,8 +93,10 @@ describe('usePaperSheetStimulusImages', () => {
 
   it('fetches again when Drive reconnects after being unavailable', async () => {
     drive.service = null;
+    drive.read = vi.fn(() => Promise.resolve(null)) as never;
     const { rerender, findByText } = render(<Probe stimuli={[one]} />);
-    await findByText('1');
+    await findByText('0');
+    drive.read = getDriveFileAsBlob;
     getDriveFileAsBlob.mockClear();
     drive.service = {};
     rerender(<Probe stimuli={[one]} />);

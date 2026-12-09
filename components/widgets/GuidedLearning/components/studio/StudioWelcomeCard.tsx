@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { DoorOpen, Pin } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
+import { Toggle } from '@/components/common/Toggle';
 
 interface StudioWelcomeCardProps {
   enabled: boolean;
@@ -67,26 +68,20 @@ export const StudioWelcomeCard: React.FC<StudioWelcomeCardProps> = ({
           </span>
         )}
       </button>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
-        aria-label={t('glStudio.welcomeToggle')}
-        title={t('glStudio.welcomeToggle')}
-        {...tourAttr('studio.welcome-toggle')}
-        data-testid="gl-studio-welcome-toggle"
-        onClick={() => onEnabledChange(!enabled)}
-        className={`touch-target-expand absolute bottom-1.5 right-1.5 flex h-4 w-7 items-center rounded-full p-0.5 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white ${
-          enabled ? 'bg-emerald-500' : 'bg-slate-500'
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className={`h-3 w-3 rounded-full bg-white shadow transition-transform ${
-            enabled ? 'translate-x-3' : 'translate-x-0'
-          }`}
+      <div className="absolute bottom-1.5 right-1.5 flex">
+        <Toggle
+          size="xs"
+          showLabels={false}
+          variant="transparent"
+          activeColor="bg-emerald-500"
+          checked={enabled}
+          onChange={onEnabledChange}
+          label={t('glStudio.welcomeToggle')}
+          anchor={tourAttr('studio.welcome-toggle')}
+          testId="gl-studio-welcome-toggle"
+          className="touch-target-expand"
         />
-      </button>
+      </div>
     </div>
   );
 };

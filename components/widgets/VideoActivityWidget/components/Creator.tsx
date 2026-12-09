@@ -12,6 +12,7 @@
  * draft) is unchanged from PR2a.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useId, useState } from 'react';
 import {
@@ -37,9 +38,12 @@ import {
 import { extractYouTubeId } from '@/utils/youtube';
 import { ImportWizard } from '@/components/common/library/importer';
 import { createVideoActivityImportAdapter } from '../adapters/videoActivityImportAdapter';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CreatorProps {
   onBack: () => void;
+  /** Names the back arrow when the creator is a Library page item. */
+  backLabel?: string;
   onSave: (activity: VideoActivityData) => Promise<void>;
   /** Every AI gate already resolved by the widget (`gemini-functions`, `video-activity-ai`, config). */
   aiEnabled: boolean;
@@ -52,6 +56,7 @@ type DiscoverTab = 'search' | 'paste' | 'recommend';
 
 export const Creator: React.FC<CreatorProps> = ({
   onBack,
+  backLabel = 'Back',
   onSave,
   aiEnabled,
   createTemplateSheet,
@@ -260,6 +265,8 @@ export const Creator: React.FC<CreatorProps> = ({
         <button
           {...tourAttr('video-activity.creator-back')}
           onClick={step === 'info' ? onBack : () => setStep('info')}
+          aria-label={step === 'info' ? backLabel : 'Back'}
+          title={step === 'info' ? backLabel : 'Back'}
           className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-500"
         >
           <ArrowLeft
@@ -285,16 +292,18 @@ export const Creator: React.FC<CreatorProps> = ({
             <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
               <div className="space-y-4">
                 <div>
-                  <label
+                  <SectionLabel
+                    size="inherit"
+                    tone="faint"
+                    className="ml-1"
                     htmlFor={activityTitleFieldId}
-                    className="block font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Activity Title
-                  </label>
+                  </SectionLabel>
                   <input
                     {...tourAttr('video-activity.creator-title')}
                     id={activityTitleFieldId}
@@ -311,15 +320,17 @@ export const Creator: React.FC<CreatorProps> = ({
                 </div>
 
                 <div>
-                  <label
-                    className="block font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1"
+                  <SectionLabel
+                    size="inherit"
+                    tone="faint"
+                    className="ml-1"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     YouTube Video
-                  </label>
+                  </SectionLabel>
                   {/* Discover-tab selector */}
                   <div
                     role="tablist"
@@ -455,17 +466,20 @@ export const Creator: React.FC<CreatorProps> = ({
                 </div>
               )}
 
-              <button
+              <Button
                 {...tourAttr('video-activity.creator-next')}
                 onClick={handleNextFromInfo}
-                className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl shadow-lg shadow-brand-blue-primary/20 transition-all active:scale-[0.98] uppercase tracking-widest"
+                type="button"
+                size="lg"
+                shape="xl"
+                fullWidth
                 style={{
                   fontSize:
                     'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Next Step
-              </button>
+              </Button>
             </div>
           )}
 
@@ -591,8 +605,13 @@ export const Creator: React.FC<CreatorProps> = ({
             <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <div
-                    className="flex justify-between items-center font-black text-slate-400 uppercase tracking-widest"
+                  <SectionLabel
+                    as="div"
+                    size="inherit"
+                    weight="black"
+                    tone="faint"
+                    block={false}
+                    className="flex justify-between items-center"
                     style={{
                       fontSize:
                         'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -600,7 +619,7 @@ export const Creator: React.FC<CreatorProps> = ({
                   >
                     <span>Questions</span>
                     <span>{questionCount}</span>
-                  </div>
+                  </SectionLabel>
                   <input
                     {...tourAttr('video-activity.creator-ai-count')}
                     type="range"
@@ -632,11 +651,15 @@ export const Creator: React.FC<CreatorProps> = ({
                 </div>
               )}
 
-              <button
+              <Button
                 {...tourAttr('video-activity.creator-ai-generate')}
                 onClick={handleAIGenerate}
                 disabled={isGenerating}
-                className="w-full py-3 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
+                type="button"
+                textCase="sentence"
+                size="lg"
+                shape="xl"
+                fullWidth
                 style={{
                   fontSize:
                     'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
@@ -656,7 +679,7 @@ export const Creator: React.FC<CreatorProps> = ({
                 ) : (
                   'Generate questions'
                 )}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -712,12 +735,13 @@ const SearchTab: React.FC<SearchTabProps> = ({
           }}
         />
       </div>
-      <button
+      <Button
         {...tourAttr('video-activity.creator-search-submit')}
         type="button"
         onClick={onSubmit}
         disabled={query.trim().length === 0 || searching}
-        className="px-4 py-2.5 bg-brand-blue-primary text-white rounded-xl font-bold uppercase tracking-wider disabled:opacity-50 hover:bg-brand-blue-dark transition-colors shadow-xs"
+        size="sm"
+        shape="xl"
         style={{
           fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -730,7 +754,7 @@ const SearchTab: React.FC<SearchTabProps> = ({
         ) : (
           'Search'
         )}
-      </button>
+      </Button>
     </div>
 
     {error && (
@@ -871,12 +895,14 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
           fontSize: 'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       />
-      <button
+      <Button
         {...tourAttr('video-activity.creator-recommend-submit')}
         type="button"
         onClick={onSubmit}
         disabled={topic.trim().length === 0 || recommending}
-        className="w-full py-2.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white rounded-xl font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs"
+        size="sm"
+        shape="xl"
+        fullWidth
         style={{
           fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
@@ -903,7 +929,7 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
             Suggest a video
           </>
         )}
-      </button>
+      </Button>
 
       {error && (
         <div
@@ -956,19 +982,22 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <Button
             {...tourAttr('video-activity.creator-recommend-accept')}
             type="button"
             onClick={onAccept}
             disabled={accepted}
-            className="w-full mt-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white rounded-lg font-bold uppercase tracking-wider transition-colors"
+            variant="success"
+            size="sm"
+            fullWidth
+            className="mt-3"
             style={{
               fontSize:
                 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {accepted ? '✓ Selected' : 'Use this video'}
-          </button>
+          </Button>
         </div>
       )}
     </div>

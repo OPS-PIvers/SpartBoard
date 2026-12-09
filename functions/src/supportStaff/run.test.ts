@@ -24,6 +24,7 @@ import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   handlePaperCopy,
   handleRunAction,
+  handleSavePaperCopyBatch,
   handleRunLive,
   type RunDeps,
 } from './run';
@@ -108,6 +109,7 @@ function seed(extra: [string, StubData][] = []): Record<string, StubData> {
     ],
     response('s1'),
     response('s2'),
+    ['admin_settings/paper_answer_sheets', { enabled: true }],
     ...extra,
   ]);
 }
@@ -441,6 +443,7 @@ describe('live view and paper copy', () => {
     );
     const paperDeps = {
       ...deps(),
+      rosterRow: seatRow,
       sessionContent: (_r: unknown, session: StubData) =>
         Promise.resolve(session),
     };
@@ -454,8 +457,10 @@ describe('live view and paper copy', () => {
     expect(copy.questions).toEqual([
       { id: 'b', text: 'Two?', choices: ['1', '2'] },
     ]);
-    expect(copy.override).toEqual({});
-    expect(logs(stub).map((l) => l.action)).toEqual(['run-paper-copy']);
+    expect(copy.override).toEqual({ questionIds: ['b'] });
+    expect(copy.seat).toEqual(SEAT);
+    // Reading the copy changes nothing; the record entry comes with the save.
+    expect(stub.writes).toEqual([]);
     await expect(
       handlePaperCopy(
         stub.db as unknown as Firestore,
@@ -470,6 +475,352 @@ describe('live view and paper copy', () => {
         featureOn: () => Promise.resolve(false),
       })
     ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handlePaperCopy(stub.db as unknown as Firestore, caller, quiz('s1'), {
+        ...paperDeps,
+        rosterRow: () => Promise.resolve(null),
+      })
+    ).rejects.toMatchObject({
+      code: 'failed-precondition',
+      details: { reason: 'no-roster-row' },
+    });
+    stub.store.set('admin_settings/paper_answer_sheets', { enabled: false });
+    await expect(
+      handlePaperCopy(
+        stub.db as unknown as Firestore,
+        caller,
+        quiz('s1'),
+        paperDeps
+      )
+    ).rejects.toMatchObject({ details: { reason: 'paper-off' } });
+  });
+});
+
+const SEAT = {
+  rosterId: R,
+  studentId: 'row-7',
+  firstName: 'Ana',
+  lastName: 'Lopez',
+};
+const seatRow = (teacherUid: string, rosterId: string, sid: string) =>
+  Promise.resolve(
+    teacherUid === T && rosterId === R && sid === 's1' ? SEAT : null
+  );
+
+describe('saving a staff paper copy', () => {
+  const batch = (over: StubData = {}): StubData => ({
+    id: 'batch-1',
+    quizId: 'quiz-1',
+    rosterIds: [R],
+    questionCount: 2,
+    choiceCount: 2,
+    seats: { 1: { rosterId: R, studentId: 'row-7' } },
+    spareSeats: [],
+    pagesPerSheet: 1,
+    printedGroup: { number: 0, answerChoices: 'all', single: true },
+    createdAt: 1,
+    ...over,
+  });
+  const store = () =>
+    makeStubFirestore(
+      seed([[`users/${T}/quiz_assignments/q1`, { paperCopyBatchIds: ['old'] }]])
+    );
+  const save = (
+    stub: ReturnType<typeof makeStubFirestore>,
+    sid: string,
+    b: StubData
+  ) =>
+    handleSavePaperCopyBatch(
+      stub.db as unknown as Firestore,
+      caller,
+      quiz(sid, { batch: b }),
+      {
+        ...deps(),
+        rosterRow: seatRow,
+        sessionContent: (_r: unknown, session: StubData) =>
+          Promise.resolve(session),
+      }
+    );
+  const mcMap = (questionId: string, sheetRow: number) => ({
+    page: 1,
+    grid: 2,
+    items: [
+      {
+        kind: 'mc',
+        questionId,
+        sheetRow,
+        label: String(sheetRow + 1),
+        originMm: { x: 0, y: 0 },
+      },
+    ],
+  });
+
+  it("saves the stack to the teacher's account and links it to the assignment", async () => {
+    const stub = store();
+    await save(stub, 's1', batch());
+    expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+      quizId: 'quiz-1',
+      seats: { 1: { rosterId: R, studentId: 'row-7' } },
+      createdAt: NOW,
+    });
+    expect(
+      stub.store.get(`users/${T}/quiz_assignments/q1`)?.paperCopyBatchIds
+    ).toEqual(['old', 'batch-1']);
+    expect(logs(stub).map((l) => l.action)).toEqual(['run-paper-copy']);
+  });
+
+  it.each([
+    ['another quiz', { quizId: 'quiz-2' }],
+    ['another student', { seats: { 1: { rosterId: R, studentId: 'row-8' } } }],
+    [
+      'a second seat',
+      {
+        seats: {
+          1: { rosterId: R, studentId: 'row-7' },
+          2: { rosterId: R, studentId: 'row-8' },
+        },
+      },
+    ],
+    [
+      'too many spare sheets',
+      { spareSeats: Array.from({ length: 21 }, (_, i) => i + 2) },
+    ],
+    ['an answer key', { keySheetSeat: 2 }],
+    ['a teammate stamp', { printedByName: 'Pat' }],
+    ['a group stack', { printedGroup: { number: 1, answerChoices: 'all' } }],
+    ['a path in the id', { id: 'a/b' }],
+    ['a field the print never writes', { pendingReview: {} }],
+    ['the same option on every letter', { choiceOrder: { a: ['1', '1'] } }],
+    ['option text the question lacks', { choiceOrder: { a: ['1', '9'] } }],
+    ['an order for an unknown question', { choiceOrder: { z: ['1', '2'] } }],
+    ['an order that is not a list', { choiceOrder: { a: '1' } }],
+    ['more rows than served questions', { questionCount: 3 }],
+    ['a fractional row count', { questionCount: 1.5 }],
+    ['a responses-only flag that is not true', { answersOnly: 'yes' }],
+    ['responses-only without editor letters', { answersOnly: true }],
+    [
+      'page maps without the layout version',
+      { pageMaps: [mcMap('a', 0)], pagesPerSheet: 1 },
+    ],
+    [
+      'a page map for an unknown question',
+      { pageMaps: [mcMap('z', 0)], layoutVersion: 2 },
+    ],
+    [
+      'a page map row past the row count',
+      { pageMaps: [mcMap('a', 2)], layoutVersion: 2 },
+    ],
+    [
+      'a page count that disagrees with the maps',
+      { pageMaps: [mcMap('a', 0)], layoutVersion: 2, pagesPerSheet: 2 },
+    ],
+    [
+      'a version serving an unknown question',
+      { versions: [{ label: '', servedQuestionIds: ['z'], swaps: {} }] },
+    ],
+  ])('refuses %s', async (_label, over) => {
+    const stub = store();
+    await expect(save(stub, 's1', batch(over))).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it('keeps a copy whose rows all come from the served questions', async () => {
+    const stub = store();
+    await save(
+      stub,
+      's1',
+      batch({
+        choiceOrder: { a: ['2', '1'], b: ['1', '2'] },
+        pageMaps: [mcMap('b', 0)],
+        layoutVersion: 2,
+        answersOnly: true,
+        editorLetters: true,
+      })
+    );
+    expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+      choiceOrder: { a: ['2', '1'], b: ['1', '2'] },
+      layoutVersion: 2,
+    });
+  });
+
+  it('refuses an order that leaves out one of the options', async () => {
+    const stub = store();
+    await expect(
+      save(stub, 's1', batch({ choiceOrder: { a: ['1'] } }))
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('keeps a matching question whose terms each take a row', async () => {
+    const stub = store();
+    stub.store.set('quiz_sessions/q1', {
+      ...stub.store.get('quiz_sessions/q1'),
+      publicQuestions: [
+        { id: 'a', text: 'One?', choices: ['1', '2'] },
+        {
+          id: 'm',
+          type: 'Matching',
+          text: 'Match',
+          matchingLeft: ['Cat', 'Cow', 'Hen'],
+          matchingRight: ['Moo', 'Meow', 'Cluck', 'Oink'],
+        },
+      ],
+    });
+    const map = {
+      page: 1,
+      grid: 2,
+      items: [
+        mcMap('a', 0).items[0],
+        ...[0, 1, 2].map((part) => ({
+          ...mcMap('m', part + 1).items[0],
+          group: 'match',
+          part,
+        })),
+      ],
+    };
+    await save(
+      stub,
+      's1',
+      batch({
+        choiceOrder: { a: ['1', '2'], m: ['Oink', 'Moo', 'Cluck', 'Meow'] },
+        pageMaps: [map],
+        layoutVersion: 2,
+      })
+    );
+    expect(stub.store.has(`users/${T}/paper_batches/batch-1`)).toBe(true);
+    const twice = {
+      ...map,
+      items: map.items.map((it, i) => (i === 3 ? { ...it, sheetRow: 2 } : it)),
+    };
+    const again = store();
+    again.store.set('quiz_sessions/q1', stub.store.get('quiz_sessions/q1')!);
+    await expect(
+      save(again, 's1', batch({ pageMaps: [twice], layoutVersion: 2 }))
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  describe("a student's own subset and hidden choices", () => {
+    const subsetStore = (override: StubData) => {
+      const stub = makeStubFirestore(
+        seed([
+          [`users/${T}/quiz_assignments/q1`, {}],
+          [
+            `student_assignments/${uid('s1')}/items/q1`,
+            {
+              kind: 'quiz',
+              sessionId: 'q1',
+              teacherUid: T,
+              classId: C,
+              override,
+            },
+          ],
+        ])
+      );
+      stub.store.set('quiz_sessions/q1', {
+        ...stub.store.get('quiz_sessions/q1'),
+        publicQuestions: [
+          { id: 'a', text: 'One?', choices: ['1', '2', '3'] },
+          { id: 'b', text: 'Two?', choices: ['1', '2'] },
+          { id: 'c', text: 'Three?', choices: ['x', 'y', 'z'] },
+        ],
+      });
+      return stub;
+    };
+    // Hidden choices cover every question, including one outside the subset.
+    const override = {
+      questionIds: ['c', 'b'],
+      hiddenOptionIdsByQuestion: { a: ['3'], c: ['z'] },
+    };
+    const group = {
+      number: 0,
+      answerChoices: 'all',
+      single: true,
+      hiddenChoices: { a: ['3'], c: ['z'] },
+      questionIds: ['c', 'b'],
+    };
+    const subsetVersion = {
+      label: '',
+      servedQuestionIds: ['c', 'b'],
+      swaps: {},
+    };
+    const copy = (over: StubData = {}) =>
+      batch({
+        questionCount: 2,
+        choiceOrder: { c: ['y', 'x'], b: ['2', '1'] },
+        printedGroup: group,
+        versions: [subsetVersion],
+        ...over,
+      });
+
+    it('keeps the copy the print dialog saves', async () => {
+      const stub = subsetStore(override);
+      await save(stub, 's1', copy());
+      expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+        versions: [subsetVersion],
+        printedGroup: group,
+      });
+    });
+
+    it.each([
+      ['a question outside the subset', { choiceOrder: { a: ['1', '2'] } }],
+      ['a hidden choice', { choiceOrder: { c: ['x', 'y', 'z'] } }],
+      [
+        'hidden choices that differ',
+        { printedGroup: { ...group, hiddenChoices: {} } },
+      ],
+      [
+        'a subset that differs',
+        { printedGroup: { ...group, questionIds: ['b', 'c'] } },
+      ],
+      [
+        'a printed group without the subset',
+        { printedGroup: { ...group, questionIds: undefined } },
+      ],
+      [
+        'a version serving other questions',
+        { versions: [{ ...subsetVersion, servedQuestionIds: ['c'] }] },
+      ],
+      [
+        'a version that swaps rows',
+        { versions: [{ ...subsetVersion, swaps: { c: 'b' } }] },
+      ],
+      ['two versions', { versions: [subsetVersion, subsetVersion] }],
+      ['a seat version map', { seatVersions: { 1: 0 } }],
+    ])('refuses %s', async (_label, over) => {
+      const stub = subsetStore(override);
+      const b = copy(over);
+      const g = b.printedGroup as StubData;
+      if (g.questionIds === undefined) delete g.questionIds;
+      await expect(save(stub, 's1', b)).rejects.toMatchObject({
+        code: 'invalid-argument',
+      });
+      expect(stub.writes).toEqual([]);
+    });
+
+    it('refuses a version when the student has no subset', async () => {
+      const stub = store();
+      await expect(
+        save(stub, 's1', batch({ versions: [subsetVersion] }))
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+    });
+  });
+
+  it("refuses a student the caller isn't attached to", async () => {
+    const stub = store();
+    await expect(save(stub, 's2', batch())).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it('never overwrites a saved stack', async () => {
+    const stub = store();
+    await save(stub, 's1', batch());
+    await expect(save(stub, 's1', batch())).rejects.toBeTruthy();
+    expect(
+      stub.store.get(`users/${T}/quiz_assignments/q1`)?.paperCopyBatchIds
+    ).toEqual(['old', 'batch-1']);
   });
 });
 

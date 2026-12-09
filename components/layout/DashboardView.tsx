@@ -525,11 +525,9 @@ export const DashboardView: React.FC = () => {
   ): boolean =>
     importTypeOn(target, canAccessFeature) &&
     importSourceOffers(importSettings, importSourceKind(source), target);
-  // A drawing tool owns the pointer; with click-through on, Select lets board gestures through.
+  // A drawing tool owns the pointer; Select lets board gestures through.
   const annotationDrawing =
-    annotationActive &&
-    (annotationState?.activeTool !== 'select' ||
-      !canAccessFeature('annotation-click-through'));
+    annotationActive && annotationState?.activeTool !== 'select';
   const boxSelectEnabled =
     !annotationDrawing && !isActiveBoardReadOnly && !groupBuildMode;
   const marqueeRect = useBoardMarqueeSelect({

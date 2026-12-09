@@ -2230,6 +2230,139 @@ describe('DashboardContext Sharing Logic', () => {
       ).toEqual(['mine', 'theirs']);
     });
 
+    describe('offline fallback write echoed before the server answers', () => {
+      type Emit = (
+        remote: Dashboard | null,
+        meta?: { pending: boolean }
+      ) => void;
+      const stroke = (id: string, authorUid: string) => ({
+        id,
+        kind: 'path' as const,
+        z: 1,
+        points: [{ x: 1, y: 1 }],
+        color: '#000',
+        width: 2,
+        authorUid,
+      });
+      const linked: Dashboard = {
+        id: 'co-board',
+        name: 'Co-annotated Board',
+        background: 'bg-slate-800',
+        widgets: [],
+        createdAt: 1,
+        linkedShareId: 'share-co',
+        linkedShareRole: 'collaborator',
+        linkedShareHostUid: 'host-a',
+        annotationOverlay: { objects: [], updatedAt: 1 },
+      };
+      const inkOf = (objects: ReturnType<typeof stroke>[], by: string) =>
+        ({
+          ...linked,
+          annotationOverlay: { objects, updatedAt: 99 },
+          updatedBy: by,
+        }) as unknown as Dashboard;
+
+      const setup = async () => {
+        let emit: Emit | null = null;
+        mockSubscribeToSharedBoard.mockImplementation(
+          (_id: string, cb: Emit) => {
+            emit = cb;
+            return () => undefined;
+          }
+        );
+        let settle: (d: Dashboard) => void = () => undefined;
+        let refuse: (e: unknown) => void = () => undefined;
+        mockMirrorSharedBoard.mockImplementationOnce(
+          () =>
+            new Promise<Dashboard>((resolve, reject) => {
+              settle = resolve;
+              refuse = reject;
+            })
+        );
+        initialDashboardsSeed = [linked];
+        type Ctx = ReturnType<typeof useDashboard>;
+        let ctx: Ctx | null = null;
+        const Probe: React.FC = () => {
+          const value = useDashboard();
+          useEffect(() => {
+            ctx = value;
+          });
+          return <div />;
+        };
+        render(
+          <DashboardProvider>
+            <Probe />
+          </DashboardProvider>
+        );
+        await waitFor(() => {
+          expect(ctx).not.toBeNull();
+          expect(emit).not.toBeNull();
+        });
+        const ids = () =>
+          (
+            ctx?.dashboards.find((d) => d.id === 'co-board')?.annotationOverlay
+              ?.objects ?? []
+          )
+            .map((o) => o.id)
+            .sort();
+        act(() => {
+          ctx?.loadDashboard('co-board');
+        });
+        act(() => {
+          emit?.(inkOf([], 'other-user'), { pending: false });
+        });
+        act(() => {
+          ctx?.addAnnotationObject(stroke('mine', 'test-user'));
+        });
+        await waitFor(() => expect(ids()).toEqual(['mine']));
+        await waitFor(() => expect(mockMirrorSharedBoard).toHaveBeenCalled(), {
+          timeout: 2000,
+        });
+        // The queued write shows up in the local snapshot before the server answers.
+        act(() => {
+          emit?.(inkOf([stroke('mine', 'test-user')], 'test-user'), {
+            pending: true,
+          });
+        });
+        return {
+          ids,
+          emit: (remote: Dashboard, pending = false) =>
+            act(() => {
+              emit?.(remote, { pending });
+            }),
+          settle: (d: Dashboard) => settle(d),
+          refuse: (e: unknown) => refuse(e),
+        };
+      };
+
+      it('keeps local ink when the share then refuses the write', async () => {
+        const s = await setup();
+        await act(async () => {
+          s.refuse(
+            Object.assign(new Error('denied'), { code: 'permission-denied' })
+          );
+          await Promise.resolve();
+        });
+        // Firestore rolls the local snapshot back to the server's copy.
+        s.emit(inkOf([], 'other-user'));
+        await new Promise((r) => setTimeout(r, 50));
+        expect(s.ids()).toEqual(['mine']);
+      });
+
+      it('baselines the accepted write once and does not resend it', async () => {
+        const s = await setup();
+        await act(async () => {
+          s.settle(mockMirrorSharedBoard.mock.calls[0][1] as Dashboard);
+          await Promise.resolve();
+        });
+        await new Promise((r) => setTimeout(r, 800));
+        expect(mockMirrorSharedBoard).toHaveBeenCalledTimes(1);
+        // A peer erasing the accepted stroke is a remote delete, not our add.
+        s.emit(inkOf([], 'other-user'));
+        await waitFor(() => expect(s.ids()).toEqual([]));
+      });
+    });
+
     it('drops ink a peer erased after a refused write', async () => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(

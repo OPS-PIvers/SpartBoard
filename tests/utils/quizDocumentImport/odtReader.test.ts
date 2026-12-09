@@ -30,7 +30,7 @@ const STYLES = `
 
 async function makeOdt(
   body: string,
-  media: Record<string, string> = {}
+  media: Record<string, string | Uint8Array> = {}
 ): Promise<Blob> {
   const zip = new JSZip();
   zip.file('mimetype', 'application/vnd.oasis.opendocument.text');
@@ -122,6 +122,21 @@ describe('readOdt', () => {
     ]);
   });
 
+  it('takes no picture from an SVG renamed as a PNG', async () => {
+    const { images } = await readOdt(
+      await makeOdt(
+        p(
+          '1. Look <draw:frame><draw:image xlink:href="Pictures/evil.png"/></draw:frame>'
+        ),
+        {
+          'Pictures/evil.png':
+            '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        }
+      )
+    );
+    expect(images).toEqual([]);
+  });
+
   it('pulls pictures out and anchors them to their paragraph', async () => {
     const frame = (href: string) =>
       `<draw:frame><draw:image xlink:href="${href}"/></draw:frame>`;
@@ -130,7 +145,12 @@ describe('readOdt', () => {
         p(`1. Look at the map ${frame('Pictures/map.png')}`) +
           p(frame('Pictures/map.png')) +
           p(frame('Pictures/art.wmf')),
-        { 'Pictures/map.png': 'png-bytes', 'Pictures/art.wmf': 'wmf' }
+        {
+          'Pictures/map.png': new Uint8Array([
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+          ]),
+          'Pictures/art.wmf': 'wmf',
+        }
       )
     );
     expect(images).toHaveLength(1);

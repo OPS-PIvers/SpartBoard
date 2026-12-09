@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  StudentAbsentScreen,
   StudentPeriodLockedScreen,
   StudentPeriodPicker,
 } from '@/components/student/StudentPeriodScreens';
@@ -47,6 +48,8 @@ export const StudentScreensDevHarness: React.FC = () => {
           pin={worst ? '0123456789' : '12'}
         />
       );
+    case 'absent':
+      return <StudentAbsentScreen title={title} />;
     case 'overlay':
       return (
         <div className="relative h-screen bg-slate-200">

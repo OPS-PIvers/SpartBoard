@@ -3,17 +3,23 @@ import React, { useState } from 'react';
 import {
   Box,
   ChevronRight,
+  Circle,
+  Diamond,
   Minus,
+  MoveRight,
+  Pentagon,
   SeparatorHorizontal,
+  Slash,
   Puzzle,
   Shapes,
   Star,
+  Triangle,
   Type,
   type LucideIcon,
 } from 'lucide-react';
-import type { Sketch, SketchPiece } from '@/types/sketch';
+import type { ShapeKind, Sketch, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
-import type { Selection } from './PlaygroundEditor';
+import { selectedFrameIds, type Selection } from './selection';
 import { lucideIcon, pieceLabel } from './pieceStyle';
 
 interface Props {
@@ -28,7 +34,16 @@ const KIND_ICON: Record<SketchPiece['kind'], LucideIcon> = {
   divider: SeparatorHorizontal,
   text: Type,
   icon: Shapes,
+  shape: Pentagon,
   component: Puzzle,
+};
+
+const SHAPE_ICON: Record<ShapeKind, LucideIcon> = {
+  ellipse: Circle,
+  triangle: Triangle,
+  diamond: Diamond,
+  line: Slash,
+  arrow: MoveRight,
 };
 
 export const LayersTree: React.FC<Props> = ({
@@ -59,7 +74,11 @@ export const LayersTree: React.FC<Props> = ({
       : childPieces(sketch.pieces, frameId, parentId).reverse()
     ).map((p) => {
       const Icon =
-        p.kind === 'icon' ? (lucideIcon(p.icon) ?? Shapes) : KIND_ICON[p.kind];
+        p.kind === 'icon'
+          ? (lucideIcon(p.icon) ?? Shapes)
+          : p.kind === 'shape'
+            ? SHAPE_ICON[p.shape]
+            : KIND_ICON[p.kind];
       const kids = childPieces(sketch.pieces, frameId, p.id);
       const open = !collapsed.has(p.id);
       return (
@@ -126,8 +145,7 @@ export const LayersTree: React.FC<Props> = ({
       <ul>
         {sketch.frames.map((f) => {
           const open = !collapsed.has(f.id);
-          const frameSelected =
-            selection?.kind === 'frame' && selection.id === f.id;
+          const frameSelected = selectedFrameIds(selection).includes(f.id);
           return (
             <li key={f.id}>
               <div

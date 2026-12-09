@@ -8,31 +8,35 @@ import {
   Copy,
   CopyPlus,
   Download,
-  ExternalLink,
-  Loader2,
-  Share2,
-  Upload,
-  X,
+  Link2,
+  Plus,
+  Users2,
 } from 'lucide-react';
-import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
-import {
-  RUBRIC_TEMPLATE_CSV,
-  RUBRIC_TEMPLATE_SHEET_URL,
-} from '@/config/rubricTemplate';
+import type { Rubric } from '@/types';
 import { useDialog } from '@/context/useDialog';
 import {
   suggestDuplicateTitle,
   useLibraryDuplicate,
 } from '@/components/common/library';
-import { useRubrics } from '@/hooks/useRubrics';
-import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
+import { useRubrics, type UseRubricsResult } from '@/hooks/useRubrics';
+import { rubricToCsv } from '@/utils/rubricCsv';
 import { rubricTotalPoints, withFittedScale } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
+import { Button } from '@/components/common/Button';
+import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
+import type { RubricFromSend } from '@/utils/import/rubricFromSend';
 import { isScoringGuide } from '@/utils/rubricGuide';
 import { validateRubric } from '@/utils/rubricValidate';
+import { blankRubric } from '@/utils/rubricBlank';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
+import {
+  FIXTURE_RUBRIC_AI,
+  useRubricAiImport,
+} from '@/hooks/useRubricAiImport';
+import { RubricImportWizard } from '@/components/import/RubricImportWizard';
+import { librarySharePath } from '@/utils/shareRoutes';
+import { RubricPlcShareDialog } from '@/components/import/RubricPlcShareDialog';
 
 export interface RubricBuilderPanelProps {
   questionId: string;
@@ -47,12 +51,9 @@ export interface RubricBuilderPanelProps {
   requiredTotal?: number;
   /** Attaching scores the rubric out of these points, the question's worth on an assigned quiz. */
   fitTotal?: number;
+  /** Replaces the live library, for the dev page. */
+  source?: UseRubricsResult;
 }
-
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
-const inputClass =
-  'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
 // Order-stable projection of the meaningful fields, used to detect unsaved
 // edits without false-positiving on key insertion order.
@@ -74,37 +75,10 @@ const rubricSignature = (r: Rubric): string =>
     ]),
   ]);
 
-const newLevel = (points: number): RubricLevel => ({
-  id: crypto.randomUUID(),
-  label: '',
-  points,
+const stamped = (r: Rubric): Rubric => ({
+  ...withFittedScale(r),
+  updatedAt: Date.now(),
 });
-
-const newCriterion = (): RubricCriterion => ({
-  id: crypto.randomUUID(),
-  name: '',
-  levels: [newLevel(0), newLevel(1)],
-});
-
-const blankRubric = (): Rubric => {
-  const now = Date.now();
-  return {
-    id: crypto.randomUUID(),
-    title: '',
-    criteria: [newCriterion()],
-    createdAt: now,
-    updatedAt: now,
-  };
-};
-
-// Accepts a bare share id or a pasted rubric share link.
-const extractShareId = (input: string): string => {
-  const trimmed = input.trim();
-  const link = parseLibraryShareLink(trimmed);
-  if (link) return link.shareId;
-  const segments = trimmed.split(/[?#]/)[0].split('/').filter(Boolean);
-  return segments[segments.length - 1] ?? '';
-};
 
 export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   existingSnapshot,
@@ -115,9 +89,10 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   attachLabel = 'Attach to question',
   requiredTotal,
   fitTotal,
+  source,
 }) => {
-  const { rubrics, saveRubric, shareRubric, importSharedRubric } =
-    useRubrics(teacherUid);
+  const live = useRubrics(source ? undefined : teacherUid);
+  const { rubrics, saveRubric, shareRubric } = source ?? live;
   const { showConfirm } = useDialog();
   const [duplicateStatus, setDuplicateStatus] = useState<{
     message: string;
@@ -150,39 +125,19 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   // save), so destructive loads can tell edited drafts from untouched ones.
   const loadedSignatureRef = useRef<string | null>(null);
   loadedSignatureRef.current ??= rubricSignature(draft);
-  const [csvErrors, setCsvErrors] = useState<
-    Array<{ line: number; reason: string }>
-  >([]);
-  const [csvWarnings, setCsvWarnings] = useState<
-    Array<{ line: number; reason: string }>
-  >([]);
+  const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [importCode, setImportCode] = useState('');
-  const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [importSuccess, setImportSuccess] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [showCsvHelp, setShowCsvHelp] = useState(false);
-  const [csvDragOver, setCsvDragOver] = useState(false);
+  const [plcTarget, setPlcTarget] = useState<Rubric | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const liveAi = useRubricAiImport();
+  const rubricAi = source ? FIXTURE_RUBRIC_AI : liveAi;
   // Remounts the rubric modal when a library pick or CSV replaces the draft.
   const [loadCount, setLoadCount] = useState(0);
   const [levelOrder, switchLevelOrder] = useRubricLevelOrder();
-
-  const handleDownloadTemplate = () => {
-    const blob = new Blob([RUBRIC_TEMPLATE_CSV], {
-      type: 'text/csv;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'rubric-template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   const errors = useMemo(() => validateRubric(draft), [draft]);
   const guide = isScoringGuide(draft);
@@ -200,27 +155,6 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     !!libraryCopy &&
     libraryCopy.updatedAt > existingSnapshot.updatedAt;
 
-  const handleImportFile = async (file: File) => {
-    const text = await file.text();
-    const result = parseRubricCsv(text);
-    setCsvErrors(result.errors);
-    setCsvWarnings(result.warnings);
-    if (result.rubric) {
-      const now = Date.now();
-      // The parser only ever supplies criteria, plus a generic placeholder
-      // title and no description — so keep whatever the teacher already typed.
-      const importedTitle = result.rubric.title?.trim();
-      setDraft((prev) => ({
-        ...prev,
-        title: prev.title.trim() ? prev.title : (importedTitle ?? prev.title),
-        description: result.rubric?.description ?? prev.description,
-        criteria: result.rubric?.criteria ?? [],
-        updatedAt: now,
-      }));
-      setLoadCount((n) => n + 1);
-    }
-  };
-
   const handleExport = () => {
     const csv = rubricToCsv(draft);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -235,7 +169,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const handleSaveToLibrary = async () => {
     setSaveError(null);
     try {
-      await saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() });
+      await saveRubric(stamped(draft));
       loadedSignatureRef.current = rubricSignature(draft);
     } catch (err) {
       setSaveError(
@@ -282,7 +216,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const canShare = !!savedInLibrary && !draftDivergedFromLibrary;
   const shareBlockedReason = canShare
     ? null
-    : 'Save to library before sharing or duplicating.';
+    : 'Save to library before sharing or copying.';
 
   const handleShare = async () => {
     if (!savedInLibrary || draftDivergedFromLibrary) return;
@@ -309,189 +243,106 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     else setShareError('Could not copy — select and copy the link manually.');
   };
 
-  const handleImport = async () => {
-    const shareId = extractShareId(importCode);
-    if (!shareId) {
-      setImportError('Enter a share code or link.');
-      return;
-    }
-    setImporting(true);
-    setImportError(null);
-    setImportSuccess(null);
-    try {
-      await importSharedRubric(shareId);
-      setImportSuccess('Rubric imported into your library.');
-      setImportCode('');
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Import failed.');
-    } finally {
-      setImporting(false);
+  const loadRubric = (pickedId: string | null) =>
+    loadIntoDraft(rubrics.find((r) => r.id === pickedId) ?? null);
+  const draftEdited = () =>
+    rubricSignature(draft) !== loadedSignatureRef.current;
+  const confirmDiscard = () =>
+    showConfirm(
+      'Loading another rubric replaces the criteria and levels you have edited here. Save to library first if you want to keep them.',
+      {
+        title: 'Discard unsaved rubric edits?',
+        variant: 'warning',
+        confirmLabel: 'Discard and Load',
+      }
+    );
+  const loadIntoDraft = async (picked: Rubric | null, confirmed = false) => {
+    if (!confirmed && draftEdited() && !(await confirmDiscard())) return false;
+    const next = picked ? { ...picked } : blankRubric();
+    loadedSignatureRef.current = rubricSignature(next);
+    setDraft(next);
+    setLoadCount((n) => n + 1);
+    setImportWarnings([]);
+    setShareUrl(null);
+    setShareError(null);
+    setCopied(false);
+    return true;
+  };
+  // An imported rubric opens here unsaved; Save to library or Attach keeps it.
+  const loadImported = async (read: RubricFromSend) => {
+    // The discard question was asked before Import opened, so a paid AI read is never thrown away.
+    const loaded = await loadIntoDraft(
+      { ...blankRubric(), ...read.rubric },
+      true
+    );
+    if (loaded) {
+      // The new draft has unsaved changes compared to the library.
+      loadedSignatureRef.current = 'imported';
+      setImportWarnings(read.warnings);
     }
   };
-
-  const libraryField = (
-    <>
-      <div>
-        <label className={labelClass} htmlFor="rubric-library-select">
-          Library
-        </label>
-        <select
-          id="rubric-library-select"
-          {...tourTypeAttr('quiz-rubric.builder-library', 'quiz')}
-          className={`${inputClass} appearance-none`}
-          value=""
-          onChange={async (e) => {
-            const pickedId = e.target.value;
-            if (rubricSignature(draft) !== loadedSignatureRef.current) {
-              const ok = await showConfirm(
-                'Loading another rubric replaces the criteria and levels you have edited here. Save to library first if you want to keep them.',
-                {
-                  title: 'Discard unsaved rubric edits?',
-                  variant: 'warning',
-                  confirmLabel: 'Discard and Load',
-                }
-              );
-              if (!ok) return;
-            }
-            const picked = rubrics.find((r) => r.id === pickedId);
-            const next = picked ? { ...picked } : blankRubric();
-            loadedSignatureRef.current = rubricSignature(next);
-            setDraft(next);
-            setLoadCount((n) => n + 1);
-            setCsvErrors([]);
-            setCsvWarnings([]);
-            setShareUrl(null);
-            setShareError(null);
-            setCopied(false);
-          }}
-        >
-          <option value="">New rubric…</option>
-          {rubrics.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.title || 'Untitled rubric'}
-            </option>
-          ))}
-        </select>
-      </div>
-    </>
-  );
-  const importBox = (
-    <>
-      <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className={labelClass}>Import from code or link</p>
-        </div>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={importCode}
-            onChange={(e) => setImportCode(e.target.value)}
-            placeholder="Paste a share code or link"
-            aria-label="Rubric share code or link"
-            {...tourTypeAttr('quiz-rubric.builder-import-code', 'quiz')}
-            className={`${inputClass} flex-1`}
-          />
-          <button
-            onClick={() => void handleImport()}
-            disabled={importing || !importCode.trim()}
-            aria-label="Import shared rubric"
-            {...tourTypeAttr('quiz-rubric.builder-import', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
-          >
-            {importing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              'Import'
-            )}
-          </button>
-        </div>
-        {importError && (
-          <p className="text-xs text-rose-700" role="alert">
-            {importError}
-          </p>
-        )}
-        {importSuccess && (
-          <p className="text-xs text-emerald-700" role="status">
-            {importSuccess}
-          </p>
-        )}
-      </div>
-    </>
-  );
-  const actions = (
-    <>
-      <div className="flex gap-2">
-        {!guide && (
-          <button
-            onClick={() => setShowCsvHelp(true)}
-            {...tourTypeAttr('quiz-rubric.csv-import', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            Import CSV
-          </button>
-        )}
-        {/* no-tour-anchor: hidden file input opened by the Import CSV button */}
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          aria-label="Import rubric CSV"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void handleImportFile(file);
-            e.target.value = '';
-          }}
-        />
-        {!guide && (
-          <button
-            onClick={handleExport}
-            {...tourTypeAttr('quiz-rubric.csv-export', 'quiz')}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export CSV
-          </button>
-        )}
-        <button
-          onClick={() => void handleShare()}
-          disabled={!canShare || sharing}
-          {...tourTypeAttr('quiz-rubric.share', 'quiz')}
-          className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
-        >
-          {sharing ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Share2 className="w-3.5 h-3.5" />
-          )}
-          Share
-        </button>
-        <button
-          onClick={() => {
-            if (!savedInLibrary) return;
-            setDuplicateStatus(null);
-            void rubricDuplicate.duplicate(savedInLibrary);
-          }}
-          disabled={
-            !canShare ||
-            (!!savedInLibrary &&
-              rubricDuplicate.isDuplicating(savedInLibrary.id))
-          }
-          {...tourTypeAttr('quiz-rubric.duplicate', 'quiz')}
-          className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors disabled:opacity-40"
-        >
-          <CopyPlus className="w-3.5 h-3.5" />
-          Duplicate
-        </button>
-      </div>
-    </>
-  );
+  const picker: OverflowMenuItem[] = [
+    {
+      id: 'new',
+      label: 'New rubric',
+      icon: Plus,
+      onClick: () => void loadRubric(null),
+    },
+    ...rubrics.map((r) => ({
+      id: r.id,
+      label: r.title || 'Untitled rubric',
+      checked: r.id === draft.id,
+      onClick: () => void loadRubric(r.id),
+    })),
+  ];
+  const shareOrExplain = (run: () => void) => () => {
+    if (canShare) run();
+    else setShareError(shareBlockedReason);
+  };
+  const share: OverflowMenuItem[] = [
+    ...(guide
+      ? []
+      : [
+          {
+            id: 'csv-export',
+            label: 'Export CSV',
+            icon: Download,
+            onClick: handleExport,
+            anchor: tourTypeAttr('quiz-rubric.csv-export', 'quiz'),
+          },
+        ]),
+    {
+      id: 'share',
+      label: 'Get link',
+      icon: Link2,
+      loading: sharing,
+      disabled: sharing,
+      onClick: shareOrExplain(() => void handleShare()),
+      anchor: tourTypeAttr('quiz-rubric.share', 'quiz'),
+    },
+    {
+      id: 'share-with-plc',
+      label: 'Share with PLC',
+      icon: Users2,
+      onClick: shareOrExplain(() => setPlcTarget(savedInLibrary ?? null)),
+      anchor: tourTypeAttr('quiz-rubric.share-plc', 'quiz'),
+    },
+  ];
+  const settings: OverflowMenuItem[] = [
+    {
+      id: 'duplicate',
+      label: 'Make a copy',
+      icon: CopyPlus,
+      onClick: shareOrExplain(() => {
+        if (!savedInLibrary) return;
+        setDuplicateStatus(null);
+        void rubricDuplicate.duplicate(savedInLibrary);
+      }),
+      anchor: tourTypeAttr('quiz-rubric.duplicate', 'quiz'),
+    },
+  ];
   const messages = (
     <>
-      {shareBlockedReason && (
-        <p className="text-xs text-slate-600">{shareBlockedReason}</p>
-      )}
       {duplicateStatus && (
         <p
           className={`text-xs ${duplicateStatus.tone === 'success' ? 'text-emerald-700' : 'text-rose-700'}`}
@@ -531,21 +382,10 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
         </div>
       )}
 
-      {csvErrors.length > 0 && (
-        <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs space-y-1">
-          {csvErrors.map((e, i) => (
-            <p key={i}>
-              Line {e.line}: {e.reason}
-            </p>
-          ))}
-        </div>
-      )}
-      {csvWarnings.length > 0 && (
+      {importWarnings.length > 0 && (
         <div className="p-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs space-y-1">
-          {csvWarnings.map((w, i) => (
-            <p key={i}>
-              Line {w.line}: {w.reason}
-            </p>
+          {importWarnings.map((w, i) => (
+            <p key={i}>{w}</p>
           ))}
         </div>
       )}
@@ -567,185 +407,103 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
       )}
     </>
   );
-  const csvHelp = (
-    <>
-      {showCsvHelp && (
-        <div
-          className="fixed z-modal-deep-content inset-0 bg-slate-900/40 flex items-center justify-center p-4"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              setShowCsvHelp(false);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="CSV import format"
-            className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col max-h-full"
-          >
-            <header className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-              <h4 className="font-bold text-slate-900 text-sm">
-                Import rubric from CSV
-              </h4>
-              <button
-                autoFocus
-                onClick={() => setShowCsvHelp(false)}
-                aria-label="Close CSV import help"
-                {...tourTypeAttr('quiz-rubric.csv-help-close', 'quiz')}
-                className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-sm transition-colors focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </header>
-            <div className="p-4 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {RUBRIC_TEMPLATE_SHEET_URL && (
-                  <a
-                    href={RUBRIC_TEMPLATE_SHEET_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Open template in Sheets
-                  </a>
-                )}
-                <button
-                  onClick={handleDownloadTemplate}
-                  {...tourTypeAttr('quiz-rubric.csv-template', 'quiz')}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download template CSV
-                </button>
-              </div>
-              <button
-                onClick={() => {
-                  setShowCsvHelp(false);
-                  fileRef.current?.click();
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setCsvDragOver(true);
-                }}
-                onDragLeave={() => setCsvDragOver(false)}
-                {...tourTypeAttr('quiz-rubric.csv-drop', 'quiz')}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setCsvDragOver(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) {
-                    setShowCsvHelp(false);
-                    void handleImportFile(file);
-                  }
-                }}
-                className={`w-full flex flex-col items-center justify-center gap-1.5 py-8 border-2 border-dashed rounded-xl text-xs font-bold transition-colors ${
-                  csvDragOver
-                    ? 'border-brand-blue-primary bg-brand-blue-primary/5 text-brand-blue-primary'
-                    : 'border-slate-300 hover:border-brand-blue-primary/50 hover:bg-slate-50 text-slate-600'
-                }`}
-              >
-                <Upload className="w-5 h-5" />
-                Drop a CSV here, or click to choose a file
-              </button>
-              <p className="text-[11px] text-slate-600 text-center">
-                One row per criterion, 2 to 6 levels.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
-
   return (
-    // Keeps Escape in the rubric modal from also closing the host editor.
-    <div onKeyDown={(e) => e.stopPropagation()}>
-      <RubricTableModal
-        key={loadCount}
-        rubric={draft}
-        order={levelOrder}
-        onOrderChange={switchLevelOrder}
-        scores={new Map()}
-        onClose={onClose}
-        editStructure
-        controlled={{
-          draft,
-          setDraft,
-          toolbar: (
-            <div className="mb-4 space-y-3">
-              {isStale && (
-                <p className="flex items-center gap-2 text-sm font-semibold text-amber-800">
-                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
-                  Library copy changed. Re-attach to update.
-                </p>
-              )}
-              <div className="grid gap-3 md:grid-cols-2">
-                {libraryField}
-                {importBox}
-              </div>
-            </div>
-          ),
-          belowTable: (
-            <div className="mt-4 space-y-2">
-              {actions}
-              {messages}
-            </div>
-          ),
-          footer: (
-            <div className="flex flex-col items-center gap-2">
-              {totalMismatch && (
-                <p className="text-sm font-bold text-rose-700" role="alert">
-                  {`Total must be ${requiredTotal} points to match the main rubric.`}
-                </p>
-              )}
-              {refits && (
-                <p className="text-sm font-semibold text-slate-700">
-                  {`This question is worth ${fitTotal} ${fitTotal === 1 ? 'point' : 'points'}. The rubric will be scored out of ${fitTotal}.`}
-                </p>
-              )}
-              {attachError && (
-                <p className="text-sm font-bold text-rose-700" role="alert">
-                  {attachError}
-                </p>
-              )}
-              <div className="flex flex-wrap justify-center gap-3">
-                {existingSnapshot && (
-                  <button
-                    type="button"
-                    onClick={onDetach}
-                    {...tourTypeAttr('quiz-rubric.detach', 'quiz')}
-                    className="rounded-lg px-4 py-2.5 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-50"
-                  >
-                    Detach rubric
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleSaveToLibrary()}
-                  disabled={errors.length > 0}
-                  {...tourTypeAttr('quiz-rubric.save-library', 'quiz')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Save to library
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleAttach()}
-                  disabled={errors.length > 0 || totalMismatch || attaching}
-                  {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
-                >
-                  {attachLabel}
-                </button>
-              </div>
-            </div>
-          ),
-        }}
+    <>
+      {plcTarget && (
+        <RubricPlcShareDialog
+          rubric={plcTarget}
+          onStatus={(message, tone) => setDuplicateStatus({ message, tone })}
+          onClose={() => setPlcTarget(null)}
+        />
+      )}
+      {/* Outside the Escape-stopping wrapper so Escape still closes the wizard. */}
+      <RubricImportWizard
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        ai={rubricAi}
+        onRead={(read) => void loadImported(read)}
       />
-      {csvHelp}
-    </div>
+      {/* Keeps Escape in the rubric modal from also closing the host editor. */}
+      <div onKeyDown={(e) => e.stopPropagation()}>
+        <RubricTableModal
+          rubric={draft}
+          order={levelOrder}
+          onOrderChange={switchLevelOrder}
+          scores={new Map()}
+          onClose={onClose}
+          editStructure
+          controlled={{
+            draft,
+            setDraft,
+            picker,
+            loadKey: loadCount,
+            onImport: () =>
+              void (async () => {
+                if (draftEdited() && !(await confirmDiscard())) return;
+                setImportOpen(true);
+              })(),
+            share,
+            settings,
+            toolbar: isStale ? (
+              <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-amber-800">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                Library copy changed. Re-attach to update.
+              </p>
+            ) : undefined,
+            belowTable: <div className="mt-4 space-y-2">{messages}</div>,
+            footer: (
+              <div className="flex flex-col items-center gap-2">
+                {totalMismatch && (
+                  <p className="text-sm font-bold text-rose-700" role="alert">
+                    {`Total must be ${requiredTotal} points to match the main rubric.`}
+                  </p>
+                )}
+                {refits && (
+                  <p className="text-sm font-semibold text-slate-700">
+                    {`This question is worth ${fitTotal} ${fitTotal === 1 ? 'point' : 'points'}. The rubric will be scored out of ${fitTotal}.`}
+                  </p>
+                )}
+                {attachError && (
+                  <p className="text-sm font-bold text-rose-700" role="alert">
+                    {attachError}
+                  </p>
+                )}
+                <div className="flex flex-wrap justify-center gap-3">
+                  {existingSnapshot && (
+                    <button
+                      type="button"
+                      onClick={onDetach}
+                      {...tourTypeAttr('quiz-rubric.detach', 'quiz')}
+                      className="rounded-lg px-4 py-2.5 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-50"
+                    >
+                      Detach rubric
+                    </button>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={() => void handleSaveToLibrary()}
+                    disabled={errors.length > 0}
+                    {...tourTypeAttr('quiz-rubric.save-library', 'quiz')}
+                    variant="outline"
+                    textCase="sentence"
+                  >
+                    Save to library
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => void handleAttach()}
+                    disabled={errors.length > 0 || totalMismatch || attaching}
+                    {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
+                    textCase="sentence"
+                  >
+                    {attachLabel}
+                  </Button>
+                </div>
+              </div>
+            ),
+          }}
+        />
+      </div>
+    </>
   );
 };

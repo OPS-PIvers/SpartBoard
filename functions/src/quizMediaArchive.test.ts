@@ -95,6 +95,7 @@ import {
   MAX_ARCHIVE_ATTEMPTS,
   RECORDING_DRIVE_HOLD_MS,
   noDriveArchiveNotice,
+  parseArchiveRequest,
   AudioTooLongError,
   STUCK_ARCHIVE_AGE_MS,
   type ArchiveDeps,
@@ -283,6 +284,29 @@ function call(deps: ArchiveDeps, responseKey: string = RESPONSE_KEY) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+describe('parseArchiveRequest', () => {
+  const req = (artifactId: string) => ({
+    sessionId: 's1',
+    responseKey: 'r1',
+    questionId: 'q1',
+    artifactId,
+  });
+  it.each(['__reserved__', 'x'.repeat(1600), 'a/b'])(
+    'rejects an artifactId Firestore cannot use as a map key',
+    (artifactId) => {
+      expect(() => parseArchiveRequest(req(artifactId))).toThrow(
+        expect.objectContaining({ code: 'invalid-argument' })
+      );
+    }
+  );
+  it.each([crypto.randomUUID(), 'hw_scan-1_q-1', 'pg_scan1_2'])(
+    'accepts a stored artifact id',
+    (artifactId) => {
+      expect(parseArchiveRequest(req(artifactId)).artifactId).toBe(artifactId);
+    }
+  );
 });
 
 describe('pure helpers', () => {

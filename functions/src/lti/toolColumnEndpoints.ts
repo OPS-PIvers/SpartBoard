@@ -173,6 +173,10 @@ async function loadOwnedSession(
   const rawTitle: unknown = kind === 'va' ? s.activityTitle : s.quizTitle;
   const strings = (v: unknown): string[] =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  const classIds = strings(s.classIds);
+  let rosterIds = strings(s.rosterIds);
+  if (kind === 'quiz' && classIds.length === 0 && rosterIds.length === 0)
+    rosterIds = await paperStackRosterIds(db, uid, s, sessionId);
   return {
     sessionId,
     kind,
@@ -180,10 +184,34 @@ async function loadOwnedSession(
       typeof rawTitle === 'string' && rawTitle.trim()
         ? rawTitle.trim().slice(0, 200)
         : 'SpartBoard assignment',
-    classIds: strings(s.classIds),
-    rosterIds: strings(s.rosterIds),
+    classIds,
+    rosterIds,
     raw: s,
   };
+}
+
+/** A paper assignment saves no classes; the teacher's own printed stack names them. */
+export async function paperStackRosterIds(
+  db: admin.firestore.Firestore,
+  uid: string,
+  session: Record<string, unknown>,
+  sessionId: string
+): Promise<string[]> {
+  const assignmentId =
+    typeof session.assignmentId === 'string' ? session.assignmentId : sessionId;
+  const user = db.collection('users').doc(uid);
+  const assignment = (
+    await user.collection('quiz_assignments').doc(assignmentId).get()
+  ).data();
+  const batchId: unknown = assignment?.paperBatchId;
+  if (assignment?.paper !== true || typeof batchId !== 'string' || !batchId)
+    return [];
+  const ids: unknown = (
+    await user.collection('paper_batches').doc(batchId).get()
+  ).data()?.rosterIds;
+  return Array.isArray(ids)
+    ? ids.filter((x): x is string => typeof x === 'string')
+    : [];
 }
 
 /** D4: the caller's linked sections whose class or roster this session targets. */
@@ -365,13 +393,18 @@ function restOps(): RestOps | null {
     listGradingCategories: (s) => rest.listGradingCategories(creds, s),
     createGradingCategories: (s, c) =>
       rest.createGradingCategories(creds, s, c),
-    setColumnCategory: (s, col, cat) =>
-      rest.setColumnCategory(creds, s, col, cat),
+    setColumnCategory: (s, col, cat, max) =>
+      rest.setColumnCategory(creds, s, col, cat, max),
     getColumnCategory: (s, col) => rest.getColumnCategory(creds, s, col),
     publishColumn: (s, col) => rest.publishColumn(creds, s, col),
-    setColumnDue: (s, col, due) => rest.setColumnDue(creds, s, col, due),
+    getColumnTotal: (s, col) => rest.getColumnTotal(creds, s, col),
+    setColumnMaxPoints: (s, col, max, cat) =>
+      rest.setColumnMaxPoints(creds, s, col, max, cat),
+    setColumnDue: (s, col, due, max) =>
+      rest.setColumnDue(creds, s, col, due, max),
     listColumnGrades: (s, col) => rest.listColumnGrades(creds, s, col),
     setExceptions: (s, rows) => rest.setExceptions(creds, s, rows),
+    setGrades: (s, rows) => rest.setGrades(creds, s, rows),
     listEnrollments: (s) => rest.listEnrollments(creds, s),
   };
 }
@@ -786,6 +819,7 @@ export const ltiPushToolColumnV1 = onCall(
     const resourceId = toolColumnResourceId(session.kind, session.sessionId);
 
     const outcomes = [];
+    const fixedColumnIds = new Set<string>();
     for (const section of targets) {
       try {
         // A course link alone isn't authority to write grades; the caller must teach the section now.
@@ -821,6 +855,7 @@ export const ltiPushToolColumnV1 = onCall(
             create,
             categoryId: pickedCategories.get(section.contextId) ?? null,
             dueDate,
+            fixedColumnIds,
           })
         );
       } catch (err) {

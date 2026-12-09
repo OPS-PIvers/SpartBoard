@@ -1,7 +1,13 @@
 import { deleteField } from 'firebase/firestore';
+import type { QuizScoreVisibility } from '@/types';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 import { isFocusLevel } from '@/utils/pageProtections';
-import type { QuizResponse, QuizSessionOptions } from '@/types';
+import {
+  RESULTS_PROTECTION_DEFAULTS,
+  type QuizResponse,
+  type QuizSessionOptions,
+  type ResultsProtection,
+} from '@/types';
 
 export const HAND_RAISE_GATE_TIMEOUT_MS = 5000;
 
@@ -30,6 +36,8 @@ type SessionGates = {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
   pageProtectionsOn: boolean;
+  /** Flag previous-attempt-answers; absent reads as off. */
+  previousAnswersOn?: boolean;
   /** False for a Quiz assessment: game extras are written off. */
   reviewGame: boolean;
 };
@@ -37,7 +45,8 @@ type SessionGates = {
 /** Options mirrored onto the session doc; a `gate` limits writing only, since a clear always moves toward off. */
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
-  gate?: 'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'reviewGame';
+  gate?:
+    'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'previousAnswersOn' | 'reviewGame';
 }> = [
   { key: 'tabWarningsEnabled' },
   { key: 'tabWarningThreshold' },
@@ -59,6 +68,9 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'readAloudAll' },
   { key: 'showScoreOnSubmit', gate: 'scoreOnSubmitOn' },
   { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
+  { key: 'showPreviousAnswers', gate: 'previousAnswersOn' },
+  { key: 'showPreviousVerdicts', gate: 'previousAnswersOn' },
+  { key: 'allowPreviousAnswerCopy', gate: 'previousAnswersOn' },
 ];
 
 /** Flatten session-option toggles onto the session doc's mirror fields. */
@@ -107,6 +119,108 @@ export function sessionOptionsToSessionPatch(
   // switch raise hand on inside a force-off building. Running sessions keep
   // the value they were created with.
   return patch;
+}
+
+/** Create path: the previous-answer switches, only with the flag, more than one attempt and the first switch on. */
+export function previousAnswersSessionFields(
+  on: boolean,
+  o: Pick<
+    QuizSessionOptions,
+    'showPreviousAnswers' | 'showPreviousVerdicts' | 'allowPreviousAnswerCopy'
+  >,
+  attemptLimit: number | null | undefined
+): {
+  showPreviousAnswers?: true;
+  showPreviousVerdicts?: true;
+  allowPreviousAnswerCopy?: true;
+} {
+  if (!on || attemptLimit === 1 || o.showPreviousAnswers !== true) return {};
+  return {
+    showPreviousAnswers: true,
+    ...(o.showPreviousVerdicts === true ? { showPreviousVerdicts: true } : {}),
+    ...(o.allowPreviousAnswerCopy === true
+      ? { allowPreviousAnswerCopy: true }
+      : {}),
+  };
+}
+
+/** Protection for results shown on submit: only with per-question results on (flag submit-results-publish). */
+export function submitResultsProtection(
+  o: Pick<
+    QuizSessionOptions,
+    'showScoreOnSubmit' | 'showRightWrongOnSubmit' | 'resultsProtection'
+  >
+): ResultsProtection | null {
+  if (o.showScoreOnSubmit !== true || o.showRightWrongOnSubmit !== true)
+    return null;
+  return o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS;
+}
+
+/** Create path: the session's `protection` field for on-submit results, or nothing. */
+export function submitProtectionField(
+  o: Parameters<typeof submitResultsProtection>[0]
+): { protection?: ResultsProtection } {
+  const protection = submitResultsProtection(o);
+  return protection ? { protection } : {};
+}
+
+/** Settings edit: the new results protection, a clear, or undefined to leave it alone. */
+export function submitProtectionEdit(
+  row:
+    | {
+        sessionOptions?: QuizSessionOptions;
+        scoreVisibility?: QuizScoreVisibility;
+      }
+    | undefined,
+  edits: Partial<Record<keyof QuizSessionOptions, unknown>> | undefined,
+  on: boolean
+): ResultsProtection | ReturnType<typeof deleteField> | undefined {
+  if (!on || !row || !edits) return undefined;
+  const touched = (
+    [
+      'showScoreOnSubmit',
+      'showRightWrongOnSubmit',
+      'resultsProtection',
+    ] as const
+  ).some((k) => k in edits);
+  if (!touched) return undefined;
+  const pick = <K extends keyof QuizSessionOptions>(k: K) =>
+    (k in edits ? edits[k] : row.sessionOptions?.[k]) as QuizSessionOptions[K];
+  const next = submitResultsProtection({
+    showScoreOnSubmit: pick('showScoreOnSubmit'),
+    showRightWrongOnSubmit: pick('showRightWrongOnSubmit'),
+    resultsProtection: pick('resultsProtection'),
+  });
+  if (next) return next;
+  // A published class keeps the protection it was published with.
+  const published = (row.scoreVisibility ?? 'none') !== 'none';
+  return published ? undefined : deleteField();
+}
+
+/** Publish and Unpublish set the matching on-submit switches, so the Results step reads the same level. */
+export function publishSubmitLevelWrites(
+  visibility: QuizScoreVisibility,
+  protection: ResultsProtection | undefined,
+  apply: boolean
+): { session: Record<string, unknown>; assignment: Record<string, unknown> } {
+  if (!apply) return { session: {}, assignment: {} };
+  const score = visibility !== 'none';
+  const perQuestion =
+    visibility === 'score-and-responses' ||
+    visibility === 'score-responses-and-answers';
+  return {
+    session: {
+      showScoreOnSubmit: score,
+      showRightWrongOnSubmit: perQuestion,
+    },
+    assignment: {
+      'sessionOptions.showScoreOnSubmit': score,
+      'sessionOptions.showRightWrongOnSubmit': perQuestion,
+      ...(score
+        ? { 'sessionOptions.resultsProtection': protection ?? null }
+        : {}),
+    },
+  };
 }
 
 /** True when a response holds a handwritten paper answer the worker or an edit can rewrite. */

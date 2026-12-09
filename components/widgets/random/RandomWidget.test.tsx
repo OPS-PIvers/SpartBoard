@@ -4,10 +4,41 @@ import { RandomWidget } from './RandomWidget';
 import { useDashboard } from '@/context/useDashboard';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { WidgetData, RandomConfig, RandomGroup } from '@/types';
+import { Dashboard, WidgetData, RandomConfig, RandomGroup } from '@/types';
 import * as audioUtils from './audioUtils';
 
 vi.mock('@/context/useDashboard');
+const canvasBoard = vi.hoisted(() => ({
+  current: null as Dashboard | null,
+}));
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  useDashboardCanvasStateGetter: () => () => ({
+    activeDashboard: canvasBoard.current,
+    selectedWidgetId: null,
+    selectedWidgetIds: [],
+    groupBuildMode: false,
+    zoom: 1,
+    isActiveBoardReadOnly: false,
+  }),
+}));
+
+const dnd = vi.hoisted(() => ({
+  dragEnd: null as null | ((e: never) => void),
+}));
+vi.mock('@dnd-kit/core', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('@dnd-kit/core')>();
+  return {
+    ...orig,
+    DndContext: (props: import('@dnd-kit/core').DndContextProps) => {
+      const Real = orig.DndContext;
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- prop callback
+      const onEnd = props.onDragEnd;
+      dnd.dragEnd = onEnd ? (e) => onEnd(e) : null;
+      return <Real {...props} />;
+    },
+  };
+});
 
 // The widget reads both roster-groups gates. Default them OFF so these suites
 // exercise the pre-feature behaviour; the group tests opt in explicitly.
@@ -187,8 +218,8 @@ describe('RandomWidget', () => {
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.getByText('Charlie')).toBeInTheDocument();
     // Default group names
-    expect(screen.getByText('Group 1')).toBeInTheDocument();
-    expect(screen.getByText('Group 2')).toBeInTheDocument();
+    expect(screen.getByText('Blue Barracudas')).toBeInTheDocument();
+    expect(screen.getByText('Red Raccoons')).toBeInTheDocument();
   });
 
   describe('Jigsaw mode', () => {
@@ -508,8 +539,14 @@ describe('RandomWidget', () => {
       expect.objectContaining({
         config: expect.objectContaining({
           teams: expect.arrayContaining([
-            expect.objectContaining({ name: 'Group 1', linkedGroupId: 'g1' }),
-            expect.objectContaining({ name: 'Group 2', linkedGroupId: 'g2' }),
+            expect.objectContaining({
+              name: 'Blue Barracudas',
+              linkedGroupId: 'g1',
+            }),
+            expect.objectContaining({
+              name: 'Red Raccoons',
+              linkedGroupId: 'g2',
+            }),
           ]) as unknown,
         }) as unknown,
       })
@@ -557,13 +594,15 @@ describe('RandomWidget', () => {
       }) as unknown as WidgetData;
     const renderOn = (widgets: WidgetData[], connections: unknown[] = []) => {
       connectionsOnMock.mockReturnValue(true);
+      const activeDashboard = {
+        widgets: [groupsWidget, ...widgets],
+        sharedGroups: [],
+        connections,
+      };
+      canvasBoard.current = activeDashboard as unknown as Dashboard;
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         ...mockDashboardContext,
-        activeDashboard: {
-          widgets: [groupsWidget, ...widgets],
-          sharedGroups: [],
-          connections,
-        },
+        activeDashboard,
       });
       render(<RandomWidget widget={groupsWidget} />);
       fireEvent.click(
@@ -975,7 +1014,7 @@ describe('RandomWidget — class groups', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    canAccessFeatureMock.mockImplementation((id) => id !== 'group-maker-looks');
+    canAccessFeatureMock.mockImplementation(() => true);
     rosterGroupsRolloutMock.mockReturnValue({ enabled: true });
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
@@ -1362,8 +1401,8 @@ describe('RandomWidget — groups mode by group count', () => {
 
   it('shows one empty group card per requested group before any pick', () => {
     render(<RandomWidget widget={countWidget({ numGroups: 6 })} />);
-    expect(screen.getByText('Group 6')).toBeInTheDocument();
-    expect(screen.queryByText('Group 7')).not.toBeInTheDocument();
+    expect(screen.getByText('Teal Turtles')).toBeInTheDocument();
+    expect(screen.queryByText('Pink Pelicans')).not.toBeInTheDocument();
   });
 
   it('the stepper writes numGroups in count mode', () => {
@@ -1635,6 +1674,119 @@ describe('RandomWidget avoid recent partners', () => {
     expect(config.recentGroupings?.[1].groups.map((g) => g.names)).toEqual(
       made.map((g) => g.names)
     );
+  });
+
+  const baseWidget = (config: Partial<RandomConfig>) => ({
+    id: 'test-id',
+    type: 'random' as const,
+    config: {
+      firstNames: 'A\nB\nC\nD',
+      lastNames: '',
+      rosterMode: 'custom',
+      mode: 'groups',
+      groupSize: 2,
+      soundEnabled: false,
+      avoidRecentPartners: true,
+      recentGroupings: [
+        {
+          scope: 'custom',
+          groups: [{ names: ['A', 'B'] }, { names: ['C', 'D'] }],
+        },
+      ],
+      ...config,
+    } as RandomConfig,
+    x: 0,
+    y: 0,
+    w: 300,
+    h: 200,
+    z: 1,
+    flipped: false,
+  });
+
+  const setup = () => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
+      mockDashboardContext
+    );
+  };
+
+  const lastConfig = () => {
+    const call = mockUpdateWidget.mock.calls.find(
+      ([id, u]) =>
+        id === 'test-id' &&
+        'lastResult' in (((u as Partial<WidgetData>).config ?? {}) as object)
+    ) as [string, Partial<WidgetData>] | undefined;
+    return call?.[1].config as RandomConfig;
+  };
+
+  const shown: RandomGroup[] = [
+    { id: 'g1', names: ['A', 'B'] },
+    { id: 'g2', names: ['C', 'D'] },
+  ];
+
+  it('records nothing for Rotate without locks', () => {
+    setup();
+    render(<RandomWidget widget={baseWidget({ lastResult: shown })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate groups' }));
+    expect(lastConfig()).not.toHaveProperty('recentGroupings');
+  });
+
+  it('adds a round when Rotate moves locked-around students', () => {
+    setup();
+    render(
+      <RandomWidget
+        widget={baseWidget({
+          firstNames: 'A\nB\nC\nD\nE\nF',
+          lastResult: [
+            { id: 'g1', names: ['A', 'B'] },
+            { id: 'g2', names: ['C', 'D'] },
+            { id: 'g3', names: ['E', 'F'] },
+          ],
+          lockedNames: ['A'],
+        })}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate groups' }));
+    const config = lastConfig();
+    const rotated = config.lastResult as RandomGroup[];
+    expect(config.recentGroupings).toHaveLength(2);
+    expect(config.recentGroupings?.[1].groups.map((g) => g.names)).toEqual(
+      rotated.map((g) => g.names)
+    );
+  });
+
+  const drag = (name: string, from: string, to: string) =>
+    act(() => {
+      (dnd.dragEnd as ((e: unknown) => void) | null)?.({
+        active: { data: { current: { name, sourceZoneId: from } } },
+        over: { id: `group:${to}` },
+      });
+    });
+
+  it('replaces the matching newest round when a student is dragged', () => {
+    setup();
+    render(<RandomWidget widget={baseWidget({ lastResult: shown })} />);
+    drag('A', 'g1', 'g2');
+    const config = lastConfig();
+    expect(config.recentGroupings).toHaveLength(1);
+    expect(config.recentGroupings?.[0].groups.map((g) => g.names)).toEqual(
+      (config.lastResult as RandomGroup[]).map((g) => g.names)
+    );
+  });
+
+  it('keeps a stored round when the first drag lands on placeholders', () => {
+    setup();
+    vi.spyOn(crypto, 'randomUUID')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000001')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000002');
+    render(<RandomWidget widget={baseWidget({})} />);
+    drag('A', 'roster', '00000000-0000-4000-8000-000000000001');
+    const stored = lastConfig().recentGroupings;
+    expect(stored?.[0].groups.map((g) => g.names)).toEqual([
+      ['A', 'B'],
+      ['C', 'D'],
+    ]);
   });
 
   it('changes nothing with the setting off', async () => {

@@ -1,5 +1,6 @@
 // Whole-course import from a Schoology export: a checklist that mirrors the course's folders (IMPORT.md D19–D24).
 
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -34,6 +35,8 @@ import { runPool } from '@/utils/cartridgeBankImport';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
 import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -333,22 +336,25 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
               <span>{aiParse.message}</span>
             </div>
             <div className="flex justify-center gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => nextReview(row.id, 'skipped')}
                 {...tourAttr('import-course.review-skip')}
-                className="rounded-xl px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
+                variant="quiet"
+                textCase="sentence"
+                shape="xl"
               >
                 Skip
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => void convert(row)}
                 {...tourAttr('import-course.review-retry')}
-                className="rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark"
+                textCase="sentence"
+                shape="xl"
               >
                 Try again
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -446,42 +452,43 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       />
     );
   }
-
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
   const chosen = parser.length + ai.length;
   const footer = (
     <div className="flex items-center justify-center gap-3 px-6 py-3 bg-white">
-      <button
+      <Button
         type="button"
         onClick={close}
         disabled={busy}
         {...tourAttr('import-course.cancel')}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         {phase.kind === 'finished' ? 'Done' : 'Cancel'}
-      </button>
+      </Button>
       {read.kind === 'ready' && phase.kind === 'checklist' && (
-        <button
+        <Button
           type="button"
           onClick={() => void start()}
           disabled={chosen === 0 || !courseName}
           {...tourAttr('import-course.import')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="h-4 w-4" />
           Import {plural(chosen, 'item')}
-        </button>
+        </Button>
       )}
       {phase.kind === 'finished' && failed.length > 0 && (
-        <button
+        <Button
           type="button"
           onClick={() => void runSave(failed)}
           {...tourAttr('import-course.retry')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -541,12 +548,13 @@ const Checklist: React.FC<ChecklistProps> = ({
   return (
     <div className="space-y-4">
       <div>
-        <label
+        <SectionLabel
+          size="xs"
+          weight="black"
           htmlFor="course-import-folder-name"
-          className="mb-1.5 block text-xs font-black uppercase tracking-widest text-slate-500"
         >
           Folder name
-        </label>
+        </SectionLabel>
         <input
           id="course-import-folder-name"
           type="text"
@@ -595,13 +603,12 @@ const Checklist: React.FC<ChecklistProps> = ({
 
       {pictureCount > 0 && (
         <label className="flex items-start gap-2 text-xs text-slate-700">
-          <input
-            type="checkbox"
-            {...tourAttr('import-course.share-pictures')}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+          <Checkbox
+            anchor={tourAttr('import-course.share-pictures')}
             checked={sharePictures}
             disabled={!canUploadPictures}
-            onChange={(e) => onSharePictures(e.target.checked)}
+            onChange={(checked) => onSharePictures(checked)}
+            className="mt-0.5"
           />
           <span>
             {canUploadPictures
@@ -702,23 +709,24 @@ const FinishScreen: React.FC<{
           {plural(aiLeft, 'page')} to make with AI. Each one opens for you to
           check before it saves.
         </p>
-        <button
+        <Button
           type="button"
           onClick={onReview}
           {...tourAttr('import-course.review')}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="xl"
         >
           {aiLeft > MAX_AI_CONVERSIONS_PER_IMPORT
             ? `Review the next ${MAX_AI_CONVERSIONS_PER_IMPORT}`
             : 'Review pages'}
-        </button>
+        </Button>
       </section>
     )}
     {links.length > 0 && (
       <section className="space-y-2 border-t border-slate-200 pt-4">
-        <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h4" size="xs" weight="black" space="none">
           Links
-        </h4>
+        </SectionLabel>
         <ul className="space-y-1">
           {links.map((r) => (
             <li key={r.id} className="flex items-center gap-2 text-sm">

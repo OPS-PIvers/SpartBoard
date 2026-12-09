@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, {
   useContext,
   useLayoutEffect,
@@ -69,6 +71,7 @@ import {
   RestrictionsPicker,
   RestrictionsPickerCandidate,
 } from './RestrictionsPicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RosterEditorModalProps {
   isOpen: boolean;
@@ -119,6 +122,8 @@ interface RosterEditorModalProps {
     staff: SupportStaffListEntry[];
     names: Record<string, string>;
   };
+  /** False skips the open animation, for a class switch or reload while the editor is already showing. */
+  animateIn?: boolean;
 }
 
 const rosterFingerprint = (students: Student[]): string =>
@@ -159,6 +164,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   supportStaffFixture,
   classActions,
   classExtras,
+  animateIn = true,
 }) => {
   const { t } = useTranslation();
   const isPage = variant === 'page';
@@ -611,15 +617,16 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       className={`flex flex-col gap-3 min-h-0 ${isPage ? 'flex-1 min-w-0 px-4 pt-4 pb-6 md:px-6 md:pt-5' : 'h-full'}`}
     >
       <div className="flex flex-wrap items-center gap-3 shrink-0">
-        <input
-          className="flex-1 min-w-[240px] px-3 py-2 text-base border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold"
+        <TextField
           placeholder={t('sidebar.classes.classNamePlaceholder', {
             defaultValue: 'Class Name',
           })}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={setName}
           autoFocus
-          {...tourAttr('roster-editor.name')}
+          anchor={tourAttr('roster-editor.name')}
+          size="lg"
+          className="flex-1 min-w-[240px] font-bold"
         />
         {bellPeriodOptions && bellChoices.length > 0 && (
           <label className="flex items-center gap-2 text-xs font-bold text-slate-600">
@@ -923,16 +930,19 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                   ))}
                 </ul>
                 <div className="p-3 sticky bottom-0 bg-slate-50/80 backdrop-blur-xs border-t border-slate-200">
-                  <button
+                  <Button
                     onClick={addRow}
                     {...tourAttr('roster-editor.add-student')}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+                    type="button"
+                    variant="outline"
+                    textCase="sentence"
+                    fullWidth
                   >
                     <Plus size={16} />
                     {t('sidebar.classes.addStudent', {
                       defaultValue: 'Add Student',
                     })}
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -947,6 +957,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       <Modal
         isOpen={isOpen}
         onClose={() => void requestClose()}
+        animateIn={animateIn}
         allowFullscreen
         maxWidth="max-w-5xl"
         className="h-[85vh]"
@@ -974,6 +985,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={() => void requestClose()}
+      animateIn={animateIn}
       fullscreen
       onFullscreenChange={(next) => {
         if (!next) void requestClose();
@@ -1299,18 +1311,20 @@ const RosterEmptyState: React.FC<RosterEmptyStateProps> = ({
       <Users size={32} />
     </div>
     <div className="flex flex-col gap-1">
-      <p className="font-black uppercase tracking-widest text-slate-500 text-sm">
+      <SectionLabel as="p" size="sm" weight="black" space="none">
         {title}
-      </p>
+      </SectionLabel>
       <p className="text-xs text-slate-400 max-w-xs">{subtitle}</p>
     </div>
-    <button
+    <Button
       onClick={onAdd}
       {...anchorProps}
-      className="mt-2 flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+      type="button"
+      textCase="sentence"
+      className="mt-2"
     >
       <Plus size={16} /> {addLabel}
-    </button>
+    </Button>
   </div>
 );
 
@@ -1363,10 +1377,21 @@ const classLabel = (r: ClassRoster, props: ClassNavProps) =>
 /** Option A: the teacher's classes down the left of the Edit Class page, styled like the team page rail. */
 const ClassRail: React.FC<ClassNavProps> = (props) => {
   const { listLabel, count } = useClassNavLabels();
+  const navRef = useRef<HTMLElement>(null);
+  // The page remounts on a class switch, so bring the open class back into view in a long rail.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !on) return;
+    // Layout offsets, not rects: the opening zoom scales rects. 24 keeps the rail's bottom padding.
+    const end = on.offsetTop + on.offsetHeight + 24 - nav.clientHeight;
+    if (end > nav.scrollTop) nav.scrollTop = end;
+  }, [props.currentId]);
   return (
     <nav
+      ref={navRef}
       aria-label={listLabel}
-      className="hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
+      className="relative hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
     >
       <p className="px-3 pt-2 pb-1.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
         {listLabel}

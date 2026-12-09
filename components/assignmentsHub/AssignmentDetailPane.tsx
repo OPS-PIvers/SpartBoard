@@ -5,6 +5,7 @@
 // only (useAssignmentPseudonyms.ts contract) — mini-app doesn't need a name
 // map keyed by uid since its submissions ARE keyed by the resolved pseudonym.
 
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useLayoutEffect,
@@ -39,7 +40,7 @@ import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import {
   applyWindowEdit,
-  storedResourceAvailability,
+  storedWhenAvailability,
   closesBeforeOpens,
 } from '@/utils/assignAvailability';
 import { AssignmentStatusChip } from './AssignmentStatusChip';
@@ -58,7 +59,9 @@ import type {
   QuizPlcActions,
   UnifiedAssignmentRow,
 } from './useUnifiedAssignments';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const SCHOOLOGY_PREFIX = 'schoology:';
 
 const STATUS_ORDER = [
@@ -103,11 +106,16 @@ const RosterRow: React.FC<{
           )}
       </div>
       {row.skipped ? (
-        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+        <StatusBadge
+          tone="warn"
+          size="xs"
+          uppercase={false}
+          className="shrink-0"
+        >
           {t('assignmentsHub.detail.skippedStatus', {
             defaultValue: 'Skipped',
           })}
-        </span>
+        </StatusBadge>
       ) : row.removed ? (
         <span className="shrink-0 text-xs font-medium text-slate-400">
           {t('assignmentsHub.detail.removedStatus', {
@@ -189,7 +197,7 @@ export const AssignmentDetailPane: React.FC<{
   // changes, instead of an effect that would cause a redundant extra render.
   const toDraft = (r: UnifiedAssignmentRow): AssignTargetingValue => ({
     ...assignmentRowToTargetingValue(r),
-    availability: storedResourceAvailability(r, [], rowWorkKind(r)),
+    availability: storedWhenAvailability(r, [], rowWorkKind(r)),
   });
   const [prevRowId, setPrevRowId] = useState(row.id);
   const [editing, setEditing] = useState(false);
@@ -213,6 +221,8 @@ export const AssignmentDetailPane: React.FC<{
     editTokenRef.current += 1;
   }, [row.id]);
   const openEditor = () => {
+    // A wall's classes change through Assign; it has no student picks to edit.
+    if (row.kind === 'activity-wall') return;
     editTokenRef.current += 1;
     setEditing(true);
   };
@@ -577,14 +587,13 @@ export const AssignmentDetailPane: React.FC<{
                   defaultValue: 'Close now',
                 })}
               </button>
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={openEditor}
-                {...tourAttr('assignments-hub.edit')}
-                className="text-xs font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors"
+                anchor={tourAttr('assignments-hub.edit')}
+                tone="brand"
               >
                 {t('assignmentsHub.detail.edit', { defaultValue: 'Edit' })}
-              </button>
+              </TextLinkButton>
             </div>
           )}
         </div>
@@ -717,7 +726,7 @@ export const AssignmentDetailPane: React.FC<{
             )}
           </div>
         )}
-        {editing && (
+        {editing && row.kind !== 'activity-wall' && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
             <AssignTargetingSection
               rosters={matchedRosters}
@@ -765,8 +774,7 @@ export const AssignmentDetailPane: React.FC<{
               </p>
             )}
             <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => {
                   editTokenRef.current += 1;
                   setEditing(false);
@@ -774,12 +782,12 @@ export const AssignmentDetailPane: React.FC<{
                   setSaveError(null);
                 }}
                 disabled={saving}
-                {...tourAttr('assignments-hub.edit-cancel')}
-                className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40"
+                anchor={tourAttr('assignments-hub.edit-cancel')}
+                tone="quiet"
               >
                 {t('assignmentsHub.detail.cancel', { defaultValue: 'Cancel' })}
-              </button>
-              <button
+              </TextLinkButton>
+              <Button
                 type="button"
                 onClick={handleSave}
                 {...tourAttr('assignments-hub.save')}
@@ -788,14 +796,15 @@ export const AssignmentDetailPane: React.FC<{
                   (!!draft.availability &&
                     closesBeforeOpens(draft.availability.all, [], undefined))
                 }
-                className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+                textCase="sentence"
+                size="sm"
               >
                 {saving
                   ? t('assignmentsHub.detail.saving', {
                       defaultValue: 'Saving…',
                     })
                   : t('assignmentsHub.detail.save', { defaultValue: 'Save' })}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -816,16 +825,17 @@ export const AssignmentDetailPane: React.FC<{
                       'No students are targeted by this assignment yet.',
                   })}
                 </p>
-                <button
+                <Button
                   type="button"
                   onClick={openEditor}
                   {...tourAttr('assignments-hub.add-students')}
-                  className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('assignmentsHub.detail.emptyRosterAddStudents', {
                     defaultValue: 'Add students',
                   })}
-                </button>
+                </Button>
               </div>
             )
           : rosterRows.map((r) => (

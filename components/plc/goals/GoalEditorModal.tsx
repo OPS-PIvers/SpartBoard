@@ -1,5 +1,7 @@
 // Create or edit one group goal from SMART frame pieces; save builds the sentence.
 
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, X } from 'lucide-react';
@@ -22,6 +24,7 @@ import {
   type PlcGoalProgress,
 } from '@/hooks/usePlcGoals';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ALL = 'all';
 
@@ -36,8 +39,6 @@ const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 const selectClass =
   'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
-const labelClass =
-  'mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500';
 
 interface GoalEditorModalProps {
   goal: PlcGoal | null;
@@ -207,25 +208,26 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
         </button>
       )}
       <div className="flex-1" />
-      <button
+      <Button
         {...tourAttr('plc-goals.cancel')}
         type="button"
         onClick={onClose}
-        className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+        variant="quiet"
+        textCase="sentence"
       >
         {t('common.cancel', { defaultValue: 'Cancel' })}
-      </button>
-      <button
+      </Button>
+      <Button
         {...tourAttr('plc-goals.save')}
         type="button"
         onClick={() => void save()}
         disabled={
           busy || !title.trim() || tooLong || (!plain && !progressValid)
         }
-        className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
       >
         {t('common.save', { defaultValue: 'Save' })}
-      </button>
+      </Button>
     </div>
   );
 
@@ -280,9 +282,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
         )}
         {plain ? (
           <div>
-            <label htmlFor="goal-plain" className={labelClass}>
+            <SectionLabel
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="xs"
+              htmlFor="goal-plain"
+            >
               {t('plcGoals.goal', { defaultValue: 'Goal' })}
-            </label>
+            </SectionLabel>
             <textarea
               {...tourAttr('plc-goals.plain-text')}
               id="goal-plain"
@@ -296,9 +304,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
         ) : (
           <>
             <div className="border-b border-slate-200 pb-4">
-              <p className={labelClass}>
+              <SectionLabel
+                as="p"
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+              >
                 {t('plcGoals.goal', { defaultValue: 'Goal' })}
-              </p>
+              </SectionLabel>
               <p
                 aria-live="polite"
                 className={`text-base leading-relaxed ${title ? 'text-slate-800' : 'text-slate-400'}`}
@@ -320,9 +334,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
             </div>
             <div className="grid grid-cols-[11rem_1fr] gap-3">
               <div>
-                <label htmlFor="goal-due" className={labelClass}>
+                <SectionLabel
+                  size="xs"
+                  weight="semibold"
+                  tracking="wide"
+                  space="xs"
+                  htmlFor="goal-due"
+                >
                   {t('plcGoals.by', { defaultValue: 'By' })}
-                </label>
+                </SectionLabel>
                 <input
                   {...tourFieldAttr('plc-goals.field', 'plc', 'due')}
                   id="goal-due"
@@ -333,28 +353,39 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="goal-students" className={labelClass}>
+                <SectionLabel
+                  size="xs"
+                  weight="semibold"
+                  tracking="wide"
+                  space="xs"
+                  htmlFor="goal-students"
+                >
                   {t('plcGoals.students', { defaultValue: 'Students' })}
-                </label>
-                <input
-                  {...tourFieldAttr('plc-goals.field', 'plc', 'students')}
+                </SectionLabel>
+                <TextField
+                  anchor={tourFieldAttr('plc-goals.field', 'plc', 'students')}
                   id="goal-students"
                   value={students}
                   maxLength={200}
                   placeholder={t('plcGoals.studentsPlaceholder', {
                     defaultValue: 'our 7th graders',
                   })}
-                  onChange={(e) => setStudents(e.target.value)}
-                  className={inputClass}
+                  onChange={setStudents}
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="goal-outcome" className={labelClass}>
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+                htmlFor="goal-outcome"
+              >
                 {t('plcGoals.will', { defaultValue: 'Will' })}
-              </label>
-              <input
-                {...tourFieldAttr('plc-goals.field', 'plc', 'outcome')}
+              </SectionLabel>
+              <TextField
+                anchor={tourFieldAttr('plc-goals.field', 'plc', 'outcome')}
                 id="goal-outcome"
                 value={outcome}
                 maxLength={300}
@@ -362,8 +393,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                   defaultValue:
                     'write a claim backed by two pieces of evidence',
                 })}
-                onChange={(e) => setOutcome(e.target.value)}
-                className={inputClass}
+                onChange={setOutcome}
               />
             </div>
             <div
@@ -371,9 +401,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
             >
               {progressKeys.map((key) => (
                 <div key={key}>
-                  <label htmlFor={`goal-${key}`} className={labelClass}>
+                  <SectionLabel
+                    size="xs"
+                    weight="semibold"
+                    tracking="wide"
+                    space="xs"
+                    htmlFor={`goal-${key}`}
+                  >
                     {progressLabels[key]}
-                  </label>
+                  </SectionLabel>
                   <input
                     {...tourFieldAttr('plc-goals.field', 'plc', key)}
                     id={`goal-${key}`}
@@ -392,27 +428,38 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               ))}
             </div>
             <div>
-              <label htmlFor="goal-measure" className={labelClass}>
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+                htmlFor="goal-measure"
+              >
                 {t('plcGoals.measuredBy', { defaultValue: 'Measured by' })}
-              </label>
-              <input
-                {...tourFieldAttr('plc-goals.field', 'plc', 'measure')}
+              </SectionLabel>
+              <TextField
+                anchor={tourFieldAttr('plc-goals.field', 'plc', 'measure')}
                 id="goal-measure"
                 value={measure}
                 maxLength={200}
                 placeholder={t('plcGoals.measurePlaceholder', {
                   defaultValue: 'the Unit 3 argument CFA',
                 })}
-                onChange={(e) => setMeasure(e.target.value)}
-                className={inputClass}
+                onChange={setMeasure}
               />
             </div>
             <div>
-              <p className={labelClass}>
+              <SectionLabel
+                as="p"
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                space="xs"
+              >
                 {t('plcGoals.practicesBy', {
                   defaultValue: 'By these practices',
                 })}
-              </p>
+              </SectionLabel>
               <ul className="flex flex-col gap-2">
                 {practices.map((p, i) => {
                   const routine = p.routineId
@@ -425,8 +472,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                           {routine?.name ?? p.text}
                         </span>
                       ) : (
-                        <input
-                          {...tourFieldAttr(
+                        <TextField
+                          anchor={tourFieldAttr(
                             'plc-goals.practice-text',
                             'plc',
                             p.id
@@ -445,8 +492,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                                 })
                               : undefined
                           }
-                          onChange={(e) => update(p.id, e.target.value)}
-                          className={inputClass}
+                          onChange={(v) => update(p.id, v)}
                         />
                       )}
                       <button

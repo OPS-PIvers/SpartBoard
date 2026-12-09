@@ -78,6 +78,14 @@ const SESSION_FIELDS = [
   'workKind',
   'kind',
   'widgetKind',
+  // Attempt caps, for attemptLimitOf.
+  'sessionMode',
+  'attemptLimit',
+  'sessionOptions.attemptLimit',
+  'rules.attemptLimit',
+  'resultsVersion',
+  'submissionsEnabled',
+  'mode',
   ...new Set(Object.values(TITLE_FIELDS).flat()),
 ];
 
@@ -295,7 +303,7 @@ const ASSIGNMENT_COLLECTION: Record<CaseloadKind, string> = {
 };
 
 /** This school year's sessions, found through the teacher's assignment docs so old history is never read. */
-async function loadTeacherSessions(
+export async function loadTeacherSessions(
   db: Firestore,
   kind: CaseloadKind,
   teacherUid: string,
@@ -346,7 +354,7 @@ export const titleOf = (kind: CaseloadKind, s: Doc) =>
 type KindSession = { kind: CaseloadKind; id: string; data: Doc };
 
 /** Every kind's sessions this school year, loaded once per teacher. */
-function teacherSessions(
+export function teacherSessions(
   db: Firestore,
   groups: ClassGroup[],
   since: number
@@ -740,6 +748,75 @@ export interface CaseloadStudentWork extends Omit<
   percent: number | null;
   awaitingGrade: boolean;
   submittedAt: number | null;
+  /** Multi-attempt work: the cap (null = unlimited); absent when retakes don't apply. */
+  attemptLimit?: number | null;
+  /** Attempts submitted so far, with attemptLimit. */
+  attemptsUsed?: number;
+  /** Another attempt waits on the teacher. */
+  retakeBlocked?: true;
+}
+
+const positive = (v: unknown): number | null =>
+  typeof v === 'number' && v > 0 ? v : null;
+const counted = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : 0;
+
+/** The attempt cap each kind's join reads (mirrors attemptLimitOf in hooks/useStudentAssignments.ts). */
+export function attemptLimitOf(
+  kind: CaseloadKind,
+  session: Doc
+): number | null | undefined {
+  switch (kind) {
+    case 'quiz':
+      return session.sessionMode === 'student'
+        ? positive(session.attemptLimit)
+        : undefined;
+    case 'video-activity':
+      return positive(asRecord(session.sessionOptions).attemptLimit);
+    case 'flashcards':
+      if (session.kind !== 'check') return undefined;
+      return session.rules ? positive(asRecord(session.rules).attemptLimit) : 1;
+    case 'mini-app':
+      return session.resultsVersion === 2 &&
+        session.submissionsEnabled === true &&
+        session.mode !== 'view-only'
+        ? positive(session.attemptLimit)
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** Attempts used, as each kind's join counts them (mirrors attemptFields in hooks/useStudentTurnIns.ts). */
+export function attemptsUsedOf(
+  kind: CaseloadKind,
+  d: Doc
+): { attemptsUsed: number; retakeBlocked?: true } {
+  switch (kind) {
+    case 'quiz':
+      return {
+        attemptsUsed: Math.max(
+          counted(d.completedAttempts) + counted(d.discardedAttempts),
+          d.status === 'completed' ? 1 : 0
+        ),
+      };
+    case 'video-activity':
+      return {
+        attemptsUsed: Math.max(
+          counted(d.completedAttempts),
+          toMillis(d.completedAt) !== null ? 1 : 0
+        ),
+      };
+    case 'flashcards':
+      return {
+        attemptsUsed: Math.max(counted(d.completedAttempts), 1),
+        ...(d.forcedSubmit === 'tab' ? { retakeBlocked: true as const } : {}),
+      };
+    case 'mini-app':
+      return { attemptsUsed: Math.max(counted(d.attemptCount), 1) };
+    default:
+      return { attemptsUsed: 0 };
+  }
 }
 
 export interface CaseloadStudentClass {
@@ -785,19 +862,23 @@ export async function buildCaseloadStudent(
     loadSeen(db, staffEmail, deps.now),
   ]);
   // A session given in two of the student's Classes is read and scored once.
-  const rows = new Map<string, Promise<CaseloadWorkRow>>();
+  const rows = new Map<
+    string,
+    Promise<{ row: CaseloadWorkRow; data: Doc | null }>
+  >();
   const rowOf = (kind: CaseloadKind, id: string) => {
     const key = seenKey(kind, id);
     let row = rows.get(key);
     if (!row) {
-      row = studentDoc(db, kind, id, uid).then(async (found) =>
-        workRow(
+      row = studentDoc(db, kind, id, uid).then(async (found) => ({
+        row: workRow(
           studentSourcedId,
           uid,
           found,
           found ? await deps.scorer(kind, id) : null
-        )
-      );
+        ),
+        data: found?.data ?? null,
+      }));
       rows.set(key, row);
     }
     return row;
@@ -827,7 +908,12 @@ export async function buildCaseloadStudent(
       );
       const work = await Promise.all(
         given.map(async ({ kind, id, data }): Promise<CaseloadStudentWork> => {
-          const row = await rowOf(kind, id);
+          const { row, data: own } = await rowOf(kind, id);
+          const attemptLimit = attemptLimitOf(kind, data);
+          const attempts =
+            attemptLimit !== undefined && own
+              ? { attemptLimit, ...attemptsUsedOf(kind, own) }
+              : {};
           const createdAt =
             toMillis(data.createdAt) ?? toMillis(data.startedAt);
           const closeAt = toMillis(data.closeAt);
@@ -852,6 +938,7 @@ export async function buildCaseloadStudent(
             percent: row.percent,
             awaitingGrade: row.awaitingGrade,
             submittedAt: row.submittedAt,
+            ...attempts,
           };
         })
       );

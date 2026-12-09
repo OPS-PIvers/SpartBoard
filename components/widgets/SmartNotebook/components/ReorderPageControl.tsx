@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeftToLine, ArrowRightToLine } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 // Match the surrounding header tool buttons' tap target (min(8px, 2cqmin)
 // padding around a min(16px, 4cqmin) icon) so this control is no harder to
@@ -59,16 +60,20 @@ export const ReorderPageControl: React.FC<{
       >
         <ArrowLeftToLine style={iconStyle} />
       </button>
-      <span
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        block={false}
+        className="select-none"
         aria-hidden
-        className="font-black text-slate-500 uppercase tracking-widest select-none"
         style={{
           fontSize: 'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
           padding: '0 min(4px, 1cqmin)',
         }}
       >
         Move
-      </span>
+      </SectionLabel>
       <button
         type="button"
         onClick={() => onMovePage(1)}

@@ -98,6 +98,7 @@
       "backgrounds": "Backgrounds",
       "assignments": "Assignments",
       "gradebook": "Gradebook",
+      "library": "Library",
       "caseload": "Caseload",
       "studentSupports": "Student supports",
       "classes": "My Classes",
@@ -1266,7 +1267,8 @@
       "groupName": "Group {{count}}",
       "importedGroups": "Imported {{count}} groups!",
       "generateGroupsFirst": "Randomizer needs to have generated groups first.",
-      "teamName": "Team {{letter}}",
+      "teamName": "Team {{count}}",
+      "teamLetterName": "Team {{letter}}",
       "scoresReset": "All scores reset to 0",
       "addRandomizerFirst": "Add a Randomizer widget first",
       "importGroups": "Import Groups",
@@ -1294,6 +1296,10 @@
       "membersTitle": "Members from the class group",
       "sortByScore": "Sort by score",
       "pointButtons": "Point buttons",
+      "quickAmounts": "Quick amounts",
+      "quickAmountsHelp": "Tap a team's score to use these.",
+      "addQuickAmount": "Add amount",
+      "quickAmount": "Amount",
       "pointPreset": {
         "1": "+1",
         "1-2-3": "+1, +2, +3",
@@ -2335,7 +2341,8 @@
       "rosterGroupsOff": "Class groups are switched off for your school right now.",
       "rowStyle": "Task style",
       "rowCards": "Cards",
-      "rowLines": "Lines"
+      "rowLines": "Lines",
+      "wrapRows": "Wrap long tasks"
     },
     "weather": {
       "weatherMode": "Weather mode",
@@ -2915,7 +2922,15 @@
       "addPoints_one": "Add {{count}} point",
       "addPoints_other": "Add {{count}} points",
       "removePoints_one": "Remove {{count}} point",
-      "removePoints_other": "Remove {{count}} points"
+      "removePoints_other": "Remove {{count}} points",
+      "holdForAmount": "Hold to enter an amount",
+      "addSign": "Add",
+      "removeSign": "Remove",
+      "clearAmount": "Clear",
+      "deleteDigit": "Delete last digit",
+      "moreAmounts": "More amounts",
+      "scoreMoreAmounts": "{{score}} points. More amounts",
+      "customAmount": "Custom"
     },
     "sound": {
       "tooLoud": "Too loud",
@@ -3008,10 +3023,10 @@
       "setDefault": "Set as default in this folder",
       "pin": "Pin",
       "unpin": "Unpin",
-      "move": "Move to…",
+      "move": "Move to",
       "color": "Set color",
-      "share": "Share…",
-      "saveAsTemplate": "Save as Template…",
+      "share": "Share",
+      "saveAsTemplate": "Save as Template",
       "delete": "Delete"
     }
   },
@@ -3169,7 +3184,7 @@
       "colStudent": "Student",
       "colQuestion": "Question",
       "colTeacher": "Teacher",
-      "colTakes": "Attempts",
+      "colCount": "Items",
       "colStatus": "Status",
       "colArchived": "Last activity",
       "selectAll": "Select every deletable response",
@@ -3434,7 +3449,8 @@
       "guidedLearning": "Guided Learning",
       "miniApp": "Mini App",
       "flashcards": "Flashcards",
-      "writing": "Writing"
+      "writing": "Writing",
+      "activityWall": "Activity Wall"
     },
     "flashcardKind": {
       "check": "Check",
@@ -3563,6 +3579,7 @@
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
       "lostConnection": "Lost connection to the quiz. Please refresh.",
+      "drawRefused": "You no longer have access to this quiz. Ask your teacher for help.",
       "loadingQuiz": "Loading your quiz…",
       "joinedAs": "Joined as PIN",
       "waitingForTeacher": "Waiting for teacher…",
@@ -3831,6 +3848,9 @@
     "stop": "Stop",
     "speed": "Speed {{rate}}",
     "autoRead": "Auto-read",
+    "volume": "Volume",
+    "mute": "Mute",
+    "unmute": "Unmute",
     "loadError": "Couldn't load audio. Tap to try again.",
     "unavailable": "Read-aloud isn't available right now.",
     "preparing": "Preparing read-aloud…",
@@ -5282,8 +5302,7 @@
       "timeUpTitle": "Time's up",
       "tabSubmitTitle": "You left the page too many times",
       "submittingAnswers": "Submitting your answers…",
-      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake.",
-      "tryAgainError": "Couldn't start a new attempt. Try again."
+      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake."
     },
     "speak": {
       "player": {
@@ -5546,7 +5565,14 @@
   },
   "studentAssignment": {
     "excludedTitle": "This assignment is not for you",
-    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake."
+    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake.",
+    "attemptsLeft_one": "You have {{count}} attempt left.",
+    "attemptsLeft_other": "You have {{count}} attempts left.",
+    "attemptsUnlimited": "You have unlimited attempts.",
+    "newAttempt": "New attempt",
+    "tryAgainFailed": "Couldn't start a new attempt. Try again.",
+    "absentTitle": "You're marked absent today",
+    "absentBody": "Your teacher can let you in. This page opens on its own."
   },
   "shareWithSub": {
     "title": "Share with a sub",
@@ -5588,8 +5614,8 @@
   },
   "subShare": {
     "menu": {
-      "share": "Share with a sub…",
-      "update": "Update sub share…",
+      "share": "Share with a sub",
+      "update": "Update sub share",
       "sharedUntil": "Shared with a sub until {{date}}"
     },
     "panel": {
@@ -6683,5 +6709,17 @@
       "hint": "This student's quizzes in this class wait until an adult starts them.",
       "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Show responses from previous attempts",
+    "hint": "Students can show their response from the last attempt on each question.",
+    "marksLabel": "Include correct or incorrect marks",
+    "marksHint": "Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.",
+    "copyLabel": "Let students copy their previous responses",
+    "copyHint": "Students can copy their last response even when copy and paste is blocked.",
+    "show": "Show past attempts",
+    "hide": "Hide past attempts",
+    "heading": "Your last answer",
+    "copy": "Copy to my answer"
   }
 }

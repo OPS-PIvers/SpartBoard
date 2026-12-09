@@ -17,6 +17,7 @@ import { isTourRunnable } from '@/components/tours/publishedTours';
 import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface HelpGuidesTabProps {
   query: string;
@@ -348,12 +349,14 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
                       {item.widgetTypes.length > 0 && (
                         <span className="mt-1.5 flex flex-wrap gap-1">
                           {item.widgetTypes.map((type) => (
-                            <span
+                            <StatusBadge
                               key={type}
-                              className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]"
+                              tone="neutral"
+                              size="xs"
+                              uppercase={false}
                             >
                               {widgetLabel(type)}
-                            </span>
+                            </StatusBadge>
                           ))}
                         </span>
                       )}

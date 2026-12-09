@@ -1,5 +1,5 @@
-import { copyText } from '@/utils/copyText';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import React, {
@@ -10,25 +10,15 @@ import React, {
   useLayoutEffect,
   useMemo,
 } from 'react';
-import {
-  DEFAULT_MINI_APP_RESULTS,
-  loadMiniAppKey,
-  miniAppResultsOn,
-  publishMiniAppScores,
-  type MiniAppResultsChoice,
-} from '@/utils/miniAppResults';
+import { miniAppResultsOn, publishMiniAppScores } from '@/utils/miniAppResults';
 import { createPortal } from 'react-dom';
 import { useDashboard } from '@/context/useDashboard';
-import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
-import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
-import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { miniAppLifecycle } from './utils/miniAppClassLifecycle';
 import {
   AssignmentMode,
   MiniAppItem,
   MiniAppConfig,
-  GlobalMiniAppItem,
   MiniAppAssignment,
   WidgetComponentProps,
 } from '@/types';
@@ -37,70 +27,27 @@ import {
   Save,
   X,
   Link2,
-  Copy,
-  Check,
   BarChart3,
   Loader2,
-  CheckCircle2,
-  ExternalLink,
   Bookmark,
   QrCode,
 } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
-import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { logError } from '@/utils/logError';
-import { shareMiniApp } from '@/utils/miniAppShare';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
-import { buildMiniAppExportFilename } from './exportFilename';
+
 import { WidgetLayout } from '../WidgetLayout';
 import { useAuth } from '@/context/useAuth';
 import { followConnection, followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
 import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
-import { useFolders } from '@/hooks/useFolders';
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  query,
-  setDoc,
-  deleteDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
-import { db, functions } from '@/config/firebase';
-import { httpsCallable } from 'firebase/functions';
-import {
-  makeEmptyPickerValue,
-  resolveSelectedRosters,
-  type AssignClassPickerValue,
-} from '@/components/common/AssignClassPicker.helpers';
-import {
-  deriveSessionTargetsFromRosters,
-  mapLegacyClassIdsToRosterIds,
-} from '@/utils/resolveAssignmentTargets';
-import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
-import {
-  applyAvailability,
-  type WorkKindSetting,
-} from '@/utils/assignAvailability';
-import { resolveWorkKind } from '@/utils/gradebook/gradebookCore';
-import {
-  buildSetAssignmentTargetsPayload,
-  expandClassTargeting,
-  payloadRequiresCall,
-  EMPTY_ASSIGN_TARGETING_VALUE,
-} from '@/utils/studentTargetRef';
-import type { StudentOverride, StudentTargetRef } from '@/types';
+import { collection, doc, setDoc } from 'firebase/firestore';
+import { db } from '@/config/firebase';
+
+import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
+
 import { MiniAppEditorModal } from './components/MiniAppEditorModal';
-import { MiniAppAssignStepper } from './components/MiniAppAssignStepper';
-import {
-  planMiniAppStepperAssign,
-  type MiniAppStepperChoices,
-} from './miniAppStepperAssign';
-import { AssignmentsModal } from './components/AssignmentsModal';
+
 import { MiniAppAssignmentMonitor } from './components/MiniAppAssignmentMonitor';
 import { MiniAppManager } from './components/MiniAppManager';
 import { AssignmentClassesModal } from '@/components/common/library/AssignmentClassesModal';
@@ -111,12 +58,10 @@ import {
   sharedVisibility,
 } from '@/components/common/library/assigned/bulkPublish';
 import { SaveAsWidgetModal } from './components/SaveAsWidgetModal';
-import {
-  addToOpenAssignment,
-  openInputsFor,
-  withoutLiveClasses,
-} from '@/utils/openAssignmentClasses';
+
 import { useMiniAppSync } from './hooks/useMiniAppSync';
+import { useMiniAppLibrary } from './hooks/useMiniAppLibrary';
+import { useMiniAppAssignFlow } from './useMiniAppAssignFlow';
 import { useDialog } from '@/context/useDialog';
 import { useSavedWidgets } from '@/context/useSavedWidgets';
 import { ImportWizard } from '@/components/common/library/importer';
@@ -125,357 +70,22 @@ import {
   takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
-import {
-  createMiniAppImportAdapter,
-  type MiniAppImportData,
-} from './adapters/miniAppImportAdapter';
+import { type MiniAppImportData } from './adapters/miniAppImportAdapter';
 import type { LibraryTab } from '@/components/common/library/types';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { withoutClaudeReview } from '@/utils/claudeReview';
-import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
+
 import {
   sandboxMiniAppWrite,
   useMiniAppKeeper,
   useSandboxedMiniApps,
 } from '@/hooks/useTourSandboxed';
-import { isSandboxId, isTourSandboxActive } from '@/utils/tourSandbox';
+
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
-import { markPreviewUsed } from '@/utils/previewUsage';
-
-// --- M17 B3: setAssignmentTargetsV1 client caller ---
-// Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
-// shared `utils/studentTargetRef.ts`) so each B3 PR's save-wiring stays
-// independent per the spec's "differ only in save-wiring" contract.
-interface SetAssignmentTargetsParams {
-  assignmentId: string;
-  kind: 'quiz' | 'video-activity' | 'guided-learning' | 'mini-app';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
-
-// --- ASSIGN / SHARE MODAL ---
-interface MiniAppAssignModalProps {
-  appTitle: string;
-  assignmentName: string;
-  isCreating: boolean;
-  createdSessionId: string | null;
-  error: string | null;
-  onConfirm: () => void;
-  onClose: () => void;
-  /** Org-wide mode. Drives the modal copy (Assign vs Share). */
-  mode: AssignmentMode;
-  /** M17 B3 — names of students `setAssignmentTargetsV1` could not target,
-   *  surfaced after creation so a skip is never silent (spec §5 B3(4)). */
-  skippedStudentNames: string[];
-}
-
-export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
-  appTitle,
-  assignmentName,
-  isCreating,
-  createdSessionId,
-  error,
-  onConfirm,
-  onClose,
-  mode,
-  skippedStudentNames,
-}) => {
-  const outward = useViewAsOutward();
-  const isViewOnly = mode === 'view-only';
-  const link = createdSessionId
-    ? `${window.location.origin}/miniapp/${createdSessionId}`
-    : null;
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!link) return;
-    if (!(await copyText(link))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  return (
-    <div
-      className="absolute inset-0 z-overlay bg-brand-blue-dark/60 backdrop-blur-xs flex items-center justify-center"
-      style={{ padding: 'min(16px, 4cqmin)' }}
-    >
-      <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div
-          className={`flex items-center justify-between ${createdSessionId ? 'bg-emerald-600' : 'bg-brand-blue-primary'}`}
-          style={{ padding: 'min(16px, 4cqmin)' }}
-        >
-          <div
-            className="flex items-center text-white"
-            style={{ gap: 'min(8px, 2cqmin)' }}
-          >
-            {createdSessionId ? (
-              <CheckCircle2
-                style={{
-                  width: 'min(20px, 6cqmin)',
-                  height: 'min(20px, 6cqmin)',
-                }}
-              />
-            ) : (
-              <Link2
-                style={{
-                  width: 'min(20px, 6cqmin)',
-                  height: 'min(20px, 6cqmin)',
-                }}
-              />
-            )}
-            <span className="font-black uppercase tracking-tight">
-              {createdSessionId
-                ? isViewOnly
-                  ? 'Share Link Ready'
-                  : 'Assignment Created'
-                : isViewOnly
-                  ? 'Share'
-                  : 'Assign'}
-            </span>
-          </div>
-          <button
-            onClick={onClose}
-            {...tourTypeAttr('mini-app.dialog-close', 'miniApp')}
-            className="text-white/60 hover:text-white transition-colors"
-          >
-            <X
-              style={{
-                width: 'min(20px, 6cqmin)',
-                height: 'min(20px, 6cqmin)',
-              }}
-            />
-          </button>
-        </div>
-
-        <div style={{ padding: 'min(20px, 5cqmin)' }} className="space-y-4">
-          {createdSessionId && link ? (
-            /* Post-creation: show link */
-            <>
-              <div className="text-center">
-                <p
-                  className="font-bold text-brand-blue-dark truncate"
-                  style={{
-                    fontSize:
-                      'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
-                    paddingLeft: 'min(8px, 2cqmin)',
-                    paddingRight: 'min(8px, 2cqmin)',
-                  }}
-                >
-                  {assignmentName}
-                </p>
-              </div>
-              {skippedStudentNames.length > 0 && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                  <p
-                    className="font-bold text-amber-800"
-                    style={{
-                      fontSize:
-                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    Couldn&apos;t target {skippedStudentNames.length} student
-                    {skippedStudentNames.length === 1 ? '' : 's'}
-                  </p>
-                  <ul
-                    className="text-amber-700 list-disc list-inside"
-                    style={{
-                      marginTop: 'min(4px, 1cqmin)',
-                      fontSize:
-                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    {skippedStudentNames.map((name) => (
-                      <li key={name}>{name}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div
-                className="bg-slate-50 border border-slate-200 rounded-xl break-all text-slate-700 font-mono"
-                style={{
-                  padding: 'min(12px, 3cqmin)',
-                  fontSize:
-                    'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                {link}
-              </div>
-              <div className="grid" style={{ gap: 'min(8px, 2cqmin)' }}>
-                <button
-                  onClick={() => void handleCopy()}
-                  {...tourTypeAttr('mini-app.copy-link', 'miniApp')}
-                  className="w-full flex items-center justify-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs"
-                  style={{
-                    gap: 'min(8px, 2cqmin)',
-                    paddingTop: 'min(12px, 3cqmin)',
-                    paddingBottom: 'min(12px, 3cqmin)',
-                    fontSize:
-                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  {copied ? (
-                    <>
-                      <Check
-                        style={{
-                          width: 'min(16px, 5cqmin)',
-                          height: 'min(16px, 5cqmin)',
-                        }}
-                      />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Copy
-                        style={{
-                          width: 'min(16px, 5cqmin)',
-                          height: 'min(16px, 5cqmin)',
-                        }}
-                      />
-                      Copy Link
-                    </>
-                  )}
-                </button>
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
-                  style={{
-                    gap: 'min(8px, 2cqmin)',
-                    paddingTop: 'min(12px, 3cqmin)',
-                    paddingBottom: 'min(12px, 3cqmin)',
-                    fontSize:
-                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  <ExternalLink
-                    style={{
-                      width: 'min(16px, 5cqmin)',
-                      height: 'min(16px, 5cqmin)',
-                    }}
-                  />
-                  Open in New Tab
-                </a>
-              </div>
-            </>
-          ) : (
-            /* Pre-creation (view-only only): zero form fields. Class targeting
-               has no effect (rules don't gate views by class; sessions are
-               filtered out of /my-assignments anyway). The auto-generated share
-               name is used behind the scenes for the Shared archive. */
-            <>
-              <div className="text-center">
-                <p
-                  className="font-bold text-brand-blue-dark truncate"
-                  style={{
-                    fontSize:
-                      'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
-                    paddingLeft: 'min(8px, 2cqmin)',
-                    paddingRight: 'min(8px, 2cqmin)',
-                  }}
-                >
-                  {appTitle}
-                </p>
-                <p
-                  className="text-brand-blue-primary/60 font-black uppercase tracking-widest"
-                  style={{
-                    marginTop: 'min(4px, 1cqmin)',
-                    fontSize:
-                      'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  {isViewOnly ? 'Create Share Link' : 'Create Assignment Link'}
-                </p>
-              </div>
-              <p
-                className="text-slate-600 text-center"
-                style={{
-                  fontSize:
-                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                Anyone with the link can open it.
-              </p>
-              {error && (
-                <p
-                  className="text-brand-red-primary text-center font-medium"
-                  style={{
-                    fontSize:
-                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  {error}
-                </p>
-              )}
-              <button
-                onClick={() =>
-                  outward.run(
-                    isViewOnly ? 'Create share link' : 'Assign',
-                    onConfirm,
-                    VIEW_AS_WRITES.assign
-                  )
-                }
-                disabled={isCreating || outward.locked}
-                {...tourTypeAttr('mini-app.assign-confirm', 'miniApp')}
-                title={outward.lockedTitle}
-                className="w-full flex items-center justify-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-xl transition-all active:scale-95 shadow-xs disabled:opacity-60"
-                style={{
-                  gap: 'min(8px, 2cqmin)',
-                  paddingTop: 'min(12px, 3cqmin)',
-                  paddingBottom: 'min(12px, 3cqmin)',
-                  fontSize:
-                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                {isCreating ? (
-                  <Loader2
-                    style={{
-                      width: 'min(16px, 5cqmin)',
-                      height: 'min(16px, 5cqmin)',
-                    }}
-                    className="animate-spin"
-                  />
-                ) : (
-                  <Link2
-                    style={{
-                      width: 'min(16px, 5cqmin)',
-                      height: 'min(16px, 5cqmin)',
-                    }}
-                  />
-                )}
-                {isCreating
-                  ? 'Creating…'
-                  : isViewOnly
-                    ? 'Create Share Link'
-                    : 'Create Assignment Link'}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
+import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 // --- MAIN WIDGET COMPONENT ---
 export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
@@ -489,17 +99,12 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     addWidget,
     selectedWidgetId,
     isActiveBoardReadOnly,
-    updateRoster,
     activeDashboard,
     updateDashboard,
   } = useDashboard();
-  const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const { user, getAssignmentMode, canAccessFeature } = useAuth();
-  const joinCodeAllowed = canShowJoinCode(useAuth());
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
-  // View-only shares a link with no classes, so it keeps its own dialog (D20).
-  const stepperOn = assignmentMode === 'submissions';
   const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
   const { showConfirm } = useDialog();
   const claudeReview = useClaudeReview('miniapps');
@@ -507,15 +112,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const config = (widget.config ?? {}) as MiniAppConfig;
   const activeApp = config.activeApp ?? null;
 
-  const {
-    createSession,
-    sessions,
-    sessionsLoading,
-    subscribeToAppSessions,
-    unsubscribeFromAppSessions,
-    renameSession,
-    endSession,
-  } = useMiniAppSessionTeacher();
+  const sessionTeacher = useMiniAppSessionTeacher();
+  const { createSession } = sessionTeacher;
 
   // A substitute's own library and assignment archive have no place on the
   // teacher's board, so neither listener opens in a share.
@@ -533,7 +131,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const [managerTab, setManagerTab] = useState<LibraryTab>('library');
-  const [savingGlobalId, setSavingGlobalId] = useState<string | null>(null);
   const [showImportWizard, setShowImportWizard] = useState(false);
   const importHandoff = useImportHandoff(widget.id);
   const miniAppHandoff =
@@ -542,18 +139,12 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     if (miniAppHandoff) takeImportHandoff(widget.id);
     setShowImportWizard(false);
   };
-  const appDuplicate = useLibraryDuplicate({
-    duplicate: (app: MiniAppItem) => duplicateMiniApp(app),
-    addToast,
-    onError: (err, app) =>
-      logError('MiniAppWidget.handleDuplicate', err, {
-        userId: user?.uid,
-        sourceAppId: app.id,
-      }),
-  });
+  const miniApps = useMiniAppLibrary({ library, realLibrary, addToast });
+  const appDuplicate = miniApps.appDuplicate;
 
   // Per-teacher MiniApp assignment archive — populates the In Progress /
   // Archive tabs. Lives in `/users/{uid}/miniapp_assignments/`.
+  const archive = useMiniAppAssignments(inShare ? undefined : user?.uid);
   const {
     assignments,
     loading: assignmentsLoading,
@@ -561,9 +152,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     endAssignment,
     reactivateAssignment,
     deleteAssignment,
-    setTargetSkippedCount,
     setAssignmentClasses,
-  } = useMiniAppAssignments(inShare ? undefined : user?.uid);
+  } = archive;
   // Older submissions assignments stay reachable after Mini Apps turn view-only.
   const activeAppHasSubmissions =
     !!activeApp &&
@@ -584,14 +174,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   );
   const assignedTabOn =
     canAccessFeature('assignment-page') || canAccessFeature('assigned-tab');
-  const openInputs = (appId: string) =>
-    openInputsFor(
-      assignments,
-      rosters,
-      (a) => a.appId === appId,
-      (a) => a.status !== 'inactive',
-      { kindOf: (a) => (a.submissionsEnabled ? 'work' : 'resource') }
-    );
   const [editingClasses, setEditingClasses] =
     useState<MiniAppAssignment | null>(null);
   const [monitoring, setMonitoring] = useState<{
@@ -603,347 +185,39 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const [bulkPublishing, setBulkPublishing] = useState<
     MiniAppAssignment[] | null
   >(null);
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
 
-  // Assign flow state
-  const [assigningApp, setAssigningApp] = useState<MiniAppItem | null>(null);
-  // An app that collects results counts as Work, so its scores reach the Gradebook (MINI_APP_RESULTS.md D13).
-  const resultsWork = resultsOn && assigningApp?.collectsResults === true;
-  const defaultWorkKind = resultsWork
-    ? 'work'
-    : resolveWorkKind('mini-app', null);
-  const workKindSetting: WorkKindSetting = { default: defaultWorkKind };
-  const [assignmentName, setAssignmentName] = useState('');
-  const [isCreatingSession, setIsCreatingSession] = useState(false);
-  const [createdSessionId, setCreatedSessionId] = useState<string | null>(null);
-  const [assignError, setAssignError] = useState<string | null>(null);
-  const [assignPickerValue, setAssignPickerValue] =
-    useState<AssignClassPickerValue>(makeEmptyPickerValue());
-  const [assignmentsForApp, setAssignmentsForApp] =
-    useState<MiniAppItem | null>(null);
-  const [skippedStudentNames, setSkippedStudentNames] = useState<string[]>([]);
-
-  const handleOpenAssign = (app: MiniAppItem) =>
-    claudeReview.whenReviewed(app, () => openAssign(app));
-
-  const openAssign = (app: MiniAppItem) => {
-    setAssigningApp(app);
-    setAssignmentName(app.title);
-    setCreatedSessionId(null);
-    setAssignError(null);
-    setSkippedStudentNames([]);
-    // Pre-populate the roster picker with the teacher's last selection for
-    // this app. Prefer unified roster memory; fall back to the legacy
-    // ClassLink-sourcedId map so teachers upgrading from pre-unification
-    // configs keep their preselection.
-    let lastRosterIds = config.lastRosterIdsByAppId?.[app.id] ?? [];
-    if (lastRosterIds.length === 0) {
-      lastRosterIds = mapLegacyClassIdsToRosterIds(
-        config.lastClassIdsByAppId?.[app.id],
-        rosters
-      );
-    }
-    setAssignPickerValue({
-      rosterIds: withoutLiveClasses(
-        lastRosterIds,
-        openInputs(app.id),
-        defaultWorkKind
-      ),
-    });
-  };
-
-  const handleOpenAssignments = (app: MiniAppItem) => {
-    setAssignmentsForApp(app);
-  };
-
-  const handleCloseAssignments = () => {
-    setAssignmentsForApp(null);
-  };
-
-  // Subscribe to sessions only when the Assignments modal is open. The
-  // previous `?? activeApp?.id` fallback kept this listener live whenever a
-  // teacher had ever opened a mini-app (since `activeApp` is persisted in
-  // `widget.config.activeApp`), producing constant `mini_app_sessions`
-  // listener traffic and "requires an index" console spam for users who
-  // never open the Assignments modal.
-  const targetAppId = assignmentsForApp?.id;
-  useEffect(() => {
-    if (!user?.uid || !targetAppId) {
-      unsubscribeFromAppSessions();
-      return;
-    }
-    subscribeToAppSessions(targetAppId, user.uid);
-    return () => unsubscribeFromAppSessions();
-  }, [
-    targetAppId,
-    user?.uid,
-    subscribeToAppSessions,
-    unsubscribeFromAppSessions,
-  ]);
-
-  const handleConfirmAssign = async (
-    stepper?: MiniAppStepperChoices,
-    resultsChoice?: MiniAppResultsChoice
-  ) => {
-    if (!user || !assigningApp) return;
-    setIsCreatingSession(true);
-    setAssignError(null);
-    try {
-      const stepperPlan = stepper
-        ? planMiniAppStepperAssign(stepper, {
-            rosters,
-            bellWindow: assignPeriodCtx?.bellWindow,
-          })
-        : null;
-      // Resolve the picker selection against current rosters — dropped IDs
-      // (deleted) or rosters that failed to load students from Drive
-      // (`loadError`) are silently filtered so we never produce a session
-      // with zero PINs that no student can join.
-      const selectedRosters =
-        stepperPlan?.selectedRosters ??
-        resolveSelectedRosters(assignPickerValue, rosters).filter(
-          (r) => !r.loadError
-        );
-      const derived = deriveSessionTargetsFromRosters(selectedRosters);
-      const { targeting: targetingForSave } = stepperPlan
-        ? { targeting: stepperPlan.targeting }
-        : applyAvailability(EMPTY_ASSIGN_TARGETING_VALUE, {
-            enabled: false,
-            rosters: selectedRosters,
-            bellWindow: assignPeriodCtx?.bellWindow,
-            workKind: workKindSetting,
-          });
-      // Snapshot the checked classes now; later roster edits never reshape it.
-      const expandedTargeting =
-        stepperPlan?.targeting ??
-        expandClassTargeting(targetingForSave, {
-          rosters,
-          selectedRosterIds: assignPickerValue.rosterIds,
-        });
-
-      // NOTE ON GATING ASYMMETRY: `mini_app_sessions` Firestore rules use
-      // `passesStudentClassGateList`, which treats an empty `classIds[]` as
-      // "open to any student-role user." This means local-only rosters (no
-      // `classlinkClassId` metadata) still let any SSO student see the
-      // session — matching today's behavior. For the strict-gate collections
-      // (quiz, video activity, guided learning), empty classIds block SSO
-      // students entirely; PIN-joining students still pass.
-      // Mode is locked org-wide by the admin and frozen onto the session at
-      // creation. The session/assignment hooks derive `submissionsEnabled`
-      // from `mode` so the two fields can never diverge.
-      // One UUID for the archive row, the session doc and the pointer key, as Quiz/VA/GL do.
-      const generatedAssignmentId = crypto.randomUUID();
-      const periodGate = stepperPlan?.periodGate;
-      const results =
-        resultsOn && resultsChoice
-          ? {
-              ...resultsChoice,
-              key: await loadMiniAppKey(user.uid, assigningApp.id),
-            }
-          : undefined;
-      const sessionId = await createSession(
-        assigningApp,
-        user.uid,
-        assignmentName,
-        {
-          ...(results ? { results } : {}),
-          classIds: derived.classIds,
-          rosterIds: derived.rosterIds,
-          mode: assignmentMode,
-          // Per-period sessions carry each period's window instead of a shared one.
-          openAt: periodGate ? null : (targetingForSave.openAt ?? null),
-          closeAt: periodGate ? null : (targetingForSave.closeAt ?? null),
-          dueAt: targetingForSave.dueAt ?? null,
-          ...(stepperPlan?.dueAtByClassId
-            ? { dueAtByClassId: stepperPlan.dueAtByClassId }
-            : {}),
-          ...(targetingForSave.workKind
-            ? { workKind: targetingForSave.workKind }
-            : results && resultsWork
-              ? { workKind: 'work' as const }
-              : {}),
-          assignmentId: generatedAssignmentId,
-          ...(periodGate ? { periodGate } : {}),
-          ...(stepper?.audience ? { audience: stepper.audience } : {}),
-        }
-      );
-      // Mirror the new session into the per-teacher archive so it shows up
-      // in the In Progress / Archive tabs. Failures here are non-fatal —
-      // the session itself still exists. NOTE: only roster-level targeting
-      // (`rosterIds`) is mirrored; `classIds` lives on the session doc for
-      // the student SSO gate, matching the Quiz/VA/GL assignment shape.
-      let assignmentId: string | null = null;
-      try {
-        assignmentId = await createAssignment({
-          id: generatedAssignmentId,
-          sessionId,
-          app: { id: assigningApp.id, title: assigningApp.title },
-          assignmentName,
-          rosterIds: derived.rosterIds,
-          mode: assignmentMode,
-          ...(results ? { resultsVersion: 2 as const } : {}),
-          targetMode: expandedTargeting.targetMode,
-          targetGroupIds: expandedTargeting.targetGroupIds,
-          overridesBySourcedId: expandedTargeting.overridesByKey,
-          dueAt: expandedTargeting.dueAt ?? null,
-          openAt: periodGate ? null : (expandedTargeting.openAt ?? null),
-          closeAt: periodGate ? null : (expandedTargeting.closeAt ?? null),
-          ...(periodGate ? { periodGate } : {}),
-        });
-        // D17: the teacher lands on Assigned with the new row on top.
-        if (assignedTabOn) setManagerTab('active');
-      } catch (archiveErr) {
-        console.warn(
-          '[MiniAppWidget] Failed to archive assignment',
-          archiveErr
-        );
-      }
-
-      // Fan out per-student pointer docs. Only invoked when the teacher
-      // actually used individual targeting — `targetMode:'class'` never
-      // touches the Cloud Function, keeping the class-wide flow's click
-      // count and latency unchanged from today (spec §3a-G).
-      // A per-period session's pointers carry no shared window either.
-      const payload =
-        stepperPlan?.payload ??
-        buildSetAssignmentTargetsPayload(
-          undefined,
-          periodGate
-            ? { ...expandedTargeting, openAt: undefined, closeAt: undefined }
-            : expandedTargeting
-        );
-      if (
-        payloadRequiresCall(payload) &&
-        assignmentId &&
-        !isSandboxId(assignmentId)
-      ) {
-        try {
-          const setAssignmentTargets = httpsCallable<
-            SetAssignmentTargetsParams,
-            SetAssignmentTargetsResult
-          >(functions, 'setAssignmentTargetsV1');
-          const result = await setAssignmentTargets({
-            assignmentId,
-            kind: 'mini-app',
-            sessionId,
-            ...payload,
-          });
-          const skipped = result.data.skipped ?? [];
-          if (skipped.length > 0) {
-            // Durability: persist a plain PII-free count onto the teacher's
-            // own assignment doc so the "N skipped" marker survives beyond
-            // this toast/modal session (canonical B3 skipped-ref rule).
-            // Best-effort — the toast below still surfaces the names now
-            // regardless of whether this write succeeds.
-            try {
-              await setTargetSkippedCount(assignmentId, skipped.length);
-            } catch (persistErr) {
-              console.warn(
-                '[MiniAppWidget] Failed to persist targetSkippedCount',
-                persistErr
-              );
-            }
-            // Names, not raw refs — resolve via the same student index the
-            // targeting section already built, so the teacher sees who was
-            // dropped rather than an opaque sourcedId/email (spec §5 B3(4)).
-            const nameByKey = new Map<string, string>();
-            for (const roster of rosters) {
-              for (const student of roster.students) {
-                if (student.classLinkSourcedId) {
-                  nameByKey.set(
-                    `classlink:${student.classLinkSourcedId}`,
-                    `${student.firstName} ${student.lastName}`.trim()
-                  );
-                } else if (roster.testClassId && student.email) {
-                  nameByKey.set(
-                    `test:${student.email.toLowerCase()}`,
-                    `${student.firstName} ${student.lastName}`.trim()
-                  );
-                }
-              }
-            }
-            const names = skipped.map(({ ref }) => {
-              const key =
-                ref.kind === 'classlink'
-                  ? `classlink:${ref.sourcedId}`
-                  : `test:${ref.email.toLowerCase()}`;
-              return nameByKey.get(key) ?? key;
-            });
-            setSkippedStudentNames(names);
-            addToast(
-              skippedTargetsToastMessage(
-                names.length,
-                result.data.skippedExclusions?.length ?? 0
-              ),
-              'error'
-            );
-          }
-        } catch (targetErr) {
-          console.error(
-            '[MiniAppWidget] Failed to set individual assignment targets',
-            targetErr
+  const assign = useMiniAppAssignFlow({
+    archive,
+    sessionTeacher,
+    whenReviewed: claudeReview.whenReviewed,
+    // Prefer unified roster memory; fall back to the legacy ClassLink-sourcedId map.
+    rememberedRosterIds: (appId) => {
+      const ids = config.lastRosterIdsByAppId?.[appId] ?? [];
+      return ids.length > 0
+        ? ids
+        : mapLegacyClassIdsToRosterIds(
+            config.lastClassIdsByAppId?.[appId],
+            rosters
           );
-          addToast(
-            'Assignment created, but individual student targeting failed to apply. Edit the assignment to retry.',
-            'error'
-          );
-        }
-      }
-      // Remember the teacher's roster picker selection for next time. The
-      // legacy `lastSubmissionsEnabledByAppId` per-assignment toggle is
-      // intentionally no longer written — submissions/view-only is now an
-      // org-wide admin setting (see GlobalPermissionsManager).
-      try {
-        const prevRosters = config.lastRosterIdsByAppId ?? {};
-        const nextRosters: Record<string, string[]> = { ...prevRosters };
-        if (derived.rosterIds.length > 0) {
-          nextRosters[assigningApp.id] = derived.rosterIds;
-        } else {
-          delete nextRosters[assigningApp.id];
-        }
-        updateWidget(widget.id, {
-          config: {
-            ...config,
-            lastRosterIdsByAppId: nextRosters,
-          },
-        });
-      } catch (cfgErr) {
-        console.warn(
-          '[MiniAppWidget] Failed to persist last-assign config',
-          cfgErr
-        );
-      }
-      setCreatedSessionId(sessionId);
-      if (assignmentMode !== 'view-only' && !joinCodeAllowed) {
-        addToast('Assignment created.', 'success');
-        return;
-      }
-      const url = `${window.location.origin}/miniapp/${sessionId}`;
-      const viewOnly = assignmentMode === 'view-only';
-      await copyLinkWithToast(url, addToast, {
-        success: viewOnly ? 'Share link copied.' : 'Student link copied.',
-        failure: viewOnly
-          ? `Share link created. Link: ${url}`
-          : `Assignment created. Student link: ${url}`,
-        failureType: 'info',
+    },
+    rememberRosters: (appId, rosterIds) => {
+      const next: Record<string, string[]> = {
+        ...(config.lastRosterIdsByAppId ?? {}),
+      };
+      if (rosterIds.length > 0) next[appId] = rosterIds;
+      else delete next[appId];
+      updateWidget(widget.id, {
+        config: { ...config, lastRosterIdsByAppId: next },
       });
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to create assignment.';
-      setAssignError(message);
-      // Also surface as a toast so the user sees the failure even if they
-      // dismissed the modal mid-error. Matches the Quiz / GL widgets'
-      // outer-error UX.
-      addToast(message, 'error');
-    } finally {
-      setIsCreatingSession(false);
-    }
-  };
+    },
+    onAssigned: () => {
+      if (assignedTabOn) setManagerTab('active');
+    },
+  });
+  const handleOpenAssign = assign.openAssign;
+  const handleOpenAssignments = assign.openAssignments;
   const [editingApp, setEditingApp] = useState<MiniAppItem | null>(null);
-
-  const { folders: miniAppFolders, moveItem: moveMiniAppItem } = useFolders(
-    user?.uid,
-    'miniapp'
-  );
 
   // Unsaved paste state: shown as an overlay when activeAppUnsaved is true
   const [showSaveForm, setShowSaveForm] = useState(false);
@@ -1178,7 +452,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     try {
       const id = activeApp.id;
       const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = {
+      const appData: MiniAppItem = stampSubmitCheck({
         id,
         title,
         html: activeApp.html,
@@ -1187,7 +461,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           library.length > 0
             ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
             : 0,
-      };
+      });
       if (!sandboxMiniAppWrite(appData, realLibrary))
         await setDoc(doc(appsRef, id), appData);
       // Clear unsaved flag and update title
@@ -1208,16 +482,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   };
 
   const handleCreate = () => {
-    setEditingApp({
-      id: crypto.randomUUID(),
-      title: '',
-      html: '',
-      createdAt: Date.now(),
-      order:
-        library.length > 0
-          ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
-          : 0,
-    });
+    setEditingApp(miniApps.newApp());
   };
 
   const handleEdit = (app: MiniAppItem) => {
@@ -1230,204 +495,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     if (app) setEditingApp(withoutClaudeReview({ ...app }));
   });
 
-  const removeMiniApp = async (app: MiniAppItem) => {
-    if (!user) throw new Error('Not signed in.');
-    if (!sandboxMiniAppWrite(app, realLibrary, true))
-      await deleteDoc(doc(db, 'users', user.uid, 'miniapps', app.id));
-  };
-  const appDelete = useLibraryDelete<MiniAppItem>({
-    noun: LIBRARY_ITEM_NOUNS.miniApp,
-    titleOf: (app) => app.title,
-    remove: (app) => removeMiniApp(app),
-    addToast,
-    onError: (err) => console.error(err),
-  });
-
-  /**
-   * Phase 5 — duplicate a mini-app. MiniApps are Firestore-only (no
-   * Drive backing), so this is a simple deep-clone + new id + suggested
-   * title. Ordering uses the same "new items go to the front" rule that
-   * `handleCreate` uses, so the duplicate appears at the top of the
-   * personal library where the teacher just acted.
-   */
-  const duplicateMiniApp = async (app: MiniAppItem): Promise<MiniAppItem> => {
-    if (!user) throw new Error('Not signed in.');
-    const copy: MiniAppItem = {
-      ...app,
-      id: crypto.randomUUID(),
-      title: suggestDuplicateTitle(app.title),
-      createdAt: Date.now(),
-      order:
-        library.length > 0
-          ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
-          : 0,
-    };
-    const appsRef = collection(db, 'users', user.uid, 'miniapps');
-    if (!sandboxMiniAppWrite(copy, realLibrary))
-      await setDoc(doc(appsRef, copy.id), copy);
-    return copy;
-  };
-
-  const saveMiniApp = async (updated: MiniAppItem) => {
-    if (!user) throw new Error('Not authenticated');
-    const existing = library.find((a) => a.id === updated.id);
-    const appData: MiniAppItem = {
-      ...withoutClaudeReview(updated),
-      createdAt: existing?.createdAt ?? updated.createdAt,
-      order: existing?.order ?? updated.order ?? 0,
-    };
-    const docRef = doc(db, 'users', user.uid, 'miniapps', appData.id);
-    if (!sandboxMiniAppWrite(appData, realLibrary))
-      await setDoc(docRef, appData);
-    // The editor autosaves, so only the first write is news.
-    if (!existing) addToast('App created!', 'success');
-  };
-
-  const handleReorder = useCallback(
-    async (nextOrderedIds: string[]) => {
-      if (!user || isTourSandboxActive()) return;
-
-      const byId = new Map(library.map((a) => [a.id, a]));
-      const orderedIdSet = new Set(nextOrderedIds);
-      const reordered: MiniAppItem[] = [];
-      for (const id of nextOrderedIds) {
-        const app = byId.get(id);
-        if (app) reordered.push(app);
-      }
-      // Append any library items whose ids weren't in the requested ordering
-      // (defensive — should not happen, but keeps data consistent). Using a
-      // Set keeps this O(n) even if the teacher's library grows large.
-      for (const app of library) {
-        if (!orderedIdSet.has(app.id)) reordered.push(app);
-      }
-
-      const batch = writeBatch(db);
-      reordered.forEach((app, index) => {
-        const docRef = doc(db, 'users', user.uid, 'miniapps', app.id);
-        batch.set(docRef, { ...app, order: index });
-      });
-
-      try {
-        await batch.commit();
-      } catch (err) {
-        console.error('Failed to save reorder', err);
-        addToast('Failed to save order', 'error');
-      }
-    },
-    [library, user, addToast]
-  );
-
-  const handleSaveToLibrary = async (app: GlobalMiniAppItem) => {
-    if (!user) return;
-    if (library.some((a) => a.title === app.title && a.html === app.html)) {
-      addToast('App is already in your library', 'info');
-      return;
-    }
-    setSavingGlobalId(app.id);
-    try {
-      const id = crypto.randomUUID() as string;
-      const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = {
-        id,
-        title: app.title,
-        html: app.html,
-        createdAt: Date.now(),
-        order: library.length,
-      };
-      if (!sandboxMiniAppWrite(appData, realLibrary))
-        await setDoc(doc(appsRef, id), appData);
-      addToast(`"${app.title}" added to your library`, 'success');
-    } catch (err) {
-      console.error(err);
-      addToast('Failed to save app', 'error');
-    } finally {
-      setSavingGlobalId(null);
-    }
-  };
-
-  const shareOn = canAccessFeature('mini-app-share-link') && !inShare;
-  const handleShare = async (app: MiniAppItem) => {
-    if (!user) return;
-    let url: string;
-    try {
-      url = await shareMiniApp(user.uid, app);
-    } catch (err) {
-      logError('MiniAppWidget.handleShare', err, { appId: app.id });
-      addToast("Couldn't create a share link. Try again.", 'error');
-      return;
-    }
-    await copyLinkWithToast(url, addToast, {
-      success: 'Share link copied.',
-      failure: `Share link: ${url}`,
-      failureType: 'info',
-    });
-  };
-
-  const handleExport = () => {
-    const blob = new Blob([JSON.stringify(library, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = buildMiniAppExportFilename();
-    a.click();
-    URL.revokeObjectURL(url);
-    addToast('Library exported successfully', 'success');
-  };
-
-  // Ends a session from the AssignmentsModal and keeps the miniapp_assignments
-  // archive row in sync. If an active assignment row already exists for the
-  // session, endAssignment handles both the row and the session doc. For old
-  // sessions that predate the miniapp_assignments collection (no row exists),
-  // we fall back to ending the session doc directly so the student's
-  // /my-assignments view clears immediately.
-  //
-  // The local `assignments` snapshot can be stale (still loading, or the
-  // row was just created and the listener hasn't fired yet). When the
-  // local lookup misses we re-query Firestore by sessionId before falling
-  // back to a bare `endSession`, otherwise the archive row could stay
-  // stuck as `active` even though the session ended.
-  const handleEndSessionFromModal = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
-    async (sessionId: string) => {
-      const localMatch = assignments.find(
-        (a) => a.sessionId === sessionId && a.status === 'active'
-      );
-      if (localMatch) {
-        await endAssignment(localMatch.id);
-        return;
-      }
-
-      if (user?.uid) {
-        let rowId: string | undefined;
-        try {
-          const snap = await getDocs(
-            query(
-              collection(db, 'users', user.uid, 'miniapp_assignments'),
-              where('sessionId', '==', sessionId),
-              where('status', '==', 'active'),
-              limit(1)
-            )
-          );
-          rowId = snap.docs[0]?.id;
-        } catch (err) {
-          // Fall through to endSession; logging only.
-          console.warn(
-            '[MiniAppWidget] miniapp_assignments lookup failed; ending session directly',
-            err
-          );
-        }
-        if (rowId) {
-          await endAssignment(rowId);
-          return;
-        }
-      }
-
-      await endSession(sessionId);
-    },
-    [endSession, endAssignment, assignments, user?.uid]
-  );
+  const appDelete = miniApps.appDelete;
+  const shareOn = !inShare;
 
   // Archive / In Progress handlers ─────────────────────────────────────────
   const handleArchiveCopyUrl = useCallback(
@@ -1513,70 +582,23 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     [deleteAssignment, showConfirm, addToast]
   );
 
-  // Import Wizard adapter (rebuilt per user so save() closes over uid).
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
-  const importAdapter = React.useMemo(() => {
-    if (!user?.uid) return null;
-    return createMiniAppImportAdapter(user.uid);
-  }, [user?.uid]);
+  const importAdapter = miniApps.importAdapter;
 
   const handleImportSaved = useCallback(() => {
     addToast('Mini-apps imported', 'success');
   }, [addToast]);
 
-  const closeAssign = () => {
-    setAssigningApp(null);
-    setCreatedSessionId(null);
-    setAssignError(null);
-    setAssignPickerValue(makeEmptyPickerValue());
-    setSkippedStudentNames([]);
-  };
-
-  // The stepper takes over until the assignment exists; the link view that follows stays as is.
-  const assignDialog =
-    isStudentView || !assigningApp ? null : stepperOn && !createdSessionId ? (
-      <MiniAppAssignStepper
-        appTitle={assigningApp.title}
-        assignmentName={assignmentName}
-        onNameChange={setAssignmentName}
-        rosters={rosters}
-        initialClassIds={assignPickerValue.rosterIds}
-        defaultKind={defaultWorkKind}
-        periodAccess={assignPeriodCtx}
-        submitting={isCreatingSession}
-        onSubmit={handleConfirmAssign}
-        onClose={closeAssign}
-        resultsDefault={resultsOn ? DEFAULT_MINI_APP_RESULTS : undefined}
-        openAssignments={openInputs(assigningApp.id)}
-        onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
-          const added = await addToOpenAssignment({
-            assignments,
-            assignmentId,
-            rosters,
-            addRosterIds,
-            save: (a, edit) => setAssignmentClasses(a.id, edit),
-            toast: addToast,
-            onError: (err) =>
-              logError('MiniAppWidget.addClasses', err, {
-                assignmentId,
-              }),
-          });
-          if (added) closeAssign();
-        }}
-      />
-    ) : (
-      <MiniAppAssignModal
-        appTitle={assigningApp.title}
-        assignmentName={assignmentName}
-        isCreating={isCreatingSession}
-        createdSessionId={createdSessionId}
-        error={assignError}
-        mode={assignmentMode}
-        skippedStudentNames={skippedStudentNames}
-        onConfirm={() => void handleConfirmAssign()}
-        onClose={closeAssign}
-      />
-    );
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading,
+    open: (assignment, results) => {
+      if (!canAccessFeature('mini-app-results')) return false;
+      setMonitoring({ assignment, view: results ? 'results' : 'monitor' });
+      return true;
+    },
+    onPage: monitoring != null,
+  });
 
   // --- RENDER: RUNNING MODE ---
   if (activeApp) {
@@ -1597,8 +619,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               // an orphaned action bar floating below an unfocused widget.
               selectedWidgetId === widget.id &&
               // Hide the action bar while a running-mode dialog is open over the widget.
-              !assigningApp &&
-              !assignmentsForApp &&
+              !assign.busy &&
               !showSaveAsWidget &&
               !showSaveForm &&
               typeof document !== 'undefined' &&
@@ -1950,19 +971,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 </div>
               </div>
             )}
-            {/* Assign modal */}
-            {assignDialog}
-            {/* Assignments modal */}
-            {!isStudentView && assignmentsForApp && (
-              <AssignmentsModal
-                appTitle={assignmentsForApp.title}
-                sessions={sessions}
-                loading={sessionsLoading}
-                onClose={handleCloseAssignments}
-                onRenameSession={renameSession}
-                onEndSession={handleEndSessionFromModal}
-              />
-            )}
+            {!isStudentView && assign.dialog}
             {/* Save-as-Widget modal — conditional render so each open is a
                 fresh mount with state derived from `activeApp.title`. */}
             {!isStudentView && activeApp && showSaveAsWidget && (
@@ -1997,27 +1006,15 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       <MiniAppEditorModal
         isOpen={!!editingApp}
         app={editingApp}
-        folders={editingApp ? miniAppFolders : undefined}
+        folders={editingApp ? miniApps.folders : undefined}
         folderId={editingApp?.folderId ?? null}
         onFolderChange={
           editingApp
-            ? async (folderId) => {
-                try {
-                  await moveMiniAppItem(editingApp.id, folderId);
-                  addToast('Folder updated.', 'success');
-                } catch (err) {
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Failed to update folder',
-                    'error'
-                  );
-                }
-              }
+            ? (folderId) => void miniApps.moveToFolder(editingApp.id, folderId)
             : undefined
         }
         onClose={() => setEditingApp(null)}
-        onSave={saveMiniApp}
+        onSave={miniApps.saveApp}
         resultsOn={resultsOn}
       />
       {/* Import wizard (Wave 2 shared primitive) */}
@@ -2063,14 +1060,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 if (user) void appDuplicate.duplicate(app);
               }}
               isDuplicating={appDuplicate.isDuplicating}
-              onShare={
-                shareOn
-                  ? (app) => {
-                      markPreviewUsed('mini-app-share-link');
-                      void handleShare(app);
-                    }
-                  : undefined
-              }
+              onShare={shareOn ? (app) => void miniApps.share(app) : undefined}
               onRun={handleRun}
               onAssign={handleOpenAssign}
               badgesFor={(app) => {
@@ -2078,11 +1068,13 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 return review ? [review] : [];
               }}
               onShowAssignments={handleOpenAssignments}
-              onReorder={handleReorder}
-              onSaveGlobalToLibrary={(app) => void handleSaveToLibrary(app)}
-              savingGlobalId={savingGlobalId}
+              onReorder={miniApps.reorder}
+              onSaveGlobalToLibrary={(app) =>
+                void miniApps.saveGlobalToLibrary(app)
+              }
+              savingGlobalId={miniApps.savingGlobalId}
               onImport={() => setShowImportWizard(true)}
-              onExport={handleExport}
+              onExport={miniApps.exportLibrary}
               onArchiveCopyUrl={(a) => void handleArchiveCopyUrl(a)}
               onArchiveEnd={(a) => void handleArchiveEnd(a)}
               onArchiveReactivate={(a) => void handleArchiveReactivate(a)}
@@ -2101,7 +1093,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               }
               onArchivePublishMany={
                 canAccessFeature('mini-app-results')
-                  ? setBulkPublishing
+                  ? bulkPublish.request
                   : undefined
               }
               onArchiveMonitor={
@@ -2126,8 +1118,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               classLifecycle={classLifecycle}
               rosters={rosters}
             />
-            {/* Assign modal */}
-            {assignDialog}
+            {!isStudentView && assign.dialog}
             {monitoring && (
               <MiniAppAssignmentMonitor
                 key={monitoring.assignment.id}
@@ -2186,7 +1177,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               <PublishScoresModal
                 assignmentTitle={assignmentCount(bulkPublishing.length)}
                 currentVisibility={sharedVisibility(bulkPublishing)}
-                onClose={() => setBulkPublishing(null)}
+                onClose={() => bulkPublish.settle(false)}
                 onConfirm={async (visibility) => {
                   await runBulkPublish({
                     targets: bulkPublishing,
@@ -2198,7 +1189,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     addToast,
                     logKey: 'MiniAppWidget.bulkPublishScores',
                   });
-                  setBulkPublishing(null);
+                  bulkPublish.settle(true);
                 }}
               />
             )}
@@ -2218,17 +1209,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     throw err;
                   }
                 }}
-              />
-            )}
-            {/* Assignments modal (live sessions for a specific app) */}
-            {!isStudentView && assignmentsForApp && (
-              <AssignmentsModal
-                appTitle={assignmentsForApp.title}
-                sessions={sessions}
-                loading={sessionsLoading}
-                onClose={handleCloseAssignments}
-                onRenameSession={renameSession}
-                onEndSession={handleEndSessionFromModal}
               />
             )}
           </div>

@@ -1,3 +1,6 @@
+import { Button } from '@/components/common/Button';
+import { NumberField } from '@/components/common/TextField';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { ChevronLeft, Shuffle, ListChecks, X } from 'lucide-react';
@@ -8,12 +11,14 @@ import {
   eligibleBankQuestions,
   type BankContent,
 } from '@/utils/questionBanks';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { BankTargetFilter } from './BankTargetFilter';
 import { BankDokFilter } from './BankDokFilter';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface BankPickerModalProps {
   bankApi: QuizEditorBankApi;
@@ -205,24 +210,6 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
     </button>
   );
 
-  const modeTab = (value: Mode, label: string, Icon: typeof Shuffle) => (
-    <button
-      type="button"
-      {...tourFieldAttr('quiz-banks.picker-mode', 'quiz', value)}
-      role="tab"
-      aria-selected={mode === value}
-      onClick={() => setMode(value)}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-        mode === value
-          ? 'bg-brand-blue-primary text-white'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <Icon className="w-3.5 h-3.5" aria-hidden />
-      {label}
-    </button>
-  );
-
   return (
     <Modal
       isOpen
@@ -348,12 +335,34 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
           </>
         ) : (
           <>
-            <div
-              role="tablist"
-              className="flex items-center gap-1 px-4 py-2 border-b border-slate-200"
-            >
-              {modeTab('pick', 'Pick questions', ListChecks)}
-              {modeTab('random', 'Random draw', Shuffle)}
+            <div className="px-4 py-2 border-b border-slate-200">
+              <SegmentedControl
+                ariaLabel="Add from question bank"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  {
+                    value: 'pick' as const,
+                    label: 'Pick questions',
+                    icon: ListChecks,
+                    anchor: tourFieldAttr(
+                      'quiz-banks.picker-mode',
+                      'quiz',
+                      'pick'
+                    ),
+                  },
+                  {
+                    value: 'random' as const,
+                    label: 'Random draw',
+                    icon: Shuffle,
+                    anchor: tourFieldAttr(
+                      'quiz-banks.picker-mode',
+                      'quiz',
+                      'random'
+                    ),
+                  },
+                ]}
+              />
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3">
               {load.status === 'loading' && (
@@ -407,23 +416,27 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                         key={question.id}
                         className="flex items-start gap-2 px-2 py-1.5 rounded-sm hover:bg-slate-100 cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'quiz-banks.picker-question-check',
                             'quiz',
                             question.id
                           )}
-                          className="mt-1 accent-brand-blue-primary"
                           checked={picked.has(question.id)}
                           onChange={() => togglePicked(question.id)}
+                          className="mt-1"
                         />
                         <span className="min-w-0 flex-1 text-sm text-slate-800">
-                          <span className="mr-1.5 text-xxs font-bold uppercase tracking-wider text-slate-500">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            block={false}
+                            className="mr-1.5"
+                          >
                             {question.type === 'free-response'
                               ? 'FRQ'
                               : question.type}
-                          </span>
+                          </SectionLabel>
                           <span className="line-clamp-2">
                             {question.text || 'Untitled question'}
                           </span>
@@ -443,41 +456,33 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                       <label className={labelClass} htmlFor="bank-pick-count">
                         Questions per attempt
                       </label>
-                      <input
+                      <NumberField
                         id="bank-pick-count"
-                        {...tourTypeAttr('quiz-banks.picker-count', 'quiz')}
-                        type="number"
+                        anchor={tourTypeAttr('quiz-banks.picker-count', 'quiz')}
                         min={1}
                         max={eligible || undefined}
                         value={count}
-                        onChange={(e) =>
-                          setCount(
-                            Math.max(0, parseInt(e.target.value, 10) || 0)
-                          )
-                        }
-                        className={inputClass}
+                        normalize={(n) => Math.max(0, Math.trunc(n))}
+                        onChange={setCount}
                       />
                     </div>
                     <div>
                       <label className={labelClass} htmlFor="bank-pick-points">
                         Points each
                       </label>
-                      <input
+                      <NumberField
                         id="bank-pick-points"
-                        {...tourTypeAttr('quiz-banks.picker-points', 'quiz')}
-                        type="number"
+                        anchor={tourTypeAttr(
+                          'quiz-banks.picker-points',
+                          'quiz'
+                        )}
                         min={1}
                         max={100}
                         value={points}
-                        onChange={(e) =>
-                          setPoints(
-                            Math.min(
-                              100,
-                              Math.max(1, parseInt(e.target.value, 10) || 1)
-                            )
-                          )
+                        normalize={(n) =>
+                          Math.min(100, Math.max(1, Math.trunc(n)))
                         }
-                        className={inputClass}
+                        onChange={setPoints}
                       />
                     </div>
                   </div>
@@ -510,15 +515,16 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
               )}
             </div>
             <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-              <button
+              <Button
                 type="button"
                 {...tourTypeAttr('quiz-banks.picker-cancel', 'quiz')}
                 onClick={onClose}
-                className="px-3 py-1.5 text-sm font-semibold rounded-lg text-slate-700 hover:bg-slate-100"
+                variant="quiet"
+                textCase="sentence"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 {...tourTypeAttr('quiz-banks.picker-submit', 'quiz')}
                 onClick={submit}
@@ -526,14 +532,14 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                   !content ||
                   (mode === 'pick' ? picked.size === 0 : !randomValid)
                 }
-                className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-brand-blue-primary text-white hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+                textCase="sentence"
               >
                 {mode === 'random'
                   ? 'Add random draw'
                   : picked.size > 0
                     ? `Add ${picked.size} ${picked.size === 1 ? 'question' : 'questions'}`
                     : 'Add questions'}
-              </button>
+              </Button>
             </div>
           </>
         )}

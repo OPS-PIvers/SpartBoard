@@ -9,6 +9,7 @@ import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { playCleanUpUnlocked } from '@/components/widgets/StarterPack/audioUtils';
 import confetti from 'canvas-confetti';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -175,15 +176,20 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                       padding: 'min(6px, 1.8cqmin) min(10px, 2.5cqmin)',
                     }}
                   >
-                    <span
-                      className="font-black uppercase tracking-widest text-white drop-shadow-sm block text-center leading-tight truncate"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="white"
+                      space="none"
+                      className="drop-shadow-sm text-center leading-tight truncate"
                       style={{
                         fontSize:
                           'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {routine.title}
-                    </span>
+                    </SectionLabel>
                     {routine.description && (
                       <span
                         className="text-white/80 block text-center truncate"
@@ -286,15 +292,20 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                       'linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.4))',
                   }}
                 >
-                  <span
-                    className="font-black uppercase tracking-widest text-white drop-shadow-sm truncate block leading-tight"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    weight="black"
+                    tone="white"
+                    space="none"
+                    className="drop-shadow-sm truncate leading-tight"
                     style={{
                       fontSize:
                         'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {set.title || 'Empty Set'}
-                  </span>
+                  </SectionLabel>
                   {set.description && (
                     <span
                       className="text-white/80 truncate block"

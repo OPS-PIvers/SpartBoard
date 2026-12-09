@@ -40,6 +40,7 @@ import {
 } from './quizChoiceRows';
 import { multiAnswerOptions } from './quizMultiAnswer';
 import { fibBlankCount } from './quizFibBlanks';
+import { blankTypeOf, dropdownChoices, wordBankWords } from './quizBlankTypes';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
 import { paperRubricOf } from './rubricPoints';
 
@@ -190,8 +191,10 @@ export interface PaperGroupShape {
   group: PaperRowGroup;
   /** Bubble rows: one for choose all, one per term or position otherwise. */
   parts: number;
-  /** Bubbles in each row. */
+  /** Bubbles in each row; the most any row has when rows differ. */
   choices: number;
+  /** Drop-down blanks: each row's own bubble count, its choices in `paperGroupOrder` one blank after another. */
+  partChoices?: number[];
 }
 
 export interface PaperWrittenPlan {
@@ -206,6 +209,8 @@ export interface AnalyzePaperQuizOptions {
   written?: boolean;
   /** With `written`: fill in the blank prints a write-in line per blank. */
   fib?: boolean;
+  /** With `groups`: a drop-down or drag fill in the blank prints a bubble row per blank. */
+  blanks?: boolean;
   /** Matching, ordering and choose all print as bubble rows; the sheet then needs page maps. */
   groups?: boolean;
   /** With `written`: free-response boxes print score bubbles (`paper-score-bubbles`). */
@@ -231,16 +236,46 @@ export function matchingPairs(correctAnswer: string): [string, string][] {
     });
 }
 
-/** Rows and bubbles a matching, ordering or choose all question prints; null when it has nothing to bubble. */
+type GroupQuestion = Pick<
+  QuizQuestion,
+  'type' | 'correctAnswer' | 'incorrectAnswers'
+> &
+  Partial<
+    Pick<
+      QuizQuestion,
+      | 'matchingDistractors'
+      | 'blankType'
+      | 'blankChoices'
+      | 'wordBank'
+      | 'wordBankReuse'
+    >
+  >;
+
+/** The bubble group a question prints as; a drop-down or drag fill in the blank bubbles one row per blank. */
+function groupOf(question: GroupQuestion): PaperRowGroup | undefined {
+  if (question.type === 'FIB')
+    return blankTypeOf(question) === 'typed' ? undefined : 'blank';
+  return GROUP_OF[question.type];
+}
+
+/** Rows and bubbles a matching, ordering, choose all or choice blank question prints; null when it has nothing to bubble. */
 export function paperGroupShape(
-  question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<Pick<QuizQuestion, 'matchingDistractors'>>
+  question: GroupQuestion
 ): PaperGroupShape | null {
-  const group = GROUP_OF[question.type];
+  const group = groupOf(question);
   if (!group) return null;
   const options = paperGroupOptions(question);
   if (options.length < 2) return null;
   if (group === 'all') return { group, parts: 1, choices: options.length };
+  if (group === 'blank') {
+    const parts = fibBlankCount(question);
+    if (blankTypeOf(question) !== 'dropdown')
+      return { group, parts, choices: options.length };
+    // Each drop-down prints its own choices on its own row.
+    const partChoices = dropdownChoices(question).map((l) => l.length);
+    if (partChoices.some((n) => n === 0)) return null;
+    return { group, parts, choices: Math.max(...partChoices), partChoices };
+  }
   if (group === 'order') {
     return { group, parts: options.length, choices: options.length };
   }
@@ -248,14 +283,23 @@ export function paperGroupShape(
   return terms > 0 ? { group, parts: terms, choices: options.length } : null;
 }
 
-/** The options a grouped question letters, in authored order: choose all's options, matching's answers and extras, ordering's items. */
-function paperGroupOptions(
-  question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<Pick<QuizQuestion, 'matchingDistractors'>>
-): string[] {
+/** The options a grouped question letters, in authored order: choose all's options, matching's answers and extras, ordering's items, a blank's choices or words. */
+function paperGroupOptions(question: GroupQuestion): string[] {
   const unique = (list: string[]) => [
     ...new Set(list.filter((t) => t.trim().length > 0)),
   ];
+  if (question.type === 'FIB') {
+    // Drop-downs: each blank's choices, one blank after another.
+    if (blankTypeOf(question) === 'dropdown')
+      return dropdownChoices(question).flat();
+    const seen = new Set<string>();
+    return wordBankWords(question).filter((w) => {
+      const key = w.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
   if (question.type === 'MA') return unique(multiAnswerOptions(question));
   if (question.type === 'Ordering') {
     return unique((question.correctAnswer ?? '').split('|'));
@@ -271,15 +315,13 @@ function paperGroupOptions(
  * every print letters it alike. An ordering question never prints already in order.
  */
 export function paperGroupOrder(
-  question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<
-      Pick<
-        QuizQuestion,
-        'matchingDistractors' | 'optionOrder' | 'keepOptionOrder'
-      >
-    >
+  question: GroupQuestion &
+    Partial<Pick<QuizQuestion, 'optionOrder' | 'keepOptionOrder'>>
 ): string[] {
   const options = paperGroupOptions(question);
+  // Drop-down choices keep the order students see them in; a word bank is mixed.
+  if (question.type === 'FIB' && blankTypeOf(question) === 'dropdown')
+    return options;
   if (keepsOptionOrder(question)) return inEditorOrder(question, options);
   const sorted = [...options].sort();
   const rand = seededRandom(`${question.type}\u0001${sorted.join('\u0001')}`);
@@ -303,6 +345,34 @@ export function paperGroupOrder(
     if (order.join('|') === options.join('|')) order = [...options].reverse();
   }
   return order;
+}
+
+/** The options one bubble row letters: a drop-down blank's own choices, or every option. */
+export function paperGroupRowOptions(
+  options: readonly string[],
+  part: number,
+  partChoices?: readonly number[]
+): string[] {
+  if (!partChoices) return [...options];
+  const start = partChoices.slice(0, part).reduce((a, b) => a + b, 0);
+  return options.slice(start, start + (partChoices[part] ?? 0));
+}
+
+/** A choice blank's row letters: 'a', 'b' and so on, or one empty letter for a single blank. */
+export function paperBlankLetters(
+  question: Pick<QuizQuestion, 'type' | 'correctAnswer'>
+): string[] {
+  const n = fibBlankCount(question);
+  return n > 1
+    ? Array.from({ length: n }, (_, i) => String.fromCharCode(97 + i))
+    : [''];
+}
+
+/** A drop-down or drag fill in the blank that fits a bubble row; a longer list prints as write-in lines with its choices. */
+export function printsBlankBubbles(question: GroupQuestion): boolean {
+  if (question.type !== 'FIB') return false;
+  const shape = paperGroupShape(question);
+  return !!shape && shape.choices <= MAX_ROW_CHOICES;
 }
 
 /** Nothing to print from the quiz itself, so the teacher builds a stub. */
@@ -382,6 +452,14 @@ export function analyzePaperQuiz(
           : {}),
       });
       return;
+    }
+    if (options.groups && options.blanks && printsBlankBubbles(question)) {
+      const shape = paperGroupShape(question);
+      if (shape) {
+        groups.push({ questionId: question.id, label, ...shape });
+        entries.push({ kind: 'mc', questionId: question.id, label, ...shape });
+        return;
+      }
     }
     if (options.written && options.fib && question.type === 'FIB') {
       const blanks = fibBlankCount(question);
@@ -501,8 +579,12 @@ export interface PaperBatchInput {
   sheetLayout?: 'questions';
   /** Response sheet only: no question text, stimuli or test paper. */
   answersOnly?: true;
+  /** Drop-down and drag blanks printed as bubble rows or with their choices. */
+  blankChoices?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
+  /** In-flow stimulus block heights the page maps were planned with, saved so a reprint can refuse a taller one. */
+  stimulusMm?: Readonly<Record<string, number>>;
   /** Balanced bank-slot versions, dealt in seat order within each class and across the spares (V24). */
   versions?: PaperBatchVersion[];
   /** Deal versions one per sheet across the whole stack (random forms) instead of restarting in each class. */
@@ -615,9 +697,11 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
 
   const choiceOrder: Record<string, string[]> = {};
   for (const q of input.questions ?? []) {
+    // No options print on a responses-only sheet, so its letters must match the teacher's own copy.
+    const lettered = input.answersOnly ? { ...q, keepOptionOrder: true } : q;
     choiceOrder[q.id] = paperGroupShape(q)
-      ? paperGroupOrder(q)
-      : paperChoiceOrder(q);
+      ? paperGroupOrder(lettered)
+      : paperChoiceOrder(lettered);
   }
   for (const [id, options] of Object.entries(input.choiceOrder ?? {})) {
     choiceOrder[id] = [...options];
@@ -644,7 +728,13 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(input.sheetLayout ? { sheetLayout: input.sheetLayout } : {}),
-    ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.pageMaps && Object.keys(input.stimulusMm ?? {}).length > 0
+      ? { stimulusMm: { ...input.stimulusMm } }
+      : {}),
+    ...(input.answersOnly
+      ? { answersOnly: true as const, editorLetters: true as const }
+      : {}),
+    ...(input.blankChoices ? { blankChoices: true as const } : {}),
     ...(input.pageMaps?.some((m) =>
       m.items.some((item) => item.kind === 'written' && item.score)
     )

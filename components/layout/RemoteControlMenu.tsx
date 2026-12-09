@@ -8,6 +8,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { copyText } from '@/utils/copyText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   onClose: () => void;
@@ -137,9 +138,9 @@ const RemoteControlMenu: React.FC<Props> = ({ onClose, anchorRect }) => {
                   className="w-32 h-32 object-contain"
                 />
               </div>
-              <p className="text-xxs text-slate-400 font-bold uppercase tracking-wider">
+              <SectionLabel as="p" tracking="wider" tone="faint" space="none">
                 Scan to Control Board
-              </p>
+              </SectionLabel>
             </div>
 
             <div className="flex items-center gap-2">

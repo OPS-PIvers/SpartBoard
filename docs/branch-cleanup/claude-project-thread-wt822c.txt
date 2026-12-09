@@ -1,4 +1,0 @@
-claude/project-thread-wt822c (scheduled class close moved by a Settings edit)
-hotfix/per-class-close-edit (hotfix #7242)
-hotfix/per-class-close-edit-to-dev (carry-back #7244)
-claude/branch-cleanup-hotfix-7242 (this cleanup note)

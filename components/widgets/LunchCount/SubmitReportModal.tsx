@@ -4,6 +4,7 @@ import { Modal } from '@/components/common/Modal';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { CheckCircle2, FileSpreadsheet, X, Send } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /**
  * Props for the SubmitReportModal component.
@@ -163,9 +164,9 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
               >
                 {resending ? 'Resend Lunch Report' : 'Submit Lunch Report'}
               </h3>
-              <p className="text-white/70 text-xxs uppercase tracking-widest font-bold">
+              <SectionLabel as="p" tone="onDarkMid" space="none">
                 Review and add notes
-              </p>
+              </SectionLabel>
             </div>
           </div>
           <button
@@ -183,15 +184,15 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
           {/* Date / Staff */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <span className="text-xxs font-black text-slate-400 uppercase tracking-widest">
+              <SectionLabel as="span" weight="black" tone="faint" block={false}>
                 Date
-              </span>
+              </SectionLabel>
               <p className="text-sm font-bold text-slate-700">{data.date}</p>
             </div>
             <div className="space-y-1">
-              <span className="text-xxs font-black text-slate-400 uppercase tracking-widest">
+              <SectionLabel as="span" weight="black" tone="faint" block={false}>
                 Staff Name
-              </span>
+              </SectionLabel>
               <p className="text-sm font-bold text-slate-700">
                 {data.staffName}
               </p>
@@ -201,9 +202,9 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
           {/* Spreadsheet row preview (column B) */}
           {columnBLabel && (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl">
-              <span className="text-xxs font-black text-slate-400 uppercase tracking-widest block mb-1">
+              <SectionLabel as="span" weight="black" tone="faint" space="xs">
                 Submission Label
-              </span>
+              </SectionLabel>
               <p className="text-sm font-bold text-slate-700 font-mono">
                 {columnBLabel}
               </p>

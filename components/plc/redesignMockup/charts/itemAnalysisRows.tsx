@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import type { ItemAnalysisQuestion } from '@/utils/plcDataOverview';
 import type { BarRow } from './BarRows';
 import { ANSWER_BG } from './chartTokens';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const ITEM_LEGEND = [
   { label: 'Correct', swatch: ANSWER_BG.correct },
@@ -38,10 +39,16 @@ export function itemAnalysisRows(
             {q.text}
           </span>
           {options.flagReteach && q.reteach && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-xxs font-bold uppercase tracking-wider text-brand-red-primary">
+            <SectionLabel
+              as="span"
+              tracking="wider"
+              tone="brandRed"
+              block={false}
+              className="inline-flex shrink-0 items-center gap-1"
+            >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Reteach
-            </span>
+            </SectionLabel>
           )}
         </span>
       ),

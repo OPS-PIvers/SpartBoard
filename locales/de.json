@@ -98,6 +98,7 @@
       "backgrounds": "Hintergründe",
       "assignments": "Aufgaben",
       "gradebook": "Notenbuch",
+      "library": "Bibliothek",
       "caseload": "Betreuungsliste",
       "studentSupports": "Schülerunterstützung",
       "classes": "Meine Klassen",
@@ -1700,10 +1701,10 @@
       "setDefault": "Als Standard in diesem Ordner festlegen",
       "pin": "Anheften",
       "unpin": "Lösen",
-      "move": "Verschieben nach…",
+      "move": "Verschieben nach",
       "color": "Farbe festlegen",
-      "share": "Teilen…",
-      "saveAsTemplate": "Als Vorlage speichern…",
+      "share": "Teilen",
+      "saveAsTemplate": "Als Vorlage speichern",
       "delete": "Löschen"
     }
   },
@@ -1926,7 +1927,7 @@
       "colStudent": "Schüler",
       "colQuestion": "Frage",
       "colTeacher": "Lehrkraft",
-      "colTakes": "Aufnahmen",
+      "colCount": "Elemente",
       "colStatus": "Status",
       "colArchived": "Letzte Aktivität",
       "selectAll": "Alle löschbaren Antworten auswählen",
@@ -2126,7 +2127,8 @@
       "guidedLearning": "Geführtes Lernen",
       "miniApp": "Mini-App",
       "flashcards": "Karteikarten",
-      "writing": "Schreiben"
+      "writing": "Schreiben",
+      "activityWall": "Aktivitätswand"
     },
     "flashcardKind": {
       "check": "Überprüfung",
@@ -2296,6 +2298,7 @@
       "loading": "Wird geladen…",
       "loadingQuestions": "Fragen werden geladen",
       "lostConnection": "Die Verbindung zum Quiz ist abgebrochen. Lade die Seite neu.",
+      "drawRefused": "Du hast keinen Zugriff mehr auf dieses Quiz. Bitte deine Lehrkraft um Hilfe.",
       "loadingQuiz": "Dein Quiz wird geladen…",
       "joinedAs": "Beigetreten mit PIN",
       "waitingForTeacher": "Warten auf die Lehrkraft…",
@@ -2513,6 +2516,9 @@
     "stop": "Stopp",
     "speed": "Tempo {{rate}}",
     "autoRead": "Automatisch vorlesen",
+    "volume": "Lautstärke",
+    "mute": "Stummschalten",
+    "unmute": "Ton einschalten",
     "loadError": "Audio konnte nicht geladen werden. Zum Wiederholen tippen.",
     "unavailable": "Vorlesen ist derzeit nicht verfügbar.",
     "preparing": "Vorlesen wird vorbereitet…",
@@ -3953,8 +3959,7 @@
       "timeUpTitle": "Die Zeit ist um",
       "tabSubmitTitle": "Du hast die Seite zu oft verlassen",
       "submittingAnswers": "Deine Antworten werden abgegeben…",
-      "forcedTab": "Du hast die Seite zu oft verlassen. Deine Aufgabe wurde abgegeben. Sprich mit deiner Lehrkraft, wenn du denkst, dass das ein Fehler war.",
-      "tryAgainError": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut."
+      "forcedTab": "Du hast die Seite zu oft verlassen. Deine Aufgabe wurde abgegeben. Sprich mit deiner Lehrkraft, wenn du denkst, dass das ein Fehler war."
     },
     "speak": {
       "player": {
@@ -4217,7 +4222,14 @@
   },
   "studentAssignment": {
     "excludedTitle": "Diese Aufgabe ist nicht für dich",
-    "excludedBody": "Deine Lehrkraft hat dir diese Aufgabe nicht zugewiesen. Frage nach, wenn du glaubst, dass das ein Fehler ist."
+    "excludedBody": "Deine Lehrkraft hat dir diese Aufgabe nicht zugewiesen. Frage nach, wenn du glaubst, dass das ein Fehler ist.",
+    "attemptsLeft_one": "Du hast noch {{count}} Versuch.",
+    "attemptsLeft_other": "Du hast noch {{count}} Versuche.",
+    "attemptsUnlimited": "Du hast unbegrenzt viele Versuche.",
+    "newAttempt": "Neuer Versuch",
+    "tryAgainFailed": "Ein neuer Versuch konnte nicht gestartet werden. Versuche es erneut.",
+    "absentTitle": "Du bist heute als abwesend markiert",
+    "absentBody": "Deine Lehrkraft kann dich hereinlassen. Diese Seite öffnet sich von selbst."
   },
   "widgetSettings": {
     "random": {
@@ -5208,5 +5220,17 @@
       "hint": "Die Quizze dieser Person in dieser Klasse warten, bis ein Erwachsener sie startet.",
       "title": "Der Start zeigt, dass ein Erwachsener beim Beginn des Quiz dabei war. Er zeigt nicht, dass der Erwachsene geblieben ist."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Schülerantworten aus vorherigen Versuchen anzeigen",
+    "hint": "Schüler können bei jeder Frage sehen, was sie im letzten Versuch geantwortet haben.",
+    "marksLabel": "Richtig- oder Falsch-Markierungen anzeigen",
+    "marksHint": "Schüler können sehen, ob ihre Antwort auf diese Frage richtig oder falsch war, wenn sie vorherige Versuche ansehen. Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
+    "copyLabel": "Schülern erlauben, ihre vorherigen Antworten zu kopieren",
+    "copyHint": "Schüler können ihre letzte Antwort kopieren, auch wenn Kopieren und Einfügen gesperrt ist.",
+    "show": "Vorherige Versuche anzeigen",
+    "hide": "Vorherige Versuche ausblenden",
+    "heading": "Deine letzte Antwort",
+    "copy": "In meine Antwort kopieren"
   }
 }

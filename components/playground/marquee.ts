@@ -49,3 +49,9 @@ export function marqueePick(
   visit(null);
   return out;
 }
+
+/** Frames a box drawn on bare canvas covers whole. */
+export const framesInBox = (
+  frames: readonly { id: string; x: number; y: number; w: number; h: number }[],
+  box: Rect
+): string[] => frames.filter((f) => encloses(box, f)).map((f) => f.id);

@@ -1,0 +1,1 @@
+- AB-37 Configurable internal domain (moved 2026-11-15): SpartBoard serves one district; revisit only if a second district signs on.

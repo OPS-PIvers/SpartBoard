@@ -1,4 +1,5 @@
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCardMenu } from './useCardMenu';
@@ -84,7 +85,7 @@ export const CollectionContextMenu: React.FC<CollectionContextMenuProps> = ({
       anchor: tourAttr('boards-modal.collection-menu-rename'),
     },
     {
-      label: t('boardsModal.menu.move', { defaultValue: 'Move to…' }),
+      label: t('boardsModal.menu.move', { defaultValue: 'Move to' }),
       icon: FolderInput,
       action: onMove,
       anchor: tourAttr('boards-modal.collection-menu-move'),
@@ -100,8 +101,8 @@ export const CollectionContextMenu: React.FC<CollectionContextMenuProps> = ({
     if (onShareWithSub) {
       items.push({
         label: subShareEndsAt
-          ? t('subShare.menu.update', { defaultValue: 'Update sub share…' })
-          : t('subShare.menu.share', { defaultValue: 'Share with a sub…' }),
+          ? t('subShare.menu.update', { defaultValue: 'Update sub share' })
+          : t('subShare.menu.share', { defaultValue: 'Share with a sub' }),
         icon: UserCheck,
         action: onShareWithSub,
       });
@@ -129,7 +130,7 @@ export const CollectionContextMenu: React.FC<CollectionContextMenuProps> = ({
   if (canSaveAsTemplate) {
     items.push({
       label: t('collectionMenu.saveAsTemplate', {
-        defaultValue: 'Save as Template…',
+        defaultValue: 'Save as Template',
       }),
       icon: LayoutTemplate,
       action: onSaveAsTemplate,
@@ -145,35 +146,27 @@ export const CollectionContextMenu: React.FC<CollectionContextMenuProps> = ({
   };
 
   const renderItem = (item: Item, i: number) => {
-    const Icon = item.icon;
     return (
-      <button
+      <MenuRow
         key={i}
+        icon={item.icon}
+        label={item.label}
+        destructive={item.danger}
         onClick={() => {
           item.action();
           onClose();
         }}
-        className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors focus-visible:outline-hidden ${
-          item.danger
-            ? 'text-brand-red-primary hover:bg-brand-red-primary/10 focus-visible:bg-brand-red-primary/10'
-            : 'text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100'
-        }`}
-        role="menuitem"
         {...(item.anchor ??
           (item.danger ? tourAttr('boards-modal.collection-delete') : {}))}
-      >
-        <Icon className="w-4 h-4" />
-        {item.label}
-      </button>
+      />
     );
   };
 
   return (
-    <div
+    <MenuPanel
       ref={menuRef}
-      className="fixed z-popover bg-white rounded-xl shadow-xl border border-slate-200 py-1 min-w-[200px]"
+      className="fixed z-popover min-w-[200px]"
       style={style}
-      role="menu"
       onKeyDown={onKeyDown}
     >
       {items.map(renderItem)}
@@ -201,6 +194,6 @@ export const CollectionContextMenu: React.FC<CollectionContextMenuProps> = ({
           })}
         </p>
       )}
-    </div>
+    </MenuPanel>
   );
 };

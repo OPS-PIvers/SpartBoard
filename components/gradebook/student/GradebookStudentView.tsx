@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -383,14 +384,16 @@ const CardCtl: React.FC<{
   onClick: () => void;
   children: React.ReactNode;
 }> = ({ label, disabled, anchor, onClick, children }) => (
-  <button
+  <Button
     {...anchor}
     type="button"
     aria-label={label}
     disabled={disabled}
     onClick={onClick}
-    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+    variant="outline"
+    textCase="sentence"
+    size="xs"
   >
     {children}
-  </button>
+  </Button>
 );

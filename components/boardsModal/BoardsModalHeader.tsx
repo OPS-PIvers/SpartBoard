@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -90,14 +91,16 @@ export const BoardsModalHeader: React.FC<BoardsModalHeaderProps> = ({
             <FolderInput className="w-3.5 h-3.5" />
             {t('boardsModal.move', { defaultValue: 'Move…' })}
           </button>
-          <button
+          <Button
             onClick={onBulkDelete}
             {...tourAttr('boards-modal.bulk-delete')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xxs font-bold uppercase tracking-wider text-white bg-brand-red-primary rounded-lg hover:bg-brand-red-dark transition"
+            type="button"
+            variant="danger-solid"
+            size="sm"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('boardsModal.delete', { defaultValue: 'Delete' })}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -116,34 +119,41 @@ export const BoardsModalHeader: React.FC<BoardsModalHeaderProps> = ({
       />
       <div className="flex items-center gap-2 ml-auto">
         {onCreateFromTemplate && (
-          <button
+          <Button
             type="button"
             onClick={onCreateFromTemplate}
             {...tourAttr('boards-modal.create-from-template')}
-            className="flex items-center gap-1.5 px-3 py-2 text-xxs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition"
+            variant="secondary"
+            size="sm"
+            shape="xl"
           >
             <LayoutTemplate className="w-3.5 h-3.5" />
             {t('boardsModal.header.createFromTemplate', {
               defaultValue: '+ from Template',
             })}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           onClick={onCreateCollection}
           {...tourAttr('boards-modal.new-collection')}
-          className="flex items-center gap-1.5 px-3 py-2 text-xxs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition"
+          type="button"
+          variant="secondary"
+          size="sm"
+          shape="xl"
         >
           <FolderPlus className="w-3.5 h-3.5" />
           {t('boardsModal.newCollection', { defaultValue: 'New Folder' })}
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={onCreateBoard}
           {...tourAttr('boards-modal.new-board')}
-          className="flex items-center gap-1.5 px-3 py-2 text-xxs font-bold uppercase tracking-wider text-white bg-brand-blue-primary rounded-xl hover:bg-brand-blue-dark shadow-xs transition"
+          type="button"
+          size="sm"
+          shape="xl"
         >
           <Plus className="w-3.5 h-3.5" />
           {t('boardsModal.newBoard', { defaultValue: 'New Board' })}
-        </button>
+        </Button>
       </div>
     </div>
   );

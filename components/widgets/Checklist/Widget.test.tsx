@@ -25,6 +25,14 @@ vi.mock('lucide-react', () => ({
   Palette: () => <div data-testid="palette" />,
   Target: () => <div />,
   ChevronDown: () => <div />,
+  Pencil: () => <div data-testid="pencil" />,
+}));
+const auth = vi.hoisted(() => ({ faceEdit: false }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({
+    canAccessFeature: (id: string) =>
+      id === 'checklist-face-edit' ? auth.faceEdit : false,
+  }),
 }));
 // Class groups default OFF here, so these suites keep asserting the
 // pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
@@ -613,7 +621,9 @@ describe('ChecklistWidget lines style', () => {
 
   it('draws hairline rows instead of cards when Lines is chosen', () => {
     render(<ChecklistWidget widget={lineWidget('lines')} />);
-    const [first, second] = screen.getAllByRole('checkbox');
+    const [first, second] = screen
+      .getAllByRole('checkbox')
+      .map((el) => el.parentElement as HTMLElement);
     expect(first.className).not.toContain('rounded-2xl');
     expect(first.style.borderTop).toBe('');
     expect(second.style.borderTop).toContain('1px solid');
@@ -621,8 +631,192 @@ describe('ChecklistWidget lines style', () => {
 
   it('keeps cards when Cards is chosen', () => {
     render(<ChecklistWidget widget={lineWidget('cards')} />);
-    expect(screen.getAllByRole('checkbox')[0].className).toContain(
-      'rounded-2xl'
+    expect(
+      screen.getAllByRole('checkbox')[0].parentElement?.className
+    ).toContain('rounded-2xl');
+  });
+});
+
+describe('ChecklistWidget face editing', () => {
+  const withItems = (items: ChecklistConfig['items']): WidgetData => ({
+    ...mockWidget,
+    config: { ...(mockWidget.config as ChecklistConfig), items },
+  });
+  const lastItems = () => {
+    const calls = mockUpdateWidget.mock.calls as [
+      string,
+      { config: ChecklistConfig },
+    ][];
+    return calls[calls.length - 1][1].config.items;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.faceEdit = true;
+    board.readOnly = false;
+    (useDashboard as unknown as Mock).mockReturnValue(defaultContext);
+  });
+
+  it('keeps the old empty state while the preview is off', () => {
+    auth.faceEdit = false;
+    render(<ChecklistWidget widget={mockWidget} />);
+    expect(screen.getByText('No tasks yet')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Add task' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('pencil')).not.toBeInTheDocument();
+  });
+
+  it('starts an empty list with the Add task button', () => {
+    render(<ChecklistWidget widget={mockWidget} />);
+    expect(screen.queryByText('No tasks yet')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add task' })).toBeVisible();
+  });
+
+  it('opens a new row in edit mode and saves it on Enter', () => {
+    render(<ChecklistWidget widget={mockWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: '  Warm-up  ' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(lastItems()).toEqual([
+      expect.objectContaining({ text: 'Warm-up', completed: false }),
+    ]);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('saves when focus leaves the row', () => {
+    render(<ChecklistWidget widget={mockWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    fireEvent.change(input, { target: { value: 'Exit ticket' } });
+    fireEvent.blur(input);
+    expect(lastItems()).toEqual([
+      expect.objectContaining({ text: 'Exit ticket' }),
+    ]);
+  });
+
+  it('drops a new row left blank', () => {
+    render(<ChecklistWidget widget={mockWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Task' }));
+    expect(mockUpdateWidget).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('edits a task from its pencil without checking it', () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    expect(input).toHaveValue('Read');
+    fireEvent.change(input, { target: { value: 'Read chapter 3' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(lastItems()).toEqual([
+      { id: 'a', text: 'Read chapter 3', completed: false },
+    ]);
+  });
+
+  it('Escape keeps the old text', () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    fireEvent.change(input, { target: { value: 'Nope' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    fireEvent.blur(input);
+    expect(mockUpdateWidget).not.toHaveBeenCalled();
+    expect(screen.getByText('Read')).toBeInTheDocument();
+  });
+
+  it('deletes a task from edit mode', () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([
+          { id: 'a', text: 'Read', completed: false },
+          { id: 'b', text: 'Write', completed: true },
+        ])}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete task' }));
+    expect(lastItems()).toEqual([{ id: 'b', text: 'Write', completed: true }]);
+  });
+
+  it('keeps edit mode when focus moves to Delete', () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    const del = screen.getByRole('button', { name: 'Delete task' });
+    fireEvent.blur(input, { relatedTarget: del });
+    expect(screen.getByRole('textbox', { name: 'Task' })).toBeInTheDocument();
+    fireEvent.click(del, { detail: 0 });
+    expect(lastItems()).toEqual([]);
+  });
+
+  it('returns focus to the pencil after Enter', async () => {
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Task' }), {
+      key: 'Enter',
+    });
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(screen.getByRole('button', { name: 'Edit Read' })).toHaveFocus();
+  });
+
+  it('leaves edit mode when the widget is locked mid-edit', () => {
+    const widget = withItems([{ id: 'a', text: 'Read', completed: false }]);
+    const { rerender } = render(<ChecklistWidget widget={widget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Read' }));
+    rerender(<ChecklistWidget widget={{ ...widget, isLocked: true }} />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    rerender(<ChecklistWidget widget={widget} />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('shows every line of a long task when Wrap long tasks is on', () => {
+    const long = 'Read chapter 3 and answer questions 1 to 4 in your notebook';
+    const { rerender } = render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: long, completed: false }])}
+      />
+    );
+    expect(screen.getByText(long).style.maxHeight).not.toBe('');
+    const wrapped = {
+      ...withItems([{ id: 'a', text: long, completed: false }]),
+    };
+    (wrapped.config as ChecklistConfig).wrapRows = true;
+    rerender(<ChecklistWidget widget={wrapped} />);
+    expect(screen.getByText(long).style.maxHeight).toBe('');
+    expect(screen.getByRole('listitem').style.containerType).toBe('');
+  });
+
+  it('hides editing on a read-only board', () => {
+    board.readOnly = true;
+    render(
+      <ChecklistWidget
+        widget={withItems([{ id: 'a', text: 'Read', completed: false }])}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Add task' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('pencil')).not.toBeInTheDocument();
+    board.readOnly = false;
   });
 });

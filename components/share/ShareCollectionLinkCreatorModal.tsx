@@ -1,5 +1,6 @@
 /** Share a Collection as a copy, Synced or View-Only. */
 
+import { Button } from '@/components/common/Button';
 import { type FC, useState, useId, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -282,20 +283,21 @@ export const ShareCollectionLinkCreatorModal: FC<
               </>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button
+              <Button
                 type="button"
                 onClick={onClose}
                 {...tourAttr('share-collection.cancel')}
-                className="px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-sm"
+                variant="quiet"
+                textCase="sentence"
               >
                 {t('common.cancel', { defaultValue: 'Cancel' })}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => void handleCreate()}
                 disabled={busy}
                 {...tourAttr('share-collection.create')}
-                className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-50"
+                textCase="sentence"
               >
                 {busy
                   ? t('shareCollection.creating', {
@@ -304,7 +306,7 @@ export const ShareCollectionLinkCreatorModal: FC<
                   : t('shareCollection.createLink', {
                       defaultValue: 'Create link',
                     })}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -345,7 +347,7 @@ export const ShareCollectionLinkCreatorModal: FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-sm select-all"
                 onFocus={(e) => e.currentTarget.select()}
               />
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   void (async () => {
@@ -359,20 +361,22 @@ export const ShareCollectionLinkCreatorModal: FC<
                   })();
                 }}
                 {...tourAttr('share-collection.copy-link')}
-                className="px-2 py-1.5 text-xs font-bold bg-slate-100 text-slate-700 rounded-sm hover:bg-slate-200"
+                variant="secondary"
+                textCase="sentence"
+                size="sm"
               >
                 {t('shareCollection.copy', { defaultValue: 'Copy' })}
-              </button>
+              </Button>
             </div>
             <div className="flex justify-end">
-              <button
+              <Button
                 type="button"
                 onClick={onClose}
                 {...tourAttr('share-collection.done')}
-                className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark"
+                textCase="sentence"
               >
                 {t('common.done', { defaultValue: 'Done' })}
-              </button>
+              </Button>
             </div>
           </div>
         )}

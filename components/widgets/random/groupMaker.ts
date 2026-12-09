@@ -382,10 +382,7 @@ export function repeatScore(
   return score;
 }
 
-/**
- * Runs `make` many times and keeps the result with the fewest recent pairs.
- * Unmet keep-apart restrictions always rank worse than repeats.
- */
+/** Runs `make` many times and keeps the result with the fewest recent pairs, never trading away keep-apart rules. */
 export function makeAvoidingRecent<T extends { groups: RandomGroup[] }>(
   make: () => T & { unsatisfied?: number },
   history: RecentGrouping[]
@@ -431,4 +428,20 @@ export function addRecentGrouping(
     ...sameScope.slice(-(RECENT_GROUPINGS_KEPT - 1)),
     round,
   ].slice(-MAX_RECENT_GROUPINGS);
+}
+
+/** Replaces the newest round for `scope` with `groups` (or adds one when there is none). */
+export function replaceLastRecentGrouping(
+  history: RecentGrouping[] | undefined,
+  scope: string,
+  groups: RandomGroup[]
+): RecentGrouping[] {
+  const all = Array.isArray(history) ? history : [];
+  const idx = all.map((h) => h.scope).lastIndexOf(scope);
+  if (idx < 0) return addRecentGrouping(all, scope, groups);
+  const round: RecentGrouping = {
+    scope,
+    groups: groups.map((g) => ({ names: [...g.names] })),
+  };
+  return all.map((h, i) => (i === idx ? round : h));
 }

@@ -1,12 +1,18 @@
-// S3: Packed/Unpacked on a working widget's own Frame, in the inspector and above the Frame on the canvas.
+// Preview/Edit (packed/unpacked) on a working widget's Frame (S3) or a Shell Frame's live preview, in the inspector and above the Frame on the canvas.
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { Sketch, SketchFrame } from '@/types/sketch';
 import { tourAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { logError } from '@/utils/logError';
-import { packFrame, reopenUnpacked, unpackInPlace } from './sketchOps';
+import {
+  packFrame,
+  reopenUnpacked,
+  setShellPacked,
+  unpackInPlace,
+} from './sketchOps';
 import { frameWidgetDocument, unpackFrame } from './unpackFrame';
+import { usePlaygroundHost } from './playgroundHost';
 
 type Mode = 'packed' | 'unpacked';
 
@@ -16,11 +22,15 @@ const unpacking = new Set<string>();
 const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
   a.content.kind === 'widget' &&
   b.content.kind === 'widget' &&
-  !a.content.unpack &&
+  a.content.unpack?.fingerprint === b.content.unpack?.fingerprint &&
+  a.content.unpack?.state === b.content.unpack?.state &&
   a.content.widgetType === b.content.widgetType &&
   a.content.fixture === b.content.fixture &&
   a.content.windowW === b.content.windowW &&
   a.content.windowH === b.content.windowH &&
+  a.content.view === b.content.view &&
+  a.content.toolbar === b.content.toolbar &&
+  JSON.stringify(a.content.flags) === JSON.stringify(b.content.flags) &&
   a.showChrome === b.showChrome &&
   a.showSettings === b.showSettings;
 
@@ -29,23 +39,40 @@ interface Props {
   commit: (fn: (s: Sketch) => Sketch) => void;
   /** The small version that sits beside the Frame's name on the canvas. */
   compact?: boolean;
+  /** An edited Frame is showing its live widget, so Unpack reads that widget as it is now. */
+  live?: boolean;
 }
 
 export const FramePackToggle: React.FC<Props> = ({
   frame,
   commit,
   compact = false,
+  live = false,
 }) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  if (frame.content.kind !== 'widget') return null;
-  const unpack = frame.content.unpack;
-  const mode: Mode = unpack?.state === 'open' ? 'unpacked' : 'packed';
+  const { canUnpack } = usePlaygroundHost();
+  const shell = frame.content.kind === 'shell' ? frame.content : null;
+  if (frame.content.kind !== 'widget' && !shell) return null;
+  const unpack =
+    frame.content.kind === 'widget' ? frame.content.unpack : undefined;
+  const mode: Mode = shell
+    ? shell.packed
+      ? 'packed'
+      : 'unpacked'
+    : unpack?.state === 'open'
+      ? 'unpacked'
+      : 'packed';
 
   const toUnpacked = async () => {
     setMessage(null);
-    if (unpack) {
+    if (unpack && !live) {
+      if (unpacking.has(frame.id)) return;
       commit((s) => reopenUnpacked(s, frame.id));
+      return;
+    }
+    if (!canUnpack) {
+      setMessage('Open this sketch in SpartBoard to edit the widget.');
       return;
     }
     if (unpacking.has(frame.id)) return;
@@ -61,14 +88,14 @@ export const FramePackToggle: React.FC<Props> = ({
       commit((s) => {
         const now = s.frames.find((f) => f.id === frame.id);
         return now && sameWidget(now, frame)
-          ? unpackInPlace(s, frame.id, out.pieces)
+          ? unpackInPlace(s, frame.id, out.pieces, !!unpack)
           : s;
       });
       if (out.truncated)
         setMessage('800 piece limit reached. Additional pieces were skipped.');
     } catch (err) {
       logError('playground.unpack', err);
-      setMessage("This widget couldn't be unpacked. Try again.");
+      setMessage("This widget couldn't be opened for editing. Try again.");
     } finally {
       unpacking.delete(frame.id);
       setBusy(false);
@@ -77,7 +104,8 @@ export const FramePackToggle: React.FC<Props> = ({
 
   const select = (next: Mode) => {
     if (busy || next === mode) return;
-    if (next === 'unpacked') void toUnpacked();
+    if (shell) commit((s) => setShellPacked(s, frame.id, next === 'packed'));
+    else if (next === 'unpacked') void toUnpacked();
     else {
       setMessage(null);
       commit((s) => packFrame(s, frame.id).sketch);
@@ -85,8 +113,8 @@ export const FramePackToggle: React.FC<Props> = ({
   };
 
   const options: { value: Mode; label: string }[] = [
-    { value: 'packed', label: 'Packed' },
-    { value: 'unpacked', label: 'Unpacked' },
+    { value: 'packed', label: 'Preview' },
+    { value: 'unpacked', label: 'Edit' },
   ];
   const status = message && (
     <p role="status" className="text-xs text-slate-700">
@@ -104,7 +132,7 @@ export const FramePackToggle: React.FC<Props> = ({
               onChange={select}
               options={options}
               role="radiogroup"
-              ariaLabel="Widget pieces"
+              ariaLabel={shell ? 'Frame preview' : 'Widget pieces'}
               fullWidth
               anchor={tourAttr('playground.frame-unpack')}
             />
@@ -112,7 +140,7 @@ export const FramePackToggle: React.FC<Props> = ({
           {busy && (
             <Loader2
               className="h-4 w-4 animate-spin text-slate-500"
-              aria-label="Unpacking"
+              aria-label="Opening for editing"
             />
           )}
         </div>
@@ -122,10 +150,11 @@ export const FramePackToggle: React.FC<Props> = ({
   }
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="relative flex items-center">
       <div
+        {...tourAttr('playground.frame-unpack')}
         role="radiogroup"
-        aria-label="Widget pieces"
+        aria-label={shell ? 'Frame preview' : 'Widget pieces'}
         data-frame-pack={frame.id}
         className="inline-flex items-center rounded-md bg-slate-100 p-0.5"
         onPointerDown={(e) => e.stopPropagation()}
@@ -133,7 +162,7 @@ export const FramePackToggle: React.FC<Props> = ({
         {options.map((o) => {
           const on = o.value === mode;
           return (
-            // no-tour-anchor: the inspector's Packed/Unpacked control carries the anchor; tours don't walk the canvas
+            // no-tour-anchor: one option of the Preview/Edit group, which carries the anchor
             <button
               key={o.value}
               type="button"
@@ -155,7 +184,15 @@ export const FramePackToggle: React.FC<Props> = ({
           );
         })}
       </div>
-      {status}
+      {message && (
+        // Above the name row, so it never widens the row past its Frame.
+        <p
+          role="status"
+          className="absolute bottom-full left-0 z-10 mb-1 w-max rounded-md bg-white px-2 py-1 text-xs text-slate-700 shadow-sm"
+        >
+          {message}
+        </p>
+      )}
     </div>
   );
 };

@@ -46,7 +46,7 @@ const TRANSLATABLE_KEYS: (keyof Omit<MediaReview, 'status'>)[] = [
   'colStudent',
   'colQuestion',
   'colTeacher',
-  'colTakes',
+  'colCount',
   'colStatus',
   'colArchived',
   'selectAll',

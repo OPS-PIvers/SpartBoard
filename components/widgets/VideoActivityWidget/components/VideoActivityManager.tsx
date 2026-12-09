@@ -11,6 +11,7 @@
  * teachers can copy URLs, pause/resume, and delete archived rows.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClassesModal';
 import {
@@ -79,7 +80,6 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
-import { LibraryPreviewPane } from '@/components/common/library/LibraryPreviewPane';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -109,7 +109,6 @@ import {
   type AssignClassPickerValue,
 } from '@/components/common/AssignClassPicker.helpers';
 import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
-import { extractYouTubeId } from '@/utils/youtube';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
@@ -146,6 +145,10 @@ export interface VideoActivityPendingAssign {
 }
 
 export interface VideoActivityManagerProps {
+  /** The tab it opens on; fixture pages use it to start on Assigned. */
+  initialTab?: LibraryTab;
+  /** The Library page: the library list only, without tabs or the header buttons. */
+  libraryOnly?: boolean;
   /** Teacher's Firebase UID — scopes the folders subcollection. */
   userId?: string;
   // Library (activity templates)
@@ -254,7 +257,9 @@ export interface VideoActivityManagerProps {
     assignments: VideoActivityAssignment[]
   ) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: VideoActivityAssignment[]) => void;
+  onArchivePublishMany?: (
+    assignments: VideoActivityAssignment[]
+  ) => void | Promise<boolean>;
   onArchiveResults?: (assignment: VideoActivityAssignment) => void;
   /**
    * PR3 PLC sharing — invoked when the teacher picks "Share with PLC" on an
@@ -533,6 +538,8 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
 /* ─── Main component ──────────────────────────────────────────────────────── */
 
 export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
+  initialTab = 'library',
+  libraryOnly = false,
   userId,
   activities,
   loading,
@@ -594,13 +601,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         kindOf: (a) => (a.sessionMode === 'teacher' ? 'teacher' : 'student'),
       }
     );
-  const canAssignLive = canAccessFeature('video-activity-live');
+  // Live sessions play on a board; the Library page assigns self-paced only.
+  const canAssignLive = !libraryOnly && canAccessFeature('video-activity-live');
   const lastPacing = useLastVideoAssignPacing(userId, canAssignLive);
   const lastRules = useLastVideoAssignSettings(userId, true);
   const claudeReview = useClaudeReview('video_activities');
   const isViewOnly = assignmentMode === 'view-only';
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
-  const [tabState, setTab] = useState<LibraryTab>('library');
+  const [tabState, setTab] = useState<LibraryTab>(initialTab);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
   const pageOn = !!classLifecycle && canAccessFeature('assignment-page');
@@ -702,16 +710,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Phase 5 follow-up — preview pane state. Stores id only so the pane
-  // always reflects the latest snapshot in `activities` (subagent
-  // review flag on PR #1588).
-  const [previewActivityId, setPreviewActivityId] = useState<string | null>(
-    null
-  );
-  const previewActivity =
-    previewActivityId != null
-      ? (activities.find((a) => a.id === previewActivityId) ?? null)
-      : null;
   const [prevManagerTab, setPrevManagerTab] = useState(tab);
   if (prevManagerTab !== tab) {
     setPrevManagerTab(tab);
@@ -981,18 +979,20 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       title="No Activities"
       subtitle="Create your first interactive video activity to get started."
       action={
-        <button
+        <Button
           {...tourAttr('video-activity.empty-create')}
           type="button"
           onClick={onNew}
-          className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary text-white font-bold shadow-xs hover:bg-brand-blue-dark transition-colors"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
             fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Create Activity
-        </button>
+        </Button>
       }
     />
   );
@@ -1137,10 +1137,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                   },
                 }}
                 secondaryActions={secondaryActions}
-                // Phase 5 follow-up — single-click opens preview pane,
-                // double-click opens editor. See QuizManager for rationale.
-                onClick={() => setPreviewActivityId(activity.id)}
-                onDoubleClick={() => onEdit(activity)}
+                onClick={() => onEdit(activity)}
                 viewMode={libraryView.state.viewMode}
                 meta={activity}
                 selectionMode={selectionMode}
@@ -1153,35 +1150,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           }}
         />
       </div>
-      {previewActivity && (
-        <LibraryPreviewPane
-          isOpen={true}
-          onClose={() => setPreviewActivityId(null)}
-          closeAnchor={tourAttr('video-activity.preview-close')}
-          title={previewActivity.title}
-          subtitle={
-            <>
-              {previewActivity.questionCount}{' '}
-              {previewActivity.questionCount === 1 ? 'question' : 'questions'}
-              {previewActivity.updatedAt
-                ? ` · Updated ${new Date(previewActivity.updatedAt).toLocaleDateString()}`
-                : ''}
-            </>
-          }
-          primaryAction={{
-            label: 'Open editor',
-            icon: Edit2,
-            anchor: tourAttr('video-activity.preview-open-editor'),
-            onClick: () => {
-              const a = previewActivity;
-              setPreviewActivityId(null);
-              onEdit(a);
-            },
-          }}
-        >
-          <VideoActivityPreviewPaneContent activity={previewActivity} />
-        </LibraryPreviewPane>
-      )}
     </div>
   );
 
@@ -1583,8 +1551,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       counts={tabCounts}
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       assignedLayout={assignedOn}
+      visibleTabs={libraryOnly ? [] : undefined}
       primaryAction={{
-        label: 'New',
+        label: libraryOnly ? 'New activity' : 'New',
         icon: Plus,
         onClick: onNew,
       }}
@@ -1725,88 +1694,3 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
 };
 
 /* ─── Helpers ─────────────────────────────────────────────────────────────── */
-
-/**
- * Lightweight preview pane content for the VideoActivityManager.
- * Renders metadata + an embedded YouTube thumbnail. Activity authoring
- * uses Google Drive for the full question data, which would require a
- * Drive load to render here — keeping the pane to metadata-only keeps
- * it responsive on click.
- */
-const VideoActivityPreviewPaneContent: React.FC<{
-  activity: VideoActivityMetadata;
-}> = ({ activity }) => {
-  const created = activity.createdAt
-    ? new Date(activity.createdAt).toLocaleDateString()
-    : null;
-  const updated = activity.updatedAt
-    ? new Date(activity.updatedAt).toLocaleDateString()
-    : null;
-  // Reuse the canonical YouTube-URL helper so the pane recognises the
-  // full URL set the Creator path accepts (watch?v=, youtu.be/, embed/,
-  // v/, shorts/, watch?…&v=). Returns null on anything else — pane
-  // falls back to a neutral placeholder.
-  const youtubeId = activity.youtubeUrl
-    ? extractYouTubeId(activity.youtubeUrl)
-    : null;
-  return (
-    <div
-      className="flex flex-col text-slate-700"
-      style={{
-        gap: 'min(12px, 3cqmin)',
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {youtubeId ? (
-        <img
-          src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
-          alt=""
-          className="w-full rounded-lg border border-slate-200 bg-slate-100"
-          loading="lazy"
-        />
-      ) : (
-        <div
-          className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
-          style={{
-            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          No video preview
-        </div>
-      )}
-      <div className="grid grid-cols-2" style={{ gap: 'min(12px, 3cqmin)' }}>
-        <VAStat label="Questions" value={String(activity.questionCount)} />
-        {created && <VAStat label="Created" value={created} />}
-        {updated && <VAStat label="Last updated" value={updated} />}
-      </div>
-    </div>
-  );
-};
-
-const VAStat: React.FC<{ label: string; value: string }> = ({
-  label,
-  value,
-}) => (
-  <div
-    className="rounded-lg border border-slate-200 bg-white"
-    style={{ padding: 'min(8px, 2cqmin) min(12px, 3cqmin)' }}
-  >
-    <div
-      className="font-bold uppercase tracking-wider text-slate-400"
-      style={{
-        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {label}
-    </div>
-    <div
-      className="font-semibold text-slate-800"
-      style={{
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        marginTop: 'min(2px, 0.5cqmin)',
-      }}
-    >
-      {value}
-    </div>
-  </div>
-);

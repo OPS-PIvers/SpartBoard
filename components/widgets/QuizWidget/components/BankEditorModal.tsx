@@ -17,6 +17,7 @@ interface BankEditorModalProps {
   onFolderChange?: (folderId: string | null) => void;
   /** `question-bank-ai` && `gemini-functions`; gates "Draft with AI". */
   aiAllowed: boolean;
+  asPage?: { backLabel: string };
 }
 
 const toQuizData = (bank: QuestionBankData): QuizData => ({
@@ -44,6 +45,7 @@ export const BankEditorModal: React.FC<BankEditorModalProps> = ({
   folderId,
   onFolderChange,
   aiAllowed,
+  asPage,
 }) => {
   const originalTargets = useMemo(() => bank?.targets ?? [], [bank]);
   const [bankTargets, setBankTargets] =
@@ -66,6 +68,7 @@ export const BankEditorModal: React.FC<BankEditorModalProps> = ({
       folderId={folderId}
       onFolderChange={onFolderChange}
       aiAllowed={aiAllowed}
+      asPage={asPage}
       bankTargets={bankTargets}
       onBankTargetsChange={setBankTargets}
       bankTargetsDirty={!sameTargetIds(bankTargets, originalTargets)}

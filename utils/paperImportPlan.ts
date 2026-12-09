@@ -22,13 +22,17 @@ import {
   analyzePaperQuiz,
   isPlaceholderLetterChoices,
   matchingPairs,
+  paperGroupRowOptions,
+  paperGroupShape,
 } from './paperSheetPlan';
 import { encodeMultiAnswer, parseMultiAnswer } from './quizMultiAnswer';
+import { joinBlanks, fibBlankCount, splitBlanks } from './quizFibBlanks';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { pageMapsForSeat } from './paperSheetVersions';
 import { paperCropStoragePath } from './paperWritten';
 import {
   hasArrangedOrder,
+  inEditorOrder,
   questionFromRows,
   rowsFromQuestion,
 } from './quizChoiceRows';
@@ -150,17 +154,35 @@ export function isRewordOnly(
   );
 }
 
+/** An older responses-only stack: its recorded shuffle never printed, so bubbles read in editor order. */
+export const readsThroughEditorOrder = (
+  batch: Pick<PaperBatch, 'answersOnly' | 'editorLetters'>
+): boolean => batch.answersOnly === true && batch.editorLetters !== true;
+
 /**
  * The options a sheet's bubbles stand for, in letter order (plan Q36). A stub
  * sheet recorded bare letters; once the quiz was filled in from the teacher's
  * paper, those letters mean the filled options in the order her paper prints.
  */
 export function printedOptionsFor(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   question: QuizQuestion | undefined,
   questionId: string
 ): string[] {
   const recorded = batch.choiceOrder?.[questionId];
+  // An older responses-only stack recorded a shuffle it never printed; students lettered from the teacher's own copy.
+  if (
+    readsThroughEditorOrder(batch) &&
+    recorded &&
+    !isPlaceholderLetterChoices(recorded) &&
+    question &&
+    (question.type === 'MC' || question.type === 'MA')
+  ) {
+    const editor = inEditorOrder(question, recorded);
+    const current = new Set(rowsFromQuestion(question).map((r) => r.text));
+    // Options reworded since printing can't be placed, so the recorded order stands.
+    if (recorded.every((t) => current.has(t))) return editor;
+  }
   if (recorded && !isPlaceholderLetterChoices(recorded)) {
     // A teacher's own paper reworded after printing keeps its letters, so new scans use today's wording.
     if (question?.paperOwnTest && question.type === 'MC') {
@@ -188,7 +210,7 @@ export function printedOptionsFor(
 
 /** Each recorded question's printed options, read through the filled quiz for a stub batch. */
 export function printedChoiceOrder(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   questions: readonly QuizQuestion[]
 ): Record<string, string[]> | undefined {
   const out: Record<string, string[]> = {};
@@ -205,7 +227,7 @@ export function printedChoiceOrder(
 
 /** Option text a bubbled choice stands for; a stub's is the letter until the quiz is filled in. */
 export function answerTextFor(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   question: QuizQuestion | undefined,
   questionId: string,
   choice: number
@@ -275,8 +297,22 @@ export interface GroupRowRead {
  * The answer a grouped question's bubbles spell, in the form its online
  * grading reads; empty when nothing was bubbled.
  */
+type GroupKey = Pick<
+  QuizQuestion,
+  'type' | 'correctAnswer' | 'incorrectAnswers'
+> &
+  Partial<Pick<QuizQuestion, 'blankType' | 'blankChoices' | 'wordBank'>>;
+
+/** A drop-down blank row's own choices; every option for any other row. */
+const rowOptionsOf = (
+  question: GroupKey,
+  options: readonly string[],
+  part: number
+): readonly string[] =>
+  paperGroupRowOptions(options, part, paperGroupShape(question)?.partChoices);
+
 export function groupAnswerText(
-  question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'>,
+  question: GroupKey,
   options: readonly string[],
   group: PaperRowGroup,
   rows: readonly GroupRowRead[],
@@ -288,6 +324,16 @@ export function groupAnswerText(
       options[c] !== undefined ? [options[c]] : []
     );
     return encodeMultiAnswer(picked, options);
+  }
+  if (group === 'blank') {
+    // One row per blank; an unbubbled blank stays empty so the others keep their places.
+    if (!byPart.some((r) => r.choice !== null)) return '';
+    const parts = Array.from({ length: fibBlankCount(question) }, () => '');
+    for (const r of byPart) {
+      if (r.choice !== null && r.part < parts.length)
+        parts[r.part] = rowOptionsOf(question, options, r.part)[r.choice] ?? '';
+    }
+    return joinBlanks(parts);
   }
   if (group === 'match') {
     const lefts = matchingPairs(question.correctAnswer).map(([left]) => left);
@@ -324,13 +370,15 @@ export function groupAnswerText(
 
 /** The bubbles an answer fills on one row of a grouped question: one index, a set for choose all, or null. */
 export function groupRowBubbles(
-  question: Pick<QuizQuestion, 'correctAnswer'>,
-  options: readonly string[],
+  question: GroupKey,
+  allOptions: readonly string[],
   group: PaperRowGroup,
   part: number,
   across: boolean,
   answer: string
 ): number | number[] | null {
+  const options =
+    group === 'blank' ? rowOptionsOf(question, allOptions, part) : allOptions;
   const at = (text: string | undefined): number | null => {
     if (text === undefined) return null;
     const i = options.indexOf(text);
@@ -346,6 +394,7 @@ export function groupRowBubbles(
       return i === null ? [] : [i];
     });
   }
+  if (group === 'blank') return at(splitBlanks(answer)[part]);
   if (group === 'match') {
     const left = matchingPairs(question.correctAnswer)[part]?.[0];
     if (left === undefined) return null;

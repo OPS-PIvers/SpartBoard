@@ -22,6 +22,7 @@ import type { MiniAppBestAttempt, MiniAppManifestQuestion } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface MiniAppResultRow {
   id: string;
@@ -479,15 +480,21 @@ export const MiniAppResultsView: React.FC<{
                 className="bg-brand-blue-lighter rounded-lg"
                 style={{ padding: 'min(12px, 3cqmin)' }}
               >
-                <p
-                  className={SECTION_LABEL}
+                <SectionLabel
+                  as="p"
+                  size="inherit"
+                  weight="semibold"
+                  tracking="wider"
+                  tone="brand"
+                  space="none"
+                  className="font-sans"
                   style={{
                     fontSize:
                       'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   Class average
-                </p>
+                </SectionLabel>
                 <p
                   className="font-sans font-bold text-brand-blue-dark tabular-nums"
                   style={{
@@ -514,15 +521,21 @@ export const MiniAppResultsView: React.FC<{
                   className="flex flex-col"
                   style={{ gap: 'min(6px, 1.5cqmin)' }}
                 >
-                  <p
-                    className={SECTION_LABEL}
+                  <SectionLabel
+                    as="p"
+                    size="inherit"
+                    weight="semibold"
+                    tracking="wider"
+                    tone="brand"
+                    space="none"
+                    className="font-sans"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Score distribution
-                  </p>
+                  </SectionLabel>
                   {bucketScores(scores).map(({ band: b, count }) => {
                     const share = Math.round((count / scores.length) * 100);
                     return (
@@ -870,15 +883,21 @@ export const MiniAppResultsView: React.FC<{
                               )}
                             {list.length > 0 && (
                               <div style={{ marginTop: 'min(10px, 2.5cqmin)' }}>
-                                <p
-                                  className={SECTION_LABEL}
+                                <SectionLabel
+                                  as="p"
+                                  size="inherit"
+                                  weight="semibold"
+                                  tracking="wider"
+                                  tone="brand"
+                                  space="none"
+                                  className="font-sans"
                                   style={{
                                     fontSize:
                                       'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                                   }}
                                 >
                                   Attempts
-                                </p>
+                                </SectionLabel>
                                 <ul>
                                   {list.map((a) => (
                                     <li

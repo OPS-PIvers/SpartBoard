@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSketch } from '@/utils/sketch';
 import { pieceMarker } from '@/utils/pieceMarker';
-import { styleFromClasses, unpackWidget } from './unpackWidget';
+import { dateFieldText, styleFromClasses, unpackWidget } from './unpackWidget';
 
 const rectOf = (el: Element | null): DOMRect => {
   const raw = el?.getAttribute?.('data-r');
@@ -181,6 +181,33 @@ describe('unpackWidget', () => {
     expect(new Set(siblings).size).toBe(siblings.length);
   });
 
+  it('leaves out the window resize corners and grab strips', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><span data-r="10,10,50,20" class="bg-blue-800">Save</span><div class="resize-handle bg-white" data-r="180,80,36,36"><svg data-r="180,80,36,36"></svg></div><div data-inner-edge-strip="top" class="bg-white" data-r="0,0,200,8"></div></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces.some((p) => p.w === 36 || p.h === 8)).toBe(false);
+    expect(pieces.some((p) => p.kind === 'text' && p.text === 'Save')).toBe(
+      true
+    );
+  });
+
+  it('drops an empty layer of its own that ignores the pointer and paints nothing it keeps', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><div style="pointer-events:none;background-image:linear-gradient(red, blue)" data-r="10,10,50,50"></div><div class="bg-slate-800/70 pointer-events-none" data-r="0,0,200,100"></div><div class="pointer-events-none" data-r="0,80,200,10"><div class="bg-red-500 rounded" data-r="0,80,200,10"></div></div><div class="h-2" style="background-image:linear-gradient(red, blue)" data-r="0,50,200,8"></div></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces.filter((p) => p.parentId !== null).map((p) => p.h)).toEqual([
+      100, 10, 8,
+    ]);
+  });
+
   it('keeps mixed text runs as their own Pieces', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="flex gap-1">Hello <b data-r="40,0,30,20" class="font-bold">there</b></div>`
@@ -194,6 +221,71 @@ describe('unpackWidget', () => {
         .filter((p) => p.kind === 'text')
         .map((p) => (p.kind === 'text' ? p.text : ''))
     ).toEqual(['Hello', 'there']);
+  });
+
+  it('keeps wrapped text that mixes bold and plain words as one Piece', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,300,200" class="bg-white"><p data-r="10,10,200,60" class="leading-snug">We value <strong data-r="70,10,90,20" class="font-black">authentic skill</strong> development and <em data-r="0,30,40,20">meaningful</em> work.</p></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'ai-responsible-use', {
+      newId: ids,
+      measure: false,
+    });
+    const texts = pieces.filter((p) => p.kind === 'text');
+    expect(texts).toHaveLength(1);
+    expect(texts[0]).toMatchObject({
+      text: 'We value authentic skill development and meaningful work.',
+      x: 10,
+      y: 10,
+      w: 200,
+      h: 60,
+      runs: [
+        { text: 'We value ' },
+        { text: 'authentic skill', style: { weight: 'font-black' } },
+        { text: ' development and ' },
+        { text: 'meaningful', style: { decoration: 'italic' } },
+        { text: ' work.' },
+      ],
+    });
+  });
+
+  it('turns a line break inside text into a new line', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,300,200" class="bg-white"><p data-r="10,10,200,40">First line<br>Second line</p></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    expect(
+      pieces
+        .filter((p) => p.kind === 'text')
+        .map((p) => p.kind === 'text' && p.text)
+    ).toEqual(['First line\nSecond line']);
+  });
+
+  it('keeps one styled span on its own when nothing else shares its line', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,300,200" class="bg-white"><p data-r="10,10,200,20"><span data-r="10,10,40,20" class="text-xs">Hi</span></p></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    const text = pieces.find((p) => p.kind === 'text');
+    expect(text).toMatchObject({ text: 'Hi', style: { textSize: 'text-xs' } });
+    expect(text && 'runs' in text).toBe(false);
+  });
+
+  it('keeps subpixel positions instead of rounding each Piece', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,300,200" class="bg-white"><div data-r="10.5,20.25,100.75,30.5" class="bg-slate-50"></div></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces[1]).toMatchObject({ x: 10.5, y: 20.25, w: 100.75, h: 30.5 });
   });
 
   it('survives a round trip through parseSketch', () => {
@@ -218,6 +310,34 @@ describe('unpackWidget', () => {
       pieces,
     });
     expect(sketch.pieces).toEqual(pieces);
+  });
+
+  it('records where a button was drawn on it and everything inside it', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100"><span data-r="0,0,40,20">Title</span><button data-r="100,40,60,20" class="bg-blue-600 rounded"><span data-r="110,44,40,12" class="text-white">Start</span></button></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'time-tool', {
+      newId: ids,
+      measure: false,
+    });
+    const title = pieces.find((p) => p.kind === 'text' && p.text === 'Title');
+    const start = pieces.find((p) => p.kind === 'text' && p.text === 'Start');
+    const button = pieces.find((p) => p.id === start?.parentId);
+    expect(title?.origin?.at).toBeUndefined();
+    expect(button?.origin?.at).toEqual({ x: 130, y: 50 });
+    // Moved out of the button on its own, the label still clicks the button.
+    expect(start?.origin?.at).toEqual({ x: 130, y: 50 });
+  });
+
+  it('skips a disabled button', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100"><button disabled data-r="100,40,60,20" class="bg-blue-600"><span data-r="110,44,40,12">Go</span></button></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'time-tool', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces.some((p) => p.origin?.at)).toBe(false);
   });
 
   it('records inline accent colours as arbitrary classes', () => {
@@ -387,5 +507,17 @@ describe('unpackWidget', () => {
     });
     expect(pieces[0]).toMatchObject({ w: 200, h: 100 });
     expect(pieces[1]).toMatchObject({ x: 10, y: 20, w: 50, h: 10 });
+  });
+});
+
+describe('dateFieldText', () => {
+  it('shows date and time fields as the browser does', () => {
+    expect(dateFieldText('date', '2026-12-06')).toBe('12/06/2026');
+    expect(dateFieldText('time', '17:32')).toBe('05:32 PM');
+    expect(dateFieldText('time', '00:05')).toBe('12:05 AM');
+    expect(dateFieldText('datetime-local', '2026-12-09T09:15')).toBe(
+      '12/09/2026, 09:15 AM'
+    );
+    expect(dateFieldText('date', '')).toBe('');
   });
 });

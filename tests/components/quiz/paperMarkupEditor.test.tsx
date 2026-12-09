@@ -562,6 +562,12 @@ describe('paper markup editor', () => {
     expect(box).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(box, { key: 'ArrowLeft' });
     expect(last()[0]).toMatchObject({ id: 'b', rectMm: { x: 99.5 } });
+    fireEvent.keyDown(box, { key: 'ArrowRight', altKey: true });
+    fireEvent.keyDown(box, { key: 'ArrowDown', altKey: true, shiftKey: true });
+    expect(last()[0]).toMatchObject({
+      id: 'b',
+      rectMm: { x: 99.5, y: 100, w: 20.5, h: 15 },
+    });
     fireEvent.keyDown(box, { key: 'Delete' });
     expect(last().map((i) => i.id)).toEqual(['s', 'p']);
   });

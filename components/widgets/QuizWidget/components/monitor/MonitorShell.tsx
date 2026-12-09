@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   lazy,
   Suspense,
@@ -26,7 +27,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { doc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, FieldPath, updateDoc } from 'firebase/firestore';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { liftExpiredQuizClose } from '@/hooks/quizAssignments/liftExpiredClose';
 import {
@@ -81,6 +82,7 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { PresentSession } from '@/components/widgets/QuizWidget/components/present/PresentSession';
 import { boardRankRows, rankOrdinal } from '@/utils/reviewLaunch';
 import { useMonitorData } from './useMonitorData';
+import { absentUntilChanges, endOfLocalDay } from './absentBlock';
 import type { MonitorRosterTargets, NotJoinedStudent } from './rosterNotJoined';
 import {
   usePaperCopySeats,
@@ -119,7 +121,7 @@ import {
   type ClassStatus,
 } from '@/utils/assignedStatus';
 import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import {
   EXTEND_MS,
   todaysBell,
@@ -316,6 +318,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       overridesBySourcedId,
       servedLanguageByStudentUid,
       sessionMode: session?.sessionMode,
+      extraPickScoring: session?.extraPickScoring === true,
     }),
     [
       localizedFibAnswers,
@@ -324,6 +327,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       overridesBySourcedId,
       servedLanguageByStudentUid,
       session?.sessionMode,
+      session?.extraPickScoring,
     ]
   );
 
@@ -332,7 +336,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const { addToast, setAbsentStudents } = useDashboard();
   // Read via context so a provider-less (sub portal) mount keeps today's behavior.
   const authContext = useContext(AuthContext);
-  const joinCodeAllowed = canShowJoinCode(authContext);
+  const joinCodeAllowed = canShowJoinCode(
+    authContext,
+    classBuildingIds(session, rosters)
+  );
   const showJoinCode = !!session.code && joinCodeAllowed;
   const paperCopiesOn = authContext?.user?.uid === session.teacherUid;
   const paperSeats = usePaperCopySeats(
@@ -406,6 +413,37 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
+  // Absent rows block the join on the server; the owner's monitor keeps the session's list in step.
+  const absentBlockOn =
+    isOwner &&
+    session.status !== 'ended' &&
+    authContext?.canAccessFeature?.('absent-blocks-assignment') === true;
+  const absentRows = data.allNotJoined;
+  const sessionAbsentUntil = session.absentUntil;
+  useEffect(() => {
+    if (!absentBlockOn) return;
+    const now = Date.now();
+    const changes = absentUntilChanges(
+      sessionAbsentUntil,
+      absentRows,
+      endOfLocalDay(now),
+      now
+    );
+    if (!changes) return;
+    // Per-student fields, so two monitor tabs never overwrite each other's marks.
+    const fields: unknown[] = [];
+    for (const [uid, until] of Object.entries(changes.set))
+      fields.push(new FieldPath('absentUntil', uid), until);
+    for (const uid of changes.clear)
+      fields.push(new FieldPath('absentUntil', uid), deleteField());
+    const [first, firstValue, ...rest] = fields;
+    updateDoc(
+      doc(db, 'quiz_sessions', session.id),
+      first as FieldPath,
+      firstValue,
+      ...rest
+    ).catch((err: unknown) => logError('QuizLiveMonitor.absentUntil', err));
+  }, [absentBlockOn, absentRows, sessionAbsentUntil, session.id]);
   const sharedSets = useTeacherSharedAccommodations(
     isOwner ? session.teacherUid : null
   );
@@ -1765,11 +1803,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
             !classPicker &&
             !assignedOn &&
             session.status !== 'ended' && (
-              <button
+              <Button
                 onClick={handleTogglePause}
                 disabled={toggling}
                 {...tourAttr('quiz.pause-resume', widgetId, tourType)}
-                className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+                type="button"
+                textCase="sentence"
+                size="sm"
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -1801,7 +1841,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   />
                 )}
                 {session.status === 'paused' ? 'Resume' : 'Pause'}
-              </button>
+              </Button>
             )}
           {isGame && session.status !== 'ended' && (
             <GameControls
@@ -2068,12 +2108,14 @@ const GameControls: React.FC<{
 }) => (
   <>
     {phase === 'waiting' ? (
-      <button
+      <Button
         type="button"
         onClick={onStart}
         disabled={busy}
         {...tour.start}
-        className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+        textCase="sentence"
+        size="sm"
+        className="whitespace-nowrap"
         style={footerButtonStyle}
       >
         {busy ? (
@@ -2082,16 +2124,18 @@ const GameControls: React.FC<{
           <Play style={footerIcon} aria-hidden />
         )}
         Start game
-      </button>
+      </Button>
     ) : (
       <>
         {phase !== 'over' && (
-          <button
+          <Button
             type="button"
             onClick={onTogglePause}
             disabled={busy}
             {...tour.pause}
-            className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+            textCase="sentence"
+            size="sm"
+            className="whitespace-nowrap"
             style={footerButtonStyle}
           >
             {phase === 'paused' ? (
@@ -2100,7 +2144,7 @@ const GameControls: React.FC<{
               <Pause style={footerIcon} aria-hidden />
             )}
             {phase === 'paused' ? 'Resume' : 'Pause'}
-          </button>
+          </Button>
         )}
         <button
           type="button"

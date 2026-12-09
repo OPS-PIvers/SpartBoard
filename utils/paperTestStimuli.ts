@@ -6,6 +6,8 @@ import type {
   QuizStimulusPaperPlacement,
 } from '@/types';
 import { parseWordBank, wordBankColumns } from './quizWordBank';
+import { withPaperBlankStimuli } from './paperBlankChoices';
+import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
 
 /** One stimulus as the test paper prints it. */
 export type PaperTestStimulus =
@@ -255,7 +257,7 @@ export function attachPaperTestStimuli(
   return { questions, resources, inlineIds };
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
 
 /** A teammate's copy of the owner's quiz stimuli, checked because it arrives untyped. */
@@ -290,12 +292,47 @@ export function teammateBoxImages(
   return out;
 }
 
+const stringList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+/** A teammate's fill in the blank, checked field by field, as bank stimuli. */
+function teammateBlankStimuli(
+  q: Record<string, unknown>,
+  id: string,
+  words: PaperPrintWords
+): QuizStimulus[] {
+  if (q.type !== 'FIB' || typeof q.correctAnswer !== 'string') return [];
+  if (q.blankType !== 'dropdown' && q.blankType !== 'drag') return [];
+  const blankChoices = Array.isArray(q.blankChoices)
+    ? q.blankChoices.map((b) => ({
+        choices: isRecord(b) ? stringList(b.choices) : [],
+      }))
+    : undefined;
+  const question: QuizQuestion = {
+    id,
+    timeLimit: 0,
+    text: '',
+    type: 'FIB',
+    correctAnswer: q.correctAnswer,
+    incorrectAnswers: [],
+    blankType: q.blankType,
+    ...(blankChoices ? { blankChoices } : {}),
+    ...(Array.isArray(q.wordBank) ? { wordBank: stringList(q.wordBank) } : {}),
+    ...(q.wordBankReuse === true ? { wordBankReuse: true } : {}),
+  };
+  const holder: { questions: QuizQuestion[]; stimuli?: QuizStimulus[] } = {
+    questions: [question],
+  };
+  return withPaperBlankStimuli(holder, words).stimuli ?? [];
+}
+
 export function teammateQuizStimuli(
   quiz:
     | { questions: readonly unknown[]; stimuli?: readonly unknown[] }
     | null
     | undefined
 ): TeammateQuizStimuli {
+  const words = paperPrintWords();
   const stimuli = (quiz?.stimuli ?? []).filter(
     (s): s is QuizStimulus =>
       isRecord(s) &&
@@ -309,20 +346,29 @@ export function teammateQuizStimuli(
     string,
     Pick<QuizQuestion, 'id' | 'stimulusIds'>
   >();
+  const banks: QuizStimulus[] = [];
   for (const q of quiz?.questions ?? []) {
     if (!isRecord(q) || typeof q.id !== 'string') continue;
     const ids = Array.isArray(q.stimulusIds)
       ? q.stimulusIds.filter((id): id is string => typeof id === 'string')
       : [];
+    // Drop-down choices and word banks print with the question, as on the owner's own copies.
+    for (const bank of teammateBlankStimuli(q, q.id, words)) {
+      banks.push(bank);
+      ids.push(bank.id);
+    }
     if (ids.length) questionsById.set(q.id, { id: q.id, stimulusIds: ids });
   }
   const used = new Set(
     [...questionsById.values()].flatMap((q) => q.stimulusIds ?? [])
   );
   return {
-    stimuli: stimuli
-      .filter((s) => used.has(s.id))
-      .map((s) => ({ ...s, url: s.url ?? '' })),
+    stimuli: [
+      ...stimuli
+        .filter((s) => used.has(s.id))
+        .map((s) => ({ ...s, url: s.url ?? '' })),
+      ...banks,
+    ],
     questionsById,
   };
 }

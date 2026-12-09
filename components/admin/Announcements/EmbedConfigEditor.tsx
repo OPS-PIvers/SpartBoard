@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Link2,
@@ -248,14 +250,14 @@ export const EmbedConfigEditor: React.FC<{
             URL to Embed
           </label>
           <div className="flex items-start gap-2">
-            <input
-              {...tourAttr('admin.announcements.embed-url')}
+            <TextField
+              anchor={tourAttr('admin.announcements.embed-url')}
               type="url"
               value={rawUrl}
-              onChange={(e) => setRawUrl(e.target.value)}
+              onChange={setRawUrl}
               onBlur={applyUrl}
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
               placeholder="YouTube, Google Drive, Docs, Slides, Forms…"
+              className="flex-1"
             />
             <ShortenUrlButton
               // Shorten the embeddable form (same as applyUrl/onBlur), not the
@@ -344,14 +346,16 @@ export const EmbedConfigEditor: React.FC<{
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Custom HTML / iframe Embed Code
             </label>
-            <textarea
+            <TextAreaField
               value={config.html ?? ''}
-              {...tourAttr('admin.announcements.embed-html')}
-              onChange={(e) => onChange({ ...config, html: e.target.value })}
-              className="w-full h-32 px-3 py-2 text-xs font-mono bg-slate-900 text-emerald-400 border border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+              anchor={tourAttr('admin.announcements.embed-html')}
+              onChange={(v) => onChange({ ...config, html: v })}
               placeholder={
                 '<iframe src="..."></iframe>\nor\n<video src="..."></video>'
               }
+              size="sm"
+              variant="mono"
+              className="h-32"
             />
           </div>
           <div className="relative">
@@ -403,15 +407,18 @@ export const EmbedConfigEditor: React.FC<{
           )}
           <div className="flex flex-col items-center gap-3">
             {!isRecording && recordingUploadState === 'idle' && (
-              <button
+              <Button
                 {...tourAttr('admin.announcements.embed-start-recording')}
                 onClick={() => void startRecording()}
                 disabled={!driveService}
-                className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors"
+                type="button"
+                variant="danger-solid"
+                textCase="sentence"
+                shape="xl"
               >
                 <Video className="w-4 h-4" />
                 Start Screen Recording
-              </button>
+              </Button>
             )}
             {isRecording && (
               <div className="flex flex-col items-center gap-2 w-full">
@@ -497,14 +504,13 @@ export const EmbedConfigEditor: React.FC<{
             <label className="block text-xs font-semibold text-slate-700">
               YouTube Live URL
             </label>
-            <input
-              {...tourAttr('admin.announcements.embed-live-url')}
+            <TextField
+              anchor={tourAttr('admin.announcements.embed-live-url')}
               type="url"
               value={rawUrl}
-              onChange={(e) => setRawUrl(e.target.value)}
+              onChange={setRawUrl}
               onBlur={applyUrl}
               placeholder="https://www.youtube.com/live/…"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             />
           </div>
 

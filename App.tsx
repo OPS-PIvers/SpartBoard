@@ -270,6 +270,11 @@ const GradebookRouteHost = lazy(() =>
     default: module.GradebookRouteHost,
   }))
 );
+const LibraryRouteHost = lazy(() =>
+  import('./components/libraryPage/LibraryRouteHost').then((module) => ({
+    default: module.LibraryRouteHost,
+  }))
+);
 const CaseloadRouteHost = lazy(() =>
   import('./components/supportStaff/caseload/CaseloadRouteHost').then(
     (module) => ({ default: module.CaseloadRouteHost })
@@ -343,6 +348,13 @@ const SupportAccommodationsDevHarness = import.meta.env.DEV
       import('./components/dev/SupportAccommodationsDevHarness').then(
         (module) => ({ default: module.SupportAccommodationsDevHarness })
       )
+    )
+  : null;
+const LibraryPageDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LibraryPageDevHarness').then((module) => ({
+        default: module.LibraryPageDevHarness,
+      }))
     )
   : null;
 const LibraryDevHarness = import.meta.env.DEV
@@ -690,13 +702,24 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
-const PlaygroundEditorDevHarness = import.meta.env.DEV
+const SectionLabelDevHarness = import.meta.env.DEV
   ? lazy(() =>
-      import('./components/dev/PlaygroundEditorDevHarness').then((module) => ({
-        default: module.PlaygroundEditorDevHarness,
+      import('./components/dev/SectionLabelDevHarness').then((module) => ({
+        default: module.SectionLabelDevHarness,
       }))
     )
   : null;
+
+const PlaygroundEditorDevHarness =
+  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
+    ? lazy(() =>
+        import('./components/dev/PlaygroundEditorDevHarness').then(
+          (module) => ({
+            default: module.PlaygroundEditorDevHarness,
+          })
+        )
+      )
+    : null;
 
 const PlaygroundWidgetsDevHarness = import.meta.env.DEV
   ? lazy(() =>
@@ -766,6 +789,14 @@ const AssignStepperDevHarness = import.meta.env.DEV
       import('./components/dev/AssignStepperDevHarness').then((module) => ({
         default: module.AssignStepperDevHarness,
       }))
+    )
+  : null;
+
+const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/CheckboxSwitchSitesDevHarness').then(
+        (module) => ({ default: module.CheckboxSwitchSitesDevHarness })
+      )
     )
   : null;
 
@@ -1085,6 +1116,11 @@ const AppContent: React.FC = () => {
       {gradebookParsed && (
         <Suspense fallback={<FullPageLoader />}>
           <GradebookRouteHost parsed={gradebookParsed} />
+        </Suspense>
+      )}
+      {pathname === '/library' && canAccessFeature('library-page') && (
+        <Suspense fallback={<FullPageLoader />}>
+          <LibraryRouteHost />
         </Suspense>
       )}
       {pathname === '/caseload' && canAccessFeature('support-staff') && (
@@ -1538,6 +1574,18 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <SupportAccommodationsDevHarness />
+      </Suspense>
+    );
+  }
+
+  if (
+    import.meta.env.DEV &&
+    LibraryPageDevHarness &&
+    pathname === '/library-page-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LibraryPageDevHarness />
       </Suspense>
     );
   }
@@ -2088,9 +2136,21 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the Playground editor on an in-memory Sketch, for screenshots.
   if (
     import.meta.env.DEV &&
+    SectionLabelDevHarness &&
+    isAuthBypass &&
+    pathname === '/section-labels-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <SectionLabelDevHarness />
+      </Suspense>
+    );
+  }
+
+  // The Playground editor on an in-memory Sketch, for screenshots and the Copy image test; auth-bypass only.
+  if (
     PlaygroundEditorDevHarness &&
     isAuthBypass &&
     pathname === '/playground-editor-dev'
@@ -2157,6 +2217,19 @@ const App: React.FC = () => {
           <QuizVersionImportDevHarness />
           <DialogContainer />
         </DialogProvider>
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: the checkbox and switch sites on shared components.
+  if (
+    import.meta.env.DEV &&
+    CheckboxSwitchSitesDevHarness &&
+    pathname === '/checkbox-switch-sites-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <CheckboxSwitchSitesDevHarness />
       </Suspense>
     );
   }

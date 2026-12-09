@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import {
+  blockPromptRows,
+  layoutSheetStimuli,
+} from '@/utils/paperSheetStimuliLayout';
+import { PROMPT_MAX_ROWS_WITH_STIMULUS } from '@/utils/paperSheetLayout';
 import type { ClassRoster, PaperBatch } from '@/types';
 import {
   batchPrintedGroups,
   reprintBlocker,
+  reprintPromptBlocker,
   quizMissingPrintedQuestions,
   reprintClasses,
   reprintSheets,
@@ -119,6 +125,36 @@ describe('paperReprint', () => {
     );
   });
 
+  it('blocks a reprint when an in-flow stimulus block got taller, and allows an equal or shorter one', () => {
+    const rows = [{ questionId: 'q1' }, { questionId: 'q2' }];
+    const printed = { ...BATCH, stimulusMm: { q1: 40, q2: 30 } };
+    expect(
+      reprintBlocker(printed, { rows } as never, { q1: 40, q2: 30 })
+    ).toBeNull();
+    expect(reprintBlocker(printed, { rows } as never, { q1: 20 })).toBeNull();
+    expect(reprintBlocker(printed, { rows } as never, { q1: 55 })).toBe(
+      'changed'
+    );
+    // A block added after printing, or a stack saved without heights, has no room reserved.
+    expect(reprintBlocker(printed, { rows } as never, { q3: 10 })).toBe(
+      'changed'
+    );
+    expect(reprintBlocker(BATCH, { rows } as never, {})).toBeNull();
+  });
+
+  it('judges a stack printed before heights were saved by whether the quiz was edited since', () => {
+    const rows = [{ questionId: 'q1' }, { questionId: 'q2' }];
+    const old = { ...BATCH, createdAt: 100 };
+    // Unedited quiz with a stimulus: reprints.
+    expect(reprintBlocker(old, { rows } as never, { q1: 40 }, 100)).toBeNull();
+    expect(reprintBlocker(old, { rows } as never, { q1: 40 }, 50)).toBeNull();
+    // Edited since printing, with a block in the flow: refused.
+    expect(reprintBlocker(old, { rows } as never, { q1: 40 }, 101)).toBe(
+      'changed'
+    );
+    expect(reprintBlocker(old, { rows } as never, {}, 101)).toBeNull();
+  });
+
   it('reprints a stack that printed grouped rows, and blocks one whose groups changed', () => {
     const item = (
       questionId: string,
@@ -190,5 +226,135 @@ describe('paperReprint', () => {
         },
       ])
     ).toBe(true);
+  });
+});
+
+describe('reprintPromptBlocker', () => {
+  const written = (id: string, rows: number, y: number) => ({
+    kind: 'written' as const,
+    questionId: id,
+    label: '1',
+    headerMm: { x: 10, y, w: 190, h: rows * 8 - 3 },
+    boxMm: { x: 10, y: y + rows * 8 - 3, w: 190, h: 80 },
+    lines: 10,
+  });
+  const printed = (rows: number, y = 48): PaperBatch =>
+    ({
+      ...BATCH,
+      pageMaps: [{ page: 1, grid: {}, items: [written('q1', rows, y)] }],
+    }) as unknown as PaperBatch;
+
+  it('prints again when the prompt still fits what was reserved', () => {
+    expect(reprintPromptBlocker(printed(6), new Set(['q1']), { q1: 5 })).toBe(
+      null
+    );
+  });
+
+  it('refuses when a prompt edited after printing now needs more rows', () => {
+    expect(reprintPromptBlocker(printed(6), new Set(['q1']), { q1: 9 })).toBe(
+      'changed'
+    );
+  });
+
+  it('refuses when a question moved onto a prompt page after printing', () => {
+    expect(reprintPromptBlocker(printed(2, 30), new Set(['q1']), {})).toBe(
+      'changed'
+    );
+  });
+
+  it('refuses when a printed prompt page is no longer a prompt', () => {
+    expect(reprintPromptBlocker(printed(6), new Set(), {})).toBe('changed');
+  });
+
+  it('leaves an unchanged in-flow box alone', () => {
+    expect(reprintPromptBlocker(printed(2, 30), new Set(), {})).toBe(null);
+  });
+});
+
+describe('reprintPromptBlocker with a stimulus block in the prompt', () => {
+  const entry = (size: 'M' | 'full') => ({
+    kind: 'written' as const,
+    questionId: 'q1',
+    label: '1',
+    size,
+  });
+  const rowsFor = (
+    size: 'M' | 'full',
+    blockMm: number,
+    promptIds: string[]
+  ) => {
+    const set = {
+      entries: [entry(size)],
+      mapIds: ['q1'],
+      plan: {
+        blocks: new Map([['q1', { html: '', heightMm: blockMm }]]),
+        pagesBefore: new Map(),
+        resourcePages: [],
+      },
+    } as never;
+    const layout = layoutSheetStimuli([set], new Set(promptIds));
+    const rows = blockPromptRows(
+      layout,
+      [set],
+      new Map([['q1', { text: 'Describe what the graph shows.' }]]),
+      false
+    );
+    return { layout, rows };
+  };
+  const saved = (rows: number): PaperBatch =>
+    ({
+      ...BATCH,
+      pageMaps: [
+        {
+          page: 1,
+          grid: {},
+          items: [
+            {
+              kind: 'written',
+              questionId: 'q1',
+              label: '1',
+              headerMm: { x: 10, y: 48, w: 190, h: rows * 8 - 3 },
+              boxMm: { x: 10, y: 48, w: 190, h: 80 },
+              lines: 10,
+            },
+          ],
+        },
+      ],
+    }) as unknown as PaperBatch;
+  const printedRows = (blockMm: number, ids: string[]) =>
+    Math.min(
+      Math.max(rowsFor('M', blockMm, ids).rows.q1, 2),
+      PROMPT_MAX_ROWS_WITH_STIMULUS
+    );
+
+  it('reprints an image prompt sized by its block, not by figures', () => {
+    const batch = saved(printedRows(60, ['q1']));
+    const { layout, rows } = rowsFor('M', 60, ['q1']);
+    expect(
+      reprintPromptBlocker(batch, new Set(['q1', ...layout.promptIds]), rows)
+    ).toBe(null);
+  });
+
+  it('refuses after the stimulus is edited taller and reprinted', () => {
+    const batch = saved(printedRows(60, ['q1']));
+    const { layout, rows } = rowsFor('M', 120, ['q1']);
+    expect(
+      reprintPromptBlocker(batch, new Set(['q1', ...layout.promptIds]), rows)
+    ).toBe('changed');
+  });
+
+  it('refuses a layout-only prompt whose passage grew after print', () => {
+    const before = rowsFor('full', 60, []);
+    const batch = saved(
+      Math.min(Math.max(before.rows.q1, 2), PROMPT_MAX_ROWS_WITH_STIMULUS)
+    );
+    expect(before.layout.promptIds.has('q1')).toBe(true);
+    const after = rowsFor('full', 120, []);
+    expect(
+      reprintPromptBlocker(batch, new Set(after.layout.promptIds), after.rows)
+    ).toBe('changed');
+    expect(
+      reprintPromptBlocker(batch, new Set(before.layout.promptIds), before.rows)
+    ).toBe(null);
   });
 });

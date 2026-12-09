@@ -28,13 +28,16 @@ import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { Button } from '@/components/common/Button';
 import {
   SCOREBOARD_COLORS as TEAM_COLORS,
-  scoreboardTeamLetter,
+  nextScoreboardTeamName,
 } from '@/config/scoreboard';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { groupMakerGroups } from '@/utils/rosterGroups';
 import { appendScoreHistory } from './history';
+import { randomizerGroups } from './groupTeams';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const TeamNameInput: React.FC<
   {
@@ -109,7 +112,11 @@ export const ScoreboardSettings: React.FC<{
     activeDashboard?.widgets.some(
       (w) => w.id === leaderId && w.type === 'review'
     ) === true;
-  const teamsFollowed = !!leaderRandomizer || leaderIsReview;
+  const randomizerLeads =
+    !!leaderRandomizer &&
+    !config.liveQuizWidgetId &&
+    randomizerGroups(leaderRandomizer.config as RandomConfig) !== null;
+  const teamsFollowed = randomizerLeads || leaderIsReview;
 
   const editConnection = () => {
     if (!activeDashboard || !leaderRandomizer) return;
@@ -309,20 +316,11 @@ export const ScoreboardSettings: React.FC<{
   };
 
   const addTeam = () => {
-    // First unused letter, so deleting "Team B" frees that name again.
-    const taken = new Set(
-      teams.map((team) => team.name.trim().toLocaleLowerCase())
+    const name = nextScoreboardTeamName(
+      teams.map((team) => team.name),
+      (count) => t('widgetSettings.scoreboard.teamName', { count }),
+      (letter) => t('widgetSettings.scoreboard.teamLetterName', { letter })
     );
-    let letterIndex = 0;
-    let name = t('widgetSettings.scoreboard.teamName', {
-      letter: scoreboardTeamLetter(letterIndex),
-    });
-    while (taken.has(name.trim().toLocaleLowerCase())) {
-      letterIndex += 1;
-      name = t('widgetSettings.scoreboard.teamName', {
-        letter: scoreboardTeamLetter(letterIndex),
-      });
-    }
 
     const newTeam: ScoreboardTeam = {
       id: crypto.randomUUID(),
@@ -468,9 +466,16 @@ export const ScoreboardSettings: React.FC<{
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 text-indigo-900">
               <Users className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
+              >
                 {t('widgetSettings.scoreboard.importRandomizer')}
-              </span>
+              </SectionLabel>
             </div>
             <Button
               size="sm"
@@ -503,17 +508,22 @@ export const ScoreboardSettings: React.FC<{
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-700">
               <Users className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
+              >
                 {t('widgetSettings.scoreboard.classGroups')}
-              </span>
+              </SectionLabel>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={useGroupNames}
-                onChange={(e) => setUseGroupNames(e.target.checked)}
-                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                {...tourAttr(
+                onChange={(checked) => setUseGroupNames(checked)}
+                anchor={tourAttr(
                   'widget-settings.scoreboard.use-group-names',
                   widget.id,
                   widget.type

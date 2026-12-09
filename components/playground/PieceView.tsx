@@ -1,10 +1,12 @@
 // Draws one Piece and its children with their real token classes (D18 to D21).
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
-import { join, pieceLook } from './pieceStyle';
+import { join, pieceLook, textContent } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
+import { frameClipPath, type FrameBox } from './frameClip';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';
+import { ShapeView } from './ShapeView';
 
 const ALIGN_CLASS = {
   start: 'items-start',
@@ -33,6 +35,10 @@ interface Props {
     id: string,
     props: Record<string, PiecePropValue>
   ) => void;
+  /** In a Packed Frame's preview, so canvas tools never mistake it for the Piece on its own Frame. */
+  preview?: boolean;
+  /** A top Piece's Frame, so one inside it keeps the Frame's rounded corners. */
+  frameBox?: FrameBox;
 }
 
 export const PieceView: React.FC<Props> = ({
@@ -45,6 +51,8 @@ export const PieceView: React.FC<Props> = ({
   onHover,
   onDoubleClick,
   onComponentProps,
+  preview = false,
+  frameBox,
 }) => {
   const stretch = inFlow && parentAlign === 'stretch';
   const position: React.CSSProperties = inFlow
@@ -60,6 +68,10 @@ export const PieceView: React.FC<Props> = ({
         top: piece.y,
         width: piece.w,
         height: piece.h,
+        clipPath:
+          frameBox && !piece.style?.turn
+            ? frameClipPath(piece, frameBox)
+            : undefined,
       };
 
   const kids =
@@ -79,12 +91,13 @@ export const PieceView: React.FC<Props> = ({
       onHover={onHover}
       onDoubleClick={onDoubleClick}
       onComponentProps={onComponentProps}
+      preview={preview}
     />
   ));
 
   const look = pieceLook(piece.style);
   const common = {
-    'data-piece-id': piece.id,
+    [preview ? 'data-preview-piece-id' : 'data-piece-id']: piece.id,
     onPointerDown: (e: React.PointerEvent) => onPointerDown(e, piece),
     onPointerEnter: () => onHover(piece.id),
     onPointerLeave: () => onHover(null),
@@ -114,6 +127,16 @@ export const PieceView: React.FC<Props> = ({
               : 'relative'
           )}
         >
+          {piece.picture && (
+            // An <img> shows the copied picture without running anything in it.
+            <img
+              src={piece.picture}
+              style={{ borderRadius: 'inherit' }}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            />
+          )}
           {childNodes}
         </div>
       );
@@ -138,7 +161,7 @@ export const PieceView: React.FC<Props> = ({
             !piece.style?.wrap && 'whitespace-pre-wrap break-words'
           )}
         >
-          {piece.text || ' '}
+          {textContent(piece)}
         </div>
       );
     case 'icon': {
@@ -146,10 +169,12 @@ export const PieceView: React.FC<Props> = ({
       const icon = (icons as Record<string, LucideIcon | undefined>)[
         piece.icon
       ];
+      // Lucide sets fill and stroke width on the <svg> itself, so they go in as props.
+      const { fill, strokeWidth, ...wrapper } = look.style;
       return (
         <div
           {...common}
-          style={{ ...position, ...look.style }}
+          style={{ ...position, ...wrapper }}
           className={join(look.className, 'flex items-center justify-center')}
         >
           {icon
@@ -157,11 +182,19 @@ export const PieceView: React.FC<Props> = ({
                 width: size,
                 height: size,
                 'aria-hidden': true,
+                ...(fill ? { fill } : {}),
+                ...(strokeWidth ? { strokeWidth } : {}),
               })
             : null}
         </div>
       );
     }
+    case 'shape':
+      return (
+        <div {...common} style={position} className="relative">
+          <ShapeView piece={piece} />
+        </div>
+      );
     case 'component':
       return (
         <div {...common} style={position} className="relative">

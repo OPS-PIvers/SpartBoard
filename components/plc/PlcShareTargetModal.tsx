@@ -9,6 +9,7 @@
  * component is a pure picker.
  */
 
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Users2, X } from 'lucide-react';
@@ -107,6 +108,13 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-4">
+        {plcs.length === 0 && (
+          <p className="text-sm text-slate-600">
+            {t('plcDashboard.shareTargetModal.noTeams', {
+              defaultValue: 'Join a PLC to share with teammates.',
+            })}
+          </p>
+        )}
         <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar -mx-1 px-1 pb-1">
           {plcs.map((plc) => (
             <label
@@ -151,30 +159,33 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
         )}
 
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button
+          <Button
             {...tourAttr('plc-share.cancel')}
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40"
+            variant="quiet"
+            textCase="sentence"
+            size="sm"
           >
             {t('plcDashboard.shareTargetModal.cancel', {
               defaultValue: 'Cancel',
             })}
-          </button>
-          <button
+          </Button>
+          <Button
             {...tourAttr('plc-share.submit')}
             type="button"
             onClick={() => void handleSubmit()}
             disabled={!canSubmit}
             title={outward.lockedTitle}
-            className="px-4 py-2 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-2"
+            textCase="sentence"
+            size="sm"
           >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {t('plcDashboard.shareTargetModal.submit', {
               defaultValue: 'Share',
             })}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Eye, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -19,6 +20,7 @@ import {
   resultsExpiryFromPreset,
   type ResultsExpiryPreset,
 } from '@/utils/quizResultsVisibility';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -123,9 +125,9 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
     >
       <div className="px-5 pb-5 pt-4 space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+          <SectionLabel as="legend" size="xs" tracking="wide" space="xs">
             What they see
-          </legend>
+          </SectionLabel>
           {PUBLISH_LEVEL_OPTIONS.map((opt) => {
             const id = opt.id as ShownVisibility;
             const active = visibility === id;
@@ -164,9 +166,9 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
+          <SectionLabel as="legend" size="xs" tracking="wide" space="md">
             Stop showing
-          </legend>
+          </SectionLabel>
           <div className="flex flex-wrap gap-2">
             {EXPIRY_OPTIONS.map((opt) => (
               <label
@@ -211,27 +213,28 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         </p>
 
         <div className="flex justify-end gap-2 pt-1">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             disabled={submitting}
             {...(anchors?.cancel ??
               tourTypeAttr('quiz-results.show-results-cancel', 'quiz'))}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleConfirm()}
             disabled={submitting}
             {...(anchors?.confirm ??
               tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-light disabled:opacity-60"
+            textCase="sentence"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             Show results
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

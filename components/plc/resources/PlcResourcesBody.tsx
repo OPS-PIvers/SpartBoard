@@ -25,6 +25,7 @@ import { getPlcMemberEmail } from '@/utils/plc';
 import type { PlcSectionId } from '@/components/plc/sections';
 import { PlcGroupLinks } from './PlcGroupLinks';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcResourcesBodyProps {
   plc: Plc;
@@ -287,11 +288,11 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
           >
             <div className="flex items-center gap-2 mb-3">
               <KindIcon className="w-4 h-4 text-slate-500" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="h3" size="sm" tracking="wider" space="none">
                 {t(`plcDashboard.resources.kind.${kind}`, {
                   defaultValue: label,
                 })}
-              </h3>
+              </SectionLabel>
             </div>
             <ul className="space-y-2">
               {group.map((res) => {

@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useReopenedForAutoEnd } from '@/hooks/useReopenedForAutoEnd';
 import React, {
   lazy,
@@ -7,7 +9,6 @@ import React, {
   useEffect,
   useMemo,
   useRef,
-  useLayoutEffect,
 } from 'react';
 import {
   WidgetData,
@@ -18,7 +19,6 @@ import {
   QuizQuestion,
   QuizSessionBankSlot,
   ScoreboardConfig,
-  ScoreboardTeam,
   QuizBehaviorSettings,
   QuizWidgetKind,
   Plc,
@@ -35,9 +35,10 @@ import {
 import { dueLockAt } from '@/utils/periodAccess';
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
-import { isGameSession } from '@/utils/reviewResults';
+import { normalizeQuizView } from '@/utils/quizView';
 import { useReviewLaunch } from './useReviewLaunch';
 import { useLiveSessionQuiz } from './useLiveSessionQuiz';
+import { useLiveScoreboardSync } from './useLiveScoreboardSync';
 import { quizQuestionDedupeKey } from '@/utils/quizSearchText';
 import {
   PAPER_HANDWRITING_AI_FEATURE,
@@ -112,6 +113,7 @@ import { useQuizReorder } from '@/hooks/useQuizReorder';
 import { useQuizDelete } from '@/hooks/useQuizDelete';
 import { useQuizPlcShare } from '@/hooks/useQuizPlcShare';
 import { useQuizPublish } from '@/hooks/useQuizPublish';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizAssign } from '@/hooks/useQuizAssign';
@@ -192,6 +194,7 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ViewAsDriveEmptyState } from '@/components/viewAs/ViewAsDriveEmptyState';
 import { useViewAsDriveStatus } from '@/hooks/useViewAsDriveStatus';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
+import { sharedSubmitResults } from '@/utils/submitResultsLevel';
 import { sharedVisibility } from '@/components/common/library/assigned/bulkPublish';
 import { PublishInProgressDialog } from '@/components/common/library/PublishInProgressDialog';
 import { AssignToClassroomModal } from '@/components/classroomAddon/AssignToClassroomModal';
@@ -225,10 +228,7 @@ import {
   CLASSROOM_ASSIGN_ENABLED,
   CLASSROOM_ASSIGN_ADMIN_ONLY,
 } from '@/config/constants';
-import {
-  fibGradingFromAssignment,
-  type FibGradingContext,
-} from '@/utils/quizFibAnswers';
+import { fibGradingFromAssignment } from '@/utils/quizFibAnswers';
 import {
   autoRevealCount,
   sessionQuestionAt,
@@ -245,19 +245,6 @@ import {
   sessionHasToolColumn,
 } from '@/utils/schoologyToolColumns';
 import { RESULTS_PROTECTION_DEFAULTS, type QuizAssignment } from '@/types';
-import {
-  buildPinToNameMap,
-  buildScoreboardTeams,
-  liveScoreboardTarget,
-  getEarnedPoints,
-  getMaxAnsweredPoints,
-  isGamificationActive,
-} from './utils/quizScoreboard';
-import {
-  resolveResponseDisplayName,
-  responseTeamId,
-  responseColorIndex,
-} from './utils/resolveDisplayName';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { releasePaperRow } from '@/hooks/quizSession/joinHelpers';
 import { QuizLiveMonitor } from './components/QuizLiveMonitor';
@@ -294,7 +281,6 @@ import type {
 } from '@/utils/paperImportPlan';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import { PAPER_WRITTEN_HYBRID_FEATURE } from '@/utils/paperWrittenHybrid';
-import { PAPER_COPIES_MENU_FEATURE } from '@/utils/paperCopiesMenu';
 import {
   blankCopyPick,
   hasOwnPaperVersion,
@@ -324,6 +310,7 @@ import {
   savePendingReview,
 } from '@/utils/paperBatchStore';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
+import { usePaperRosterIds } from './usePaperRosterIds';
 import {
   Loader2,
   AlertTriangle,
@@ -341,7 +328,6 @@ import {
   type AssignmentPageView,
 } from '@/components/common/library/assigned';
 import type { LibraryMenuAction } from '@/components/common/library/types';
-import { SCOREBOARD_COLORS } from '@/config/scoreboard';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { usePlcs } from '@/hooks/usePlcs';
 import { buildPlcLinkage } from '@/utils/plcLinkage';
@@ -413,12 +399,31 @@ async function isStaffQuizAssignment(a: QuizAssignment): Promise<boolean> {
   }
 }
 
+/** On the Library page an open editor fills the screen as a page. */
+const LibraryPageFrame: React.FC<{
+  on: boolean;
+  children: React.ReactNode;
+}> = ({ on, children }) =>
+  on ? (
+    <div
+      className="fixed inset-0 z-modal flex flex-col bg-white"
+      role="dialog"
+      aria-modal="true"
+    >
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
+
 const TeacherQuizWidget: React.FC<{
   widget: WidgetData;
   variant?: QuizWidgetKind;
   /** Set while the viewer's own library stands in for a colleague's quiz on a shared board. */
   local?: SharedBoardLocal;
-}> = ({ widget, variant = 'quiz', local }) => {
+  /** Set on the Library page: no library tabs, and editors open as pages. */
+  page?: { backLabel: string };
+}> = ({ widget, variant = 'quiz', local, page }) => {
   const {
     updateWidget,
     addWidget,
@@ -908,6 +913,7 @@ const TeacherQuizWidget: React.FC<{
   const [bulkPublishing, setBulkPublishing] = useState<QuizAssignment[] | null>(
     null
   );
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
   const requestPublishScores = (a: QuizAssignment) => {
     setPublishEndsAssignment(false);
     if (a.status === 'inactive') setPublishingAssignment(a);
@@ -1002,14 +1008,9 @@ const TeacherQuizWidget: React.FC<{
   // `responses` — guarantees aggregate stats recompute after a mid-view
   // submission delete even if the upstream snapshot state lagged.
   const [resultsEnterToken, setResultsEnterToken] = useState(0);
-  // Library quiz the preview pane opens on, set by a PLC status chip.
-  const [revealRequest, setRevealRequest] = useState<{
-    quizId: string;
-  } | null>(null);
   const [prevView, setPrevView] = useState(config.view);
   if (config.view !== prevView) {
     setPrevView(config.view);
-    if (prevView === 'manager') setRevealRequest(null);
     if (config.view === 'results') {
       setResultsEnterToken((n) => n + 1);
     }
@@ -1127,9 +1128,9 @@ const TeacherQuizWidget: React.FC<{
     canAccessFeature(PAPER_WRITTEN_HYBRID_FEATURE);
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
+  const paperRosterIds = usePaperRosterIds(user?.uid, config, assignments);
   const studentCopyOn = !!paperUid;
-  const paperCopiesMenuOn =
-    !!paperUid && canAccessFeature(PAPER_COPIES_MENU_FEATURE);
+  const paperCopiesMenuOn = !!paperUid;
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);
@@ -2102,7 +2103,26 @@ const TeacherQuizWidget: React.FC<{
     clearPendingAssignmentEdit();
   }, [pendingAssignmentEditId, assignments, clearPendingAssignmentEdit]);
 
-  // Honor a PLC status chip: open my live monitor for that quiz, or show it in the library.
+  const openQuizEditor = useCallback(
+    async (meta: QuizMetadata) => {
+      const data = await loadQuiz(meta);
+      if (data && isDistrictCopy(meta)) {
+        // Read-only copy: open the answer check instead of the editor.
+        setLoadedQuizFileId(null);
+        setLoadedQuizData(await withSampleBankDraw(data));
+        setView('preview');
+        return;
+      }
+      if (data) {
+        setEditingQuiz(data);
+        setEditingMeta(meta);
+        claudeReview.markReviewed(meta);
+      }
+    },
+    [loadQuiz, isDistrictCopy, withSampleBankDraw, setView, claudeReview]
+  );
+
+  // Honor a PLC status chip: open my live monitor for that quiz, or open it from the library.
   React.useEffect(() => {
     if (!pendingQuizReveal) return;
     if (
@@ -2149,8 +2169,8 @@ const TeacherQuizWidget: React.FC<{
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- unchanged reveal; the compiler now reaches this effect
-    setRevealRequest(meta && live.length === 0 ? { quizId: meta.id } : null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the quiz from Drive first; state is set after the await
+    if (meta && live.length === 0) void openQuizEditor(meta);
     updateWidget(widget.id, {
       config: {
         ...config,
@@ -2168,6 +2188,7 @@ const TeacherQuizWidget: React.FC<{
     quizzes,
     kindAssignments,
     loadAnswerKeyQuiz,
+    openQuizEditor,
     updateWidget,
     config,
   ]);
@@ -2265,8 +2286,7 @@ const TeacherQuizWidget: React.FC<{
   const syncedAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
-  const syncOn = canAccessFeature('published-score-sync');
-  const syncUid = syncOn ? user?.uid : undefined;
+  const syncUid = user?.uid;
   const syncedVisibility = syncedAssignment?.scoreVisibility;
   const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
   const syncedContentAt = quizzes.find(
@@ -2313,7 +2333,7 @@ const TeacherQuizWidget: React.FC<{
   // After an edit, every published assignment of the quiz regrades in the background.
   const syncPublishedAssignmentsOf = (quizId: string) => {
     const uid = user?.uid;
-    if (!uid || !syncOn) return;
+    if (!uid) return;
     const published = assignments.filter(
       (a) =>
         a.quizId === quizId &&
@@ -2362,7 +2382,6 @@ const TeacherQuizWidget: React.FC<{
       activeDashboard.widgets,
       widget.id
     );
-  const connectedScoreboardRef = useRef(connectedScoreboardId);
   // Scoreboards whose teams another widget leads; an unconnected sync leaves them alone.
   const takenScoreboardIds = new Set<string>();
   if (connectionsOn && activeDashboard) {
@@ -2377,13 +2396,6 @@ const TeacherQuizWidget: React.FC<{
       if (leader && leader !== widget.id) takenScoreboardIds.add(w.id);
     }
   }
-  const takenScoreboardIdsRef = useRef(takenScoreboardIds);
-  useLayoutEffect(() => {
-    connectedScoreboardRef.current = connectedScoreboardId;
-    takenScoreboardIdsRef.current = takenScoreboardIds;
-  });
-  // The Scoreboard the last sync wrote to, so a switched target syncs at once.
-  const lastSyncTargetRef = useRef<string | undefined>(undefined);
   const liveScoreboardLink = scoreboardFollow
     ? {
         name: titleOf(scoreboardFollow.scoreboard),
@@ -2406,18 +2418,7 @@ const TeacherQuizWidget: React.FC<{
         liveSession.status !== 'ended')) &&
     !liveAssessmentOnly;
 
-  // ─── Live Scoreboard Sync ──────────────────────────────────────────────────
-  const liveScoreboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
-  const prevResponsesJsonRef = useRef<string>('');
-  // When a scheduled sync is due, so a re-run for another reason keeps it.
-  const pendingSyncDueRef = useRef<number | null>(null);
-  const creatingScoreboardRef = useRef(false);
-
-  // Use refs for values the effect reads but should not re-trigger on:
-  // - configRef: avoids re-triggering when unrelated config fields change
-  // - widgetsRef: avoids re-triggering when the scoreboard widget we just wrote is updated
+  // Latest config and widgets for handlers and effects that must not re-run on them.
   const configRef = useRef(config);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
   configRef.current = config;
@@ -2425,10 +2426,7 @@ const TeacherQuizWidget: React.FC<{
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
   widgetsRef.current = activeDashboard?.widgets;
 
-  // ClassLink name lookup for SSO `studentRole` joiners. The live scoreboard
-  // sync below runs inside a debounced callback that captures the latest
-  // map via `byStudentUidRef`, so name resolution stays current without
-  // having to make `byStudentUid` a sync trigger.
+  // ClassLink name lookup for SSO `studentRole` joiners.
   const liveClassIds =
     liveSession?.classIds && liveSession.classIds.length > 0
       ? liveSession.classIds
@@ -2440,16 +2438,10 @@ const TeacherQuizWidget: React.FC<{
     liveClassIds,
     orgId
   );
-  const byStudentUidRef = useRef(byStudentUid);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  byStudentUidRef.current = byStudentUid;
   // Translated FIB answer keys + served-locale overrides for the live assignment.
   const liveAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
-  const fibGradingRef = useRef<FibGradingContext>({});
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  fibGradingRef.current = fibGradingFromAssignment(liveAssignment);
 
   // ─── Callback for child components to update quiz config ────────────────────
   const handleUpdateQuizConfig = useCallback(
@@ -2461,230 +2453,23 @@ const TeacherQuizWidget: React.FC<{
     [updateWidget, widget.id]
   );
 
-  useEffect(() => {
-    if (!scoreboardSyncOn || !liveQuizData || !liveSession) {
-      // Reset fingerprint when disabled so re-enabling triggers an immediate sync
-      prevResponsesJsonRef.current = '';
-      pendingSyncDueRef.current = null;
-      return;
-    }
-
-    // Compute a fingerprint including answer content to detect changes.
-    // First-run detection uses the empty-prev check below. Use studentUid
-    // as the row identity since SSO joiners have no `pin` — anonymous
-    // joiners' studentUid is their (stable) anon Firebase Auth uid.
-    const fingerprint = responses
-      .map(
-        (r) =>
-          `${r.studentUid}:${r.status}:${r.answers.map((a) => `${a.questionId}=${a.answer}@${a.answeredAt ?? 0}+${a.speedBonus ?? 0}`).join(',')}`
-      )
-      .sort()
-      .join('|');
-
-    // Allow first-run when the scoreboard was just enabled (prev is empty) or the connection moved
-    const targetMoved = lastSyncTargetRef.current !== connectedScoreboardId;
-    lastSyncTargetRef.current = connectedScoreboardId;
-    const isFirstRun = prevResponsesJsonRef.current === '' || targetMoved;
-    const changed = isFirstRun || fingerprint !== prevResponsesJsonRef.current;
-    const pendingDue = pendingSyncDueRef.current;
-    if (!changed && pendingDue === null) return;
-    prevResponsesJsonRef.current = fingerprint;
-    // A sync the last cleanup cancelled is rescheduled for the time it was due.
-    const delay = changed
-      ? isFirstRun
-        ? 500
-        : 2000
-      : Math.max(0, (pendingDue ?? 0) - Date.now());
-    pendingSyncDueRef.current = Date.now() + delay;
-
-    // Debounce the scoreboard update
-    if (liveScoreboardTimerRef.current) {
-      clearTimeout(liveScoreboardTimerRef.current);
-    }
-
-    liveScoreboardTimerRef.current = setTimeout(
-      () => {
-        pendingSyncDueRef.current = null;
-        const currentConfig = configRef.current;
-        const scoringMode =
-          currentConfig.liveScoreboardScoring ?? 'per-question';
-        const pinToName = buildPinToNameMap(
-          rosters,
-          currentConfig.periodNames ??
-            (currentConfig.periodName ? [currentConfig.periodName] : [])
-        );
-        const connectedId = connectedScoreboardRef.current;
-        // A connection never set the mode, so it starts where the settings select shows it.
-        const displayMode =
-          currentConfig.liveScoreboardMode ??
-          (connectedId && Object.keys(pinToName).length > 0 ? 'name' : 'pin');
-
-        // Include ALL responses — joined students appear at 0 score, in-progress
-        // get a running score, completed get their final score.
-        const allResponses = responses;
-
-        let newTeams: ScoreboardTeam[];
-        // A Review game has no running accuracy; it always syncs its points.
-        if (scoringMode === 'per-question' && !isGameSession(liveSession)) {
-          // Per-question mode: running accuracy — percentage of answered questions
-          // scored correctly (not total quiz points). This gives meaningful live
-          // feedback before quiz completion, unlike the final score which divides
-          // by total points and would show low percentages for students mid-quiz.
-          const questions = liveQuizData.questions;
-          const gamified = isGamificationActive(liveSession);
-          // SSO `studentRole` rows have no `pin` — fall back to studentUid
-          // for both the team id and the color hash, and pull names from
-          // the ClassLink lookup. `byStudentUidRef.current` is the latest
-          // map, captured here so we don't need to wire it as a debounce
-          // dependency.
-          const ssoNames = byStudentUidRef.current;
-          newTeams = allResponses
-            .map((r) => {
-              // Deduped the same way getEarnedPoints dedupes its numerator —
-              // see getMaxAnsweredPoints's doc for why an undeduped sum here
-              // deflates the running accuracy on an arrayUnion race.
-              const maxAnsweredPoints = getMaxAnsweredPoints(r, questions);
-              const earned = getEarnedPoints(
-                r,
-                questions,
-                liveSession,
-                fibGradingRef.current
-              );
-              // When gamification is active, show raw points to avoid >100% values
-              const score = gamified
-                ? earned
-                : maxAnsweredPoints > 0
-                  ? Math.round((earned / maxAnsweredPoints) * 100)
-                  : 0;
-              return { response: r, score };
-            })
-            .sort((a, b) => b.score - a.score)
-            .map(({ response, score }) => {
-              const resolvedName = resolveResponseDisplayName(
-                response,
-                pinToName,
-                ssoNames
-              );
-              const pinModeName = response.pin
-                ? `PIN ${response.pin}`
-                : resolvedName;
-              return {
-                id: responseTeamId(response),
-                name: displayMode === 'name' ? resolvedName : pinModeName,
-                score,
-                color:
-                  SCOREBOARD_COLORS[
-                    responseColorIndex(response, SCOREBOARD_COLORS.length)
-                  ],
-              };
-            });
-        } else {
-          // Completion mode: uses total quiz points as denominator, so
-          // in-progress students show partial scores proportional to
-          // what they've answered out of the entire quiz.
-          newTeams = buildScoreboardTeams(
-            allResponses,
-            liveQuizData.questions,
-            displayMode,
-            pinToName,
-            liveSession,
-            byStudentUidRef.current,
-            fibGradingRef.current
-          );
-        }
-
-        // Find or create scoreboard widget
-        const widgets = widgetsRef.current;
-        const existingScoreboard = liveScoreboardTarget(
-          widgets,
-          connectedId,
-          currentConfig.liveScoreboardWidgetId,
-          takenScoreboardIdsRef.current,
-          widget.id
-        );
-
-        // A Scoreboard this Review left (connection moved) drops its LIVE badge.
-        for (const w of widgets ?? []) {
-          if (
-            connectionsOn &&
-            w.type === 'scoreboard' &&
-            w.id !== existingScoreboard?.id &&
-            (w.config as ScoreboardConfig).liveQuizWidgetId === widget.id
-          ) {
-            updateWidget(
-              w.id,
-              { config: { ...w.config, liveQuizWidgetId: undefined } },
-              { skipHistory: true }
-            );
-          }
-        }
-
-        if (existingScoreboard) {
-          // Manual score history no longer matches quiz-built teams.
-          const staleHistory = (existingScoreboard.config as ScoreboardConfig)
-            .history?.length;
-          updateWidget(existingScoreboard.id, {
-            config: {
-              ...existingScoreboard.config,
-              teams: newTeams,
-              liveQuizWidgetId: widget.id,
-              ...(staleHistory ? { history: [] } : {}),
-            },
-          });
-          if (currentConfig.liveScoreboardWidgetId !== existingScoreboard.id) {
-            updateWidget(widget.id, {
-              config: {
-                ...currentConfig,
-                liveScoreboardWidgetId: existingScoreboard.id,
-              },
-            });
-          }
-          creatingScoreboardRef.current = false;
-        } else if (!creatingScoreboardRef.current) {
-          // Guard against creating duplicate scoreboards while addWidget is async
-          creatingScoreboardRef.current = true;
-          addWidget('scoreboard', {
-            config: {
-              teams: newTeams,
-              layout: 'rows',
-              liveQuizWidgetId: widget.id,
-            },
-          });
-          // Reset the lock after a tick so subsequent updates can find and update
-          // the newly created scoreboard.
-          requestAnimationFrame(() => {
-            creatingScoreboardRef.current = false;
-          });
-        }
-      },
-      delay // Shorter on first enable
-    );
-
-    return () => {
-      if (liveScoreboardTimerRef.current) {
-        clearTimeout(liveScoreboardTimerRef.current);
-      }
-    };
-    // Only re-trigger on actual data changes (responses) and primitive config flags.
-    // config object and activeDashboard.widgets are read via refs to avoid
-    // infinite re-trigger cycles (this effect writes to both).
-  }, [
-    scoreboardSyncOn,
-    config.liveScoreboardScoring,
-    config.liveScoreboardMode,
-    config.liveScoreboardWidgetId,
-    connectedScoreboardId,
-    connectionsOn,
-    config.periodNames,
-    config.periodName,
+  useLiveScoreboardSync({
+    enabled: scoreboardSyncOn,
+    widgetId: widget.id,
+    config,
+    widgets: activeDashboard?.widgets,
     responses,
     liveQuizData,
     liveSession,
     rosters,
+    connectedScoreboardId,
+    connectionsOn,
+    takenScoreboardIds,
+    byStudentUid,
+    fibGrading: fibGradingFromAssignment(liveAssignment),
     updateWidget,
     addWidget,
-    widget.id,
-  ]);
+  });
 
   // Auto-disable live scoreboard when session ends, and clear the LIVE badge
   // when paused. A paused session can be resumed, so we keep the teacher's
@@ -2828,7 +2613,7 @@ const TeacherQuizWidget: React.FC<{
       publishingAssignment,
       setPublishingAssignment,
       bulkPublishing,
-      setBulkPublishing,
+      settleBulkPublish: bulkPublish.settle,
       publishEndsAssignment,
     });
   const linkShare = useQuizLinkShare({
@@ -2916,6 +2701,45 @@ const TeacherQuizWidget: React.FC<{
     return true;
   };
 
+  const openArchiveResults = async (a: QuizAssignment): Promise<boolean> => {
+    const meta = quizzes.find((q) => q.id === a.quizId);
+    if (!meta) {
+      addToast(
+        'Quiz is no longer in your library — cannot open results.',
+        'error'
+      );
+      return false;
+    }
+    const data = await loadAnswerKeyQuiz(meta, a);
+    if (!data) return false;
+    updateWidget(
+      widget.id,
+      {
+        config: {
+          ...config,
+          view: 'results',
+          selectedQuizId: a.quizId,
+          selectedQuizTitle: a.quizTitle,
+          activeAssignmentId: a.id,
+          periodName: a.periodName ?? '',
+          periodNames: a.periodNames ?? [],
+          teacherName: a.teacherName ?? '',
+        },
+      },
+      { pickItem: true }
+    );
+    return true;
+  };
+
+  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
+  useAssignmentPageIntent({
+    assignments,
+    loading: assignmentsLoading || quizzesLoading,
+    open: (a, results) =>
+      results ? openArchiveResults(a) : openArchiveMonitor(a),
+    onPage: config.view === 'monitor' || config.view === 'results',
+  });
+
   // ─── Guard: not signed in ──────────────────────────────────────────────────
   if (!user) {
     return (
@@ -2962,8 +2786,7 @@ const TeacherQuizWidget: React.FC<{
   }
 
   // ─── Views ─────────────────────────────────────────────────────────────────
-
-  const view = config.view ?? 'manager';
+  const view = normalizeQuizView(config.view);
   // A handed-over Source waits until no editor, import or live view is open.
   const importHandoff =
     pendingHandoff &&
@@ -3287,6 +3110,8 @@ const TeacherQuizWidget: React.FC<{
     />
   ) : null;
 
+  // Publish opens on the assign-time on-submit level and Protection.
+  const submitResults = sharedSubmitResults(publishTargets);
   const publishScoresModal =
     publishTargets.length > 0 ? (
       <PublishScoresModal
@@ -3296,9 +3121,12 @@ const TeacherQuizWidget: React.FC<{
             : `${publishTargets.length} assignments`
         }
         currentVisibility={sharedVisibility(publishTargets)}
+        suggestedVisibility={submitResults.level}
         showProtection
         initialProtection={
-          appSettings?.lastResultsProtection ?? RESULTS_PROTECTION_DEFAULTS
+          submitResults.protection ??
+          appSettings?.lastResultsProtection ??
+          RESULTS_PROTECTION_DEFAULTS
         }
         writtenReturn={publishWrittenReturn}
         onClose={closePublish}
@@ -3819,9 +3647,7 @@ const TeacherQuizWidget: React.FC<{
             );
           }}
           onAttachRubric={
-            canAccessFeature('rubric-attach-after-assign') &&
-            liveSession &&
-            user?.uid === liveSession.teacherUid
+            liveSession && user?.uid === liveSession.teacherUid
               ? async (questionId, picked) => {
                   const meta =
                     quizzes.find((m) => m.id === config.selectedQuizId) ??
@@ -3911,6 +3737,7 @@ const TeacherQuizWidget: React.FC<{
           pageViews={pageViews('results')}
           tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
           session={liveSession}
+          paperRosterIds={paperRosterIds}
           paperCopyBatchIds={
             printedVersionsOn ? activeAssignment?.paperCopyBatchIds : undefined
           }
@@ -4047,7 +3874,7 @@ const TeacherQuizWidget: React.FC<{
           >
             Open counts are in the Shared archive.
           </p>
-          <button
+          <Button
             type="button"
             onClick={() =>
               updateWidget(widget.id, {
@@ -4058,7 +3885,8 @@ const TeacherQuizWidget: React.FC<{
                 },
               })
             }
-            className="inline-flex items-center rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors"
+            textCase="sentence"
+            size="sm"
             style={{
               marginTop: 'min(8px, 2cqmin)',
               gap: 'min(6px, 1.5cqmin)',
@@ -4068,7 +3896,7 @@ const TeacherQuizWidget: React.FC<{
             }}
           >
             Back to library
-          </button>
+          </Button>
         </div>
       );
     }
@@ -4503,21 +4331,7 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
-        onEdit={async (meta) => {
-          const data = await loadQuiz(meta);
-          if (data && isDistrictCopy(meta)) {
-            // Read-only copy: open the answer check instead of the editor.
-            setLoadedQuizFileId(null);
-            setLoadedQuizData(await withSampleBankDraw(data));
-            setView('preview');
-            return;
-          }
-          if (data) {
-            setEditingQuiz(data);
-            setEditingMeta(meta);
-            claudeReview.markReviewed(meta);
-          }
-        }}
+        onEdit={openQuizEditor}
         onPreview={async (meta) => {
           const data = await loadQuiz(meta);
           if (!data) return;
@@ -4585,8 +4399,14 @@ const TeacherQuizWidget: React.FC<{
         onBulkDelete={quizDelete.onBulkDelete}
         // ─── Archive tab ─────────────────────────────────────────────────────
         managerTab={config.managerTab ?? 'library'}
+        pageTitle={
+          page
+            ? config.managerTab === 'banks'
+              ? 'Question banks'
+              : 'Quizzes'
+            : undefined
+        }
         classLifecycle={assignedTabLifecycle}
-        revealRequest={revealRequest}
         onTabChange={(tab) => handleUpdateQuizConfig({ managerTab: tab })}
         // ─── Banks tab ───────────────────────────────────────────────────────
         banks={banks}
@@ -4751,32 +4571,7 @@ const TeacherQuizWidget: React.FC<{
           );
         }}
         onArchiveResults={async (a) => {
-          const meta = quizzes.find((q) => q.id === a.quizId);
-          if (!meta) {
-            addToast(
-              'Quiz is no longer in your library — cannot open results.',
-              'error'
-            );
-            return;
-          }
-          const data = await loadAnswerKeyQuiz(meta, a);
-          if (!data) return;
-          updateWidget(
-            widget.id,
-            {
-              config: {
-                ...config,
-                view: 'results',
-                selectedQuizId: a.quizId,
-                selectedQuizTitle: a.quizTitle,
-                activeAssignmentId: a.id,
-                periodName: a.periodName ?? '',
-                periodNames: a.periodNames ?? [],
-                teacherName: a.teacherName ?? '',
-              },
-            },
-            { pickItem: true }
-          );
+          await openArchiveResults(a);
         }}
         onArchiveEditSettings={
           isReview
@@ -4807,7 +4602,7 @@ const TeacherQuizWidget: React.FC<{
         }
         onArchiveShare={linkShare.onArchiveShare}
         onArchivePublishScores={requestPublishScores}
-        onArchivePublishMany={setBulkPublishing}
+        onArchivePublishMany={bulkPublish.request}
         onArchiveUnpublishScores={onUnpublishScores}
         onArchivePauseResume={async (a) => {
           try {
@@ -5022,141 +4817,147 @@ const TeacherQuizWidget: React.FC<{
           onRemoveBank={(item) => removeDistrictBank(user.uid, item.id)}
         />
       )}
-      <QuizEditorModal
-        isOpen={!!editingQuiz}
-        quiz={editingQuiz}
-        aiTimeLimits={isReview}
-        metadata={
-          editingMeta
-            ? (quizzes.find((q) => q.id === editingMeta.id) ?? null)
-            : null
-        }
-        hasScannedResponses={assignments.some(
-          (a) => a.quizId === editingMeta?.id && a.hasPaperResponses
-        )}
-        rescoredAssignmentCount={
-          editingMeta ? unfrozenAssignmentCount(editingMeta.id, assignments) : 0
-        }
-        bankApi={bankApi}
-        // A synced quiz publishes a new version to its PLC on every save, so
-        // that path keeps an explicit Save.
-        autosave={!editingMeta?.sync}
-        behavior={editingMeta ? getQuizBehavior(editingMeta) : undefined}
-        folders={editingMeta ? quizFolders : undefined}
-        folderId={
-          editingMeta
-            ? (quizzes.find((q) => q.id === editingMeta.id)?.folderId ?? null)
-            : null
-        }
-        onFolderChange={
-          editingMeta
-            ? async (folderId) => {
-                try {
-                  await moveQuizItem(editingMeta.id, folderId);
-                  addToast('Folder updated.', 'success');
-                } catch (err) {
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Failed to update folder',
-                    'error'
-                  );
-                }
-              }
-            : undefined
-        }
-        {...(canImportDocuments
-          ? {
-              answerKeyFill: {
-                onPickFromDrive: pickScanFromDrive,
-                onError: (message: string) => addToast(message, 'error'),
-              },
-            }
-          : {})}
-        onClose={() => {
-          // Only finished wording: an autosave can catch a half-typed choice.
-          const saved = latestSavedQuiz.current;
-          const finished = saved ?? editingQuiz;
-          latestSavedQuiz.current = null;
-          if (saved && editingMeta) syncPublishedAssignmentsOf(editingMeta.id);
-          if (finished) void syncPaperRewords(finished);
-          if (finished && editingMeta) {
-            void offerChooseCountUpdate(editingQuiz, finished, editingMeta);
+      <LibraryPageFrame on={!!page && !!editingQuiz}>
+        <QuizEditorModal
+          isOpen={!!editingQuiz}
+          quiz={editingQuiz}
+          asPage={page}
+          aiTimeLimits={isReview}
+          metadata={
+            editingMeta
+              ? (quizzes.find((q) => q.id === editingMeta.id) ?? null)
+              : null
           }
-          setEditingQuiz(null);
-          setEditingMeta(null);
-        }}
-        onSave={async (updated, behavior) => {
-          const isNew = !editingMeta;
-          setSavingQuizId(editingMeta?.id ?? null);
-          try {
-            const saved = await saveQuiz(
-              updated,
-              editingMeta?.driveFileId,
-              behavior
-            );
-            // Adopt what was written. Without this a new quiz keeps saving
-            // with no drive file id, so every retitled autosave orphans a file.
-            setEditingMeta(saved);
-            setLoadedQuizFileId(saved.driveFileId ?? null);
-            latestSavedQuiz.current = updated;
-            // Keep every PLC library row for this quiz in step with what was published.
-            if (saved.sync && plcs.length > 0) {
-              const published = getQuizBehavior(saved);
-              void mirrorPlcQuizHeadersBySyncGroup(
-                plcs.map((p) => p.id),
-                saved.sync.groupId,
-                {
-                  title: saved.title,
-                  questionCount: saved.questionCount,
-                  sessionMode: published.sessionMode,
-                  sessionOptions: published.sessionOptions,
-                  attemptLimit: published.attemptLimit,
-                }
-              );
-            }
-          } catch (err) {
-            if (err instanceof SyncedQuizVersionConflictError) {
-              // A peer published a newer version of this synced quiz
-              // between when the editor opened and Save was clicked. The
-              // earlier behavior was to keep the editor open and tell the
-              // teacher to "pull and re-apply" — but the pull affordance
-              // (library-card pill) is unreachable while the modal is
-              // open, leaving the user stuck. Better UX: auto-pull the
-              // canonical content into the local Drive replica and close
-              // the editor with a clear, actionable toast. The teacher's
-              // unsaved edits ARE lost, but the system reaches a
-              // coherent state and they can re-open against the fresh
-              // canonical to re-apply.
-              if (editingMeta) {
-                try {
-                  await pullSyncedQuiz(editingMeta);
-                } catch (pullErr) {
-                  logError('Widget.onSave.autoPullAfterConflict', pullErr, {
-                    quizId: editingMeta.id,
-                    syncGroupId: editingMeta.sync?.groupId ?? null,
-                  });
-                }
-              }
-              setEditingQuiz(null);
-              setEditingMeta(null);
-              addToast(
-                'Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.',
-                'warning'
-              );
-              return;
-            }
-            throw err;
-          } finally {
-            setSavingQuizId(null);
+          hasScannedResponses={assignments.some(
+            (a) => a.quizId === editingMeta?.id && a.hasPaperResponses
+          )}
+          rescoredAssignmentCount={
+            editingMeta
+              ? unfrozenAssignmentCount(editingMeta.id, assignments)
+              : 0
           }
-          setLoadedQuizData(updated);
-          // Autosaved writes are not news; a synced Save publishes, so it is.
-          if (isNew) addToast('Quiz created!', 'success');
-          else if (editingMeta?.sync)
-            addToast('Update published to your PLC.', 'success');
-        }}
-      />
+          bankApi={bankApi}
+          // A synced quiz publishes a new version to its PLC on every save, so
+          // that path keeps an explicit Save.
+          autosave={!editingMeta?.sync}
+          behavior={editingMeta ? getQuizBehavior(editingMeta) : undefined}
+          folders={editingMeta ? quizFolders : undefined}
+          folderId={
+            editingMeta
+              ? (quizzes.find((q) => q.id === editingMeta.id)?.folderId ?? null)
+              : null
+          }
+          onFolderChange={
+            editingMeta
+              ? async (folderId) => {
+                  try {
+                    await moveQuizItem(editingMeta.id, folderId);
+                    addToast('Folder updated.', 'success');
+                  } catch (err) {
+                    addToast(
+                      err instanceof Error
+                        ? err.message
+                        : 'Failed to update folder',
+                      'error'
+                    );
+                  }
+                }
+              : undefined
+          }
+          {...(canImportDocuments
+            ? {
+                answerKeyFill: {
+                  onPickFromDrive: pickScanFromDrive,
+                  onError: (message: string) => addToast(message, 'error'),
+                },
+              }
+            : {})}
+          onClose={() => {
+            // Only finished wording: an autosave can catch a half-typed choice.
+            const saved = latestSavedQuiz.current;
+            const finished = saved ?? editingQuiz;
+            latestSavedQuiz.current = null;
+            if (saved && editingMeta)
+              syncPublishedAssignmentsOf(editingMeta.id);
+            if (finished) void syncPaperRewords(finished);
+            if (finished && editingMeta) {
+              void offerChooseCountUpdate(editingQuiz, finished, editingMeta);
+            }
+            setEditingQuiz(null);
+            setEditingMeta(null);
+          }}
+          onSave={async (updated, behavior) => {
+            const isNew = !editingMeta;
+            setSavingQuizId(editingMeta?.id ?? null);
+            try {
+              const saved = await saveQuiz(
+                updated,
+                editingMeta?.driveFileId,
+                behavior
+              );
+              // Adopt what was written. Without this a new quiz keeps saving
+              // with no drive file id, so every retitled autosave orphans a file.
+              setEditingMeta(saved);
+              setLoadedQuizFileId(saved.driveFileId ?? null);
+              latestSavedQuiz.current = updated;
+              // Keep every PLC library row for this quiz in step with what was published.
+              if (saved.sync && plcs.length > 0) {
+                const published = getQuizBehavior(saved);
+                void mirrorPlcQuizHeadersBySyncGroup(
+                  plcs.map((p) => p.id),
+                  saved.sync.groupId,
+                  {
+                    title: saved.title,
+                    questionCount: saved.questionCount,
+                    sessionMode: published.sessionMode,
+                    sessionOptions: published.sessionOptions,
+                    attemptLimit: published.attemptLimit,
+                  }
+                );
+              }
+            } catch (err) {
+              if (err instanceof SyncedQuizVersionConflictError) {
+                // A peer published a newer version of this synced quiz
+                // between when the editor opened and Save was clicked. The
+                // earlier behavior was to keep the editor open and tell the
+                // teacher to "pull and re-apply" — but the pull affordance
+                // (library-card pill) is unreachable while the modal is
+                // open, leaving the user stuck. Better UX: auto-pull the
+                // canonical content into the local Drive replica and close
+                // the editor with a clear, actionable toast. The teacher's
+                // unsaved edits ARE lost, but the system reaches a
+                // coherent state and they can re-open against the fresh
+                // canonical to re-apply.
+                if (editingMeta) {
+                  try {
+                    await pullSyncedQuiz(editingMeta);
+                  } catch (pullErr) {
+                    logError('Widget.onSave.autoPullAfterConflict', pullErr, {
+                      quizId: editingMeta.id,
+                      syncGroupId: editingMeta.sync?.groupId ?? null,
+                    });
+                  }
+                }
+                setEditingQuiz(null);
+                setEditingMeta(null);
+                addToast(
+                  'Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.',
+                  'warning'
+                );
+                return;
+              }
+              throw err;
+            } finally {
+              setSavingQuizId(null);
+            }
+            setLoadedQuizData(updated);
+            // Autosaved writes are not news; a synced Save publishes, so it is.
+            if (isNew) addToast('Quiz created!', 'success');
+            else if (editingMeta?.sync)
+              addToast('Update published to your PLC.', 'success');
+          }}
+        />
+      </LibraryPageFrame>
       {syncConflicts[0] && (
         <PlcSyncConflictPrompt
           conflict={syncConflicts[0]}
@@ -5264,45 +5065,49 @@ const TeacherQuizWidget: React.FC<{
           onClose={() => setShareBankTarget(null)}
         />
       )}
-      <BankEditorModal
-        isOpen={!!editingBank}
-        bank={editingBank}
-        aiAllowed={bankAiAllowed}
-        folders={editingBankMeta ? bankFolders : undefined}
-        folderId={
-          editingBankMeta
-            ? (banks.find((b) => b.id === editingBankMeta.id)?.folderId ?? null)
-            : null
-        }
-        onFolderChange={
-          editingBankMeta
-            ? async (folderId) => {
-                try {
-                  await moveBankItem(editingBankMeta.id, folderId);
-                  addToast('Folder updated.', 'success');
-                } catch (err) {
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Failed to update folder',
-                    'error'
-                  );
+      <LibraryPageFrame on={!!page && !!editingBank}>
+        <BankEditorModal
+          isOpen={!!editingBank}
+          bank={editingBank}
+          asPage={page}
+          aiAllowed={bankAiAllowed}
+          folders={editingBankMeta ? bankFolders : undefined}
+          folderId={
+            editingBankMeta
+              ? (banks.find((b) => b.id === editingBankMeta.id)?.folderId ??
+                null)
+              : null
+          }
+          onFolderChange={
+            editingBankMeta
+              ? async (folderId) => {
+                  try {
+                    await moveBankItem(editingBankMeta.id, folderId);
+                    addToast('Folder updated.', 'success');
+                  } catch (err) {
+                    addToast(
+                      err instanceof Error
+                        ? err.message
+                        : 'Failed to update folder',
+                      'error'
+                    );
+                  }
                 }
-              }
-            : undefined
-        }
-        onClose={() => {
-          setEditingBank(null);
-          setEditingBankMeta(null);
-        }}
-        onSave={async (bank) => {
-          await saveBank(bank, editingBankMeta?.driveFileId);
-          addToast(
-            editingBankMeta ? 'Bank saved.' : 'Bank created.',
-            'success'
-          );
-        }}
-      />
+              : undefined
+          }
+          onClose={() => {
+            setEditingBank(null);
+            setEditingBankMeta(null);
+          }}
+          onSave={async (bank) => {
+            await saveBank(bank, editingBankMeta?.driveFileId);
+            addToast(
+              editingBankMeta ? 'Bank saved.' : 'Bank created.',
+              'success'
+            );
+          }}
+        />
+      </LibraryPageFrame>
       {paperPrintQuiz && paperPrintMeta && user?.uid && (
         <PaperPrintModal
           quiz={paperPrintQuiz}
@@ -5436,6 +5241,12 @@ const TeacherQuizWidget: React.FC<{
             >(functions, 'importPaperResponsesV1');
             const res = await call({ batchId, assignmentId, sheets, ...extra });
             return res.data;
+          }}
+          onArchiveKeptPages={async (scanId) => {
+            await httpsCallable<{ scanId: string }, unknown>(
+              functions,
+              'archivePaperKeptPagesV1'
+            )({ scanId });
           }}
           onUploadCrop={async (path, blob) => {
             await uploadBytes(storageRef(storage, path), blob, {
@@ -5616,3 +5427,12 @@ export const ReviewWidget: React.FC<{ widget: WidgetData }> = ({ widget }) =>
   ) : (
     <TeacherQuizWidget widget={widget} variant="review" />
   );
+
+/** The teacher's Quiz library on the Library page, with editors opening as pages. */
+export const QuizLibraryPageView: React.FC<{
+  widget: WidgetData;
+  backLabel: string;
+}> = ({ widget, backLabel }) => {
+  const page = useMemo(() => ({ backLabel }), [backLabel]);
+  return <TeacherQuizWidget widget={widget} page={page} />;
+};

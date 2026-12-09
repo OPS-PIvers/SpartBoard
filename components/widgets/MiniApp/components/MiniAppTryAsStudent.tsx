@@ -29,6 +29,7 @@ import {
 } from '@/utils/miniAppGrading';
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Outcome =
   | { kind: 'graded'; attempt: number; grade: GradeOutcome; sent: unknown }
@@ -184,77 +185,92 @@ export const MiniAppTryAsStudent: React.FC<{
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="flex flex-1 min-h-0">
-            <iframe
-              key={run}
-              ref={frameRef}
-              srcDoc={srcDoc}
-              title={title}
-              sandbox="allow-scripts allow-forms allow-modals"
-              className="flex-1 min-w-0 border-0 bg-slate-900"
-              onLoad={handleLoad}
-            />
-            <aside
-              className="flex w-[360px] shrink-0 flex-col border-l border-slate-200"
-              style={{ containerType: 'size' }}
-              aria-label="What SpartBoard received"
+          <div
+            className="flex flex-1 min-h-0 overflow-y-auto pb-4"
+            style={{ containerType: 'inline-size' }}
+          >
+            <div
+              data-testid="try-as-student-body"
+              className="flex min-h-full w-full min-w-0 flex-col [@container(min-width:48rem)]:flex-row"
             >
-              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 pb-6">
-                {!outcome ? (
-                  <p className="text-sm text-slate-500">
-                    Submit in the app to see how it is scored.
-                  </p>
-                ) : (
-                  <>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue-primary">
-                      Attempt {outcome.attempt}
+              <iframe
+                key={run}
+                ref={frameRef}
+                srcDoc={srcDoc}
+                title={title}
+                sandbox="allow-scripts allow-forms allow-modals"
+                className="min-h-48 flex-1 min-w-0 border-0 bg-slate-900"
+                onLoad={handleLoad}
+              />
+              <aside
+                className="flex h-44 shrink-0 flex-col border-t border-slate-200 [@container(min-width:48rem)]:h-auto [@container(min-width:48rem)]:min-h-0 [@container(min-width:48rem)]:w-[360px] [@container(min-width:48rem)]:border-l [@container(min-width:48rem)]:border-t-0"
+                style={{ containerType: 'size' }}
+                aria-label="What SpartBoard received"
+              >
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 pb-6">
+                  {!outcome ? (
+                    <p className="text-sm text-slate-500">
+                      Submit in the app to see how it is scored.
                     </p>
-                    {outcome.kind === 'graded' &&
-                      outcome.grade.score !== null && (
-                        <p className="mt-1 text-2xl font-bold text-brand-blue-dark tabular-nums">
-                          {outcome.grade.score}/{outcome.grade.maxScore}
-                          {outcome.grade.gradedBy === 'app' && (
-                            <span className="ml-2 text-xs font-normal text-slate-500">
-                              from app
-                            </span>
-                          )}
+                  ) : (
+                    <>
+                      <SectionLabel
+                        as="p"
+                        size="xs"
+                        weight="semibold"
+                        tracking="wider"
+                        tone="brand"
+                        space="none"
+                      >
+                        Attempt {outcome.attempt}
+                      </SectionLabel>
+                      {outcome.kind === 'graded' &&
+                        outcome.grade.score !== null && (
+                          <p className="mt-1 text-2xl font-bold text-brand-blue-dark tabular-nums">
+                            {outcome.grade.score}/{outcome.grade.maxScore}
+                            {outcome.grade.gradedBy === 'app' && (
+                              <span className="ml-2 text-xs font-normal text-slate-500">
+                                from app
+                              </span>
+                            )}
+                          </p>
+                        )}
+                      {outcome.kind === 'error' && (
+                        <p className="mt-2 flex items-start gap-1.5 text-sm text-brand-red-dark">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                          {outcome.message}
                         </p>
                       )}
-                    {outcome.kind === 'error' && (
-                      <p className="mt-2 flex items-start gap-1.5 text-sm text-brand-red-dark">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                        {outcome.message}
-                      </p>
-                    )}
-                    {outcome.kind === 'legacy' && (
-                      <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-800">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                        This app uses the older result format, so it will not be
-                        scored.
-                      </p>
-                    )}
-                    {lines.length > 0 && (
-                      <ol className="mt-3 flex flex-col gap-2">
-                        {lines.map((line) => (
-                          <StudentAnswerLine
-                            key={line.questionId}
-                            line={line}
-                          />
-                        ))}
-                      </ol>
-                    )}
-                    <details className="mt-4">
-                      <summary className="cursor-pointer text-xs font-semibold text-slate-600">
-                        What the app sent
-                      </summary>
-                      <div className="mt-2 max-h-60 overflow-auto">
-                        <SubmissionDetails value={outcome.sent} />
-                      </div>
-                    </details>
-                  </>
-                )}
-              </div>
-            </aside>
+                      {outcome.kind === 'legacy' && (
+                        <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-800">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                          This app uses the older result format, so it will not
+                          be scored.
+                        </p>
+                      )}
+                      {lines.length > 0 && (
+                        <ol className="mt-3 flex flex-col gap-2">
+                          {lines.map((line) => (
+                            <StudentAnswerLine
+                              key={line.questionId}
+                              line={line}
+                            />
+                          ))}
+                        </ol>
+                      )}
+                      <details className="mt-4">
+                        <summary className="cursor-pointer text-xs font-semibold text-slate-600">
+                          What the app sent
+                        </summary>
+                        <div className="mt-2 max-h-60 overflow-auto">
+                          <SubmissionDetails value={outcome.sent} />
+                        </div>
+                      </details>
+                    </>
+                  )}
+                </div>
+              </aside>
+            </div>
           </div>
         </div>
       </div>

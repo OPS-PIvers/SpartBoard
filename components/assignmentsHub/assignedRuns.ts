@@ -28,6 +28,11 @@ import {
 } from '@/components/widgets/Writing/utils/writingClassLifecycle';
 import type { AssignedExtras, AssignedInput } from '@/utils/assignedStatus';
 import {
+  WALL_CLASS_COLLECTIONS,
+  activityWallLifecycle,
+} from '@/utils/activityWallAssign';
+import {
+  activityWallAssignedInput,
   flashcardAssignedInput,
   guidedLearningAssignedInput,
   miniAppAssignedInput,
@@ -121,8 +126,16 @@ export function useOtherRuns(
         // Grading lives on the session, which the hub doesn't load, so a closed row stays Active.
         adapt: (x) => writingAssignedInput(a, null, x),
       });
+    for (const a of sources.activityWall.assignments)
+      out.push({
+        kind: 'activity-wall',
+        title: a.title,
+        run: a,
+        adapt: (x) => activityWallAssignedInput(a, x),
+      });
     return out;
   }, [
+    sources.activityWall.assignments,
     sources.videoActivity.assignments,
     sources.guidedLearning.assignments,
     sources.miniApp.assignments,
@@ -158,6 +171,8 @@ export function useKindActions(
   const { endAssignment, reactivateAssignment } = sources.miniApp;
   const { archiveAssignment } = sources.guidedLearning;
   const fc = sources.flashcards;
+  const { endAssignment: endWall, reopenAssignment: reopenWall } =
+    sources.activityWall;
   return useMemo(
     () => ({
       'video-activity': {
@@ -195,6 +210,13 @@ export function useKindActions(
                 setAssignmentTargets,
               }),
             },
+            'activity-wall': {
+              collections: WALL_CLASS_COLLECTIONS,
+              lifecycle: activityWallLifecycle({
+                endAssignment: endWall,
+                reopenAssignment: reopenWall,
+              }),
+            },
           }
         : {}),
     }),
@@ -206,6 +228,8 @@ export function useKindActions(
       archiveAssignment,
       fc.endAssignment,
       fc.reopenAssignment,
+      endWall,
+      reopenWall,
       setAssignmentTargets,
     ]
   );

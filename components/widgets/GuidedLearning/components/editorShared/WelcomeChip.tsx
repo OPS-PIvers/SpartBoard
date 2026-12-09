@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import { ChevronDown, MessageSquare } from 'lucide-react';
@@ -6,6 +7,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { usePopoverPosition } from './usePopoverPosition';
 import { tourAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 // ─── WelcomeChip (compact "Welcome: On/Off ▾" with a textarea popover) ───────
 
@@ -102,23 +104,23 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
               }}
             >
               <label className="flex items-start gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  {...tourAttr('gl-editor.welcome-enabled')}
+                <Checkbox
+                  anchor={tourAttr('gl-editor.welcome-enabled')}
                   checked={enabled}
-                  onChange={(e) => onEnabledChange(e.target.checked)}
-                  className="accent-brand-blue-primary w-4 h-4 mt-0.5"
+                  onChange={(checked) => onEnabledChange(checked)}
+                  className="mt-0.5"
                 />
                 <span className="font-bold text-xs">Show welcome screen</span>
               </label>
-              <textarea
-                {...tourAttr('gl-editor.welcome-message')}
+              <TextAreaField
+                anchor={tourAttr('gl-editor.welcome-message')}
                 value={message}
-                onChange={(e) => onMessageChange(e.target.value)}
+                onChange={onMessageChange}
                 disabled={!enabled}
                 rows={3}
                 placeholder="What should students know before they begin?"
-                className="mt-2 w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm resize-none disabled:bg-slate-50 disabled:text-slate-400"
+                resize="none"
+                className="mt-2"
               />
             </div>
           </WidgetAccentScope>,

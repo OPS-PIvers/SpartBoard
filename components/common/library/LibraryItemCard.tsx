@@ -17,7 +17,7 @@
  * hint as the drag-handle tooltip at reduced opacity.
  */
 
-import React, { useContext, useEffect, useRef } from 'react';
+import React, { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
@@ -27,6 +27,7 @@ import { LibraryGridLockContext } from './LibraryGridLockContext';
 import {
   LibraryRowWidthContext,
   ROW_TIGHT_BELOW_PX,
+  ROW_TWO_ACTIONS_TIGHT_BELOW_PX,
   useCompactListRow,
 } from './LibraryRowWidthContext';
 import { useLibraryFolderView } from './LibraryFolderViewContext';
@@ -34,6 +35,7 @@ import { useLibraryDrag } from './LibraryDragContext';
 import { itemMergeDroppableId } from './folderDropTargets';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type {
   LibraryBadge,
@@ -41,15 +43,6 @@ import type {
   LibraryIconAction,
   LibraryItemCardProps,
 } from './types';
-
-/**
- * Window for treating two body-clicks as a double-click rather than two
- * single-clicks. 250ms is tight for users with slower motor control (OS
- * defaults are typically 500ms on Windows and macOS), but anything longer
- * makes the preview pane feel laggy on quick single clicks. Bump if user
- * reports come in.
- */
-export const DBLCLICK_DELAY_MS = 250;
 
 /* ─── Badge tone styles ───────────────────────────────────────────────────── */
 
@@ -253,7 +246,6 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     iconActions,
     secondaryActions,
     onClick,
-    onDoubleClick,
     viewMode = 'grid',
     dragHandle,
     isDragOverlay,
@@ -273,24 +265,18 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
   // Grid cards render as before (the old @[280px] labels never compiled); list rows drop labels as the column narrows.
   const rowWidth = useContext(LibraryRowWidthContext);
   const rowCompact = useCompactListRow(isList);
+  // On the Library page a row has room to wrap, so names are never cut off.
+  const wrapText = useLibraryPageChrome() != null;
+  const phoneRow = rowWidth != null && rowWidth < 480;
   const rowTight =
-    !isList || (rowWidth != null && rowWidth < ROW_TIGHT_BELOW_PX);
+    !isList ||
+    (rowWidth != null &&
+      rowWidth <
+        (secondaryPrimaryAction
+          ? ROW_TWO_ACTIONS_TIGHT_BELOW_PX
+          : ROW_TIGHT_BELOW_PX));
   const tourRowKey = tourIndex != null ? `row-${tourIndex + 1}` : undefined;
   const tourWidgetTypeResolved = tourWidgetType ?? 'library';
-
-  // Single-click vs double-click coordination. The browser fires
-  // `onClick` AND `onDoubleClick` on a real dblclick; without a delay
-  // the preview pane would flash open before the editor lands. Standard
-  // pattern: start a DBLCLICK_DELAY_MS timer on the first click and
-  // cancel it if a second click arrives within the window. Refs avoid
-  // the render churn of useState while still surviving across re-renders
-  // of the memoized card.
-  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    return () => {
-      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
-    };
-  }, []);
 
   const handleBodyClick = (e: React.MouseEvent<HTMLDivElement>) => {
     // Ignore bubbled events from buttons / links / menus inside the card.
@@ -299,32 +285,14 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
       onSelectionToggle?.();
       return;
     }
-    if (!onDoubleClick) {
-      // Legacy path — no double-click distinction wanted by the host.
-      onClick?.();
-      return;
-    }
-    if (clickTimerRef.current) {
-      // Second click arrived inside the detection window. Cancel the
-      // pending single-click and treat as a dblclick.
-      clearTimeout(clickTimerRef.current);
-      clickTimerRef.current = null;
-      onDoubleClick();
-      return;
-    }
-    clickTimerRef.current = setTimeout(() => {
-      clickTimerRef.current = null;
-      onClick?.();
-    }, DBLCLICK_DELAY_MS);
+    // A double-click's second click would open the item twice.
+    if (e.detail > 1) return;
+    onClick?.();
   };
 
   return (
     <div
-      onClick={
-        (onClick ?? onDoubleClick ?? selectionMode)
-          ? handleBodyClick
-          : undefined
-      }
+      onClick={(onClick ?? selectionMode) ? handleBodyClick : undefined}
       {...(tourRowKey
         ? tourFieldAttr(
             'library-shell.card-open',
@@ -345,7 +313,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
           : isList
             ? 'bg-white hover:bg-slate-50'
             : 'border-brand-gray-lighter bg-white hover:bg-brand-blue-lighter/10',
-        (onClick ?? onDoubleClick ?? selectionMode) && 'cursor-pointer',
+        (onClick ?? selectionMode) && 'cursor-pointer',
         isDragging && 'opacity-50',
         dropTarget &&
           'bg-brand-blue-lighter/40 ring-2 ring-inset ring-brand-blue-primary',
@@ -406,7 +374,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
       )}
 
       {/* Drag handle (left edge) — hidden in selection mode */}
-      {!selectionMode && !rowCompact && dragHandle}
+      {!selectionMode && !rowCompact && !wrapText && dragHandle}
 
       {/* Thumbnail */}
       {thumbnail && (
@@ -434,7 +402,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         style={{ gap: 'min(4px, 1cqmin)' }}
       >
         <h3
-          className="truncate font-black text-slate-800"
+          className={`${wrapText ? 'wrap-break-word' : 'truncate'} font-black text-slate-800`}
           style={{
             fontSize: isList
               ? 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))'
@@ -445,7 +413,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         </h3>
         {subtitle && (
           <div
-            className="truncate font-medium text-slate-500"
+            className={`${wrapText ? 'wrap-break-word' : 'truncate'} font-medium text-slate-500`}
             style={{
               fontSize:
                 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
@@ -569,9 +537,8 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               />
             )}
             {/* Goes icon-only on narrow rows; a second CTA beside it collapses sooner. */}
-            {!(secondaryPrimaryAction ? rowTight : rowCompact) && (
-              <span>{primaryAction.label}</span>
-            )}
+            {!(secondaryPrimaryAction ? rowTight : rowCompact) &&
+              !(wrapText && phoneRow) && <span>{primaryAction.label}</span>}
           </button>
         )}
         {secondaryActions && secondaryActions.length > 0 && (

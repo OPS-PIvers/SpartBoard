@@ -117,6 +117,8 @@ export interface PaperBatchDoc {
   columnsPerPage?: PaperColumns;
   /** Response sheet only: no question text, stimuli or test paper. */
   answersOnly?: true;
+  /** Mirrors `PaperBatch.editorLetters`. */
+  editorLetters?: true;
   layoutVersion?: 2;
   /** Mirrors `PaperBatch.scoreBubbles`. */
   scoreBubbles?: true;
@@ -888,7 +890,10 @@ function planQuestionTextPages(
       continue;
     }
     const size = entry.size;
-    const lines = questionSlotLines(questionSlotsFor(size));
+    // A typed fill in the blank gets exactly one line per blank.
+    const lines = entry.blanks
+      ? entry.blanks
+      : questionSlotLines(questionSlotsFor(size));
     const top = place(QUESTION_CHOICE_TOP_MM + lines * WRITTEN_LINE_PITCH_MM);
     current().push({
       kind: 'written',
@@ -1243,9 +1248,11 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
 
   const choiceOrder: Record<string, string[]> = {};
   for (const q of input.questions ?? []) {
+    // No options print on a responses-only sheet, so its letters must match the teacher's own copy.
+    const lettered = input.answersOnly ? { ...q, keepOptionOrder: true } : q;
     choiceOrder[q.id] = paperGroupShape(q)
-      ? paperGroupOrder(q)
-      : paperChoiceOrder(q);
+      ? paperGroupOrder(lettered)
+      : paperChoiceOrder(lettered);
   }
 
   const batch: PaperBatchDoc = {
@@ -1265,7 +1272,9 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(columnsPerPage === DEFAULT_COLUMNS_PER_PAGE ? {} : { columnsPerPage }),
-    ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.answersOnly
+      ? { answersOnly: true as const, editorLetters: true as const }
+      : {}),
     ...(input.pageMaps?.some((m) =>
       m.items.some((item) => item.kind === 'written' && item.score)
     )

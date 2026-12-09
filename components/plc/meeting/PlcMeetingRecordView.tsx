@@ -40,6 +40,7 @@ import {
 import { usePlcMeetings } from '@/hooks/usePlcMeetings';
 import { weakestQuestions } from '@/components/plc/sharedData/sharedDataSelectors';
 import { MeetingExportButtons } from './MeetingExportButtons';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 function scoreToneClass(percent: number): string {
   if (percent >= 80) return 'text-emerald-600';
@@ -439,10 +440,17 @@ const RecordSection: React.FC<{
   children: React.ReactNode;
 }> = ({ icon: Icon, title, children }) => (
   <section className="bg-white border border-slate-200 rounded-3xl shadow-xs px-5 lg:px-6 py-5">
-    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2 mb-3">
+    <SectionLabel
+      as="h2"
+      size="sm"
+      tracking="wider"
+      tone="secondary"
+      block={false}
+      className="flex items-center gap-2 mb-3"
+    >
       <Icon className="w-4 h-4 text-brand-blue-primary" aria-hidden={true} />
       {title}
-    </h2>
+    </SectionLabel>
     {children}
   </section>
 );

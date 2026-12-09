@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -64,18 +65,21 @@ export const StudentHelpButton: React.FC<{
       ref={containerRef}
       className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50"
     >
-      <button
+      <Button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-xl border border-slate-200 shadow-md px-3 py-2 text-sm font-semibold text-brand-blue-primary transition-colors cursor-pointer touch-target-expand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+        variant="outline"
+        textCase="sentence"
+        shape="pill"
+        className="backdrop-blur-xl touch-target-expand"
         {...tourAttr('student.help')}
       >
         <CircleHelp className="w-4 h-4" aria-hidden="true" />
         Help
-      </button>
+      </Button>
       {open && (
         <StudentHelpMenu
           id={menuId}

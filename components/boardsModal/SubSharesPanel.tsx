@@ -6,6 +6,7 @@
  * Renders nothing when nothing is shared, so it stays out of the way.
  */
 
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SharedCollection } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SubSharesPanelProps {
   shares: SharedCollection[];
@@ -60,9 +62,9 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
 
   return (
     <section className="shrink-0 border-b border-slate-200 bg-slate-50/80 px-4 py-3">
-      <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+      <SectionLabel as="h3" size="xs" tracking="wider" space="none">
         {t('subShare.panel.title', { defaultValue: 'Shared with subs' })}
-      </h3>
+      </SectionLabel>
       <ul className="mt-2 space-y-1.5">
         {shares.map((share) => {
           const busy = busyShareId === share.shareId;
@@ -116,23 +118,27 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
                     })}
               </span>
               <div className="ml-auto flex items-center gap-1">
-                <button
+                <Button
                   type="button"
                   onClick={() => onCopyLink(share)}
                   {...tourAttr('boards.sub-share-copy-link')}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Link2 className="w-3.5 h-3.5" aria-hidden />
                   {t('subShare.panel.copyLink', { defaultValue: 'Copy link' })}
-                </button>
+                </Button>
                 {/* Pre-v2 shares have no source, so there is nothing to re-push from. */}
                 {share.sourceId && (
-                  <button
+                  <Button
                     type="button"
                     disabled={busy}
                     onClick={() => onUpdateNow(share)}
                     {...tourAttr('boards.sub-share-update')}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                    variant="quiet"
+                    textCase="sentence"
+                    size="xs"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden />
                     {busy
@@ -142,18 +148,20 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
                       : t('subShare.panel.updateNow', {
                           defaultValue: 'Push my changes',
                         })}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => onExtend(share)}
                   {...tourAttr('boards.sub-share-extend')}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Clock className="w-3.5 h-3.5" aria-hidden />
                   {t('subShare.panel.extend', { defaultValue: 'Add a week' })}
-                </button>
+                </Button>
                 <button
                   type="button"
                   disabled={busy}

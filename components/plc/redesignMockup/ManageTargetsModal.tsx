@@ -14,6 +14,7 @@ import {
   U3_TARGET_OF,
 } from './fixtures';
 import { INPUT, MenuSelect, META, SectionHead, TextLink } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const ManageTargetsModal: React.FC<{
   tagged: boolean;
@@ -67,9 +68,9 @@ export const ManageTargetsModal: React.FC<{
       />
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-5">
-        <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="xs" block={false}>
           Cutoffs
-        </span>
+        </SectionLabel>
         {(
           [
             ['Proficient at', DEFAULT_MASTERY_CUTOFFS.proficient],

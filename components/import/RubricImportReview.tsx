@@ -1,4 +1,5 @@
-// Review of a Schoology rubric sent from the extension (IMPORT D3, D22); saves to the Rubric Library.
+// Review of an imported rubric (a Schoology send or an AI read) before it saves to the Rubric Library.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import type { Rubric } from '@/types';
@@ -13,6 +14,8 @@ interface RubricImportReviewProps {
   warnings: string[];
   onCancel: () => void;
   onSave: (rubric: Rubric) => Promise<void>;
+  /** Renders as a page (the Library page) instead of a window. */
+  asPage?: { backLabel: string };
 }
 
 export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
@@ -20,6 +23,7 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
   warnings,
   onCancel,
   onSave,
+  asPage,
 }) => {
   const [draft, setDraft] = useState<Rubric>(() => {
     const now = Date.now();
@@ -49,7 +53,17 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
 
   return (
     // Keeps Escape in the rubric review from also closing the board behind it.
-    <div onKeyDown={(e) => e.stopPropagation()}>
+    <div
+      onKeyDown={(e) => e.stopPropagation()}
+      {...(asPage
+        ? {
+            className: 'fixed inset-0 z-modal flex flex-col bg-white',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': draft.title || 'Imported rubric',
+          }
+        : {})}
+    >
       <RubricTableModal
         rubric={draft}
         order={order}
@@ -57,6 +71,7 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
         scores={new Map()}
         onClose={onCancel}
         editStructure
+        {...(asPage ? { asPage } : {})}
         controlled={{
           draft,
           setDraft,
@@ -88,24 +103,25 @@ export const RubricImportReview: React.FC<RubricImportReviewProps> = ({
                 </p>
               )}
               <div className="flex flex-wrap justify-center gap-3">
-                <button
+                <Button
                   type="button"
                   onClick={onCancel}
                   disabled={saving}
                   {...tourAttr('import-rubric.cancel')}
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  variant="outline"
+                  textCase="sentence"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void save()}
                   disabled={saving || errors.length > 0}
                   {...tourAttr('import-rubric.save')}
-                  className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+                  textCase="sentence"
                 >
                   Save to library
-                </button>
+                </Button>
               </div>
             </div>
           ),

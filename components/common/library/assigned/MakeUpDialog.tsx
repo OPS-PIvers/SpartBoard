@@ -1,11 +1,14 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { combineDateAndTime } from '@/utils/localDate';
 import { StudentTimeRow } from '@/components/widgets/QuizWidget/components/monitor/StudentTimeRow';
 import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import type { MakeUpStudent } from './useMakeUpStudents';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type Fields = { day: string; time: string };
 export interface MakeUpTime {
@@ -160,7 +163,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
           >
             Skip
           </button>
-          <button
+          <Button
             type="button"
             onClick={() =>
               void run(() =>
@@ -175,10 +178,11 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
             }
             disabled={busy || chosen.length === 0 || errors.length > 0}
             {...tourAttr('make-up.schedule')}
-            className={`${BUTTON} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+            textCase="sentence"
+            shape="xl"
           >
             Schedule
-          </button>
+          </Button>
         </div>
       }
     >
@@ -207,13 +211,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
               return (
                 <li key={s.uid} className="py-1.5">
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={() => toggle(s.uid)}
-                      // no-tour-anchor: rows exist only for real students, so no tour can count on one
-                      className="h-4 w-4 accent-brand-blue-primary"
-                    />
+                    <Checkbox checked={on} onChange={() => toggle(s.uid)} />
                     <span className="font-medium text-slate-800">{s.name}</span>
                     {s.started && (
                       <span className="text-slate-500">Started</span>
@@ -235,20 +233,21 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
         )}
         {!each && timeRows(shared, setShared, 'all')}
         {chosen.length > 1 && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={() => {
               if (!each)
                 setOwn(Object.fromEntries(chosen.map((s) => [s.uid, shared])));
               setEach(!each);
             }}
-            {...tourAttr('make-up.each-time')}
-            className="text-sm font-semibold text-brand-blue-primary hover:underline"
+            anchor={tourAttr('make-up.each-time')}
+            tone="brand"
+            size="sm"
+            underline
           >
             {each
               ? 'Same time for every student'
               : 'Different time for each student'}
-          </button>
+          </TextLinkButton>
         )}
         {chosen.length > 0 && errors.length > 0 && (
           <p

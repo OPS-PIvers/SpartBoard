@@ -4,6 +4,7 @@ import type { RosterPickerField as RosterPickerFieldSchema } from '@/components/
 import { useDashboard } from '@/context/useDashboard';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { resolveLabel } from '../resolveLabel';
+import { tourFieldAttr } from '@/config/tourAnchors';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 
 type RosterMode = 'class' | 'custom';
@@ -12,7 +13,17 @@ const MODES: ReadonlyArray<RosterMode> = ['class', 'custom'];
 // Auto/Custom roster-mode switch plus this widget's class picker.
 export const RosterPicker: React.FC<
   FieldProps<RosterPickerFieldSchema<string>>
-> = ({ value, onChange, id, describedBy, labelId, disabled, ctx }) => {
+> = ({
+  value,
+  onChange,
+  id,
+  describedBy,
+  labelId,
+  disabled,
+  ctx,
+  field,
+  tourKey,
+}) => {
   const { rosters } = useDashboard();
   const widgetRoster = useWidgetRoster({
     ...ctx.widget,
@@ -42,8 +53,13 @@ export const RosterPicker: React.FC<
         {MODES.map((option) => {
           const selected = mode === option;
           return (
-            <button // no-tour-anchor: covered by the settings.field row anchor
+            <button
               key={option}
+              {...tourFieldAttr(
+                'settings.roster-mode',
+                ctx.widget.type,
+                `${tourKey ?? field.key}.${option}`
+              )}
               type="button"
               role="radio"
               aria-checked={selected}

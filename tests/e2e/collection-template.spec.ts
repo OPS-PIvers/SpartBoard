@@ -55,7 +55,7 @@ test.describe('Collections — save + instantiate via template (Plan 4)', () => 
       .first();
     await expect(collCard).toBeVisible({ timeout: 5000 });
 
-    // 5. Right-click the CollectionCard → "Save as Template…"
+    // 5. Right-click the CollectionCard → "Save as Template"
     await collCard.click({ button: 'right' });
     const ctxMenu = page.getByRole('menu');
     await expect(ctxMenu).toBeVisible({ timeout: 5000 });

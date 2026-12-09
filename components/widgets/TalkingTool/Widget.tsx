@@ -10,6 +10,7 @@ import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
 import { getIcon } from './constants';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   widget,
@@ -65,15 +66,19 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
           className="border-b border-slate-200"
           style={{ padding: '3cqmin' }}
         >
-          <label
-            className="font-black uppercase text-slate-400 tracking-widest leading-normal block"
+          <SectionLabel
+            size="inherit"
+            weight="black"
+            tone="faint"
+            space="none"
+            className="leading-normal"
             style={{
               fontSize: 'calc(2.2cqmin * min(var(--widget-text-scale, 1), 1))',
               marginBottom: '1cqmin',
             }}
           >
             Scaffolding
-          </label>
+          </SectionLabel>
           <div
             className="flex items-center text-slate-700 font-bold uppercase tracking-tight leading-normal"
             style={{

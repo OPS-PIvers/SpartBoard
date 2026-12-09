@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SketchPiece } from '@/types/sketch';
-import { marqueePick, rectFromPoints } from './marquee';
+import { framesInBox, marqueePick, rectFromPoints } from './marquee';
 import type { Rect } from './sketchOps';
 
 const p = (
@@ -59,5 +59,22 @@ describe('marqueePick', () => {
       w: 40,
       h: 30,
     });
+  });
+});
+
+describe('framesInBox', () => {
+  const frames = [
+    { id: 'a', x: 0, y: 0, w: 100, h: 100 },
+    { id: 'b', x: 200, y: 0, w: 100, h: 100 },
+  ];
+  it('picks only the Frames the box covers whole', () => {
+    expect(framesInBox(frames, { x: -10, y: -10, w: 150, h: 150 })).toEqual([
+      'a',
+    ]);
+    expect(framesInBox(frames, { x: -10, y: -10, w: 400, h: 150 })).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(framesInBox(frames, { x: 50, y: 50, w: 400, h: 150 })).toEqual([]);
   });
 });

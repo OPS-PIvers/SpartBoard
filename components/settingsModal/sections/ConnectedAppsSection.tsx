@@ -16,6 +16,7 @@ import { useAuth } from '@/context/useAuth';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { logError } from '@/utils/logError';
 import { GoogleTasksSettings } from './GoogleTasksSettings';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GrantRow {
   id: string;
@@ -218,11 +219,17 @@ export const ConnectedAppsSection: React.FC = () => {
 
           {activity.length > 0 && (
             <div className="mt-6">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+              <SectionLabel
+                as="h3"
+                size="xs"
+                tracking="wider"
+                tone="faint"
+                space="md"
+              >
                 {t('settings.connectedApps.recent', {
                   defaultValue: 'Recent changes by Claude',
                 })}
-              </h3>
+              </SectionLabel>
               <ul className="grid gap-1.5 text-sm">
                 {activity.map((row) => (
                   <li key={row.id} className="flex gap-2 text-slate-600">

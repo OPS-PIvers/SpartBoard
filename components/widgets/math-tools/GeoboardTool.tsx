@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useCallback } from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
@@ -93,13 +94,15 @@ export const GeoboardTool: React.FC = () => {
           {bands.length === 0 &&
             'Click pegs to stretch a band. Click the first peg again to close.'}
         </p>
-        <button
+        <Button
           {...tourTypeAttr('math-tool.clear', 'mathTool')}
           onClick={clearAll}
-          className="text-xxs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-lg font-black uppercase tracking-wider transition-colors"
+          type="button"
+          variant="secondary"
+          size="xs"
         >
           Clear
-        </button>
+        </Button>
       </div>
 
       <div className="flex justify-center">

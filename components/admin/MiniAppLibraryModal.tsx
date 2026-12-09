@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useId } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -31,6 +33,8 @@ import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
+import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MiniAppLibraryModalProps {
   onClose: () => void;
@@ -153,7 +157,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           ? (apps.find((a) => a.id === editingId)?.order ?? apps.length)
           : nextLibraryOrder(apps),
       };
-      await setDoc(doc(db, COLLECTION, id), appData);
+      await setDoc(doc(db, COLLECTION, id), stampSubmitCheck(appData));
       showMessage(
         'success',
         editingId ? 'App updated' : 'App published to library'
@@ -230,9 +234,15 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             <AppWindow className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-widest">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              weight="black"
+              tone="ink"
+              space="none"
+            >
               Global Mini App Library
-            </h3>
+            </SectionLabel>
             <p className="text-xxs text-slate-400 font-medium">
               {view === 'list'
                 ? `${apps.length} app${apps.length !== 1 ? 's' : ''} published`
@@ -266,9 +276,15 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                 <AppWindow className="w-10 h-10 stroke-slate-300" />
               </div>
               <div className="text-center">
-                <p className="font-black text-sm uppercase tracking-widest mb-1">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="inherit"
+                  space="xs"
+                >
                   No apps yet
-                </p>
+                </SectionLabel>
                 <p className="text-xs">
                   Create your first app to share it with teachers.
                 </p>
@@ -369,14 +385,13 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             {/* Title */}
             <div>
               <SettingsLabel htmlFor={titleInputId}>App Title</SettingsLabel>
-              <input
-                {...tourAttr('admin.mini-app-library.title')}
+              <TextField
+                anchor={tourAttr('admin.mini-app-library.title')}
                 id={titleInputId}
-                type="text"
                 value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
+                onChange={setEditTitle}
                 placeholder="e.g. Vocabulary Flashcards"
-                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-violet-500 shadow-xs"
+                className="font-bold"
               />
             </div>
 
@@ -451,13 +466,16 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
           {/* Footer Actions */}
           <div className="shrink-0 border-t border-slate-100 px-5 py-3 flex gap-3">
-            <button
+            <Button
               {...tourAttr('admin.mini-app-library.cancel')}
               onClick={cancelEditor}
-              className="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 border border-slate-200 transition-colors"
+              type="button"
+              variant="quiet"
+              size="sm"
+              shape="xl"
             >
               Cancel
-            </button>
+            </Button>
             <button
               {...tourAttr('admin.mini-app-library.save')}
               onClick={handleSave}

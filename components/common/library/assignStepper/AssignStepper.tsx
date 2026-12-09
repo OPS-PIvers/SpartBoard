@@ -1,4 +1,5 @@
 // Accordion assign dialog: optional top switch, one open step, Assign always in the footer (docs/plans/shipped/ASSIGN_STEPPER.md D1).
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Loader2, Rocket, UserPlus } from 'lucide-react';
 import { ModalHeader } from '@/components/common/ModalHeader';
@@ -11,8 +12,10 @@ import type { AssignStepDef } from './assignSteps';
 export interface AssignStepperProps {
   isOpen: boolean;
   onClose: () => void;
-  /** The item being assigned, shown under the "Assign" eyebrow. */
+  /** The item being assigned, shown under the eyebrow. */
   title: string;
+  /** Small line above the title; defaults to "Assign". */
+  eyebrow?: string;
   topSwitch?: React.ReactNode;
   steps: AssignStepDef[];
   submitLabel: string;
@@ -56,6 +59,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   isOpen,
   onClose,
   title,
+  eyebrow = 'Assign',
   topSwitch,
   steps: givenSteps,
   submitLabel: givenSubmitLabel,
@@ -168,7 +172,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
 
   const header = (
     <ModalHeader
-      eyebrow="Assign"
+      eyebrow={eyebrow}
       title={
         <h3
           id={titleId}
@@ -193,7 +197,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   );
 
   const submitButton = (
-    <button
+    <Button
       {...submitAnchor}
       type="button"
       onClick={() => void handleSubmit()}
@@ -202,7 +206,8 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
         (viewAsGuard ? outward.lockedTitle : undefined) ??
         (disabled ? disabledReason : undefined)
       }
-      className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+      textCase="sentence"
+      shape="xl"
     >
       {submitting ? (
         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -210,7 +215,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
         <SubmitIcon className="w-4 h-4" aria-hidden="true" />
       )}
       {submitLabel}
-    </button>
+    </Button>
   );
 
   const AltIcon = altAction?.icon;
@@ -270,15 +275,17 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
           className={`flex items-center pt-3 ${onCancel ? 'justify-between' : 'justify-end'} ${stickyFooter ? 'sticky bottom-0 bg-white pb-1 mt-2 border-t border-slate-100' : ''}`}
         >
           {onCancel && (
-            <button
+            <Button
               {...cancelAnchor}
               type="button"
               onClick={onCancel}
               disabled={submitting}
-              className="px-4 py-2 text-sm font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-50"
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
             >
               {cancelLabel}
-            </button>
+            </Button>
           )}
           {submitButton}
         </div>

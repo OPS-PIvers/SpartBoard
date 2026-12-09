@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { X, Save, Loader2 } from 'lucide-react';
@@ -9,6 +10,7 @@ import {
 } from '@/types';
 import { FeatureConfigurationPanel } from './FeatureConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GenericConfigurationModalProps {
   tool: ToolMetadata;
@@ -69,9 +71,9 @@ export const GenericConfigurationModal: React.FC<
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         {hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           onClick={onClose}
@@ -80,13 +82,15 @@ export const GenericConfigurationModal: React.FC<
         >
           Cancel
         </button>
-        <button
+        <Button
           onClick={() => {
             void onSave();
           }}
           disabled={isSaving || !hasUnsavedChanges}
           {...tourTypeAttr('admin.widget-config.save', tool.type)}
-          className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg shadow-blue-500/20 hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          type="button"
+          textCase="sentence"
+          shape="xl"
         >
           {isSaving ? (
             <>
@@ -97,7 +101,7 @@ export const GenericConfigurationModal: React.FC<
               <Save className="w-4 h-4" /> Save Configuration
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -123,9 +127,9 @@ export const GenericConfigurationModal: React.FC<
         />
         {features && (
           <section className="space-y-3">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+            <SectionLabel as="h3" size="xs" space="none">
               Features
-            </h3>
+            </SectionLabel>
             {features}
           </section>
         )}

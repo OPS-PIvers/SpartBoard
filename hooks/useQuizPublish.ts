@@ -39,7 +39,7 @@ interface UseQuizPublishArgs {
   publishingAssignment: QuizAssignment | null;
   setPublishingAssignment: (a: QuizAssignment | null) => void;
   bulkPublishing: QuizAssignment[] | null;
-  setBulkPublishing: (a: QuizAssignment[] | null) => void;
+  settleBulkPublish: (confirmed: boolean) => void;
   publishEndsAssignment: boolean;
 }
 
@@ -58,7 +58,7 @@ export const useQuizPublish = ({
   publishingAssignment,
   setPublishingAssignment,
   bulkPublishing,
-  setBulkPublishing,
+  settleBulkPublish,
   publishEndsAssignment,
 }: UseQuizPublishArgs) => {
   // Publishes one assignment; throws on failure, false when the answer-key loader already said why.
@@ -136,6 +136,7 @@ export const useQuizPublish = ({
             pointersWritten: number;
             unlinked: number;
             unplaced: number;
+            foreign?: number;
           }
         >(functions, 'publishPaperResultsV1');
         const linked = (await link({ assignmentId: target.id })).data;
@@ -148,6 +149,14 @@ export const useQuizPublish = ({
         if (linked.unplaced > 0) {
           toast(
             `${linked.unplaced} paper response${linked.unplaced === 1 ? ' belongs' : 's belong'} to a student whose roster has no class link yet; sync the roster and publish again to reach them.`,
+            'info'
+          );
+        }
+        if (linked.foreign) {
+          toast(
+            linked.foreign === 1
+              ? "1 paper score was published. It won't show in that student's My Assignments."
+              : `${linked.foreign} paper scores were published. They won't show in those students' My Assignments.`,
             'info'
           );
         }
@@ -189,7 +198,7 @@ export const useQuizPublish = ({
     : (bulkPublishing ?? []);
   const closePublish = () => {
     setPublishingAssignment(null);
-    setBulkPublishing(null);
+    settleBulkPublish(false);
   };
   const onConfirmPublish = async (
     visibility: PublishScoresVisibility,
@@ -252,7 +261,7 @@ export const useQuizPublish = ({
       addToast,
       logKey: 'QuizWidget.bulkPublishScores',
     });
-    closePublish();
+    settleBulkPublish(true);
     if (ok > 0) await saveLastProtection(protection);
   };
   const onUnpublishScores = async (a: QuizAssignment) => {

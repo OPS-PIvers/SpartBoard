@@ -12,7 +12,11 @@
  *    `useAssignmentPseudonyms` for display.
  */
 
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
+import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
+import { remainingAttempts } from '@/utils/studentAttempts';
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
   useMemo,
   useState,
@@ -377,6 +381,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
+  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
 
   // PIN joiners learn up front whether the teacher allows no-sign-in joins.
   const [anonGate, setAnonGate] = useState<'pending' | 'blocked' | 'open'>(
@@ -850,6 +855,20 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const atCap = attemptLimit !== null && completedCount >= attemptLimit;
   // A retake waiting on a shut period shows the locked card; otherwise finished work always shows here.
   const retakeWaiting = retakePending && gated && !canEnter;
+  const attemptsLeftNow =
+    attemptsLeftOn &&
+    isStudentRole &&
+    !isViewOnly &&
+    !isLive &&
+    session?.status !== 'ended' &&
+    !(windowGated && studentWindow.state === 'closed') &&
+    myResponse != null &&
+    isVaResponseCompleted(myResponse)
+      ? remainingAttempts(
+          attemptLimit,
+          Math.max(myResponse.completedAttempts ?? 0, 1)
+        )
+      : null;
   if (
     (videoEnded ||
       (myResponse != null && isVaResponseCompleted(myResponse)) ||
@@ -1002,17 +1021,19 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       >
                         Couldn&rsquo;t submit. Check your connection.
                       </p>
-                      <button
+                      <Button
                         {...tourAttr('student.video-activity.finish-retry')}
                         type="button"
                         onClick={() => {
                           setLiveCompleteStuck(false);
                           setLiveCompleteRetry(0);
                         }}
-                        className="min-h-[44px] rounded-full bg-brand-blue-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-blue-dark"
+                        textCase="sentence"
+                        shape="pill"
+                        className="min-h-[44px]"
                       >
                         Try again
-                      </button>
+                      </Button>
                     </div>
                   ) : finishSaving || liveNeedsComplete ? (
                     <div
@@ -1028,6 +1049,15 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       Results submitted to your teacher
                     </div>
                   )}
+
+                  {attemptsLeftNow !== null &&
+                    !finishSaving &&
+                    !liveNeedsComplete && (
+                      <AttemptsLeftNote
+                        left={attemptsLeftNow}
+                        onTryAgain={() => window.location.reload()}
+                      />
+                    )}
 
                   {isStudentRole && !finishSaving && !liveNeedsComplete && (
                     <a
@@ -1291,14 +1321,16 @@ const ErrorScreen: React.FC<{
   <div className="min-h-screen bg-linear-to-b from-white to-slate-100 flex flex-col items-center justify-center gap-3 p-6">
     <AlertCircle className="w-8 h-8 text-red-500" />
     <p className="text-slate-700 text-sm text-center">{message}</p>
-    <button
+    <Button
       {...tourAttr('student.video-activity.error-retry')}
       type="button"
       onClick={() => window.location.reload()}
-      className="min-h-[44px] rounded-full bg-brand-blue-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-blue-dark"
+      textCase="sentence"
+      shape="pill"
+      className="min-h-[44px]"
     >
       Try again
-    </button>
+    </Button>
     {backToAssignments && (
       <a
         {...tourAttr('student.video-activity.back-link')}

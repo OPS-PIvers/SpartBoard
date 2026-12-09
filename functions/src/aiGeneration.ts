@@ -367,7 +367,6 @@ export function specificFeatureIdFor(
 ): string | null {
   switch (genType) {
     case 'mini-app':
-      if (source === undefined) return 'embed-mini-app';
       if (source === 'mini-app') return 'mini-app-ai';
       throw new HttpsError('invalid-argument', 'Unknown AI source.');
     case 'ocr':

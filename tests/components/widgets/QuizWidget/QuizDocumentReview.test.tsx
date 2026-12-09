@@ -182,6 +182,22 @@ describe('QuizDocumentReview pictures', () => {
     expect(screen.getByAltText('Picture 1 on question 1')).toBeTruthy();
   });
 
+  it('makes no preview URL for a picture that is not a raster type', () => {
+    const create = vi.spyOn(URL, 'createObjectURL');
+    setup(quiz([question({ stimulusIds: ['img-1'] })]), [
+      {
+        ...picture('img-1'),
+        blob: new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], {
+          type: 'image/svg+xml',
+        }),
+        contentType: 'image/svg+xml',
+      },
+    ]);
+    expect(create).not.toHaveBeenCalled();
+    expect(screen.queryByAltText('Picture 1 on question 1')).toBeNull();
+    create.mockRestore();
+  });
+
   it('takes a picture off the question the reader guessed wrong', () => {
     const { latest } = setup(quiz([question({ stimulusIds: ['img-1'] })]), [
       picture('img-1'),

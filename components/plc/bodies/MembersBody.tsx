@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,6 +20,7 @@ import { getPlcMembers, getPlcRole, isPlcLeadOrCoLead } from '@/utils/plc';
 import { logError } from '@/utils/logError';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MembersBodyProps {
   plc: Plc;
@@ -364,12 +366,12 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
           <div className="w-7 h-7 rounded-lg bg-brand-blue-lighter flex items-center justify-center">
             <Users2 className="w-3.5 h-3.5 text-brand-blue-primary" />
           </div>
-          <h4 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h4" space="none">
             {t('plcDashboard.overview.tiles.members.heading', {
               defaultValue: 'Members',
               count: members.length,
             })}
-          </h4>
+          </SectionLabel>
           <span className="ml-auto text-xs font-bold text-slate-700">
             {members.length}
           </span>
@@ -416,11 +418,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
             aria-hidden="true"
             className="w-4 h-4 text-brand-blue-primary"
           />
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+          <SectionLabel as="h3" size="xs" tone="strong" space="none">
             {t('plcDashboard.members.heading', {
               defaultValue: 'Members',
             })}
-          </h3>
+          </SectionLabel>
           <span className="text-xs text-slate-500">{members.length}</span>
         </header>
         <ul className="space-y-1">
@@ -472,9 +474,15 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                       {roleLabel(m.role)}
                     </span>
                     {isYou && (
-                      <span className="font-bold uppercase tracking-wider text-slate-600">
+                      <SectionLabel
+                        as="span"
+                        size="inherit"
+                        tracking="wider"
+                        tone="secondary"
+                        block={false}
+                      >
                         {t('plcDashboard.members.you', { defaultValue: 'You' })}
-                      </span>
+                      </SectionLabel>
                     )}
                   </div>
                 </div>
@@ -506,26 +514,31 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                         </option>
                       ))}
                     </select>
-                    <button
-                      {...tourFieldAttr(
-                        'plc-members.transfer-lead',
-                        'plc',
-                        m.uid
-                      )}
-                      type="button"
-                      onClick={() => void handleTransferLead(m)}
-                      disabled={rowBusy}
-                      className="p-1.5 text-slate-400 hover:text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      aria-label={t('plcDashboard.members.makeLeadAriaLabel', {
-                        defaultValue: 'Make {{email}} the lead',
-                        email: m.email || m.uid,
-                      })}
-                      title={t('plcDashboard.members.makeLead', {
-                        defaultValue: 'Make lead',
-                      })}
-                    >
-                      <Crown aria-hidden="true" className="w-4 h-4" />
-                    </button>
+                    {myRole === 'lead' && (
+                      <button
+                        {...tourFieldAttr(
+                          'plc-members.transfer-lead',
+                          'plc',
+                          m.uid
+                        )}
+                        type="button"
+                        onClick={() => void handleTransferLead(m)}
+                        disabled={rowBusy}
+                        className="p-1.5 text-slate-400 hover:text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label={t(
+                          'plcDashboard.members.makeLeadAriaLabel',
+                          {
+                            defaultValue: 'Make {{email}} the lead',
+                            email: m.email || m.uid,
+                          }
+                        )}
+                        title={t('plcDashboard.members.makeLead', {
+                          defaultValue: 'Make lead',
+                        })}
+                      >
+                        <Crown aria-hidden="true" className="w-4 h-4" />
+                      </button>
+                    )}
                     {myRole === 'lead' && (
                       <button
                         {...tourFieldAttr('plc-members.remove', 'plc', m.uid)}
@@ -567,11 +580,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
               aria-hidden="true"
               className="w-4 h-4 text-brand-blue-primary"
             />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+            <SectionLabel as="h3" size="xs" tone="strong" space="none">
               {t('plcDashboard.members.inviteHeading', {
                 defaultValue: 'Invite a teacher',
               })}
-            </h3>
+            </SectionLabel>
           </header>
           <div className="flex gap-2">
             <StaffEmailInput
@@ -606,13 +619,13 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
               className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 rounded-lg text-sm text-slate-700 transition-colors"
               disabled={inviteSubmitting}
             />
-            <button
+            <Button
               {...tourAttr('plc-members.send-invite')}
               type="button"
               onClick={() => void handleSendInvite()}
               disabled={inviteSubmitting || !inviteEmail.trim()}
               aria-busy={inviteSubmitting}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+              size="sm"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               {inviteSubmitting
@@ -620,7 +633,7 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                     defaultValue: 'Sending…',
                   })
                 : t('plcDashboard.members.invite', { defaultValue: 'Invite' })}
-            </button>
+            </Button>
           </div>
           {/* Single live region so error and success messages get announced
               to screen readers as they appear. `role="status"` covers both
@@ -652,11 +665,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
         <section>
           <header className="flex items-center gap-2 mb-3">
             <Mail aria-hidden="true" className="w-4 h-4 text-amber-600" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+            <SectionLabel as="h3" size="xs" tone="strong" space="none">
               {t('plcDashboard.members.pendingHeading', {
                 defaultValue: 'Pending invitations',
               })}
-            </h3>
+            </SectionLabel>
             <span className="text-xs text-slate-500">
               {pendingInvitesForThisPlc.length}
             </span>

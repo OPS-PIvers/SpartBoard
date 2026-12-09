@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, { useMemo, useState } from 'react';
 import { PromptText } from '@/components/common/PromptText';
@@ -30,6 +31,7 @@ import {
 import { questionOptions } from '@/utils/videoActivityOptions';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StopPicture } from './StopPicture';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface VideoActivityLiveStudentProps {
   session: VideoActivitySession;
@@ -327,9 +329,15 @@ const QuestionShell: React.FC<{
 }> = ({ question, number, children }) => (
   <div className="w-full rounded-2xl border border-slate-200 shadow-xs overflow-hidden bg-white">
     <div className="bg-brand-blue-primary px-5 py-3">
-      <span className="text-white text-xs font-bold uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        size="xs"
+        tracking="wider"
+        tone="white"
+        block={false}
+      >
         Question {number}
-      </span>
+      </SectionLabel>
     </div>
     <div className="px-5 pt-5 pb-3">
       <p className="text-base font-semibold text-slate-900 leading-snug whitespace-pre-line wrap-break-word">
@@ -437,16 +445,19 @@ const LiveQuestionCard: React.FC<{
         </p>
       )}
       <div className="px-5 pb-5">
-        <button
+        <Button
           {...tourAttr('student.video-activity.live-submit')}
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
           aria-busy={sending}
-          className="w-full bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl py-3 text-base transition-colors shadow-xs"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
           {sending ? 'Sending…' : 'Submit'}
-        </button>
+        </Button>
       </div>
     </QuestionShell>
   );

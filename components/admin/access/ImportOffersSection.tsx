@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { doc, setDoc } from 'firebase/firestore';
 import {
   Archive,
@@ -34,6 +35,7 @@ import {
   importAiOn,
   importSourceChecked,
   isImportAiTarget,
+  importAiFollowsLegacy,
   legacyAiSwitch,
   type ImportAiTarget,
   type ImportConversionSettings,
@@ -58,6 +60,7 @@ import { useAccessSearch } from './accessSearchContext';
 import { isReadyToGraduate } from './previewStatus';
 import { retireIssueUrl } from './retireIssue';
 import type { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Editor = ReturnType<typeof useGlobalPermissionsEditor>;
 
@@ -295,7 +298,7 @@ const WidgetRow: React.FC<{
       IMPORT_AI_TARGETS.map((t) => [
         t,
         {
-          ...(settings.ai[t].enabled === undefined
+          ...(settings.ai[t].enabled === undefined && importAiFollowsLegacy(t)
             ? { enabled: importAiOn(settings, t) }
             : {}),
           ...(t === ai ? patch : {}),
@@ -317,34 +320,33 @@ const WidgetRow: React.FC<{
   return (
     <div className="py-2">
       <div className="flex items-center gap-3">
-        <label className="flex min-w-0 flex-1 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={checked}
-            disabled={saving}
-            onChange={(e) =>
-              void save({
-                sources: {
-                  [kind]: {
-                    off: e.target.checked
-                      ? off.filter((t) => t !== target)
-                      : [...off, target],
-                  },
+        <Checkbox
+          fullWidth
+          className="min-w-0 flex-1"
+          labelClassName="flex items-center gap-3 text-sm font-semibold text-slate-800"
+          checked={checked}
+          disabled={saving}
+          onChange={(on) =>
+            void save({
+              sources: {
+                [kind]: {
+                  off: on ? off.filter((t) => t !== target) : [...off, target],
                 },
-              })
-            }
-            {...tourFieldAttr('admin.previews.import-widget', 'admin', key)}
-            className="h-4 w-4 accent-brand-blue-primary"
-          />
-          <span className="flex-1 text-sm font-semibold text-slate-800">
-            {label}
-          </span>
-          {only && checked && addsStraight(kind, target) && (
-            <span className="text-xxs text-slate-500">
-              Adds straight to the board
-            </span>
-          )}
-        </label>
+              },
+            })
+          }
+          anchor={tourFieldAttr('admin.previews.import-widget', 'admin', key)}
+          label={
+            <>
+              <span className="flex-1">{label}</span>
+              {only && checked && addsStraight(kind, target) && (
+                <span className="text-xxs font-normal text-slate-500">
+                  Adds straight to the board
+                </span>
+              )}
+            </>
+          }
+        />
         {flag && (
           <PreviewAccess
             featureId={flag}
@@ -517,9 +519,9 @@ export const ImportOffersSection: React.FC<{
   return (
     <div className="space-y-4" data-testid="import-offers">
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="p" size="xs" space="none">
           Import options
-        </p>
+        </SectionLabel>
         <div className="divide-y divide-slate-200 border-y border-slate-200">
           {IMPORT_WAYS_IN.map((id) => (
             <div key={id} className="bg-white px-3">
@@ -535,9 +537,9 @@ export const ImportOffersSection: React.FC<{
         </div>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="p" size="xs" space="none">
           What each import offers
-        </p>
+        </SectionLabel>
         {error && (
           <p className="text-xs text-brand-red-primary" role="alert">
             {error}

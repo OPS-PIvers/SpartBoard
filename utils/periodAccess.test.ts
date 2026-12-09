@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PeriodAccess, PeriodAccessSessionFields } from '@/types';
 import {
   effectivePeriodState,
+  isMarkedAbsent,
   nextScheduledOpen,
   pickPeriodKey,
   studentCanEnter,
@@ -153,5 +154,24 @@ describe('nextScheduledOpen / summarizePeriods', () => {
   it('counts live periods', () => {
     expect(summarizePeriods(session, NOW)).toEqual({ live: 1, total: 4 });
     expect(summarizePeriods({}, NOW)).toBeNull();
+  });
+});
+
+describe('isMarkedAbsent', () => {
+  const now = 5_000;
+  it('holds a student until the mark ends', () => {
+    expect(isMarkedAbsent({ absentUntil: { u: 6_000 } }, 'u', now)).toBe(true);
+    expect(isMarkedAbsent({ absentUntil: { u: 5_000 } }, 'u', now)).toBe(false);
+    expect(isMarkedAbsent({ absentUntil: { u: 6_000 } }, 'v', now)).toBe(false);
+    expect(isMarkedAbsent({ absentUntil: { u: 6_000 } }, null, now)).toBe(
+      false
+    );
+  });
+  it('gives way to a running Let in, not a scheduled one', () => {
+    const s = { absentUntil: { u: 9_000 }, studentAccess: { u: 8_000 } };
+    expect(isMarkedAbsent(s, 'u', now)).toBe(false);
+    expect(
+      isMarkedAbsent({ ...s, studentAccessFrom: { u: 7_000 } }, 'u', now)
+    ).toBe(true);
   });
 });

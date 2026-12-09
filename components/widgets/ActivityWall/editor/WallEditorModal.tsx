@@ -1,4 +1,7 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useEffect, useId, useMemo, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { CollapsibleSection } from '@/components/common/library/CollapsibleSection';
 import { useAuth } from '@/context/useAuth';
@@ -21,13 +24,14 @@ import { SectionsEditor } from './SectionsEditor';
 import { cleanTimePeriods, timePeriodError } from './timePeriods';
 import type { WallStructure } from './constants';
 import { AppearancePicker } from './AppearancePicker';
-import { SubmissionTypesToggles } from './SubmissionTypesToggles';
+import { PostTypesToggles } from './PostTypesToggles';
 import { ModerationAndAccess } from './ModerationAndAccess';
 import { LimitsAndEditing } from './LimitsAndEditing';
 import { EngagementSettings } from './EngagementSettings';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 interface WallEditorModalProps {
   open: boolean;
   entry: ActivityWallLibraryEntry | null;
@@ -41,10 +45,9 @@ interface WallEditorModalProps {
   classLock?: { locked: string[]; canAdd: boolean };
   /** Folder a new wall is filed in. */
   newFolderId?: string | null;
+  /** Renders as a full page with a back arrow (the Library page) instead of a modal. */
+  asPage?: { backLabel: string };
 }
-
-const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
 const CHANGE_LAYOUT_WARNING =
   'Changing the layout keeps every existing post and the fields it was submitted with. Posts may land in a default spot until you move them.';
@@ -71,9 +74,13 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   save,
   classLock,
   newFolderId,
+  asPage,
 }) => {
-  const { user, featurePermissions, selectedBuildings } = useAuth();
-  const { saveActivity } = useActivityWallLibrary(user?.uid);
+  const { user, featurePermissions, selectedBuildings, canAccessFeature } =
+    useAuth();
+  // Assign owns a teacher's own wall's classes once it is on.
+  const assignOwnsClasses = canAccessFeature('activity-wall-assign');
+  const { saveActivity } = useActivityWallLibrary(user?.uid, assignOwnsClasses);
   const titleId = useId();
   const promptId = useId();
 
@@ -295,58 +302,48 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     timelineGroups: draft.timelineGroups,
   };
 
-  return (
-    <Modal
-      accent={LIBRARY_HEADER_ACCENTS['activity-wall']}
-      isOpen
-      onClose={requestClose}
-      title={entry ? 'Edit wall' : 'New wall'}
-      maxWidth="max-w-2xl"
-      contentClassName="px-6 scrollbar-gutter-stable"
-      footer={
-        step === 2 ? (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-red-600" role="alert">
-              {error ?? ''}
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={requestClose}
-                {...tourAttr(
-                  'activity-wall-editor.cancel',
-                  widgetId,
-                  widgetType
-                )}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSave()}
-                {...tourAttr('activity-wall-editor.save', widgetId, widgetType)}
-                className="rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-60"
-              >
-                {saving ? 'Saving…' : 'Save wall'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={requestClose}
-              {...tourAttr('activity-wall-editor.cancel', widgetId, widgetType)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-          </div>
-        )
-      }
-    >
+  const title = entry ? 'Edit wall' : 'New wall';
+  const footer =
+    step === 2 ? (
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-red-600" role="alert">
+          {error ?? ''}
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={requestClose}
+            {...tourAttr('activity-wall-editor.cancel', widgetId, widgetType)}
+            className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <Button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSave()}
+            {...tourAttr('activity-wall-editor.save', widgetId, widgetType)}
+            textCase="sentence"
+            shape="xl"
+          >
+            {saving ? 'Saving…' : 'Save wall'}
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={requestClose}
+          {...tourAttr('activity-wall-editor.cancel', widgetId, widgetType)}
+          className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          Cancel
+        </button>
+      </div>
+    );
+  const body = (
+    <>
       {showLayoutWarning && (
         <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           {CHANGE_LAYOUT_WARNING}
@@ -367,21 +364,22 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
             <span className="text-sm font-semibold text-slate-700">
               {`Layout: ${layoutLabel(layout)}`}
             </span>
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => {
                 if (entry) setShowLayoutWarning(true);
                 setStep(1);
               }}
-              {...tourAttr(
+              anchor={tourAttr(
                 'activity-wall-editor.change-layout',
                 widgetId,
                 widgetType
               )}
-              className="text-sm font-semibold text-brand-blue-primary hover:underline"
+              tone="brand"
+              size="sm"
+              underline
             >
               Change layout
-            </button>
+            </TextLinkButton>
           </div>
 
           <div>
@@ -391,12 +389,11 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
             >
               Title
             </label>
-            <input
+            <TextField
               id={titleId}
-              {...tourTypeAttr('editor.title', 'activity-wall')}
-              className={inputClass}
+              anchor={tourTypeAttr('editor.title', 'activity-wall')}
               value={draft.title}
-              onChange={(event) => patch({ title: event.target.value })}
+              onChange={(v) => patch({ title: v })}
             />
           </div>
 
@@ -407,13 +404,16 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
             >
               Prompt
             </label>
-            <textarea
+            <TextAreaField
               id={promptId}
-              {...tourAttr('activity-wall-editor.prompt', widgetId, widgetType)}
+              anchor={tourAttr(
+                'activity-wall-editor.prompt',
+                widgetId,
+                widgetType
+              )}
               rows={3}
-              className={inputClass}
               value={draft.prompt}
-              onChange={(event) => patch({ prompt: event.target.value })}
+              onChange={(v) => patch({ prompt: v })}
             />
           </div>
 
@@ -433,7 +433,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
                 'submission-types'
               )}
             >
-              <SubmissionTypesToggles
+              <PostTypesToggles
                 value={
                   draft.allowedTypes ?? {
                     photo: false,
@@ -485,7 +485,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
               studentsCanSeePosts={draft.studentsCanSeePosts ?? true}
               classIds={draft.classIds ?? []}
               classLock={classLock}
-              classes={classes}
+              classes={assignOwnsClasses && !classLock ? [] : classes}
               widgetId={widgetId}
               widgetType={widgetType}
               onChange={(next) => patch(next)}
@@ -529,6 +529,48 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
           </CollapsibleSection>
         </div>
       )}
+    </>
+  );
+
+  if (asPage) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col bg-white">
+        <div className="flex shrink-0 items-center gap-3 bg-brand-blue-primary px-4 py-3.5 text-white md:px-6">
+          <button
+            type="button"
+            onClick={requestClose}
+            {...tourAttr('activity-wall-editor.back', widgetId, widgetType)}
+            aria-label={asPage.backLabel}
+            title={asPage.backLabel}
+            className="relative touch-target-expand -ml-1.5 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </button>
+          <h2 className="min-w-0 flex-1 truncate text-lg font-black leading-snug">
+            {title}
+          </h2>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6">
+          <div className="mx-auto max-w-2xl">{body}</div>
+        </div>
+        <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-4 md:px-6">
+          <div className="mx-auto max-w-2xl">{footer}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      accent={LIBRARY_HEADER_ACCENTS['activity-wall']}
+      isOpen
+      onClose={requestClose}
+      title={title}
+      maxWidth="max-w-2xl"
+      contentClassName="px-6 scrollbar-gutter-stable"
+      footer={footer}
+    >
+      {body}
     </Modal>
   );
 };

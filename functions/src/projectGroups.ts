@@ -181,12 +181,10 @@ function parseGroups(
 async function allowedTestEmails(
   db: admin.firestore.Firestore,
   callerEmail: string,
-  groups: CommitProjectGroupEntry[]
+  requested: string[]
 ): Promise<Map<string, Set<string>>> {
   const allowed = new Map<string, Set<string>>();
-  const classIds = Array.from(new Set(groups.map((g) => g.classId))).filter(
-    isDocumentId
-  );
+  const classIds = Array.from(new Set(requested)).filter(isDocumentId);
   if (classIds.length === 0 || !callerEmail) return allowed;
   const domain = normalizeEmailDomain(callerEmail);
   const orgId = domain ? await resolveOrgIdForDomain(db, domain) : null;
@@ -350,14 +348,32 @@ export const commitProjectGroupsV1 = onCall(
         .filter((snap) => snap.exists)
         .map((snap) => [snap.id, asString(snap.data()?.classId)])
     );
-    // A new or re-classed group must name a class the caller teaches; local rosters have no sign-in.
+    // Only the run's own classIds were vetted; a stored group's classId is client-creatable.
+    const vettedClassIds = new Set(stringList(runSnap.data()?.classIds));
+    const isVetted = (classId: string) =>
+      isLocalClass(classId) || vettedClassIds.has(classId);
+    // A new, re-classed or unvetted group must name a class the caller teaches; local rosters have no sign-in.
     const placesClass = (g: CommitProjectGroupEntry) =>
-      !isLocalClass(g.classId) && storedClass.get(g.id) !== g.classId;
+      !isLocalClass(g.classId) &&
+      (storedClass.get(g.id) !== g.classId || !isVetted(g.classId));
+
+    const written = new Map(groups.map((g) => [g.id, g.classId]));
+    const deleted = new Set(deleteGroupIds);
+    const storedGroups = await runRef
+      .collection('groups')
+      .select('classId')
+      .get();
+    const untouchedClassIds = storedGroups.docs
+      .filter((snap) => !deleted.has(snap.id) && !written.has(snap.id))
+      .map((snap) => asString(snap.get('classId')))
+      .filter(Boolean);
 
     const testMembers = await allowedTestEmails(
       db,
       asString(request.auth.token.email).toLowerCase(),
-      groups.filter((g) => g.testEmails.length > 0 || placesClass(g))
+      groups
+        .filter((g) => g.testEmails.length > 0 || placesClass(g))
+        .map((g) => g.classId)
     );
     const needsClassLink = groups.some(
       (g) =>
@@ -441,14 +457,10 @@ export const commitProjectGroupsV1 = onCall(
     }
 
     // D44 — classIds is exactly the classes that still have a group after this commit.
-    const written = new Map(groups.map((g) => [g.id, g.classId]));
-    const deleted = new Set(deleteGroupIds);
-    const stored = await runRef.collection('groups').select('classId').get();
     const remaining = new Set<string>(written.values());
-    for (const snap of stored.docs) {
-      if (deleted.has(snap.id) || written.has(snap.id)) continue;
-      const classId = asString(snap.get('classId'));
-      if (classId) remaining.add(classId);
+    // An untouched group in an unvetted class stays off the run until a commit names it.
+    for (const classId of untouchedClassIds) {
+      if (isVetted(classId)) remaining.add(classId);
     }
     const classIds = Array.from(remaining);
 

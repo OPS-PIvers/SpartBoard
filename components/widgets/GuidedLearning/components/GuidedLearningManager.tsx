@@ -19,7 +19,7 @@
  */
 
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import React, { useCallback, useMemo, useState, lazy, Suspense } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
   Play,
@@ -90,7 +90,6 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
-import { LibraryPreviewPane } from '@/components/common/library/LibraryPreviewPane';
 import {
   countItemsByFolder,
   ROOT_FOLDER_COUNT_KEY,
@@ -112,13 +111,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
-
-// Lazy so the preview player chunk loads only when a teacher hits Play preview.
-const LazyGuidedLearningPlayer = lazy(() =>
-  import('./GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
-);
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /* ─── Unified list item ───────────────────────────────────────────────────── */
 
@@ -187,23 +180,12 @@ export interface GuidedLearningManagerProps {
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void;
-  onAssign: (
+  /** Unset (Library page) makes Play the card's main button. */
+  onAssign?: (
     setId: string,
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void;
-  /** Phase 5 — warm the set-data cache when a card is selected. */
-  onPrefetchSet?: (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => void;
-  /** Phase 5 — cached, toast-free loader backing the inline preview player. */
-  loadSetForPreview?: (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => Promise<GuidedLearningSet | null>;
   onDeletePersonal: (
     setId: string,
     driveFileId: string
@@ -270,8 +252,10 @@ export interface GuidedLearningManagerProps {
   importFocusCounter?: number;
   onCreateNewPersonal: () => void;
   onCreateNewBuilding: () => void;
-  /** Admin-only: opens AI authoring for a new set in the library being viewed. */
-  onOpenAIAuthoring: (library: 'personal' | 'building') => void;
+  /** Admin-only: opens AI authoring for a new set in the library being viewed; unset hides AI. */
+  onOpenAIAuthoring?: (library: 'personal' | 'building') => void;
+  /** False hides Record a tour, which records on the board. */
+  canRecordTour?: boolean;
   /**
    * Persist new personal-set ordering. Writes `order` to the metadata doc; the
    * Drive blob is untouched. Rejecting reverts the optimistic reorder.
@@ -298,7 +282,9 @@ export interface GuidedLearningManagerProps {
     assignments: GuidedLearningAssignment[]
   ) => Promise<number>;
   /** Opens the publish dialog once for several closed assignments. */
-  onAssignmentPublishMany?: (assignments: GuidedLearningAssignment[]) => void;
+  onAssignmentPublishMany?: (
+    assignments: GuidedLearningAssignment[]
+  ) => void | Promise<boolean>;
   /**
    * Open the publish-scores picker modal for an archived assignment. Set
    * ⇒ the archive kebab gains a "Publish scores" / "Update published
@@ -326,6 +312,10 @@ export interface GuidedLearningManagerProps {
   rosters?: readonly ClassRoster[];
   /** Bumped after an assign; opens the Assigned tab (D17). */
   assignedFocusCounter?: number;
+  /** The tab it opens on; fixture pages use it to start on Assigned. */
+  initialTab?: LibraryTab;
+  /** Tabs to show; the Library page shows only Library. */
+  visibleTabs?: LibraryTab[];
 }
 
 const NO_ROSTERS: readonly ClassRoster[] = [];
@@ -504,8 +494,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   onPlay,
   onEdit,
   onAssign,
-  onPrefetchSet,
-  loadSetForPreview,
   onDeletePersonal,
   onBulkDeletePersonal,
   onDuplicatePersonal,
@@ -542,6 +530,9 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   classLifecycle,
   rosters = NO_ROSTERS,
   assignedFocusCounter = 0,
+  initialTab = 'library',
+  visibleTabs,
+  canRecordTour = true,
 }) => {
   const { t } = useTranslation();
   // Only admins can move a personal tour into the Help Center, so teachers keep theirs listed.
@@ -560,7 +551,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const aiAuthoring =
     !!auth?.canAccessFeature('gemini-functions') &&
     !!auth?.canAccessFeature('guided-learning-ai');
-  const [tabState, setTab] = React.useState<LibraryTab>('library');
+  const [tabState, setTab] = React.useState<LibraryTab>(initialTab);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
   const pageOn =
@@ -581,14 +572,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = React.useState(false);
   const [bulkBusy, setBulkBusy] = React.useState(false);
-  // Phase 5 follow-up — preview pane state. Stores the entry's
-  // composite id (`personal:abc` / `building:xyz`); the live entry is
-  // derived from `reorder.orderedItems` at render time so the pane
-  // tracks Firestore updates and auto-closes on deletion (subagent
-  // review flag on PR #1588).
-  const [previewEntryId, setPreviewEntryId] = React.useState<string | null>(
-    null
-  );
   const { showConfirm } = useDialog();
   const [prevTab, setPrevTab] = React.useState(tab);
   if (prevTab !== tab) {
@@ -872,13 +855,13 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         onClick: onCreateNewBuilding,
       }
     : {
-        label: 'New Set',
+        label: 'New set',
         icon: Plus,
         onClick: onCreateNewPersonal,
       };
 
   const headerSecondary = [
-    ...(isAdmin
+    ...(isAdmin && canRecordTour
       ? [
           {
             label: 'Record a tour',
@@ -887,7 +870,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           },
         ]
       : []),
-    ...(aiAuthoring
+    ...(aiAuthoring && onOpenAIAuthoring
       ? [
           {
             label: 'AI',
@@ -931,7 +914,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       );
       if (!ok) return;
     }
-    setPreviewEntryId(null);
     await onMoveToHelpCenter(rawId, entry.driveFileId, entry.buildingEntry);
   };
 
@@ -975,17 +957,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         id: 'edit',
         label: 'Edit',
         icon: Pencil,
-        onClick: () => {
-          // Close the preview so it can't show pre-edit content after save.
-          setPreviewEntryId(null);
-          onEdit(
-            entry.source === 'personal'
-              ? entry.id.slice('personal:'.length)
-              : entry.id.slice('building:'.length),
-            entry.driveFileId,
-            entry.buildingEntry
-          );
-        },
+        onClick: () => onEdit(rawId, entry.driveFileId, entry.buildingEntry),
       });
     }
 
@@ -1152,31 +1124,24 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         subtitle={subtitle}
         thumbnail={thumbnail}
         badges={badges}
-        secondaryPrimaryAction={{ label: 'Play', icon: Play, onClick: play }}
-        primaryAction={{
-          label: primaryActionLabel,
-          icon: Link2,
-          onClick: () =>
-            onAssign(rawId, entry.driveFileId, entry.buildingEntry),
-        }}
-        secondaryActions={secondary}
-        // Phase 5 follow-up — single-click opens preview pane, double-
-        // click opens the editor (when the user can edit; for read-only
-        // building cards seen by non-admins, single-click still opens
-        // preview but double-click is a no-op).
-        onClick={() => {
-          setPreviewEntryId(entry.id);
-          // Warm the set-data cache so Play / preview are instant.
-          onPrefetchSet?.(rawId, entry.driveFileId, entry.buildingEntry);
-        }}
-        onDoubleClick={
-          canEdit
-            ? () => {
-                // Close the preview so it can't show pre-edit content after save.
-                setPreviewEntryId(null);
-                onEdit(rawId, entry.driveFileId, entry.buildingEntry);
+        secondaryPrimaryAction={
+          onAssign ? { label: 'Play', icon: Play, onClick: play } : undefined
+        }
+        primaryAction={
+          onAssign
+            ? {
+                label: primaryActionLabel,
+                icon: Link2,
+                onClick: () =>
+                  onAssign(rawId, entry.driveFileId, entry.buildingEntry),
               }
-            : undefined
+            : { label: 'Play', icon: Play, onClick: play }
+        }
+        secondaryActions={secondary}
+        onClick={
+          canEdit
+            ? () => onEdit(rawId, entry.driveFileId, entry.buildingEntry)
+            : play
         }
         sortable={enableCardDrag && !selectionMode}
         viewMode={view.state.viewMode}
@@ -1497,37 +1462,12 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                     ? isAdmin
                       ? 'Use New Building Set or AI to add one.'
                       : undefined
-                    : 'Click New Set to make one.'
+                    : 'Select New set to make one.'
                 }
               />
             }
           />
         </div>
-        {(() => {
-          const livePreviewEntry = previewEntryId
-            ? (reorder.orderedItems.find((e) => e.id === previewEntryId) ??
-              null)
-            : null;
-          if (!livePreviewEntry) return null;
-          return (
-            <GuidedLearningPreviewPane
-              key={livePreviewEntry.id}
-              entry={livePreviewEntry}
-              loadSet={loadSetForPreview}
-              onClose={() => setPreviewEntryId(null)}
-              onEdit={(e) => {
-                const target = e;
-                setPreviewEntryId(null);
-                const id =
-                  target.source === 'personal'
-                    ? target.id.slice('personal:'.length)
-                    : target.id.slice('building:'.length);
-                onEdit(id, target.driveFileId, target.buildingEntry);
-              }}
-              canEdit={livePreviewEntry.source === 'building' ? isAdmin : true}
-            />
-          );
-        })()}
       </div>
     );
   };
@@ -1724,8 +1664,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         thumbnail={thumbnail}
         badges={[{ label: MODE_LABELS[entry.mode], tone: 'info' }]}
         primaryAction={{
-          label: primaryActionLabel,
-          icon: Link2,
+          label: onAssign ? primaryActionLabel : 'Play',
+          icon: onAssign ? Link2 : Play,
           onClick: () => undefined,
         }}
         viewMode={view.state.viewMode}
@@ -1746,6 +1686,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       folderViewMode={view.state.viewMode}
       tab={tab}
       onTabChange={setTab}
+      visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
         library: allEntries.length,
@@ -1771,8 +1712,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                 style={{ gap: 'min(8px, 2cqmin)' }}
               >
                 {isBuildingFiltered && (
-                  <span
-                    className="inline-flex items-center font-bold uppercase tracking-widest text-slate-500"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    block={false}
+                    className="inline-flex items-center"
                     style={{
                       gap: 'min(4px, 1cqmin)',
                       fontSize:
@@ -1786,7 +1730,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                       }}
                     />
                     Building library
-                  </span>
+                  </SectionLabel>
                 )}
                 {userId && (
                   <button
@@ -1882,244 +1826,5 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       {shell}
       {folderPickerDialog}
     </>
-  );
-};
-
-/**
- * Preview pane content for the GuidedLearningManager. Renders the
- * first image (when present) and a step-count summary — matches the
- * spec's "first image + step hotspots" intent at a lightweight level
- * without requiring a full Drive load of the set's steps.
- */
-const GuidedLearningPreviewPane: React.FC<{
-  entry: LibraryEntry;
-  onClose: () => void;
-  onEdit: (entry: LibraryEntry) => void;
-  canEdit: boolean;
-  loadSet?: (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => Promise<GuidedLearningSet | null>;
-}> = ({ entry, onClose, onEdit, canEdit, loadSet }) => {
-  const [previewSet, setPreviewSet] = React.useState<GuidedLearningSet | null>(
-    null
-  );
-  const [previewState, setPreviewState] = React.useState<
-    'idle' | 'loading' | 'playing' | 'error'
-  >('idle');
-  const [previewStale, setPreviewStale] = React.useState(false);
-  // Rapid-click guard; entry changes remount the pane via `key` at the call site.
-  const requestIdRef = React.useRef(0);
-
-  const rawId =
-    entry.source === 'personal'
-      ? entry.id.slice('personal:'.length)
-      : entry.id.slice('building:'.length);
-
-  const handlePlayPreview = (): void => {
-    if (!loadSet) return;
-    const token = requestIdRef.current + 1;
-    requestIdRef.current = token;
-    setPreviewState('loading');
-    setPreviewStale(false);
-    void loadSet(rawId, entry.driveFileId, entry.buildingEntry).then((data) => {
-      // Ignore stale results from rapid selection changes.
-      if (token !== requestIdRef.current) return;
-      if (data) {
-        setPreviewSet(data);
-        setPreviewState('playing');
-      } else {
-        setPreviewState('error');
-      }
-    });
-  };
-
-  // Flag (don't auto-reload) if a cross-device edit bumps updatedAt mid-play.
-  const lastLoadedUpdatedAtRef = React.useRef<number | null>(null);
-  React.useEffect(() => {
-    if (previewState !== 'playing') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- tracks remote updatedAt changes while previewing
-      setPreviewStale(false);
-      return;
-    }
-    if (lastLoadedUpdatedAtRef.current === null) {
-      lastLoadedUpdatedAtRef.current = entry.updatedAt;
-      return;
-    }
-    if (lastLoadedUpdatedAtRef.current === entry.updatedAt) return;
-    lastLoadedUpdatedAtRef.current = entry.updatedAt;
-    setPreviewStale(true);
-  }, [entry.updatedAt, previewState]);
-
-  return (
-    <LibraryPreviewPane
-      isOpen={true}
-      onClose={onClose}
-      closeAnchor={tourAttr('gl-manager.preview-close')}
-      title={entry.title}
-      subtitle={
-        <>
-          {entry.stepCount} {entry.stepCount === 1 ? 'step' : 'steps'}
-          {' · '}
-          {entry.source === 'personal' ? 'Personal' : 'Building'}
-        </>
-      }
-      primaryAction={
-        canEdit
-          ? {
-              label: 'Open editor',
-              icon: Pencil,
-              anchor: tourAttr('gl-manager.preview-open-editor'),
-              onClick: () => onEdit(entry),
-            }
-          : undefined
-      }
-    >
-      <div
-        className="flex flex-col text-slate-700"
-        style={{
-          gap: 'min(12px, 3cqmin)',
-          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {previewState === 'playing' && previewSet ? (
-          <div
-            className="relative aspect-video w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900"
-            style={{ containerType: 'size' }}
-          >
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center">
-                  <Loader2
-                    className="animate-spin text-slate-300"
-                    style={{
-                      width: 'min(20px, 5cqmin)',
-                      height: 'min(20px, 5cqmin)',
-                    }}
-                  />
-                </div>
-              }
-            >
-              <LazyGuidedLearningPlayer
-                set={previewSet}
-                onClose={() => setPreviewState('idle')}
-                teacherMode
-              />
-            </Suspense>
-            {previewStale && (
-              <div
-                className="absolute inset-x-0 bottom-0 flex justify-center"
-                style={{ padding: 'min(8px, 2cqmin)' }}
-              >
-                <button
-                  type="button"
-                  {...tourAttr('gl-manager.preview-play')}
-                  onClick={handlePlayPreview}
-                  className="rounded-full border border-white/20 bg-slate-900/70 font-medium text-slate-100 shadow-lg backdrop-blur-xs transition-colors hover:bg-slate-900/85"
-                  style={{
-                    paddingInline: 'min(12px, 3cqmin)',
-                    paddingBlock: 'min(6px, 1.5cqmin)',
-                    fontSize:
-                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  Updated. Reload preview
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="relative">
-            {entry.imageUrl ? (
-              <img
-                src={entry.imageUrl}
-                alt=""
-                className="w-full rounded-lg border border-slate-200 bg-slate-100 object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <div
-                className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
-                style={{
-                  fontSize:
-                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                No preview image
-              </div>
-            )}
-            {loadSet && (
-              <button
-                type="button"
-                {...tourAttr('gl-manager.preview-play')}
-                onClick={handlePlayPreview}
-                disabled={previewState === 'loading'}
-                className="absolute inset-0 flex items-center justify-center rounded-lg bg-slate-900/0 transition-colors hover:bg-slate-900/30 focus-visible:bg-slate-900/30"
-                aria-label={`Play preview of ${entry.title}`}
-              >
-                <span
-                  className="flex items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md"
-                  style={{
-                    width: 'min(44px, 12cqmin)',
-                    height: 'min(44px, 12cqmin)',
-                  }}
-                >
-                  {previewState === 'loading' ? (
-                    <Loader2
-                      className="animate-spin"
-                      style={{
-                        width: 'min(20px, 5cqmin)',
-                        height: 'min(20px, 5cqmin)',
-                      }}
-                    />
-                  ) : (
-                    <Play
-                      style={{
-                        marginLeft: 'min(2px, 0.5cqmin)',
-                        width: 'min(20px, 5cqmin)',
-                        height: 'min(20px, 5cqmin)',
-                      }}
-                    />
-                  )}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-        {previewState === 'error' && (
-          <p
-            className="font-medium text-brand-red-primary"
-            style={{
-              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Could not load this set for preview. Try again.
-          </p>
-        )}
-        {entry.description && (
-          <p
-            className="leading-relaxed text-slate-600"
-            style={{
-              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            {entry.description}
-          </p>
-        )}
-        <div
-          className="text-slate-500"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Mode:{' '}
-          <span className="font-semibold text-slate-700">
-            {MODE_LABELS[entry.mode]}
-          </span>
-        </div>
-      </div>
-    </LibraryPreviewPane>
   );
 };

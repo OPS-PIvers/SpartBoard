@@ -1,0 +1,1 @@
+- **AB-314 Split `QuizResults.tsx` and the grader** (L, needs its own plan). Blocked on AB-311 finishing. `QuizResults.tsx` is 5,380 lines and `FreeResponseGrader.tsx` about 3,000; both are shared shells every assignment widget renders, so the blast radius is wider than the widget's.

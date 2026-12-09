@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   setDoc,
@@ -21,6 +22,14 @@ vi.mock('firebase/firestore', () => ({
   deleteDoc: vi.fn(),
   doc: vi.fn(),
   getDoc: vi.fn(),
+  getDocs: vi.fn(() => Promise.resolve({ docs: [] })),
+  where: vi.fn(),
+  writeBatch: vi.fn(() => ({
+    set: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    commit: vi.fn(() => Promise.resolve()),
+  })),
   onSnapshot: vi.fn(),
   orderBy: vi.fn((field: string, dir: 'asc' | 'desc') => ({
     __orderBy: { field, dir },
@@ -49,6 +58,7 @@ const mockSetDoc = setDoc as Mock;
 const mockDeleteDoc = deleteDoc as Mock;
 const mockUpdateDoc = updateDoc as Mock;
 const mockGetDoc = getDoc as Mock;
+const mockGetDocs = getDocs as Mock;
 const mockClear = clearWallSubmissions as Mock;
 const mockOrderBy = orderBy as Mock;
 
@@ -604,5 +614,63 @@ describe('useActivityWallLibrary — userId transitions', () => {
 
     expect(result.current.activities).toEqual([]);
     expect(result.current.loading).toBe(false);
+  });
+});
+
+describe('useActivityWallLibrary — assignment reads', () => {
+  beforeEach(() => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    mockGetDocs.mockReset();
+    mockGetDocs.mockResolvedValue({ docs: [] });
+  });
+
+  it('skips the class-wall mirror on save when assignment is off', async () => {
+    const { result } = renderHook(() =>
+      useActivityWallLibrary(USER_UID, false)
+    );
+    await act(async () => {
+      await result.current.saveActivity(baseEntry());
+    });
+    expect(mockSetDoc).toHaveBeenCalled();
+    expect(mockGetDocs).not.toHaveBeenCalled();
+  });
+
+  it('runs the class-wall mirror on save when assignment is on', async () => {
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID, true));
+    await act(async () => {
+      await result.current.saveActivity(baseEntry());
+    });
+    expect(mockGetDocs).toHaveBeenCalled();
+  });
+
+  it('still clears posts when the assignment lookup fails', async () => {
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const { result } = renderHook(() =>
+        useActivityWallLibrary(USER_UID, false)
+      );
+      await act(async () => {
+        await result.current.clearActivityPosts('act-1');
+      });
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('aborts delete when the assignment lookup fails', async () => {
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
+    const { result } = renderHook(() =>
+      useActivityWallLibrary(USER_UID, false)
+    );
+    await act(async () => {
+      await expect(result.current.deleteActivity('act-1')).rejects.toThrow(
+        'permission-denied'
+      );
+    });
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
   });
 });

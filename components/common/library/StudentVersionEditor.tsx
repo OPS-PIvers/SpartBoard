@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { ImagePlus, Loader2, TextQuote, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { Button } from '@/components/common/Button';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { LIBRARY_HEADER_ACCENTS } from './libraryAccents';
 import type { OverrideEditorQuestion } from './OverrideEditorRow';
@@ -149,26 +151,32 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
 
   const footer = (
     <div className="flex justify-center gap-2">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
         onClick={onClose}
-        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
         {...tourAttr('student-version.cancel')}
       >
         Close
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="success"
+        textCase="sentence"
+        shape="xl"
         onClick={() => void save()}
         disabled={busy !== null || empty || !question}
-        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60"
         {...tourAttr('student-version.save')}
+        icon={
+          busy === 'save' ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : undefined
+        }
       >
-        {busy === 'save' && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
         Save
-      </button>
+      </Button>
     </div>
   );
 
@@ -292,14 +300,13 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
         <span className="text-sm font-semibold text-slate-700">
           {mine ? 'Your version' : 'New version'}
         </span>
-        <textarea
+        <TextAreaField
           value={draft.text}
           maxLength={STUDENT_VERSION_MAX_TEXT}
-          onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
+          onChange={(v) => setDraft((d) => ({ ...d, text: v }))}
           rows={4}
           placeholder="Leave blank to keep the class wording."
-          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800"
-          {...tourAttr('student-version.text')}
+          anchor={tourAttr('student-version.text')}
         />
       </label>
 
@@ -318,23 +325,23 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     className="h-16 w-24 shrink-0 rounded-lg bg-slate-100 object-cover"
                   />
                 ) : (
-                  <textarea
+                  <TextAreaField
                     value={s.text ?? ''}
                     aria-label="Passage"
                     rows={3}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setDraft((d) => ({
                         ...d,
                         stimuli: d.stimuli.map((x) =>
-                          x.id === s.id ? { ...x, text: e.target.value } : x
+                          x.id === s.id ? { ...x, text: v } : x
                         ),
                       }))
                     }
                     placeholder="Passage"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800"
+                    className="min-w-0 flex-1"
                   />
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={() =>
                     setDraft((d) => ({
@@ -342,11 +349,14 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                       stimuli: d.stimuli.filter((x) => x.id !== s.id),
                     }))
                   }
-                  className="ml-auto flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
+                  shape="xl"
+                  className="ml-auto min-h-11"
                   {...tourAttr('student-version.remove-stimulus')}
                 >
                   Remove
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -395,7 +405,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
               </>
             )}
           />
-          <button
+          <Button
             type="button"
             disabled={!canAdd || busy !== null}
             onClick={() =>
@@ -407,12 +417,15 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                 ],
               }))
             }
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            variant="outline"
+            textCase="sentence"
+            shape="xl"
+            className="min-h-11"
             {...tourAttr('student-version.add-passage')}
           >
             <TextQuote className="w-4 h-4" aria-hidden="true" />
             Add passage
-          </button>
+          </Button>
         </div>
       </div>
 

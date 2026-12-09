@@ -9,6 +9,7 @@ import { db } from '@/config/firebase';
 import { librarySharePath } from '@/utils/shareRoutes';
 import { readAnswerKey, readManifest } from '@/utils/miniAppGrading';
 import type { MiniAppAnswerKey, MiniAppItem, MiniAppManifest } from '@/types';
+import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 export const SHARED_MINI_APPS_COLLECTION = 'shared_mini_apps';
 
@@ -63,7 +64,7 @@ export async function importSharedMiniApp(
   const questions = readManifest(shared.manifest);
   const collectsResults = shared.collectsResults === true;
   const now = Date.now();
-  const app: MiniAppItem = {
+  const app: MiniAppItem = stampSubmitCheck({
     id: crypto.randomUUID(),
     title: shared.title,
     html: shared.html,
@@ -72,7 +73,7 @@ export async function importSharedMiniApp(
     order: -now,
     ...(collectsResults ? { collectsResults: true } : {}),
     ...(questions.length > 0 ? { manifest: { questions } } : {}),
-  };
+  });
   const key = readAnswerKey(shared.answerKey);
   // One batch: a results app never lands without its key.
   const batch = writeBatch(db);

@@ -298,7 +298,7 @@ describe('side-menu rows on assignment rows', () => {
   // A group row exists only with two or more items, so the old opener stays first.
   it.each([
     ['quiz-library.import-responses', 'library-shell.tab:quiz#active', paper],
-    ['quiz-library.reprint-sheets', KEBAB, paper],
+    ['quiz-library.reprint-written-sheets', KEBAB, paper],
     ['quiz-library.import-written-answers', KEBAB, paper],
     ['quiz-library.import-paper-copies', KEBAB, paper],
     ['quiz-library.archive-share', KEBAB, share],
@@ -340,7 +340,7 @@ describe('side-menu rows on assignment rows', () => {
   });
 
   it('offers a second route for a grouped item through its group row', () => {
-    const { also } = innerReveal(def, 'quiz-library.reprint-sheets');
+    const { also } = innerReveal(def, 'quiz-library.reprint-written-sheets');
     const groupId = parseTourAnchorRef(also[0]).id;
     expect([...revealChain(def, groupId), also[0]]).toEqual([KEBAB, paper]);
   });

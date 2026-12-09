@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FileText, Upload, ArrowLeft, Loader2 } from 'lucide-react';
 import {
@@ -8,6 +9,7 @@ import {
   query,
   orderBy,
   writeBatch,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   DndContext,
@@ -37,8 +39,8 @@ import { tourAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { estimateFirestoreBytes } from '@/utils/firestoreDocSize';
-import { markPreviewUsed } from '@/utils/previewUsage';
 import { PdfPageViewer } from './PdfPageViewer';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 /** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
 export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
@@ -46,7 +48,7 @@ export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
 export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { uploadAndRegisterPdf, deleteFile, uploading } = useStorage();
   const config = widget.config as PdfConfig;
   // The library behind this widget is the substitute's own account, which has
@@ -54,20 +56,49 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const inShare = useInSubShare();
 
   const [library, setLibrary] = useState<PdfItem[]>([]);
+  const [libraryLoaded, setLibraryLoaded] = useState(false);
   // A file pdf.js can't read falls back to the browser's own viewer.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const pageDrawing = canAccessFeature('pdf-page-drawing');
   const strokeKey = config.activePdfId ?? config.activePdfUrl ?? '';
-  const pageStrokes = config.pageStrokes?.[strokeKey] ?? [];
+  // Drawing is saved on the teacher's own PDF so it outlives this widget; the board keeps a copy for shares.
+  const ownsPdfDoc = !!user && !inShare && !!config.activePdfId;
+  const libraryPdf = ownsPdfDoc
+    ? library.find((p) => p.id === config.activePdfId)
+    : undefined;
+  const pageStrokes =
+    libraryPdf?.pageStrokes ?? config.pageStrokes?.[strokeKey] ?? [];
+  const docPending = ownsPdfDoc && !libraryLoaded;
+  const savedStrokes = libraryPdf?.pageStrokes;
+
+  // Keep the board copy in step with the PDF's drawing so shares see what the teacher sees.
+  useEffect(() => {
+    if (!savedStrokes || !strokeKey) return;
+    const boardCopy = config.pageStrokes?.[strokeKey] ?? [];
+    if (JSON.stringify(boardCopy) === JSON.stringify(savedStrokes)) return;
+    const all = { ...(config.pageStrokes ?? {}) };
+    if (savedStrokes.length > 0) all[strokeKey] = savedStrokes;
+    else delete all[strokeKey];
+    if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) return;
+    updateWidget(widget.id, { config: { pageStrokes: all } });
+  }, [savedStrokes, strokeKey, config.pageStrokes, updateWidget, widget.id]);
 
   const saveStrokes = (next: PdfPageStroke[]) => {
     const all = { ...(config.pageStrokes ?? {}) };
     if (next.length > 0) all[strokeKey] = next;
     else delete all[strokeKey];
     updateWidget(widget.id, { config: { pageStrokes: all } });
+    if (user && libraryPdf) {
+      updateDoc(doc(db, 'users', user.uid, 'pdfs', libraryPdf.id), {
+        pageStrokes: next,
+      }).catch((err: unknown) => {
+        console.error('Failed to save PDF drawing', err);
+      });
+    }
   };
 
   const handleAddStroke = (stroke: PdfPageStroke) => {
+    // Until the library arrives a save would overwrite drawing made in another widget.
+    if (docPending) return false;
     const next = [...pageStrokes, stroke];
     const all = { ...(config.pageStrokes ?? {}), [strokeKey]: next };
     if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) {
@@ -77,17 +108,17 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       );
       return false;
     }
-    markPreviewUsed('pdf-page-drawing');
     saveStrokes(next);
     return true;
   };
 
   const handleUndoStroke = () => {
-    if (pageStrokes.length > 0) saveStrokes(pageStrokes.slice(0, -1));
+    if (!docPending && pageStrokes.length > 0)
+      saveStrokes(pageStrokes.slice(0, -1));
   };
 
   const handleClearStrokes = async () => {
-    if (pageStrokes.length === 0) return;
+    if (docPending || pageStrokes.length === 0) return;
     const confirmed = await showConfirm(
       'This will erase the drawing on every page of this PDF.',
       { title: 'Clear drawing', variant: 'danger', confirmLabel: 'Clear' }
@@ -110,12 +141,21 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       orderBy('order', 'asc'),
       orderBy('uploadedAt', 'desc')
     );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const pdfs = snapshot.docs.map(
-        (d) => ({ ...d.data(), id: d.id }) as PdfItem
-      );
-      setLibrary(pdfs);
-    });
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const pdfs = snapshot.docs.map(
+          (d) => ({ ...d.data(), id: d.id }) as PdfItem
+        );
+        setLibrary(pdfs);
+        setLibraryLoaded(true);
+      },
+      (err) => {
+        // Drawing falls back to the board copy rather than staying locked.
+        console.error('Failed to load PDF library', err);
+        setLibraryLoaded(true);
+      }
+    );
     return () => unsubscribe();
   }, [user, inShare]);
 
@@ -225,8 +265,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
       const batch = writeBatch(db);
       reordered.forEach((pdf, index) => {
-        batch.set(doc(db, 'users', user.uid, 'pdfs', pdf.id), {
-          ...pdf,
+        batch.update(doc(db, 'users', user.uid, 'pdfs', pdf.id), {
           order: index,
         });
       });
@@ -263,15 +302,20 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   height: 'min(14px, 3.5cqmin)',
                 }}
               />
-              <span
-                className="font-black uppercase tracking-wider"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Library
-              </span>
+              </SectionLabel>
             </button>
             <div
               className="bg-slate-300"
@@ -291,7 +335,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       </>
     );
 
-    if (pageDrawing && failedUrl !== activeUrl) {
+    if (failedUrl !== activeUrl) {
       return (
         <WidgetLayout
           padding="p-0"
@@ -374,8 +418,12 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             >
               PDF Library
             </h2>
-            <p
-              className="text-slate-400 font-bold uppercase tracking-wider"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              tracking="wider"
+              tone="faint"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -383,13 +431,16 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               }}
             >
               {library.length} document{library.length !== 1 ? 's' : ''}
-            </p>
+            </SectionLabel>
           </div>
 
-          <button
+          <Button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl font-black uppercase tracking-wider shadow-sm transition-all active:scale-95 flex items-center"
+            type="button"
+            variant="danger-solid"
+            size="sm"
+            shape="xl"
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
               gap: 'min(6px, 1.5cqmin)',
@@ -416,7 +467,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               />
             )}
             {uploading ? 'Uploading…' : 'Upload'}
-          </button>
+          </Button>
 
           {/* no-tour-anchor: hidden file input opened by the Upload button */}
           <input

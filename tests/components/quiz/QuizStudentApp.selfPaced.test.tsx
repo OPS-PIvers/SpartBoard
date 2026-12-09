@@ -1698,7 +1698,9 @@ describe('QuizStudentApp — touch, focus and offline', () => {
       act(() => {
         window.dispatchEvent(new Event('online'));
       });
-      expect(screen.queryByText(/You're offline/i)).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText(/You're offline/i)).not.toBeInTheDocument();
+      });
     } finally {
       spy.mockRestore();
     }

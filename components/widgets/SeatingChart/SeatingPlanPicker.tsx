@@ -13,6 +13,7 @@ import {
   saveAsNewPlan,
   switchPlan,
 } from './seatingPlans';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SeatingPlanPickerProps {
   widgetId: string;
@@ -107,9 +108,9 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
 
   return (
     <div className="p-2 border-b border-slate-200 space-y-1.5">
-      <p className="text-xxs font-black text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="p" weight="black" space="none">
         Seating plan
-      </p>
+      </SectionLabel>
       {plans.length > 0 && (
         <div className="flex items-center gap-1">
           <select

@@ -1,5 +1,6 @@
 /** A section heading in the quiz editor's question list (QUIZ_EXAMVIEW_IMPORT.md E12). */
 
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React from 'react';
 import { GripVertical, Heading, Trash2 } from 'lucide-react';
 import type { QuizSection } from '@/types';
@@ -11,8 +12,6 @@ interface SectionRowProps {
   questionCount: number;
   /** Offer the "After this section" Stop menu (not on the last section). */
   canStop?: boolean;
-  /** Offer the "Question order" menu (feature flag). */
-  canKeepOrder?: boolean;
   onUpdate: (id: string, patch: Partial<QuizSection>) => void;
   onRemove: (id: string) => void;
   dragHandleAttributes: React.HTMLAttributes<HTMLElement>;
@@ -23,7 +22,6 @@ export const SectionRow: React.FC<SectionRowProps> = ({
   section,
   questionCount,
   canStop = false,
-  canKeepOrder = false,
   onUpdate,
   onRemove,
   dragHandleAttributes,
@@ -55,27 +53,26 @@ export const SectionRow: React.FC<SectionRowProps> = ({
         aria-hidden
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <input
-          type="text"
+        <TextField
           value={section.title}
-          onChange={(e) => onUpdate(section.id, { title: e.target.value })}
+          onChange={(v) => onUpdate(section.id, { title: v })}
           aria-label="Section title"
           placeholder="Section title"
-          {...tourTypeAttr('quiz-editor.section-title', 'quiz')}
-          className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-sm font-bold text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+          anchor={tourTypeAttr('quiz-editor.section-title', 'quiz')}
+          className="font-bold"
         />
-        <textarea
+        <TextAreaField
           value={section.directions ?? ''}
-          onChange={(e) =>
+          onChange={(v) =>
             onUpdate(section.id, {
-              directions: e.target.value ? e.target.value : undefined,
+              directions: v ? v : undefined,
             })
           }
           aria-label="Section directions"
           placeholder="Directions (optional)"
-          {...tourTypeAttr('quiz-editor.section-directions', 'quiz')}
+          anchor={tourTypeAttr('quiz-editor.section-directions', 'quiz')}
           rows={2}
-          className="w-full resize-y rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+          size="sm"
         />
         <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
           Students answer
@@ -100,25 +97,23 @@ export const SectionRow: React.FC<SectionRowProps> = ({
           </select>
           {`of these ${questionCount} ${questionCount === 1 ? 'question' : 'questions'}`}
         </label>
-        {canKeepOrder && (
-          <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-            Question order
-            <select
-              value={section.keepOrder === true ? 'keep' : 'shuffle'}
-              onChange={(e) =>
-                onUpdate(section.id, {
-                  keepOrder: e.target.value === 'keep' ? true : undefined,
-                })
-              }
-              title="Shuffle applies when the assignment shuffles questions."
-              {...tourTypeAttr('quiz-editor.section-order', 'quiz')}
-              className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
-            >
-              <option value="shuffle">Shuffle</option>
-              <option value="keep">Keep in order</option>
-            </select>
-          </label>
-        )}
+        <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+          Question order
+          <select
+            value={section.keepOrder === true ? 'keep' : 'shuffle'}
+            onChange={(e) =>
+              onUpdate(section.id, {
+                keepOrder: e.target.value === 'keep' ? true : undefined,
+              })
+            }
+            title="Shuffle applies when the assignment shuffles questions."
+            {...tourTypeAttr('quiz-editor.section-order', 'quiz')}
+            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+          >
+            <option value="shuffle">Shuffle</option>
+            <option value="keep">Keep in order</option>
+          </select>
+        </label>
         {canStop && (
           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
             After this section

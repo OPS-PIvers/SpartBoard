@@ -24,14 +24,14 @@ export {
   AssignmentSettingsToggleGroup,
   AttemptLimitRow,
   SectionHeader,
-  ToggleRow,
 } from './AssignmentSettingsToggleGroup';
+export { ToggleRow } from '@/components/common/ToggleRow';
 export type {
   AssignmentSettingsToggleGroupProps,
   AssignmentSettingsSection,
   AttemptLimitRowProps,
-  ToggleRowProps,
 } from './AssignmentSettingsToggleGroup';
+export type { ToggleRowProps } from '@/components/common/ToggleRow';
 export { OverrideEditorRow } from './OverrideEditorRow';
 export type {
   OverrideEditorRowProps,
@@ -78,7 +78,6 @@ export { useLibrarySelection } from './useLibrarySelection';
 export type { LibrarySelectionApi } from './useLibrarySelection';
 export { BulkActionBar } from './BulkActionBar';
 export type { BulkActionBarProps, BulkAction } from './BulkActionBar';
-export { LibraryPreviewPane } from './LibraryPreviewPane';
 export {
   buildDuplicateAction,
   suggestDuplicateTitle,

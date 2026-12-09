@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Quote } from 'lucide-react';
@@ -82,12 +83,14 @@ export const StimulusQuotePopover: React.FC<{
   );
 
   return createPortal(
-    <button
+    <Button
       {...tourAttr('student.quiz.quote-selection')}
       type="button"
       data-testid="stimulus-quote-button"
       style={{ top, left }}
-      className="fixed z-1000 -translate-x-1/2 inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-brand-blue-primary text-white text-sm font-bold shadow-lg ring-1 ring-black/10 hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white [-webkit-tap-highlight-color:transparent]"
+      textCase="sentence"
+      shape="pill"
+      className="fixed z-1000 -translate-x-1/2 h-11 ring-1 ring-black/10 [-webkit-tap-highlight-color:transparent]"
       // Keep the passage selection alive through the press.
       onPointerDown={(e) => {
         e.preventDefault();
@@ -110,7 +113,7 @@ export const StimulusQuotePopover: React.FC<{
     >
       <Quote className="w-4 h-4" aria-hidden />
       {t('quizQuotes.addToResponse', 'Add to response')}
-    </button>,
+    </Button>,
     document.body
   );
 };

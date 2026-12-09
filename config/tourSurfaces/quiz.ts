@@ -13,10 +13,6 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'quiz-library.bulk-merge': 'quiz.select-mode',
       'quiz-library.bulk-share-plc': 'quiz.select-mode',
-      'quiz-library.preview-close': 'library-shell.card-open:quiz#row-1',
-      'quiz-library.preview-open-editor': 'library-shell.card-open:quiz#row-1',
-      'quiz-library.preview-check-answers':
-        'library-shell.card-open:quiz#row-1',
       'library-shell.new-menu-item': 'library-shell.new:quiz',
       'library-shell.archive-primary-action': 'library-shell.tab:quiz#archive',
       'quiz-library.assign-paper':
@@ -24,10 +20,6 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.import-stack': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.import-responses': [
         'library-shell.tab:quiz#active',
-        'quiz-library.archive-paper-menu:quiz',
-      ],
-      'quiz-library.reprint-sheets': [
-        'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
       ],
       'quiz-library.import-written-answers': [
@@ -39,10 +31,6 @@ export const SURFACES: TourSurfaceMap = {
         'quiz-library.archive-paper-menu:quiz',
       ],
       'quiz-library.import-paper-copies': [
-        'library-shell.archive-menu:quiz#row-1',
-        'quiz-library.archive-paper-menu:quiz',
-      ],
-      'quiz-library.reprint-paper-copies': [
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
       ],
@@ -282,7 +270,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.preview': {
     label: 'Quiz check-answers preview',
     kind: 'panel',
-    opensWith: 'quiz-library.preview-check-answers:quiz',
+    opensWith: 'library-shell.card-menu:quiz#row-1',
     needs: ['library-item'],
     files: [`${C}QuizPreview.tsx`],
   },
@@ -309,7 +297,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.paper-reprint': {
     label: 'Print response sheets again dialog',
     kind: 'modal',
-    opensWith: 'quiz-library.reprint-sheets:quiz',
+    opensWith: 'quiz-library.reprint-written-sheets:quiz',
     parent: 'quiz.face',
     needs: ['library-item'],
     files: [`${C}PaperReprintModal.tsx`],
@@ -317,7 +305,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.paper-copies-reprint': {
     label: 'Print paper copies again dialog',
     kind: 'modal',
-    opensWith: 'quiz-library.reprint-paper-copies:quiz',
+    opensWith: 'quiz-library.print-paper-copies:quiz',
     parent: 'quiz.face',
     needs: ['library-item'],
     files: [`${C}PaperGroupReprintModal.tsx`],

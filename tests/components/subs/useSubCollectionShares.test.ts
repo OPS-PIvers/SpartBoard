@@ -72,6 +72,27 @@ describe('useSubCollectionShares', () => {
     expect(result.current.collections.map((c) => c.shareId)).toEqual(['s1']);
   });
 
+  it('sets denied after four permission-denied failures', () => {
+    const { result } = renderHook(() =>
+      useSubCollectionShares('middle-school')
+    );
+    for (let i = 0; i < 4; i++) {
+      act(() => fail({ code: 'permission-denied' }));
+    }
+    expect(result.current.denied).toBe(true);
+    expect(result.current.errored).toBe(true);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it('leaves denied false on an unavailable failure', () => {
+    const { result } = renderHook(() =>
+      useSubCollectionShares('middle-school')
+    );
+    act(() => fail({ code: 'unavailable' }));
+    expect(result.current.denied).toBe(false);
+    expect(result.current.errored).toBe(true);
+  });
+
   it('reports a failed subscription rather than an empty list', () => {
     const { result } = renderHook(() =>
       useSubCollectionShares('middle-school')

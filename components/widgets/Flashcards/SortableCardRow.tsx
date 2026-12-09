@@ -141,7 +141,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
     if (!(isTerm ? termImage : definitionImage).failed) return null;
     return (
       <p
-        className={`font-semibold text-rose-700 ${isTerm ? 'col-start-3' : 'col-start-4'}`}
+        className={`font-semibold text-rose-700 ${isTerm ? 'col-start-3' : 'col-start-4 [@container(max-width:520px)]:col-start-3'}`}
         style={{
           fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
           marginLeft: 'min(14px, 3.5cqmin)',
@@ -169,7 +169,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
     <div
       ref={setNodeRef}
       data-card-id={card.id}
-      className={`relative grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center ${
+      className={`relative grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center [@container(max-width:520px)]:grid-cols-[auto_auto_minmax(0,1fr)_auto] ${
         isDragging ? 'z-10 bg-white opacity-80 shadow-lg' : ''
       }`}
       style={{
@@ -207,8 +207,11 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
       >
         {index + 1}
       </span>
-      {sideCell('term')}
-      {sideCell('definition')}
+      {/* Narrow editors stack the definition under the term. */}
+      <div className="contents [@container(max-width:520px)]:flex [@container(max-width:520px)]:min-w-0 [@container(max-width:520px)]:flex-col [@container(max-width:520px)]:gap-2">
+        {sideCell('term')}
+        {sideCell('definition')}
+      </div>
       <button
         type="button"
         onClick={() => onRemove(card.id)}
@@ -238,7 +241,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
             type="button"
             tabIndex={-1}
             onClick={() => onAddAfter(index)}
-            className="absolute bottom-0 left-0 z-10 col-start-4 flex items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 opacity-0 shadow-xs transition-opacity peer-hover:opacity-100 hover:opacity-100 hover:border-slate-400 hover:text-slate-800 touch:opacity-100"
+            className="absolute bottom-0 left-0 z-10 col-start-4 [@container(max-width:520px)]:col-start-3 flex items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 opacity-0 shadow-xs transition-opacity peer-hover:opacity-100 hover:opacity-100 hover:border-slate-400 hover:text-slate-800 touch:opacity-100"
             style={{
               width: 'min(20px, 5cqmin)',
               height: 'min(20px, 5cqmin)',
@@ -277,7 +280,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
             side="definition"
             label={`Definition ${index + 1}`}
             maxLength={1000}
-            className="col-start-4"
+            className="col-start-4 [@container(max-width:520px)]:col-start-3"
             onLastKeyDown={addOnEnterOrTabOut}
           />
         </>

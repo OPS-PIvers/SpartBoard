@@ -1,6 +1,106 @@
 {
   "entries": [
     {
+      "version": "2026.12.08.2",
+      "date": "2026-12-08",
+      "title": "Video notes and rubric import",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Video Activity",
+          "items": [
+            {
+              "text": "Add a note at any point in a video. Select Add, then Note. Notes sit in the list with your questions."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Rubrics",
+          "items": [
+            {
+              "text": "Import a rubric from a CSV file or a share link. Select Import above the rubric."
+            },
+            {
+              "text": "Share and Settings menus sit beside Import. Print and Make a copy are in Settings."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
+      "version": "2026.12.08.1",
+      "date": "2026-12-08",
+      "title": "Quiz results, Group Maker names and rubric printing",
+      "overview": [
+        {
+          "type": "feature",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "Change the Final score in Results on a quiz with more than one attempt. Select Latest, Highest or Average."
+            },
+            {
+              "text": "Published scores now update when you regrade an answer. You don't need to publish again."
+            },
+            {
+              "text": "Attach a rubric to a written question after you assign the quiz. Select Attach rubric in the grader."
+            },
+            {
+              "text": "A section can keep its questions in order while the rest of the quiz shuffles. Set Question order on the section."
+            },
+            {
+              "text": "A multiple choice question can keep its answer order. Untick Allow shuffled answer options on that question."
+            }
+          ]
+        },
+        {
+          "type": "feature",
+          "subtitle": "Group Maker",
+          "items": [
+            {
+              "text": "Each group gets its own color and animal name. A renamed group keeps its name on the Scoreboard and Stations."
+            },
+            {
+              "text": "Display name sets how student names show in each group."
+            }
+          ]
+        },
+        {
+          "type": "feature",
+          "subtitle": "Rubrics",
+          "items": [
+            {
+              "text": "Print a rubric from its menu or from View rubric."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "More widgets",
+          "items": [
+            {
+              "text": "With Select picked in Annotate, you can still click the widgets under your drawing."
+            },
+            {
+              "text": "Drawing on a PDF stays on its page when you scroll, zoom or resize the PDF Viewer."
+            },
+            {
+              "text": "Import a shared Video Activity link as Synced. Edits to the original then reach your copy."
+            },
+            {
+              "text": "Mini apps that can't send results show Can't collect results. They are assigned as a study resource."
+            },
+            {
+              "text": "Substitutes see a Help button with live tours on their sub page."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.12.02.2",
       "date": "2026-12-02",
       "title": "Open and close times for each class",
@@ -3249,6 +3349,89 @@
   ],
   "widgetNotes": [
     {
+      "id": "video-activity-notes-2026-12-08",
+      "widget": "video-activity",
+      "date": "2026-12-08",
+      "text": "Add a note at any point in a video. Select Add, then Note."
+    },
+    {
+      "id": "quiz-rubric-import-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "text": "Import a rubric from a CSV file or a share link. Select Import above the rubric."
+    },
+    {
+      "id": "checklist-face-edit-2026-12-08",
+      "widget": "checklist",
+      "date": "2026-12-08",
+      "feature": "checklist-face-edit",
+      "text": "Add and edit tasks right on the widget. Select Add task, or the pencil on a task."
+    },
+    {
+      "id": "scoreboard-quick-amounts-2026-12-08",
+      "widget": "scoreboard",
+      "date": "2026-12-08",
+      "feature": "scoreboard-custom-points",
+      "text": "Tap a team's score to add or remove 5, 10 or any amount. Change the amounts in Quick amounts in settings."
+    },
+    {
+      "id": "quiz-final-score-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "text": "Change the Final score in Results on a quiz with more than one attempt. Select Latest, Highest or Average."
+    },
+    {
+      "id": "quiz-published-score-sync-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "text": "Published scores now update when you regrade an answer. You don't need to publish again."
+    },
+    {
+      "id": "video-activity-published-score-sync-2026-12-08",
+      "widget": "video-activity",
+      "date": "2026-12-08",
+      "text": "Published scores now update when you regrade an answer. You don't need to publish again."
+    },
+    {
+      "id": "quiz-submit-results-publish-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "feature": "quiz-score-on-submit",
+      "text": "Show score on submit now uses the same results levels and Protection as Publish scores."
+    },
+    {
+      "id": "quiz-paper-copies-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "feature": "paper-answer-sheets",
+      "text": "Select Print paper copies on an assigned quiz to print named copies for selected students and blank copies. Scanned copies are imported into the assignment."
+    },
+    {
+      "id": "quiz-class-read-aloud-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "feature": "quiz-read-aloud",
+      "text": "Turn on Read aloud for entire class when you assign. Every student gets a play button on each question and choice."
+    },
+    {
+      "id": "random-group-looks-2026-12-08",
+      "widget": "random",
+      "date": "2026-12-08",
+      "text": "Each group gets its own color and animal name. Display name sets how student names show in each group."
+    },
+    {
+      "id": "quiz-monitor-score-points-2026-12-04",
+      "widget": "quiz",
+      "date": "2026-12-04",
+      "text": "Scores in Monitor now show points with the percent, like 16/20 · 80%."
+    },
+    {
+      "id": "video-activity-monitor-score-points-2026-12-04",
+      "widget": "video-activity",
+      "date": "2026-12-04",
+      "text": "Scores in Monitor now show points with the percent, like 4/5 · 80%."
+    },
+    {
       "id": "quiz-released-rubric-2026-12-02",
       "widget": "quiz",
       "date": "2026-12-02",
@@ -3302,42 +3485,36 @@
       "id": "miniApp-share-link-2026-12-01",
       "widget": "miniApp",
       "date": "2026-12-01",
-      "feature": "mini-app-share-link",
       "text": "Select Share on a mini app to send it to a colleague. They get their own copy in their library."
     },
     {
       "id": "quiz-student-times-2026-12-01",
       "widget": "quiz",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "writing-student-times-2026-12-01",
       "widget": "writing",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "flashcards-student-times-2026-12-01",
       "widget": "flashcards",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "guided-learning-student-times-2026-12-01",
       "widget": "guided-learning",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {
       "id": "miniApp-student-times-2026-12-01",
       "widget": "miniApp",
       "date": "2026-12-01",
-      "feature": "student-times-assign",
       "text": "Students in the same class can now have different times. When you assign, select Different time for each student. Then set each student's open and close times."
     },
     {

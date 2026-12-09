@@ -138,6 +138,8 @@ export interface GuidedLearningStudioProps {
   onImport?: () => void;
   /** Reports the set's stored revision live, so a Claude edit shows up while open. */
   watchRevision?: GuidedLearningRevisionWatch;
+  /** Opens as a page (Library page): the header's back arrow closes it. */
+  asPage?: { backLabel: string };
 }
 
 /** Full-screen Guided Learning editor whose canvas is the real player stage. */
@@ -192,6 +194,7 @@ const StudioSession: React.FC<
   initialStepId,
   onImport,
   watchRevision,
+  asPage,
   loadedUpdatedAt,
   onReloaded,
   restoredRevisions,
@@ -918,6 +921,7 @@ const StudioSession: React.FC<
             onOpenClassic && !compact ? () => void openClassic() : undefined
           }
           onClose={() => void requestClose()}
+          backLabel={asPage?.backLabel}
           compact={compact}
           extras={
             <>

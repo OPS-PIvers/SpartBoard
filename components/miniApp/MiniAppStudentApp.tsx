@@ -472,7 +472,8 @@ async function writeDoneMarker(session: MiniAppSession, currentUser: User) {
 
 const IDLE: SubmissionStatus = { kind: 'idle' };
 
-const AppViewer: React.FC<{
+/** The running app as a student sees it; exported for the Playground's sample screen. */
+export const AppViewer: React.FC<{
   session: MiniAppSession;
   /** The student's period is shut: cover the app and hold submissions. */
   paused?: boolean;

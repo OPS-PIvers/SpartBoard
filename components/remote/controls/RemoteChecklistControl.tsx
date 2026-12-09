@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import { WidgetData, ChecklistConfig, ChecklistItem } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteChecklistControlProps {
   widget: WidgetData;
@@ -42,9 +43,9 @@ export const RemoteChecklistControl: React.FC<RemoteChecklistControlProps> = ({
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between px-4 py-3 shrink-0 border-b border-white/10">
         <div className="flex flex-col">
-          <span className="text-white/60 text-xs uppercase tracking-widest font-bold">
+          <SectionLabel as="span" size="xs" tone="onDark" block={false}>
             Checklist
-          </span>
+          </SectionLabel>
           <span className="text-white/40 text-xs">
             {completedCount} / {items.length} done
           </span>
