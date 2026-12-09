@@ -352,6 +352,45 @@ describe('RunAssignedTab', () => {
     }
   );
 
+  it.each([
+    ['list', {}],
+    ['page', { split: { kindLabel: 'App', searchPlaceholder: 'Search' } }],
+  ])(
+    'a finished run with published scores counts its real submissions per class (%s)',
+    async (view, extra) => {
+      const a = ma({
+        status: 'inactive',
+        scoreVisibility: 'score-only',
+        periodAccess: {
+          p1: row('P1', { closedAt: NOW - 1000 }),
+          p2: row('P2', { closedAt: NOW - 1000 }),
+        },
+      });
+      const sub = (classId: string): AssignedResponse => ({
+        classId,
+        started: true,
+        submitted: true,
+      });
+      renderTab(
+        [a],
+        { a1: [sub('p1'), sub('p1'), sub('p1'), sub('p2'), sub('p2')] },
+        undefined,
+        undefined,
+        { classCounts: () => true, ...extra }
+      );
+      const finished = screen.queryByRole('button', { name: /^Finished/ });
+      if (finished) await userEvent.click(finished);
+      if (view === 'list')
+        await userEvent.click(
+          screen.getByRole('button', { name: /Details for/ })
+        );
+      else await userEvent.click(screen.getAllByText('Fractions app')[0]);
+      expect(await screen.findByText(/\b3 submitted/)).toBeTruthy();
+      expect(screen.getByText(/\b2 submitted/)).toBeTruthy();
+      expect(screen.queryByText(/\b0 submitted/)).toBeNull();
+    }
+  );
+
   it('an ended row from before the Assigned tab is Finished', () => {
     renderTab([ma({ status: 'inactive' })]);
     expect(screen.getByText('Nothing active')).toBeTruthy();

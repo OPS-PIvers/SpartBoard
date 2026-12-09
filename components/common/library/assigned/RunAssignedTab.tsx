@@ -42,6 +42,7 @@ import { AssignedHeldStudents } from './HeldStudents';
 import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
+import { AssignedCountsRequest, useAskedCounts } from './assignedCounts';
 import {
   classBellText,
   closeText,
@@ -203,8 +204,6 @@ interface RowModel<A> {
   published: boolean;
   /** Still active or paused, so bulk publish skips it. */
   inProgress: boolean;
-  /** False when the responses listener is skipped, so the counts would read zero. */
-  counted: boolean;
   picked: PickedStudents | null;
   /** The footer's close phrase; null when classes close at different times. */
   closes: string | null;
@@ -236,11 +235,18 @@ export function RunAssignedTab<A extends RunAssignment>(
   const now = useNow();
   const assignments = normalize ? stored.map((a) => normalize(a, now)) : stored;
   const wants = (a: A) => wantsLiveData(a, viewOnly(a), publishes?.(a) ?? true);
-  const live = assignments.filter(wants);
-  const responsesById = useRunResponses(live, responsesPath, toResponses);
+  const [asked, askCounts] = useAskedCounts();
+  // Finished rows load responses only once a class count is on screen.
+  const loads = (a: A) => wants(a) || (!viewOnly(a) && asked.has(a.id));
+  const responsesById = useRunResponses(
+    assignments.filter(loads),
+    responsesPath,
+    toResponses
+  );
 
   const rows: RowModel<A>[] = assignments.map((a) => {
-    const responses = wants(a) ? (responsesById[a.id] ?? null) : [];
+    const loaded = loads(a) ? (responsesById[a.id] ?? null) : null;
+    const responses = wants(a) ? loaded : (loaded ?? []);
     const bellFor = (access: { rosterId?: string }) =>
       todaysBell(access, rosters, featurePermissions, now);
     const sizeOf = (rosterId: string | undefined) => {
@@ -267,6 +273,7 @@ export function RunAssignedTab<A extends RunAssignment>(
       toInput(a, {
         responses,
         needsGrading: 0,
+        countsKnown: loaded != null || viewOnly(a),
         classSizes: sizes,
         bellFor,
       }),
@@ -280,7 +287,6 @@ export function RunAssignedTab<A extends RunAssignment>(
       viewOnly: viewOnly(a),
       published: scoresShown(a.scoreVisibility),
       inProgress: runStatus(a.status) !== 'inactive',
-      counted: wants(a),
       picked,
       closes: closeText(
         a,
@@ -310,7 +316,7 @@ export function RunAssignedTab<A extends RunAssignment>(
 
   if (split)
     return (
-      <>
+      <AssignedCountsRequest.Provider value={askCounts}>
         <AssignedSplitTab<RowModel<A>>
           rows={rows}
           titleOf={(r) => props.title(r.assignment)}
@@ -334,47 +340,54 @@ export function RunAssignedTab<A extends RunAssignment>(
           )}
         />
         {footer}
-      </>
+      </AssignedCountsRequest.Provider>
     );
 
   return (
-    <div className="flex flex-col">
-      <AssignedList<RowModel<A>>
-        items={rows}
-        titleOf={(r) => props.title(r.assignment)}
-        targetsOf={(r) => r.assignment}
-        rosters={rosters}
-        loading={loading}
-        pinnedId={fresh?.id ?? null}
-        emptyTitle={emptyTitle}
-        emptySub={emptySub}
-        tourWidgetType={tourWidgetType}
-        bulk={
-          onBulkDelete
-            ? {
-                remove: (rs) => onBulkDelete(rs.map((r) => r.assignment)),
-                publish: onBulkPublish
-                  ? (rs) => onBulkPublish(rs.map((r) => r.assignment))
-                  : undefined,
-                canPublish: (r) => publishes?.(r.assignment) ?? true,
-              }
-            : undefined
-        }
-        renderLeftOpen={(row, cls, index, leaveOpen) => (
-          <RunLeftOpenHost<A>
-            row={row}
-            cls={cls}
-            index={index}
-            onLeaveOpen={leaveOpen}
-            {...props}
-          />
-        )}
-        renderRow={(row, index) => (
-          <RunAssignedRowHost<A> row={row} index={index} now={now} {...props} />
-        )}
-      />
-      {footer}
-    </div>
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <div className="flex flex-col">
+        <AssignedList<RowModel<A>>
+          items={rows}
+          titleOf={(r) => props.title(r.assignment)}
+          targetsOf={(r) => r.assignment}
+          rosters={rosters}
+          loading={loading}
+          pinnedId={fresh?.id ?? null}
+          emptyTitle={emptyTitle}
+          emptySub={emptySub}
+          tourWidgetType={tourWidgetType}
+          bulk={
+            onBulkDelete
+              ? {
+                  remove: (rs) => onBulkDelete(rs.map((r) => r.assignment)),
+                  publish: onBulkPublish
+                    ? (rs) => onBulkPublish(rs.map((r) => r.assignment))
+                    : undefined,
+                  canPublish: (r) => publishes?.(r.assignment) ?? true,
+                }
+              : undefined
+          }
+          renderLeftOpen={(row, cls, index, leaveOpen) => (
+            <RunLeftOpenHost<A>
+              row={row}
+              cls={cls}
+              index={index}
+              onLeaveOpen={leaveOpen}
+              {...props}
+            />
+          )}
+          renderRow={(row, index) => (
+            <RunAssignedRowHost<A>
+              row={row}
+              index={index}
+              now={now}
+              {...props}
+            />
+          )}
+        />
+        {footer}
+      </div>
+    </AssignedCountsRequest.Provider>
   );
 }
 
@@ -637,8 +650,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
 
   // Responses that carry no class can't be counted per class, so the line shows the total.
   const turnsIn = submits ? submits(a) : true;
-  const counts =
-    turnsIn && row.counted && (classCounts ? classCounts(a) : true);
+  const counts = turnsIn && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
   // Published rows skip the responses listener, so the text reads the doc.
   const detail: string | undefined =

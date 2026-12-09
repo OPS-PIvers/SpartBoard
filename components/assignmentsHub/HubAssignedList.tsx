@@ -1,4 +1,10 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -73,6 +79,10 @@ import {
   type UnifiedAssignmentRow,
   type UnifiedAssignmentSources,
 } from './useUnifiedAssignments';
+import {
+  AssignedCountsRequest,
+  useAskedCounts,
+} from '@/components/common/library/assigned/assignedCounts';
 
 const HUB = 'assignments-hub';
 /** The hub has no monitor or grader of its own, so its main button only lets a class in or shows the roster. */
@@ -250,30 +260,41 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
     () => (meta: QuizMetadata) => loadQuizData(meta.driveFileId),
     [loadQuizData]
   );
-  const { rows: quizRows, now } = useQuizAssignedRows(
-    sources.quiz.assignments,
-    quizzes,
-    loadQuiz,
-    rosters
-  );
+  const {
+    rows: quizRows,
+    now,
+    askCounts: askQuizCounts,
+  } = useQuizAssignedRows(sources.quiz.assignments, quizzes, loadQuiz, rosters);
 
   const runs = useOtherRuns(sources);
+  const [asked, askOtherCounts] = useAskedCounts();
+  const askCounts = useCallback(
+    (id: string) => {
+      askQuizCounts(id);
+      askOtherCounts(id);
+    },
+    [askQuizCounts, askOtherCounts]
+  );
 
-  const livePaths = useMemo(
+  // Finished rows load responses only once a class count is on screen.
+  const loadedPaths = useMemo(
     () =>
       runs
-        .filter((r) => wantsLiveData(r.run))
+        .filter((r) => wantsLiveData(r.run) || asked.has(r.run.id))
         .map((r) => pathOf(r.kind, r.run.sessionId ?? r.run.id)),
-    [runs]
+    [runs, asked]
   );
-  const responsesByPath = useResponsesByPath(livePaths);
+  const responsesByPath = useResponsesByPath(loadedPaths);
 
   const otherRows = useMemo<OtherRowModel[]>(
     () =>
       runs.map(({ kind, title, run, adapt }) => {
-        const docs = wantsLiveData(run)
-          ? (responsesByPath[pathOf(kind, run.sessionId ?? run.id)] ?? null)
-          : [];
+        const live = wantsLiveData(run);
+        const loaded =
+          live || asked.has(run.id)
+            ? (responsesByPath[pathOf(kind, run.sessionId ?? run.id)] ?? null)
+            : null;
+        const docs = live ? loaded : (loaded ?? []);
         const classKeys = Object.keys(run.periodAccess ?? {});
         const counted = docs
           ? tally(kind, docs, classKeys.length === 1 ? classKeys[0] : undefined)
@@ -297,7 +318,8 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
         const picked = pickedStudents(run, rosters);
         const extras: AssignedExtras = {
           responses: counted?.responses ?? null,
-          needsGrading: counted?.needsGrading ?? null,
+          needsGrading: live ? (counted?.needsGrading ?? null) : 0,
+          countsKnown: loaded != null,
           classSizes: picked
             ? pickedClassSizes(picked, run.periodAccess, classSizes)
             : classSizes,
@@ -314,7 +336,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
           picked,
         };
       }),
-    [runs, responsesByPath, rosters, featurePermissions, now]
+    [runs, responsesByPath, rosters, featurePermissions, now, asked]
   );
 
   const items = useMemo<HubItem[]>(() => {
@@ -344,52 +366,54 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
     tourFieldAttr('assignments-hub.row', HUB, `row-${index + 1}`);
 
   return (
-    <AssignedList<HubItem>
-      items={items}
-      titleOf={(i) =>
-        'quiz' in i ? i.quiz.assignment.quizTitle : i.other.title
-      }
-      targetsOf={(i) => ('quiz' in i ? i.quiz.assignment : i.other.run)}
-      rosters={rosters}
-      loading={loading}
-      emptyTitle="Nothing active"
-      emptySub=""
-      tourWidgetType={HUB}
-      renderRow={(item, index) =>
-        'quiz' in item ? (
-          <QuizAssignedRowHost
-            row={item.quiz}
-            index={index}
-            now={now}
-            rosters={rosters}
-            lifecycle={quizLifecycle}
-            onMonitor={monitor(item.quiz.id)}
-            onResults={monitor(item.quiz.id)}
-            legacyPrimary={() => null}
-            menu={() => []}
-            tourWidgetType={HUB}
-            mainKinds={HUB_MAIN_KINDS}
-            meta={<KindMeta label={kindLabel('quiz')} />}
-            selected={selectedId === item.quiz.id}
-            onSelect={pick(item.quiz.id)}
-            selectAnchor={rowAnchor(index)}
-          />
-        ) : (
-          <OtherRowHost
-            row={item.other}
-            index={index}
-            now={now}
-            rosters={rosters}
-            actions={kindActions[item.other.kind] ?? null}
-            meta={<KindMeta label={kindLabel(item.other.kind)} />}
-            selected={selectedId === item.other.id}
-            onSelect={pick(item.other.id)}
-            onMonitor={monitor(item.other.id)}
-            selectAnchor={rowAnchor(index)}
-          />
-        )
-      }
-    />
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <AssignedList<HubItem>
+        items={items}
+        titleOf={(i) =>
+          'quiz' in i ? i.quiz.assignment.quizTitle : i.other.title
+        }
+        targetsOf={(i) => ('quiz' in i ? i.quiz.assignment : i.other.run)}
+        rosters={rosters}
+        loading={loading}
+        emptyTitle="Nothing active"
+        emptySub=""
+        tourWidgetType={HUB}
+        renderRow={(item, index) =>
+          'quiz' in item ? (
+            <QuizAssignedRowHost
+              row={item.quiz}
+              index={index}
+              now={now}
+              rosters={rosters}
+              lifecycle={quizLifecycle}
+              onMonitor={monitor(item.quiz.id)}
+              onResults={monitor(item.quiz.id)}
+              legacyPrimary={() => null}
+              menu={() => []}
+              tourWidgetType={HUB}
+              mainKinds={HUB_MAIN_KINDS}
+              meta={<KindMeta label={kindLabel('quiz')} />}
+              selected={selectedId === item.quiz.id}
+              onSelect={pick(item.quiz.id)}
+              selectAnchor={rowAnchor(index)}
+            />
+          ) : (
+            <OtherRowHost
+              row={item.other}
+              index={index}
+              now={now}
+              rosters={rosters}
+              actions={kindActions[item.other.kind] ?? null}
+              meta={<KindMeta label={kindLabel(item.other.kind)} />}
+              selected={selectedId === item.other.id}
+              onSelect={pick(item.other.id)}
+              onMonitor={monitor(item.other.id)}
+              selectAnchor={rowAnchor(index)}
+            />
+          )
+        }
+      />
+    </AssignedCountsRequest.Provider>
   );
 };
 

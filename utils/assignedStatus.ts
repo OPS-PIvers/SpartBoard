@@ -90,6 +90,8 @@ export interface AssignedInput {
   /** False where the kind or mode never publishes scores. */
   publishesScores: boolean;
   scoresPublished: boolean;
+  /** False while the responses behind the class counts are unread; rows hide the counts. */
+  countsKnown?: boolean;
 }
 
 export interface AssignedClass {
@@ -186,6 +188,8 @@ export interface AssignedStatus {
   action: AssignedMainAction;
   /** D13 order; compare with `compareAssigned`. */
   sortKey: { group: number; at: number };
+  /** False while the class counts would read zero only because responses are unread. */
+  countsKnown: boolean;
 }
 
 /** D24/D21: the class is finished, by a teacher Close or its close time; Ready is not. */
@@ -494,6 +498,7 @@ export function deriveAssignedStatus(
     line,
     action,
     sortKey,
+    countsKnown: item.countsKnown ?? true,
   };
 }
 
@@ -534,6 +539,8 @@ export interface AssignedExtras {
   classSizes?: Readonly<Record<string, number>>;
   /** Today's bell window for a roster (`todaysBell` from `hooks/usePeriodAccess`). */
   bellFor?: (access: Pick<PeriodAccess, 'rosterId'>) => EpochWindow | null;
+  /** Defaults to responses being loaded; false keeps a finished row's grading but hides its counts. */
+  countsKnown?: boolean;
 }
 
 /** The assignment doc fields every kind shares, as the core builder reads them. */
@@ -620,6 +627,7 @@ export function buildAssignedInput(
     needsGrading: extras.responses == null ? null : extras.needsGrading,
     publishesScores: fields.publishesScores,
     scoresPublished: fields.scoresPublished,
+    countsKnown: extras.countsKnown ?? extras.responses != null,
   };
 }
 

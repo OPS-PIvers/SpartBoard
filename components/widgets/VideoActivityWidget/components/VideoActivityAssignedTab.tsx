@@ -80,6 +80,10 @@ import {
 import { VaAssignedFixture } from './vaAssignedFixture';
 import { finalizeRunVideoResponses } from '../videoClassTurnIn';
 import { END_TURN_IN_DELAY_MS } from '@/utils/quizFinalizeOpenResponses';
+import {
+  AssignedCountsRequest,
+  useAskedCounts,
+} from '@/components/common/library/assigned/assignedCounts';
 
 /** The D24 and D5 marks the Assigned tab writes on a VA assignment doc. */
 type MarkedAssignment = VideoActivityAssignment & {
@@ -307,11 +311,18 @@ export const VideoActivityAssignedTab: React.FC<
 }) => {
   const { featurePermissions, user } = useAuth();
   const now = useNow();
-  const liveIds = useMemo(
-    () => assignments.filter(wantsLiveData).map((a) => a.id),
-    [assignments]
+  const [asked, askCounts] = useAskedCounts();
+  // Finished rows load responses only once a class count is on screen.
+  const loadedIds = useMemo(
+    () =>
+      assignments
+        .filter(
+          (a) => wantsLiveData(a) || (a.mode !== 'view-only' && asked.has(a.id))
+        )
+        .map((a) => a.id),
+    [assignments, asked]
   );
-  const responsesById = useResponsesById(liveIds);
+  const responsesById = useResponsesById(loadedIds);
 
   // A live run's asked questions grow while it runs, so its key is read again once it ends.
   const gradingKeys = useMemo(
@@ -330,9 +341,13 @@ export const VideoActivityAssignedTab: React.FC<
   const rows: RowModel[] = useMemo(
     () =>
       assignments.map((a: MarkedAssignment) => {
-        const responses = wantsLiveData(a) ? (responsesById[a.id] ?? null) : [];
-        let needsGrading: number | null = null;
-        if (responses) {
+        const live = wantsLiveData(a);
+        const loaded =
+          live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
+        // A finished row keeps grading as done; its responses only feed the counts.
+        const responses = live ? loaded : (loaded ?? []);
+        let needsGrading: number | null = live ? null : 0;
+        if (live && responses) {
           const completed = responses.filter((r) => toGrade(a, r));
           if (completed.length === 0) needsGrading = 0;
           else {
@@ -369,12 +384,14 @@ export const VideoActivityAssignedTab: React.FC<
           videoActivityAssignedInput(a, {
             responses: responses?.map(videoActivityAssignedResponse) ?? null,
             needsGrading,
+            countsKnown: loaded != null || (!live && a.mode === 'view-only'),
             classSizes: sizes,
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }),
           now
         );
         const owesTurnIn =
+          live &&
           !isLive(a) &&
           closedSingleLine(a) &&
           (responses ?? []).some(
@@ -411,6 +428,7 @@ export const VideoActivityAssignedTab: React.FC<
       rosters,
       featurePermissions,
       now,
+      asked,
     ]
   );
 
@@ -454,74 +472,78 @@ export const VideoActivityAssignedTab: React.FC<
 
   if (split)
     return (
-      <AssignedSplitTab<RowModel>
-        rows={rows}
-        titleOf={vaTitleOf}
+      <AssignedCountsRequest.Provider value={askCounts}>
+        <AssignedSplitTab<RowModel>
+          rows={rows}
+          titleOf={vaTitleOf}
+          rosters={rosters}
+          now={now}
+          loading={loading}
+          kindLabel="Activity"
+          searchPlaceholder="Search activities"
+          emptyTitle={emptyTitle}
+          emptySub={emptySub}
+          tourWidgetType="video-activity"
+          host={(row, index, classKey) => (
+            <VideoActivityAssignedRowHost
+              key={`${row.id}:${classKey ?? ''}`}
+              row={row}
+              index={index}
+              now={now}
+              rosters={rosters}
+              lifecycle={lifecycle}
+              classKey={classKey}
+              {...handlers}
+            />
+          )}
+        />
+      </AssignedCountsRequest.Provider>
+    );
+
+  return (
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <AssignedList<RowModel>
+        items={rows}
+        titleOf={(r) => r.assignment.activityTitle}
+        targetsOf={(r) => r.assignment}
         rosters={rosters}
-        now={now}
         loading={loading}
-        kindLabel="Activity"
-        searchPlaceholder="Search activities"
+        pinnedId={freshPin}
         emptyTitle={emptyTitle}
         emptySub={emptySub}
         tourWidgetType="video-activity"
-        host={(row, index, classKey) => (
+        bulk={
+          onBulkDelete
+            ? {
+                remove: (rs) => onBulkDelete(rs.map((r) => r.assignment)),
+                publish: onBulkPublish
+                  ? (rs) => onBulkPublish(rs.map((r) => r.assignment))
+                  : undefined,
+              }
+            : undefined
+        }
+        renderLeftOpen={(row, cls, index, leaveOpen) => (
+          <VideoActivityLeftOpenHost
+            row={row}
+            cls={cls}
+            index={index}
+            rosters={rosters}
+            lifecycle={lifecycle}
+            onLeaveOpen={leaveOpen}
+          />
+        )}
+        renderRow={(row, index) => (
           <VideoActivityAssignedRowHost
-            key={`${row.id}:${classKey ?? ''}`}
             row={row}
             index={index}
             now={now}
             rosters={rosters}
             lifecycle={lifecycle}
-            classKey={classKey}
             {...handlers}
           />
         )}
       />
-    );
-
-  return (
-    <AssignedList<RowModel>
-      items={rows}
-      titleOf={(r) => r.assignment.activityTitle}
-      targetsOf={(r) => r.assignment}
-      rosters={rosters}
-      loading={loading}
-      pinnedId={freshPin}
-      emptyTitle={emptyTitle}
-      emptySub={emptySub}
-      tourWidgetType="video-activity"
-      bulk={
-        onBulkDelete
-          ? {
-              remove: (rs) => onBulkDelete(rs.map((r) => r.assignment)),
-              publish: onBulkPublish
-                ? (rs) => onBulkPublish(rs.map((r) => r.assignment))
-                : undefined,
-            }
-          : undefined
-      }
-      renderLeftOpen={(row, cls, index, leaveOpen) => (
-        <VideoActivityLeftOpenHost
-          row={row}
-          cls={cls}
-          index={index}
-          rosters={rosters}
-          lifecycle={lifecycle}
-          onLeaveOpen={leaveOpen}
-        />
-      )}
-      renderRow={(row, index) => (
-        <VideoActivityAssignedRowHost
-          row={row}
-          index={index}
-          now={now}
-          rosters={rosters}
-          lifecycle={lifecycle}
-          {...handlers}
-        />
-      )}
-    />
+    </AssignedCountsRequest.Provider>
   );
 };
 
