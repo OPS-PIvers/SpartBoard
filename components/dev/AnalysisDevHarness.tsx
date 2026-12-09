@@ -3,11 +3,17 @@
 import React, { useMemo, useState } from 'react';
 import type { ClassRoster, Student } from '@/types';
 import {
+  DEFAULT_GRADEBOOK_SETTINGS,
   DEFAULT_PROFICIENCY_SCALE,
+  type CourseProficiency,
   type GradebookKind,
   type GradeIndexRow,
 } from '@/utils/gradebook/gradebookCore';
-import { AnalysisPage } from '@/components/analysis/AnalysisRouteHost';
+import {
+  AnalysisPage,
+  type AnalysisProficiency,
+} from '@/components/analysis/AnalysisRouteHost';
+import { courseProficiencyFor } from '@/utils/analysis/courseProficiency';
 import type { AnalysisSource } from '@/hooks/analysis/useAnalysisSource';
 import type { GradebookRostersState } from '@/hooks/useGradebookRoster';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -295,6 +301,36 @@ export const AnalysisDevHarness: React.FC = () => {
     }),
     [joins]
   );
+  const [saved, setSaved] = useState<Map<string, CourseProficiency>>(
+    () => new Map()
+  );
+  const proficiency: AnalysisProficiency = useMemo(
+    () => ({
+      scaleOptions: [
+        {
+          value: 'district',
+          label: 'District scale',
+          scale: DEFAULT_PROFICIENCY_SCALE,
+        },
+        { value: 'custom', label: 'Custom', scale: null },
+      ],
+      districtScale: DEFAULT_PROFICIENCY_SCALE,
+      valueFor: (id) =>
+        courseProficiencyFor(id, saved, () => ({
+          body: DEFAULT_GRADEBOOK_SETTINGS,
+        })),
+      courses: [{ name: 'English 8', rosterIds: ['r-p1', 'r-p4'] }],
+      save: (ids, value) => {
+        setSaved((m) => {
+          const next = new Map(m);
+          ids.forEach((id) => next.set(id, { ...value, updatedAt: NOW }));
+          return next;
+        });
+        return Promise.resolve();
+      },
+    }),
+    [saved]
+  );
   return (
     <AuthContext.Provider value={mockAuth}>
       <AnalysisPage
@@ -303,6 +339,7 @@ export const AnalysisDevHarness: React.FC = () => {
         source={source}
         joined={joined}
         gradebookOn={false}
+        proficiency={proficiency}
         now={NOW}
       />
     </AuthContext.Provider>

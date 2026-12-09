@@ -4504,6 +4504,13 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'gradebook.settings.combine-evidence': [
       'guidedLearning.gradebook.settings',
     ],
+    'gradebook.settings.proficiency-analysis': [
+      'guidedLearning.gradebook.settings',
+    ],
+    'analysis.proficiency': ['board.analysis'],
+    'analysis.proficiency-close': ['board.analysis'],
+    'analysis.proficiency-scale': ['board.analysis'],
+    'analysis.proficiency-method': ['board.analysis'],
     'analysis.filter-class': ['board.analysis'],
     'analysis.filter-assignments': ['board.analysis'],
     'analysis.filter-assignments-search': ['board.analysis'],

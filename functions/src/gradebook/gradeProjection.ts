@@ -4,6 +4,8 @@ import {
   DEFAULT_ATTEMPT_POLICY,
   DEFAULT_GRADEBOOK_SETTINGS,
   DEFAULT_PROFICIENCY_SCALE,
+  parseCourseProficiency,
+  withCourseProficiency,
   GRADEBOOK_COLLECTIONS,
   ORG_GRADEBOOK_SETTINGS_ID,
   PLC_GRADEBOOK_META_ID,
@@ -162,6 +164,11 @@ export async function loadClassSettings(
       const cfg = await db.doc(path).get();
       if (cfg.exists) settings = parseSettings(cfg.data());
     }
+    // ANALYSIS.md D12: the Course setting saved on the class wins, so levels match the teacher's view.
+    settings = withCourseProficiency(
+      settings,
+      parseCourseProficiency(cls.data()?.proficiency)
+    );
   }
   if (!settings.studentVisibility.standards)
     return { settings, scale: DEFAULT_PROFICIENCY_SCALE };

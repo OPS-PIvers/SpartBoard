@@ -24,6 +24,24 @@ import {
   type AnalysisClass,
 } from '@/utils/analysis/buildAnalysisData';
 import { AnalysisView } from './AnalysisView';
+import { ProficiencyDialog } from './ProficiencyDialog';
+import { Button } from '@/components/common/Button';
+import {
+  useGradebookSettings,
+  type GradebookScaleOption,
+} from '@/hooks/useGradebookSettings';
+import { useCourses } from '@/hooks/useCourses';
+import {
+  courseProficiencyFor,
+  courseRosterIds,
+  scaleForChoice,
+  type CourseProficiencyValue,
+} from '@/utils/analysis/courseProficiency';
+import type {
+  GradebookScaleChoice,
+  ProficiencyMethod,
+  ProficiencyScale,
+} from '@/utils/gradebook/gradebookCore';
 import { useAnalysisKinds } from './analysisKinds';
 
 const ALL = 'all';
@@ -73,6 +91,19 @@ export const AnalysisRouteHost: React.FC = () => {
   const { user, orgId, selectedBuildings, canAccessFeature } = useAuth();
   const { rosters } = useDashboard();
   const uid = user?.uid ?? null;
+  const gb = useGradebookSettings(!!uid);
+  const { courses } = useCourses(!!uid);
+  const proficiency: AnalysisProficiency = useMemo(
+    () => ({
+      scaleOptions: gb.scaleOptions,
+      districtScale: gb.districtScale,
+      valueFor: (id) =>
+        courseProficiencyFor(id, gb.classProficiency, gb.configForClass),
+      courses,
+      save: gb.setCourseProficiency,
+    }),
+    [gb, courses]
+  );
   const source = useAnalysisSource(uid, orgId, selectedBuildings);
   const eligible = useMemo(() => rosters.filter(isGradebookRoster), [rosters]);
   const joined = useGradebookRosters(eligible, !!uid);
@@ -84,10 +115,25 @@ export const AnalysisRouteHost: React.FC = () => {
       source={source}
       joined={joined}
       gradebookOn={canAccessFeature('gradebook')}
+      proficiency={proficiency}
       now={now}
     />
   );
 };
+
+export interface AnalysisProficiency {
+  scaleOptions: GradebookScaleOption[];
+  districtScale: ProficiencyScale;
+  valueFor: (rosterId: string) => CourseProficiencyValue;
+  courses: readonly { name: string; rosterIds: string[] }[];
+  save: (
+    rosterIds: string[],
+    value: { scale: GradebookScaleChoice; method: ProficiencyMethod }
+  ) => Promise<void>;
+}
+
+const initialClass = (): string =>
+  new URLSearchParams(window.location.search).get('class') ?? ALL;
 
 /** The Analysis page body from loaded data; the dev harness renders it on fixtures. */
 export const AnalysisPage: React.FC<{
@@ -96,8 +142,9 @@ export const AnalysisPage: React.FC<{
   source: AnalysisSource;
   joined: GradebookRostersState;
   gradebookOn: boolean;
+  proficiency: AnalysisProficiency;
   now: number;
-}> = ({ uid, allRosters, source, joined, gradebookOn, now }) => {
+}> = ({ uid, allRosters, source, joined, gradebookOn, proficiency, now }) => {
   const kinds = useAnalysisKinds();
   const lookup = useTargetLookup();
   const close = useCallback(() => spaNavigate('/'), []);
@@ -109,8 +156,28 @@ export const AnalysisPage: React.FC<{
         .sort((a, b) => a.name.localeCompare(b.name)),
     [allRosters]
   );
-  const [classId, setClassId] = useState(ALL);
+  const [classId, setClassId] = useState(initialClass);
   const selected = rosters.find((r) => r.id === classId) ?? null;
+  const [profOpen, setProfOpen] = useState(false);
+  const { addToast } = useDashboard();
+
+  // ANALYSIS.md D11: one Class reads its Course setting; All classes uses the district scale.
+  const course = selected
+    ? courseRosterIds(
+        selected.id,
+        proficiency.courses,
+        new Set(rosters.map((r) => r.id))
+      )
+    : null;
+  const prof = selected ? proficiency.valueFor(selected.id) : null;
+  const scale = prof
+    ? scaleForChoice(
+        prof.scale,
+        proficiency.scaleOptions,
+        proficiency.districtScale
+      )
+    : source.scale;
+  const method = prof?.method ?? DEFAULT_GRADEBOOK_SETTINGS.method;
 
   const classOf = useCallback(
     (id: string): AnalysisClass[] => {
@@ -240,8 +307,21 @@ export const AnalysisPage: React.FC<{
           categories={null}
           flags={[]}
           kinds={kinds}
-          method={settings.method}
-          scale={source.scale}
+          method={method}
+          scale={scale}
+          actions={
+            selected ? (
+              <Button
+                variant="quiet"
+                size="sm"
+                textCase="sentence"
+                {...tourAttr('analysis.proficiency')}
+                onClick={() => setProfOpen(true)}
+              >
+                Proficiency
+              </Button>
+            ) : null
+          }
           targets={targets}
           periods={source.periods}
           scope={{
@@ -280,5 +360,26 @@ export const AnalysisPage: React.FC<{
       </div>
     );
   }
-  return <AnalysisShell onClose={close}>{body}</AnalysisShell>;
+  return (
+    <AnalysisShell onClose={close}>
+      {body}
+      {profOpen && selected && prof && course && (
+        <ProficiencyDialog
+          name={selected.name}
+          courseName={course.courseName}
+          value={prof}
+          scaleOptions={proficiency.scaleOptions}
+          onChange={(next) =>
+            proficiency
+              .save(course.rosterIds, {
+                scale: next.scale,
+                method: next.method,
+              })
+              .catch(() => addToast('Could not save. Try again.', 'error'))
+          }
+          onClose={() => setProfOpen(false)}
+        />
+      )}
+    </AnalysisShell>
+  );
 };

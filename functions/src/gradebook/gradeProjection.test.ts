@@ -25,6 +25,7 @@ import { __resetGradeIndexEnabledCache } from './gradeIndex';
 import {
   __setClassEnrollmentCheck,
   configPathFor,
+  loadClassSettings,
   parseMark,
   parseSettings,
   projectRow,
@@ -808,6 +809,41 @@ describe('parsing', () => {
       standards: true,
     });
     expect(s.flags.map((f) => f.id)).toContain('missing');
+  });
+
+  it('lets the Course setting on the class win over its configuration (ANALYSIS.md D12)', async () => {
+    const stub = makeStubFirestore({
+      'users/t1/gradebook_settings/cfg': {
+        studentVisibility: { standards: true },
+        method: 'highest',
+      },
+      'users/t1/gradebook_classes/r1': {
+        configRef: { source: 'personal', configId: 'cfg' },
+        proficiency: {
+          scale: {
+            source: 'custom',
+            scale: {
+              levels: [
+                { name: 'Meets', min: 90, color: 'emerald' },
+                { name: 'Not yet', min: 0, color: 'rose' },
+              ],
+            },
+          },
+          method: 'mean',
+          updatedAt: 1,
+        },
+      },
+      'users/t1/gradebook_classes/r2': {
+        configRef: { source: 'personal', configId: 'cfg' },
+        proficiency: { scale: { source: 'nope' }, method: 'mean' },
+      },
+    });
+    const db = stub.db as unknown as Db;
+    const saved = await loadClassSettings(db, 't1', 'r1');
+    expect(saved.settings.method).toBe('mean');
+    expect(saved.scale.levels.map((l) => l.min)).toEqual([90, 0]);
+    const seeded = await loadClassSettings(db, 't1', 'r2');
+    expect(seeded.settings.method).toBe('highest');
   });
 
   it('drops a malformed publish override', () => {
