@@ -5315,7 +5315,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       };
 
       const listen = () => {
-        unsubscribe = subscribeToSharedBoard(shareId, (remote) => {
+        unsubscribe = subscribeToSharedBoard(shareId, (remote, meta) => {
+          if (remote && meta?.pending) {
+            // A server-read share may mirror; our unaccepted write is baselined by the mirror's result.
+            if (!meta.fromCache) sharedSnapshotSeenRef.current.add(shareId);
+            return;
+          }
           sharedSnapshotSeenRef.current.add(shareId);
           latest = remote;
           if (remote) {
