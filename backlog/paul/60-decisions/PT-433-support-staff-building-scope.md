@@ -1,0 +1,2 @@
+- [ ] **PT-433 🤖 Which students a building admin can add to a Support staff caseload** (AB-485). Today a building admin's scope is the grade range of their buildings, so two buildings that serve the same grades can add each other's students. Scope it by the student's own school in ClassLink, or keep the building grade range? Recommended: the student's school.
+  > Ask me on a decision card whether a building admin's Support staff scope should be the student's ClassLink school or the building grade range. Write my answer into AB-485 and move it to Ready.

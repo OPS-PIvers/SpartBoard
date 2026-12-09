@@ -6,6 +6,12 @@ import {
 } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+} from 'crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -58,10 +64,22 @@ const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
 const MAX_SEARCH_RESULTS = 25;
 const MAX_SUGGESTED = 300;
 const MAX_LISTED = 500;
-// A building admin's rows are filtered after the read, so they scan a wider slice.
-const MAX_SCANNED_FOR_BUILDING = 3000;
+// A building admin's rows are filtered after the read, so one page scans a wider slice.
+const MAX_SCANNED_FOR_BUILDING = 1000;
+const LIST_READ_PAGE = 100;
+// Firestore caps an `in` filter at 30 values.
+const IN_CHUNK = 30;
+// A building admin's list cursor is sealed, so it never names an entry outside their scope.
+const CURSOR_TTL_MS = 15 * 60 * 1000;
+const MAX_CURSOR_LENGTH = 2000;
+// Save the nightly refresh's place this often, so a timeout never repeats the slice.
+const SYNC_CHECKPOINT_EVERY = 50;
 const MAX_RESPOND = 200;
-const SYNC_BUDGET_MS = 8 * 60 * 1000;
+// Leaves the rest of the 540 s timeout for the orphan sweep and saving the cursor.
+const SYNC_BUDGET_MS = 7 * 60 * 1000;
+// Server-only: where the nightly refresh stopped, so the next night starts there.
+const SYNC_RUNS_COLLECTION = 'support_staff_sync_runs';
+const SYNC_CURSOR_DOC = 'caseload';
 
 let depsOverride: AdminRouteDeps | null = null;
 /** Tests swap in fake ClassLink and Auth lookups. */
@@ -196,34 +214,92 @@ export const suggestSupportStaffCaseloadV1 = onCall(
   }
 );
 
-export const listSupportStaffCaseloadV1 = onCall(
-  callableOpts,
-  async (request) => {
-    await assertViewAsAllowed(request, { read: true });
-    const db = admin.firestore();
-    const { scope } = await adminCaller(db, request);
-    const now = Date.now();
-    const [entries, grants, notice] = await Promise.all([
-      db
-        .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
-        .where('schoolYear', '==', schoolYearOf(now))
-        .limit(
-          scope.kind === 'building' ? MAX_SCANNED_FOR_BUILDING : MAX_LISTED
-        )
-        .get(),
-      db
-        .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
-        .where('route', '==', 'admin')
-        .where('schoolYear', '==', schoolYearOf(now))
-        .get(),
-      readNoticeSetting(db),
-    ]);
-    const counts = new Map<
-      string,
-      { classes: number; waiting: number; declined: number }
-    >();
-    for (const g of grants.docs) {
+export interface CaseloadListPage {
+  items: Array<{
+    id: string;
+    entry: SupportStaffCaseloadEntry;
+    student: CaseloadStudent | null;
+  }>;
+  /** Pass back as `after` for the next page; null once every entry is read. */
+  nextCursor: string | null;
+}
+
+/** One page of this year's caseload in id order that the caller's scope may see. */
+export async function readCaseloadPage(
+  db: Firestore,
+  d: AdminRouteDeps,
+  scope: AdminScope,
+  year: string,
+  after: string | null
+): Promise<CaseloadListPage> {
+  const maxScan =
+    scope.kind === 'building' ? MAX_SCANNED_FOR_BUILDING : MAX_LISTED;
+  const items: CaseloadListPage['items'] = [];
+  let cursor = after;
+  let scanned = 0;
+  while (scanned < maxScan) {
+    const size = Math.min(LIST_READ_PAGE, maxScan - scanned);
+    let q = db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .where('schoolYear', '==', year)
+      .orderBy('__name__')
+      .limit(size);
+    if (cursor) q = q.startAfter(cursor);
+    const snap = await q.get();
+    const students = new Map<string, CaseloadStudent | null>();
+    await mapWithConcurrency(snap.docs, 8, async (doc) => {
+      const sid = (doc.data() as SupportStaffCaseloadEntry).studentSourcedId;
+      try {
+        students.set(doc.id, await d.fetchStudent(sid));
+      } catch {
+        students.set(doc.id, null);
+      }
+    });
+    for (const doc of snap.docs) {
+      scanned += 1;
+      cursor = doc.id;
+      const student = students.get(doc.id) ?? null;
+      // A building admin sees only students their buildings serve; an unreadable student is left out for them.
+      if (
+        scope.kind === 'building' &&
+        (!student || !scopeCovers(scope, student))
+      )
+        continue;
+      items.push({
+        id: doc.id,
+        entry: doc.data() as SupportStaffCaseloadEntry,
+        student,
+      });
+      if (items.length >= MAX_LISTED) return { items, nextCursor: cursor };
+    }
+    if (snap.size < size) return { items, nextCursor: null };
+  }
+  return { items, nextCursor: cursor };
+}
+
+/** Admin grant counts for the listed entries only, so a page never reads every grant. */
+async function grantCounts(
+  db: Firestore,
+  ids: string[],
+  year: string
+): Promise<
+  Map<string, { classes: number; waiting: number; declined: number }>
+> {
+  const counts = new Map<
+    string,
+    { classes: number; waiting: number; declined: number }
+  >();
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK)
+    chunks.push(ids.slice(i, i + IN_CHUNK));
+  await mapWithConcurrency(chunks, 4, async (chunk) => {
+    const snap = await db
+      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+      .where('caseloadId', 'in', chunk)
+      .get();
+    for (const g of snap.docs) {
       const data = g.data() as Partial<SupportStaffGrant>;
+      if (data.route !== 'admin' || data.schoolYear !== year) continue;
       if (!data.caseloadId) continue;
       const c = counts.get(data.caseloadId) ?? {
         classes: 0,
@@ -235,36 +311,146 @@ export const listSupportStaffCaseloadV1 = onCall(
       else if (data.approval === 'declined') c.declined += 1;
       counts.set(data.caseloadId, c);
     }
-    const d = deps();
-    const rows: SupportStaffCaseloadRow[] = [];
-    await mapWithConcurrency(entries.docs, 8, async (doc) => {
-      if (rows.length >= MAX_LISTED) return;
-      const e = doc.data() as SupportStaffCaseloadEntry;
-      let student: CaseloadStudent | null;
-      try {
-        student = await d.fetchStudent(e.studentSourcedId);
-      } catch {
-        student = null;
-      }
-      // A building admin sees only students their buildings serve; an unreadable student is left out for them.
-      if (
-        scope.kind === 'building' &&
-        (!student || !scopeCovers(scope, student))
-      )
-        return;
-      if (rows.length >= MAX_LISTED) return;
-      rows.push({
-        id: doc.id,
+  });
+  return counts;
+}
+
+/** The AES-256-GCM key for list cursors, derived from a secret the callables already hold. */
+export function caseloadCursorKey(secret: string): Buffer {
+  return createHmac('sha256', secret)
+    .update('support-staff-caseload-cursor')
+    .digest();
+}
+
+export function sealCaseloadCursor(
+  key: Buffer,
+  email: string,
+  after: string,
+  now: number
+): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const body = Buffer.concat([
+    cipher.update(
+      JSON.stringify({ a: after, e: email, x: now + CURSOR_TTL_MS }),
+      'utf8'
+    ),
+    cipher.final(),
+  ]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+}
+
+/** The entry id a sealed cursor resumes after, or null when it is forged, expired or someone else's. */
+export function openCaseloadCursor(
+  key: Buffer,
+  email: string,
+  token: string,
+  now: number
+): string | null {
+  try {
+    const buf = Buffer.from(token, 'base64url');
+    if (buf.length <= 28) return null;
+    const decipher = createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12));
+    decipher.setAuthTag(buf.subarray(12, 28));
+    const raw = Buffer.concat([
+      decipher.update(buf.subarray(28)),
+      decipher.final(),
+    ]).toString('utf8');
+    const v = JSON.parse(raw) as { a?: unknown; e?: unknown; x?: unknown };
+    if (
+      typeof v.a !== 'string' ||
+      !v.a ||
+      v.a.includes('/') ||
+      v.e !== email ||
+      typeof v.x !== 'number' ||
+      v.x < now
+    )
+      return null;
+    return v.a;
+  } catch {
+    return null;
+  }
+}
+
+/** A page for the caller: district admins page by raw id, building admins only by a sealed cursor. */
+export async function listCaseloadForCaller(
+  db: Firestore,
+  d: AdminRouteDeps,
+  scope: AdminScope,
+  email: string,
+  year: string,
+  rawAfter: string | null,
+  key: Buffer,
+  now: number
+): Promise<CaseloadListPage> {
+  let after: string | null = null;
+  if (rawAfter) {
+    if (scope.kind === 'district') {
+      after = rawAfter.includes('/') ? null : rawAfter;
+    } else {
+      after = openCaseloadCursor(key, email, rawAfter, now);
+    }
+    if (!after) throw new HttpsError('invalid-argument', 'Bad cursor.');
+  }
+  const page = await readCaseloadPage(db, d, scope, year, after);
+  return {
+    items: page.items,
+    nextCursor:
+      page.nextCursor && scope.kind === 'building'
+        ? sealCaseloadCursor(key, email, page.nextCursor, now)
+        : page.nextCursor,
+  };
+}
+
+export const listSupportStaffCaseloadV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const { email, scope } = await adminCaller(db, request);
+    const after =
+      str(
+        (request.data as { after?: unknown } | null)?.after,
+        MAX_CURSOR_LENGTH
+      ) || null;
+    const now = Date.now();
+    const year = schoolYearOf(now);
+    const [page, notice] = await Promise.all([
+      listCaseloadForCaller(
+        db,
+        deps(),
+        scope,
+        email,
+        year,
+        after,
+        caseloadCursorKey(CLASSLINK_CLIENT_SECRET.value()),
+        now
+      ),
+      readNoticeSetting(db),
+    ]);
+    const counts = await grantCounts(
+      db,
+      page.items.map((i) => i.id),
+      year
+    );
+    const rows: SupportStaffCaseloadRow[] = page.items.map(
+      ({ id, entry: e, student }) => ({
+        id,
         staffEmail: e.staffEmail,
         studentSourcedId: e.studentSourcedId,
         studentName: student ? lastFirst(student) : null,
         grade: student ? gradeOf(student) : null,
         addedByEmail: e.addedByEmail,
         addedAt: e.addedAt,
-        ...(counts.get(doc.id) ?? { classes: 0, waiting: 0, declined: 0 }),
-      });
-    });
-    return { entries: rows, notice, district: scope.kind === 'district' };
+        ...(counts.get(id) ?? { classes: 0, waiting: 0, declined: 0 }),
+      })
+    );
+    return {
+      entries: rows,
+      notice,
+      district: scope.kind === 'district',
+      nextCursor: page.nextCursor,
+    };
   }
 );
 
@@ -497,13 +683,14 @@ export interface CaseloadSyncSummary {
   budgetExhausted: boolean;
 }
 
-/** S8: re-expands every caseload entry of this school year against ClassLink. */
+/** S8: re-expands every caseload entry of this school year against ClassLink, going on from where the last run stopped. */
 export async function runCaseloadSync(
   db: Firestore,
   d: AdminRouteDeps,
   now: () => number
 ): Promise<CaseloadSyncSummary> {
   const started = now();
+  const year = schoolYearOf(started);
   const summary: CaseloadSyncSummary = {
     entries: 0,
     added: 0,
@@ -511,19 +698,36 @@ export async function runCaseloadSync(
     errors: 0,
     budgetExhausted: false,
   };
-  const [snap, notice] = await Promise.all([
+  const cursorRef = db.collection(SYNC_RUNS_COLLECTION).doc(SYNC_CURSOR_DOC);
+  const [snap, notice, cursorSnap] = await Promise.all([
     db
       .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
-      .where('schoolYear', '==', schoolYearOf(started))
+      .where('schoolYear', '==', year)
       .get(),
     readNoticeSetting(db),
+    cursorRef.get(),
   ]);
-  for (const doc of snap.docs) {
+  const savedAfter: unknown = cursorSnap.get('after');
+  const after =
+    cursorSnap.get('schoolYear') === year && typeof savedAfter === 'string'
+      ? savedAfter
+      : null;
+  // Id order, starting after last night's stop and wrapping round, so a long tail still gets its turn.
+  const sorted = [...snap.docs].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const startAt = after ? sorted.findIndex((doc) => doc.id > after) : 0;
+  const ordered =
+    startAt > 0
+      ? [...sorted.slice(startAt), ...sorted.slice(0, startAt)]
+      : sorted;
+  let lastDone: string | null = null;
+  let checkpointed = false;
+  for (const doc of ordered) {
     if (now() - started > SYNC_BUDGET_MS) {
       summary.budgetExhausted = true;
       break;
     }
     summary.entries += 1;
+    lastDone = doc.id;
     try {
       const r = await expandCaseload(
         db,
@@ -543,41 +747,56 @@ export async function runCaseloadSync(
         err: String(err),
       });
     }
+    if (summary.entries % SYNC_CHECKPOINT_EVERY === 0) {
+      await cursorRef.set({
+        after: doc.id,
+        schoolYear: year,
+        updatedAt: now(),
+      });
+      checkpointed = true;
+    }
   }
-  // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion).
-  if (!summary.budgetExhausted) {
-    const live = new Set(snap.docs.map((d) => d.id));
-    const admins = await db
-      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
-      .where('route', '==', 'admin')
+  if (summary.budgetExhausted && lastDone !== null) {
+    await cursorRef.set({
+      after: lastDone,
+      schoolYear: year,
+      updatedAt: now(),
+    });
+  } else if (after !== null || checkpointed) {
+    await cursorRef.delete();
+  }
+  // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion). Runs every night.
+  const live = new Set(snap.docs.map((d) => d.id));
+  const admins = await db
+    .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+    .where('route', '==', 'admin')
+    .get();
+  const orphans = new Set<string>();
+  for (const g of admins.docs) {
+    const caseloadId: unknown = g.get('caseloadId');
+    const addedAt: unknown = g.get('addedAt');
+    if (
+      typeof caseloadId === 'string' &&
+      !live.has(caseloadId) &&
+      typeof addedAt === 'number' &&
+      addedAt < started
+    )
+      orphans.add(caseloadId);
+  }
+  for (const id of orphans) {
+    // A just-created entry isn't in this run's snapshot; re-check before deleting.
+    const entry = await db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .doc(id)
       .get();
-    const orphans = new Set<string>();
-    for (const g of admins.docs) {
-      const caseloadId: unknown = g.get('caseloadId');
-      const addedAt: unknown = g.get('addedAt');
-      if (
-        typeof caseloadId === 'string' &&
-        !live.has(caseloadId) &&
-        typeof addedAt === 'number' &&
-        addedAt < started
-      )
-        orphans.add(caseloadId);
-    }
-    for (const id of orphans) {
-      // A just-created entry isn't in this run's snapshot; re-check before deleting.
-      const entry = await db
-        .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
-        .doc(id)
-        .get();
-      if (entry.exists) continue;
-      summary.removed += await deleteCaseloadGrants(
-        db,
-        id,
-        'classlink-sync',
-        now(),
-        'caseload-missing'
-      );
-    }
+    if (entry.exists) continue;
+    summary.removed += await deleteCaseloadGrants(
+      db,
+      id,
+      'classlink-sync',
+      now(),
+      'caseload-missing'
+    );
   }
   return summary;
 }
