@@ -8,6 +8,10 @@ const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast }),
 }));
+const studentSearchOn = vi.hoisted(() => ({ value: false }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ canAccessFeature: () => studentSearchOn.value }),
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }),
 }));
@@ -153,5 +157,58 @@ describe('AssignedList status filter with a class picked', () => {
     ]);
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'publish');
     expect(screen.getByText('row r')).toBeTruthy();
+  });
+});
+
+describe('AssignedList search by student name', () => {
+  const roster = (id: string, first: string, last: string) => ({
+    id,
+    name: id,
+    students: [{ id: first, firstName: first, lastName: last, pin: '01' }],
+    driveFileId: null,
+    studentCount: 1,
+    createdAt: 0,
+  });
+  type Row = AssignedListItem & { rosterIds: string[] };
+  const rows: Row[] = [
+    { ...item('Unit 5 Test'), rosterIds: ['p1'] },
+    { ...item('Unit 6 Test'), rosterIds: ['p2'] },
+  ];
+  const renderSearch = () =>
+    render(
+      <AssignedList<Row>
+        items={rows}
+        loading={false}
+        titleOf={(i) => i.id}
+        targetsOf={(i) => i}
+        rosters={[roster('p1', 'Zoe', 'Adams'), roster('p2', 'Ben', 'Zhang')]}
+        renderRow={(i) => <div>{i.id}</div>}
+        emptyTitle="None"
+        emptySub="None"
+        tourWidgetType="quiz"
+      />
+    );
+
+  it('finds every assignment a typed student has, and titles still match', async () => {
+    studentSearchOn.value = true;
+    renderSearch();
+    const box = screen.getByPlaceholderText('Search assignments or students');
+    await userEvent.type(box, 'zhang, ben');
+    expect(screen.getByText('Unit 6 Test')).toBeTruthy();
+    expect(screen.queryByText('Unit 5 Test')).toBeNull();
+    await userEvent.clear(box);
+    await userEvent.type(box, 'unit 5');
+    expect(screen.getByText('Unit 5 Test')).toBeTruthy();
+    expect(screen.queryByText('Unit 6 Test')).toBeNull();
+  });
+
+  it('searches titles only while the preview is off', async () => {
+    studentSearchOn.value = false;
+    renderSearch();
+    await userEvent.type(
+      screen.getByPlaceholderText('Search assignments'),
+      'adams'
+    );
+    expect(screen.queryByText(/Unit/)).toBeNull();
   });
 });

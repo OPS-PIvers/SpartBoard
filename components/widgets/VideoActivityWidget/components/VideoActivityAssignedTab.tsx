@@ -484,6 +484,8 @@ export const VideoActivityAssignedTab: React.FC<
     <AssignedList<RowModel>
       items={rows}
       titleOf={(r) => r.assignment.activityTitle}
+      targetsOf={(r) => r.assignment}
+      rosters={rosters}
       loading={loading}
       pinnedId={freshPin}
       emptyTitle={emptyTitle}

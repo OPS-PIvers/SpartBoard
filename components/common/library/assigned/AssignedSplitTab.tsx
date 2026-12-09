@@ -9,13 +9,17 @@ import type { EpochWindow } from '@/utils/periodPlan';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { AssignedSplit } from './AssignedSplit.tsx';
 import { stillOpen, type SplitClass } from './assignedSplitModel';
+import {
+  studentMatcher,
+  type AssignedTargets,
+} from '@/utils/assignedStudentSearch';
 
 /** What the Quiz | Class tab needs from any kind's row. */
 export interface SplitRow {
   id: string;
   status: AssignedStatus;
   bells: Record<string, EpochWindow | null>;
-  assignment: {
+  assignment: AssignedTargets & {
     createdAt: number;
     periodAccess?: Record<string, PeriodAccess>;
     rosterIds?: string[];
@@ -57,7 +61,18 @@ export function AssignedSplitTab<R extends SplitRow>({
   tourWidgetType,
   host,
 }: AssignedSplitTabProps<R>): React.ReactElement {
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, canAccessFeature } = useAuth();
+  const studentSearch = canAccessFeature('assigned-student-search');
+  const alsoMatches = useMemo(
+    () =>
+      studentSearch
+        ? (query: string) => {
+            const m = studentMatcher(rosters, query);
+            return m ? (it: { row: R }) => m(it.row.assignment) : null;
+          }
+        : undefined,
+    [studentSearch, rosters]
+  );
   const items = useMemo(
     () =>
       rows.map((r) => ({
@@ -114,7 +129,10 @@ export function AssignedSplitTab<R extends SplitRow>({
       nowMs={now}
       loading={loading}
       kindLabel={kindLabel}
-      searchPlaceholder={searchPlaceholder}
+      searchPlaceholder={
+        studentSearch ? `${searchPlaceholder} or students` : searchPlaceholder
+      }
+      alsoMatches={alsoMatches}
       emptyTitle={emptyTitle}
       emptySub={emptySub}
       tourWidgetType={tourWidgetType}

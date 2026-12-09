@@ -41,6 +41,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'ai-file-context',
   'anonymous-join',
   'assign-manual-close',
+  'assigned-student-search',
   'assigned-tab',
   'assignment-modes',
   'assignment-page',
