@@ -109,7 +109,7 @@ A teacher's rewrite of a question's wording, stimuli, recording or rubric for st
 _Avoid_: modified question (alone), alternate version, accommodated version, Student version (that is Support staff's per-student rewrite)
 
 **Modification level**:
-Which Modified version a student gets: Level 1 or Level 2, shown as "Modified: Level 1" and "Modified: Level 2". A question with no Level 2 gives Level 2 students its Level 1, and one with neither gives them the original.
+Which Modified version a student gets: Level 1 or Level 2, shown as "Modified: Level 1" and "Modified: Level 2". A question with no Level 2 gives Level 2 students its Level 1, and one with neither gives them the original. Teachers and Support staff see the level; students never see it or the word "Modified".
 _Avoid_: M1/M2 (in anything a teacher reads), tier, modification group (that is the students who share rules at assign), Levels (that is a Rubric template)
 
 **Package file**:
