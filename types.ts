@@ -10422,6 +10422,8 @@ export interface NeedDoPutThenConfig {
   columnWeights?: Partial<Record<NeedDoPutThenSectionId, number>>;
   /** Per-column title and color (redesign). */
   sections?: Partial<Record<NeedDoPutThenSectionId, NeedDoPutThenSectionStyle>>;
+  /** True once the Need items have been matched to the board's Materials widget. */
+  materialsSynced?: boolean;
 }
 
 export type NeedDoPutThenSectionId = 'need' | 'do' | 'put' | 'then';
