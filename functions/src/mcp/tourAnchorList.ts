@@ -19115,8 +19115,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-results.students-levels",
-    "label": "Hide levels / Show levels option in Quiz results, by option",
-    "scope": "field",
+    "label": "Show levels toggle in Quiz results Students",
+    "scope": "widget type",
+    "keys": [
+      "quiz"
+    ],
     "routes": [
       {
         "surface": "quiz.results",

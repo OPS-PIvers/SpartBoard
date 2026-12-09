@@ -55,6 +55,7 @@ import {
   Send,
   Eye,
   EyeOff,
+  Layers,
   MinusCircle,
   History,
   Monitor,
@@ -776,6 +777,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     setStudentView(next);
     writeStudentView(user?.uid, next);
   };
+  const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
   const selection = useStudentResultsSelection();
   // In-widget screen navigation, mirroring the live monitor's calm-default
   // shell: a summary home face with drill-down screens instead of tabs.
@@ -2661,6 +2663,35 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           </button>
         )}
+        {effectiveScreen === 'students' &&
+          levelsOn &&
+          filteredResponses.some(
+            (r) => modificationLevelForResponse(r, fibGrading) > 0
+          ) && (
+            <button
+              type="button"
+              onClick={() =>
+                changeStudentView({
+                  ...studentView,
+                  levels: !studentView.levels,
+                })
+              }
+              aria-pressed={studentView.levels}
+              aria-label="Show levels"
+              {...tourTypeAttr('quiz-results.students-levels', 'quiz')}
+              title={studentView.levels ? 'Hide levels' : 'Show levels'}
+              className={`shrink-0 rounded-md transition-colors ${studentView.levels ? 'bg-white/25' : 'hover:bg-white/15'}`}
+              style={{ padding: 'min(4px, 1cqmin)' }}
+            >
+              <Layers
+                aria-hidden
+                style={{
+                  width: 'min(16px, 5cqmin)',
+                  height: 'min(16px, 5cqmin)',
+                }}
+              />
+            </button>
+          )}
         <button
           type="button"
           onClick={toggleHideNames}
@@ -2950,7 +2981,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           )}
           {effectiveScreen === 'students' && (
             <StudentsScreen
-              levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
+              levelsOn={levelsOn && studentView.levels}
               rubricFor={printRubric}
               liveLogByKey={liveLogByKey}
               paperCopyBatchIds={paperCopyBatchIds}
@@ -4973,9 +5004,6 @@ const StudentsScreen: React.FC<{
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
   const allKeys = responses.map((r) => getResponseDocKey(r) as string);
-  const hasLevels = responses.some(
-    (r) => modificationLevelForResponse(r, fibGrading) > 0
-  );
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
@@ -5115,20 +5143,6 @@ const StudentsScreen: React.FC<{
                     'quiz',
                     v
                   )
-                }
-              />
-            )}
-            {levelsOn && hasLevels && (
-              <SegmentedToggle
-                label="Level tags"
-                value={view.levels ? 'on' : 'off'}
-                options={[
-                  ['off', 'Hide levels'],
-                  ['on', 'Show levels'],
-                ]}
-                onChange={(v) => onViewChange({ ...view, levels: v === 'on' })}
-                anchor={(v) =>
-                  tourFieldAttr('quiz-results.students-levels', 'quiz', v)
                 }
               />
             )}
@@ -5421,7 +5435,7 @@ const StudentsScreen: React.FC<{
                       </span>
                     ) : null;
                   })()}
-                  {levelsOn && view.levels && (
+                  {levelsOn && (
                     <ModificationLevelBadge response={r} source={fibGrading} />
                   )}
                   {servedVersionLabels(

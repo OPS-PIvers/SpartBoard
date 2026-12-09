@@ -4754,8 +4754,8 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'quiz-results.students-levels': {
-    label: 'Hide levels / Show levels option in Quiz results, by option',
-    perField: true,
+    label: 'Show levels toggle in Quiz results Students',
+    perWidgetType: true,
   },
   'quiz-results.student-delete-confirm': {
     label: 'Yes button in the delete submission confirm in Quiz results',
