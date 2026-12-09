@@ -204,7 +204,7 @@ export function assertHtml(html: string, previous = ''): string {
   );
   if (trimmed.length > maxChars || utf8(trimmed) > maxBytes) {
     throw new ToolError(
-      `Not saved. The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k. ${SHRINK_TIP}`
+      `Not saved. The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.${previous.length > MAX_HTML ? " This app was already over the limit, so an edit can't make it bigger." : ''} ${SHRINK_TIP}`
     );
   }
   return trimmed;

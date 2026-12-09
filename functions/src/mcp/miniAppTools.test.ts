@@ -363,7 +363,7 @@ describe('large mini-apps', () => {
       app_id: 'a1',
       html_edits: [{ find: '<p>', replace: '<p>more' }],
     });
-    expect(grow.error).toMatch(/Not saved/);
+    expect(grow.error).toMatch(/already over the limit/);
   });
 });
 
