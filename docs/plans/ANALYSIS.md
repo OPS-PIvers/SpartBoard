@@ -62,6 +62,31 @@ Non-goals for v1:
 
 Prod prerequisites (Paul): PT-435, turn the score index switch on in prod; then PT-61, the backfill.
 
+### PRs, order and model
+
+Each phase is one PR into `integration/analysis`, cut from `dev-paul`. When all six have merged there, one PR takes `integration/analysis` into `dev-paul` (CLAUDE.md, sliced work). Order:
+
+- **First, in parallel:** PR 1 and PR 4. PR 4 touches the targets picker, the assign step and column tags, none of which PR 1 moves.
+- **Then:** PR 2, which changes the level math that PR 1 moves.
+- **Then:** PR 3, then PR 5 (both change the same cards). PR 6 can run beside PR 5.
+
+The model is the cheapest one that gets each PR right the first time. A redo costs more than the price gap. Prices per million tokens, input / output: Fable 5.2 $8 / $40, Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50.
+
+| PR  | Phase                        | Model      | Effort | Why                                                                                                                                                                 |
+| --- | ---------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Separate view from Gradebook | Opus 5.5   | medium | Moves shared code that a live preview feature uses, adds a route, a flag (three registries) and tour anchors. A missed import or gate breaks the Gradebook quietly. |
+| 2   | Course proficiency setting   | Opus 5.5   | medium | New stored setting, Firestore rules under the size budget, a seed from old configurations, and the Gradebook reading it. Mistakes here change students' levels.     |
+| 3   | Levels by standard, Reteach  | Sonnet 5.5 | high   | Cards on math and charts that exist after PR 1 and 2; saving a Student team reuses roster groups.                                                                   |
+| 4   | Whole-assignment tagging     | Sonnet 5.5 | high   | Reuses the targets picker and the existing column tag in two places; the pattern is already in the Gradebook header popover.                                        |
+| 5   | Progress over time, motion   | Opus 5.5   | medium | Chart and motion quality is the point of the feature and Sonnet's first pass needs more redo here.                                                                  |
+| 6   | Print layout                 | Sonnet 5.5 | high   | Print CSS for cards that already exist.                                                                                                                             |
+| —   | Integration PR review        | Opus 5.5   | medium | One adversarial read of the whole branch before it reaches `dev-paul`.                                                                                              |
+
+Two settings only: Opus 5.5 at medium, or Sonnet 5.5 at high.
+
+- **Not Fable 5.2:** twice Opus's price, and nothing here needs it. Use it only if an Opus PR fails review twice.
+- **Haiku 5.5 only for read-only search subagents** (finding call sites, listing anchors). Not for writing: this repo's rules (flags, tour anchors, ui-copy, comment length) are too dense for it to get right the first time.
+
 ## 4. Release
 
 Ships behind `analysis` at admin level. The PR says so, with the path to open it: Admin Settings > Access > Previews > Analysis > set to Public. Paul tests it in prod on his own Classes, then opens it. Its What's New entry is written when the flag opens.
