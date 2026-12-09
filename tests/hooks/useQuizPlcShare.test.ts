@@ -119,6 +119,7 @@ describe('useQuizPlcShare', () => {
   const stopSharingAssignmentWithPlc =
     vi.fn<Args['stopSharingAssignmentWithPlc']>();
   const setSharePlcResultsTarget = vi.fn<Args['setSharePlcResultsTarget']>();
+  const shareBankWithPlc = vi.fn<Args['shareBankWithPlc']>();
   const leaveCallable = vi.fn();
   let uuidCount = 0;
   let consoleError: MockInstance<typeof console.error>;
@@ -127,6 +128,7 @@ describe('useQuizPlcShare', () => {
     user: teacher(),
     plcs: [plc('plc-1', 'Math Team')],
     banks: [],
+    shareBankWithPlc,
     sharedBankSources: [],
     loadQuizData,
     saveQuiz,
@@ -240,8 +242,9 @@ describe('useQuizPlcShare', () => {
         meta('q2'),
         meta('q3'),
       ]);
-      act(() => result.current.setShareWithPlcTargets([]));
+      act(() => result.current.clearShareWithPlcTargets());
       expect(result.current.shareWithPlcTargets).toEqual([]);
+      expect(result.current.shareWithPlcBankTargets).toEqual([]);
       expect(addToast).not.toHaveBeenCalled();
     });
   });
@@ -553,6 +556,88 @@ describe('useQuizPlcShare', () => {
       );
       expect(saveQuiz).not.toHaveBeenCalled();
       expect(mockSetDoc).not.toHaveBeenCalled();
+    });
+
+    it('shares picked banks first so a picked quiz drawing from one can share', async () => {
+      const unshared = { id: 'bank-1', title: 'Unit 1' } as never;
+      shareBankWithPlc.mockImplementation((bank) => {
+        calls.push(`shareBank:${bank.id}`);
+        return Promise.resolve({
+          ...bank,
+          sync: { groupId: 'bg-1', plcIds: ['plc-1'] },
+        } as never);
+      });
+      loadQuizData.mockImplementation((driveFileId: string) => {
+        calls.push(`loadQuizData:${driveFileId}`);
+        return Promise.resolve(
+          quizData('q1', {
+            bankSlots: [
+              {
+                id: 's1',
+                mode: 'random',
+                bankId: 'bank-1',
+                bankTitle: 'Unit 1',
+                count: 3,
+              },
+            ],
+          })
+        );
+      });
+      const { result } = renderHook(() =>
+        useQuizPlcShare(baseArgs({ banks: [unshared] }))
+      );
+      act(() => result.current.onBulkShareWithPlc([meta('q1')], [unshared]));
+      expect(result.current.shareWithPlcBankTargets).toEqual([unshared]);
+      expect(result.current.shareWithPlcTitle).toBe('2 items');
+      await act(() => result.current.onConfirmShareWithPlc('plc-1'));
+      expect(calls.slice(0, 2)).toEqual([
+        'shareBank:bank-1',
+        'loadQuizData:drive-q1',
+      ]);
+      expect(saveQuiz.mock.calls[0][0].bankSlots?.[0]).toMatchObject({
+        syncGroupId: 'bg-1',
+      });
+      expect(calls.at(-1)).toBe('toast:success:Shared 2 items with Math Team.');
+      expect(result.current.shareWithPlcBankTargets).toEqual([]);
+    });
+
+    it('skips a picked bank already shared with that PLC', async () => {
+      const shared = {
+        id: 'b1',
+        title: 'Unit 1',
+        sync: { groupId: 'g', plcIds: ['plc-1'] },
+      } as never;
+      const { result } = renderHook(() =>
+        useQuizPlcShare(baseArgs({ banks: [shared] }))
+      );
+      act(() => result.current.onBulkShareWithPlc([], [shared]));
+      await act(() => result.current.onConfirmShareWithPlc('plc-1'));
+      expect(shareBankWithPlc).not.toHaveBeenCalled();
+      expect(addToast).toHaveBeenCalledWith(
+        'Shared with Math Team.',
+        'success'
+      );
+    });
+
+    it('names banks alone as question banks and counts a failed bank', async () => {
+      const banks = [
+        { id: 'b1', title: 'Unit 1' },
+        { id: 'b2', title: 'Unit 2' },
+      ] as never[];
+      shareBankWithPlc
+        .mockResolvedValueOnce(banks[0])
+        .mockRejectedValueOnce(new Error('nope'));
+      const { result } = renderHook(() => useQuizPlcShare(baseArgs({ banks })));
+      act(() => result.current.onBulkShareWithPlc([], banks));
+      await act(async () => {
+        await expect(
+          result.current.onConfirmShareWithPlc('plc-1')
+        ).rejects.toThrow('Failed to share: Unit 2. Try again.');
+      });
+      expect(addToast).toHaveBeenCalledWith(
+        'Shared 1 of 2 question banks with Math Team.',
+        'warning'
+      );
     });
 
     it('saves reconciled bank slots before minting the group', async () => {

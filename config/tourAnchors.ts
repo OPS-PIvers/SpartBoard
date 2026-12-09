@@ -5990,6 +5990,12 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     persists: true,
   },
+  'quiz-banks.bulk-share-plc': {
+    label: 'Share with PLC button in the Quiz banks bulk action bar',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-import.paper-text-retry-with-ai': {
     label: 'Try again with AI link in the Quiz paper question text dialog',
     perWidgetType: true,

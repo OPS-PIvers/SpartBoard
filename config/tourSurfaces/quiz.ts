@@ -266,6 +266,9 @@ export const SURFACES: TourSurfaceMap = {
     parent: 'quiz.face',
     needs: ['widget-on-stage'],
     files: [`${C}QuizBanksTab.tsx`],
+    inner: {
+      'quiz-banks.bulk-share-plc': 'quiz-banks.select-mode:quiz',
+    },
   },
   'quiz.preview': {
     label: 'Quiz check-answers preview',

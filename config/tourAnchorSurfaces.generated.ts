@@ -1232,6 +1232,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'review-start.gamification': ['quiz.review-start'],
     'quiz-library.bulk-merge': ['quiz.face'],
     'quiz-library.bulk-share-plc': ['quiz.face'],
+    'quiz-banks.bulk-share-plc': ['quiz.banks'],
     'quiz-import.paper-text-retry-with-ai': ['quiz.paper-question-text'],
     'quiz-results.student-view-as': ['quiz.results'],
     'quiz-library.language-preview-voice': ['quiz.editor'],

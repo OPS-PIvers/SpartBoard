@@ -11,6 +11,7 @@ import {
   FolderMinus,
   Folder,
   FolderOpen,
+  Users2,
 } from 'lucide-react';
 import type { Plc, QuestionBankMetadata } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -94,6 +95,8 @@ export interface QuizBanksTabProps {
   onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
   /** Opens the widget's PLC picker for this bank. */
   onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
+  /** Opens the widget's PLC picker for every selected bank. */
+  onBulkShareBanksWithPlc?: (banks: QuestionBankMetadata[]) => void;
   onUnshareBankFromPlc?: (
     meta: QuestionBankMetadata,
     plcId: string
@@ -171,6 +174,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
   folderDeleteActions,
   onReorderBanks,
   onShareBankWithPlc,
+  onBulkShareBanksWithPlc,
   onUnshareBankFromPlc,
   onPreviewBank,
   onError,
@@ -669,7 +673,22 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
         <BulkActionBar
           count={selection.count}
           onClear={() => selection.clear()}
-          actions={[]}
+          actions={
+            onBulkShareBanksWithPlc
+              ? [
+                  {
+                    id: 'share-plc',
+                    label: 'Share with PLC',
+                    icon: Users2,
+                    onClick: () =>
+                      onBulkShareBanksWithPlc(
+                        banks.filter((b) => selection.selectedIds.has(b.id))
+                      ),
+                    anchor: tourTypeAttr('quiz-banks.bulk-share-plc', 'quiz'),
+                  },
+                ]
+              : []
+          }
           folders={folderState.folders}
           onMove={handleBulkMove}
           onDelete={handleBulkDelete}

@@ -534,6 +534,8 @@ export const QuizView: React.FC<{
         onAssignOnPaper={noop}
         onReadPaperQuestions={noop}
         onShareWithPlc={noop}
+        onBulkShareWithPlc={noop}
+        onShareBankWithPlc={noop}
         onAssign={noop}
         onResults={noop}
         onDelete={noop}
