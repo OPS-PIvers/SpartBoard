@@ -1,12 +1,12 @@
 # Analysis: what to reteach, and who
 
-Status: planned. Grilled and settled with Paul 2026-12-09 (grill-with-docs, cloud). Revised the same day: it opens on an Overview, not the reteach list (D6, D14, D18). Nothing built yet. Terms (Analysis, Reteach group, Course, Class, Score, Student team) are in [`GLOSSARY.md`](../../GLOSSARY.md). Decision records: [ADR 0021](../adr/0021-analysis-stands-apart-from-the-gradebook.md) and [ADR 0022](../adr/0022-the-proficiency-scale-belongs-to-the-course.md).
+Status: shipped to dev-paul 2026-12-09 (#7618, #7623, #7621, #7624, #7625, #7626, landed by #7627) behind the admin-only `analysis` preview flag. Grilled and settled with Paul 2026-12-09 (grill-with-docs, cloud). Revised the same day: it opens on an Overview, not the reteach list (D6, D14, D18). Terms (Analysis, Reteach group, Course, Class, Score, Student team) are in [`GLOSSARY.md`](../../../GLOSSARY.md). Decision records: [ADR 0021](../../adr/0021-analysis-stands-apart-from-the-gradebook.md) and [ADR 0022](../../adr/0022-the-proficiency-scale-belongs-to-the-course.md).
 
 ## 1. Intent
 
 Give teachers one private page of charts that shows how their students are doing across assignments, by Course, Class, student and standard or learning target, and opens on an Overview the teacher slices by Class, assignment, student and standard.
 
-Most of the machinery exists: the Gradebook's Data analysis tab ([`shipped/GRADEBOOK.md`](shipped/GRADEBOOK.md) D26 to D32), its student view, its charts (`components/gradebook/charts/`, `analysis/`) and the server-built score index (`grade_index`, `functions/src/gradebookCore.ts`). The Gradebook is admin-only preview (PT-50) and Paul hasn't decided whether SpartBoard should have one at all. Analysis must stand on its own so it can be judged without the Gradebook, and so it helps answer whether the Gradebook is wanted.
+Most of the machinery exists: the Gradebook's Data analysis tab ([`shipped/GRADEBOOK.md`](GRADEBOOK.md) D26 to D32), its student view, its charts (`components/gradebook/charts/`, `analysis/`) and the server-built score index (`grade_index`, `functions/src/gradebookCore.ts`). The Gradebook is admin-only preview (PT-50) and Paul hasn't decided whether SpartBoard should have one at all. Analysis must stand on its own so it can be judged without the Gradebook, and so it helps answer whether the Gradebook is wanted.
 
 Non-goals for v1:
 
@@ -36,7 +36,7 @@ Non-goals for v1:
 
 ### Levels
 
-- **D11. Analysis owns the proficiency setting, per Course** ([ADR 0022](../adr/0022-the-proficiency-scale-belongs-to-the-course.md)). A Course (or unlinked Class) keeps a scale (district, a PLC's `masteryCutoffs`, or custom level names and two cutoffs) and a Combine evidence method (mean, most recent, highest, decaying average; default decaying average). It starts from the district scale (Admin Settings, default Proficient 80, Approaching 60). PLC targets read their PLC's scale.
+- **D11. Analysis owns the proficiency setting, per Course** ([ADR 0022](../../adr/0022-the-proficiency-scale-belongs-to-the-course.md)). A Course (or unlinked Class) keeps a scale (district, a PLC's `masteryCutoffs`, or custom level names and two cutoffs) and a Combine evidence method (mean, most recent, highest, decaying average; default decaying average). It starts from the district scale (Admin Settings, default Proficient 80, Approaching 60). PLC targets read their PLC's scale.
 - **D12. The Gradebook reads the same setting.** Its settings configuration no longer holds a scale or method; the settings modal shows the Course's setting read-only with a link to change it in Analysis. A student's level never disagrees between the two places. This replaces the scale half of GRADEBOOK D16 and D17.
 - **D13. Seed, then drop.** On first read, each Course's setting is seeded from the scale its Classes' gradebook configuration used (district scale if none or mixed). Only admins have configurations today (preview flag), so this is a one-time client-side seed, not a migration script.
 
