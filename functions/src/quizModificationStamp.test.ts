@@ -10,7 +10,10 @@ const session = { teacherUid: 't1', assignmentId: 'a1' };
 
 const run = async (
   override: Record<string, unknown> | undefined,
-  response = { studentUid: 'u1' } as Record<string, unknown>
+  response = { studentUid: 'u1', status: 'in-progress' } as Record<
+    string,
+    unknown
+  >
 ) => {
   const stub = makeStubFirestore({
     [SESSION]: session,
@@ -56,5 +59,13 @@ describe('stampModificationLevel', () => {
     );
     expect(stub.get(RESPONSE)?.modificationLevel).toBe(1);
     expect(out).toBe(saved);
+  });
+
+  it('waits while the student is only in the lobby', async () => {
+    const { stub } = await run(
+      { modifiedQuestions: true, modificationLevel: 2 },
+      { studentUid: 'u1', status: 'joined', answers: [] }
+    );
+    expect(stub.get(RESPONSE)?.modificationLevel).toBeUndefined();
   });
 });

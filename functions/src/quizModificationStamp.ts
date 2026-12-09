@@ -15,6 +15,9 @@ export async function stampModificationLevel(
   after: Doc | undefined
 ): Promise<Doc | undefined> {
   if (!after || after.modificationLevel !== undefined) return after;
+  // A lobby join isn't a start: the teacher may still set the student's group.
+  const answered = Array.isArray(after.answers) && after.answers.length > 0;
+  if (after.status === 'joined' && !answered) return after;
   const studentUid = after.studentUid;
   if (typeof studentUid !== 'string' || !studentUid) return after;
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
