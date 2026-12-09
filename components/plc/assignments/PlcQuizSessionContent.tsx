@@ -20,7 +20,6 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { QuizAssignment, QuizConfig, QuizData } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
 import { useAuth } from '@/context/useAuth';
-import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
 import { useReopenWithCurrentKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import { useDashboard } from '@/context/useDashboard';
 import { useQuiz } from '@/hooks/useQuiz';
@@ -74,7 +73,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { addToast, rosters } = useDashboard();
   const { loadQuizData } = useQuiz(user?.uid);
   const {
@@ -321,11 +320,6 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
         onRemoveStudent={removeStudent}
         onUnlockStudent={unlockStudentAttempt}
         onReopenStudent={reopenWithCurrentKey}
-        onDeleteAttempt={
-          canAccessFeature('delete-attempt')
-            ? (key, attempt) => deleteQuizAttempt(session.id, key, attempt)
-            : undefined
-        }
         onSubmitForStudent={submitForStudent}
         onUnlockResultsForStudent={unlockResultsForStudent}
         onClearHand={clearHandForStudent}

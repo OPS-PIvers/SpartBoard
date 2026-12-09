@@ -56,6 +56,7 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { logError } from '@/utils/logError';
 import { attemptLabel } from './deleteAttemptMenu';
+import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
 import { ReopenStudentsDialog } from '../ReopenStudentsDialog';
 import { buildReopenOptions } from './reopenOptions';
 import {
@@ -175,7 +176,7 @@ export interface QuizLiveMonitorProps {
   onUnlockStudent?: (responseKey: string) => Promise<void>;
   /** Reopen a turned-in attempt, answers kept, by response-doc key. */
   onReopenStudent?: (responseKey: string) => Promise<void>;
-  /** Deletes one attempt by number; deleting the latest brings back the one before it. */
+  /** Overrides the server delete of one attempt, e.g. in a dev harness. */
   onDeleteAttempt?: (responseKey: string, attempt: number) => Promise<void>;
   /** Turn in a student's saved answers by response-doc key. */
   onSubmitForStudent?: (responseKey: string) => Promise<void>;
@@ -425,6 +426,17 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
+  const deleteAttemptOn =
+    isOwner && authContext?.canAccessFeature?.('delete-attempt') === true;
+  const deleteAttempt = useMemo(
+    () =>
+      onDeleteAttempt ??
+      (deleteAttemptOn
+        ? (key: string, attempt: number) =>
+            deleteQuizAttempt(session.id, key, attempt)
+        : undefined),
+    [onDeleteAttempt, deleteAttemptOn, session.id]
+  );
   // Absent rows block the join on the server; the owner's monitor keeps the session's list in step.
   const absentBlockOn =
     isOwner &&
@@ -1086,7 +1098,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       });
       if (!ok) return;
       try {
-        await onDeleteAttempt?.(key, attempt);
+        await deleteAttempt?.(key, attempt);
         addToast(`${attemptLabel(attempt)} deleted.`, 'success');
       } catch (err) {
         logError('QuizLiveMonitor.deleteAttempt', err);
@@ -1098,7 +1110,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         );
       }
     },
-    [onDeleteAttempt, showConfirm, addToast, session.attemptLimit]
+    [deleteAttempt, showConfirm, addToast, session.attemptLimit]
   );
 
   const sessionEnded = session.status === 'ended';
@@ -1699,7 +1711,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }
                 onReopen={onReopenStudent ? handleReopen : undefined}
                 onDeleteAttempt={
-                  onDeleteAttempt ? handleDeleteAttempt : undefined
+                  deleteAttempt ? handleDeleteAttempt : undefined
                 }
                 onSubmitForStudent={
                   onSubmitForStudent ? handleSubmitForStudent : undefined
