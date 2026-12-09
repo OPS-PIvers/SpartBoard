@@ -3096,6 +3096,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         folderDeleteActions={bankFolderDeleteActions}
         onReorderBanks={onReorderBanks}
         onShareBankWithPlc={onShareBankWithPlc}
+        onBulkShareBanksWithPlc={
+          onBulkShareWithPlc
+            ? (picked) => onBulkShareWithPlc([], picked)
+            : undefined
+        }
         onUnshareBankFromPlc={onUnshareBankFromPlc}
         onPreviewBank={onPreviewBank}
         onError={onError}

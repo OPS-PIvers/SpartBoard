@@ -190,4 +190,15 @@ describe('QuizManager — selecting banks in the library', () => {
     );
     expect(screen.getByText(/1 selected/i)).toBeInTheDocument();
   });
+
+  it('shares picked banks from the Question banks view too', () => {
+    const onBulkShareWithPlc = vi.fn();
+    renderBanks({ onBulkShareWithPlc });
+    fireEvent.click(screen.getByTitle('Enter selection mode'));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Select Cells Bank' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Share with PLC/ }));
+    expect(onBulkShareWithPlc).toHaveBeenCalledWith([], [BANK]);
+  });
 });

@@ -24223,6 +24223,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-banks.bulk-share-plc",
+    "label": "Share with PLC button in the Quiz banks bulk action bar",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.banks",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#banks",
+          "quiz-banks.select-mode:quiz"
+        ],
+        "reveal": "quiz-banks.select-mode:quiz",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-import.paper-text-retry-with-ai",
     "label": "Try again with AI link in the Quiz paper question text dialog",
     "scope": "widget type",
