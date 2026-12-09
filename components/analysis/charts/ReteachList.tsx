@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Button } from '@/components/common/Button';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
@@ -88,18 +89,19 @@ export const ReteachList: React.FC<ReteachListProps> = ({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="min-w-0 flex-1" title={g.target.label}>
                   {onSelectTarget ? (
-                    <button
-                      type="button"
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      anchor={tourFieldAttr(
                         'analysis.reteach-standard',
                         'analysis',
                         g.target.id
                       )}
                       onClick={() => onSelectTarget(g.target.id)}
-                      className="text-sm font-bold text-slate-900 hover:text-brand-blue-primary hover:underline"
+                      size="sm"
+                      underline
+                      className="text-slate-900!"
                     >
                       {g.target.code}
-                    </button>
+                    </TextLinkButton>
                   ) : (
                     <b className="text-sm text-slate-900">{g.target.code}</b>
                   )}
