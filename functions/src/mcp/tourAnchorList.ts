@@ -6458,6 +6458,73 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-step.standards",
+    "label": "Standards step header in the Assign dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-step.standards-field",
+    "label": "Standards dropdown in the Assign dialog",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.standards"
+        ],
+        "reveal": "assign-step.standards"
+      }
+    ]
+  },
+  {
+    "id": "assign-step.standards-search",
+    "label": "Search box in the Assign dialog standards menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.standards",
+          "assign-step.standards-field"
+        ],
+        "reveal": "assign-step.standards-field"
+      }
+    ]
+  },
+  {
+    "id": "assign-step.standard-option",
+    "label": "Standard option in the Assign dialog standards menu",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "assign-step-standard-option",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.standards",
+          "assign-step.standards-field"
+        ],
+        "reveal": "assign-step.standards-field"
+      }
+    ]
+  },
+  {
     "id": "assign-step.sharing",
     "label": "Sharing step header in the Assign dialog (Additional settings and sharing in Quiz)",
     "scope": "board",

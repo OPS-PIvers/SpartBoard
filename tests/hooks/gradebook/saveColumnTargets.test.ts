@@ -3,7 +3,7 @@ import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 
 const store = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,
-  readError: null as { code: string } | null,
+  readError: null as (Error & { code: string }) | null,
   writes: [] as { path: string; data: Record<string, unknown> }[],
 }));
 
@@ -38,6 +38,8 @@ const tag: GradebookTargetTag = {
   label: 'Quote accurately',
 };
 
+const failure = (code: string) => Object.assign(new Error(code), { code });
+
 beforeEach(() => {
   store.existing = null;
   store.readError = null;
@@ -46,7 +48,7 @@ beforeEach(() => {
 
 describe('saveColumnTargets', () => {
   it('creates the session column with the tags when none exists', async () => {
-    store.readError = { code: 'permission-denied' };
+    store.readError = failure('permission-denied');
     await saveColumnTargets('t1', 's1', 'flashcards', [tag]);
     expect(store.writes).toHaveLength(1);
     expect(store.writes[0].path).toBe('gradebook_columns/s1');
@@ -83,9 +85,9 @@ describe('loadColumnTargets', () => {
     expect(await loadColumnTargets('s1')).toEqual([tag]);
     store.existing = null;
     expect(await loadColumnTargets('s1')).toEqual([]);
-    store.readError = { code: 'permission-denied' };
+    store.readError = failure('permission-denied');
     expect(await loadColumnTargets('s1')).toEqual([]);
-    store.readError = { code: 'unavailable' };
+    store.readError = failure('unavailable');
     expect(await loadColumnTargets('s1')).toBeNull();
   });
 });
@@ -101,7 +103,7 @@ describe('saveAssignedStandards', () => {
   });
 
   it('reports a failed save without throwing', async () => {
-    store.readError = { code: 'unavailable' };
+    store.readError = failure('unavailable');
     const onError = vi.fn();
     saveAssignedStandards('t1', 'writing', 's1', [tag], onError);
     await vi.waitFor(() => expect(onError).toHaveBeenCalled());
