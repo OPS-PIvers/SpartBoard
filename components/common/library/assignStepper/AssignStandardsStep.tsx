@@ -11,20 +11,25 @@ const ANCHORS = {
     tourFieldAttr('assign-step.standard-option', 'assign', tagId),
 };
 
+type Anchors = React.ComponentProps<typeof ColumnStandardsSelect>['anchors'];
+
 export interface AssignStandardsStepProps {
   value: GradebookTargetTag[];
   onChange: (next: GradebookTargetTag[]) => void;
+  /** Live-tour anchors for a host other than the Assign dialog. */
+  anchors?: Anchors;
 }
 
 export const AssignStandardsStep: React.FC<AssignStandardsStepProps> = ({
   value,
   onChange,
+  anchors = ANCHORS,
 }) => (
   <ColumnStandardsSelect
     id="assign-standards"
     targets={value}
     onChange={onChange}
-    anchors={ANCHORS}
+    anchors={anchors}
     menuZClass="z-dialog-menu"
   />
 );

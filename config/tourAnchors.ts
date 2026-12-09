@@ -1608,7 +1608,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'assign-step.standards-field': {
-    label: 'Standards dropdown in the Assign dialog',
+    label:
+      'Standards dropdown in the Assign dialog and the Projects Set up groups dialog',
     persists: true,
     panel: true,
   },
@@ -13681,6 +13682,23 @@ export const TOUR_ANCHORS = {
   'projects.setup-carry-names': {
     label: 'Use Group Maker names checkbox in the Set up groups dialog',
     panel: true,
+  },
+  'projects.setup-standards': {
+    label: 'Standards dropdown in the Set up groups dialog',
+    persists: true,
+    panel: true,
+  },
+  'projects.setup-standards-search': {
+    label: 'Search box in the Set up groups standards menu',
+    panel: true,
+  },
+  'projects.setup-standard-option': {
+    label: 'Standard option in the Set up groups standards menu',
+    perField: true,
+    persists: true,
+    panel: true,
+    rows: true,
+    rowList: 'projects-setup-standard-option',
   },
   'projects.setup-count': {
     label: 'How many groups box in the Set up groups dialog',

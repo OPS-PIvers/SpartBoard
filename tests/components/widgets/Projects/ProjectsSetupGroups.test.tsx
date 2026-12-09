@@ -13,15 +13,14 @@ vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useProjectLibrary');
 vi.mock('@/hooks/useProjectRun');
 const savedStandards = vi.hoisted(() => ({
-  current: [] as { id: string; kind: 'standard'; label: string }[],
+  current: [] as { id: string; kind: 'standard'; label: string }[] | null,
 }));
 const saveColumnTargets = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/gradebook/useSavedStandards', () => ({
-  useSavedStandards: () => savedStandards.current,
+  useSavedStandards: () => ({ targets: savedStandards.current }),
 }));
 vi.mock('@/hooks/gradebook/useGradebookColumnWrites', () => ({
   saveColumnTargets,
-  STANDARDS_NOT_SAVED: 'Standards could not be saved.',
 }));
 vi.mock(
   '@/components/common/library/assignStepper/AssignStandardsStep',
@@ -289,5 +288,17 @@ describe('Projects — setting up groups', () => {
       'Standards could not be saved.',
       'error'
     );
+  });
+
+  it('offers no Standards field when the saved tags could not be read', async () => {
+    savedStandards.current = null;
+    render(<ProjectsWidget widget={pushedWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up groups' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Add 2 groups' })
+    );
+    expect(screen.queryByRole('button', { name: 'Pick standard' })).toBeNull();
+    await waitFor(() => expect(importGroups).toHaveBeenCalled());
+    expect(saveColumnTargets).not.toHaveBeenCalled();
   });
 });

@@ -83,6 +83,7 @@ const renderModal = (
       rosters={[classLinkRoster, handBuiltRoster]}
       existingGroups={[]}
       pendingImport={null}
+      initialStandards={[]}
       onCommit={onCommit}
       onClose={vi.fn()}
       {...props}
@@ -287,5 +288,12 @@ describe('ProjectSetupGroupsModal', () => {
 
     await waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
     expect(onCommit.mock.calls[0][1]).toEqual(saved);
+  });
+
+  it('hides the Standards field when the saved ones could not be read', () => {
+    renderModal({ initialStandards: undefined });
+    expect(
+      screen.queryByRole('button', { name: /Standards picker/ })
+    ).toBeNull();
   });
 });

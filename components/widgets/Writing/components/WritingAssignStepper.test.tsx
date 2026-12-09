@@ -6,6 +6,31 @@ import { AuthContext } from '@/context/AuthContextValue';
 import type { WritingAssignSubmission } from '@/utils/writingAssign';
 import { WritingAssignStepper } from './WritingAssignStepper';
 
+// The real picker reads the standards catalog from Firestore.
+vi.mock(
+  '@/components/common/library/assignStepper/AssignStandardsStep',
+  () => ({
+    AssignStandardsStep: ({
+      onChange,
+    }: {
+      onChange: (
+        next: { id: string; kind: 'standard'; label: string }[]
+      ) => void;
+    }) => (
+      <button
+        type="button"
+        onClick={() =>
+          onChange([
+            { id: 'std-1', kind: 'standard', label: 'Quote accurately' },
+          ])
+        }
+      >
+        Pick standard
+      </button>
+    ),
+  })
+);
+
 const roster = (id: string, name: string): ClassRoster => ({
   id,
   name,
@@ -56,6 +81,19 @@ const renderStepper = () => {
 };
 
 describe('WritingAssignStepper', () => {
+  it('sends the picked standards beside the assign input', async () => {
+    const { onAssign } = renderStepper();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));
+    fireEvent.click(screen.getByText('Standards'));
+    fireEvent.click(screen.getByRole('button', { name: 'Pick standard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(onAssign).toHaveBeenCalledOnce());
+    expect(onAssign.mock.calls[0][0].standards).toEqual([
+      { id: 'std-1', kind: 'standard', label: 'Quote accurately' },
+    ]);
+    expect(onAssign.mock.calls[0][0].input).not.toHaveProperty('standards');
+  });
+
   it('ends with a Standards step that sends nothing until standards are picked', async () => {
     const { onAssign } = renderStepper();
     expect(screen.getByText('Standards')).toBeTruthy();

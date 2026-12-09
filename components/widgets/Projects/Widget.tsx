@@ -11,10 +11,7 @@ import { useStartingRosterId } from '@/components/common/useWidgetRoster';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
 import { runIdFor, useProjectRun } from '@/hooks/useProjectRun';
 import { useSavedStandards } from '@/hooks/gradebook/useSavedStandards';
-import {
-  STANDARDS_NOT_SAVED,
-  saveColumnTargets,
-} from '@/hooks/gradebook/useGradebookColumnWrites';
+import { saveColumnTargets } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
@@ -158,10 +155,12 @@ const SetupGroupsHost: React.FC<{
   );
 
   const project = projects.find((p) => p.id === projectId);
-  const savedStandards = useSavedStandards(
+  const saved = useSavedStandards(
     user?.uid ? runIdFor(user.uid, projectId) : null
   );
-  if (!project || !savedStandards) return null;
+  if (!project || !saved) return null;
+  // Unreadable tags hide the field, so a save never replaces tags the teacher didn't see.
+  const savedStandards = saved.targets;
 
   const handleCommit = async (
     entries: ProjectGroupImportEntry[],
@@ -169,15 +168,16 @@ const SetupGroupsHost: React.FC<{
   ): Promise<{ groupsWritten: number; membersResolved: number }> => {
     await ensureRun(project);
     const same =
-      standards.length === savedStandards.length &&
-      standards.every((t) => savedStandards.some((s) => s.id === t.id));
+      !savedStandards ||
+      (standards.length === savedStandards.length &&
+        standards.every((t) => savedStandards.some((s) => s.id === t.id)));
     if (!same && user?.uid) {
       await saveColumnTargets(
         user.uid,
         runIdFor(user.uid, projectId),
         'projects',
         standards
-      ).catch(() => addToast(STANDARDS_NOT_SAVED, 'error'));
+      ).catch(() => addToast('Standards could not be saved.', 'error'));
     }
     const result = await importGroups(
       entries,
@@ -208,7 +208,7 @@ const SetupGroupsHost: React.FC<{
       defaultRosterId={
         rosterForClass(rosters, config.boardClassId)?.id ?? fallbackRosterId
       }
-      initialStandards={savedStandards}
+      initialStandards={savedStandards ?? undefined}
       onCommit={handleCommit}
       onClose={onClose}
     />

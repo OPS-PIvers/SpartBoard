@@ -401,7 +401,7 @@ export function useMiniAppAssignFlow({
         user.uid,
         'mini-app',
         sessionId,
-        stepper?.standards,
+        isSandboxId(sessionId) ? undefined : stepper?.standards,
         (message) => addToast(message, 'error')
       );
       setCreatedSessionId(sessionId);
