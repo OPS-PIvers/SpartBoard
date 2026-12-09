@@ -534,8 +534,26 @@ describe('saving a staff paper copy', () => {
       stub.db as unknown as Firestore,
       caller,
       quiz(sid, { batch: b }),
-      { ...deps(), rosterRow: seatRow }
+      {
+        ...deps(),
+        rosterRow: seatRow,
+        sessionContent: (_r: unknown, session: StubData) =>
+          Promise.resolve(session),
+      }
     );
+  const mcMap = (questionId: string, sheetRow: number) => ({
+    page: 1,
+    grid: 2,
+    items: [
+      {
+        kind: 'mc',
+        questionId,
+        sheetRow,
+        label: String(sheetRow + 1),
+        originMm: { x: 0, y: 0 },
+      },
+    ],
+  });
 
   it("saves the stack to the teacher's account and links it to the assignment", async () => {
     const stub = store();
@@ -571,12 +589,92 @@ describe('saving a staff paper copy', () => {
     ['a teammate stamp', { printedByName: 'Pat' }],
     ['a group stack', { printedGroup: { number: 1, answerChoices: 'all' } }],
     ['a path in the id', { id: 'a/b' }],
+    ['a field the print never writes', { pendingReview: {} }],
+    ['the same option on every letter', { choiceOrder: { a: ['1', '1'] } }],
+    ['option text the question lacks', { choiceOrder: { a: ['1', '9'] } }],
+    ['an order for an unknown question', { choiceOrder: { z: ['1', '2'] } }],
+    ['an order that is not a list', { choiceOrder: { a: '1' } }],
+    ['more rows than served questions', { questionCount: 3 }],
+    ['a fractional row count', { questionCount: 1.5 }],
+    ['a responses-only flag that is not true', { answersOnly: 'yes' }],
+    ['responses-only without editor letters', { answersOnly: true }],
+    [
+      'page maps without the layout version',
+      { pageMaps: [mcMap('a', 0)], pagesPerSheet: 1 },
+    ],
+    [
+      'a page map for an unknown question',
+      { pageMaps: [mcMap('z', 0)], layoutVersion: 2 },
+    ],
+    [
+      'a page map row past the row count',
+      { pageMaps: [mcMap('a', 2)], layoutVersion: 2 },
+    ],
+    [
+      'a page count that disagrees with the maps',
+      { pageMaps: [mcMap('a', 0)], layoutVersion: 2, pagesPerSheet: 2 },
+    ],
+    [
+      'a version serving an unknown question',
+      { versions: [{ label: '', servedQuestionIds: ['z'], swaps: {} }] },
+    ],
   ])('refuses %s', async (_label, over) => {
     const stub = store();
     await expect(save(stub, 's1', batch(over))).rejects.toMatchObject({
       code: 'invalid-argument',
     });
     expect(stub.writes).toEqual([]);
+  });
+
+  it('keeps a copy whose rows all come from the served questions', async () => {
+    const stub = store();
+    await save(
+      stub,
+      's1',
+      batch({
+        choiceOrder: { a: ['2', '1'], b: ['1', '2'] },
+        pageMaps: [mcMap('b', 1)],
+        layoutVersion: 2,
+        answersOnly: true,
+        editorLetters: true,
+        versions: [{ label: '', servedQuestionIds: ['a', 'b'], swaps: {} }],
+      })
+    );
+    expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+      choiceOrder: { a: ['2', '1'], b: ['1', '2'] },
+      layoutVersion: 2,
+    });
+  });
+
+  it("refuses rows outside the student's question subset", async () => {
+    const stub = makeStubFirestore(
+      seed([
+        [`users/${T}/quiz_assignments/q1`, {}],
+        [
+          `student_assignments/${uid('s1')}/items/q1`,
+          {
+            kind: 'quiz',
+            sessionId: 'q1',
+            teacherUid: T,
+            classId: C,
+            override: { questionIds: ['b'] },
+          },
+        ],
+      ])
+    );
+    await expect(
+      save(
+        stub,
+        's1',
+        batch({ questionCount: 1, choiceOrder: { a: ['1', '2'] } })
+      )
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await save(
+      stub,
+      's1',
+      batch({ questionCount: 1, choiceOrder: { b: ['2', '1'] } })
+    );
+    expect(stub.store.has(`users/${T}/paper_batches/batch-1`)).toBe(true);
   });
 
   it("refuses a student the caller isn't attached to", async () => {
