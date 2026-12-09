@@ -87,7 +87,9 @@ const ssoResponse = (uid: string) => ({
 const joinFor = (collection: string, r: Record<string, unknown>) =>
   collection === 'video_activity_sessions'
     ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'status'))
-    : Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'completedAt'));
+    : Object.fromEntries(
+        Object.entries(r).filter(([k]) => k !== 'completedAt')
+      );
 
 // Stamp variants: false blocks PIN joins; true and absent (legacy) allow them.
 const STAMPS: { name: string; stamp: Record<string, boolean> }[] = [

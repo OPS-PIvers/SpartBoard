@@ -119,7 +119,9 @@ const pinResponse = (uid: string) => ({
 const joinFor = (coll: string, r: Record<string, unknown>) =>
   coll === 'video_activity_sessions'
     ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'status'))
-    : Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'completedAt'));
+    : Object.fromEntries(
+        Object.entries(r).filter(([k]) => k !== 'completedAt')
+      );
 const glResponse = (uid: string, sessionId: string) => ({
   sessionId,
   studentAnonymousId: uid,
