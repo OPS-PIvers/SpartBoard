@@ -920,10 +920,6 @@ export const SURFACES: TourSurfaceMap = {
     parent: 'widgets.projects.face',
     widgetType: 'projects',
     needs: ['library-item', 'class'],
-    inner: {
-      'projects.setup-standards-search': 'projects.setup-standards',
-      'projects.setup-standard-option': 'projects.setup-standards',
-    },
   },
   'widgets.projects.grader': {
     label: 'Projects grader',

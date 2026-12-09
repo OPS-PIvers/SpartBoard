@@ -78,7 +78,6 @@ import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
-import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 
 type Item = WritingAssignmentDefinition;
 
@@ -362,7 +361,6 @@ export const WritingManager: React.FC<
     input,
     expandedTargeting,
     studentTargetClassIds,
-    standards,
   }: WritingAssignSubmission): Promise<boolean> => {
     let sessionId: string;
     try {
@@ -371,9 +369,6 @@ export const WritingManager: React.FC<
       addToast('That writing assignment could not be assigned.', 'error');
       return false;
     }
-    saveAssignedStandards(user?.uid, 'writing', sessionId, standards, (m) =>
-      addToast(m, 'error')
-    );
     const payload = buildMixedTargetsPayload(undefined, {
       targeting: expandedTargeting,
       studentTargetClassIds,

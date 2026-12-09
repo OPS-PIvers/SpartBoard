@@ -5,7 +5,6 @@ import type {
   PeriodAccess,
   StudentOverride,
 } from '@/types';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import {
@@ -59,8 +58,6 @@ export interface WritingAssignSubmission {
   rosterIds: string[];
   expandedTargeting: AssignTargetingValue;
   studentTargetClassIds: string[];
-  /** Standards the whole assignment counts toward. */
-  standards?: GradebookTargetTag[];
 }
 
 export function buildWritingAssignSubmission(args: {
@@ -70,7 +67,6 @@ export function buildWritingAssignSubmission(args: {
   targeting: AssignTargetingValue;
   dueAtByRosterId?: Record<string, number>;
   settings: WritingAssignSettings;
-  standards?: GradebookTargetTag[];
   /** The Manual class gate from `buildPeriodGate`; the classes then keep the window, not the session. */
   periodGate?: {
     accessMode: AccessMode;
@@ -109,9 +105,6 @@ export function buildWritingAssignSubmission(args: {
     rosterIds,
     expandedTargeting: expanded,
     studentTargetClassIds: mixed.studentTargetClassIds,
-    ...(args.standards && args.standards.length > 0
-      ? { standards: args.standards }
-      : {}),
     input: {
       itemId: args.itemId,
       classIds: derived.classIds,

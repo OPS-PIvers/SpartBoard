@@ -6458,86 +6458,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "assign-step.standards",
-    "label": "Standards step header in the Assign dialog",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "library.assign-stepper",
-        "kind": "shared",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "assign-step.standards-field",
-    "label": "Standards dropdown in the Assign dialog and the Projects Set up groups dialog",
-    "scope": "board",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "widgets.projects.setup-groups",
-        "kind": "modal",
-        "widget_type": "projects",
-        "path": [
-          "library-shell.card-primary-action:projects#row-1"
-        ],
-        "needs": [
-          "library-item",
-          "class",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "assign-step.standards-search",
-    "label": "Search box in the Assign dialog standards menu",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.projects.setup-groups",
-        "kind": "modal",
-        "widget_type": "projects",
-        "path": [
-          "library-shell.card-primary-action:projects#row-1"
-        ],
-        "needs": [
-          "library-item",
-          "class",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "assign-step.standard-option",
-    "label": "Standard option in the Assign dialog standards menu",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "assign-step-standard-option",
-    "routes": [
-      {
-        "surface": "widgets.projects.setup-groups",
-        "kind": "modal",
-        "widget_type": "projects",
-        "path": [
-          "library-shell.card-primary-action:projects#row-1"
-        ],
-        "needs": [
-          "library-item",
-          "class",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "assign-step.sharing",
     "label": "Sharing step header in the Assign dialog (Additional settings and sharing in Quiz)",
     "scope": "board",
@@ -57684,28 +57604,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
-  },
-  {
-    "id": "projects.setup-standards",
-    "label": "Standards dropdown in the Set up groups dialog",
-    "scope": "board",
-    "panel": true,
-    "persists": true
-  },
-  {
-    "id": "projects.setup-standards-search",
-    "label": "Search box in the Set up groups standards menu",
-    "scope": "board",
-    "panel": true
-  },
-  {
-    "id": "projects.setup-standard-option",
-    "label": "Standard option in the Set up groups standards menu",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "projects-setup-standard-option"
   },
   {
     "id": "projects.setup-count",

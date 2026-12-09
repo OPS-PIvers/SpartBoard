@@ -18,7 +18,6 @@ export type AssignStepId =
   | 'written'
   | 'writing'
   | 'wall'
-  | 'standards'
   | 'sharing';
 
 /** Steps of the class group editor, which reuses this stepper. */
@@ -46,8 +45,6 @@ export interface AssignStepContext {
   rules?: boolean;
   /** Video Activity: the player honors shuffle and answer feedback (slice 5). */
   videoAnswerRows?: boolean;
-  /** Flashcards, Mini App and Writing work: the whole assignment can be tagged with standards. */
-  standards?: boolean;
 }
 
 export interface AssignStepDef {
@@ -93,14 +90,6 @@ export function getAssignSteps(
   }
   if (activity === 'writing') steps.push('writing', 'integrity');
   if (
-    ctx.standards &&
-    (activity === 'flashcards' ||
-      activity === 'miniapp' ||
-      activity === 'writing')
-  ) {
-    steps.push('standards');
-  }
-  if (
     (activity === 'quiz' ||
       activity === 'video' ||
       activity === 'flashcards') &&
@@ -127,7 +116,6 @@ const TITLES: Record<AssignStepId, string> = {
   written: 'Written answers',
   writing: 'Writing rules',
   wall: 'Wall rules',
-  standards: 'Standards',
   sharing: 'Sharing',
 };
 

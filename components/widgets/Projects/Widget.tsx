@@ -9,10 +9,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useStartingRosterId } from '@/components/common/useWidgetRoster';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
-import { runIdFor, useProjectRun } from '@/hooks/useProjectRun';
-import { useSavedStandards } from '@/hooks/gradebook/useSavedStandards';
-import { saveColumnTargets } from '@/hooks/gradebook/useGradebookColumnWrites';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
+import { useProjectRun } from '@/hooks/useProjectRun';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -155,30 +152,12 @@ const SetupGroupsHost: React.FC<{
   );
 
   const project = projects.find((p) => p.id === projectId);
-  const saved = useSavedStandards(
-    user?.uid ? runIdFor(user.uid, projectId) : null
-  );
-  if (!project || !saved) return null;
-  // Unreadable tags hide the field, so a save never replaces tags the teacher didn't see.
-  const savedStandards = saved.targets;
+  if (!project) return null;
 
   const handleCommit = async (
-    entries: ProjectGroupImportEntry[],
-    standards: GradebookTargetTag[]
+    entries: ProjectGroupImportEntry[]
   ): Promise<{ groupsWritten: number; membersResolved: number }> => {
     await ensureRun(project);
-    const same =
-      !savedStandards ||
-      (standards.length === savedStandards.length &&
-        standards.every((t) => savedStandards.some((s) => s.id === t.id)));
-    if (!same && user?.uid) {
-      await saveColumnTargets(
-        user.uid,
-        runIdFor(user.uid, projectId),
-        'projects',
-        standards
-      ).catch(() => addToast('Standards could not be saved.', 'error'));
-    }
     const result = await importGroups(
       entries,
       undefined,
@@ -208,7 +187,6 @@ const SetupGroupsHost: React.FC<{
       defaultRosterId={
         rosterForClass(rosters, config.boardClassId)?.id ?? fallbackRosterId
       }
-      initialStandards={savedStandards ?? undefined}
       onCommit={handleCommit}
       onClose={onClose}
     />

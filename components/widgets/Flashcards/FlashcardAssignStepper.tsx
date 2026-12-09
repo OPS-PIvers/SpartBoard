@@ -15,9 +15,6 @@ import {
   type AssignStepId,
 } from '@/components/common/library/assignStepper/assignSteps';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
-import { AssignStandardsStep } from '@/components/common/library/assignStepper/AssignStandardsStep';
-import { formatStandardsValue } from '@/components/common/library/assignStepper/assignStandardsValue';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import {
   ALREADY_ASSIGNED_REASON,
   useAssignOpenCheck,
@@ -148,8 +145,6 @@ export interface FlashcardAssignStepperProps {
 /** What a Check submits beyond the input: the PLC to share results with, if any. */
 export interface FlashcardAssignExtras {
   sharePlc?: Plc;
-  /** Standards the whole assignment counts toward; Check only. */
-  standards?: GradebookTargetTag[];
 }
 
 // Drops card-subset ids the assignment no longer has; a subset left empty or whole is cleared.
@@ -396,11 +391,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     plcId: '',
   });
   const needsPlc = inPlc && sharingNeedsPlc(sharing, plcs);
-  // The set's own tags start the assignment's standards.
-  const [standards, setStandards] = useState<GradebookTargetTag[]>(
-    () => set.targets ?? []
-  );
-  const ctx = { kind, speak: speakAvailable, inPlc, standards: !staff };
+  const ctx = { kind, speak: speakAvailable, inPlc };
   const whenVariant = kind === 'resource' ? 'available' : 'when';
   const manualAvailable = whenVariant === 'when' && !staff;
 
@@ -501,10 +492,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           }
         />
       ),
-    },
-    standards: {
-      value: formatStandardsValue(standards),
-      body: <AssignStandardsStep value={standards} onChange={setStandards} />,
     },
     sharing: {
       value: needsPlc ? PICK_A_PLC : formatSharingValue(sharing, { plcs }),
@@ -639,8 +626,6 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
       inPlc && sharing.plcMode
         ? (resolveSharingPlc(sharing, plcs) ?? undefined)
         : undefined;
-    const taggedStandards =
-      kind === 'work' && !staff && standards.length > 0 ? standards : undefined;
     const studySpeak = speakAvailable && kind === 'resource';
     const ok = await onAssign(
       studySpeak
@@ -654,12 +639,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
             },
           }
         : submission,
-      sharePlc || taggedStandards
-        ? {
-            ...(sharePlc ? { sharePlc } : {}),
-            ...(taggedStandards ? { standards: taggedStandards } : {}),
-          }
-        : undefined
+      sharePlc ? { sharePlc } : undefined
     );
     const lastSpeak = speakChoice
       ? {

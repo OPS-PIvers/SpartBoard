@@ -10,9 +10,6 @@ import {
   type AssignStepId,
 } from '@/components/common/library/assignStepper/assignSteps';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
-import { AssignStandardsStep } from '@/components/common/library/assignStepper/AssignStandardsStep';
-import { formatStandardsValue } from '@/components/common/library/assignStepper/assignStandardsValue';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import {
   ALREADY_ASSIGNED_REASON,
   useAssignOpenCheck,
@@ -74,7 +71,7 @@ export interface WritingAssignStepperProps {
   openAssignments?: AssignOpenProps['openAssignments'];
 }
 
-const CTX = { kind: 'work' as const, standards: true };
+const CTX = { kind: 'work' as const };
 
 export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   isOpen,
@@ -106,7 +103,6 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   );
   const [showMods, setShowMods] = useState(false);
   const [rules, setRules] = useState<WritingRulesValue>(DEFAULT_WRITING_RULES);
-  const [standards, setStandards] = useState<GradebookTargetTag[]>([]);
   const [integrity, setIntegrity] = useState<WritingIntegrityValue>(
     DEFAULT_WRITING_INTEGRITY
   );
@@ -200,10 +196,6 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
       value: formatWritingIntegrityValue(integrity),
       body: <WritingIntegrityStep value={integrity} onChange={setIntegrity} />,
     },
-    standards: {
-      value: formatStandardsValue(standards),
-      body: <AssignStandardsStep value={standards} onChange={setStandards} />,
-    },
   };
 
   const steps: AssignStepDef[] = getAssignSteps('writing', CTX).flatMap(
@@ -242,7 +234,6 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
         targeting: resolved.targeting,
         dueAtByRosterId: resolved.dueAtByRosterId,
         periodGate,
-        standards,
         settings: {
           ...rules,
           timeLimitMinutes: gates.timeLimitOn ? rules.timeLimitMinutes : null,

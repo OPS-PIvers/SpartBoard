@@ -1121,7 +1121,6 @@ export const pieceHugs = (value: string): boolean => {
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
   AbsentButton: 'Reads the live roster and absences.',
-  AssignStandardsStep: 'Reads the standards catalog.',
   AbsentStudentsModal: 'A whole dialog.',
   FieldShell: 'The label and hint wrapper TextField and its siblings draw.',
   AccentColorSettings: 'A settings drawer section bound to widget config.',

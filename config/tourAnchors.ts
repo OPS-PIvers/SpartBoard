@@ -1603,28 +1603,6 @@ export const TOUR_ANCHORS = {
     label: 'Writing rules step header in the Writing Assign dialog',
     panel: true,
   },
-  'assign-step.standards': {
-    label: 'Standards step header in the Assign dialog',
-    panel: true,
-  },
-  'assign-step.standards-field': {
-    label:
-      'Standards dropdown in the Assign dialog and the Projects Set up groups dialog',
-    persists: true,
-    panel: true,
-  },
-  'assign-step.standards-search': {
-    label: 'Search box in the Assign dialog standards menu',
-    panel: true,
-  },
-  'assign-step.standard-option': {
-    label: 'Standard option in the Assign dialog standards menu',
-    perField: true,
-    persists: true,
-    panel: true,
-    rows: true,
-    rowList: 'assign-step-standard-option',
-  },
   'assign-step.sharing': {
     label:
       'Sharing step header in the Assign dialog (Additional settings and sharing in Quiz)',
@@ -13683,23 +13661,6 @@ export const TOUR_ANCHORS = {
     label: 'Use Group Maker names checkbox in the Set up groups dialog',
     panel: true,
   },
-  'projects.setup-standards': {
-    label: 'Standards dropdown in the Set up groups dialog',
-    persists: true,
-    panel: true,
-  },
-  'projects.setup-standards-search': {
-    label: 'Search box in the Set up groups standards menu',
-    panel: true,
-  },
-  'projects.setup-standard-option': {
-    label: 'Standard option in the Set up groups standards menu',
-    perField: true,
-    persists: true,
-    panel: true,
-    rows: true,
-    rowList: 'projects-setup-standard-option',
-  },
   'projects.setup-count': {
     label: 'How many groups box in the Set up groups dialog',
     panel: true,
@@ -19599,7 +19560,8 @@ export const TOUR_ANCHORS = {
     rowList: 'analysis-level-segment',
   },
   'analysis.level-student': {
-    label: 'Student button in an opened level of the Benchmarks by standard card',
+    label:
+      'Student button in an opened level of the Benchmarks by standard card',
     perField: true,
     rows: true,
     rowList: 'analysis-level-student',
