@@ -116,6 +116,9 @@ import {
   makeTranslatedFibResponses,
   TRANSLATED_FIB_ANSWERS,
   TRANSLATED_FIB_OVERRIDES,
+  makeLevelsQuizData,
+  makeLevelsResponses,
+  LEVELS_OVERRIDES,
 } from './sessionViewsMocks';
 import { ANY_LOCALE, type LocalizedFibAnswers } from '@/utils/quizFibAnswers';
 import {
@@ -672,6 +675,21 @@ export const SessionView: React.FC<{
         session={makeReviewGameSession()}
         onBack={() => undefined}
         variant="review"
+      />
+    );
+  }
+
+  if (view === 'quiz-results' && state === 'modification-levels') {
+    return (
+      <QuizResults
+        quiz={makeLevelsQuizData()}
+        responses={makeLevelsResponses()}
+        config={makeQuizConfig()}
+        session={makeQuizSession('ended')}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+        overridesByStudentUid={LEVELS_OVERRIDES}
       />
     );
   }

@@ -1273,12 +1273,14 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             question,
             response?.studentUid,
             overridesBySourcedId,
-            targetRefKeyByStudentUid
+            targetRefKeyByStudentUid,
+            response?.modificationLevel
           )
         : { rubric: undefined, isOverridden: false, overrideMode: null },
     [
       question,
       response?.studentUid,
+      response?.modificationLevel,
       overridesBySourcedId,
       targetRefKeyByStudentUid,
     ]
@@ -2869,7 +2871,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   question,
                   response?.studentUid,
                   overridesBySourcedId,
-                  targetRefKeyByStudentUid
+                  targetRefKeyByStudentUid,
+                  response?.modificationLevel
                 ),
                 quiz.stimuli
               )}

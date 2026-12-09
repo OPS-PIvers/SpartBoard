@@ -184,6 +184,7 @@ async function quizSessionSummary(
           assignment.overridesByStudentUid,
           s.sessionMode === 'student'
         ),
+        modifiedWording: s.sessionMode === 'student',
         servedLanguageByStudentUid: recompute.parseServedLanguageMap(
           assignment.servedLanguageByStudentUid
         ),

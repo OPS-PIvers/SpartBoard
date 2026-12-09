@@ -300,7 +300,7 @@ export async function handleGetMyQuizAttempts(
     : null;
   const byId = new Map((ctx?.quiz?.questions ?? []).map((q) => [q.id, q]));
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
-  const level = ctx?.quiz?.modificationLevel?.(callerUid) ?? 0;
+  const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
   const column = parseColumn(columnSnap.data());

@@ -27,7 +27,7 @@ export function SegmentedToggle<T extends string>({
             onClick={() => onChange(v)}
             aria-pressed={on}
             {...anchor?.(v)}
-            className={`font-sans font-semibold transition-colors ${i > 0 ? 'border-l border-brand-gray-lighter' : ''} ${
+            className={`whitespace-nowrap font-sans font-semibold transition-colors ${i > 0 ? 'border-l border-brand-gray-lighter' : ''} ${
               on
                 ? 'bg-brand-blue-lighter text-brand-blue-dark'
                 : 'bg-white text-brand-gray-primary hover:text-brand-gray-dark'

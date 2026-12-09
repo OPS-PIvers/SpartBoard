@@ -102,6 +102,7 @@ export function parseCompletedResponse(
       currentShortAnswerGrading(raw.grading, raw.answers)
     ),
     countedChoices: parseCountedChoices(raw),
+    modificationLevel: raw.modificationLevel,
   };
 }
 
@@ -516,6 +517,7 @@ export async function recomputeOnePlcAssessment(
         assignmentData?.overridesByStudentUid,
         s.sessionMode === 'student'
       ),
+      modifiedWording: s.sessionMode === 'student',
       servedLanguageByStudentUid: parseServedLanguageMap(
         assignmentData?.servedLanguageByStudentUid
       ),

@@ -26,6 +26,7 @@ import {
   modificationLevelOf,
   modifiedPartsFor,
   type LevelledQuestion,
+  type ServedModificationLevel,
 } from './quizModificationLevels.gen';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
@@ -579,6 +580,17 @@ interface BatchDoc {
   /** Balanced versions dealt at print time (QUIZ_IMPORT_VERSIONS.md V24). */
   versions?: unknown;
   seatVersions?: unknown;
+  /** A modification group's stack: the version it printed. */
+  printedGroup?: unknown;
+}
+
+/** The level a group's stack printed; null for a stack that isn't a group's. */
+export function printedLevelOf(batch: {
+  printedGroup?: unknown;
+}): ServedModificationLevel | null {
+  return isRecord(batch.printedGroup)
+    ? modificationLevelOf(batch.printedGroup)
+    : null;
 }
 
 interface SeatVersion {
@@ -773,6 +785,7 @@ export async function handleImportPaperResponses(
     throw new HttpsError('permission-denied', 'Not the owner of this session.');
   const batch = (batchSnap.data() ?? {}) as BatchDoc;
   const batchV2 = batch.layoutVersion === 2;
+  const printedLevel = printedLevelOf(batch);
   if (batchV2 && input.layoutVersion !== 2)
     throw new HttpsError(
       'failed-precondition',
@@ -1007,6 +1020,7 @@ export async function handleImportPaperResponses(
     db.runTransaction((tx) =>
       importSeat(tx, {
         ref: responses.doc(r.responseKey),
+        printedLevel,
         jobs,
         resolved: r,
         batchId: input.batchId,
@@ -1024,7 +1038,8 @@ export async function handleImportPaperResponses(
           r.sheet.rubrics ?? [],
           questionById,
           assignment,
-          r.studentUid
+          r.studentUid,
+          printedLevel
         ),
         keptPages: keptPages
           ? (keptPages.bySeat.get(r.sheet.seat) ?? [])
@@ -1119,6 +1134,8 @@ export async function handleImportPaperResponses(
 
 interface SeatContext {
   ref: admin.firestore.DocumentReference;
+  /** The modified level this stack printed; null when it isn't a group's stack. */
+  printedLevel?: ServedModificationLevel | null;
   jobs: admin.firestore.CollectionReference;
   resolved: {
     sheet: ImportPaperSheet;
@@ -1323,7 +1340,9 @@ export function studentRubrics(
   rubrics: readonly ParsedRubric[],
   questionById: ReadonlyMap<string, Record<string, unknown>>,
   assignment: Record<string, unknown>,
-  studentUid: string
+  studentUid: string,
+  /** The level the student's paper printed, when its stack recorded one. */
+  printedLevel: ServedModificationLevel | null = null
 ): Map<string, StudentRubric | null> {
   const out = new Map<string, StudentRubric | null>();
   const overrides = isRecord(assignment.overridesByStudentUid)
@@ -1338,7 +1357,7 @@ export function studentRubrics(
     const question = questionById.get(questionId);
     const override = byQuestion[questionId];
     const base = question?.rubricSnapshot;
-    const level = modificationLevelOf(own);
+    const level = printedLevel ?? modificationLevelOf(own);
     const modified =
       level !== 0 && question
         ? modifiedPartsFor(question as LevelledQuestion, level).rubricSnapshot
@@ -1690,6 +1709,9 @@ async function importSeat(
           completedAttempts: 1,
           paperBatchId: ctx.batchId,
           paperSeat: sheet.seat,
+          // The paper is the version the student saw; other stacks fall back to the override.
+          modificationLevel:
+            ctx.printedLevel ?? admin.firestore.FieldValue.delete(),
           lastWriteAt: admin.firestore.FieldValue.serverTimestamp(),
           ...(existing && existing.paperBatchId !== ctx.batchId
             ? Object.fromEntries(
