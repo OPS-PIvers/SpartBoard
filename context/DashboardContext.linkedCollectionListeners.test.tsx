@@ -278,6 +278,57 @@ describe('boards in a shared collection listen only while open (D3)', () => {
     );
   });
 
+  it('mirrors a reopened collection board whose first server read carries our queued write', async () => {
+    const ctx = await setup(boards);
+    act(() => ctx.current?.loadDashboard('b1'));
+    await waitFor(() => expect(active.has('s1')).toBe(true));
+    const cb = subscribeSharedMock.mock.calls
+      .filter((c) => c[0] === 's1')
+      .at(-1)?.[1] as (
+      remote: Dashboard | null,
+      meta?: { pending: boolean; fromCache: boolean }
+    ) => void;
+    await act(async () => {
+      cb(
+        { ...linked('b1', 'week', 's1'), updatedBy: 'test-user' } as Dashboard,
+        { pending: true, fromCache: false }
+      );
+      await Promise.resolve();
+    });
+    act(() => ctx.current?.updateDashboard({ background: 'bg-blue-500' }));
+    await waitFor(
+      () =>
+        expect(mirrorMock.mock.calls.map((c) => c[0] as string)).toContain(
+          's1'
+        ),
+      { timeout: 2000 }
+    );
+  });
+
+  it('doesn’t mirror on a cached snapshot of our queued write alone', async () => {
+    const ctx = await setup(boards);
+    act(() => ctx.current?.loadDashboard('b1'));
+    await waitFor(() => expect(active.has('s1')).toBe(true));
+    const cb = subscribeSharedMock.mock.calls
+      .filter((c) => c[0] === 's1')
+      .at(-1)?.[1] as (
+      remote: Dashboard | null,
+      meta?: { pending: boolean; fromCache: boolean }
+    ) => void;
+    await act(async () => {
+      cb(
+        { ...linked('b1', 'week', 's1'), updatedBy: 'test-user' } as Dashboard,
+        { pending: true, fromCache: true }
+      );
+      await Promise.resolve();
+    });
+    act(() => ctx.current?.updateDashboard({ background: 'bg-blue-500' }));
+    await new Promise((r) => setTimeout(r, 700));
+    expect(mirrorMock.mock.calls.map((c) => c[0] as string)).not.toContain(
+      's1'
+    );
+  });
+
   it('every board shared on its own keeps its listener', async () => {
     collectionsRef.current = [];
     await setup(boards);

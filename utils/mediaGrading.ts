@@ -18,6 +18,7 @@ import {
   type ResponseArtifact,
   type WrittenAnswerGrade,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   artifactCountsAsTake,
   isArtifactPlayable,
@@ -148,7 +149,7 @@ export interface MediaGradingResponse {
   /** Served-subset snapshot; a question outside it leaves this student's denominator. */
   servedQuestionIds?: string[];
   /** Questions left out of a choose-N section; they leave the denominator too. */
-  _notChosen?: string[];
+  [NOT_CHOSEN]?: string[];
 }
 
 /**
@@ -342,7 +343,7 @@ export function questionPointsFor(
 ): number {
   const served = response.servedQuestionIds;
   if (served && served.length > 0 && !served.includes(question.id)) return 0;
-  if (response._notChosen?.includes(question.id)) return 0;
+  if (response[NOT_CHOSEN]?.includes(question.id)) return 0;
   return isQuestionExcused(question, response) ? 0 : (question.points ?? 1);
 }
 

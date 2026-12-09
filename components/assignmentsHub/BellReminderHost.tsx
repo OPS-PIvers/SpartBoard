@@ -59,13 +59,16 @@ interface Job {
 
 /** B1 to B4 and M5: watches the teacher's open work and shows one corner card on the board. */
 export const BellReminderHost: React.FC = () => {
-  const { user, featurePermissions, canAccessWidget } = useAuth();
+  const { user, featurePermissions, canAccessWidget, canAccessFeature } =
+    useAuth();
   const { rosters } = useDashboard();
   const uid = user?.uid;
   const { sources } = useUnifiedAssignments(
     uid,
     rosters,
-    canAccessWidget('writing')
+    canAccessWidget('writing'),
+    false,
+    canAccessFeature('activity-wall-assign')
   );
   const now = useMinuteClock();
   const others = useOtherRuns(sources);

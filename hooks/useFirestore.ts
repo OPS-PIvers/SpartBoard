@@ -1133,11 +1133,17 @@ export const useFirestore = (
   const subscribeToSharedBoard = useCallback(
     (
       shareId: string,
-      callback: (dashboard: SharedBoardSnapshot | null) => void
+      callback: (
+        dashboard: SharedBoardSnapshot | null,
+        meta?: { pending: boolean; fromCache: boolean }
+      ) => void
     ): (() => void) => {
       if (isAuthBypass) {
         return mockSharedStore.subscribe(shareId, (raw) => {
-          callback(raw ? mapSharedDocToDashboard(raw, shareId) : null);
+          callback(raw ? mapSharedDocToDashboard(raw, shareId) : null, {
+            pending: false,
+            fromCache: false,
+          });
         });
       }
       const docRef = doc(db, 'shared_boards', shareId);
@@ -1154,16 +1160,20 @@ export const useFirestore = (
       unsubscribe = onSnapshot(
         docRef,
         (snap) => {
+          const meta = {
+            pending: snap.metadata.hasPendingWrites,
+            fromCache: snap.metadata.fromCache,
+          };
           if (!snap.exists()) {
-            callback(null);
+            callback(null, meta);
             return;
           }
-          callback(mapSharedDocToDashboard(snap.data(), snap.id));
+          callback(mapSharedDocToDashboard(snap.data(), snap.id), meta);
         },
         (err) => {
           console.error('Failed to subscribe to shared board:', err);
           unsubscribe();
-          callback(null);
+          callback(null, { pending: false, fromCache: false });
         }
       );
       return unsubscribe;

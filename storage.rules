@@ -34,10 +34,16 @@ service firebase.storage {
       return request.auth.token.get('viewAs', null) == null ||
              request.time.toMillis() < request.auth.token.viewAs.get('exp', 0);
     }
+    // Ending the session (endedAt) cuts writes off before exp, as firestore.rules viewAsOk(); only view-as tokens pay this read.
     function viewAsWriteOk() {
       return request.auth.token.get('viewAs', null) == null ||
              (request.time.toMillis() < request.auth.token.viewAs.get('exp', 0) &&
-              request.auth.token.viewAs.get('ro', true) == false);
+              request.auth.token.viewAs.get('ro', true) == false &&
+              firestore.get(/databases/(default)/documents/view_as_sessions/$(request.auth.token.viewAs.sid)).data.get('endedAt', null) == null);
+    }
+    // Writes whose rule already reads two Firestore docs: the session read would be a third, so view-as never writes there.
+    function noViewAs() {
+      return request.auth.token.get('viewAs', null) == null;
     }
 
     // A pinLoginV1 token is its student only in its own session, as firestore.rules.
@@ -391,7 +397,7 @@ service firebase.storage {
           /databases/(default)/documents/quiz_sessions/$(sessionId)/responses/$(responseKey)
         ).data.get('studentUid', '') == request.auth.uid;
       // Teacher first: Storage rules may read only two Firestore docs.
-      allow delete: if request.auth != null && viewAsWriteOk() &&
+      allow delete: if request.auth != null && noViewAs() &&
         (
           (firestore.get(
             /databases/(default)/documents/quiz_sessions/$(sessionId)
@@ -460,7 +466,7 @@ service firebase.storage {
     }
     match /plc_meeting_audio/{plcId}/{recordingId}/{partIndex}/{fileName} {
       // liveToken() only: the recording and PLC reads use both Firestore docs, so no member-doc read fits.
-      allow create: if request.auth != null && viewAsWriteOk() && liveToken()
+      allow create: if request.auth != null && noViewAs() && liveToken()
         && partIndex.matches('[0-9]{1,4}')
         && fileName.matches('[0-9]{1,5}[.]webm')
         && request.resource.size < 5 * 1024 * 1024
@@ -537,11 +543,11 @@ service firebase.storage {
           /databases/(default)/documents/project_runs/$(runId)/groups/$(groupId)
         ).data.get('submittedAt', 0) == 0;
       }
-      allow create: if viewAsWriteOk() && request.resource.size < 25 * 1024 * 1024 &&
+      allow create: if noViewAs() && request.resource.size < 25 * 1024 * 1024 &&
         pjAllowedType() &&
         (pjIsRunTeacher() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
       // A closed run freezes what each group handed in; only the teacher or a site admin deletes then.
-      allow delete: if viewAsWriteOk() &&
+      allow delete: if noViewAs() &&
         (pjIsRunTeacher() || isSiteAdmin() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
     }
 

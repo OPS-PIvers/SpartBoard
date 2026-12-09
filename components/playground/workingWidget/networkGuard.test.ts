@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   answerCallables,
@@ -6,12 +7,18 @@ import {
   isBlockedRequest,
   isDriveRequest,
 } from './networkGuard';
+import { guardWorkerScope, workerBootstrap } from './workerGuard';
 import { QuizDriveService } from '@/utils/quizDriveService';
 import {
   parseWorkingWidgetUrl,
   workingWidgetLayout,
   workingWidgetUrl,
 } from './frameParams';
+
+// Runs a worker's source text against a stand-in scope.
+const runWorker = (source: string, ...names: string[]) =>
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  new Function(...names, source) as (...args: unknown[]) => void;
 
 describe('installNetworkGuard', () => {
   let undo: (() => void) | null = null;
@@ -159,6 +166,179 @@ describe('installNetworkGuard', () => {
     expect(isDriveRequest('https://firebasestorage.googleapis.com/x')).toBe(
       false
     );
+  });
+
+  it('guards a worker it starts, and the workers that worker starts', async () => {
+    const win = window as unknown as Record<string, unknown>;
+    const realWorker = win.Worker;
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const realCreate = URL.createObjectURL;
+    const sources: string[] = [];
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const realRevoke = URL.revokeObjectURL;
+    const revoked: string[] = [];
+    URL.revokeObjectURL = (url: string) => {
+      revoked.push(url);
+    };
+    URL.createObjectURL = (blob: Blob | MediaSource) => {
+      sources.push(blob as unknown as string);
+      return `blob:${window.location.origin}/${sources.length}`;
+    };
+    const started: unknown[][] = [];
+    win.Worker = class {
+      constructor(...args: unknown[]) {
+        started.push(args);
+      }
+    };
+    const onBlocked = vi.fn();
+    try {
+      undo = installNetworkGuard(window, onBlocked);
+      new Worker('/assets/w.js');
+      expect(started[0][0]).toBe(`blob:${window.location.origin}/1`);
+      const source = await (sources[0] as unknown as Blob).text();
+
+      const realFetch = vi.fn(() => Promise.resolve(new Response('ok')));
+      const NestedWorker = vi.fn();
+      const scope: Record<string, unknown> = {
+        fetch: realFetch,
+        Worker: NestedWorker,
+        SharedWorker: vi.fn(),
+      };
+      const importScripts = vi.fn();
+      runWorker(source, 'self', 'importScripts')(scope, importScripts);
+      const href = `${window.location.origin}/assets/w.js`;
+      expect(importScripts).toHaveBeenCalledWith(href);
+      expect(revoked).toEqual([`blob:${window.location.origin}/1`]);
+      expect((scope.location as URL).href).toBe(href);
+      expect(new URL('model.bin', (scope.location as URL).href).href).toBe(
+        `${window.location.origin}/assets/model.bin`
+      );
+
+      const workerFetch = scope.fetch as typeof fetch;
+      await expect(
+        workerFetch('https://us-central1-x.cloudfunctions.net/save', {
+          method: 'POST',
+        })
+      ).rejects.toThrow(TypeError);
+      await vi.waitFor(() => expect(onBlocked).toHaveBeenCalledOnce());
+      await expect(
+        workerFetch('https://www.googleapis.com/drive/v3/files/1')
+      ).rejects.toThrow(TypeError);
+      await workerFetch('model.bin');
+      expect(realFetch).toHaveBeenCalledWith(
+        `${window.location.origin}/assets/model.bin`,
+        undefined
+      );
+      expect(realFetch).toHaveBeenCalledOnce();
+      expect(
+        () => new (scope.SharedWorker as new (u: string) => object)('s.js')
+      ).toThrow();
+
+      new (scope.Worker as new (u: string) => object)('nested.js');
+      expect(NestedWorker).toHaveBeenCalledWith(
+        `blob:${window.location.origin}/2`
+      );
+      expect(await (sources[1] as unknown as Blob).text()).toContain(
+        JSON.stringify(`${window.location.origin}/assets/nested.js`)
+      );
+    } finally {
+      undo?.();
+      undo = null;
+      expect(win.Worker).not.toBe(realWorker);
+      win.Worker = realWorker;
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+    }
+  });
+
+  it('keeps its own names out of a classic worker, so the real script can reuse them', () => {
+    const href = 'https://localhost/assets/classic.js';
+    const source = workerBootstrap(
+      guardWorkerScope.toString(),
+      workerBootstrap.toString(),
+      href,
+      false,
+      'unused'
+    );
+    const context = vm.createContext({ fetch: vi.fn(), seen: null });
+    context.self = context;
+    // Scripts in one global share top-level names, as importScripts does in a worker.
+    context.importScripts = (url: string) => {
+      expect(url).toBe(href);
+      vm.runInContext(
+        'const boot = 1; const held = 2; seen = boot + held;',
+        context
+      );
+    };
+    vm.runInContext(source, context);
+    expect(context.seen).toBe(3);
+  });
+
+  it('holds messages until a module worker has loaded', async () => {
+    const href = 'https://localhost/assets/speak.js';
+    const source = workerBootstrap(
+      guardWorkerScope.toString(),
+      workerBootstrap.toString(),
+      href,
+      true,
+      'unused'
+    );
+    expect(source).toContain(`import(${JSON.stringify(href)})`);
+    const scope = Object.assign(new EventTarget(), { fetch: vi.fn() });
+    const seen: unknown[] = [];
+    let loaded = (): void => undefined;
+    // Node can't run import() here, so a stand-in loads the worker's code when the test says.
+    const load = (url: string) =>
+      new Promise<void>((resolve) => {
+        loaded = () => {
+          expect(url).toBe(href);
+          scope.addEventListener('message', (e) =>
+            seen.push((e as MessageEvent).data)
+          );
+          resolve();
+        };
+      });
+    runWorker(
+      source.replace(
+        `import(${JSON.stringify(href)})`,
+        `load(${JSON.stringify(href)})`
+      ),
+      'self',
+      'load'
+    )(scope, load);
+    scope.dispatchEvent(new MessageEvent('message', { data: 'early' }));
+    expect(seen).toEqual([]);
+    loaded();
+    await vi.waitFor(() => expect(seen).toEqual(['early']));
+    scope.dispatchEvent(new MessageEvent('message', { data: 'late' }));
+    expect(seen).toEqual(['early', 'late']);
+  });
+
+  it('refuses shared and service workers, and restores them', async () => {
+    const win = window as unknown as Record<string, unknown>;
+    const FakeShared = vi.fn();
+    const register = vi.fn();
+    win.SharedWorker = FakeShared;
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { register },
+    });
+    try {
+      undo = installNetworkGuard(window, vi.fn());
+      expect(() => new SharedWorker('/s.js')).toThrow();
+      await expect(
+        navigator.serviceWorker.register('/sw.js')
+      ).rejects.toThrow();
+      expect(FakeShared).not.toHaveBeenCalled();
+      expect(register).not.toHaveBeenCalled();
+      undo();
+      undo = null;
+      expect(win.SharedWorker).toBe(FakeShared);
+      expect(Reflect.get(navigator.serviceWorker, 'register')).toBe(register);
+    } finally {
+      delete win.SharedWorker;
+      Reflect.deleteProperty(navigator, 'serviceWorker');
+    }
   });
 
   it('treats only reads as safe', () => {

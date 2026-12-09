@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { QuizResponse, QuizSessionSection } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   chooseCountChanges,
   countedChoiceSections,
@@ -51,8 +52,8 @@ describe('choose-N teacher picks', () => {
       countedChoices: { attempt: 1, bySection: { s1: ['a', 'c'] } },
     });
     expect(notChosenQuestionIds(r, [section])).toEqual(['b']);
-    const rows: (typeof r & { _notChosen?: string[] })[] = [r];
-    expect(withNotChosen(rows, [section])[0]._notChosen).toEqual(['b']);
+    const rows: (typeof r & { [NOT_CHOSEN]?: string[] })[] = [r];
+    expect(withNotChosen(rows, [section])[0][NOT_CHOSEN]).toEqual(['b']);
   });
 
   it('ignores picks from an earlier attempt', () => {

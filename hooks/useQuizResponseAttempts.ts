@@ -7,6 +7,7 @@ import type {
   QuizResponse,
   QuizSessionSection,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { logError } from '@/utils/logError';
 import { notChosenQuestionIds } from '@/utils/quizSections';
 
@@ -45,7 +46,7 @@ export function attemptAsResponse(
     grading: copy.grading,
     score: copy.score ?? null,
     submittedAt: copy.submittedAt ?? null,
-    _notChosen: notChosen.length > 0 ? notChosen : undefined,
+    [NOT_CHOSEN]: notChosen.length > 0 ? notChosen : undefined,
     // The picker edits the live attempt only.
     countedChoices: undefined,
     tabSwitchWarnings: copy.tabSwitchWarnings,

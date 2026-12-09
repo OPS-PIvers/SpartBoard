@@ -1,6 +1,7 @@
 /** Choose-N sections in scoring and results (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E14). */
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizResponse, QuizSessionSection } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   isCountedFor,
   notChosenQuestionIds,
@@ -11,6 +12,8 @@ import { quizMaxPoints } from '@/utils/quizMaxPoints';
 import { getResponseScore } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
 import { computeQuestionDrilldowns } from '@/utils/quizQuestionDrilldown';
+import { questionPointsFor } from '@/utils/mediaGrading';
+import { buildResultsSheetData } from '@/utils/assignmentExportShared';
 
 const mc = (id: string): QuizQuestion => ({
   id,
@@ -75,7 +78,7 @@ describe('not chosen', () => {
     ]);
     expect(notChosenQuestionIds(r, [pickTwo])).toEqual(['q3']);
     const [stamped] = withNotChosen([r], [pickTwo]);
-    expect(stamped._notChosen).toEqual(['q3']);
+    expect(stamped[NOT_CHOSEN]).toEqual(['q3']);
     expect(isCountedFor(stamped, 'q3')).toBe(false);
     expect(isCountedFor(stamped, 'q2')).toBe(true);
   });
@@ -176,5 +179,49 @@ describe('a student’s score', () => {
     ).get('q3');
     expect(drill?.outcomes.notChosen).toHaveLength(1);
     expect(drill?.servedCount).toBe(1);
+  });
+});
+
+describe('a stored _notChosen field', () => {
+  const clean = response(
+    [
+      ['q1', 'wrong'],
+      ['q2', 'a'],
+      ['q3', 'b'],
+      ['q4', 'c'],
+    ],
+    { q2: grade(3), q3: grade(0), q4: grade(0) }
+  );
+  const forged = (r: QuizResponse, value: unknown): QuizResponse =>
+    ({ ...r, _notChosen: value }) as unknown as QuizResponse;
+  const exportRow = (r: QuizResponse) =>
+    buildResultsSheetData([r], questions, () => ({
+      isCorrect: false,
+      pointsEarned: 0,
+      pointsMax: 1,
+      state: 'scored',
+    })).dataRows[0].slice(1);
+
+  it.each([
+    ['without sections', undefined],
+    ['with a choose-N section', [pickTwo]],
+  ])('scores, drills down and exports like no field %s', (_label, sections) => {
+    for (const value of [['q1', 'q3', 'q4'], 'q1']) {
+      const [a] = withNotChosen([clean], sections);
+      const [b] = withNotChosen([forged(clean, value)], sections);
+      expect(getResponseScore(b, questions)).toBe(
+        getResponseScore(a, questions)
+      );
+      expect(computeStudentDrilldown(questions, b).lines).toEqual(
+        computeStudentDrilldown(questions, a).lines
+      );
+      expect(questions.map((q) => questionPointsFor(q, b))).toEqual(
+        questions.map((q) => questionPointsFor(q, a))
+      );
+      expect(questions.map((q) => isCountedFor(b, q.id))).toEqual(
+        questions.map((q) => isCountedFor(a, q.id))
+      );
+      expect(exportRow(b)).toEqual(exportRow(a));
+    }
   });
 });

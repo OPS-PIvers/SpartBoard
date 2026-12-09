@@ -144,6 +144,7 @@ export { commitProjectGroupsV1 } from './projectGroups';
 export { submitProjectGroupV1 } from './projectSubmit';
 // Projects widget: uploads ride the Activity Wall's Storage → Drive path (D20).
 export { archiveProjectUploadOnCreate } from './projectUploadArchive';
+export { sweepProjectUploadArchives } from './sweepProjectUploadArchives';
 
 // ── Individual assignment targeting (M17): assign-time pseudonym fan-out to
 // /student_assignments, plus the deletion triggers that reap those pointers. ─

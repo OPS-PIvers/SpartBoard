@@ -6637,6 +6637,9 @@ export interface QuizScorePoints {
   attempt: number;
 }
 
+/** Key for a response's read-time choose-N omissions; a symbol, so no stored document field can supply it. */
+export const NOT_CHOSEN: unique symbol = Symbol('notChosen');
+
 export interface QuizResponse extends StaffResponseFields {
   /**
    * The Firestore doc key under /responses. Populated at read time by the
@@ -6649,7 +6652,7 @@ export interface QuizResponse extends StaffResponseFields {
    * Questions left out of a choose-N section, derived at read time from the
    * session's `sections` (utils/quizSections.ts); never persisted.
    */
-  _notChosen?: string[];
+  [NOT_CHOSEN]?: string[];
   /**
    * Firebase Auth UID of the student who wrote the doc — anonymous for PIN
    * joiners, the SSO uid for studentRole joiners. Used for ownership checks

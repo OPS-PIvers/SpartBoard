@@ -86,6 +86,7 @@ import {
   TabExit,
   InputSignalCounts,
   isFreeResponseType,
+  NOT_CHOSEN,
 } from '@/types';
 import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
@@ -687,20 +688,22 @@ export function isWrittenAnswerAwaitingGrade(
   return question ? isPartialRubricGrade(question, grade) : false;
 }
 
+type PaperSlotResponse = Pick<
+  QuizResponse,
+  'answers' | 'grading' | typeof NOT_CHOSEN | 'servedQuestionIds'
+>;
+
 /**
  * Hybrid paper quiz (`paper-written-hybrid`): a written question answered on the printed
  * sheet is owed a grade until its scan lands or the teacher grades it, never a 0.
  */
 export function isPaperWrittenSlotAwaiting(
-  response: Pick<
-    QuizResponse,
-    'answers' | 'grading' | '_notChosen' | 'servedQuestionIds'
-  >,
+  response: PaperSlotResponse,
   questionId: string,
   paperWrittenQuestionIds: readonly string[] | undefined
 ): boolean {
   if (!paperWrittenQuestionIds?.includes(questionId)) return false;
-  if (response._notChosen?.includes(questionId)) return false;
+  if (response[NOT_CHOSEN]?.includes(questionId)) return false;
   const served = response.servedQuestionIds;
   if (served && served.length > 0 && !served.includes(questionId)) return false;
   if (response.grading?.[questionId]) return false;
@@ -714,10 +717,7 @@ export function isPaperWrittenSlotAwaiting(
 
 /** Any listed hybrid paper question this response is still owed a grade for. */
 export function hasPaperWrittenAwaiting(
-  response: Pick<
-    QuizResponse,
-    'answers' | 'grading' | '_notChosen' | 'servedQuestionIds'
-  >,
+  response: PaperSlotResponse,
   questionIds: readonly string[],
   paperWrittenQuestionIds: readonly string[] | undefined
 ): boolean {

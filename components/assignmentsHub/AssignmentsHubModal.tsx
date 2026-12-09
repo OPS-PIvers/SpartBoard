@@ -204,7 +204,8 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
     user?.uid,
     rosters,
     writingEnabled,
-    assignedOn
+    assignedOn,
+    canAccessFeature('activity-wall-assign')
   );
 
   const [search, setSearch] = useState('');

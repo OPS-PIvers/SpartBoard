@@ -115,11 +115,13 @@ const pinResponse = (uid: string) => ({
   pin: '01',
   classPeriod: 'period_1',
 });
-// Video-activity joins write no status (its create rule allowlists join fields).
+// Each join carries only its own kind's fields (both create rules allowlist join keys).
 const joinFor = (coll: string, r: Record<string, unknown>) =>
   coll === 'video_activity_sessions'
     ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'status'))
-    : r;
+    : Object.fromEntries(
+        Object.entries(r).filter(([k]) => k !== 'completedAt')
+      );
 const glResponse = (uid: string, sessionId: string) => ({
   sessionId,
   studentAnonymousId: uid,

@@ -14,6 +14,7 @@ import type {
   QuizSessionBankSlot,
   QuizSessionSection,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 
 type SectionAnswer = Pick<
   QuizResponseAnswer,
@@ -258,7 +259,7 @@ export function notChosenQuestionIds(
   });
 }
 
-/** Stamps each response's `_notChosen` for the teacher views; never written back. */
+/** Stamps each response's choose-N omissions for the teacher views; never written back. */
 export function withNotChosen<
   R extends {
     answers?: readonly SectionAnswer[];
@@ -266,7 +267,7 @@ export function withNotChosen<
     servedQuestionIds?: readonly string[];
     countedChoices?: QuizCountedChoices;
     completedAttempts?: number;
-    _notChosen?: string[];
+    [NOT_CHOSEN]?: string[];
   },
 >(
   responses: readonly R[],
@@ -276,7 +277,7 @@ export function withNotChosen<
   if (!sections?.some((s) => s.chooseCount)) return responses as R[];
   return responses.map((r) => {
     const ids = notChosenQuestionIds(r, sections);
-    return ids.length > 0 ? { ...r, _notChosen: ids } : r;
+    return ids.length > 0 ? { ...r, [NOT_CHOSEN]: ids } : r;
   });
 }
 
@@ -284,11 +285,11 @@ export function withNotChosen<
 export function isCountedFor(
   response: {
     servedQuestionIds?: readonly string[];
-    _notChosen?: readonly string[];
+    [NOT_CHOSEN]?: readonly string[];
   },
   questionId: string
 ): boolean {
-  if (response._notChosen?.includes(questionId)) return false;
+  if (response[NOT_CHOSEN]?.includes(questionId)) return false;
   const served = response.servedQuestionIds;
   return !served || served.length === 0 || served.includes(questionId);
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizResponse } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   computeStudentDrilldown,
   showsMissedKey,
@@ -45,7 +46,7 @@ describe('computeStudentDrilldown', () => {
   it('shows an extra answer only when the pick feature is on', () => {
     const r = {
       ...response({ q1: 'Paris' }),
-      _notChosen: ['q1'],
+      [NOT_CHOSEN]: ['q1'],
     } as unknown as QuizResponse;
     const questions = [q('q1', 'FIB', 'Paris')];
     const off = computeStudentDrilldown(questions, r).lines[0];

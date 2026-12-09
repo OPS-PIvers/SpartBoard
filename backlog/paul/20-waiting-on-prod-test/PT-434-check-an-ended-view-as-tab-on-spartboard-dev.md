@@ -1,0 +1,1 @@
+- [ ] **PT-434 You: check an ended View as tab on spartboard-dev** (#7596, AB-153). Open View as on a teacher and unlock it. Add a sticker in that tab; it should upload. Click End in your own tab, then try another sticker in the View as tab; it should be refused. Repeat both steps with a picture on that teacher's own Activity Wall. Tell an agent if any step goes the other way.

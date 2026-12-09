@@ -24,6 +24,8 @@ const ALLOWED: Record<string, number> = {
   'components/widgets/QuizWidget/components/ResultsPrintModal.tsx': 2,
   // Server planner output, printed on the same teammate stack.
   'functions/src/createTeammatePaperBatch.ts': 1,
+  // Save check on a staff copy's record against the served options; reads no letters.
+  'functions/src/supportStaff/paperCopyBatch.ts': 1,
   // Own-test rewording, whose record is already the editor order.
   'functions/src/paperRewordSync.ts': 1,
   // The one place that turns a record into what students read.

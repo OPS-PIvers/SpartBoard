@@ -59,6 +59,7 @@ import {
   recordStart,
   startHoldRef,
 } from './startHold';
+import { checkStaffBatch, isDoc } from './paperCopyBatch';
 
 type Doc = Record<string, unknown>;
 
@@ -762,6 +763,25 @@ async function seatFor(
   return seat;
 }
 
+/** The student-safe questions this student is served, cut to their subset. */
+async function servedPaperQuestions(
+  target: RunTarget,
+  deps: Pick<PaperCopyDeps, 'sessionContent'>
+): Promise<{ full: Doc; questions: Doc[] }> {
+  const full = await deps.sessionContent(target.sessionRef, target.session);
+  const all = Array.isArray(full.publicQuestions)
+    ? (full.publicQuestions as Doc[])
+    : [];
+  const override = (target.pointer?.override ?? {}) as Doc;
+  const subset = Array.isArray(override.questionIds)
+    ? new Set(override.questionIds as unknown[])
+    : null;
+  return {
+    full,
+    questions: subset ? all.filter((q) => subset.has(q.id)) : all,
+  };
+}
+
 /** C7: the print context for one student's paper copy, from the copy students are served (never the key). */
 export async function handlePaperCopy(
   db: Firestore,
@@ -774,14 +794,8 @@ export async function handlePaperCopy(
     throw new HttpsError('invalid-argument', 'Paper copies are for quizzes.');
   const target = await resolveRunTarget(db, caller, input, deps);
   const seat = await seatFor(db, target, deps);
-  const full = await deps.sessionContent(target.sessionRef, target.session);
-  const all = Array.isArray(full.publicQuestions)
-    ? (full.publicQuestions as Doc[])
-    : [];
+  const { full, questions } = await servedPaperQuestions(target, deps);
   const override = (target.pointer?.override ?? {}) as Doc;
-  const subset = Array.isArray(override.questionIds)
-    ? new Set(override.questionIds as unknown[])
-    : null;
   const quizId =
     typeof target.session.quizId === 'string' ? target.session.quizId : '';
   const versions = quizId
@@ -802,7 +816,7 @@ export async function handlePaperCopy(
     title: titleOf('quiz', target.session),
     quizId,
     className: typeof roster?.name === 'string' ? roster.name : '',
-    questions: subset ? all.filter((q) => subset.has(q.id)) : all,
+    questions,
     stimuli: Array.isArray(full.stimuli) ? (full.stimuli as unknown[]) : [],
     override: pick(override, [
       'hiddenOptionIdsByQuestion',
@@ -815,69 +829,12 @@ export async function handlePaperCopy(
   };
 }
 
-const PAPER_BATCH_ID = /^[A-Za-z0-9_-]{1,128}$/;
-const MAX_PAPER_BATCH_BYTES = 400_000;
-const MAX_STAFF_SPARES = 20;
-/** Fields only the teacher's own tools or a PLC teammate's print set; a staff copy never carries them. */
-const STAFF_BATCH_FORBIDDEN = [
-  'keySheetSeat',
-  'keySheetSeats',
-  'pendingQuizCopy',
-  'pendingReview',
-  'printedByUid',
-  'printedByName',
-  'printedAt',
-];
-
-const isDoc = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Only this student's seat, on this quiz, as one named student copy. */
-function checkStaffBatch(
-  batch: Doc,
-  quizId: string,
-  seat: PaperCopySeat
-): string {
-  const bad = () =>
-    new HttpsError('invalid-argument', 'This copy could not be saved.');
-  const id = batch.id;
-  if (typeof id !== 'string' || !PAPER_BATCH_ID.test(id)) throw bad();
-  if (!quizId || batch.quizId !== quizId) throw bad();
-  if (
-    !Array.isArray(batch.rosterIds) ||
-    batch.rosterIds.length !== 1 ||
-    batch.rosterIds[0] !== seat.rosterId
-  )
-    throw bad();
-  const seats = isDoc(batch.seats) ? Object.values(batch.seats) : [];
-  if (
-    seats.length !== 1 ||
-    !isDoc(seats[0]) ||
-    Object.keys(seats[0]).length !== 2 ||
-    seats[0].rosterId !== seat.rosterId ||
-    seats[0].studentId !== seat.studentId
-  )
-    throw bad();
-  // Blank spare sheets stay allowed, as on the teacher's own student copy.
-  if (
-    !Array.isArray(batch.spareSeats) ||
-    batch.spareSeats.length > MAX_STAFF_SPARES ||
-    !batch.spareSeats.every((n) => Number.isInteger(n))
-  )
-    throw bad();
-  if (STAFF_BATCH_FORBIDDEN.some((k) => k in batch)) throw bad();
-  if (!isDoc(batch.printedGroup) || batch.printedGroup.single !== true)
-    throw bad();
-  if (JSON.stringify(batch).length > MAX_PAPER_BATCH_BYTES) throw bad();
-  return id;
-}
-
 /** Saves a printed student copy to the teacher's stacks and links it to the assignment, as the teacher's own print does. */
 export async function handleSavePaperCopyBatch(
   db: Firestore,
   caller: RunCaller,
   raw: unknown,
-  deps: RunDeps & { rosterRow: RosterRowLookup }
+  deps: PaperCopyDeps
 ): Promise<{ ok: true }> {
   const input = parseRunInput(raw);
   if (input.kind !== 'quiz')
@@ -889,7 +846,13 @@ export async function handleSavePaperCopyBatch(
   const seat = await seatFor(db, target, deps);
   const quizId =
     typeof target.session.quizId === 'string' ? target.session.quizId : '';
-  const batchId = checkStaffBatch(batch, quizId, seat);
+  const { questions } = await servedPaperQuestions(target, deps);
+  const batchId = checkStaffBatch(batch, {
+    quizId,
+    seat,
+    questions,
+    override: (target.pointer?.override ?? {}) as Doc,
+  });
   const assignmentId =
     typeof target.session.assignmentId === 'string' &&
     target.session.assignmentId

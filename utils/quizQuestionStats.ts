@@ -5,6 +5,7 @@ import {
   type QuizQuestion,
   type QuizResponse,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { gradeAnswer, paperAnswerFor } from '@/hooks/useQuizSession';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
 import {
@@ -109,7 +110,7 @@ export function computeQuestionStats(
       const q = questionsById.get(questionId);
       if (!qStats || !q) return;
       // A passed-over slot is not an answer, nor one left out of a choose-N section.
-      if (entry.unresponded || r._notChosen?.includes(questionId)) return;
+      if (entry.unresponded || r[NOT_CHOSEN]?.includes(questionId)) return;
       qStats.answered++;
 
       const slots = q.recording ? collectMediaSlots(q, r) : [];

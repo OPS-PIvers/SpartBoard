@@ -3891,6 +3891,7 @@ describe('index barrel — deployed export set', () => {
     'submitLunchCountV1',
     'fetchImportPageV1',
     'archiveProjectUploadOnCreate',
+    'sweepProjectUploadArchives',
     'archiveQuizMediaArtifact',
     'sweepStuckQuizArchives',
     'synthesizeQuizAudioV1',
