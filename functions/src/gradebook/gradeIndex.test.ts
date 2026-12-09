@@ -1231,12 +1231,14 @@ describe('kill switch', () => {
       },
     });
     await runGradeIndexRecompute(stub.db as never);
-    // Attempt history and the turn-in stamp are not part of the index and run regardless.
+    // Attempt history and the turn-in and level stamps are not part of the index and run regardless.
     const history = (path: string) =>
       path.includes('/attempts/') || path.includes('/attemptScores/');
     const stamp = (w: { path: string; data?: StubData }) =>
       w.path === 'quiz_sessions/qs1/responses/u1' &&
-      Object.keys(w.data ?? {}).every((k) => k === 'turnIn');
+      Object.keys(w.data ?? {}).every(
+        (k) => k === 'turnIn' || k === 'modificationLevel'
+      );
     expect(stub.writes.filter((w) => !history(w.path) && !stamp(w))).toEqual(
       []
     );

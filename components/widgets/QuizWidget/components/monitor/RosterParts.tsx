@@ -4,7 +4,10 @@ import { useServerNow } from '@/hooks/useServerNow';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
 import type { SupportRunMark } from '@/utils/supportStaff/contract';
 import { formatScorePoints } from '@/utils/quizResultsVisibility';
-import { OverflowMenu } from '@/components/common/OverflowMenu';
+import {
+  OverflowMenu,
+  type OverflowMenuItem,
+} from '@/components/common/OverflowMenu';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { BucketKey } from './StatusBuckets';
 import type { MonitorFilterBy, MonitorSortBy } from './monitorUtils';
@@ -161,7 +164,19 @@ export interface RosterMenuItem {
   closes?: boolean;
   tour: TourAnchorAttrs;
   onClick: () => void;
+  /** Opens these rows in a side menu instead of running `onClick`. */
+  submenu?: RosterMenuItem[];
 }
+
+const toOverflowItem = (item: RosterMenuItem): OverflowMenuItem => ({
+  label: item.label,
+  destructive: item.danger,
+  confirmLabel: item.confirmLabel,
+  keepOpen: !item.closes,
+  anchor: item.tour,
+  onClick: item.onClick,
+  submenu: item.submenu?.map(toOverflowItem),
+});
 
 /** A student row's vertical-dots menu; renders nothing without items. */
 export const RosterRowMenu: React.FC<{
@@ -170,14 +185,7 @@ export const RosterRowMenu: React.FC<{
   items: RosterMenuItem[];
 }> = ({ ariaLabel, triggerAnchor, items }) => (
   <OverflowMenu
-    items={items.map((item) => ({
-      label: item.label,
-      destructive: item.danger,
-      confirmLabel: item.confirmLabel,
-      keepOpen: !item.closes,
-      anchor: item.tour,
-      onClick: item.onClick,
-    }))}
+    items={items.map(toOverflowItem)}
     ariaLabel={ariaLabel}
     triggerIcon={MoreVertical}
     triggerAnchor={triggerAnchor}

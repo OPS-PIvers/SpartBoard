@@ -104,6 +104,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'scoreboard-custom-points',
   'assign-manual-close',
   'absent-blocks-assignment',
+  'delete-attempt',
   'modification-levels',
   'checklist-face-edit',
   'support-staff',
@@ -113,6 +114,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'library-page',
   'help-center-ai',
   'share-link-tracking',
+  'assigned-student-search',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.

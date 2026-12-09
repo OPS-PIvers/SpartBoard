@@ -64,7 +64,9 @@ export type StateKey =
   | 'paper-copies'
   | 'bank-draw'
   | 'retakes'
+  | 'retake'
   | 'translated-fib'
+  | 'modification-levels'
   | 'ungraded-written'
   | 'frq-attempts'
   | 'recording-upload'
@@ -137,7 +139,9 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'paper-copies': 'Printed group copies (monitor, results)',
   'bank-draw': 'Bank draw, 3 of 5 questions (results)',
   retakes: 'Retakes with a Final score (results, ?policy=)',
+  retake: 'A second attempt in progress (monitor)',
   'translated-fib': 'Spanish fill-in-the-blank answers (results)',
+  'modification-levels': 'Level 1 and Level 2 students (results)',
   'ungraded-written': 'Written answers half graded (monitor, results)',
   'frq-attempts': 'Written answers over two attempts (results)',
   'recording-upload': 'Recording question, Upload audio (results)',

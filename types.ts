@@ -6756,6 +6756,8 @@ export interface QuizResponse extends StaffResponseFields {
   submittedAt: number | null;
   /** Server-written at turn-in (functions/src/quizTurnIn.ts); read through `trustedTurnInMs`. */
   turnIn?: TurnInStamp;
+  /** Server-written when the student starts (functions/src/quizModificationStamp.ts); read through `servedLevelOf`. */
+  modificationLevel?: 0 | 1 | 2;
   /**
    * Tracks how many times the student left the quiz tab or minimized the window.
    * Used for maintaining quiz integrity.
@@ -12526,6 +12528,8 @@ export type GlobalFeature =
   | 'assign-manual-close'
   /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
   | 'absent-blocks-assignment'
+  /** Assignment monitors: a teacher deletes one of a student's attempts. */
+  | 'delete-attempt'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */
@@ -12539,7 +12543,9 @@ export type GlobalFeature =
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
-  | 'library-page';
+  | 'library-page'
+  /** Assigned tab search also matches student names. */
+  | 'assigned-student-search';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

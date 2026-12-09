@@ -4753,6 +4753,10 @@ export const TOUR_ANCHORS = {
     label: 'Show scores as option in Quiz results, by option',
     perField: true,
   },
+  'quiz-results.students-levels': {
+    label: 'Mod button (level tags) in Quiz results Students',
+    perWidgetType: true,
+  },
   'quiz-results.student-delete-confirm': {
     label: 'Yes button in the delete submission confirm in Quiz results',
     perWidgetType: true,
@@ -5749,6 +5753,20 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-monitor.student-delete-attempt': {
+    label:
+      'Delete attempt row in the Quiz monitor student menu; opens the attempts side menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-monitor.student-delete-attempt-pick': {
+    label: 'One attempt in the Delete attempt side menu of the Quiz monitor',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'quiz-monitor.student-remove': {
     label: 'Remove student item in the Quiz monitor student menu',
     perWidgetType: true,
@@ -5971,6 +5989,12 @@ export const TOUR_ANCHORS = {
     label: 'Share with PLC button in the Quiz library bulk action bar',
     perWidgetType: true,
     persists: true,
+  },
+  'quiz-banks.bulk-share-plc': {
+    label: 'Share with PLC button in the Quiz banks bulk action bar',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
   },
   'quiz-import.paper-text-retry-with-ai': {
     label: 'Try again with AI link in the Quiz paper question text dialog',

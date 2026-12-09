@@ -8,6 +8,7 @@ import {
   modificationLevelOf,
   modifiedPartsFor,
   modifiedTextFor,
+  servedLevelOf,
   withModificationLevel,
   type LevelledQuestion,
 } from './quizModificationLevels';
@@ -204,5 +205,18 @@ describe('helpers', () => {
     expect(modifiedTextFor(q, 1)).toBe('L1 words');
     expect(modifiedTextFor(q, 2)).toBe('L2');
     expect(modifiedTextFor(l1, 2)).toBe('L1 words');
+  });
+});
+
+describe('servedLevelOf', () => {
+  const l2 = { modifiedQuestions: true, modificationLevel: 2 };
+  it('prefers the level saved on the response', () => {
+    expect(servedLevelOf({ modificationLevel: 1 }, l2)).toBe(1);
+    expect(servedLevelOf({ modificationLevel: 0 }, l2)).toBe(0);
+  });
+  it('falls back to the override for an older response', () => {
+    expect(servedLevelOf({}, l2)).toBe(2);
+    expect(servedLevelOf(undefined, { modifiedQuestions: true })).toBe(1);
+    expect(servedLevelOf({ modificationLevel: 'x' }, undefined)).toBe(0);
   });
 });

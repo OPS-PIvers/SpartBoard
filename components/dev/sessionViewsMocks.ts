@@ -1357,6 +1357,43 @@ export function makeTranslatedFibResponses(): QuizResponse[] {
   });
 }
 
+/** Quiz Results where two students took a Modified version: Level 2 and Level 1. */
+export function makeLevelsQuizData(): QuizData {
+  const base = makeQuizData();
+  return {
+    ...base,
+    questions: base.questions.map((q) =>
+      q.id === QUIZ_Q1_ID
+        ? {
+            ...q,
+            modifiedText: 'Add 1/2 and 1/4. What do you get?',
+            modifiedLevel2: { text: 'Half plus a quarter is how much?' },
+          }
+        : q
+    ),
+  };
+}
+
+export function makeLevelsResponses(): QuizResponse[] {
+  const levels: Record<string, 0 | 1 | 2> = {
+    'pin-Period 3-1001': 2,
+    'pin-Period 3-1002': 1,
+  };
+  return makeQuizResponses().map((r) =>
+    r.studentUid in levels
+      ? { ...r, modificationLevel: levels[r.studentUid] }
+      : r
+  );
+}
+
+export const LEVELS_OVERRIDES = {
+  'pin-Period 3-1001': {
+    modifiedQuestions: true,
+    modificationLevel: 2 as const,
+  },
+  'pin-Period 3-1002': { modifiedQuestions: true },
+};
+
 export const TRANSLATED_FIB_OVERRIDES = {
   'pin-Period 3-201': { language: 'es' },
   'pin-Period 3-202': { language: 'es' },

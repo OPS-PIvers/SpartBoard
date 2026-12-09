@@ -372,6 +372,8 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
         titleOf={(i) =>
           'quiz' in i ? i.quiz.assignment.quizTitle : i.other.title
         }
+        targetsOf={(i) => ('quiz' in i ? i.quiz.assignment : i.other.run)}
+        rosters={rosters}
         loading={loading}
         emptyTitle="Nothing active"
         emptySub=""

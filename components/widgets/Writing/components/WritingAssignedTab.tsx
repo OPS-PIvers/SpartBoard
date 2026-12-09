@@ -412,6 +412,8 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
       <AssignedList<RowModel>
         items={rows}
         titleOf={(r) => r.record.title || 'Untitled writing assignment'}
+        targetsOf={(r) => r.record}
+        rosters={rosters}
         loading={loading}
         pinnedId={freshPin}
         emptyTitle="Nothing assigned yet"

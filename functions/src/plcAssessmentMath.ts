@@ -10,7 +10,7 @@ import {
 } from './quizCalculated';
 import {
   calcForLevel,
-  modificationLevelOf,
+  servedLevelOf,
   modifiedPartsFor,
 } from './quizModificationLevels.gen';
 import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
@@ -161,6 +161,8 @@ export interface CompletedResponse {
   countedChoices?: Record<string, string[]>;
   /** The response doc id; fixes the student's random numbers. */
   responseKey?: string;
+  /** The modified level the server saved when the student started. */
+  modificationLevel?: unknown;
 }
 
 export interface SessionInput {
@@ -172,6 +174,8 @@ export interface SessionInput {
   questionSnapshot?: unknown[];
   /** Only `status === 'completed'` responses belong here. */
   responses: CompletedResponse[];
+  /** False when the session's pace hides modified wording. */
+  modifiedWording?: boolean;
   /** ms when the teacher published scores; null while unpublished. */
   scorePublishedAt: number | null;
   /** Assignment-doc FIB answer keys, `{ [questionId]: { [locale]: string[] } }`. */
@@ -1326,9 +1330,10 @@ export function computeAssessmentAggregate(
         if (question) keyed.push({ ...question, id: sessionQid });
         else unmapped = true;
       }
-      const level = modificationLevelOf(
-        session.overridesByStudentUid?.[r.studentUid]
-      );
+      const level =
+        session.modifiedWording === false
+          ? 0
+          : servedLevelOf(r, session.overridesByStudentUid?.[r.studentUid]);
       const total = scoreResponseTotal({
         questions: keyed,
         answers:

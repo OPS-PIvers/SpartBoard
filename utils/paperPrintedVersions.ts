@@ -16,6 +16,12 @@ import { matchingPairs } from '@/utils/paperSheetPlan';
 import type { ResolvedQuizAssignment } from '@/utils/questionBanks';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import {
+  modificationLevelFields,
+  modificationLevelOf,
+  modifiedPartsFor,
+  modifiedTextFor,
+} from '@/utils/quizModificationLevels';
+import {
   hiddenOptionIdsForRule,
   type ModificationGroup,
   type PrintedGroupPick,
@@ -40,7 +46,7 @@ export function printedGroupQuiz(
   group: Pick<
     ModificationGroup,
     'answerChoices' | 'modifiedQuestions' | 'questionIds'
-  >,
+  > & { modificationLevel?: 1 | 2 },
   copy?: StudentCopyRules
 ): QuizData {
   const hiddenChoices = copy?.hiddenChoices;
@@ -51,12 +57,16 @@ export function printedGroupQuiz(
       toOverrideEditorQuestions(quiz),
       group.answerChoices
     ) ?? {};
+  const level = modificationLevelOf(group);
   const questions = quiz.questions.map((q): QuizQuestion => {
     let next = q;
-    const modified = q.modifiedText?.trim();
-    if (group.modifiedQuestions && modified) next = { ...next, text: modified };
-    if (group.modifiedQuestions && q.modifiedStimulusIds?.length)
-      next = { ...next, stimulusIds: q.modifiedStimulusIds };
+    if (level !== 0) {
+      const parts = modifiedPartsFor(q, level);
+      const modified = parts.text?.trim();
+      if (modified) next = { ...next, text: modified };
+      if (parts.stimulusIds?.length)
+        next = { ...next, stimulusIds: parts.stimulusIds };
+    }
     // The teacher's own test paper letters every option, so its rows stay whole.
     const ids = q.paperOwnTest ? undefined : hidden[q.id];
     if (ids?.length) {
@@ -104,7 +114,7 @@ export function printedGroupResolved(
   group: Pick<
     ModificationGroup,
     'answerChoices' | 'modifiedQuestions' | 'questionIds'
-  >,
+  > & { modificationLevel?: 1 | 2 },
   hiddenChoices?: StudentCopyRules['hiddenChoices']
 ): ResolvedQuizAssignment {
   return {
@@ -211,12 +221,14 @@ export function printedGroupForPrint(
 export function printedGroupRecord(
   pick: PrintedGroupPick
 ): PaperPrintedGroupRecord {
-  const { answerChoices, modifiedQuestions, supports, language } = pick.group;
+  const { answerChoices, supports, language } = pick.group;
   const questionIds = pick.questionIds ?? pick.group.questionIds;
+  const level = modificationLevelOf(pick.group);
   return {
     number: pick.number,
     answerChoices,
-    ...(modifiedQuestions ? { modifiedQuestions: true } : {}),
+    ...(level !== 0 ? { modifiedQuestions: true } : {}),
+    ...(level === 2 ? { modificationLevel: 2 as const } : {}),
     ...(supports?.length ? { supports } : {}),
     ...(language ? { language } : {}),
     ...(pick.single ? { single: true as const } : {}),
@@ -249,7 +261,7 @@ export function studentCopyPick(
       readAloud: false,
       speechToText: false,
       printed: true,
-      ...(override?.modifiedQuestions ? { modifiedQuestions: true } : {}),
+      ...modificationLevelFields(modificationLevelOf(override)),
       ...(override?.supports?.length ? { supports: override.supports } : {}),
       ...(override?.language ? { language: override.language } : {}),
     },
@@ -323,6 +335,7 @@ export function recordPick(
     number,
     answerChoices,
     modifiedQuestions,
+    modificationLevel,
     supports,
     language,
     single,
@@ -346,7 +359,9 @@ export function recordPick(
       readAloud: false,
       speechToText: false,
       printed: true,
-      ...(modifiedQuestions ? { modifiedQuestions } : {}),
+      ...modificationLevelFields(
+        modificationLevelOf({ modifiedQuestions, modificationLevel })
+      ),
       ...(supports?.length ? { supports } : {}),
       ...(language ? { language } : {}),
     },
@@ -458,7 +473,9 @@ const englishChoices = (q: QuizQuestion): string[] | null => {
 export function printedTranslation(
   quiz: QuizData,
   entries: Readonly<Record<string, QuestionTranslation>>,
-  group: Pick<ModificationGroup, 'modifiedQuestions'>,
+  group: Pick<ModificationGroup, 'modifiedQuestions'> & {
+    modificationLevel?: 1 | 2;
+  },
   title?: string
 ): PrintedTranslation | undefined {
   const questions: PrintedTranslation['questions'] = {};
@@ -467,7 +484,7 @@ export function printedTranslation(
     if (!tr) continue;
     const out: PrintedTranslation['questions'][string] = {};
     // A group's modified wording is the teacher's own text, so it prints as written.
-    const modified = group.modifiedQuestions && !!q.modifiedText?.trim();
+    const modified = !!modifiedTextFor(q, modificationLevelOf(group));
     if (!modified && tr.text) out.text = tr.text;
     const english = englishChoices(q);
     const localized = tr.choices;

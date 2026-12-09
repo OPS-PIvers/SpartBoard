@@ -39,7 +39,10 @@ import {
   questionForResponse,
   type ModifiedSource,
 } from '@/utils/quizCalcResponse';
-import { modifiedPartsFor } from '@/utils/quizModificationLevels';
+import {
+  modifiedPartsFor,
+  modifiedTextFor,
+} from '@/utils/quizModificationLevels';
 import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
 
 /** One question as one student saw it, graded live. */
@@ -268,6 +271,10 @@ export function computeStudentDrilldown(
       : undefined;
     const own = personal?.calcValues;
     const typedNumbers = !!own && Object.keys(own).length === 0;
+    const level = modificationLevelForResponse(response, options.modified);
+    // The wording this student saw: their level's, else the class's.
+    const seenText = modifiedTextFor(q, level);
+    const prompt = promptLabel(seenText ? { ...q, text: seenText } : q);
     const base: Pick<
       StudentQuestionLine,
       | 'questionId'
@@ -293,8 +300,8 @@ export function computeStudentDrilldown(
         typedNumbers && personal?.modifiedText
           ? personal.modifiedText
           : q.calc && own
-            ? fillCalcPrompt(promptLabel(q), q.calc, own)
-            : promptLabel(q),
+            ? fillCalcPrompt(prompt, q.calc, own)
+            : prompt,
       type: q.type,
       manual,
       correctAnswerText: hasKey
@@ -308,7 +315,6 @@ export function computeStudentDrilldown(
         : null,
     };
     // A modified student saw their level's stimuli.
-    const level = modificationLevelForResponse(response, options.modified);
     const levelStimuli =
       level > 0
         ? modifiedPartsFor(q, level === 2 ? 2 : 1).stimulusIds

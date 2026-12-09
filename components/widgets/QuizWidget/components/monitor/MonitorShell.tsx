@@ -55,6 +55,8 @@ import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { logError } from '@/utils/logError';
+import { attemptLabel } from './deleteAttemptMenu';
+import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
 import { ReopenStudentsDialog } from '../ReopenStudentsDialog';
 import { buildReopenOptions } from './reopenOptions';
 import {
@@ -146,6 +148,14 @@ import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversio
 import { canConvertToPerClass } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 
+/** The attempt to delete or the one to bring back is not saved. */
+const isMissingAttempt = (err: unknown): boolean => {
+  const code = (err as { code?: unknown } | null)?.code;
+  return (
+    code === 'functions/not-found' || code === 'functions/failed-precondition'
+  );
+};
+
 export interface QuizLiveMonitorProps {
   /** This widget instance's id, for live-tour anchor scoping. */
   widgetId?: string;
@@ -166,6 +176,8 @@ export interface QuizLiveMonitorProps {
   onUnlockStudent?: (responseKey: string) => Promise<void>;
   /** Reopen a turned-in attempt, answers kept, by response-doc key. */
   onReopenStudent?: (responseKey: string) => Promise<void>;
+  /** Overrides the server delete of one attempt, e.g. in a dev harness. */
+  onDeleteAttempt?: (responseKey: string, attempt: number) => Promise<void>;
   /** Turn in a student's saved answers by response-doc key. */
   onSubmitForStudent?: (responseKey: string) => Promise<void>;
   /** Hands a claimed scanned row back to its PIN so another device can join. */
@@ -283,6 +295,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onRemoveStudent,
     onUnlockStudent,
     onReopenStudent,
+    onDeleteAttempt,
     onSubmitForStudent,
     onReleasePaperRow,
     onUnlockResultsForStudent,
@@ -413,6 +426,17 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
+  const deleteAttemptOn =
+    isOwner && authContext?.canAccessFeature?.('delete-attempt') === true;
+  const deleteAttempt = useMemo(
+    () =>
+      onDeleteAttempt ??
+      (deleteAttemptOn
+        ? (key: string, attempt: number) =>
+            deleteQuizAttempt(session.id, key, attempt)
+        : undefined),
+    [onDeleteAttempt, deleteAttemptOn, session.id]
+  );
   // Absent rows block the join on the server; the owner's monitor keeps the session's list in step.
   const absentBlockOn =
     isOwner &&
@@ -1058,6 +1082,37 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onUnlockStudent, showConfirm, addToast]
   );
 
+  const handleDeleteAttempt = useCallback(
+    async (key: string, attempt: number, attempts: number) => {
+      const name = attemptLabel(attempt).toLowerCase();
+      const latest = attempt === attempts;
+      const message = latest
+        ? `This will delete the student's ${name}. Their ${attemptLabel(attempt - 1).toLowerCase()} will come back as submitted. Select Reopen to let them keep working on their ${attemptLabel(attempt - 1).toLowerCase()}.`
+        : typeof session.attemptLimit === 'number' && session.attemptLimit > 0
+          ? `This will delete the student's ${name}. The deleted attempt still counts toward the attempt limit.`
+          : `This will delete the student's ${name}.`;
+      const ok = await showConfirm(message, {
+        title: `Delete ${name}?`,
+        variant: 'danger',
+        confirmLabel: 'Delete attempt',
+      });
+      if (!ok) return;
+      try {
+        await deleteAttempt?.(key, attempt);
+        addToast(`${attemptLabel(attempt)} deleted.`, 'success');
+      } catch (err) {
+        logError('QuizLiveMonitor.deleteAttempt', err);
+        addToast(
+          isMissingAttempt(err)
+            ? 'This attempt is no longer saved.'
+            : 'Could not delete the attempt. Try again.',
+          'error'
+        );
+      }
+    },
+    [deleteAttempt, showConfirm, addToast, session.attemptLimit]
+  );
+
   const sessionEnded = session.status === 'ended';
   const handleReopenPicked = useCallback(
     async (keys: string[]) => {
@@ -1655,6 +1710,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   onUnlockStudent ? handleUnlockAttempt : undefined
                 }
                 onReopen={onReopenStudent ? handleReopen : undefined}
+                onDeleteAttempt={
+                  deleteAttempt ? handleDeleteAttempt : undefined
+                }
                 onSubmitForStudent={
                   onSubmitForStudent ? handleSubmitForStudent : undefined
                 }

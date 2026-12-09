@@ -487,7 +487,10 @@ interface QuizManagerProps {
    * Bulk-select "Share with PLC": opens the PLC picker for every selected
    * quiz at once. Owned by the Widget (it renders the picker modal).
    */
-  onBulkShareWithPlc?: (quizzes: QuizMetadata[]) => void;
+  onBulkShareWithPlc?: (
+    quizzes: QuizMetadata[],
+    banks: QuestionBankMetadata[]
+  ) => void;
   /**
    * Bulk-select "Merge": combines the selected quizzes into a brand-new quiz
    * (sources untouched). Resolves `true` when a merge was performed (caller
@@ -2538,13 +2541,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       setBulkBusy(true);
       try {
         const results = await Promise.allSettled(
-          ids.map((id) => moveItem(id, folderId))
+          ids.map((id) =>
+            bankById.has(id)
+              ? (onMoveBankToLibraryFolder?.(id, folderId) ?? Promise.resolve())
+              : moveItem(id, folderId)
+          )
         );
         const failed = results.filter((r) => r.status === 'rejected').length;
         if (failed > 0) {
-          onError?.(
-            `${failed} quiz${failed === 1 ? '' : 'zes'} failed to move.`
-          );
+          onError?.(`${failed} item${failed === 1 ? '' : 's'} failed to move.`);
         }
         selection.clear();
         setSelectionMode(false);
@@ -2552,25 +2557,36 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         setBulkBusy(false);
       }
     },
-    [userId, selection, moveItem, onError]
+    [userId, selection, moveItem, bankById, onMoveBankToLibraryFolder, onError]
   );
 
   const handleBulkDelete = useCallback(async (): Promise<void> => {
     if (selection.count === 0) return;
     const targets = quizzes.filter((q) => selection.selectedIds.has(q.id));
-    if (targets.length === 0) return;
+    const bankTargets = libraryBanks.filter((b) =>
+      selection.selectedIds.has(b.id)
+    );
+    if (targets.length === 0 && bankTargets.length === 0) return;
     setBulkBusy(true);
     try {
       // A cancelled confirm keeps the selection so the teacher can retry.
-      const didAttempt = (await onBulkDelete?.(targets)) ?? false;
-      if (didAttempt) {
+      const quizzesAttempted =
+        targets.length === 0 || ((await onBulkDelete?.(targets)) ?? false);
+      if (!quizzesAttempted) return;
+      const banksAttempted =
+        bankTargets.length === 0 ||
+        ((await onBulkDeleteBanks?.(bankTargets)) ?? false);
+      if (banksAttempted) {
         selection.clear();
         setSelectionMode(false);
+      } else if (targets.length > 0) {
+        // The quizzes are gone; keep only the banks picked.
+        selection.selectAll(bankTargets.map((b) => b.id));
       }
     } finally {
       setBulkBusy(false);
     }
-  }, [selection, quizzes, onBulkDelete]);
+  }, [selection, quizzes, libraryBanks, onBulkDelete, onBulkDeleteBanks]);
 
   // Selected metas in selection order (Set preserves insertion order) —
   // merge assembles the new quiz's questions in this order.
@@ -2598,15 +2614,26 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
   }, [onMergeQuizzes, getSelectedMetas, selection, isDistrictCopy]);
 
+  const getSelectedBanks = useCallback(
+    (): QuestionBankMetadata[] =>
+      Array.from(selection.selectedIds)
+        .map((id) => bankById.get(id))
+        .filter((b): b is QuestionBankMetadata => Boolean(b)),
+    [selection, bankById]
+  );
+
   const handleBulkSharePlc = useCallback((): void => {
     if (!onBulkShareWithPlc) return;
     const metas = getSelectedMetas();
-    if (metas.length === 0 || metas.some((q) => isDistrictCopy?.(q))) return;
-    onBulkShareWithPlc(metas);
-  }, [onBulkShareWithPlc, getSelectedMetas, isDistrictCopy]);
+    const bankMetas = getSelectedBanks();
+    if (metas.length + bankMetas.length === 0) return;
+    if (metas.some((q) => isDistrictCopy?.(q))) return;
+    onBulkShareWithPlc(metas, bankMetas);
+  }, [onBulkShareWithPlc, getSelectedMetas, getSelectedBanks, isDistrictCopy]);
 
   const selectionHasDistrictCopy =
     !!isDistrictCopy && getSelectedMetas().some((q) => isDistrictCopy(q));
+  const selectionHasBank = getSelectedBanks().length > 0;
   const extraBulkActions: BulkAction[] = [
     ...(onMergeQuizzes
       ? [
@@ -2615,7 +2642,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Merge',
             icon: Combine,
             onClick: () => void handleBulkMerge(),
-            disabled: selection.count < 2 || selectionHasDistrictCopy,
+            disabled:
+              selection.count < 2 ||
+              selectionHasDistrictCopy ||
+              selectionHasBank,
 
             anchor: tourTypeAttr('quiz-library.bulk-merge', 'quiz'),
           },
@@ -2768,6 +2798,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       sortable={!overlay && Boolean(userId) && !selectionMode}
       isDragOverlay={overlay}
       meta={bank}
+      selectionMode={!overlay && selectionMode}
+      selected={!overlay && selection.isSelected(bank.id)}
+      onSelectionToggle={() => selection.toggle(bank.id)}
     />
   );
   const visibleDistrictBanks =
@@ -3067,6 +3100,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         folderDeleteActions={bankFolderDeleteActions}
         onReorderBanks={onReorderBanks}
         onShareBankWithPlc={onShareBankWithPlc}
+        onBulkShareBanksWithPlc={
+          onBulkShareWithPlc
+            ? (picked) => onBulkShareWithPlc([], picked)
+            : undefined
+        }
         onUnshareBankFromPlc={onUnshareBankFromPlc}
         onPreviewBank={onPreviewBank}
         onError={onError}

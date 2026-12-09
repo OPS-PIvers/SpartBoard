@@ -422,6 +422,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
       <AssignedList<QuizAssignedRowModel>
         items={rows}
         titleOf={(r) => r.assignment.quizTitle}
+        targetsOf={(r) => r.assignment}
+        rosters={rosters}
         loading={loading}
         pinnedId={freshPin}
         emptyTitle={emptyTitle}
