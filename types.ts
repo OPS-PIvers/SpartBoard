@@ -12539,7 +12539,9 @@ export type GlobalFeature =
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
-  | 'library-page';
+  | 'library-page'
+  /** Assigned tab search also matches student names. */
+  | 'assigned-student-search';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

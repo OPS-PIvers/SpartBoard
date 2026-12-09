@@ -342,6 +342,8 @@ export function RunAssignedTab<A extends RunAssignment>(
       <AssignedList<RowModel<A>>
         items={rows}
         titleOf={(r) => props.title(r.assignment)}
+        targetsOf={(r) => r.assignment}
+        rosters={rosters}
         loading={loading}
         pinnedId={fresh?.id ?? null}
         emptyTitle={emptyTitle}

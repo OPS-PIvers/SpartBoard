@@ -14,6 +14,12 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
+import { useAuth } from '@/context/useAuth';
+import type { ClassRoster } from '@/types';
+import {
+  studentMatcher,
+  type AssignedTargets,
+} from '@/utils/assignedStudentSearch';
 import { logError } from '@/utils/logError';
 import {
   compareAssigned,
@@ -57,6 +63,9 @@ interface AssignedListProps<T extends AssignedListItem> {
   renderRow: (item: T, index: number) => React.ReactNode;
   /** Turns on the search box. */
   titleOf?: (item: T) => string;
+  /** With `rosters`, search also finds an assignment by one of its students' names. */
+  targetsOf?: (item: T) => AssignedTargets;
+  rosters?: readonly ClassRoster[];
   emptyTitle: string;
   emptySub: string;
   tourWidgetType: string;
@@ -160,12 +169,15 @@ export function AssignedList<T extends AssignedListItem>({
   pinnedId,
   renderRow,
   titleOf,
+  targetsOf,
+  rosters,
   emptyTitle,
   emptySub,
   tourWidgetType,
   renderLeftOpen,
   bulk,
 }: AssignedListProps<T>): React.ReactElement {
+  const { canAccessFeature } = useAuth();
   const [doneOpen, setDoneOpen] = useState(false);
   const [selectingOn, setSelecting] = useState(false);
   const selecting = !!bulk && selectingOn;
@@ -212,9 +224,21 @@ export function AssignedList<T extends AssignedListItem>({
   // A class that no longer exists stops filtering.
   const focusClass = classLabels.includes(classFilter) ? classFilter : '';
   const filtering = !!query.trim() || !!focusClass || !!statusFilter;
+  const studentSearch =
+    !!targetsOf && !!rosters && canAccessFeature('assigned-student-search');
+  const byStudent = useMemo(
+    () => (studentSearch && rosters ? studentMatcher(rosters, query) : null),
+    [studentSearch, rosters, query]
+  );
   const matches = (item: T) => {
     const q = query.trim().toLowerCase();
-    if (q && titleOf && !titleOf(item).toLowerCase().includes(q)) return false;
+    if (
+      q &&
+      titleOf &&
+      !titleOf(item).toLowerCase().includes(q) &&
+      !(byStudent && targetsOf && byStudent(targetsOf(item)))
+    )
+      return false;
     const pool = focusClass
       ? item.status.classes.filter((c) => c.label === focusClass)
       : item.status.classes;
@@ -249,7 +273,7 @@ export function AssignedList<T extends AssignedListItem>({
       done: sorted.filter((i) => i.status.bucket === 'done'),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- matches reads only the listed filters
-  }, [items, pinnedId, query, focusClass, statusFilter]);
+  }, [items, pinnedId, query, focusClass, statusFilter, byStudent]);
 
   const shown = doneOpen ? [...active, ...done] : active;
   // Only rows on screen count, so a closed Finished section is never acted on.
@@ -510,7 +534,11 @@ export function AssignedList<T extends AssignedListItem>({
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="Search assignments"
+          placeholder={
+            studentSearch
+              ? 'Search assignments or students'
+              : 'Search assignments'
+          }
           anchor={tourTypeAttr('library-shell.assigned-search', tourWidgetType)}
           size="scaled"
           className="flex-1"

@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  UserSearch,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -2073,6 +2074,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Library,
     description:
       'A Library page in the sidebar menu. Teachers manage their rubrics there.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'assigned-student-search': {
+    label: 'Search assignments by student',
+    icon: UserSearch,
+    description:
+      "Search on the Assigned tab also finds students. Type a student's name to see every assignment that student has.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

@@ -113,6 +113,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'library-page',
   'help-center-ai',
   'share-link-tracking',
+  'assigned-student-search',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.
