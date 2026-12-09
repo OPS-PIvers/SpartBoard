@@ -41,7 +41,10 @@ describe('useFirestore – subscribeToSharedBoard', () => {
     // The error branch must tear down its own listener so re-subscribing
     // cannot stack multiple live listeners on the same shared doc.
     expect(unsubscribe).toHaveBeenCalledTimes(1);
-    expect(callback).toHaveBeenCalledWith(null, { pending: false });
+    expect(callback).toHaveBeenCalledWith(null, {
+      pending: false,
+      fromCache: false,
+    });
   });
 
   it('flags a snapshot that still carries our unaccepted write', () => {
@@ -59,13 +62,13 @@ describe('useFirestore – subscribeToSharedBoard', () => {
       id: 'share-1',
       exists: () => true,
       data: () => ({ name: 'Board', widgets: [] }),
-      metadata: { hasPendingWrites: pending },
+      metadata: { hasPendingWrites: pending, fromCache: pending },
     });
     onNext?.(snap(true));
     onNext?.(snap(false));
     expect(callback.mock.calls.map((c: unknown[]) => c[1])).toEqual([
-      { pending: true },
-      { pending: false },
+      { pending: true, fromCache: true },
+      { pending: false, fromCache: false },
     ]);
   });
 
