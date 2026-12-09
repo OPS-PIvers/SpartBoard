@@ -11,6 +11,7 @@ import { useAnalysisCardLayout } from '@/hooks/analysis/useAnalysisCardLayout';
 import {
   BarList,
   LevelBars,
+  ReteachList,
   ScoreHistogram,
   StandardsTable,
 } from '@/components/analysis/charts';
@@ -99,6 +100,8 @@ export interface AnalysisViewProps {
   onGrade?: (sessionId: string) => void;
   /** Page buttons beside Customize cards, such as Proficiency. */
   actions?: React.ReactNode;
+  /** Saves a Reteach group as a Student team; only with one Class selected (ANALYSIS.md D15). */
+  onSaveTeam?: (name: string, uids: string[]) => Promise<void>;
 }
 
 const selectCls = 'h-9 w-full text-sm';
@@ -121,6 +124,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   onAnalyze,
   onGrade,
   actions,
+  onSaveTeam,
 }) => {
   const uid = useAuth().user?.uid ?? null;
   const [layout, saveLayout] = useAnalysisCardLayout(uid);
@@ -391,6 +395,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               }
               height={280}
             />
+          </AnalysisCard>
+        );
+      case 'reteach':
+        return (
+          <AnalysisCard {...shared} title="Reteach" wide>
+            <ReteachList {...standardsProps} onSaveTeam={onSaveTeam} />
           </AnalysisCard>
         );
       case 'attention':

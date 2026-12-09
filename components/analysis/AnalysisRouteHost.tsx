@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, ChartColumn, Loader2 } from 'lucide-react';
-import type { ClassRoster } from '@/types';
+import type { ClassRoster, RosterGroup } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { tourAttr } from '@/config/tourAnchors';
@@ -89,7 +89,7 @@ const Empty: React.FC<{ title: string; body?: string }> = ({ title, body }) => (
 /** `/analysis`: the teacher's private page of charts across all their Classes (ANALYSIS.md D1, D6). */
 export const AnalysisRouteHost: React.FC = () => {
   const { user, orgId, selectedBuildings, canAccessFeature } = useAuth();
-  const { rosters, addToast } = useDashboard();
+  const { rosters, addToast, appendRosterGroups } = useDashboard();
   const uid = user?.uid ?? null;
   const gb = useGradebookSettings(!!uid);
   const { courses } = useCourses(!!uid);
@@ -120,6 +120,12 @@ export const AnalysisRouteHost: React.FC = () => {
       joined={joined}
       gradebookOn={canAccessFeature('gradebook')}
       proficiency={proficiency}
+      onSaveTeam={(rosterId, group) =>
+        appendRosterGroups(rosterId, [group]).catch((err: unknown) => {
+          addToast('Could not save the Student team. Try again.', 'error');
+          throw err;
+        })
+      }
       now={now}
     />
   );
@@ -149,8 +155,19 @@ export const AnalysisPage: React.FC<{
   joined: GradebookRostersState;
   gradebookOn: boolean;
   proficiency: AnalysisProficiency;
+  /** Appends a Reteach group to the Class roster's Student teams. */
+  onSaveTeam: (rosterId: string, group: RosterGroup) => Promise<void>;
   now: number;
-}> = ({ uid, allRosters, source, joined, gradebookOn, proficiency, now }) => {
+}> = ({
+  uid,
+  allRosters,
+  source,
+  joined,
+  gradebookOn,
+  proficiency,
+  onSaveTeam,
+  now,
+}) => {
   const kinds = useAnalysisKinds();
   const lookup = useTargetLookup();
   const close = useCallback(() => spaNavigate('/'), []);
@@ -362,6 +379,33 @@ export const AnalysisPage: React.FC<{
               : null
           }
           onOpenStudent={openStudent}
+          onSaveTeam={
+            selected
+              ? (name, uids) => {
+                  const ids = new Map(
+                    build.data.students.map((s) => [s.uid, s.studentId])
+                  );
+                  const studentIds = uids.flatMap((u) => {
+                    const id = ids.get(u);
+                    return id ? [id] : [];
+                  });
+                  const key = [...studentIds].sort().join(',');
+                  // The same team saved earlier (another visit) is not added twice.
+                  const dup = (selected.groups ?? []).some(
+                    (g) =>
+                      g.name === name &&
+                      [...g.studentIds].sort().join(',') === key
+                  );
+                  if (dup) return Promise.resolve();
+                  return onSaveTeam(selected.id, {
+                    id: crypto.randomUUID(),
+                    name,
+                    studentIds,
+                    inGroupMaker: true,
+                  });
+                }
+              : undefined
+          }
         />
       </div>
     );
