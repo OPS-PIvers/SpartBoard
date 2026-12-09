@@ -15,14 +15,15 @@ export interface StaffBatchContext {
   seat: StaffBatchSeat;
   /** The student-safe questions this student is served, cut to their subset. */
   questions: readonly Doc[];
+  /** The student's own override, which the copy's printed group and subset must match. */
+  override: Doc;
 }
 
 const PAPER_BATCH_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_PAPER_BATCH_BYTES = 400_000;
 const MAX_STAFF_SPARES = 20;
 const MAX_ROW_CHOICES = 10;
-const MAX_VERSIONS = 26;
-const MAX_LABEL = 64;
+const MAX_CHOICE_COUNT = 5;
 const MAX_ORDER_LENGTH = 200;
 
 /** Every field a staff copy may carry; a key, a teammate stamp or a review never rides along. */
@@ -71,11 +72,11 @@ const norm = (s: string): string => s.split('\u001F').join('').trim();
 /** Every option list a served question carries, its translations and drop-down blanks included. */
 function optionLists(value: unknown, out: string[][] = []): string[][] {
   if (Array.isArray(value)) {
-    if (value.length > 0 && isStringList(value)) out.push(value.map(norm));
+    if (value.length > 0 && isStringList(value)) out.push(value);
     const blanks = value.flatMap((v) =>
       isDoc(v) && isStringList(v.choices) ? v.choices : []
     );
-    if (blanks.length > 0) out.push(blanks.map(norm));
+    if (blanks.length > 0) out.push(blanks);
     for (const v of value) optionLists(v, out);
   } else if (isDoc(value)) {
     for (const v of Object.values(value)) optionLists(v, out);
@@ -88,27 +89,74 @@ const countsOf = (list: readonly string[]): Map<string, number> => {
   for (const s of list) counts.set(s, (counts.get(s) ?? 0) + 1);
   return counts;
 };
+const distinct = (list: readonly string[]): string =>
+  JSON.stringify([...new Set(list.map((s) => s.toLowerCase()))].sort());
 
-/** True when each lettered option is one of the question's own options, never repeated past what the question has. */
-function isServedOrder(order: unknown, question: Doc): boolean {
+/** The option lists this student's paper can letter: hidden choices dropped, as the print drops them. */
+function servedOptionLists(question: Doc, hidden: unknown): string[][] {
+  const hiddenSet = new Set(isStringList(hidden) ? hidden : []);
+  const choices = isStringList(question.choices) ? question.choices : [];
+  const dropped = new Set(
+    choices.flatMap((c, i) => (hiddenSet.has(c) ? [i] : []))
+  );
+  return optionLists(question).flatMap((list) => {
+    // Translated choices line up with the English ones by position.
+    const kept =
+      dropped.size > 0 && list.length === choices.length
+        ? list.filter((_, i) => !dropped.has(i))
+        : list;
+    const clean = kept.map(norm).filter((t) => t.length > 0);
+    return clean.length > MAX_CHOICE_COUNT
+      ? [clean, clean.slice(0, MAX_CHOICE_COUNT)]
+      : [clean];
+  });
+}
+
+/** True when the lettered options are the whole of one served option list, never repeated past what it has. */
+function isServedOrder(order: unknown, lists: readonly string[][]): boolean {
   if (
     !isStringList(order) ||
     order.length === 0 ||
     order.length > MAX_ORDER_LENGTH
   )
     return false;
-  const lists = optionLists(question).map(countsOf);
-  for (const [text, n] of countsOf(order.map(norm))) {
-    if (!lists.some((counts) => (counts.get(text) ?? 0) >= n)) return false;
+  const texts = order.map(norm);
+  const wanted = countsOf(texts);
+  return lists.some((list) => {
+    const have = countsOf(list);
+    return (
+      distinct(list) === distinct(texts) &&
+      [...wanted].every(([t, n]) => (have.get(t) ?? 0) >= n)
+    );
+  });
+}
+
+/** Order-insensitive for map keys, order-sensitive for lists. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) || Array.isArray(b))
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => sameValue(v, b[i]))
+    );
+  if (isDoc(a) || isDoc(b)) {
+    if (!isDoc(a) || !isDoc(b)) return false;
+    const keys = Object.keys(a);
+    return (
+      keys.length === Object.keys(b).length &&
+      keys.every((k) => k in b && sameValue(a[k], b[k]))
+    );
   }
-  return true;
+  return a === b;
 }
 
 /** Only this student's seat, on this quiz, as one named student copy whose rows all come from the served questions. */
 export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
   const bad = () =>
     new HttpsError('invalid-argument', 'This copy could not be saved.');
-  const { quizId, seat } = ctx;
+  const { quizId, seat, override } = ctx;
+  if (JSON.stringify(batch).length > MAX_PAPER_BATCH_BYTES) throw bad();
   const served = new Map<string, Doc>();
   for (const q of ctx.questions)
     if (typeof q.id === 'string') served.set(q.id, q);
@@ -162,11 +210,22 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
   if (!isInt(batch.choiceCount, 1, MAX_ROW_CHOICES)) throw bad();
   if (!isInt(batch.pagesPerSheet, 1, MAX_PAGE)) throw bad();
 
+  const hiddenByQuestion = isDoc(override.hiddenOptionIdsByQuestion)
+    ? override.hiddenOptionIdsByQuestion
+    : {};
   if ('choiceOrder' in batch) {
-    if (!isDoc(batch.choiceOrder)) throw bad();
-    for (const [qid, order] of Object.entries(batch.choiceOrder)) {
+    const recorded = batch.choiceOrder;
+    if (!isDoc(recorded)) throw bad();
+    for (const [qid, order] of Object.entries(recorded)) {
       const question = served.get(qid);
-      if (!question || !isServedOrder(order, question)) throw bad();
+      if (
+        !question ||
+        !isServedOrder(
+          order,
+          servedOptionLists(question, hiddenByQuestion[qid])
+        )
+      )
+        throw bad();
     }
   }
 
@@ -181,20 +240,23 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
       maps.length !== batch.pagesPerSheet
     )
       throw bad();
+    const sheetRows: unknown[] = [];
     maps.forEach((map, i) => {
       if (!isDoc(map) || map.page !== i + 1 || !Array.isArray(map.items))
         throw bad();
       if ('prompt' in map && !isServedId(map.prompt)) throw bad();
       for (const item of map.items) {
         if (!isDoc(item) || !isServedId(item.questionId)) throw bad();
-        if (
-          item.kind === 'mc' &&
-          !isInt(item.sheetRow, 0, Math.max(0, questionCount - 1))
-        )
-          throw bad();
-        if (item.kind === 'mc' && questionCount === 0) throw bad();
+        if (item.kind === 'mc') sheetRows.push(item.sheetRow);
       }
     });
+    // A grouped question gives each part its own row, so rows run 0..n-1 over every bubble row once.
+    const n = sheetRows.length;
+    if (
+      !sheetRows.every((r) => isInt(r, 0, n - 1)) ||
+      new Set(sheetRows).size !== n
+    )
+      throw bad();
   }
   if ('stimulusMm' in batch) {
     if (
@@ -207,62 +269,34 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
       throw bad();
   }
 
-  // A student copy's question subset saves one version and no seat map.
-  if ('seatVersions' in batch && !('versions' in batch)) throw bad();
-  if ('versions' in batch) {
-    const versions = batch.versions;
-    if (
-      !Array.isArray(versions) ||
-      versions.length === 0 ||
-      versions.length > MAX_VERSIONS
+  // A student copy's question subset saves one version that serves exactly that subset.
+  const subset = isStringList(override.questionIds) ? override.questionIds : [];
+  if ('seatVersions' in batch) throw bad();
+  if (
+    'versions' in batch &&
+    !(
+      subset.length > 0 &&
+      sameValue(batch.versions, [
+        { label: '', servedQuestionIds: subset, swaps: {} },
+      ])
     )
-      throw bad();
-    for (const v of versions) {
-      if (
-        !isDoc(v) ||
-        typeof v.label !== 'string' ||
-        v.label.length > MAX_LABEL ||
-        !Array.isArray(v.servedQuestionIds) ||
-        !v.servedQuestionIds.every(isServedId) ||
-        !isDoc(v.swaps) ||
-        !Object.entries(v.swaps).every(
-          ([from, to]) => isServedId(from) && isServedId(to)
-        )
-      )
-        throw bad();
-    }
-    const seatVersions = batch.seatVersions;
-    const seatsOnSheet = new Set<number>([
-      seatNumber,
-      ...(batch.spareSeats as number[]),
-    ]);
-    if (seatVersions !== undefined && !isDoc(seatVersions)) throw bad();
-    if (
-      isDoc(seatVersions) &&
-      !Object.entries(seatVersions).every(
-        ([s, v]) =>
-          seatsOnSheet.has(Number(s)) && isInt(v, 0, versions.length - 1)
-      )
-    )
-      throw bad();
-  }
+  )
+    throw bad();
 
   const group = batch.printedGroup;
   if (!isDoc(group) || group.single !== true) throw bad();
+  const hasHidden = Object.keys(hiddenByQuestion).length > 0;
   if (
-    'questionIds' in group &&
-    !(Array.isArray(group.questionIds) && group.questionIds.every(isServedId))
+    'hiddenChoices' in group
+      ? !hasHidden || !sameValue(group.hiddenChoices, hiddenByQuestion)
+      : hasHidden
   )
     throw bad();
   if (
-    'hiddenChoices' in group &&
-    !(
-      isDoc(group.hiddenChoices) &&
-      Object.keys(group.hiddenChoices).every(isServedId)
-    )
+    'questionIds' in group
+      ? subset.length === 0 || !sameValue(group.questionIds, subset)
+      : subset.length > 0
   )
     throw bad();
-
-  if (JSON.stringify(batch).length > MAX_PAPER_BATCH_BYTES) throw bad();
   return id;
 }

@@ -633,11 +633,10 @@ describe('saving a staff paper copy', () => {
       's1',
       batch({
         choiceOrder: { a: ['2', '1'], b: ['1', '2'] },
-        pageMaps: [mcMap('b', 1)],
+        pageMaps: [mcMap('b', 0)],
         layoutVersion: 2,
         answersOnly: true,
         editorLetters: true,
-        versions: [{ label: '', servedQuestionIds: ['a', 'b'], swaps: {} }],
       })
     );
     expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
@@ -646,35 +645,165 @@ describe('saving a staff paper copy', () => {
     });
   });
 
-  it("refuses rows outside the student's question subset", async () => {
-    const stub = makeStubFirestore(
-      seed([
-        [`users/${T}/quiz_assignments/q1`, {}],
-        [
-          `student_assignments/${uid('s1')}/items/q1`,
-          {
-            kind: 'quiz',
-            sessionId: 'q1',
-            teacherUid: T,
-            classId: C,
-            override: { questionIds: ['b'] },
-          },
-        ],
-      ])
-    );
+  it('refuses an order that leaves out one of the options', async () => {
+    const stub = store();
     await expect(
-      save(
-        stub,
-        's1',
-        batch({ questionCount: 1, choiceOrder: { a: ['1', '2'] } })
-      )
+      save(stub, 's1', batch({ choiceOrder: { a: ['1'] } }))
     ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('keeps a matching question whose terms each take a row', async () => {
+    const stub = store();
+    stub.store.set('quiz_sessions/q1', {
+      ...stub.store.get('quiz_sessions/q1'),
+      publicQuestions: [
+        { id: 'a', text: 'One?', choices: ['1', '2'] },
+        {
+          id: 'm',
+          type: 'Matching',
+          text: 'Match',
+          matchingLeft: ['Cat', 'Cow', 'Hen'],
+          matchingRight: ['Moo', 'Meow', 'Cluck', 'Oink'],
+        },
+      ],
+    });
+    const map = {
+      page: 1,
+      grid: 2,
+      items: [
+        mcMap('a', 0).items[0],
+        ...[0, 1, 2].map((part) => ({
+          ...mcMap('m', part + 1).items[0],
+          group: 'match',
+          part,
+        })),
+      ],
+    };
     await save(
       stub,
       's1',
-      batch({ questionCount: 1, choiceOrder: { b: ['2', '1'] } })
+      batch({
+        choiceOrder: { a: ['1', '2'], m: ['Oink', 'Moo', 'Cluck', 'Meow'] },
+        pageMaps: [map],
+        layoutVersion: 2,
+      })
     );
     expect(stub.store.has(`users/${T}/paper_batches/batch-1`)).toBe(true);
+    const twice = {
+      ...map,
+      items: map.items.map((it, i) => (i === 3 ? { ...it, sheetRow: 2 } : it)),
+    };
+    const again = store();
+    again.store.set('quiz_sessions/q1', stub.store.get('quiz_sessions/q1')!);
+    await expect(
+      save(again, 's1', batch({ pageMaps: [twice], layoutVersion: 2 }))
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  describe("a student's own subset and hidden choices", () => {
+    const subsetStore = (override: StubData) => {
+      const stub = makeStubFirestore(
+        seed([
+          [`users/${T}/quiz_assignments/q1`, {}],
+          [
+            `student_assignments/${uid('s1')}/items/q1`,
+            {
+              kind: 'quiz',
+              sessionId: 'q1',
+              teacherUid: T,
+              classId: C,
+              override,
+            },
+          ],
+        ])
+      );
+      stub.store.set('quiz_sessions/q1', {
+        ...stub.store.get('quiz_sessions/q1'),
+        publicQuestions: [
+          { id: 'a', text: 'One?', choices: ['1', '2', '3'] },
+          { id: 'b', text: 'Two?', choices: ['1', '2'] },
+          { id: 'c', text: 'Three?', choices: ['x', 'y', 'z'] },
+        ],
+      });
+      return stub;
+    };
+    // Hidden choices cover every question, including one outside the subset.
+    const override = {
+      questionIds: ['c', 'b'],
+      hiddenOptionIdsByQuestion: { a: ['3'], c: ['z'] },
+    };
+    const group = {
+      number: 0,
+      answerChoices: 'all',
+      single: true,
+      hiddenChoices: { a: ['3'], c: ['z'] },
+      questionIds: ['c', 'b'],
+    };
+    const subsetVersion = {
+      label: '',
+      servedQuestionIds: ['c', 'b'],
+      swaps: {},
+    };
+    const copy = (over: StubData = {}) =>
+      batch({
+        questionCount: 2,
+        choiceOrder: { c: ['y', 'x'], b: ['2', '1'] },
+        printedGroup: group,
+        versions: [subsetVersion],
+        ...over,
+      });
+
+    it('keeps the copy the print dialog saves', async () => {
+      const stub = subsetStore(override);
+      await save(stub, 's1', copy());
+      expect(stub.store.get(`users/${T}/paper_batches/batch-1`)).toMatchObject({
+        versions: [subsetVersion],
+        printedGroup: group,
+      });
+    });
+
+    it.each([
+      ['a question outside the subset', { choiceOrder: { a: ['1', '2'] } }],
+      ['a hidden choice', { choiceOrder: { c: ['x', 'y', 'z'] } }],
+      [
+        'hidden choices that differ',
+        { printedGroup: { ...group, hiddenChoices: {} } },
+      ],
+      [
+        'a subset that differs',
+        { printedGroup: { ...group, questionIds: ['b', 'c'] } },
+      ],
+      [
+        'a printed group without the subset',
+        { printedGroup: { ...group, questionIds: undefined } },
+      ],
+      [
+        'a version serving other questions',
+        { versions: [{ ...subsetVersion, servedQuestionIds: ['c'] }] },
+      ],
+      [
+        'a version that swaps rows',
+        { versions: [{ ...subsetVersion, swaps: { c: 'b' } }] },
+      ],
+      ['two versions', { versions: [subsetVersion, subsetVersion] }],
+      ['a seat version map', { seatVersions: { 1: 0 } }],
+    ])('refuses %s', async (_label, over) => {
+      const stub = subsetStore(override);
+      const b = copy(over);
+      const g = b.printedGroup as StubData;
+      if (g.questionIds === undefined) delete g.questionIds;
+      await expect(save(stub, 's1', b)).rejects.toMatchObject({
+        code: 'invalid-argument',
+      });
+      expect(stub.writes).toEqual([]);
+    });
+
+    it('refuses a version when the student has no subset', async () => {
+      const stub = store();
+      await expect(
+        save(stub, 's1', batch({ versions: [subsetVersion] }))
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+    });
   });
 
   it("refuses a student the caller isn't attached to", async () => {

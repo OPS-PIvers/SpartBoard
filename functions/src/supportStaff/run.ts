@@ -847,7 +847,12 @@ export async function handleSavePaperCopyBatch(
   const quizId =
     typeof target.session.quizId === 'string' ? target.session.quizId : '';
   const { questions } = await servedPaperQuestions(target, deps);
-  const batchId = checkStaffBatch(batch, { quizId, seat, questions });
+  const batchId = checkStaffBatch(batch, {
+    quizId,
+    seat,
+    questions,
+    override: (target.pointer?.override ?? {}) as Doc,
+  });
   const assignmentId =
     typeof target.session.assignmentId === 'string' &&
     target.session.assignmentId
