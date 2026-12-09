@@ -227,7 +227,6 @@ describe('applyModifiedWording', () => {
   });
   it('leaves the question alone when off or unwritten', () => {
     expect(applyModifiedWording(base, 0)).toBe(base);
-    expect(applyModifiedWording(base, 0)).toBe(base);
     const plain = q('2');
     expect(applyModifiedWording(plain, 1)).toBe(plain);
   });

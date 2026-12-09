@@ -236,18 +236,16 @@ export const CalcAnswerField: React.FC<{
           >
             {needsLevel2 ? 'Level 1 answer' : 'Modified answer'}
           </label>
-          <input
+          <TextField
             id="calc-modified-answer"
-            type="text"
+            size="md"
             inputMode="decimal"
             value={calc.modifiedAnswer ?? ''}
             maxLength={40}
             autoComplete="off"
-            onChange={(e) =>
-              set({ modifiedAnswer: e.target.value || undefined })
-            }
-            className={`${smallInput} max-w-32`}
-            {...tourTypeAttr('quiz-editor.calc-modified-answer', 'quiz')}
+            onChange={(v) => set({ modifiedAnswer: v || undefined })}
+            className="max-w-32"
+            anchor={tourTypeAttr('quiz-editor.calc-modified-answer', 'quiz')}
           />
           {calc.unit && (
             <span className="text-sm text-slate-500">{calc.unit}</span>
@@ -268,23 +266,20 @@ export const CalcAnswerField: React.FC<{
           >
             Level 2 answer
           </label>
-          <input
+          <TextField
             id="calc-level2-answer"
-            type="text"
+            size="md"
             inputMode="decimal"
             value={level2?.answer ?? ''}
             maxLength={40}
             autoComplete="off"
-            onChange={(e) =>
+            onChange={(v) =>
               onChange({
-                modifiedLevel2: {
-                  ...level2,
-                  answer: e.target.value || undefined,
-                },
+                modifiedLevel2: { ...level2, answer: v || undefined },
               })
             }
-            className={`${smallInput} max-w-32`}
-            {...tourTypeAttr('quiz-editor.calc-level2-answer', 'quiz')}
+            className="max-w-32"
+            anchor={tourTypeAttr('quiz-editor.calc-level2-answer', 'quiz')}
           />
           {calc.unit && (
             <span className="text-sm text-slate-500">{calc.unit}</span>
