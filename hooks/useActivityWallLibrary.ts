@@ -197,16 +197,7 @@ export const useActivityWallLibrary = (
       clearThenRun(
         activityId,
         async () => {
-          const assigned = await fetchWallAssignments(
-            userId ?? '',
-            activityId
-          ).catch((err: unknown) => {
-            console.error(
-              '[useActivityWallLibrary] Assignment lookup failed:',
-              err
-            );
-            return [];
-          });
+          const assigned = await fetchWallAssignments(userId ?? '', activityId);
           await deleteWallAssignments(userId ?? '', assigned);
           await deleteDoc(
             doc(db, 'users', userId ?? '', COLLECTION, activityId)

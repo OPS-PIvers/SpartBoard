@@ -618,9 +618,13 @@ describe('useActivityWallLibrary — userId transitions', () => {
 });
 
 describe('useActivityWallLibrary — assignment reads', () => {
-  it('skips the class-wall mirror on save when assignment is off', async () => {
+  beforeEach(() => {
     mockOnSnapshot.mockReturnValue(() => undefined);
-    mockGetDocs.mockClear();
+    mockGetDocs.mockReset();
+    mockGetDocs.mockResolvedValue({ docs: [] });
+  });
+
+  it('skips the class-wall mirror on save when assignment is off', async () => {
     const { result } = renderHook(() =>
       useActivityWallLibrary(USER_UID, false)
     );
@@ -631,23 +635,42 @@ describe('useActivityWallLibrary — assignment reads', () => {
     expect(mockGetDocs).not.toHaveBeenCalled();
   });
 
-  it('still clears and deletes when the assignment lookup fails', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
+  it('runs the class-wall mirror on save when assignment is on', async () => {
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID, true));
+    await act(async () => {
+      await result.current.saveActivity(baseEntry());
+    });
+    expect(mockGetDocs).toHaveBeenCalled();
+  });
+
+  it('still clears posts when the assignment lookup fails', async () => {
     mockGetDocs.mockRejectedValue(new Error('permission-denied'));
     const errSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
+    try {
+      const { result } = renderHook(() =>
+        useActivityWallLibrary(USER_UID, false)
+      );
+      await act(async () => {
+        await result.current.clearActivityPosts('act-1');
+      });
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('aborts delete when the assignment lookup fails', async () => {
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
     const { result } = renderHook(() =>
       useActivityWallLibrary(USER_UID, false)
     );
     await act(async () => {
-      await result.current.deleteActivity('act-1');
+      await expect(result.current.deleteActivity('act-1')).rejects.toThrow(
+        'permission-denied'
+      );
     });
-    expect(mockDeleteDoc).toHaveBeenCalled();
-    await act(async () => {
-      await result.current.clearActivityPosts('act-1');
-    });
-    errSpy.mockRestore();
-    mockGetDocs.mockResolvedValue({ docs: [] });
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
   });
 });
