@@ -15,7 +15,7 @@ import {
   type AdminRouteDeps,
   type CaseloadStudent,
 } from './adminRoute';
-import { runCaseloadSync } from './adminRouteCallables';
+import { readCaseloadPage, runCaseloadSync } from './adminRouteCallables';
 import {
   schoolYearOf,
   supportStaffCaseloadId,
@@ -571,6 +571,158 @@ describe('runCaseloadSync', () => {
     });
     await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
     expect(stub.has(orphan)).toBe(false);
+  });
+});
+
+describe('runCaseloadSync at scale', () => {
+  const seed = (ids: string[]) =>
+    Object.fromEntries(
+      ids.map((id) => [
+        `support_staff_caseload/${id}`,
+        { ...entry, studentSourcedId: `stu-${id}` },
+      ])
+    );
+  // Each expansion takes four minutes, so a run finishes two entries before the budget ends.
+  const slowRun = (
+    stub: ReturnType<typeof makeStubFirestore>,
+    start: number
+  ) => {
+    let t = start;
+    const seen: string[] = [];
+    const run = runCaseloadSync(
+      asDb(stub.db),
+      fakeDeps({
+        studentClassIds: (sid) => {
+          seen.push(sid);
+          t += 4 * 60 * 1000;
+          return Promise.resolve([]);
+        },
+      }),
+      () => t
+    );
+    return { run, seen };
+  };
+
+  it('saves where it stopped and starts the next night from there', async () => {
+    const stub = makeStubFirestore(seed(['a', 'b', 'c']));
+    const first = slowRun(stub, NOW);
+    expect(await first.run).toMatchObject({
+      entries: 2,
+      budgetExhausted: true,
+    });
+    expect(first.seen).toEqual(['stu-a', 'stu-b']);
+    const second = slowRun(stub, NOW + 86_400_000);
+    await second.run;
+    expect(second.seen).toEqual(['stu-c', 'stu-a']);
+  });
+
+  it('clears the saved place once a run gets through every entry', async () => {
+    const stub = makeStubFirestore({
+      ...seed(['a', 'b']),
+      'support_staff_sync_runs/caseload': { after: 'a', schoolYear: YEAR },
+    });
+    const { run, seen } = slowRun(stub, NOW);
+    expect(await run).toMatchObject({ entries: 2, budgetExhausted: false });
+    expect(seen).toEqual(['stu-b', 'stu-a']);
+    expect(stub.has('support_staff_sync_runs/caseload')).toBe(false);
+  });
+
+  it('ignores a saved place from last school year', async () => {
+    const stub = makeStubFirestore({
+      ...seed(['a', 'b']),
+      'support_staff_sync_runs/caseload': { after: 'a', schoolYear: '2025-26' },
+    });
+    const { run, seen } = slowRun(stub, NOW);
+    await run;
+    expect(seen).toEqual(['stu-a', 'stu-b']);
+  });
+
+  it('still sweeps orphaned grants on a night the budget runs out', async () => {
+    const orphan = `support_staff_grants/${supportStaffGrantId(STAFF, 'tX', 'rX', 'stu-9')}`;
+    const stub = makeStubFirestore({
+      ...seed(['a', 'b', 'c']),
+      [orphan]: {
+        route: 'admin',
+        caseloadId: 'gone',
+        addedAt: NOW - 1000,
+        schoolYear: YEAR,
+      },
+    });
+    const { run } = slowRun(stub, NOW);
+    expect((await run).budgetExhausted).toBe(true);
+    expect(stub.has(orphan)).toBe(false);
+  });
+});
+
+describe('readCaseloadPage', () => {
+  const many = (n: number, grade: (i: number) => string) => {
+    const data: Record<string, Record<string, unknown>> = {};
+    const grades = new Map<string, string>();
+    for (let i = 0; i < n; i += 1) {
+      const id = `e${String(i).padStart(4, '0')}`;
+      data[`support_staff_caseload/${id}`] = {
+        ...entry,
+        studentSourcedId: `s${i}`,
+      };
+      grades.set(`s${i}`, grade(i));
+    }
+    data['support_staff_caseload/old'] = { ...entry, schoolYear: '2025-26' };
+    const d = fakeDeps({
+      fetchStudent: (sid) =>
+        Promise.resolve({
+          ...student([grades.get(sid) ?? '07']),
+          sourcedId: sid,
+        }),
+    });
+    return { data, d };
+  };
+
+  it('pages a district list in id order until every entry is read', async () => {
+    const { data, d } = many(501, () => '07');
+    const { db } = makeStubFirestore(data);
+    const first = await readCaseloadPage(
+      asDb(db),
+      d,
+      { kind: 'district' },
+      YEAR,
+      null
+    );
+    expect(first.items).toHaveLength(500);
+    expect(first.items[0].id).toBe('e0000');
+    expect(first.nextCursor).toBe('e0499');
+    const second = await readCaseloadPage(
+      asDb(db),
+      d,
+      { kind: 'district' },
+      YEAR,
+      first.nextCursor
+    );
+    expect(second.items.map((i) => i.id)).toEqual(['e0500']);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("keeps a building admin to their grades and pages past a scan's end", async () => {
+    // Only every tenth student is in grades 6-8.
+    const { data, d } = many(1200, (i) => (i % 10 === 0 ? '07' : '10'));
+    const { db } = makeStubFirestore(data);
+    const scope = {
+      kind: 'building' as const,
+      buildingIds: ['middle'],
+      ranges: [[6, 8]] as [number, number][],
+    };
+    const first = await readCaseloadPage(asDb(db), d, scope, YEAR, null);
+    expect(first.items).toHaveLength(100);
+    expect(first.nextCursor).toBe('e0999');
+    const second = await readCaseloadPage(
+      asDb(db),
+      d,
+      scope,
+      YEAR,
+      first.nextCursor
+    );
+    expect(second.items).toHaveLength(20);
+    expect(second.items[0].id).toBe('e1000');
+    expect(second.nextCursor).toBeNull();
   });
 });
 

@@ -27,15 +27,30 @@ export const suggestCaseload = (staffEmail: string) =>
     { students: CaseloadStudentHit[]; classLink: boolean }
   >('suggestSupportStaffCaseloadV1')({ staffEmail }).then((r) => r.data);
 
-export const listCaseload = () =>
-  call<
-    Record<string, never>,
-    {
-      entries: SupportStaffCaseloadRow[];
-      notice: SupportStaffTeacherNotice;
-      district: boolean;
-    }
-  >('listSupportStaffCaseloadV1')({}).then((r) => r.data);
+interface CaseloadPage {
+  entries: SupportStaffCaseloadRow[];
+  notice: SupportStaffTeacherNotice;
+  district: boolean;
+  nextCursor?: string | null;
+}
+
+// Each call reads one bounded page; stop at this many so a runaway cursor can't loop.
+const MAX_CASELOAD_PAGES = 40;
+
+export const listCaseload = async () => {
+  const page = call<{ after?: string }, CaseloadPage>(
+    'listSupportStaffCaseloadV1'
+  );
+  const first = (await page({})).data;
+  const entries = [...first.entries];
+  let after = first.nextCursor ?? null;
+  for (let i = 1; after && i < MAX_CASELOAD_PAGES; i += 1) {
+    const next = (await page({ after })).data;
+    entries.push(...next.entries);
+    after = next.nextCursor ?? null;
+  }
+  return { entries, notice: first.notice, district: first.district };
+};
 
 export const addCaseload = (input: {
   staffEmail: string;
