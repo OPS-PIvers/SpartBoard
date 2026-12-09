@@ -74,13 +74,15 @@ The model is the cheapest one that gets each PR right the first time. A redo cos
 
 | PR  | Phase                        | Model      | Effort | Why                                                                                                                                                                 |
 | --- | ---------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Separate view from Gradebook | Opus 5.5   | high   | Moves shared code that a live preview feature uses, adds a route, a flag (three registries) and tour anchors. A missed import or gate breaks the Gradebook quietly. |
-| 2   | Course proficiency setting   | Opus 5.5   | high   | New stored setting, Firestore rules under the size budget, a seed from old configurations, and the Gradebook reading it. Mistakes here change students' levels.     |
-| 3   | Levels by standard, Reteach  | Sonnet 5.5 | high   | Cards on math and charts that exist after PR 1 and 2; saving a Student team reuses roster groups.                                                                   |
-| 4   | Whole-assignment tagging     | Sonnet 5.5 | high   | Reuses the targets picker and the existing column tag in two places; the pattern is already in the Gradebook header popover.                                        |
-| 5   | Progress over time, motion   | Opus 5.5   | medium | Chart and motion quality is the point of the feature and Sonnet's first pass needs more redo here. Medium effort is enough because the data is already there.       |
+| 1   | Separate view from Gradebook | Opus 5.5   | medium | Moves shared code that a live preview feature uses, adds a route, a flag (three registries) and tour anchors. A missed import or gate breaks the Gradebook quietly. |
+| 2   | Course proficiency setting   | Opus 5.5   | medium | New stored setting, Firestore rules under the size budget, a seed from old configurations, and the Gradebook reading it. Mistakes here change students' levels.     |
+| 3   | Levels by standard, Reteach  | Sonnet 5.5 | medium | Cards on math and charts that exist after PR 1 and 2; saving a Student team reuses roster groups.                                                                   |
+| 4   | Whole-assignment tagging     | Sonnet 5.5 | medium | Reuses the targets picker and the existing column tag in two places; the pattern is already in the Gradebook header popover.                                        |
+| 5   | Progress over time, motion   | Opus 5.5   | medium | Chart and motion quality is the point of the feature and Sonnet's first pass needs more redo here.                                                                  |
 | 6   | Print layout                 | Sonnet 5.5 | medium | Print CSS for cards that already exist.                                                                                                                             |
-| —   | Integration PR review        | Opus 5.5   | high   | One adversarial read of the whole branch before it reaches `dev-paul`.                                                                                              |
+| —   | Integration PR review        | Opus 5.5   | medium | One adversarial read of the whole branch before it reaches `dev-paul`.                                                                                              |
+
+Effort is medium throughout: it is Paul's default and enough for every PR here. Raise it only for a PR that fails review twice.
 
 - **Not Fable 5.2:** twice Opus's price, and nothing here needs it. Use it only if an Opus PR fails review twice.
 - **Haiku 5.5 only for read-only search subagents** (finding call sites, listing anchors). Not for writing: this repo's rules (flags, tour anchors, ui-copy, comment length) are too dense for it to get right the first time.
