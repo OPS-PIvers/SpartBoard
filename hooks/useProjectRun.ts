@@ -20,7 +20,10 @@ import type {
   ProjectStepState,
 } from '@/types';
 import { logError } from '@/utils/logError';
-import { saveColumnTargets } from '@/hooks/gradebook/useGradebookColumnWrites';
+import {
+  loadColumnTargets,
+  saveColumnTargets,
+} from '@/hooks/gradebook/useGradebookColumnWrites';
 import { approvalStepIdsFrom } from '@/components/widgets/Projects/projectSteps';
 import {
   RUNS_COLLECTION,
@@ -177,12 +180,18 @@ export function useProjectRun(
         payload.dueAt = deleteField();
       }
       await setDoc(doc(db, RUNS_COLLECTION, id), payload, { merge: true });
-      // A new run starts with the project's standards; later edits there never touch tags set since.
-      if (!stored && project.targets?.length) {
-        saveColumnTargets(teacherUid, id, 'projects', project.targets).catch(
-          (err: unknown) =>
+      // Standards fill an empty column only, so tags set since in the Gradebook stay.
+      if (project.targets?.length) {
+        const tags = project.targets;
+        void loadColumnTargets(id)
+          .then((saved) =>
+            saved?.length === 0
+              ? saveColumnTargets(teacherUid, id, 'projects', tags)
+              : undefined
+          )
+          .catch((err: unknown) =>
             logError('useProjectRun.standards', err, { runId: id })
-        );
+          );
       }
       return next;
     },

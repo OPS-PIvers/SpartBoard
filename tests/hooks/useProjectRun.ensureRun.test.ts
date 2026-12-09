@@ -23,8 +23,10 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 const saveColumnTargets = vi.hoisted(() => vi.fn());
+const loadColumnTargets = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/gradebook/useGradebookColumnWrites', () => ({
   saveColumnTargets,
+  loadColumnTargets,
 }));
 
 vi.mock('firebase/functions', () => ({
@@ -343,9 +345,10 @@ describe('useProjectRun - ensureRun copying the project standards', () => {
     mockOnSnapshot.mockImplementation(() => () => undefined);
     mockSetDoc.mockResolvedValue(undefined);
     saveColumnTargets.mockResolvedValue(undefined);
+    loadColumnTargets.mockResolvedValue([]);
   });
 
-  it('tags the column when the run is created', async () => {
+  it('tags an empty column when the run is created', async () => {
     mockGetDoc.mockResolvedValue({
       exists: () => false,
       data: () => undefined,
@@ -364,7 +367,7 @@ describe('useProjectRun - ensureRun copying the project standards', () => {
     );
   });
 
-  it('leaves the column alone when the run already exists', async () => {
+  it('tags an empty column on a run that already exists', async () => {
     mockGetDoc.mockResolvedValue({
       exists: () => true,
       data: () => ({ id: RUN_ID, classIds: [], createdAt: 42 }),
@@ -373,6 +376,25 @@ describe('useProjectRun - ensureRun copying the project standards', () => {
       useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
     );
     await act(async () => {
+      await result.current.ensureRun({ ...baseProject, targets });
+    });
+    expect(saveColumnTargets).toHaveBeenCalledOnce();
+  });
+
+  it('keeps tags already on the column, and when the read fails', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ id: RUN_ID, classIds: [], createdAt: 42 }),
+    });
+    loadColumnTargets.mockResolvedValueOnce([
+      { id: 'other', kind: 'standard', label: 'Other' },
+    ]);
+    loadColumnTargets.mockResolvedValueOnce(null);
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun({ ...baseProject, targets });
       await result.current.ensureRun({ ...baseProject, targets });
     });
     expect(saveColumnTargets).not.toHaveBeenCalled();
