@@ -7,6 +7,7 @@ export {
 } from './bands';
 export { BarList, type BarListRow } from './BarList';
 export { LevelBars } from './LevelBars';
+export { LevelProgress } from './LevelProgress';
 export { ReteachList } from './ReteachList';
 export { LevelGlyph, LevelLegend } from './LevelLegend';
 export { StandardsTable } from './StandardsTable';

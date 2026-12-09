@@ -50,6 +50,7 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
             (_, i) => list.filter((x) => x.level === i).length
           );
           const picked = open?.target === t.id ? open.level : null;
+          const firstShown = counts.findIndex((c) => c > 0);
           const names =
             picked === null
               ? []
@@ -87,39 +88,46 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
                     </span>
                   )}
                 </span>
-                <div className="order-3 col-span-2 flex h-8 gap-[2px] sm:order-none sm:col-span-1">
+                <div className="order-3 col-span-2 flex h-8 overflow-hidden rounded animate-chart-reveal motion-reduce:animate-none sm:order-none sm:col-span-1">
                   {list.length === 0 ? (
-                    <span className="flex-1 rounded bg-slate-100" />
+                    <span className="flex-1 bg-slate-100" />
                   ) : (
-                    counts.map((c, i) =>
-                      c === 0 ? null : (
-                        <button
-                          key={i}
-                          type="button"
-                          {...tourFieldAttr(
-                            'analysis.level-segment',
-                            'analysis',
-                            `${t.id}:${i}`
-                          )}
-                          aria-expanded={picked === i}
-                          aria-label={`${t.code} ${scale.levels[i].name}: ${c} of ${list.length}`}
-                          title={`${scale.levels[i].name}: ${c} of ${list.length}`}
-                          onClick={() =>
-                            setOpen(
-                              picked === i ? null : { target: t.id, level: i }
-                            )
-                          }
-                          className={`grid min-w-[28px] place-items-center text-xs font-semibold tabular-nums transition-opacity first:rounded-l last:rounded-r focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${textOnFill(ramp[i])} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
-                          style={{
-                            flexGrow: c,
-                            flexBasis: 0,
-                            background: ramp[i],
-                          }}
-                        >
-                          <Private>{c}</Private>
-                        </button>
-                      )
-                    )
+                    counts.map((c, i) => (
+                      // Every level keeps its segment, so a filter change grows and shrinks it in place.
+                      <button
+                        key={i}
+                        type="button"
+                        {...tourFieldAttr(
+                          'analysis.level-segment',
+                          'analysis',
+                          `${t.id}:${i}`
+                        )}
+                        disabled={c === 0}
+                        aria-hidden={c === 0 || undefined}
+                        tabIndex={c === 0 ? -1 : undefined}
+                        aria-expanded={c === 0 ? undefined : picked === i}
+                        aria-label={`${t.code} ${scale.levels[i].name}: ${c} of ${list.length}`}
+                        title={`${scale.levels[i].name}: ${c} of ${list.length}`}
+                        onClick={() =>
+                          setOpen(
+                            picked === i ? null : { target: t.id, level: i }
+                          )
+                        }
+                        className={`grid place-items-center overflow-hidden text-xs font-semibold tabular-nums transition-[flex-grow,min-width,opacity] duration-250 ease-[cubic-bezier(0.77,0,0.175,1)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-blue-primary motion-reduce:transition-none ${textOnFill(ramp[i])} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
+                        style={{
+                          flexGrow: c,
+                          flexBasis: 0,
+                          minWidth: c === 0 ? 0 : 28,
+                          background: ramp[i],
+                          borderLeft:
+                            c === 0 || i === firstShown
+                              ? undefined
+                              : '2px solid white',
+                        }}
+                      >
+                        {c > 0 && <Private>{c}</Private>}
+                      </button>
+                    ))
                   )}
                 </div>
                 <span className="whitespace-nowrap text-right text-xs tabular-nums text-slate-600">

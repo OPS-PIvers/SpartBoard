@@ -4542,6 +4542,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'analysis.reteach-standard': ['board.analysis'],
     'analysis.reteach-save': ['board.analysis'],
     'analysis.reteach-student': ['board.analysis'],
+    'analysis.progress-standard': ['board.analysis'],
     'analysis.level-standard': ['board.analysis'],
     'analysis.level-segment': ['board.analysis'],
     'analysis.level-student': ['board.analysis'],

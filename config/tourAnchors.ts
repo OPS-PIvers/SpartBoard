@@ -19586,6 +19586,12 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'analysis-reteach-student',
   },
+  'analysis.progress-standard': {
+    label: 'Learning target button in the Progress over time card',
+    perField: true,
+    rows: true,
+    rowList: 'analysis-progress-standard',
+  },
   'analysis.level-standard': {
     label: 'Learning target button in the Benchmarks by standard card',
     perField: true,
