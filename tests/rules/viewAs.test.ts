@@ -24,11 +24,12 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { storageRulesWithTestStaff } from './storageStaffGate';
 import { seedDistrictStaff } from './districtStaffSeed';
 
-const PROJECT_ID = 'spartboard-view-as-rules-test';
+// Storage rules read Firestore under the emulator's own project, so the suite seeds that one.
+const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-spartboard-rules';
 const TEACHER_UID = 'jane-uid';
 const TEACHER_EMAIL = 'jane@orono.k12.mn.us';
 const ADMIN_UID = 'admin-target-uid';
@@ -586,8 +587,7 @@ describe('storage under a view-as token', () => {
     await assertFails(getBytes(ref(asViewAs({ exp: PAST() }).storage(), path)));
   });
 
-  // The emulator does not resolve storage's firestore.exists() admin lookup, so
-  // only the denial is observable here; the guard sits ahead of that lookup.
+  // The view-as guard sits ahead of the admin lookup, so admin powers never write.
   it("an admin target cannot write another user's files", async () => {
     const other = `users/${TEACHER_UID}/backgrounds/b.png`;
     await assertFails(
@@ -597,6 +597,117 @@ describe('storage under a view-as token', () => {
         { contentType: 'image/png' }
       )
     );
+  });
+});
+
+describe('storage writes once View as has ended', () => {
+  const sticker = `users/${TEACHER_UID}/stickers/a.png`;
+  // Crops are create-only, so each case writes its own scan.
+  const crop = (scan: string) =>
+    `paper_written_crops/${TEACHER_UID}/${scan}/1/a.webp`;
+  const wall = `${TEACHER_UID}_wall`;
+  const wallMedia = `activity_wall_media/${wall}/${TEACHER_UID}/a.png`;
+  type Ctx = ReturnType<typeof asViewAs>;
+  const put = (ctx: Ctx, path: string, contentType = 'image/png') =>
+    uploadBytes(ref(ctx.storage(), path), new Uint8Array(8), { contentType });
+  const seedFile = (path: string, contentType = 'image/png') =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), path), new Uint8Array(8), {
+        contentType,
+      });
+    });
+  const endSession = () =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), `view_as_sessions/${SID}`), {
+        endedAt: Date.now(),
+      });
+    });
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await seedDistrictStaff(db, [TEACHER_EMAIL]);
+      await setDoc(doc(db, `activity_wall_sessions/${wall}`), {
+        layout: 'grid',
+        allowedTypes: { photo: true },
+      });
+    });
+  });
+
+  it('a live unlocked tab uploads and deletes the target files', async () => {
+    const live = asViewAs({ ro: false });
+    await assertSucceeds(put(live, sticker));
+    await assertSucceeds(deleteObject(ref(live.storage(), sticker)));
+    await assertSucceeds(put(live, crop('scan-1'), 'image/webp'));
+    await assertSucceeds(put(live, wallMedia));
+    await assertSucceeds(deleteObject(ref(live.storage(), wallMedia)));
+  });
+
+  it('an ended unlocked tab can no longer upload or delete', async () => {
+    await seedFile(sticker);
+    await seedFile(wallMedia);
+    await endSession();
+    const ended = asViewAs({ ro: false });
+    await assertFails(put(ended, `users/${TEACHER_UID}/stickers/b.png`));
+    await assertFails(deleteObject(ref(ended.storage(), sticker)));
+    await assertFails(put(ended, crop('scan-2'), 'image/webp'));
+    await assertFails(
+      put(ended, `activity_wall_media/${wall}/${TEACHER_UID}/b.png`)
+    );
+    await assertFails(deleteObject(ref(ended.storage(), wallMedia)));
+  });
+
+  it('the real teacher still writes after the session ends', async () => {
+    await endSession();
+    await assertSucceeds(put(asTeacher(), sticker));
+    await assertSucceeds(deleteObject(ref(asTeacher().storage(), sticker)));
+    await assertSucceeds(put(asTeacher(), crop('scan-3'), 'image/webp'));
+    await assertSucceeds(put(asTeacher(), wallMedia));
+  });
+});
+
+// These rules already read two Firestore docs, so the session read would be a third: View as never writes there.
+describe('storage paths at the two-read cap', () => {
+  const plcAudio = 'plc_meeting_audio/plc-1/rec-1/0/0.webm';
+  const quizMedia = 'quiz_response_media/qs-1/resp-1/a.webm';
+  const run = `${TEACHER_UID}_p1`;
+  const projectFile = `project_uploads/${run}/g1/u1/a.png`;
+  type Ctx = ReturnType<typeof asViewAs>;
+  const put = (ctx: Ctx, path: string, contentType: string) =>
+    uploadBytes(ref(ctx.storage(), path), new Uint8Array(8), { contentType });
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'plcs/plc-1'), {
+        memberUids: [TEACHER_UID],
+        members: { [TEACHER_UID]: { role: 'member' } },
+      });
+      await setDoc(doc(db, 'plcs/plc-1/recordings/rec-1'), {
+        recorderUid: TEACHER_UID,
+      });
+      await setDoc(doc(db, 'quiz_sessions/qs-1'), { teacherUid: TEACHER_UID });
+      await setDoc(doc(db, `project_runs/${run}`), {
+        teacherUid: TEACHER_UID,
+        acceptingUpdates: true,
+      });
+      await uploadBytes(ref(ctx.storage(), quizMedia), new Uint8Array(8), {
+        contentType: 'audio/webm',
+      });
+    });
+  });
+
+  it('the real teacher writes', async () => {
+    await assertSucceeds(put(asTeacher(), plcAudio, 'audio/webm'));
+    await assertSucceeds(put(asTeacher(), projectFile, 'image/png'));
+    await assertSucceeds(deleteObject(ref(asTeacher().storage(), quizMedia)));
+  });
+
+  it('a live unlocked View as tab does not', async () => {
+    const live = asViewAs({ ro: false });
+    await assertFails(put(live, plcAudio, 'audio/webm'));
+    await assertFails(put(live, projectFile, 'image/png'));
+    await assertFails(deleteObject(ref(live.storage(), quizMedia)));
   });
 });
 
