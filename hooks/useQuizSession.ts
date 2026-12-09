@@ -8,6 +8,11 @@
  */
 
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import {
+  isPartialRubricGrade,
+  publicLevel2,
+  type RubricLevels,
+} from '@/utils/quizPublicLevel2';
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
@@ -369,7 +374,6 @@ export function toPublicQuestion(
     text: q.text,
     timeLimit: q.timeLimit,
   };
-  const level2: NonNullable<QuizPublicQuestion['modifiedLevel2']> = {};
   if (q.targets?.length) base.targets = q.targets.map((t) => ({ ...t }));
   if (q.modifiedText?.trim()) base.modifiedText = q.modifiedText.trim();
   if (q.promptAudio?.driveFileId) base.promptAudio = { ...q.promptAudio };
@@ -506,11 +510,6 @@ export function toPublicQuestion(
           q.modifiedRubricSnapshot,
           hideRubric
         );
-      if (q.modifiedLevel2?.rubricSnapshot)
-        level2.rubricSnapshot = projectRubricForStudents(
-          q.modifiedLevel2.rubricSnapshot,
-          hideRubric
-        );
     }
     for (const [loc, tr] of entries) {
       if (base.placeholder && tr.placeholder)
@@ -540,13 +539,8 @@ export function toPublicQuestion(
     base.modifiedStimulusIds = [...q.modifiedStimulusIds];
   if (q.modifiedPromptAudio?.driveFileId)
     base.modifiedPromptAudio = { ...q.modifiedPromptAudio };
-  if (q.modifiedLevel2?.text?.trim())
-    level2.text = q.modifiedLevel2.text.trim();
-  if (q.modifiedLevel2?.stimulusIds?.length)
-    level2.stimulusIds = [...q.modifiedLevel2.stimulusIds];
-  if (q.modifiedLevel2?.promptAudio?.driveFileId)
-    level2.promptAudio = { ...q.modifiedLevel2.promptAudio };
-  if (Object.keys(level2).length > 0) base.modifiedLevel2 = level2;
+  const level2 = publicLevel2(q, projectRubricForStudents);
+  if (level2) base.modifiedLevel2 = level2;
   // Carries no answer key; the student client and the archival callable both
   // read `takeLimit`/`limitSeconds` off the session doc. Absent stays absent.
   // Only written types render a recorder; a stray block elsewhere would hide
@@ -623,34 +617,6 @@ function longestOrderedSubsequenceLength(
 }
 
 /**
- * True when `grade` carries rubric selections that don't yet cover every
- * criterion in the question's snapshot — a provisional save (M12 decision 8).
- * A grade with no `rubricScores` at all is a plain manual score, not partial.
- */
-function isPartialRubricGrade(
-  question: Pick<
-    QuizQuestion,
-    'rubricSnapshot' | 'modifiedRubricSnapshot' | 'modifiedLevel2'
-  >,
-  grade: import('@/types').WrittenAnswerGrade
-): boolean {
-  const criteria = question.rubricSnapshot?.criteria;
-  if (!criteria || criteria.length === 0) return false;
-  const scores = grade.rubricScores;
-  if (!scores || scores.length === 0) return false;
-  const scoredIds = new Set(scores.map((s) => s.criterionId));
-  const covers = (rubric: Rubric | undefined) =>
-    !!rubric?.criteria?.length &&
-    rubric.criteria.every((c) => scoredIds.has(c.id));
-  // A modified-group student is scored on their level's rubric instead.
-  return (
-    !covers(question.rubricSnapshot) &&
-    !covers(question.modifiedRubricSnapshot) &&
-    !covers(question.modifiedLevel2?.rubricSnapshot)
-  );
-}
-
-/**
  * True when the submission holds something to grade. Written answers arrive as
  * rich-text HTML, so an untouched editor submits markup (`<p><br></p>`) that a
  * bare `.trim()` would read as an attempt; strip tags and entities first. A
@@ -690,12 +656,7 @@ export function hasSubmittedContent(studentAnswer: string): boolean {
  * check and partial-rubric rule instead of re-deriving them.
  */
 export function isWrittenAnswerAwaitingGrade(
-  question:
-    | Pick<
-        QuizQuestion,
-        'rubricSnapshot' | 'modifiedRubricSnapshot' | 'modifiedLevel2'
-      >
-    | undefined,
+  question: RubricLevels | undefined,
   studentAnswer: string,
   grade: import('@/types').WrittenAnswerGrade | undefined,
   paperTranscript?: import('@/types').PaperTranscriptState

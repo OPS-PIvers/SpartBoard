@@ -10121,19 +10121,58 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "quiz-editor.level2-rubric-attach",
     "label": "Attach button for the Level 2 modified rubric in the Quiz editor",
     "scope": "widget type",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-editor.level2-rubric-edit",
     "label": "Edit button for the Level 2 modified rubric in the Quiz editor",
     "scope": "widget type",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-editor.level2-rubric-detach",
     "label": "Detach button for the Level 2 modified rubric in the Quiz editor",
     "scope": "widget type",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-editor.modified-level2-write",
@@ -10803,20 +10842,59 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "quiz-editor.modified-rubric-attach",
     "label": "Modified rubric: Attach in the Quiz editor",
     "scope": "widget type",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-editor.modified-rubric-edit",
     "label": "Modified rubric: Edit in the Quiz editor",
     "scope": "widget type",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-editor.modified-rubric-detach",
     "label": "Modified rubric: Detach in the Quiz editor",
     "scope": "widget type",
     "panel": true,
-    "destructive": true
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-editor.fib-answer",
