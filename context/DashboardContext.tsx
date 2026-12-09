@@ -5315,7 +5315,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       };
 
       const listen = () => {
-        unsubscribe = subscribeToSharedBoard(shareId, (remote) => {
+        unsubscribe = subscribeToSharedBoard(shareId, (remote, meta) => {
+          // Our own unaccepted write: the mirror's result, or the server's next snapshot, sets the baseline.
+          if (remote && meta?.pending) return;
           sharedSnapshotSeenRef.current.add(shareId);
           latest = remote;
           if (remote) {
