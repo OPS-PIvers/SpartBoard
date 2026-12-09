@@ -349,3 +349,27 @@ describe('one "Last, First"', () => {
     expect(hits).toEqual([]);
   });
 });
+
+const LEVELS_SOURCE = 'utils/quizModificationLevels.ts';
+const LEVELS_FILE = resolve(
+  process.cwd(),
+  'functions/src/quizModificationLevels.gen.ts'
+);
+
+describe('quiz modification levels', () => {
+  it('functions copy matches utils/quizModificationLevels.ts (UPDATE_MODIFICATION_LEVELS_COPY=1 rewrites it)', async () => {
+    const text = [
+      '// Generated from utils/quizModificationLevels.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_MODIFICATION_LEVELS_COPY=1.',
+      readFileSync(resolve(process.cwd(), LEVELS_SOURCE), 'utf8'),
+    ].join('\n');
+    if (process.env.UPDATE_MODIFICATION_LEVELS_COPY) {
+      await writeGenerated(LEVELS_FILE, text);
+      return;
+    }
+    const config = await resolveConfig(LEVELS_FILE);
+    expect(readFileSync(LEVELS_FILE, 'utf8')).toBe(
+      await format(text, { ...config, filepath: LEVELS_FILE })
+    );
+    expect(readFileSync(LEVELS_FILE, 'utf8')).not.toMatch(/^import /m);
+  });
+});

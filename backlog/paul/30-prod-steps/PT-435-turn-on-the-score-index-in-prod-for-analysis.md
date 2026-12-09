@@ -1,0 +1,2 @@
+- [ ] **PT-435 🤖 Turn on the score index in prod for Analysis** (ANALYSIS.md D8). Analysis reads the server's score index, which is off until `admin_settings/gradebook_index.enabled` is true, even if the Gradebook stays off. Do this before testing Analysis in prod, then run PT-61's backfill:
+  > Turn on the grade index switch in prod (`admin_settings/gradebook_index.enabled: true`) after showing me the current doc, then start PT-61.

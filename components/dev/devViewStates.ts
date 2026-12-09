@@ -51,6 +51,7 @@ export const QUIZ_EDITOR_STATES = [
   'qe-random-numbers',
   'qe-stimuli-many',
   'qe-modified-stimuli',
+  'qe-modification-levels',
 ] as const;
 export type QuizEditorStateKey = (typeof QUIZ_EDITOR_STATES)[number];
 

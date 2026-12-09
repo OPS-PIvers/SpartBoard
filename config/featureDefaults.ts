@@ -2046,6 +2046,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'modification-levels': {
+    label: 'Quiz: modified versions at two levels',
+    icon: Layers,
+    description:
+      'Quiz questions can have a Level 1 and a Level 2 modified version. Teachers select the level for each group of students when they assign.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,

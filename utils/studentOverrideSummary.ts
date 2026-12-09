@@ -1,5 +1,6 @@
 /** Collapsed-row chip summary for a `StudentOverride` (M17 spec §5 B2, Decision 16). */
 
+import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type { TFunction } from 'i18next';
 import type { StudentOverride } from '@/types';
 import { languageDisplayLabel } from './languageDisplayLabel';
@@ -117,7 +118,13 @@ export const summarizeOverride = (
         defaultValue: 'Copy, paste and print allowed',
       })
     );
-  if (override.modifiedQuestions)
+  if (modificationLevelOf(override) === 2)
+    chips.push(
+      t('studentOverride.chip.modificationLevel2', {
+        defaultValue: 'Modified: Level 2',
+      })
+    );
+  else if (override.modifiedQuestions)
     chips.push(
       t('studentOverride.chip.modifiedQuestions', {
         defaultValue: 'Modified questions',

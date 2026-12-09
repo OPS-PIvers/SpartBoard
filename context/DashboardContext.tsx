@@ -35,6 +35,10 @@ import {
   Collection,
   LinkedCollectionMode,
   CollectionSubstituteShareInput,
+  MaterialDefinition,
+  MaterialsConfig,
+  MaterialsGlobalConfig,
+  NeedDoPutThenConfig,
 } from '@/types';
 import {
   deleteField,
@@ -239,6 +243,14 @@ import { isBetaUser } from '@/utils/betaAccess';
 import { resolveWidgetAccess } from '@/utils/widgetAccess';
 import { AnnotationState } from './DashboardContextValue';
 import { DRAWING_DEFAULTS } from '@/components/widgets/DrawingWidget/constants';
+import { getMaterialMap } from '@/components/widgets/MaterialsWidget/constants';
+import { DEFAULT_NEED_ITEMS } from '@/components/widgets/NeedDoPutThen/constants';
+import {
+  boardMaterialsSource,
+  materialsToTiles,
+  syncNeedFromMaterials,
+  tilesToMaterials,
+} from '@/utils/needMaterialsSync';
 import { closeWallsToBoard } from '@/utils/activityWallBoardAccess';
 import { mergeAnnotationObjects } from '@/utils/annotationMerge';
 import {
@@ -445,6 +457,45 @@ const stripDerivedPixels = (w: WidgetData) => {
 const isSavedWidget = (w: WidgetData) => !w.transient;
 // One widget a history-tracked write touched, and which of its config keys.
 type HistoryWrite = { id: string; configKeys: readonly string[] | 'all' };
+
+type NeedMaterialsSync = {
+  on: boolean;
+  mapFor: (source?: WidgetData) => ReadonlyMap<string, MaterialDefinition>;
+};
+
+// A new Materials widget starts with the Need list; a new Need column starts with the Materials list.
+const seedNeedMaterials = (
+  widget: WidgetData,
+  board: Dashboard,
+  plainAdd: boolean,
+  sync: NeedMaterialsSync
+): WidgetData => {
+  if (!sync.on || widget.transient) return widget;
+  const source = boardMaterialsSource(board.widgets, board.connections);
+  if (widget.type === 'need-do-put-then' && source) {
+    return {
+      ...widget,
+      config: {
+        ...widget.config,
+        needItems: materialsToTiles(
+          source.config as Partial<MaterialsConfig>,
+          sync.mapFor(source)
+        ),
+        materialsSynced: true,
+      },
+    };
+  }
+  const need = board.widgets.find((w) => w.type === 'need-do-put-then');
+  if (widget.type === 'materials' && plainAdd && !source && need) {
+    const tiles =
+      (need.config as NeedDoPutThenConfig).needItems ?? DEFAULT_NEED_ITEMS;
+    return {
+      ...widget,
+      config: { ...widget.config, ...tilesToMaterials(tiles, sync.mapFor()) },
+    };
+  }
+  return widget;
+};
 
 // Firestore never stores these, so a server copy missing one says nothing about a local edit.
 const PII_CONFIG_KEYS: ReadonlySet<string> = new Set([
@@ -862,6 +913,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     savedWidgetConfigs,
     savedWidgetPresets,
     materialsPreferences,
+    customMaterials,
     timeToolStartSeconds,
     profileLoaded,
     setupCompleted,
@@ -7553,6 +7605,31 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  // Need columns match the board's Materials widget (Need Do Put Then redesign).
+  const needMaterialsSyncOn = !!canAccessFeature?.('need-do-put-then-redesign');
+  const materialsAdminConfig = featurePermissions.find(
+    (p) => p.widgetType === 'materials'
+  )?.config as Partial<MaterialsGlobalConfig> | undefined;
+  const materialMapFor = useCallback(
+    (source?: WidgetData) =>
+      getMaterialMap(materialsAdminConfig, {
+        teacherMaterials: customMaterials,
+        snapshots: (source?.config as Partial<MaterialsConfig> | undefined)
+          ?.customMaterialSnapshots,
+      }),
+    [materialsAdminConfig, customMaterials]
+  );
+  const needMaterialsSyncRef = useRef<NeedMaterialsSync>({
+    on: false,
+    mapFor: materialMapFor,
+  });
+  useLayoutEffect(() => {
+    needMaterialsSyncRef.current = {
+      on: needMaterialsSyncOn,
+      mapFor: materialMapFor,
+    };
+  }, [needMaterialsSyncOn, materialMapFor]);
+
   // Board-level undo/redo of widget mutations, keyed by dashboard id.
   const widgetHistoryRef = useRef(new Map<string, WidgetHistoryStack>());
   const [widgetHistoryVersion, setWidgetHistoryVersion] = useState(0);
@@ -7877,9 +7954,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             : overrodePosition
               ? keepNewWidgetOnScreen(sizedWidget, d.widgets, stretch, camera)
               : placeNewWidget(sizedWidget, d.widgets, stretch, camera);
-          const newWidget = opts.transient
-            ? { ...placed, transient: true }
-            : placed;
+          const newWidget = seedNeedMaterials(
+            opts.transient ? { ...placed, transient: true } : placed,
+            d,
+            !addCarriesContent(overrides?.config) && !opts.transient,
+            needMaterialsSyncRef.current
+          );
           return { ...d, widgets: [...d.widgets, newWidget] };
         })
       );
@@ -8221,8 +8301,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           if (d.id !== activeId) return d;
           const target = d.widgets.find((w) => w.id === id);
           const gid = target?.groupId;
+          // Closing the Materials widget leaves its list in the Need columns.
+          const before =
+            target?.type === 'materials' && needMaterialsSyncRef.current.on
+              ? syncNeedFromMaterials(
+                  d.widgets,
+                  d.connections,
+                  needMaterialsSyncRef.current.mapFor
+                )
+              : d.widgets;
           // Cascade-delete blooms-detail companions whose config points back at this widget.
-          let widgets = d.widgets.filter(
+          let widgets = before.filter(
             (w) =>
               w.id !== id &&
               !(
@@ -8314,8 +8403,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           d.widgets.forEach((w) => {
             if (idSet.has(w.id) && w.groupId) affectedGroupIds.add(w.groupId);
           });
+          // Closing a Materials widget leaves its list in the Need columns.
+          const before =
+            needMaterialsSyncRef.current.on &&
+            d.widgets.some((w) => idSet.has(w.id) && w.type === 'materials')
+              ? syncNeedFromMaterials(
+                  d.widgets,
+                  d.connections,
+                  needMaterialsSyncRef.current.mapFor
+                )
+              : d.widgets;
           // Cascade-delete blooms-detail companions whose config points back at a removed widget.
-          const widgets = d.widgets.filter(
+          const widgets = before.filter(
             (w) =>
               !idSet.has(w.id) &&
               !(
@@ -8415,6 +8514,30 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       const writes: HistoryWrite[] = [
         { id, configKeys: Object.keys(updates.config ?? {}) },
       ];
+      const syncNeed =
+        !!updates.config &&
+        needMaterialsSyncRef.current.on &&
+        dashboardsRef.current
+          .find((d) => d.id === activeIdRef.current)
+          ?.widgets.some(
+            (w) => w.id === id && w.type === 'materials' && !w.transient
+          );
+      if (syncNeed) {
+        const board = dashboardsRef.current.find(
+          (d) => d.id === activeIdRef.current
+        );
+        const source = board
+          ? boardMaterialsSource(board.widgets, board.connections)
+          : null;
+        if (source && source.id !== id) {
+          writes.push({ id: source.id, configKeys: 'all' });
+        }
+        for (const w of board?.widgets ?? []) {
+          if (w.type === 'need-do-put-then') {
+            writes.push({ id: w.id, configKeys: ['needItems'] });
+          }
+        }
+      }
       if (opts?.joinHistory) joinHistory(writes);
       else if (!opts?.skipHistory) recordHistory(id, writes);
 
@@ -8474,7 +8597,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
           return {
             ...d,
-            widgets: newWidgets,
+            widgets: syncNeed
+              ? syncNeedFromMaterials(
+                  newWidgets,
+                  d.connections,
+                  needMaterialsSyncRef.current.mapFor
+                )
+              : newWidgets,
           };
         })
       );

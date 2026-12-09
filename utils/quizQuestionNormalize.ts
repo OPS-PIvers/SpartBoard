@@ -49,6 +49,12 @@ export function normalizeSharedRubricSnapshots<T extends object>(
       if (rubric) next[key] = rubric;
       else delete next[key];
     }
+    const level2 = next.modifiedLevel2;
+    if (level2 && typeof level2 === 'object' && 'rubricSnapshot' in level2) {
+      const { rubricSnapshot, ...rest } = level2 as Record<string, unknown>;
+      const rubric = paperRubricOf(rubricSnapshot);
+      next.modifiedLevel2 = rubric ? { ...rest, rubricSnapshot: rubric } : rest;
+    }
     return next as T;
   });
 }

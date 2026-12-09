@@ -22,6 +22,11 @@
  * import adds written answers, private subdocs and one transcription job per inked page.
  */
 
+import {
+  modificationLevelOf,
+  modifiedPartsFor,
+  type LevelledQuestion,
+} from './quizModificationLevels.gen';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import { rubricScoreToScoreOf } from './rubricScore';
@@ -1333,15 +1338,18 @@ export function studentRubrics(
     const question = questionById.get(questionId);
     const override = byQuestion[questionId];
     const base = question?.rubricSnapshot;
+    const level = modificationLevelOf(own);
+    const modified =
+      level !== 0 && question
+        ? modifiedPartsFor(question as LevelledQuestion, level).rubricSnapshot
+        : undefined;
     const rubric =
       override === 'points'
         ? null
         : override !== undefined
           ? override
-          : own?.modifiedQuestions === true &&
-              isRecord(base) &&
-              isRecord(question?.modifiedRubricSnapshot)
-            ? question.modifiedRubricSnapshot
+          : isRecord(base) && isRecord(modified)
+            ? modified
             : base;
     out.set(questionId, toStudentRubric(rubric));
   }

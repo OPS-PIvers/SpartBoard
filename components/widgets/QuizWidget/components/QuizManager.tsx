@@ -9,6 +9,10 @@
  *
  */
 
+import {
+  hasLevel2Version,
+  hasModifiedVersion,
+} from '@/utils/quizModificationLevels';
 import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
@@ -3392,13 +3396,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             ),
             // A bank draw may bring modified questions in too.
             hasModifiedQuestions:
-              (assignQuizData?.questions ?? []).some(
-                (q) =>
-                  !!q.modifiedText?.trim() ||
-                  !!q.modifiedRubricSnapshot ||
-                  !!q.modifiedStimulusIds?.length ||
-                  !!q.modifiedPromptAudio
-              ) || (assignQuizData?.bankSlots?.length ?? 0) > 0,
+              (assignQuizData?.questions ?? []).some(hasModifiedVersion) ||
+              (assignQuizData?.bankSlots?.length ?? 0) > 0,
+            hasLevel2Questions:
+              (assignQuizData?.questions ?? []).some(hasLevel2Version) ||
+              (assignQuizData?.bankSlots?.length ?? 0) > 0,
           }}
           sharing={{
             value: assignOptions,

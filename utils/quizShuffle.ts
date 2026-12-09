@@ -121,7 +121,10 @@ export function shuffleQuestionForStudent(
  * units. Units are emitted in the order of their first member.
  */
 export function groupIntoStimulusUnits<
-  T extends Pick<QuizPublicQuestion, 'stimulusIds' | 'modifiedStimulusIds'>,
+  T extends Pick<
+    QuizPublicQuestion,
+    'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2'
+  >,
 >(questions: readonly T[]): T[][] {
   // Union-find over question indices, merged via shared stimulus ids.
   const parent = questions.map((_, i) => i);
@@ -136,6 +139,7 @@ export function groupIntoStimulusUnits<
     for (const sid of [
       ...(q.stimulusIds ?? []),
       ...(q.modifiedStimulusIds ?? []),
+      ...(q.modifiedLevel2?.stimulusIds ?? []),
     ]) {
       const first = firstIndexByStimulus.get(sid);
       if (first === undefined) firstIndexByStimulus.set(sid, i);

@@ -669,9 +669,27 @@ export const QuestionModifiedField: React.FC<{
   question: Pick<QuizQuestion, 'id' | 'modifiedText'>;
   onChange: (modifiedText: string | undefined) => void;
   parts?: ModifiedVersionParts;
-}> = ({ question: q, onChange, parts }) => {
+  /** The Level 1 or Level 2 switch, above the parts. */
+  levelSwitch?: React.ReactNode;
+  /** Which level `parts` edit, so each level starts with its own rows. */
+  level?: 1 | 2;
+  /** Shown instead of the parts while Level 2 is the same as Level 1. */
+  sameAsLevel1?: React.ReactNode;
+  /** Either level has a part. */
+  added?: boolean;
+}> = ({
+  question: q,
+  onChange,
+  parts,
+  levelSwitch,
+  level = 1,
+  sameAsLevel1,
+  added: anyAdded,
+}) => {
   const value = q.modifiedText ?? '';
-  const added = parts ? parts.hasPrompt || parts.hasStimuli : value.length > 0;
+  const added =
+    anyAdded ??
+    (parts ? parts.hasPrompt || parts.hasStimuli : value.length > 0);
   const footer = React.useContext(PromptFooterContext);
   const [open, setOpen] = React.useState(false);
   const baseId = React.useId();
@@ -688,7 +706,17 @@ export const QuestionModifiedField: React.FC<{
       anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
     />
   );
-  const body = parts ? <ModifiedPartsBody parts={parts} /> : textarea;
+  const partsBody =
+    sameAsLevel1 ??
+    (parts ? <ModifiedPartsBody key={level} parts={parts} /> : textarea);
+  const body = levelSwitch ? (
+    <div className="space-y-2">
+      {levelSwitch}
+      {partsBody}
+    </div>
+  ) : (
+    partsBody
+  );
   if (footer) {
     return (
       <>

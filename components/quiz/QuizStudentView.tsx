@@ -19,6 +19,12 @@ import {
   STANDARD_VERSION_ID,
   type StudentViewVersion,
 } from '@/utils/quizStudentViewVersions';
+import {
+  hasModifiedVersion,
+  modificationLevelFields,
+  modificationLevelOf,
+  type ServedModificationLevel,
+} from '@/utils/quizModificationLevels';
 import type { WhiteboardTake } from '@/hooks/useWhiteboardRecording';
 import { nextTakeIndex } from '@/utils/answerTakeOrdering';
 import {
@@ -82,7 +88,23 @@ type QuizStudentViewProps = (
   /** Standard plus each modified version; the toolbar switches between them. */
   versions?: StudentViewVersion[];
   initialVersionId?: string;
+  /** The modification-levels flag: the toolbar switches between the original and each level. */
+  levelsOn?: boolean;
   onExit: () => void;
+};
+
+/** A version's override served at another Modified version level. */
+const atLevel = (
+  override: StudentOverride | undefined,
+  level: ServedModificationLevel
+): StudentOverride | undefined => {
+  const {
+    modifiedQuestions: _m,
+    modificationLevel: _l,
+    ...rest
+  } = override ?? {};
+  const out: StudentOverride = { ...rest, ...modificationLevelFields(level) };
+  return Object.keys(out).length > 0 ? out : undefined;
 };
 
 const STUDENT_VIEW_UID = 'student-view';
@@ -113,12 +135,22 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   stimulusQuotesOn = false,
   versions,
   initialVersionId,
+  levelsOn = false,
   onExit,
 }) => {
   const [versionId, setVersionId] = useState(
     initialVersionId ?? STANDARD_VERSION_ID
   );
   const version = versions?.find((v) => v.id === versionId);
+  // A level picked for one version; choosing another version starts from its own level.
+  const [levelPick, setLevelPick] = useState<{
+    versionId: string;
+    level: ServedModificationLevel;
+  } | null>(null);
+  const level =
+    levelPick?.versionId === versionId
+      ? levelPick.level
+      : modificationLevelOf(version?.override);
   // An assignment carries the away limit only when it was stamped with the flag.
   const tabAwayTimerOn = assigned
     ? assigned.session.tabAwayLimitSeconds !== undefined
@@ -158,6 +190,11 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     () => withFocusSettings(base, focus, tabAwayTimerOn),
     [base, focus, tabAwayTimerOn]
   );
+  const showLevels =
+    levelsOn && base.publicQuestions.some((q) => hasModifiedVersion(q));
+  const override = showLevels
+    ? atLevel(version?.override, level)
+    : version?.override;
 
   return createPortal(
     <div
@@ -180,14 +217,16 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
         versions={versions}
         versionId={versionId}
         onVersionChange={setVersionId}
+        level={showLevels ? level : undefined}
+        onLevelChange={(next) => setLevelPick({ versionId, level: next })}
       />
       {/* translateZ keeps the player's fixed overlays under the toolbar; the arbitrary variants fit its full-screen root to this box. */}
       <div className="relative flex-1 min-h-0 overflow-y-auto transform-[translateZ(0)] [&>.h-screen]:h-full [&>.min-h-screen]:min-h-full">
         <StudentViewAttempt
-          key={`${run}-${versionId}`}
+          key={`${run}-${versionId}-${level}`}
           session={session}
           drawIds={assigned?.drawIds}
-          override={version?.override}
+          override={override}
         />
       </div>
     </div>,
@@ -396,6 +435,12 @@ const StudentViewAttempt: React.FC<{
 
 const divider = 'flex items-center gap-1.5 border-l border-slate-700 pl-2';
 
+const LEVEL_CHOICES: { level: ServedModificationLevel; label: string }[] = [
+  { level: 0, label: 'Original' },
+  { level: 1, label: 'Level 1' },
+  { level: 2, label: 'Level 2' },
+];
+
 const StudentViewToolbar: React.FC<{
   focus: StudentViewFocusSettings;
   onChange: (next: Partial<StudentViewFocusSettings>) => void;
@@ -409,6 +454,9 @@ const StudentViewToolbar: React.FC<{
   versions?: StudentViewVersion[];
   versionId: string;
   onVersionChange: (id: string) => void;
+  /** Absent hides the level switch. */
+  level?: ServedModificationLevel;
+  onLevelChange: (level: ServedModificationLevel) => void;
 }> = ({
   focus,
   onChange,
@@ -422,6 +470,8 @@ const StudentViewToolbar: React.FC<{
   versions,
   versionId,
   onVersionChange,
+  level,
+  onLevelChange,
 }) => {
   const focusOn = focus.tabWarningsEnabled ?? true;
   const threshold = focus.tabWarningThreshold ?? DEFAULT_TAB_WARNING_THRESHOLD;
@@ -485,6 +535,30 @@ const StudentViewToolbar: React.FC<{
               </option>
             ))}
           </select>
+        </div>
+      )}
+      {level !== undefined && (
+        <div className="flex items-center gap-1.5 border-r border-slate-700 pr-2">
+          <span id="student-view-level">Questions</span>
+          {/* no-tour-anchor: lives in the full-screen Student view, which tours don't open */}
+          <div
+            role="radiogroup"
+            aria-labelledby="student-view-level"
+            className="flex overflow-hidden rounded-md border border-slate-700"
+          >
+            {LEVEL_CHOICES.map((choice) => (
+              <button
+                key={choice.level}
+                type="button"
+                role="radio"
+                aria-checked={level === choice.level}
+                onClick={() => onLevelChange(choice.level)}
+                className={segment(level === choice.level)}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <label className="flex items-center gap-2 font-semibold text-white">

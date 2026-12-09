@@ -6,6 +6,10 @@ import type {
   StudentOverride,
 } from '@/types';
 import { toOverrideEditorQuestions } from '../toOverrideEditorQuestions';
+import {
+  modificationLevelFields,
+  modificationLevelOf,
+} from '@/utils/quizModificationLevels';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
 import type { ClassStudentRow } from '@/utils/studentTargetRef';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';
@@ -30,6 +34,8 @@ export interface ModificationGroup {
   language?: string;
   supports?: QuizSupport[];
   modifiedQuestions?: boolean;
+  /** With `modifiedQuestions`: these students get Level 2. */
+  modificationLevel?: 2;
   /** Quiz question ids these students answer; absent = every question. */
   questionIds?: string[];
   /** Prints this group's version on paper at assign; scans join the same results. */
@@ -87,7 +93,7 @@ export function groupFromStanding(
     ...(standing.supports?.length
       ? { supports: standing.supports.slice(0, MAX_SUPPORTS) }
       : {}),
-    ...(standing.modifiedQuestions ? { modifiedQuestions: true } : {}),
+    ...modificationLevelFields(modificationLevelOf(standing)),
     ...(standing.questionIds?.length
       ? { questionIds: [...standing.questionIds] }
       : {}),
@@ -310,7 +316,7 @@ export function overrideForGroup(
         merged.push(s);
     next.supports = merged.slice(0, MAX_SUPPORTS);
   }
-  if (group.modifiedQuestions) next.modifiedQuestions = true;
+  Object.assign(next, modificationLevelFields(modificationLevelOf(group)));
   if (group.questionIds?.length) next.questionIds = [...group.questionIds];
   if (group.printed) next.onPaper = true;
   if (group.carried) Object.assign(next, group.carried);
@@ -395,7 +401,12 @@ export function groupRuleLabels(
   else if (group.time !== 'standard') parts.push(`${group.time}x time`);
   if (group.answerChoices === 'drop-one') parts.push('1 wrong answer removed');
   if (group.answerChoices === 'two') parts.push('2 answer choices');
-  if (group.modifiedQuestions) parts.push('modified questions');
+  if (group.modifiedQuestions)
+    parts.push(
+      modificationLevelOf(group) === 2
+        ? 'modified: Level 2'
+        : 'modified questions'
+    );
   const fewer = group.questionIds?.length ?? 0;
   if (fewer > 0) parts.push(fewer === 1 ? '1 question' : `${fewer} questions`);
   if (group.readAloud) parts.push('read aloud');
@@ -484,3 +495,22 @@ export function editedOverrides(
   }
   return out;
 }
+
+export type ModificationLevelChoice = 'off' | '1' | '2';
+
+/** The Modified questions row's choices once a quiz has Level 2. */
+export const MODIFICATION_LEVEL_OPTIONS: {
+  value: ModificationLevelChoice;
+  label: string;
+}[] = [
+  { value: 'off', label: 'Off' },
+  { value: '1', label: 'Level 1' },
+  { value: '2', label: 'Level 2' },
+];
+
+export const levelChoiceOf = (
+  rules: Parameters<typeof modificationLevelOf>[0]
+): ModificationLevelChoice => {
+  const level = modificationLevelOf(rules);
+  return level === 0 ? 'off' : level === 2 ? '2' : '1';
+};

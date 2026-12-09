@@ -15,6 +15,7 @@ import {
 } from '@/utils/quizCalculated';
 import {
   calcFormulaProblem,
+  calcLevel2Problem,
   calcModifiedProblem,
 } from '@/utils/quizCalcProblem';
 import { labelClass } from './quizEditorFieldStyles';
@@ -178,6 +179,12 @@ export const CalcAnswerField: React.FC<{
   const problem = calcFormulaProblem(calc);
   const needsModified = calcModifiedNeedsAnswer(q.modifiedText, calc, q.text);
   const modifiedProblem = calcModifiedProblem(calc, q.modifiedText, q.text);
+  const level2 = q.modifiedLevel2;
+  // Level 2 needs its own answer only when its own wording types numbers.
+  const needsLevel2 =
+    !!level2?.text?.trim() &&
+    calcModifiedNeedsAnswer(level2.text, calc, q.text);
+  const level2Problem = needsLevel2 ? calcLevel2Problem(q) : null;
   const shown =
     !problem && calc.formula.trim() ? formatCalcAnswer(calc, values) : '';
   const relative = calc.tolerance.kind === 'relative';
@@ -227,20 +234,18 @@ export const CalcAnswerField: React.FC<{
             htmlFor="calc-modified-answer"
             className="shrink-0 text-xs font-bold text-slate-500"
           >
-            Modified answer
+            {needsLevel2 ? 'Level 1 answer' : 'Modified answer'}
           </label>
-          <input
+          <TextField
             id="calc-modified-answer"
-            type="text"
+            size="md"
             inputMode="decimal"
             value={calc.modifiedAnswer ?? ''}
             maxLength={40}
             autoComplete="off"
-            onChange={(e) =>
-              set({ modifiedAnswer: e.target.value || undefined })
-            }
-            className={`${smallInput} max-w-32`}
-            {...tourTypeAttr('quiz-editor.calc-modified-answer', 'quiz')}
+            onChange={(v) => set({ modifiedAnswer: v || undefined })}
+            className="max-w-32"
+            anchor={tourTypeAttr('quiz-editor.calc-modified-answer', 'quiz')}
           />
           {calc.unit && (
             <span className="text-sm text-slate-500">{calc.unit}</span>
@@ -251,6 +256,40 @@ export const CalcAnswerField: React.FC<{
         <p role="status" className="mt-1 text-xxs font-bold text-amber-700">
           {modifiedProblem.charAt(0).toUpperCase()}
           {modifiedProblem.slice(1)}.
+        </p>
+      )}
+      {needsLevel2 && (
+        <div className="flex items-center gap-2 mt-2">
+          <label
+            htmlFor="calc-level2-answer"
+            className="shrink-0 text-xs font-bold text-slate-500"
+          >
+            Level 2 answer
+          </label>
+          <TextField
+            id="calc-level2-answer"
+            size="md"
+            inputMode="decimal"
+            value={level2?.answer ?? ''}
+            maxLength={40}
+            autoComplete="off"
+            onChange={(v) =>
+              onChange({
+                modifiedLevel2: { ...level2, answer: v || undefined },
+              })
+            }
+            className="max-w-32"
+            anchor={tourTypeAttr('quiz-editor.calc-level2-answer', 'quiz')}
+          />
+          {calc.unit && (
+            <span className="text-sm text-slate-500">{calc.unit}</span>
+          )}
+        </div>
+      )}
+      {level2Problem && level2?.answer?.trim() && (
+        <p role="status" className="mt-1 text-xxs font-bold text-amber-700">
+          {level2Problem.charAt(0).toUpperCase()}
+          {level2Problem.slice(1)}.
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-[1.3fr_1fr_1fr] gap-3 mt-3">

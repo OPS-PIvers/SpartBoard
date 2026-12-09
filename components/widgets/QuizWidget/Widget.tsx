@@ -220,6 +220,7 @@ import {
   versionsWithOptionText,
   type StudentViewVersion,
 } from '@/utils/quizStudentViewVersions';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import type { AssignedStudentView } from '@/utils/quizStudentViewSession';
 import { functions, db, storage, isAuthBypass } from '@/config/firebase';
 import { isStaffAudience } from '@/utils/staffAudience';
@@ -4126,6 +4127,7 @@ const TeacherQuizWidget: React.FC<{
             tabAwayTimerOn={canAccessFeature('tab-away-timer')}
             versions={studentView.versions}
             initialVersionId={studentView.initialVersionId}
+            levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
             onExit={() => setStudentView(null)}
           />
         </Suspense>

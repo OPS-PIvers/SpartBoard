@@ -1,4 +1,9 @@
 // The question as one student was given it: their random numbers attached for grading and display.
+import {
+  modificationLevelOf,
+  withModificationLevel,
+  type ServedModificationLevel,
+} from '@/utils/quizModificationLevels';
 import type { QuizResponse } from '@/types';
 import { getResponseDocKey } from '@/hooks/quizSession/responseKeys';
 import {
@@ -17,7 +22,7 @@ import {
 export interface ModifiedSource {
   overridesByStudentUid?: Record<
     string,
-    { modifiedQuestions?: boolean }
+    { modifiedQuestions?: boolean; modificationLevel?: 1 | 2 }
   > | null;
   /** Only a student-paced session shows the modified prompt. */
   sessionMode?: string;
@@ -25,15 +30,14 @@ export interface ModifiedSource {
   extraPickScoring?: boolean;
 }
 
-/** True when the teacher gave this student the modified version of each question. */
-export function isModifiedStudent(
+/** The Modified version the teacher gave this student of each question; 0 for the original. */
+export function modificationLevelForResponse(
   response: Pick<QuizResponse, 'studentUid'>,
   source: ModifiedSource | null | undefined
-): boolean {
-  if (source?.sessionMode !== 'student') return false;
-  return (
-    source.overridesByStudentUid?.[response.studentUid]?.modifiedQuestions ===
-    true
+): ServedModificationLevel {
+  if (source?.sessionMode !== 'student') return 0;
+  return modificationLevelOf(
+    source.overridesByStudentUid?.[response.studentUid]
   );
 }
 
@@ -44,6 +48,7 @@ export function questionForResponse<
     calc?: CalcSpec;
     modifiedText?: string;
     text?: string;
+    modifiedLevel2?: { text?: string; answer?: string; promptAudio?: unknown };
   },
 >(
   base: Q,
@@ -55,12 +60,18 @@ export function questionForResponse<
       ? { ...base, extraPickScoring: true }
       : base;
   if (!response) return q;
+  const level = modificationLevelForResponse(response, modified);
+  const levelled = level === 2 && q.calc ? withModificationLevel(q, 2) : q;
   const fixed =
-    !!q.calc &&
-    calcModifiedNeedsAnswer(q.modifiedText, q.calc, q.text) &&
-    isModifiedStudent(response, modified);
+    !!levelled.calc &&
+    level > 0 &&
+    calcModifiedNeedsAnswer(
+      levelled.modifiedText,
+      levelled.calc,
+      levelled.text
+    );
   return withCalcValues(
-    q,
+    levelled,
     calcAttemptKey(getResponseDocKey(response), response),
     fixed
   );
@@ -72,6 +83,7 @@ export function fillCalcPublicQuestion<
     id: string;
     text: string;
     modifiedText?: string;
+    modifiedLevel2?: { text?: string };
     calcVariables?: CalcVariable[];
     calcSeed?: string;
     localized?: Record<string, { text: string }>;
@@ -86,6 +98,14 @@ export function fillCalcPublicQuestion<
     calcUnfilled: q,
     text: fill(q.text),
     ...(q.modifiedText ? { modifiedText: fill(q.modifiedText) } : {}),
+    ...(q.modifiedLevel2?.text
+      ? {
+          modifiedLevel2: {
+            ...q.modifiedLevel2,
+            text: fill(q.modifiedLevel2.text),
+          },
+        }
+      : {}),
     ...(q.localized
       ? {
           localized: Object.fromEntries(

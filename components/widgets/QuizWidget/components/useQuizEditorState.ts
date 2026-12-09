@@ -138,11 +138,11 @@ export interface QuizEditorController {
   updateStimulus: (id: string, updates: Partial<QuizStimulus>) => void;
   /** Removes the entry AND strips its id from every question. */
   deleteStimulus: (id: string) => void;
-  /** Attach/detach one stimulus on one question, or on its modified version. */
+  /** Attach/detach one stimulus on one question, or on its Level 1 (`true`) or Level 2 modified version. */
   toggleStimulusOnQuestion: (
     stimulusId: string,
     questionId: string,
-    modified?: boolean
+    modified?: boolean | 'level2'
   ) => void;
   /** Attach/detach one stimulus on every question a random bank slot draws. */
   toggleStimulusOnSlot: (stimulusId: string, slotId: string) => void;
@@ -570,6 +570,17 @@ export function useQuizEditorState({
           const kept = ids.filter((sid) => sid !== id);
           out = { ...out, [key]: kept.length > 0 ? kept : undefined };
         }
+        const level2 = q.modifiedLevel2?.stimulusIds;
+        if (out.modifiedLevel2 && level2?.includes(id)) {
+          const kept = level2.filter((sid) => sid !== id);
+          out = {
+            ...out,
+            modifiedLevel2: {
+              ...out.modifiedLevel2,
+              stimulusIds: kept.length > 0 ? kept : undefined,
+            },
+          };
+        }
         return out;
       })
     );
@@ -596,11 +607,28 @@ export function useQuizEditorState({
   );
 
   const toggleStimulusOnQuestion = useCallback(
-    (stimulusId: string, questionId: string, modified = false) => {
+    (
+      stimulusId: string,
+      questionId: string,
+      modified: boolean | 'level2' = false
+    ) => {
       const key = modified ? 'modifiedStimulusIds' : 'stimulusIds';
       setQuestions((prev) =>
         prev.map((q) => {
           if (q.id !== questionId) return q;
+          if (modified === 'level2') {
+            const current = q.modifiedLevel2?.stimulusIds ?? [];
+            const nextIds = current.includes(stimulusId)
+              ? current.filter((sid) => sid !== stimulusId)
+              : [...current, stimulusId];
+            return {
+              ...q,
+              modifiedLevel2: {
+                ...q.modifiedLevel2,
+                stimulusIds: nextIds.length > 0 ? nextIds : undefined,
+              },
+            };
+          }
           const current = q[key] ?? [];
           const attached = current.includes(stimulusId);
           const nextIds = attached
@@ -630,7 +658,19 @@ export function useQuizEditorState({
                 ? [...modified, stimulusId]
                 : modified.filter((sid) => sid !== stimulusId)
               : modified;
-          if (attached === has && nextModified === modified) return q;
+          const level2 = q.modifiedLevel2?.stimulusIds;
+          const nextLevel2 =
+            level2?.length && attached !== level2.includes(stimulusId)
+              ? attached
+                ? [...level2, stimulusId]
+                : level2.filter((sid) => sid !== stimulusId)
+              : level2;
+          if (
+            attached === has &&
+            nextModified === modified &&
+            nextLevel2 === level2
+          )
+            return q;
           const nextIds = attached
             ? has
               ? current
@@ -644,6 +684,14 @@ export function useQuizEditorState({
                   modifiedStimulusIds: nextModified?.length
                     ? nextModified
                     : undefined,
+                }
+              : {}),
+            ...(q.modifiedLevel2 && level2
+              ? {
+                  modifiedLevel2: {
+                    ...q.modifiedLevel2,
+                    stimulusIds: nextLevel2?.length ? nextLevel2 : undefined,
+                  },
                 }
               : {}),
           };

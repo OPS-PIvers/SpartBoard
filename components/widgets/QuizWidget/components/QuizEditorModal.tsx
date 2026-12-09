@@ -59,6 +59,15 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
+/** Level 2 as compared for unsaved changes; an empty one matches none. */
+const level2Key = (level2: QuizQuestion['modifiedLevel2']): string => {
+  if (!level2) return '';
+  const set = Object.entries(level2)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return set.length > 0 ? JSON.stringify(set) : '';
+};
+
 const EDITOR_TAB_ANCHORS = {
   questions: tourTypeAttr('quiz-editor.tab-questions', 'quiz'),
   stimuli: tourTypeAttr('quiz-editor.tab-stimuli', 'quiz'),
@@ -237,7 +246,8 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       rubricSnapshotKey(qa.rubricSnapshot) !==
         rubricSnapshotKey(qb.rubricSnapshot) ||
       rubricSnapshotKey(qa.modifiedRubricSnapshot) !==
-        rubricSnapshotKey(qb.modifiedRubricSnapshot)
+        rubricSnapshotKey(qb.modifiedRubricSnapshot) ||
+      level2Key(qa.modifiedLevel2) !== level2Key(qb.modifiedLevel2)
     ) {
       return false;
     }

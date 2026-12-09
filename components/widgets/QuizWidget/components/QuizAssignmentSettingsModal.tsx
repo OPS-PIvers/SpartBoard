@@ -6,6 +6,10 @@
  * date, targeting fields, and PLC results sharing (D12).
  */
 
+import {
+  hasLevel2Version,
+  hasModifiedVersion,
+} from '@/utils/quizModificationLevels';
 import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { ClipboardCheck, Loader2, Pause, Save, Share2 } from 'lucide-react';
@@ -581,13 +585,8 @@ export const QuizAssignmentSettingsModal: React.FC<
                     : {}),
                 },
                 hasQuestionTimeLimits: questions.some((q) => q.timeLimit > 0),
-                hasModifiedQuestions: questions.some(
-                  (q) =>
-                    !!q.modifiedText?.trim() ||
-                    !!q.modifiedRubricSnapshot ||
-                    !!q.modifiedStimulusIds?.length ||
-                    !!q.modifiedPromptAudio
-                ),
+                hasModifiedQuestions: questions.some(hasModifiedVersion),
+                hasLevel2Questions: questions.some(hasLevel2Version),
               },
             }
           : {})}

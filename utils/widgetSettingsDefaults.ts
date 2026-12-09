@@ -260,9 +260,9 @@ export function toStarterItemsWrite(config: Values | undefined): Values {
   );
 }
 
-/** A saved default without its Need Do Put Then item lists. */
+/** A saved default without its Need Do Put Then item lists or their Materials sync mark. */
 export function withoutNdptItems(saved: Values): Values {
-  const keys = new Set<string>(STARTER_ITEM_KEYS);
+  const keys = new Set<string>([...STARTER_ITEM_KEYS, 'materialsSynced']);
   return Object.fromEntries(
     Object.entries(saved).filter(([key]) => !keys.has(key))
   );

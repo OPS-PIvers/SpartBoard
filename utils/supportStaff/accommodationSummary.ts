@@ -1,4 +1,5 @@
 // The accommodations set for one student, as label and value rows, worded like the editor's own rows.
+import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type { StudentOverride } from '@/types';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 
@@ -31,7 +32,12 @@ export function setAccommodations(
   else if (o.answerChoices === 2)
     add('answers', 'Questions', 'Answer choices', '2 choices');
   if (o.modifiedQuestions === true)
-    add('modified', 'Questions', 'Modified questions', 'On');
+    add(
+      'modified',
+      'Questions',
+      'Modified questions',
+      modificationLevelOf(o) === 2 ? 'Level 2' : 'On'
+    );
   if (o.timeMultiplier !== undefined)
     add(
       'time',

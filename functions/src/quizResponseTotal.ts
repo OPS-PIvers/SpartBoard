@@ -12,7 +12,8 @@ import {
 } from './plcAssessmentMath';
 import type { FibExtras } from './quizFibMatch';
 import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
-import { withCalcValues } from './quizCalculated';
+import { withLevelCalcValues } from './quizCalculated';
+import type { ServedModificationLevel } from './quizModificationLevels.gen';
 
 export interface ResponseTotalInput {
   /** The answer key, by the question ids the student was served. */
@@ -32,8 +33,8 @@ export interface ResponseTotalInput {
   paperWrittenQuestionIds?: readonly string[];
   /** Fixes the student's random numbers. */
   calcKey?: string;
-  /** The student gets the modified version. */
-  modified?: boolean;
+  /** The Modified version the student gets; 0 or absent for the original. */
+  modificationLevel?: ServedModificationLevel;
   /** Replaces the default random-number fill (PLC seeds from the served copy). */
   prepare?: (question: GroupQuestion) => GroupQuestion;
   /** The assignment uses the extra-pick choose-all rule. */
@@ -84,7 +85,7 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
   const prepare =
     input.prepare ??
     ((q: GroupQuestion) =>
-      withCalcValues(q, input.calcKey, input.modified === true));
+      withLevelCalcValues(q, input.calcKey, input.modificationLevel ?? 0));
 
   const out: ResponseTotal = {
     earned: 0,

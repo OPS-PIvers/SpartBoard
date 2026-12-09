@@ -387,6 +387,20 @@ export function toStoredQuestion(
     if (existing.text !== text || existing.type !== type) {
       delete base.modifiedText;
       delete base.modifiedPromptAudio;
+      const level2 = existing.modifiedLevel2;
+      if (level2 && typeof level2 === 'object' && !Array.isArray(level2)) {
+        const kept: Record<string, unknown> = { ...level2 };
+        delete kept.text;
+        delete kept.promptAudio;
+        delete kept.answer;
+        // The Level 2 rubric follows the type, as Level 1's does.
+        if (existing.type !== type) {
+          delete kept.rubricSnapshot;
+          delete kept.rubricId;
+        }
+        if (Object.keys(kept).length > 0) base.modifiedLevel2 = kept;
+        else delete base.modifiedLevel2;
+      }
     }
   }
   if (input.points !== undefined) base.points = input.points;
