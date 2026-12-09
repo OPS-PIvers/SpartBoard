@@ -199,6 +199,7 @@ describe('a stored _notChosen field', () => {
       isCorrect: false,
       pointsEarned: 0,
       pointsMax: 1,
+      state: 'scored',
     })).dataRows[0].slice(1);
 
   it.each([
