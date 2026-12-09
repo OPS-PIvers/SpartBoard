@@ -111,6 +111,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'support-notes',
   'support-staff-run',
   'quiz-teacher-audio-upload',
+  'library-folder-sharing',
   'library-page',
   'help-center-ai',
   'share-link-tracking',

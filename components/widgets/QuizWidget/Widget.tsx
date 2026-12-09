@@ -1644,6 +1644,7 @@ const TeacherQuizWidget: React.FC<{
   const {
     shareWithPlcTitle,
     clearShareWithPlcTargets,
+    folderPlcShare,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,
@@ -4394,6 +4395,7 @@ const TeacherQuizWidget: React.FC<{
         onShare={linkShare.onShare}
         onShareWithPlc={onShareWithPlc}
         onBulkShareWithPlc={onBulkShareWithPlc}
+        folderPlcShare={folderPlcShare}
         onMergeQuizzes={handleMergeQuizzes}
         onCreateViewOnlyShare={linkShare.onCreateViewOnlyShare}
         onDelete={quizDelete.onDelete}

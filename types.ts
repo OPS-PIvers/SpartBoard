@@ -12542,6 +12542,8 @@ export type GlobalFeature =
   | 'support-staff-run'
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
+  /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
+  | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
   /** Assigned tab search also matches student names. */
@@ -13817,6 +13819,15 @@ export interface LibraryFolder {
   updatedAt?: number;
   /** Teacher-picked folder colour (D11); absent = neutral. */
   color?: LibraryFolderColor;
+  /** PLCs this folder syncs with: items filed here later are shared too. */
+  plcSync?: LibraryFolderPlcSync[];
+}
+
+/** One PLC a library folder syncs with; set by the folder's Share with PLC dialog. */
+export interface LibraryFolderPlcSync {
+  plcId: string;
+  /** Epoch ms when the teacher turned Sync on. */
+  since: number;
 }
 
 export type LibraryFolderColor =

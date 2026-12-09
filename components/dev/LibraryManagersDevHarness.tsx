@@ -55,7 +55,7 @@ import {
   RUN_ASSIGNED_RESPONSES,
 } from './runAssignedFixtures';
 import type { BankSource } from '@/utils/questionBankRecords';
-import type { QuizData } from '@/types';
+import type { Plc, QuizData } from '@/types';
 import { VideoActivityManager } from '@/components/widgets/VideoActivityWidget/components/VideoActivityManager';
 import { VaAssignedFixture } from '@/components/widgets/VideoActivityWidget/components/vaAssignedFixture';
 import { videoActivityLifecycle } from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
@@ -953,6 +953,34 @@ const FIXTURE_FOLDER_IDS = [
   null,
 ];
 
+const FIXTURE_PLC = (id: string, name: string, count: number): Plc =>
+  ({
+    id,
+    name,
+    memberUids: Array.from({ length: count }, (_, i) => `${id}-m${i}`),
+    memberEmails: Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [
+        `${id}-m${i}`,
+        `teacher${i}@orono.k12.mn.us`,
+      ])
+    ),
+  }) as unknown as Plc;
+const FIXTURE_PLCS = [
+  FIXTURE_PLC('plc-g6', 'Grade 6 World Languages', 5),
+  FIXTURE_PLC('plc-dept', 'Spanish Department', 9),
+];
+const wait = () => new Promise<void>((r) => setTimeout(r, 400));
+// Folder sharing on fixtures: one set already shared with the first PLC.
+const FIXTURE_FOLDER_PLC_SHARE = {
+  plcs: FIXTURE_PLCS,
+  shareOne: wait,
+  updateOne: wait,
+  loadEntries: (plc: Plc) =>
+    Promise.resolve(
+      plc.id === 'plc-g6' ? [{ id: FLASHCARD_SETS[0]?.id ?? '', data: {} }] : []
+    ),
+};
+
 export const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
   assigned = false,
 }) => {
@@ -1021,6 +1049,7 @@ export const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
         onAssignmentReopen={noop}
         onAssignmentDelete={noop}
         onShareWithPlc={noop}
+        folderPlcShare={FIXTURE_FOLDER_PLC_SHARE}
         onAssignmentStopSharingWithPlc={noop}
         onAssignmentMonitor={noop}
         onAssignmentSettings={setSettingsFor}

@@ -199,6 +199,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
@@ -491,6 +492,8 @@ interface QuizManagerProps {
     quizzes: QuizMetadata[],
     banks: QuestionBankMetadata[]
   ) => void;
+  /** Share with PLC for whole folders of quizzes and banks. */
+  folderPlcShare?: QuizFolderShare;
   /**
    * Bulk-select "Merge": combines the selected quizzes into a brand-new quiz
    * (sources untouched). Resolves `true` when a merge was performed (caller
@@ -892,6 +895,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onShare,
   onShareWithPlc,
   onBulkShareWithPlc,
+  folderPlcShare,
   onMergeQuizzes,
   rosters,
   config,
@@ -1383,6 +1387,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     ...folderDeleteActions,
   });
 
+  const folderShare = useQuizFolderShare(folderPlcShare, folderState, {
+    userId,
+    quizzes,
+    banks: libraryBanks,
+    bankFolderOf,
+    isDistrictCopy,
+  });
   const lastAssignedAt = useMemo(
     () => latestAssignedAt(assignments, (a) => a.quizId),
     [assignments]
@@ -2729,6 +2740,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        onShareFolder={folderShare.onShareFolder}
         enableDrop
         extraNav={
           banksInLibrary
@@ -3516,6 +3528,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClose={() => setTargetsModalOpen(false)}
         />
       )}
+      {folderShare.dialog}
     </>
   );
 };

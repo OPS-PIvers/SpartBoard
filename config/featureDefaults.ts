@@ -2082,6 +2082,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'library-folder-sharing': {
+    label: 'Share whole folders',
+    icon: Share2,
+    description:
+      'A Share with PLC item in each library folder menu. Teachers share a folder once or keep it in sync.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'library-page': {
     label: 'Library page',
     icon: Library,

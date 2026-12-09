@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   Plc,
   QuestionBankMetadata,
@@ -362,10 +362,20 @@ export const useQuizPlcShare = ({
         ? [...shareWithPlcTargets, ...shareWithPlcBankTargets][0].title
         : `${shareTargetCount} ${shareTargetNoun(shareWithPlcTargets.length, shareWithPlcBankTargets.length)}`;
 
+  // Whole-folder Share with PLC reuses the per-item quiz and bank paths.
+  const folderPlcShare = useMemo(
+    () =>
+      user
+        ? { plcs, shareQuiz: handleShareWithPlc, shareBank: shareBankWithPlc }
+        : undefined,
+    [user, plcs, handleShareWithPlc, shareBankWithPlc]
+  );
+
   return {
     shareWithPlcTargets,
     shareWithPlcBankTargets,
     shareWithPlcTitle,
+    folderPlcShare,
     clearShareWithPlcTargets,
     handleStopSharingPlc,
     onShareWithPlc,
