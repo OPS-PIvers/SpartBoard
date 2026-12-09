@@ -109,7 +109,6 @@ export const AnalysisPage: React.FC<{
         .sort((a, b) => a.name.localeCompare(b.name)),
     [allRosters]
   );
-  const hasSkipped = allRosters.some((r) => !isGradebookRoster(r));
   const [classId, setClassId] = useState(ALL);
   const selected = rosters.find((r) => r.id === classId) ?? null;
 
@@ -248,14 +247,13 @@ export const AnalysisPage: React.FC<{
           scope={{
             value: selected?.id ?? ALL,
             options: [
-              { id: ALL, label: 'All my classes' },
+              { id: ALL, label: 'All classes' },
               ...rosters.map((r) => ({ id: r.id, label: r.name })),
             ],
             onChange: (id) => {
               setClassId(id);
               setCompareOn(false);
             },
-            hasSkipped,
           }}
           privacy={false}
           compare={

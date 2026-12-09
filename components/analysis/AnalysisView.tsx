@@ -75,8 +75,6 @@ export interface AnalysisScope {
   value: string;
   options: { id: string; label: string }[];
   onChange: (id: string) => void;
-  /** The teacher has Classes that are left out (ANALYSIS.md D7). */
-  hasSkipped: boolean;
 }
 
 export interface AnalysisViewProps {
@@ -103,8 +101,6 @@ export interface AnalysisViewProps {
 
 const selectCls = 'h-9 w-full text-sm';
 const barSelect = 'h-9 text-[13px]';
-
-const ALL_CLASSES_TITLE = 'ClassLink classes only';
 
 export const AnalysisView: React.FC<AnalysisViewProps> = ({
   data,
@@ -523,7 +519,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         {scope && (
           <AnalysisSelect
             aria-label="Class"
-            title={scope.hasSkipped ? ALL_CLASSES_TITLE : undefined}
             {...tourAttr('analysis.filter-class')}
             value={scope.value}
             onChange={(e) => scope.onChange(e.target.value)}
@@ -534,11 +529,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 {o.label}
               </option>
             ))}
-            {scope.hasSkipped && (
-              <option disabled value="">
-                {ALL_CLASSES_TITLE}
-              </option>
-            )}
           </AnalysisSelect>
         )}
         <ChecklistSelect

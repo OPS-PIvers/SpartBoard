@@ -109,16 +109,12 @@ describe('AnalysisRouteHost', () => {
     gradebookOn.value = false;
   });
 
-  it('opens on All my classes and narrows to one Class', () => {
+  it('opens on All classes and narrows to one Class', () => {
     render(<AnalysisRouteHost />);
     const picker = screen.getByLabelText<HTMLSelectElement>('Class');
     expect(picker.value).toBe('all');
     expect(screen.getByText('2 students · 2 assignments')).toBeTruthy();
-    expect(
-      screen.getByRole('option', {
-        name: 'ClassLink classes only',
-      })
-    ).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'All classes' })).toBeTruthy();
     fireEvent.change(picker, { target: { value: 'r1' } });
     expect(screen.getByText('1 students · 1 assignments')).toBeTruthy();
     expect(screen.getByText('Compare with Period 2')).toBeTruthy();
