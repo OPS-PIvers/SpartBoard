@@ -378,11 +378,23 @@ const GradebookDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const AnalysisRouteHost = lazy(() =>
+  import('./components/analysis/AnalysisRouteHost').then((module) => ({
+    default: module.AnalysisRouteHost,
+  }))
+);
 const StudentSupportsRouteHost = lazy(() =>
   import('./components/supportStaff/studentSupports/StudentSupportsRouteHost').then(
     (module) => ({ default: module.StudentSupportsRouteHost })
   )
 );
+const AnalysisDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/AnalysisDevHarness').then((module) => ({
+        default: module.AnalysisDevHarness,
+      }))
+    )
+  : null;
 const CaseloadDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/CaseloadDevHarness').then((module) => ({
@@ -1123,6 +1135,11 @@ const AppContent: React.FC = () => {
           <LibraryRouteHost />
         </Suspense>
       )}
+      {pathname === '/analysis' && canAccessFeature('analysis') && (
+        <Suspense fallback={<FullPageLoader />}>
+          <AnalysisRouteHost />
+        </Suspense>
+      )}
       {pathname === '/caseload' && canAccessFeature('support-staff') && (
         <Suspense fallback={<FullPageLoader />}>
           <CaseloadRouteHost />
@@ -1608,6 +1625,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <PlaygroundUnpackDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: Analysis page against fixtures, for layout checks.
+  if (
+    import.meta.env.DEV &&
+    AnalysisDevHarness &&
+    isAuthBypass &&
+    pathname === '/analysis-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <AnalysisDevHarness />
       </Suspense>
     );
   }

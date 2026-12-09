@@ -108,3 +108,68 @@ export function useGradebookRoster(
   if (!join) return { status: 'error', ...EMPTY_JOIN };
   return { status: 'ready', ...join };
 }
+
+export interface GradebookRostersState {
+  /** Ready once every roster has answered; a failed roster is left out. */
+  status: GradebookRosterStatus;
+  joins: ReadonlyMap<string, GradebookRosterJoin>;
+}
+
+/** The roster join for several classes at once, as `useGradebookRoster` does for one. */
+export function useGradebookRosters(
+  rosters: readonly ClassRoster[],
+  enabled: boolean
+): GradebookRostersState {
+  const eligible = useMemo(
+    () => (enabled ? rosters.filter(isGradebookRoster) : []),
+    [rosters, enabled]
+  );
+  const key = eligible.map((r) => r.id).join('|');
+  const [fetched, setFetched] = useState<{
+    key: string;
+    entries: Map<string, GradebookRosterEntry[]>;
+  }>({ key: '', entries: new Map() });
+
+  useEffect(() => {
+    if (!key) return;
+    const teacherUid = auth.currentUser?.uid;
+    if (!teacherUid) return;
+    let cancelled = false;
+    const ids = key.split('|');
+    void Promise.all(
+      ids.map((rosterId) =>
+        fetchGradebookRoster(teacherUid, rosterId).then(
+          (entries) => [rosterId, entries] as const,
+          (err: unknown) => {
+            logError('useGradebookRosters', err, { rosterId });
+            return null;
+          }
+        )
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      setFetched({
+        key,
+        entries: new Map(results.filter((r) => r !== null)),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  const ready = fetched.key === key;
+  const entries = fetched.entries;
+  const joins = useMemo(() => {
+    const out = new Map<string, GradebookRosterJoin>();
+    if (!ready) return out;
+    for (const r of eligible) {
+      const e = entries.get(r.id);
+      if (e) out.set(r.id, joinGradebookRoster(r, e));
+    }
+    return out;
+  }, [ready, entries, eligible]);
+
+  if (!key) return { status: 'idle', joins };
+  return { status: ready ? 'ready' : 'loading', joins };
+}

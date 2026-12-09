@@ -16,7 +16,7 @@ import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import {
   histogramBins,
   type HistogramBin,
-} from '@/utils/gradebook/gradebookAnalysis';
+} from '@/utils/analysis/analysisData';
 import { bandFor, scaleCutoffs } from './bands';
 
 const AXIS = {

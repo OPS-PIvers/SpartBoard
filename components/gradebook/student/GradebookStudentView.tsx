@@ -15,8 +15,8 @@ import {
   proficiencyTable,
   targetName,
   type AnalysisData,
-} from '@/utils/gradebook/gradebookAnalysis';
-import { buildInsights } from '@/utils/gradebook/gradebookInsights';
+} from '@/utils/analysis/analysisData';
+import { buildInsights } from '@/utils/analysis/insights';
 import type { PreviewInputs } from '@/utils/gradebook/studentGrades';
 import {
   proficientCount,

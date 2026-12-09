@@ -317,20 +317,12 @@ export const SURFACES: TourSurfaceMap = {
     ],
   },
   'guidedLearning.gradebook.analysis': {
-    label: 'Gradebook Data analysis tab (URL /gradebook/{classId}/analysis)',
+    label: 'Gradebook Analysis tab (URL /gradebook/{classId}/analysis)',
     kind: 'panel',
     opensWith: 'gradebook.tab:gradebook#analysis',
     parent: 'guidedLearning.gradebook',
     needs: ['class', 'student-data'],
-    files: [`${GB}analysis/`, `${GB}charts/`],
-    inner: {
-      'gradebook.analysis.filter-category': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-activity-type': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-target': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-group': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-flag': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-accommodations': 'gradebook.analysis.filters',
-    },
+    files: [`${GB}analysis/GradebookAnalysis.tsx`],
   },
   'guidedLearning.gradebook.student': {
     label: 'Gradebook student view (click a student name)',

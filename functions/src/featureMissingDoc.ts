@@ -40,6 +40,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'choose-all-extra-picks',
   'quiz-roster-grading',
   'gradebook',
+  'analysis',
   'student-gradebook',
   'quiz-time-limit',
   'group-reminders',
