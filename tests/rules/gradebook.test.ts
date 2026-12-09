@@ -583,6 +583,31 @@ describe('personal settings and class state', () => {
     await assertFails(
       setDoc(doc(teacherDb(), classPath), { ...classState, rosterId: 'x' })
     );
+
+    // ANALYSIS.md D11: the Course proficiency setting rides on the class doc.
+    const proficiency = {
+      scale: { source: 'district' },
+      method: 'decaying',
+      updatedAt: 2,
+    };
+    await assertSucceeds(
+      setDoc(doc(teacherDb(), classPath), { ...classState, proficiency })
+    );
+    await assertSucceeds(getDoc(doc(teacherDb(), classPath)));
+    await assertFails(getDoc(doc(otherDb(), classPath)));
+    await assertFails(
+      setDoc(doc(otherDb(), classPath), {
+        ...classState,
+        ownerUid: OTHER,
+        proficiency,
+      })
+    );
+    await assertFails(
+      setDoc(doc(teacherDb(), classPath), {
+        ...classState,
+        proficiency: 'decaying',
+      })
+    );
   });
 });
 

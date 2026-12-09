@@ -54,6 +54,32 @@ vi.mock('@/context/useDashboard', () => ({
     ],
   }),
 }));
+const saveProficiency = vi.fn((..._args: unknown[]) => Promise.resolve());
+vi.mock('@/hooks/useGradebookSettings', async () => {
+  const core = await import('@/utils/gradebook/gradebookCore');
+  return {
+    useGradebookSettings: () => ({
+      loading: false,
+      scaleOptions: [
+        {
+          value: 'district',
+          label: 'District scale',
+          scale: core.DEFAULT_PROFICIENCY_SCALE,
+        },
+        { value: 'custom', label: 'Custom', scale: null },
+      ],
+      districtScale: core.DEFAULT_PROFICIENCY_SCALE,
+      classProficiency: new Map(),
+      configForClass: () => ({ body: core.DEFAULT_GRADEBOOK_SETTINGS }),
+      setCourseProficiency: saveProficiency,
+    }),
+  };
+});
+vi.mock('@/hooks/useCourses', () => ({
+  useCourses: () => ({
+    courses: [{ name: 'English 8', rosterIds: ['r1', 'r2', 'pin'] }],
+  }),
+}));
 vi.mock('@/hooks/useGradebookRoster', () => ({
   useGradebookRosters: () => ({
     status: 'ready',
@@ -125,6 +151,25 @@ describe('AnalysisRouteHost', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Quiz 2' }));
     expect(screen.getByText('2 students · 1 assignments')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
+  });
+
+  it('saves a Class proficiency on every class in its Course', () => {
+    render(<AnalysisRouteHost />);
+    expect(screen.queryByRole('button', { name: 'Proficiency' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Class'), {
+      target: { value: 'r1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Proficiency' }));
+    expect(
+      screen.getByText('Applies to every class in English 8.')
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Combine evidence'), {
+      target: { value: 'mean' },
+    });
+    expect(saveProficiency).toHaveBeenCalledWith(['r1', 'r2'], {
+      scale: { source: 'district' },
+      method: 'mean',
+    });
   });
 
   it('closes back to the board', () => {

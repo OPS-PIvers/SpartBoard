@@ -1,24 +1,12 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import {
-  ChevronDown,
-  EyeOff,
-  Info,
-  Lock,
-  Trash2,
-  User,
-  Users,
-} from 'lucide-react';
+import { EyeOff, Info, Lock, Trash2, User, Users } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
-  DEFAULT_PROFICIENCY_SCALE,
-  parseScale,
-  storedScale,
   type FlagValueMode,
   type FlagVisibility,
   type GradebookSettingsBody,
-  type ProficiencyMethod,
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
 import { flagChipClasses, nextFlagColor } from '@/utils/gradebook/flagColors';
@@ -38,7 +26,10 @@ import {
   LINK_BTN,
   PctInput,
 } from './settingsFields';
-import { ScaleLevelsEditor } from './ScaleLevelsEditor';
+import { ProficiencyFields, type ProficiencyValue } from './ProficiencyFields';
+import { Button } from '@/components/common/Button';
+export { SelectBox } from './SelectBox';
+import { SelectBox } from './SelectBox';
 import { Checkbox } from '@/components/common/Checkbox';
 
 export { FIELD };
@@ -61,6 +52,8 @@ interface EditorProps {
     value: string;
     onCommit: (scale: ProficiencyScale) => void;
   };
+  /** ANALYSIS.md D12: the class's Course setting, shown read-only with a way to change it in Analysis. */
+  courseProficiency?: ProficiencyValue & { onOpen: () => void };
 }
 
 const VIS_ORDER: FlagVisibility[] = ['off', 'teacher', 'students'];
@@ -70,43 +63,12 @@ const VIS: Record<FlagVisibility, { label: string; Icon: typeof EyeOff }> = {
   students: { label: 'Teachers and students', Icon: Users },
 };
 
-const METHODS: { value: ProficiencyMethod; label: string }[] = [
-  { value: 'decaying', label: 'Decaying average (recent counts 65%)' },
-  { value: 'mean', label: 'Mean of all evidence' },
-  { value: 'recent', label: 'Most recent' },
-  { value: 'highest', label: 'Highest' },
-];
-
 export const SECTION =
   'bg-white border border-slate-200 rounded-2xl p-5 flex flex-col gap-3 shadow-[0_1px_2px_rgba(0,0,0,.05)]';
 const H3 = 'text-sm font-bold text-slate-800 flex items-center gap-2';
 
 const newId = (prefix: string): string =>
   `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
-/** Native select drawn like the prototype: no system arrow, a slate chevron. */
-export const SelectBox: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement> & { wrapClassName?: string }
-> = ({
-  className = '',
-  wrapClassName = 'flex-1 min-w-0 max-w-[320px]',
-  children,
-  ...rest
-}) => (
-  <span className={`relative inline-flex ${wrapClassName}`}>
-    <select
-      className={`${FIELD} w-full cursor-pointer appearance-none pr-[30px] disabled:cursor-default ${className}`}
-      {...rest}
-    >
-      {children}
-    </select>
-    <ChevronDown
-      size={16}
-      aria-hidden
-      className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
-    />
-  </span>
-);
 
 const LabeledToggle: React.FC<{
   checked: boolean;
@@ -137,6 +99,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
   onChange,
   onNotice,
   sharedScaleEdit,
+  courseProficiency,
 }) => {
   const ro = readOnly;
   const set = (
@@ -168,20 +131,6 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
     );
 
   const total = categoryTotal(body.categories);
-  const scaleValue =
-    body.scale.source === 'plc' ? `plc:${body.scale.plcId}` : body.scale.source;
-  const knownScale = scaleOptions.some((o) => o.value === scaleValue);
-  const shownScale: ProficiencyScale =
-    body.scale.source === 'custom'
-      ? (parseScale(body.scale.scale) ?? DEFAULT_PROFICIENCY_SCALE)
-      : (scaleOptions.find((o) => o.value === scaleValue)?.scale ??
-        DEFAULT_PROFICIENCY_SCALE);
-  const scaleEditable = !ro && body.scale.source === 'custom';
-  const sharedEditable = !ro && sharedScaleEdit?.value === scaleValue;
-  const setCustom = (scale: ProficiencyScale, label: string) =>
-    set({ scale: { source: 'custom', scale: storedScale(scale) } }, label);
-  const setCutoffs = (scale: ProficiencyScale, label: string) =>
-    sharedEditable ? sharedScaleEdit?.onCommit(scale) : setCustom(scale, label);
   const vis = body.studentVisibility;
   const scoresOn = vis.scores && vis.flags && vis.comments;
 
@@ -615,71 +564,31 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
         <h3 id="gb-set-prof" className={H3}>
           Learning target proficiency
         </h3>
-        <div className="flex items-center gap-3">
-          <label
-            htmlFor="gb-set-scale"
-            className="min-w-[130px] text-[13px] font-medium text-slate-600"
-          >
-            Scale
-          </label>
-          <SelectBox
-            id="gb-set-scale"
-            {...tourAttr('gradebook.settings.scale')}
-            value={scaleValue}
-            disabled={ro}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === 'custom') setCustom(shownScale, 'Scale');
-              else if (v.startsWith('plc:'))
-                set({ scale: { source: 'plc', plcId: v.slice(4) } }, 'Scale');
-              else set({ scale: { source: 'district' } }, 'Scale');
-            }}
-          >
-            {!knownScale && <option value={scaleValue}>PLC scale</option>}
-            {scaleOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectBox>
-        </div>
-        <ScaleLevelsEditor
-          scale={shownScale}
-          editable={scaleEditable}
-          cutoffEditable={(i) =>
-            scaleEditable ||
-            (sharedEditable && i < Math.min(2, shownScale.levels.length - 1))
-          }
-          onCommit={(next, label, kind) =>
-            kind === 'cutoff' ? setCutoffs(next, label) : setCustom(next, label)
-          }
+        <ProficiencyFields
+          value={courseProficiency ?? body}
+          readOnly={ro || !!courseProficiency}
+          scaleOptions={scaleOptions}
+          onChange={(patch, label) => set(patch, label)}
+          anchors={{
+            scale: tourAttr('gradebook.settings.scale'),
+            method: tourAttr('gradebook.settings.combine-evidence'),
+          }}
+          idPrefix="gb-set"
+          sharedScaleEdit={sharedScaleEdit}
         />
-        <div className="flex items-center gap-3">
-          <label
-            htmlFor="gb-set-method"
-            className="min-w-[130px] text-[13px] font-medium text-slate-600"
-          >
-            Combine evidence
-          </label>
-          <SelectBox
-            id="gb-set-method"
-            {...tourAttr('gradebook.settings.combine-evidence')}
-            value={body.method}
-            disabled={ro}
-            onChange={(e) =>
-              set(
-                { method: e.target.value as ProficiencyMethod },
-                'Combine evidence'
-              )
-            }
-          >
-            {METHODS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </SelectBox>
-        </div>
+        {courseProficiency && (
+          <div>
+            <Button
+              variant="outline"
+              size="sm"
+              textCase="sentence"
+              {...tourAttr('gradebook.settings.proficiency-analysis')}
+              onClick={courseProficiency.onOpen}
+            >
+              Change in Analysis
+            </Button>
+          </div>
+        )}
       </section>
 
       <section className={SECTION} aria-labelledby="gb-set-students">

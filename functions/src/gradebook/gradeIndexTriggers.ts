@@ -510,7 +510,7 @@ export const gradeIndexColumn = onDocumentWritten(
   (event) => handleColumnWrite(event as unknown as WriteEvent)
 );
 
-/** A class switching configuration re-projects that class. */
+/** A class switching configuration or Course proficiency (ANALYSIS.md D12) re-projects that class. */
 export async function handleClassSettingsWrite(
   event: WriteEvent
 ): Promise<void> {
@@ -520,7 +520,8 @@ export async function handleClassSettingsWrite(
   if (
     before &&
     after &&
-    stableStringify(before.configRef) === stableStringify(after.configRef)
+    stableStringify(before.configRef) === stableStringify(after.configRef) &&
+    stableStringify(before.proficiency) === stableStringify(after.proficiency)
   )
     return;
   await guarded('class settings', { uid, rosterId }, async () => {

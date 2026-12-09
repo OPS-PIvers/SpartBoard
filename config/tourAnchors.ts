@@ -19443,6 +19443,27 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'gradebook.settings.proficiency-analysis': {
+    label: 'Change in Analysis button in the gradebook settings window',
+    panel: true,
+  },
+  'analysis.proficiency': {
+    label: 'Proficiency button on the Analysis page',
+  },
+  'analysis.proficiency-close': {
+    label: 'Close button in the Analysis proficiency window',
+    panel: true,
+  },
+  'analysis.proficiency-scale': {
+    label: 'Scale dropdown in the Analysis proficiency window',
+    persists: true,
+    panel: true,
+  },
+  'analysis.proficiency-method': {
+    label: 'Combine evidence dropdown in the Analysis proficiency window',
+    persists: true,
+    panel: true,
+  },
   'analysis.filter-class': {
     label: 'Class dropdown on the Analysis page',
   },

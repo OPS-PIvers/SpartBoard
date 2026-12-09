@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Private } from '@/components/gradebook/Private';
 import { LevelLegend } from './LevelLegend';
 import {
   leveledScores,
-  levelRamp,
-  levelTextOnFill,
+  levelColors,
+  textOnFill,
   type StandardsStudent,
   type StandardsTarget,
 } from './levels';
@@ -37,8 +38,7 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
   if (targets.length === 0 || students.length === 0) {
     return <div className="text-xs text-slate-500">{empty}</div>;
   }
-  const n = scale.levels.length;
-  const ramp = levelRamp(n);
+  const ramp = levelColors(scale);
   const top = scale.levels[0].name;
   return (
     <div className="flex flex-col gap-4">
@@ -64,18 +64,19 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(64px,140px)_minmax(0,1fr)_auto]">
                 <span className="min-w-0" title={t.label}>
                   {onSelectTarget ? (
-                    <button
-                      type="button"
-                      {...tourFieldAttr(
+                    <TextLinkButton
+                      anchor={tourFieldAttr(
                         'analysis.level-standard',
                         'analysis',
                         t.id
                       )}
                       onClick={() => onSelectTarget(t.id)}
-                      className="block max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-brand-blue-primary hover:underline"
+                      size="sm"
+                      underline
+                      className="block! max-w-full truncate text-left text-slate-900!"
                     >
                       {t.code}
-                    </button>
+                    </TextLinkButton>
                   ) : (
                     <b className="block truncate text-sm text-slate-900">
                       {t.code}
@@ -109,7 +110,7 @@ export const LevelBars: React.FC<LevelBarsProps> = ({
                               picked === i ? null : { target: t.id, level: i }
                             )
                           }
-                          className={`grid min-w-[28px] place-items-center text-xs font-semibold tabular-nums transition-opacity first:rounded-l last:rounded-r focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${levelTextOnFill(i, n)} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
+                          className={`grid min-w-[28px] place-items-center text-xs font-semibold tabular-nums transition-opacity first:rounded-l last:rounded-r focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${textOnFill(ramp[i])} ${picked !== null && picked !== i ? 'opacity-35' : ''}`}
                           style={{
                             flexGrow: c,
                             flexBasis: 0,

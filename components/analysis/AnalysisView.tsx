@@ -97,6 +97,8 @@ export interface AnalysisViewProps {
   onOpenStudent?: (uid: string) => void;
   onAnalyze?: (sessionId: string) => void;
   onGrade?: (sessionId: string) => void;
+  /** Page buttons beside Customize cards, such as Proficiency. */
+  actions?: React.ReactNode;
 }
 
 const selectCls = 'h-9 w-full text-sm';
@@ -118,6 +120,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   onOpenStudent,
   onAnalyze,
   onGrade,
+  actions,
 }) => {
   const uid = useAuth().user?.uid ?? null;
   const [layout, saveLayout] = useAnalysisCardLayout(uid);
@@ -717,6 +720,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         <span className="text-xs text-slate-500">
           {students.length} students · {columns.length} assignments
         </span>
+        {actions}
         <Button
           variant={customize ? 'secondary' : 'quiet'}
           size="sm"
