@@ -3485,58 +3485,12 @@ service cloud.firestore {
           // where('preSyncVersion','==',0) query catches the row; a forged value
           // (e.g. 999) would dodge sync tagging. Tags are teacher-written.
           incoming().get('preSyncVersion', 0) == 0 &&
-          // Block forging teacher/cron-only fields at create (autoSubmitted,
-          // unlocked, unlockedAt, grading.*). Explicit denials; the UPDATE rule's
-          // hasOnly whitelist is the source of truth for the student's surface.
-          // Each may be absent or null; a join sends none of them, so one hasAny() skips the 22 checks (expression limit).
-          !incoming().keys().hasAny(['turnIn', 'inputSignals', 'dictated']) &&
-          (!incoming().keys().hasAny([
-             'timeUp', 'autoSubmitted', 'unlocked', 'unlockedAt', 'grading',
-             'servedQuestionIds', 'tabExits', 'partHeld', 'liveView', 'partsDone',
-             'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
-             'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
-             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
-             'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics',
-             'supportRun', 'supportAction', 'discardedAttempts'
-           ]) ||
-          (incoming().get('timeUp', null) == null &&
-          incoming().get('allowAnyBrowser', null) == null &&
-          incoming().get('autoSubmitted', null) == null &&
-          incoming().get('unlocked', null) == null &&
-          incoming().get('unlockedAt', null) == null &&
-          incoming().get('grading', null) == null &&
-          // servedQuestionIds is stamped on UPDATE (answer writes), where it
-          // is validated against the student's own pointer doc. Blocking it
-          // at create stops a forged subset riding in on the join write.
-          incoming().get('servedQuestionIds', null) == null &&
-          incoming().get('tabExits', null) == null &&
-          incoming().get('partHeld', null) == null &&
-          incoming().get('liveView', null) == null &&
-          incoming().get('partsDone', null) == null &&
-          incoming().get('dealtQuestionIds', null) == null &&
-          // Per-student publication and the answer key are teacher-written only.
-          incoming().get('resultsOverride', null) == null &&
-          incoming().get('revealedAnswers', null) == null &&
-          incoming().get('revealedRubricExamples', null) == null &&
-          incoming().get('revealedExplanations', null) == null &&
-          incoming().get('revealedRubrics', null) == null &&
-          incoming().get('countedChoices', null) == null &&
-          incoming().get('discardedAttempts', null) == null &&
-          // Archive state, back-translations and the paper seat are server-written; the archive pipeline and hourly sweep trust them.
-          incoming().get('artifactArchive', null) == null &&
-          incoming().get('hasStuckArchive', null) == null &&
-          incoming().get('backTranslations', null) == null &&
-          incoming().get('paperSeat', null) == null &&
-          incoming().get('paperBatchId', null) == null &&
-          incoming().get('paperWrittenBatchId', null) == null &&
-          incoming().get('paperWrittenSeat', null) == null &&
-          // Scanned pages are server-written; the org media list reads every listed scan.
-          incoming().get('paperPages', null) == null &&
-          // Support staff's pause, added time and marker are written by the run callables only.
-          incoming().get('supportRun', null) == null &&
-          incoming().get('supportAction', null) == null &&
-          // Review games: checkQuizGameAnswerV1 alone writes points, verdicts and answers.
-          incoming().get('game', null) == null)) &&
+          // A join writes only these keys; teacher, server and read-time fields (grading, _notChosen) never ride in on it.
+          incoming().keys().hasOnly([
+            'studentUid', 'joinedAt', 'lastWriteAt', 'status', 'answers', 'score',
+            'submittedAt', 'completedAttempts', 'preSyncVersion', 'attemptStartedAt',
+            'tabSwitchWarnings', 'pin', 'classPeriod', 'classId', 'staffEmail', 'staffName'
+          ]) &&
           // A timed attempt's clock starts at the join; answers wait for it.
           clockOk(sessionData()) &&
           (sessionData().get('sessionMode', '') != 'game' ||

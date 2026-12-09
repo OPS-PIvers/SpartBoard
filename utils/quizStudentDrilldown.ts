@@ -7,6 +7,7 @@ import {
   type Rubric,
   type WrittenAnswerGrade,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import type { RevealedExplanations } from '@/types';
@@ -350,7 +351,7 @@ export function computeStudentDrilldown(
       if (html) base.answerHtml = html;
     }
 
-    if (response._notChosen?.includes(q.id)) {
+    if (response[NOT_CHOSEN]?.includes(q.id)) {
       // An answer that doesn't count stays readable; it shows as "Extra, not scored".
       const written =
         options.showExtraAnswers &&
