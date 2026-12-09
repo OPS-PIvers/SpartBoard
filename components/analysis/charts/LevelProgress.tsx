@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import type { LevelSharePoint } from '@/utils/analysis/progress';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
 import { levelColors, type StandardsTarget } from './levels';
@@ -125,18 +126,19 @@ const ProgressChart: React.FC<{
       <div className="flex items-baseline gap-3">
         <span className="min-w-0 flex-1" title={target.label}>
           {onSelectTarget ? (
-            <button
-              type="button"
-              {...tourFieldAttr(
+            <TextLinkButton
+              anchor={tourFieldAttr(
                 'analysis.progress-standard',
                 'analysis',
                 target.id
               )}
               onClick={() => onSelectTarget(target.id)}
-              className="block max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-brand-blue-primary hover:underline"
+              size="sm"
+              underline
+              className="block! max-w-full truncate text-left text-slate-900!"
             >
               {target.code}
-            </button>
+            </TextLinkButton>
           ) : (
             <b className="block truncate text-sm text-slate-900">
               {target.code}
